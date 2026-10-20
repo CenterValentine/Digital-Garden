@@ -127,7 +127,7 @@ export const readerApi = {
     color?: string | null;
     body?: string | null;
   }) => call<{ annotation: ReaderAnnotationDto }>("/api/reader/annotations", json("POST", input)),
-  updateAnnotation: (id: string, input: { color?: string | null; body?: string | null }) =>
+  updateAnnotation: (id: string, input: { color?: string | null; body?: string | null; locator?: ReaderLocator }) =>
     call<{ annotation: ReaderAnnotationDto }>(`/api/reader/annotations/${id}`, json("PATCH", input)),
   deleteAnnotation: (id: string) =>
     call<{ deleted: true }>(`/api/reader/annotations/${id}`, { method: "DELETE" }),

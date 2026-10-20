@@ -13,7 +13,7 @@ declare module "foliate-js/view.js" {
   export interface FoliateBook {
     metadata?: Record<string, unknown>;
     toc?: FoliateTocItem[];
-    sections: Array<{ id: unknown; cfi?: string; linear?: string }>;
+    sections: Array<{ id: unknown; cfi?: string; linear?: string; createDocument?: () => Promise<Document>; load?: () => Promise<string> | string; size?: number }>;
     dir?: string;
     transformTarget?: EventTarget;
   }

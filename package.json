@@ -201,6 +201,7 @@
     "@xyflow/react": "^12.11.2",
     "ai": "^6.0.191",
     "allotment": "^1.20.3",
+    "approx-string-match": "2.0.1",
     "bcryptjs": "^3.0.3",
     "canvas": "^3.2.1",
     "chrono-node": "^2.9.0",

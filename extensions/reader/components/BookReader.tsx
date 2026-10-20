@@ -306,6 +306,13 @@ export function BookReader({ contentId }: { contentId: string }) {
         setToc(view.book.toc ?? []);
         await view.init({ lastLocation, showTextStart: !lastLocation });
         setPhase("ready");
+        // Imported marks (Kindle, Readwise) only know their quote: find them
+        // in the text once, draw them, and save the CFI so it sticks.
+        void anchorQuoteOnlyMarks(view, annotationsRef.current, () => cancelled, (id, locator) => {
+          annotationsRef.current = annotationsRef.current.map((item) => (item.id === id ? { ...item, locator } : item));
+          setAnnotations((current) => current.map((item) => (item.id === id ? { ...item, locator } : item)));
+          if (persistRef.current) void readerApi.updateAnnotation(id, { locator }).catch(() => undefined);
+        });
       } catch (error) {
         if (cancelled) return;
         setErrorMessage(error instanceof Error ? error.message : "Could not open this book");
@@ -891,4 +898,47 @@ export function BookReader({ contentId }: { contentId: string }) {
       </div>
     </div>
   );
+}
+
+/**
+ * Re-anchor marks that have a quote but no CFI (RESEARCH-READER-PLAN §9.1):
+ * each section's text is read once and every pending quote is matched
+ * against it (lib/domain/reader/anchoring.ts — exact, then fuzzy, scored by
+ * context). A found mark is drawn and handed back with its CFI to be saved;
+ * an unfound one stays in the Notes list, as before.
+ */
+async function anchorQuoteOnlyMarks(
+  view: FoliateView,
+  annotations: ReaderAnnotationDto[],
+  isCancelled: () => boolean,
+  onAnchored: (id: string, locator: ReaderLocator) => void
+): Promise<void> {
+  const pending = annotations.filter(
+    (annotation) => annotation.kind !== "bookmark" && !annotation.locator.locations.cfi && annotation.locator.text?.highlight
+  );
+  if (!pending.length) return;
+  const { anchorQuote } = await import("@/lib/domain/reader/anchoring");
+  const remaining = new Map(pending.map((annotation) => [annotation.id, annotation]));
+  const sections = view.book.sections ?? [];
+  for (let index = 0; index < sections.length && remaining.size; index++) {
+    const createDocument = sections[index]?.createDocument;
+    if (!createDocument) continue;
+    let doc: Document;
+    try {
+      doc = await createDocument();
+    } catch {
+      continue;
+    }
+    if (isCancelled()) return;
+    const root = doc.body ?? doc.documentElement;
+    for (const annotation of [...remaining.values()]) {
+      const quote = annotation.locator.text!;
+      const found = anchorQuote(root, { exact: quote.highlight!, prefix: quote.before, suffix: quote.after });
+      if (!found) continue;
+      remaining.delete(annotation.id);
+      const cfi = view.getCFI(index, found.range);
+      void view.addAnnotation({ value: cfi, color: annotation.color ?? "yellow" }).catch(() => undefined);
+      onAnchored(annotation.id, { ...annotation.locator, locations: { ...annotation.locator.locations, cfi } });
+    }
+  }
 }

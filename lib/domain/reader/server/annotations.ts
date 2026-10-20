@@ -37,7 +37,18 @@ export const locatorSchema = z.object({
     position: z.number().int().min(0).optional(),
     start: z.number().int().min(0).optional(),
     end: z.number().int().min(0).optional(),
+    /** 0-based page for fixed-layout sources (PDF). */
+    page: z.number().int().min(0).optional(),
   }),
+  /** An area rather than a text range (scanned pages, figures, images). */
+  region: z
+    .object({
+      page: z.number().int().min(0).optional(),
+      rects: z
+        .array(z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1), w: z.number().min(0).max(1), h: z.number().min(0).max(1) }))
+        .max(200),
+    })
+    .optional(),
   text: z
     .object({
       before: z.string().max(2000).optional(),
@@ -63,6 +74,11 @@ export const createAnnotationSchema = z.object({
 });
 
 export const updateAnnotationSchema = z.object({
+  /**
+   * A resolved locator — set when a reader re-anchors a mark by its quote
+   * (an import that only knew the text gains its CFI / page).
+   */
+  locator: locatorSchema.optional(),
   color: z.string().max(20).nullish(),
   body: z.string().max(20000).nullish(),
 });
@@ -150,6 +166,7 @@ export async function updateAnnotation(
     data: {
       ...(input.color !== undefined ? { color: input.color } : {}),
       ...(input.body !== undefined ? { body: input.body } : {}),
+      ...(input.locator !== undefined ? { locator: input.locator as unknown as Prisma.InputJsonValue } : {}),
     },
   });
   return toAnnotationDto(row);
