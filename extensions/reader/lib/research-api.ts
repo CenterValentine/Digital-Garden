@@ -80,6 +80,11 @@ export interface SaveResult {
 }
 
 export const researchApi = {
+  /** A saved paper's reflowable full text (sections of HTML), fetched on demand. */
+  fullText: (contentId: string) =>
+    readerCall<{ format: "jats" | "arxiv-html"; title: string; sections: Array<{ id: string; title: string; html: string }>; sourceUrl: string; host: string }>(
+      `/api/reader/research/fulltext?contentId=${contentId}`
+    ),
   /** A saved research node (WorkMeta + its link), for the reader's viewer. */
   work: (contentId: string) => readerCall<ResearchWorkNodeDto>(`/api/reader/research/work/${contentId}`),
   resolve: (q: string) => readerCall<ResolveResult>(`/api/reader/research/resolve?q=${encodeURIComponent(q)}`),

@@ -73,6 +73,7 @@ export function PdfReader({
   title,
   subtitle,
   onBrowserViewer,
+  toolbarExtra,
 }: {
   contentId: string;
   source: PdfSource;
@@ -80,6 +81,8 @@ export function PdfReader({
   subtitle?: string | null;
   /** Switch this file to the browser's own PDF viewer (no marks). */
   onBrowserViewer?: () => void;
+  /** A caller's own toolbar control (the stored paper's "Text" view). */
+  toolbarExtra?: React.ReactNode;
 }) {
   const targetKey = contentTargetKey(contentId);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -666,6 +669,7 @@ export function PdfReader({
         <button type="button" title="Bookmark this page" onClick={() => void addBookmark()} className={iconButton}>
           <Bookmark className="h-4 w-4" />
         </button>
+        {toolbarExtra}
         {onBrowserViewer && (
           <button type="button" title="Open in the browser's PDF viewer (no highlights)" onClick={onBrowserViewer} className={iconButton}>
             <Undo2 className="h-4 w-4" />

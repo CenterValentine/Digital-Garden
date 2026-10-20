@@ -6,6 +6,7 @@
 
 import "server-only";
 import { prisma } from "@/lib/database/client";
+import { reflowCandidates } from "./fulltext";
 import { ResearchError } from "./service";
 import type { ResearchWorkNodeDto, Work, WorkCopyPolicy, WorkIdentifiers, WorkRetraction } from "../types";
 
@@ -55,6 +56,7 @@ export async function getResearchWorkNode(ownerId: string, contentId: string): P
     copyUrl: meta.copyUrl,
     url: meta.content.externalPayload?.url ?? null,
     readingStatus: meta.readingStatus,
+    reflow: reflowCandidates(work.identifiers),
   };
 }
 

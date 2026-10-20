@@ -208,6 +208,8 @@ export interface ResearchWorkNodeDto {
   /** The link node's own URL (landing page), for "Open at the source". */
   url: string | null;
   readingStatus: string | null;
+  /** Reflowable full text this Work may have (Europe PMC JATS, arXiv HTML) — tried before the PDF. */
+  reflow: Array<"jats" | "arxiv-html">;
 }
 
 /** A node in the user's tree that already holds a Work (any copy policy, or a shortcut to one). */

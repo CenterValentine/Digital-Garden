@@ -31,6 +31,7 @@ import {
 import { candidateFromS2, s2SearchParams, semanticScholarAdapter, type S2Paper } from "../lib/domain/research/adapters/semantic-scholar";
 import { candidateFromUnpaywall, unpaywallAdapter, type UnpaywallRecord } from "../lib/domain/research/adapters/unpaywall";
 import { cleanFace } from "../lib/domain/research/faces";
+import { arxivHtmlToSections, jatsToSections } from "../lib/domain/research/fulltext-convert";
 import { federatedSearch, resolveWork, type FederationEvent } from "../lib/domain/research/federate";
 import {
   formatCaseCitation,
@@ -551,6 +552,51 @@ async function main() {
     assert.equal(backoffDelay(1, { retryAfterMs: 2500, elapsedMs: 0, budgetMs: 12_000 }), 2500);
     assert.equal(backoffDelay(1, { retryAfterMs: 60_000, elapsedMs: 0, budgetMs: 12_000 }), null, "a long Retry-After overruns the budget");
     assert.equal(backoffDelay(1, { elapsedMs: 11_000, budgetMs: 12_000, random: fixed }), null, "no room left for the retry itself");
+  });
+
+  // ── reflowable full text (JATS / arXiv HTML → sections) ──
+  await check("full text: JATS → sections (abstract, body secs, figures, refs anywhere, inline + MathML)", () => {
+    const xml = `<?xml version="1.0"?><article xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:mml="http://www.w3.org/1998/Math/MathML">
+      <front><article-meta><title-group><article-title>A Test Article</article-title></title-group>
+        <abstract><p>We test <italic>things</italic>.</p></abstract></article-meta></front>
+      <body><p>Lead paragraph.</p>
+        <sec id="s1"><title>Methods</title><p>See <xref ref-type="bibr" rid="b1">1</xref> and <xref ref-type="fig" rid="f1">Fig 1</xref>.</p>
+          <sec id="s1a"><title>Detail</title><p>Inline <inline-formula><mml:math><mml:mi>x</mml:mi></mml:math></inline-formula> math.</p></sec>
+          <fig id="f1"><label>Figure 1</label><caption><p>A caption.</p></caption><graphic xlink:href="pone.g001"/></fig>
+          <list list-type="order"><list-item><p>one</p></list-item></list>
+        </sec>
+        <sec id="rl"><title>References</title><ref-list><ref id="b1"><mixed-citation>Doe J. A paper. 2020. <pub-id pub-id-type="doi">10.1/x</pub-id></mixed-citation></ref></ref-list></sec>
+      </body></article>`;
+    const ft = jatsToSections(xml, "PMC1");
+    assert.equal(ft.title, "A Test Article");
+    assert.deepEqual(ft.sections.map((section) => section.id), ["abstract", "intro", "s1", "rl"]);
+    const methods = ft.sections.find((section) => section.id === "s1")!.html;
+    assert.ok(methods.includes('<sup><a href="#b1">1</a></sup>'), "bibr xref → superscript link");
+    assert.ok(methods.includes('<h3>Detail</h3>'), "nested sec → h3");
+    assert.ok(methods.includes("https://europepmc.org/articles/PMC1/bin/pone.g001.jpg"), "graphic → Europe PMC image");
+    assert.ok(methods.includes("<figcaption><strong>Figure 1. </strong>"), "label + caption");
+    assert.ok(/<math[^>]*>/.test(methods), "MathML kept");
+    assert.ok(methods.includes("<ol><li>"), "ordered list");
+    const refs = ft.sections.find((section) => section.id === "rl")!.html;
+    assert.ok(refs.includes('<li id="b1">') && refs.includes("https://doi.org/10.1/x"), "ref-list inside the body → ol with DOI link");
+    assert.ok(ft.sections.find((section) => section.id === "abstract")!.html.includes("<em>things</em>"));
+  });
+
+  await check("full text: arXiv HTML → sections with absolute asset URLs", () => {
+    const html = `<html><head><title>T</title><script>alert(1)</script></head><body><article class="ltx_document">
+      <h1 class="ltx_title ltx_title_document">Paper Title</h1>
+      <div class="ltx_abstract"><p>Abstract text.</p></div>
+      <section id="S1" class="ltx_section"><h2 class="ltx_title">1 Intro</h2><img src="2401.00001v2/x1.png"><a href="#bib.bib1">[1]</a><a href="/abs/2401.00002">x</a></section>
+      <section id="bib" class="ltx_bibliography"><h2 class="ltx_title">References</h2><ul><li id="bib.bib1">Ref</li></ul></section>
+    </article></body></html>`;
+    const ft = arxivHtmlToSections(html, "https://arxiv.org/html/2401.00001");
+    assert.equal(ft.title, "Paper Title");
+    assert.deepEqual(ft.sections.map((section) => section.title), ["Abstract", "1 Intro", "References"]);
+    const intro = ft.sections[1].html;
+    assert.ok(intro.includes('src="https://arxiv.org/html/2401.00001v2/x1.png"'), intro);
+    assert.ok(intro.includes('href="#bib.bib1"'), "in-paper links stay relative");
+    assert.ok(intro.includes('href="https://arxiv.org/abs/2401.00002"'), "site links become absolute");
+    assert.ok(!ft.sections.some((section) => section.html.includes("<script")), "scripts dropped");
   });
 
   // ── catalog consistency ──
