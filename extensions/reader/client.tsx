@@ -2,6 +2,7 @@ import { toast } from "sonner";
 import type { ExtensionCreateMenuItem, ExtensionRuntime } from "@/lib/extensions/types";
 import {
   READER_DEFAULT_VIEWER_MIME_TYPES,
+  READER_MIME_TYPES,
   type BookMetaDto,
 } from "@/lib/domain/reader/types";
 import { useContentStore } from "@/state/content-store";
@@ -304,7 +305,9 @@ export const readerExtensionRuntime: ExtensionRuntime = {
         (contentType === "external" && externalResourceType === RESEARCH_RESOURCE_TYPE) ||
         (contentType === "file" &&
           mimeType &&
-          READER_DEFAULT_VIEWER_MIME_TYPES.includes(mimeType))
+          // PDFs too: the reader's PDF view (marks, outline, search), with the
+          // browser's viewer one click away (EREADER-PLAN R4).
+          (READER_DEFAULT_VIEWER_MIME_TYPES.includes(mimeType) || mimeType === READER_MIME_TYPES.pdf))
     ),
   virtualContent: [
     { prefix: READER_VIRTUAL_PREFIX, contentType: READER_VIRTUAL_CONTENT_TYPE },

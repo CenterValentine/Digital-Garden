@@ -12,6 +12,7 @@ import {
   READER_VIRTUAL_PREFIX,
 } from "../manifest";
 import { corpusIdFromTabId, SCRIPTURE_RESOURCE_TYPE } from "@/lib/domain/scripture/types";
+import { READER_MIME_TYPES } from "@/lib/domain/reader/types";
 import { LibraryView } from "./LibraryView";
 import { ResearchView } from "./research/ResearchView";
 import { ResearchWorkViewer } from "./research/ResearchWorkViewer";
@@ -20,6 +21,17 @@ import { ScriptureCatalog } from "./ScriptureCatalog";
 import { ScriptureReader } from "./ScriptureReader";
 import { ScriptureSessionViewer } from "./ScriptureSessionViewer";
 import { ReaderErrorBoundary } from "./ReaderErrorBoundary";
+
+// pdf.js is browser-only (canvas, workers) — never SSR it.
+const PdfFileViewer = dynamic(
+  () => import("./pdf/PdfFileViewer").then((module) => module.PdfFileViewer),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Opening PDF…</div>
+    ),
+  }
+);
 
 // foliate-js is browser-only (custom elements, Blob URLs) — never SSR it.
 const BookReader = dynamic(
@@ -37,6 +49,7 @@ const BookReader = dynamic(
 export function ReaderContentViewer({
   selectedContentId,
   contentType,
+  mimeType,
   externalResourceType,
   paneId,
 }: ExtensionContentViewerProps) {
@@ -73,6 +86,8 @@ export function ReaderContentViewer({
         <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
           This reader source isn&apos;t available yet.
         </div>
+      ) : contentType === "file" && mimeType === READER_MIME_TYPES.pdf ? (
+        <PdfFileViewer key={selectedContentId} contentId={selectedContentId} />
       ) : contentType === "file" ? (
         <BookReader key={selectedContentId} contentId={selectedContentId} />
       ) : null /* nothing of the reader's: never mount the book reader on a guess */}

@@ -493,6 +493,11 @@ async function main() {
     const selector = quoteSelectorForRange(body, anchored.range);
     assert.deepEqual(selector, { exact: "beta gamma.Delta eps", prefix: "Alpha ", suffix: "ilon zeta." });
     assert.equal(anchorQuote(body, { exact: "omega" }), null);
+    // A selection made with selectNodeContents ends on an element boundary.
+    const em = body.querySelector("b")!;
+    const whole = dom.window.document.createRange();
+    whole.selectNodeContents(em);
+    assert.deepEqual(quoteSelectorForRange(body, whole), { exact: "epsilon", prefix: "Alpha beta gamma.Delta ", suffix: " zeta." });
   });
 
   console.log(`reader:check passed (${checks} checks)`);

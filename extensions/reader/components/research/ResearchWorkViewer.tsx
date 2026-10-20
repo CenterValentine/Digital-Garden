@@ -19,6 +19,7 @@ import { researchApi } from "../../lib/research-api";
 import { revealReaderSidebar } from "../../lib/sidebar";
 import { useResearchStore } from "../../state/research-store";
 import { authorLine, RETRACTION_LABELS, toneStyle, typeLabel, typeTone } from "./work-labels";
+import { PdfReader } from "../pdf/PdfReader";
 
 export function ResearchWorkViewer({ contentId }: { contentId: string }) {
   const node = useResearchStore((state) => state.openWorks[contentId] ?? null);
@@ -117,15 +118,12 @@ export function ResearchWorkViewer({ contentId }: { contentId: string }) {
 
       <div className="min-h-0 flex-1 overflow-auto">
         {reading && node.copyUrl ? (
-          <div className="flex h-full flex-col">
-            <p className="border-b border-black/10 px-6 py-1.5 text-[11px] text-muted-foreground dark:border-white/10">
-              Reading the open copy at {new URL(node.copyUrl).hostname} — fetched each time, never stored (its licence doesn&apos;t allow keeping it).{" "}
-              <a href={node.copyUrl} target="_blank" rel="noreferrer" className="underline">
-                Open the PDF in a new tab
-              </a>
-            </p>
-            <iframe title={work.title} src={node.copyUrl} className="min-h-0 flex-1 w-full bg-white" />
-          </div>
+          <PdfReader
+            contentId={contentId}
+            source={{ kind: "copy", url: node.copyUrl }}
+            title={work.title}
+            subtitle={`Open copy at ${new URL(node.copyUrl).hostname} — read on demand, never stored`}
+          />
         ) : (
           <div className="mx-auto max-w-3xl space-y-6 px-6 py-6">
             {work.abstract ? (

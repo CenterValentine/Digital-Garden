@@ -173,11 +173,16 @@ export function offsetsForRange(collected: CollectedText, range: Range): { start
       const entry = collected.nodes.find((candidate) => candidate.node === container);
       return entry ? entry.start + offset : null;
     }
-    // An element boundary: the first text node at or after that child.
+    // An element boundary before `childNodes[offset]`: the first text node
+    // at or after that child. Past the last child: the first text node after
+    // the container (not inside it), else the end of the text.
     const child = container.childNodes[offset] ?? null;
     for (const entry of collected.nodes) {
-      if (!child || child === entry.node || child.contains(entry.node) || (child.compareDocumentPosition(entry.node) & 4) !== 0) {
-        return entry.start;
+      if (child) {
+        if (child === entry.node || child.contains(entry.node) || (child.compareDocumentPosition(entry.node) & 4) !== 0) return entry.start;
+      } else {
+        const relation = container.compareDocumentPosition(entry.node);
+        if ((relation & 4) !== 0 && (relation & 16) === 0) return entry.start;
       }
     }
     return collected.text.length;

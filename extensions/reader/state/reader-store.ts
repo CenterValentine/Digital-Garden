@@ -11,11 +11,14 @@ interface ReaderPreferencesState {
   theme: ReaderTheme;
   flow: ReaderFlow;
   highlightColor: string;
+  /** PDFs open in the reader (marks, search, outline) unless the user chose the browser's viewer. */
+  pdfViewer: "reader" | "browser";
   setFontSizePct: (value: number) => void;
   setLineHeight: (value: number) => void;
   setTheme: (theme: ReaderTheme) => void;
   setFlow: (flow: ReaderFlow) => void;
   setHighlightColor: (color: string) => void;
+  setPdfViewer: (viewer: "reader" | "browser") => void;
 }
 
 /** Per-device reading preferences (typography is a device concern). */
@@ -27,6 +30,7 @@ export const useReaderPreferences = create<ReaderPreferencesState>()(
       theme: "system",
       flow: "paginated",
       highlightColor: "yellow",
+      pdfViewer: "reader",
       setFontSizePct: (value) =>
         set({ fontSizePct: Math.min(200, Math.max(70, Math.round(value))) }),
       setLineHeight: (value) =>
@@ -34,6 +38,7 @@ export const useReaderPreferences = create<ReaderPreferencesState>()(
       setTheme: (theme) => set({ theme }),
       setFlow: (flow) => set({ flow }),
       setHighlightColor: (highlightColor) => set({ highlightColor }),
+      setPdfViewer: (pdfViewer) => set({ pdfViewer }),
     }),
     { name: "reader:preferences", version: 1 }
   )
