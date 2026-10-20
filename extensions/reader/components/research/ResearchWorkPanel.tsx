@@ -9,6 +9,7 @@
 import { AlertTriangle, ExternalLink, FlaskConical, Plus } from "lucide-react";
 import type { ResearchWorkNodeDto } from "@/lib/domain/research/types";
 import { addWorkToFolder, openSavedRef, savedWhere } from "../../lib/use-research";
+import { WorkConnections } from "./WorkConnections";
 import { useResearchStore } from "../../state/research-store";
 import { accessBadge, RETRACTION_LABELS, typeLabel } from "./work-labels";
 
@@ -166,6 +167,8 @@ export function ResearchWorkPanel({ node }: { node?: ResearchWorkNodeDto } = {})
           </dl>
         </section>
       )}
+
+      <WorkConnections work={work} />
 
       <p className="text-[10px] text-muted-foreground">
         Described by {work.provenance.join(", ")}

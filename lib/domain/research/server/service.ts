@@ -7,6 +7,7 @@
 import "server-only";
 import { RESEARCH_ADAPTERS } from "../adapters";
 import { federatedSearch, resolveWork, type FederationEvent, type SourceReport } from "../federate";
+import { mergeCandidates } from "../merge";
 import { researchScope } from "../scopes";
 import type { ResearchQuery, Work, WorkIdentifier } from "../types";
 import { readCachedWork, writeCachedWork } from "./cache";
@@ -84,4 +85,56 @@ export async function resolveIdentifiers(
   });
   if (work) await writeCachedWork(work);
   return { work, reports, cached: false };
+}
+
+export type ConnectionKind = "references" | "citedBy" | "related";
+
+export interface ConnectionsPage {
+  works: Work[];
+  source: string | null;
+  next: string | null;
+  total: number | null;
+}
+
+/**
+ * A Work's references, citing works, or related works (RESEARCH-READER-PLAN
+ * §5.4). Semantic Scholar first (citation contexts, recommendations), then
+ * OpenAlex — the first source that answers with results wins, so a rate-
+ * limited S2 falls through to OpenAlex instead of an empty list. `cursor`
+ * pages within the source that answered (`source` comes back with it).
+ */
+export async function connectionsOf(
+  ownerId: string,
+  identifiers: WorkIdentifier[],
+  kind: ConnectionKind,
+  options: { cursor?: string | null; source?: string | null } = {}
+): Promise<ConnectionsPage> {
+  const { work } = await resolveIdentifiers(ownerId, identifiers);
+  if (!work) throw new ResearchError("No source could describe that work", 404);
+  const ctx = await researchContext(ownerId);
+  const order = options.source ? [options.source] : ["semantic-scholar", "openalex"];
+  let lastError: unknown = null;
+  for (const sourceId of order) {
+    const adapter = RESEARCH_ADAPTERS.find((candidate) => candidate.info.id === sourceId);
+    const method = adapter?.[kind];
+    if (!adapter || !method) continue;
+    const blocked = await ctx.gate(sourceId);
+    if (blocked) {
+      lastError = new ResearchError(blocked, 429);
+      continue;
+    }
+    try {
+      const page = await method.call(adapter, work, ctx, options.cursor ?? null);
+      if (!page.candidates.length && !options.source) continue;
+      // Each candidate is its own Work (no cross-merging: two references are two works).
+      const works = page.candidates
+        .map((candidate) => mergeCandidates([candidate])[0])
+        .filter((item): item is Work => Boolean(item));
+      return { works, source: sourceId, next: page.next, total: page.total };
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  if (lastError) throw lastError instanceof Error ? lastError : new ResearchError("Connections are unavailable right now", 502);
+  return { works: [], source: null, next: null, total: 0 };
 }

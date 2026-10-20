@@ -79,7 +79,22 @@ export interface SaveResult {
   folderTitle: string | null;
 }
 
+export interface ConnectionsResult {
+  works: Work[];
+  source: string | null;
+  next: string | null;
+  total: number | null;
+  saved: Record<string, SavedWorkRef[]>;
+}
+
 export const researchApi = {
+  /** A Work's references, citing works or related works. */
+  connections: (key: string, kind: "references" | "citedBy" | "related", options: { cursor?: string | null; source?: string | null } = {}) => {
+    const params = new URLSearchParams({ key, kind });
+    if (options.cursor) params.set("cursor", options.cursor);
+    if (options.source) params.set("source", options.source);
+    return readerCall<ConnectionsResult>(`/api/reader/research/connections?${params.toString()}`);
+  },
   /** A saved paper's reflowable full text (sections of HTML), fetched on demand. */
   fullText: (contentId: string) =>
     readerCall<{ format: "jats" | "arxiv-html"; title: string; sections: Array<{ id: string; title: string; html: string }>; sourceUrl: string; host: string }>(
