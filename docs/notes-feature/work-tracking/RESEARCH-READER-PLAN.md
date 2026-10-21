@@ -1,5 +1,5 @@
 ---
-status: approved 2026-10-01 — V1.0 slice 1 (find, resolve, save, Find tab) built; merged with main and live-verified 2026-10-15; PR pending
+status: approved 2026-10-01 — V1.0 slice 1 merged (PR #307, 2026-10-20); V1.0 + V1.1 built 2026-10-21 on feat/research-v1 (§10); V1.2 next
 created: 2026-09-30
 parent: EREADER-PLAN.md (R-Research — the third reader source after Books and Scriptures)
 scope: research discovery, open-access full text, library import, paper reading, AI research, domain packs
@@ -825,3 +825,73 @@ it public isn't.
 - **AI chat on the virtual Research tab** needs the virtual-id audit noted in
   `SCRIPTURES-INTEGRATION-PLAN.md` §11.6 before chat is offered there. Chat on a
   paper node is unaffected.
+
+## 10. Build record — V1.0 + V1.1 (2026-10-21, `feat/research-v1`)
+
+What shipped against §4, and where the build moved from the plan. Every
+"moved" line has its reason; the open ends are in BACKLOG ("Deferred from the
+V1.0 + V1.1 build").
+
+**Reading (§9.1, §9.2, §7a).** The shared text-quote anchoring module
+(`lib/domain/reader/anchoring.ts`, approx-string-match) places imported
+highlights. PDFs open in a pdf.js reader with marks (page + offsets, quote
+fallback), outline, search, progress and the speed reader. Reflowed reading
+runs through the book reader as a synthetic foliate book: Europe PMC JATS,
+arXiv HTML, eCFR sections and CourtListener opinions. The Work view gains
+References / Cited by / Related.
+
+**Sources (§5).** Built: Europe PMC, PubMed, ClinicalTrials.gov, bioRxiv /
+medRxiv (resolve only — no keyword API; Europe PMC indexes them), arXiv,
+OpenReview, Hugging Face Papers, CORE and DOAJ (off by default), Google
+Scholar via SerpAPI (paid; the user's key only), CourtListener, eCFR, the
+Federal Register. The per-source rate cap is keyed by the catalog's `hosts`
+(a gate asserts every outbound call lands on a claimed host). Fusion is
+weighted by how much of the query a Work's own text carries.
+- *Moved:* OpenReview is discover-only — lookups by id are bot-challenged for
+  anonymous callers (verified 2026-10-20). DBLP (Anubis wall) and
+  OpenCitations (bare DOIs; OpenAlex covers it) are skipped. Congress.gov has
+  no keyword search and the US Code has no section API: both deferred; USC
+  citations keep the stub's typed link.
+
+**Import (§5.6, §7.4).** BibTeX / RIS / CSL-JSON through citation-js, one
+folder per file, saved as described (no per-entry source calls) and resolved
+once when first opened. Zotero: one-way, incremental by library version, in
+bounded steps; collections → folders under "Zotero"; a Work already saved
+from search is adopted (`WorkMeta.zoteroKey`), not duplicated; PDFs stream
+from Zotero storage on demand (the cross-host redirect drops the key);
+annotations are read-only (enforced server-side). "Save to Zotero" is
+create-only. Hypothesis annotations land on Works matched by the page URL's
+identifiers, the rest in notes. Source keys and "find it at your library"
+(OpenURL 1.0 + EZproxy, https only) live in Settings → Reader.
+
+**Structure (§2.3, Principle 2).** The Papers table is query mode with folder
+scope (`folderId` + `subtree`, a recursive CTE) and `works` (WorkMeta
+columns). Highlight → Claims writes a row beside the book or paper through
+the capture upsert, deduped by the highlight's id. Paste a DOI after `[[`:
+a new `LinkTargetCreator` contract makes the target on pick.
+- *Moved:* a Claims row keeps Quote + Where + the highlight id rather than an
+  anchored link to the highlight — contentLink cells are uuid-only today.
+
+**AI (§8).** Chat works on the reader's virtual tabs (the route binds only
+real nodes) and is told what's open through `ExtensionRuntime.aiContext`;
+saved papers get a context capsule. "Ask AI about this" on any selection.
+The `papers` tool family: `search_papers`, `get_paper`, `read_paper_text`,
+`list_paper_connections`, `add_paper`, `search_saved_papers`. "Describe it"
+turns plain English into the box's fielded query (`research-query` route).
+Ask mode: plan → search → read 8 sources → a brief from numbered sources
+only; citations must name a source that was read and become links to the
+saved Works, filed in a folder named for the question (`research-ask`
+route, ResearchRun, `after()`). Screening proposes include / exclude / maybe
+with reasons (`research-screen` route). Following: a followed search is a
+node with a "new since" page; a paper's citations follow from its Work view;
+checked on open and by a daily cron; "new" = unseen and recent.
+- *Moved:* "Ask this folder" is a chat tool (`search_saved_papers`, BM25 over
+  WorkChunk passages) rather than its own screen — the chat already writes
+  and cites; screening is a direct request (no ResearchRun) because one
+  model call covers 40 results; WorkChunk has no tsvector (in-memory BM25;
+  a generated column can't pass the migration drift check).
+
+**Schema.** `20261015120000_research_works` (WorkMeta, WorkCache — merged)
+and `20261021120000_research_runs_follows_chunks` (ResearchRun,
+ResearchFollow, WorkChunk). Both additive.
+

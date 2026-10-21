@@ -243,9 +243,9 @@ The order audit fixed the causes that moved rows between refreshes (anchored dro
 - [x] **R0 Read an uploaded book** (built 2026-09-29; migration staged) — `createMenuItems` extension field, `extensions/reader/`, EPUB MIME + DRM gate, foliate-js viewer, `ReadingProgress`.
 - [x] **R1 Mark it up** (built 2026-09-29) — `ReaderAnnotation`, selection toolbar, in-reader annotations panel, send to note. *Still open:* `readerLink` TipTap node, right-sidebar tab.
 - [x] **R2 Library** (built 2026-09-29; + Wikisource, OAPEN, Google Books, Standard Ebooks preset) — OPDS / Gutendex / Open Library adapters, library dialog, acquire into folder, `BookMeta` + covers.
-- [ ] **R3 Scriptures in the reader** — scriptures plan P0/P1 feed a corpus source sharing the annotation store.
-- [ ] **R4 Bring in the rest** — ~~Kindle clippings + Readwise, Hardcover, Libby link~~ (built 2026-09-29); highlights → database, flashcards, AI tools, speed-reader EPUB, PDF in reader.
-- [ ] **Research (reader)** — V1.0 slice 1 (Work model, 4 sources, federation, save, Find tab) built 2026-10-01, live-verified 2026-10-15, PR pending; remaining V1.0: paper readers + re-anchoring, enrichment views, Zotero/BibTeX import, Biomedicine + CS&ML sources, Papers/Claims tables, Law + paid probes, AI tools. Plan: `work-tracking/RESEARCH-READER-PLAN.md` (one Work model + scopes UI, adapter roles, V1.0 core + Biomedicine/CS&ML packs, V1.1 Ask mode + Law, V1.2 Patents/Data/Archives, full service registry).
+- [x] **R3 Scriptures in the reader** — built and merged (PR #274): Gospel Library collections, verse links, the shared annotation store.
+- [ ] **R4 Bring in the rest** — ~~Kindle clippings + Readwise, Hardcover, Libby link~~ (built 2026-09-29); ~~highlights → database~~ (Claims, 2026-10-21); ~~AI tools / context~~ (2026-10-21); ~~PDF in reader~~ (2026-10-21); flashcards from highlights, speed-reader EPUB still open.
+- [ ] **Research (reader)** — V1.0 slice 1 merged (PR #307); **V1.0 + V1.1 built 2026-10-21 on `feat/research-v1` (PR pending)** — see the plan's §10. **Next: V1.2** (Patents, Data, Archives packs; citation inline node + bibliography block). Plan: `work-tracking/RESEARCH-READER-PLAN.md`.
 - [ ] **CSP for /content** — foliate-js wants a script-blocking CSP; the reader sanitizer is the interim defence.
 
 ## Research reader — V1.3 and beyond (2026-10-01, plan `RESEARCH-READER-PLAN.md`)
@@ -297,6 +297,17 @@ reason. Ratings and access notes are in the plan's §5 registry.
 **Unification (from the plan's §9 review)**
 - [ ] One metadata side row for books and Works (`BookMeta` → `WorkMeta` type `book`) once both are stable.
 - [ ] Move scriptures onto the generic hierarchical-corpus interface built for statutes.
+
+**Deferred from the V1.0 + V1.1 build (2026-10-21) — reasons in the plan's §10**
+- [ ] **Congress.gov bills** — the API has no keyword search (list by congress/type only); needs a different discovery path (GovInfo search, or bills linked from the Federal Register).
+- [ ] **US Code text** — no per-section API; GovInfo USCODE packages are whole titles. USC citations stay typed links.
+- [ ] **Stored-PDF text** for "Ask this folder" and AI reads — needs server-side PDF text extraction (pdf.js in Node); today those papers contribute their abstract.
+- [ ] **Research notifications** — Ask brief ready, follow has new results: needs notification kinds + renderers (`lib/domain/notifications`); today the Research tab toasts and the follow page shows the count.
+- [ ] **Zotero deletions** — an item deleted in Zotero keeps its node here (reported in the sync summary); decide archive vs delete.
+- [ ] **OpenReview by id** — `notes?id=` is behind a bot challenge for anonymous callers; pasted OpenReview links open as links.
+- [ ] **DBLP** (Anubis bot wall on dblp.org and mirrors) and **OpenCitations** (bare DOIs; OpenAlex covers citations) — skipped.
+- [ ] **Follow citations, newest first** — `connectionsOf` takes the source's default order; a date-sorted citing query would catch new citers sooner on heavily cited papers.
+- [ ] **Claims passage link** — Claims rows keep Quote + Where + the highlight id; a contentLink cell with an `annotation:` anchor (jump to the highlight) needs a cell-shape change (uuid columns).
 
 **Zotero**
 - [ ] Two-way edit sync and annotation write-back. Deliberately not planned: metadata / move / delete conflicts, and Zotero's page-rect anchors vs our text-quote anchors. V1 is one-way sync + create-only "Save to Zotero".
