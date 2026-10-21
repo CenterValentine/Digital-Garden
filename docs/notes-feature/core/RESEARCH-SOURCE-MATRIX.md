@@ -24,6 +24,9 @@ What each **built** research source does at runtime, derived from `lib/domain/re
 | [Hugging Face Papers](https://huggingface.co/papers) (`hf-papers`) | discover | free | none | 2/1s | — | — | yes |
 | [CORE](https://core.ac.uk) (`core`) | discover | free | app-or-user · `CORE_API_KEY` | 1/2s | — | copies | no |
 | [DOAJ](https://doaj.org) (`doaj`) | discover | free | none | 2/1s | — | — | no |
+| [CourtListener](https://www.courtlistener.com) (`courtlistener`) | discover, resolve | free | app-or-user · `COURTLISTENER_API_KEY` | 2/1s | case, courtlistener | — | yes |
+| [eCFR](https://www.ecfr.gov) (`ecfr`) | discover, resolve | free | none | 4/1s | cfr | — | yes |
+| [Federal Register](https://www.federalregister.gov) (`federal-register`) | discover, resolve | free | none | 4/1s | fr | copies | yes |
 | [Google Scholar](https://serpapi.com/google-scholar-api) (`google-scholar`) | discover | paid (≈ $0.01–0.015 a search on SerpAPI's paid plans; 100 free a month) | user | 1/1s | — | copies | no |
 
 ## Search facets honoured
@@ -45,6 +48,9 @@ A facet a source ignores is greyed for that source in the UI, never silently dro
 | Hugging Face Papers | — | preprint |
 | CORE | yearFrom, yearTo | article, preprint, thesis, report, other |
 | DOAJ | — | article |
+| CourtListener | yearFrom, yearTo | case |
+| eCFR | — | regulation |
+| Federal Register | yearFrom, yearTo | regulation, report |
 | Google Scholar | yearFrom, yearTo, author | article, book, thesis, preprint, other |
 
 ## Scopes
@@ -66,7 +72,7 @@ A facet a source ignores is greyed for that source in the UI, never silently dro
 | Economics & business (`economics`) | core | available | openalex, semantic-scholar, crossref, core, doaj, google-scholar | — | economics |
 | Arts & humanities (`humanities`) | core | available | openalex, semantic-scholar, crossref, core, doaj, google-scholar | — | humanities |
 | Education (`education`) | core | available | openalex, semantic-scholar, crossref, core, doaj, google-scholar | — | education |
-| Law (US) (`law-us`) | law-us | coming | — | case, statute, regulation | law |
+| Law (US) (`law-us`) | law-us | available | courtlistener, ecfr, federal-register | — | law |
 | My library (`library`) | core | available | your library | — | — |
 | This folder (`folder`) | core | available | your library | — | — |
 
@@ -85,6 +91,9 @@ A facet a source ignores is greyed for that source in the UI, never silently dro
 - **Hugging Face Papers:** Public search API; every paper is an arXiv record. Papers with Code moved here in 2025.
 - **CORE:** Works without a key at a low shared rate; a free key raises it. Off by default — turn it on in the source strip.
 - **DOAJ:** Free API, CC0 metadata. Off by default (its articles are in OpenAlex too); on, it's a journal-quality signal.
+- **CourtListener:** Free; search works without a key. A free token raises the limit and lets opinions be read here.
+- **eCFR:** US government work, public domain. Sections read here as text, current as of eCFR's date.
+- **Federal Register:** US government work, public domain: PDFs may be stored.
 - **Google Scholar:** Google Scholar has no official API; SerpAPI is a paid third party. Runs only on your SerpAPI key, only when you turn it on for a search.
 
 ---

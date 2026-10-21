@@ -34,6 +34,7 @@ export const IDENTIFIER_SCHEMES = [
   "openreview",
   "core",
   "courtlistener",
+  "fr", // a Federal Register document number ("2025-22814")
   "zotero",
   "url",
 ] as const;
@@ -195,6 +196,9 @@ export interface CandidatePage {
 
 // ── A saved Work, as its node in the tree ────────────────────────────────
 
+/** Reflowable full-text formats (server/fulltext.ts): papers, regulations, court opinions. */
+export type ReflowFormat = "jats" | "arxiv-html" | "ecfr" | "opinion";
+
 /** External link nodes for Works carry this `resourceType` (the viewer matcher claims them). */
 export const RESEARCH_RESOURCE_TYPE = "research";
 
@@ -211,7 +215,7 @@ export interface ResearchWorkNodeDto {
   url: string | null;
   readingStatus: string | null;
   /** Reflowable full text this Work may have (Europe PMC JATS, arXiv HTML) — tried before the PDF. */
-  reflow: Array<"jats" | "arxiv-html">;
+  reflow: ReflowFormat[];
 }
 
 /** A node in the user's tree that already holds a Work (any copy policy, or a shortcut to one). */

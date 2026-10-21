@@ -87,12 +87,12 @@ export const RESEARCH_SCOPES: ResearchScope[] = [
   {
     id: "law-us",
     label: "Law (US)",
-    description: "Case law, the US Code and federal regulations. Coming in V1.1 — citations already open as links.",
+    description: "US case law, federal regulations and the Federal Register. Paste a citation (“410 U.S. 113”, “12 CFR 1026.19”) to go straight to it.",
     group: "Packs",
     pack: "law-us",
-    status: "coming",
-    sources: [],
-    types: ["case", "statute", "regulation"],
+    status: "available",
+    sources: ["courtlistener", "ecfr", "federal-register"],
+    types: [],
     field: "law",
   },
   {

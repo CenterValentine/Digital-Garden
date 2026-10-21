@@ -175,6 +175,13 @@ async function validateToken(provider: ReaderConnectionProvider, token: string):
       await readerFetchJson(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/einfo.fcgi?db=pubmed&retmode=json&api_key=${encodeURIComponent(token)}`);
       return {};
     }
+    case "courtlistener": {
+      // An authenticated call only a valid token can make (anonymous gets 401).
+      await readerFetchJson("https://www.courtlistener.com/api/rest/v4/courts/?id=scotus&fields=id", {
+        headers: { Authorization: `Token ${token}` },
+      });
+      return {};
+    }
     case "google-scholar": {
       // SerpAPI's account endpoint: free to call, and it says how many searches remain.
       const account = await readerFetchJson<{ plan_searches_left?: number; error?: string }>(

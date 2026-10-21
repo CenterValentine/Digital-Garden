@@ -10,6 +10,7 @@
  */
 
 import { JSDOM } from "jsdom";
+import type { ReflowFormat } from "./types";
 
 export interface FullTextSection {
   id: string;
@@ -18,7 +19,7 @@ export interface FullTextSection {
 }
 
 export interface FullTextDto {
-  format: "jats" | "arxiv-html";
+  format: ReflowFormat;
   title: string;
   sections: FullTextSection[];
   /** Where it came from, for the "source" line. */
@@ -349,4 +350,71 @@ export function arxivHtmlToSections(html: string, baseUrl: string): Omit<FullTex
   });
   if (!sections.length) sections.push({ id: "body", title, html: article.innerHTML });
   return { format: "arxiv-html", title, sections };
+}
+
+// ── eCFR (one CFR section) ───────────────────────────────────────────────
+
+/**
+ * An eCFR renderer section (`<div class="section"><h4>§ …</h4><div id="p-…(a)">…`)
+ * → one reading section per top-level paragraph, titled "(a) Heading", so a
+ * long section gets a usable table of contents. Short sections stay whole.
+ */
+export function ecfrToSections(html: string, citation: string): Omit<FullTextDto, "sourceUrl" | "host"> {
+  const document = new JSDOM(`<!doctype html><body>${html}</body>`).window.document;
+  document.querySelectorAll("script, style").forEach((node) => node.remove());
+  const root = document.querySelector("div.section") ?? document.body;
+  const heading = root.querySelector("h4")?.textContent?.replace(/\s+/g, " ").trim() ?? citation;
+  const paragraphs = [...root.children].filter((child) => child.tagName === "DIV" && /^p-/.test(child.id));
+  const tail = [...root.children].filter((child) => child.tagName !== "H4" && !paragraphs.includes(child));
+  if (paragraphs.length < 3) {
+    root.querySelector("h4")?.remove();
+    return { format: "ecfr", title: heading, sections: [{ id: "section", title: heading, html: root.innerHTML }] };
+  }
+  const sections: FullTextSection[] = paragraphs.map((paragraph, index) => {
+    const label = paragraph.querySelector("p")?.getAttribute("data-title")?.replace(/^[\d.]+/, "") ?? `(${index + 1})`;
+    const sub = paragraph.querySelector(".paragraph-heading")?.textContent?.replace(/[\s—–-]+$/, "").trim();
+    return { id: paragraph.id.replace(/[^\w-]/g, "_"), title: sub ? `${label} ${sub}` : label, html: paragraph.outerHTML };
+  });
+  if (tail.length) sections.push({ id: "notes", title: "Notes and history", html: tail.map((node) => node.outerHTML).join("") });
+  return { format: "ecfr", title: heading, sections };
+}
+
+// ── Court opinions (CourtListener) ───────────────────────────────────────
+
+const OPINION_LABELS: Record<string, string> = {
+  "010combined": "Opinion",
+  "015unamimous": "Unanimous opinion",
+  "020lead": "Opinion of the Court",
+  "025plurality": "Plurality opinion",
+  "030concurrence": "Concurrence",
+  "035concurrenceinpart": "Concurring in part",
+  "040dissent": "Dissent",
+  "050addendum": "Addendum",
+  "060remittitur": "Remittitur",
+  "070rehearing": "Rehearing",
+  "080onthemerits": "On the merits",
+  "090onmotiontostrike": "On motion to strike",
+};
+
+/** A case's opinions (majority, concurrences, dissents) → one reading section each. */
+export function opinionsToSections(
+  caseName: string,
+  opinions: Array<{ type?: string; author?: string; html?: string | null; text?: string | null }>
+): Omit<FullTextDto, "sourceUrl" | "host"> {
+  const sections: FullTextSection[] = [];
+  opinions.forEach((opinion, index) => {
+    const body = opinion.html?.trim()
+      ? opinion.html
+      : opinion.text?.trim()
+        ? `<pre style="white-space:pre-wrap;font-family:inherit">${opinion.text.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`
+        : null;
+    if (!body) return;
+    const document = new JSDOM(`<!doctype html><body>${body}</body>`).window.document;
+    document.querySelectorAll("script, style").forEach((node) => node.remove());
+    // Citation links point at CourtListener: keep them, absolute.
+    document.querySelectorAll("a[href^='/']").forEach((link) => link.setAttribute("href", `https://www.courtlistener.com${link.getAttribute("href")}`));
+    const label = OPINION_LABELS[opinion.type ?? ""] ?? "Opinion";
+    sections.push({ id: `opinion-${index + 1}`, title: opinion.author ? `${label} (${opinion.author})` : label, html: document.body.innerHTML });
+  });
+  return { format: "opinion", title: caseName, sections };
 }

@@ -263,6 +263,9 @@ export function identifiersFromUrl(raw: string): WorkIdentifier[] {
   } else if (host === "courtlistener.com") {
     const opinion = path.match(/\/opinion\/(\d+)\//);
     if (opinion) add("courtlistener", `opinion/${opinion[1]}`);
+  } else if (host === "federalregister.gov") {
+    const document = path.match(/^\/(?:documents\/\d{4}\/\d{2}\/\d{2}|d)\/(\d{4}-\d{4,6})/);
+    if (document) add("fr", document[1]);
   } else if (host === "ecfr.gov") {
     const title = path.match(/title-(\d+)/);
     const section = path.match(/section-(\d+(?:\.\d+[a-z]?)?)/i);

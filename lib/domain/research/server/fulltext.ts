@@ -19,23 +19,30 @@
  */
 
 import "server-only";
-import { readerFetch } from "@/lib/domain/reader/server/http";
-import type { WorkIdentifiers } from "../types";
-import { arxivHtmlToSections, FullTextUnavailable, jatsToSections, type FullTextDto } from "../fulltext-convert";
+import { readerFetch, readerFetchJson } from "@/lib/domain/reader/server/http";
+import type { ReflowFormat, WorkIdentifiers } from "../types";
+import { ECFR_RENDERER, ecfrSectionUrl } from "../adapters/ecfr";
+import { arxivHtmlToSections, ecfrToSections, FullTextUnavailable, jatsToSections, opinionsToSections, type FullTextDto } from "../fulltext-convert";
 
 export { FullTextUnavailable, type FullTextDto, type FullTextSection } from "../fulltext-convert";
 
 const MAX_FULLTEXT_BYTES = 12 * 1024 * 1024;
 
 /** The reflowable sources this Work might have (cheap check — no fetch). */
-export function reflowCandidates(identifiers: WorkIdentifiers): Array<"jats" | "arxiv-html"> {
-  const out: Array<"jats" | "arxiv-html"> = [];
+export function reflowCandidates(identifiers: WorkIdentifiers): ReflowFormat[] {
+  const out: ReflowFormat[] = [];
+  if (identifiers.cfr?.some((value) => value.split(" ")[2]?.includes("."))) out.push("ecfr");
+  if (identifiers.courtlistener?.length) out.push("opinion");
   if (identifiers.pmcid?.length) out.push("jats");
   if (identifiers.arxiv?.length) out.push("arxiv-html");
   return out;
 }
 
-export async function loadFullText(identifiers: WorkIdentifiers): Promise<FullTextDto> {
+export async function loadFullText(identifiers: WorkIdentifiers, options: { courtListenerKey?: string | null } = {}): Promise<FullTextDto> {
+  const cfr = identifiers.cfr?.find((value) => value.split(" ")[2]?.includes("."));
+  if (cfr) return loadEcfrSection(cfr);
+  const opinion = identifiers.courtlistener?.[0];
+  if (opinion) return loadOpinions(opinion, options.courtListenerKey ?? null);
   const pmcid = identifiers.pmcid?.[0];
   if (pmcid) {
     try {
@@ -71,3 +78,42 @@ export async function loadArxivHtml(arxivId: string): Promise<FullTextDto> {
   return { ...arxivHtmlToSections(result.body.toString("utf8"), result.url), sourceUrl: result.url, host: "arXiv" };
 }
 
+
+// ── eCFR (regulations) ───────────────────────────────────────────────────
+
+export async function loadEcfrSection(cfr: string): Promise<FullTextDto> {
+  const [title, , section] = cfr.split(" ");
+  const part = section.split(".")[0];
+  const url = `${ECFR_RENDERER}/title-${title}?part=${encodeURIComponent(part)}&section=${encodeURIComponent(section)}`;
+  const result = await readerFetch(url, { accept: "text/html", maxBytes: MAX_FULLTEXT_BYTES, timeoutMs: 20_000 });
+  return { ...ecfrToSections(result.body.toString("utf8"), `${title} CFR § ${section}`), sourceUrl: ecfrSectionUrl(title, section), host: "eCFR (current)" };
+}
+
+// ── CourtListener (court opinions — needs a token) ───────────────────────
+
+const COURTLISTENER = "https://www.courtlistener.com/api/rest/v4";
+
+export async function loadOpinions(courtListenerId: string, key: string | null): Promise<FullTextDto> {
+  const cluster = courtListenerId.match(/^opinion\/(\d+)$/)?.[1];
+  if (!cluster) throw new FullTextUnavailable("Not a CourtListener opinion");
+  if (!key) throw new FullTextUnavailable("Reading opinions here needs a free CourtListener key — connect one in Settings → Reader (Research source keys); meanwhile open it at CourtListener");
+  const headers = { Authorization: `Token ${key}` };
+  const clusterDoc = await readerFetchJson<{ case_name?: string; sub_opinions?: string[]; absolute_url?: string }>(
+    `${COURTLISTENER}/clusters/${cluster}/?fields=case_name,sub_opinions,absolute_url`,
+    { headers, timeoutMs: 20_000 }
+  );
+  const opinions = await Promise.all(
+    (clusterDoc.sub_opinions ?? []).slice(0, 12).map((url) =>
+      readerFetchJson<{ type?: string; author_str?: string; html_with_citations?: string; plain_text?: string }>(
+        `${url}${url.includes("?") ? "&" : "?"}fields=type,author_str,html_with_citations,plain_text`,
+        { headers, timeoutMs: 25_000, maxBytes: MAX_FULLTEXT_BYTES }
+      ).catch(() => null)
+    )
+  );
+  const converted = opinionsToSections(
+    clusterDoc.case_name ?? "Opinion",
+    opinions.filter((entry): entry is NonNullable<typeof entry> => entry !== null).map((entry) => ({ type: entry.type, author: entry.author_str || undefined, html: entry.html_with_citations, text: entry.plain_text }))
+  );
+  if (!converted.sections.length) throw new FullTextUnavailable("CourtListener has no text for this opinion yet");
+  return { ...converted, sourceUrl: `https://www.courtlistener.com${clusterDoc.absolute_url ?? `/opinion/${cluster}/`}`, host: "CourtListener" };
+}

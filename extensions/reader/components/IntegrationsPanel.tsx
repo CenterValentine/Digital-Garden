@@ -79,6 +79,13 @@ const PROVIDERS: Record<
     tokenUrl: "https://account.ncbi.nlm.nih.gov/settings/",
     group: "Research source keys",
   },
+  courtlistener: {
+    label: "CourtListener",
+    description: "Optional. Case search works without one; a free token raises the limit and lets you read court opinions here.",
+    tokenHelp: "API token from courtlistener.com/profile/api/",
+    tokenUrl: "https://www.courtlistener.com/profile/api/",
+    group: "Research source keys",
+  },
   "google-scholar": {
     label: "Google Scholar (SerpAPI)",
     description:

@@ -13,11 +13,14 @@ import type { AdapterContext, AdapterFetchOptions } from "../lib/domain/research
 import { RESEARCH_ADAPTERS, researchAdapter } from "../lib/domain/research/adapters";
 import { federatedSearch, resolveWork } from "../lib/domain/research/federate";
 import { parseIdentifierQuery } from "../lib/domain/research/identifiers";
+import { researchScope } from "../lib/domain/research/scopes";
 import { researchSource } from "../lib/domain/research/sources";
 
 // "Attention Is All You Need" — arXiv 1706.03762; and a CC-BY PLOS paper with a PMCID.
 const ARXIV = "1706.03762";
 const PLOS_DOI = "10.1371/journal.pmed.0020124"; // Ioannidis 2005, CC-BY, PMC1182327
+
+let lastArxivCall = 0;
 
 const ctx: AdapterContext = {
   async fetchJson<T>(url: string, options?: { headers?: Record<string, string>; timeoutMs?: number; attempt?: number }) {
@@ -45,13 +48,27 @@ const ctx: AdapterContext = {
     }
   },
   async fetchText(url: string, options?: { headers?: Record<string, string>; timeoutMs?: number }) {
-    const response = await fetch(url, {
-      headers: { "User-Agent": "DigitalGardenReader/1.0 (+https://github.com/CenterValentine/Digital-Garden)", ...options?.headers },
-      signal: AbortSignal.timeout(options?.timeoutMs ?? 20_000),
-    });
-    if (response.status === 404) return null;
-    if (!response.ok) throw new Error(`${new URL(url).hostname} answered ${response.status}`);
-    return response.text();
+    // The app's per-source cap spaces arXiv calls (1 per 3 s); this harness does it by hand.
+    if (new URL(url).hostname === "export.arxiv.org") {
+      const wait = lastArxivCall + 3_100 - Date.now();
+      if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+      lastArxivCall = Date.now();
+    }
+    for (let attempt = 1; ; attempt++) {
+      const response = await fetch(url, {
+        headers: { "User-Agent": "DigitalGardenReader/1.0 (+https://github.com/CenterValentine/Digital-Garden)", ...options?.headers },
+        signal: AbortSignal.timeout(options?.timeoutMs ?? 30_000),
+      });
+      if (response.status === 404) return null;
+      if ((response.status === 429 || response.status === 503) && attempt < 4) {
+        const wait = Number(response.headers.get("retry-after")) * 1000 || 5_000 * attempt;
+        console.log(`    (${new URL(url).hostname} ${response.status} — retrying in ${wait / 1000}s)`);
+        await new Promise((resolve) => setTimeout(resolve, wait));
+        continue;
+      }
+      if (!response.ok) throw new Error(`${new URL(url).hostname} answered ${response.status}`);
+      return response.text();
+    }
   },
   credential(id) {
     if (id === "contact-email") return process.env.RESEARCH_CONTACT_EMAIL ?? null;
@@ -96,6 +113,19 @@ async function main() {
     assert.ok(page.candidates.every((c) => (c.year ?? 0) >= 2015), "year filter ignored");
     assert.ok(page.next, "no cursor");
   });
+
+  /** A source throttling this machine (after repeated runs) is reported, not failed. */
+  const skipThrottled = (label: string, fn: () => Promise<void>) => async () => {
+    try {
+      await fn();
+    } catch (error) {
+      if (error instanceof Error && (/429|503/.test(error.message) || error.name === "TimeoutError")) {
+        console.log(`    – skipped: ${label} is throttling this machine right now (${error.name === "TimeoutError" ? "timeout" : error.message})`);
+        return;
+      }
+      throw error;
+    }
+  };
 
   const skipOn429 = (fn: () => Promise<void>) => async () => {
     try {
@@ -152,9 +182,11 @@ async function main() {
   }
 
   await check("federated search merges the same paper from several sources", async () => {
+    // As the app searches: the scope's sources that are on by default.
+    const scholarly = researchScope("scholarly")!.sources;
     const { works, reports } = await federatedSearch({
       query: { text: "why most published research findings are false" },
-      adapters: RESEARCH_ADAPTERS,
+      adapters: RESEARCH_ADAPTERS.filter((adapter) => scholarly.includes(adapter.info.id) && adapter.info.defaultOn),
       ctx,
       timeoutMs: 20_000,
     });
@@ -230,13 +262,13 @@ async function main() {
     assert.equal(c.face?.publishedAs, "10.1038/s41586-020-2286-9");
   });
 
-  await check("arXiv resolve by id + search (Atom)", async () => {
+  await check("arXiv resolve by id + search (Atom)", skipThrottled("arXiv", async () => {
     const arxiv = researchAdapter("arxiv")!;
     const c = await arxiv.resolve!({ scheme: "arxiv", value: ARXIV }, ctx);
     assert.match(c?.title ?? "", /attention is all you need/i);
     const page = await arxiv.search!({ text: "neighborhood attention transformer", yearFrom: 2022 }, ctx);
     assert.ok(page.candidates.length >= 5 && (page.total ?? 0) > 5, `only ${page.candidates.length}`);
-  });
+  }));
 
   await check("OpenReview search → native submissions only", async () => {
     const page = await researchAdapter("openreview")!.search!({ text: "diffusion models" }, ctx);
@@ -263,6 +295,36 @@ async function main() {
   await check("DOAJ search", async () => {
     const page = await researchAdapter("doaj")!.search!({ text: "statin liver" }, ctx);
     assert.ok(page.candidates.length >= 5 && page.candidates.some((x) => x.identifiers.doi?.length));
+  });
+
+  // ── Law (US) ──
+  await check("CourtListener: a pasted citation resolves to the case; search by words", async () => {
+    const cl = researchAdapter("courtlistener")!;
+    const roe = await cl.resolve!({ scheme: "case", value: "410 us 113" }, ctx);
+    assert.match(roe?.title ?? "", /roe v\. wade/i);
+    const page = await cl.search!({ text: "qualified immunity excessive force", yearFrom: 2015 }, ctx);
+    assert.ok(page.candidates.length >= 5 && page.next, `only ${page.candidates.length}`);
+  });
+
+  await check("eCFR: search sections; resolve 12 CFR 1026.19; reflow text", async () => {
+    const ecfr = researchAdapter("ecfr")!;
+    const page = await ecfr.search!({ text: "closing disclosure" }, ctx);
+    assert.ok(page.candidates.length >= 5 && page.candidates.every((c) => c.identifiers.cfr?.length));
+    const section = await ecfr.resolve!({ scheme: "cfr", value: "12 cfr 1026.19" }, ctx);
+    assert.match(section?.title ?? "", /1026\.19/);
+    const html = await ctx.fetchText("https://www.ecfr.gov/api/renderer/v1/content/enhanced/current/title-12?part=1026&section=1026.19");
+    const { ecfrToSections } = await import("../lib/domain/research/fulltext-convert");
+    const text = ecfrToSections(html ?? "", "12 CFR § 1026.19");
+    assert.ok(text.sections.length >= 3, `only ${text.sections.length} sections`);
+    console.log(`    → ${text.title} · ${text.sections.length} sections`);
+  });
+
+  await check("Federal Register: search rules; resolve by document number", async () => {
+    const fr = researchAdapter("federal-register")!;
+    const page = await fr.search!({ text: "truth in lending", yearFrom: 2024 }, ctx);
+    assert.ok(page.candidates.length >= 5);
+    const doc = await fr.resolve!({ scheme: "fr", value: page.candidates[0].identifiers.fr![0] }, ctx);
+    assert.equal(doc?.title, page.candidates[0].title);
   });
 
   if (process.env.SERPAPI_KEY) {

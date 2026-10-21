@@ -10,6 +10,7 @@ import { prisma } from "@/lib/database/client";
 import { isUuid } from "@/lib/domain/content/uuid";
 import { readerRoute } from "@/lib/domain/reader/server/route";
 import { FullTextUnavailable, loadFullText } from "@/lib/domain/research/server/fulltext";
+import { researchContext } from "@/lib/domain/research/server/context";
 import { ResearchError } from "@/lib/domain/research/server/service";
 import type { WorkIdentifiers } from "@/lib/domain/research/types";
 
@@ -23,7 +24,8 @@ export const GET = readerRoute("/api/reader/research/fulltext", async ({ ownerId
   });
   if (!meta) throw new ResearchError("This item isn't a saved research work", 404);
   try {
-    return await loadFullText((meta.identifiers ?? {}) as WorkIdentifiers);
+    const ctx = await researchContext(ownerId);
+    return await loadFullText((meta.identifiers ?? {}) as WorkIdentifiers, { courtListenerKey: ctx.credential("courtlistener") });
   } catch (error) {
     if (error instanceof FullTextUnavailable) throw new ResearchError(error.message, 404);
     throw error;

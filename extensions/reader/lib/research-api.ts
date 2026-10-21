@@ -5,7 +5,7 @@
 
 import type { FederationEvent } from "@/lib/domain/research/federate";
 import type { SourceReport } from "@/lib/domain/research/federate";
-import type { ResearchQuery, ResearchWorkNodeDto, SavedWorkRef, Work, WorkIdentifier } from "@/lib/domain/research/types";
+import type { ReflowFormat, ResearchQuery, ResearchWorkNodeDto, SavedWorkRef, Work, WorkIdentifier } from "@/lib/domain/research/types";
 import { ReaderApiError, readerCall } from "./api";
 
 export type SearchStreamEvent =
@@ -145,7 +145,7 @@ export const researchApi = {
   },
   /** A saved paper's reflowable full text (sections of HTML), fetched on demand. */
   fullText: (contentId: string) =>
-    readerCall<{ format: "jats" | "arxiv-html"; title: string; sections: Array<{ id: string; title: string; html: string }>; sourceUrl: string; host: string }>(
+    readerCall<{ format: ReflowFormat; title: string; sections: Array<{ id: string; title: string; html: string }>; sourceUrl: string; host: string }>(
       `/api/reader/research/fulltext?contentId=${contentId}`
     ),
   /** A saved research node (WorkMeta + its link), for the reader's viewer. */

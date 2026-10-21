@@ -44,7 +44,10 @@ import { cleanFace } from "../lib/domain/research/faces";
 import { candidateFromCsl, parseCitationFile, workFromCandidate } from "../lib/domain/research/import/csl";
 import { locatorFromHypothesis, quoteOf, rowKeys } from "../lib/domain/research/import/hypothesis-map";
 import { locatorFromZoteroAnnotation, workFromZoteroItem, zoteroColor, zoteroItemFor } from "../lib/domain/research/import/zotero-map";
-import { arxivHtmlToSections, jatsToSections } from "../lib/domain/research/fulltext-convert";
+import { arxivHtmlToSections, ecfrToSections, jatsToSections, opinionsToSections } from "../lib/domain/research/fulltext-convert";
+import { candidateFromCourtListener, courtListenerAdapter } from "../lib/domain/research/adapters/courtlistener";
+import { candidateFromEcfr, ecfrAdapter, ecfrHeading } from "../lib/domain/research/adapters/ecfr";
+import { candidateFromFederalRegister } from "../lib/domain/research/adapters/federal-register";
 import { federatedSearch, resolveWork, type FederationEvent } from "../lib/domain/research/federate";
 import {
   formatCaseCitation,
@@ -57,7 +60,7 @@ import {
   sharesIdentifier,
   workKeyOf,
 } from "../lib/domain/research/identifiers";
-import { mergeCandidates } from "../lib/domain/research/merge";
+import { lexicalWeight, mergeCandidates, queryTerms } from "../lib/domain/research/merge";
 import { RESEARCH_FIELDS } from "../lib/domain/research/fields";
 import { activeFieldCount, applyFields, parseFieldedQuery, toResearchQuery } from "../lib/domain/research/query-syntax";
 import { RESEARCH_SCOPES } from "../lib/domain/research/scopes";
@@ -1020,6 +1023,85 @@ async function main() {
     assert.equal(info.defaultOn, false, "a paid source is never on by default");
     assert.equal(info.keyPolicy, "user");
     assert.ok(info.costNote, "the strip shows what it costs");
+  });
+
+  // ── Law (US) pack ──
+  await check("CourtListener: cases with every reporter citation; a pasted citation resolves by EXACT phrase", async () => {
+    const roe = { caseName: "Roe v. Wade", court: "Supreme Court of the United States", dateFiled: "1973-01-22", docketNumber: "70-18", citation: ["35 L. Ed. 2d 147", "93 S. Ct. 705", "410 U.S. 113"], cluster_id: 108713, absolute_url: "/opinion/108713/roe-v-wade/", judge: "Blackmun", citeCount: 4000 };
+    const c = candidateFromCourtListener(roe)!;
+    assert.equal(c.type, "case");
+    assert.deepEqual(c.identifiers.courtlistener, ["opinion/108713"]);
+    assert.ok(c.identifiers.case?.includes("410 us 113"));
+    assert.equal(c.landingUrl, "https://www.courtlistener.com/opinion/108713/roe-v-wade/");
+    assert.deepEqual(cleanFace("case", c.face), { court: "Supreme Court of the United States", decided: "1973-01-22", docket: "70-18", citations: ["35 L. Ed. 2d 147", "93 S. Ct. 705", "410 U.S. 113"], judges: ["Blackmun"] });
+    const ctx = fixtureContext([[/courtlistener\.com\/api\/rest\/v4\/search/, { count: 1, results: [roe] }]], { courtlistener: "cl-token" });
+    const resolved = await courtListenerAdapter.resolve!({ scheme: "case", value: "410 us 113" }, ctx);
+    assert.equal(resolved?.title, "Roe v. Wade");
+    assert.equal(new URL(ctx.calls[0].url).searchParams.get("q"), 'citation:"410 U.S. 113"', "quoted, display form");
+    assert.equal(ctx.calls[0].headers.Authorization, "Token cl-token");
+  });
+
+  await check("eCFR: sections with their hierarchy path; resolve reads the heading; text splits by top-level paragraph", async () => {
+    const c = candidateFromEcfr({
+      type: "Section", starts_on: "2024-12-31",
+      hierarchy: { title: "12", chapter: "X", part: "1026", subpart: "C", section: "1026.19" },
+      hierarchy_headings: { title: "Title 12", chapter: "Chapter X", part: "Part 1026", subpart: "Subpart C", section: "§ 1026.19" },
+      headings: { title: "Banks and Banking", section: "Certain mortgage and variable-rate transactions." },
+      full_text_excerpt: "the <strong>closing disclosure</strong>",
+    })!;
+    assert.deepEqual(c.identifiers.cfr, ["12 cfr 1026.19"]);
+    assert.equal(c.landingUrl, "https://www.ecfr.gov/current/title-12/section-1026.19");
+    assert.deepEqual(cleanFace("regulation", c.face).path, ["Title 12", "Chapter X", "Part 1026", "Subpart C", "§ 1026.19"]);
+    assert.equal(candidateFromEcfr({ type: "Section", removed: true, hierarchy: { title: "1", section: "1.1" } }), null);
+    const html = `<div class="section" id="1026.19"><h4>§ 1026.19 Certain mortgage and variable-rate transactions.</h4>
+      <div id="p-1026.19(a)"><p data-title="1026.19(a)">(a) <em class="paragraph-heading">Mortgage transactions subject to RESPA</em> —</p></div>
+      <div id="p-1026.19(b)"><p data-title="1026.19(b)">(b) <em class="paragraph-heading">Certain variable-rate transactions.</em></p></div>
+      <div id="p-1026.19(e)"><p data-title="1026.19(e)">(e) <em class="paragraph-heading">Mortgage loans</em></p></div>
+      <p class="citation">[78 FR 80110]</p></div>`;
+    assert.equal(ecfrHeading(html), "§ 1026.19 Certain mortgage and variable-rate transactions.");
+    const text = ecfrToSections(html, "12 CFR § 1026.19");
+    assert.deepEqual(text.sections.map((section) => section.title), ["(a) Mortgage transactions subject to RESPA", "(b) Certain variable-rate transactions.", "(e) Mortgage loans", "Notes and history"]);
+    const ctx = fixtureContext([[/ecfr\.gov\/api\/renderer/, html]]);
+    const resolved = await ecfrAdapter.resolve!({ scheme: "cfr", value: "12 cfr 1026.19" }, ctx);
+    assert.equal(resolved?.title, "12 CFR § 1026.19 Certain mortgage and variable-rate transactions.");
+    assert.ok(ctx.calls[0].url.includes("title-12?part=1026&section=1026.19"));
+  });
+
+  await check("Federal Register: rules are regulations with stored PDFs (public domain); document links carry the fr id", () => {
+    const rule = candidateFromFederalRegister({ title: "Truth in Lending (Regulation Z)", type: "Rule", document_number: "2025-22814", html_url: "https://www.federalregister.gov/documents/2025/12/15/2025-22814/truth-in-lending-regulation-z", pdf_url: "https://www.govinfo.gov/content/pkg/FR-2025-12-15/pdf/2025-22814.pdf", publication_date: "2025-12-15", agencies: [{ name: "Consumer Financial Protection Bureau" }] })!;
+    assert.equal(rule.type, "regulation");
+    assert.equal(rule.copies?.[0].storable, true);
+    assert.deepEqual(rule.identifiers.fr, ["2025-22814"]);
+    const notice = candidateFromFederalRegister({ title: "Meeting notice", type: "Notice", document_number: "2025-1", publication_date: "2025-01-02" })!;
+    assert.equal(notice.type, "report");
+    assert.deepEqual(identifiersFromUrl("https://www.federalregister.gov/documents/2025/12/15/2025-22814/truth-in-lending").find((id) => id.scheme === "fr"), { scheme: "fr", value: "2025-22814" });
+  });
+
+  await check("court opinions → one section per opinion, labelled; citation links made absolute", () => {
+    const text = opinionsToSections("Roe v. Wade", [
+      { type: "020lead", author: "Blackmun", html: '<p>Opinion text <a href="/opinion/1/x/">cite</a></p>' },
+      { type: "040dissent", author: "Rehnquist", text: "I dissent. <script>" },
+      { type: "030concurrence", html: "" },
+    ]);
+    assert.deepEqual(text.sections.map((section) => section.title), ["Opinion of the Court (Blackmun)", "Dissent (Rehnquist)"]);
+    assert.ok(text.sections[0].html.includes('href="https://www.courtlistener.com/opinion/1/x/"'));
+    assert.ok(text.sections[1].html.includes("&lt;script&gt;"), "plain text is escaped");
+  });
+
+  await check("fusion weighs a Work's own text: a source's weak match sits below full matches", () => {
+    assert.deepEqual(queryTerms("Qualified immunity and the excessive force"), ["qualified", "immunity", "excessive", "force"]);
+    assert.equal(lexicalWeight({ title: "Excessive force and qualified immunity", abstract: null, venue: null }, queryTerms("qualified immunity excessive force")), 1);
+    assert.equal(lexicalWeight({ title: "Anything", abstract: null, venue: null }, []), 1, "no query, no weight");
+    const works = mergeCandidates(
+      [
+        { source: "federal-register", rank: 0, identifiers: { fr: ["2025-1"] }, title: "Home Intravenous Immune Globulin Items" },
+        { source: "courtlistener", rank: 1, identifiers: { courtlistener: ["opinion/1"] }, title: "Leonhardt v. Akron", abstract: "qualified immunity – excessive force" },
+      ],
+      { query: "qualified immunity excessive force" }
+    );
+    assert.equal(works[0].title, "Leonhardt v. Akron");
+    // Without a query (identifier resolves), plain rank fusion.
+    assert.equal(mergeCandidates([{ source: "a", rank: 0, identifiers: { doi: ["10.1/a"] }, title: "A" }, { source: "b", rank: 1, identifiers: { doi: ["10.1/b"] }, title: "B" }])[0].title, "A");
   });
 
   // ── catalog consistency ──

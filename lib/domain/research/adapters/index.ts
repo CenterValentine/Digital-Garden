@@ -8,9 +8,12 @@ import { arxivAdapter } from "./arxiv";
 import { biorxivAdapter } from "./biorxiv";
 import { clinicalTrialsAdapter } from "./clinicaltrials";
 import { coreAdapter } from "./core";
+import { courtListenerAdapter } from "./courtlistener";
 import { crossrefAdapter } from "./crossref";
 import { doajAdapter } from "./doaj";
+import { ecfrAdapter } from "./ecfr";
 import { europePmcAdapter } from "./europepmc";
+import { federalRegisterAdapter } from "./federal-register";
 import { googleScholarAdapter } from "./google-scholar";
 import { hfPapersAdapter } from "./hf-papers";
 import { openAlexAdapter } from "./openalex";
@@ -34,6 +37,9 @@ export const RESEARCH_ADAPTERS: ResearchAdapter[] = [
   coreAdapter,
   doajAdapter,
   googleScholarAdapter,
+  courtListenerAdapter,
+  ecfrAdapter,
+  federalRegisterAdapter,
 ];
 
 export function researchAdapter(id: string): ResearchAdapter | undefined {

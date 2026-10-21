@@ -27,12 +27,13 @@ export const GET = readerRoute("/api/reader/research/resolve", async ({ ownerId,
   const identifiers = parseIdentifierQuery(input.q);
   if (!identifiers) throw new ResearchError("That isn't an identifier this search recognizes");
 
+  const result = await resolveIdentifiers(ownerId, identifiers, { fresh: input.fresh === "1", quick: input.quick === "1" });
+  // A legal citation no source describes (a US Code section, a reporter
+  // CourtListener lacks) still opens as a typed link — the Law stub's path.
   const legal = identifiers.find((identifier) => isLegalScheme(identifier.scheme));
-  if (legal) {
+  if (legal && !result.work) {
     return { kind: "link" as const, identifier: legal, link: legalLink(legal.scheme, legal.value), work: null, reports: [] };
   }
-
-  const result = await resolveIdentifiers(ownerId, identifiers, { fresh: input.fresh === "1", quick: input.quick === "1" });
   const saved = result.work ? await findSavedWorks(ownerId, result.work) : [];
   return { kind: result.work ? ("work" as const) : ("none" as const), identifier: identifiers[0], ...result, saved };
 });

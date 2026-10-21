@@ -27,6 +27,7 @@ import { FullTextUnavailable, loadFullText } from "@/lib/domain/research/server/
 import { savedRefsFor, saveWork } from "@/lib/domain/research/server/save";
 import { connectionsOf, resolveIdentifiers, searchWorks } from "@/lib/domain/research/server/service";
 import { getResearchWorkNode } from "@/lib/domain/research/server/work";
+import { researchContext } from "@/lib/domain/research/server/context";
 import type { ToolExecuteContext } from "./types";
 
 const MAX_RESULTS = 15;
@@ -177,7 +178,7 @@ export function createPaperTools(ctx: ToolExecuteContext) {
 
     read_paper_text: tool({
       description:
-        "Read a paper's open full text, when one exists (open-access PubMed Central articles, arXiv papers with an HTML version). Without `section` it returns the outline and the opening sections; with `section` (a title or its number from the outline) it returns that section. Not every paper has readable full text — then say so and work from get_paper's abstract.",
+        "Read a paper's open full text, when one exists (open-access PubMed Central articles, arXiv papers with an HTML version, CFR sections, and court opinions when the user connected CourtListener). Without `section` it returns the outline and the opening sections; with `section` (a title or its number from the outline) it returns that section. Not every paper has readable full text — then say so and work from get_paper's abstract.",
       inputSchema: z.object({
         paper: z.string().describe("Identifier, key from search_papers, or saved content id"),
         section: z.string().optional().describe("Section title or outline number to read"),
@@ -186,7 +187,8 @@ export function createPaperTools(ctx: ToolExecuteContext) {
         const found = await workFor(ctx, paper);
         if ("refusal" in found) return found.refusal;
         try {
-          const text = await loadFullText(found.work.identifiers);
+          const keys = await researchContext(ctx.userId);
+          const text = await loadFullText(found.work.identifiers, { courtListenerKey: keys.credential("courtlistener") });
           const sections = text.sections.map((entry, index) => {
             const title = entry.title || `Section ${index + 1}`;
             // The section's HTML opens with its own heading; the outline already names it.
