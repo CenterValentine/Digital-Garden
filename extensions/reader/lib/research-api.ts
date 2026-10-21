@@ -125,6 +125,8 @@ export const researchApi = {
   zoteroCollections: () => readerCall<{ collections: Array<{ key: string; name: string; parent: string | null }> }>("/api/reader/research/zotero/collections"),
   saveToZotero: (contentId: string, collectionKey: string | null) =>
     post<{ key: string; url: string }>("/api/reader/research/zotero/save", { contentId, collectionKey }),
+  /** Plain English → { scope, query, note } through the user's "research-query" model route. */
+  plainQuery: (text: string, scope: string) => post<{ scope: string; query: string; note: string }>("/api/reader/research/plain", { text, scope }),
   importHypothesis: (parentId: string | null) => post<HypothesisImportResult>("/api/reader/research/hypothesis", { parentId }),
   /** A BibTeX / RIS / CSL-JSON file's text → a new folder of Works under `parentId`. */
   importFile: (body: { text: string; fileName?: string; parentId?: string | null }) =>

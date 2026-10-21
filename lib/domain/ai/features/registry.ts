@@ -185,6 +185,18 @@ export const FEATURE_REGISTRY: FeatureSpec[] = [
     },
   },
   {
+    id: "research-query",
+    label: "Research Search Assistant",
+    description:
+      "Turns a plain-English description into Research filters (scope + fielded query) in the reader's Research tab. Runs only when you ask; low-cost models work well.",
+    requiredCapabilities: ["text"],
+    preferredCapabilities: ["low-cost"],
+    defaultSuggestion: {
+      presetId: "anthropic",
+      modelId: "claude-haiku-4-5",
+    },
+  },
+  {
     id: "folder-assistant",
     label: "Folder Assistant",
     description:

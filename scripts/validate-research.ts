@@ -60,6 +60,7 @@ import { mergeCandidates } from "../lib/domain/research/merge";
 import { RESEARCH_FIELDS } from "../lib/domain/research/fields";
 import { activeFieldCount, applyFields, parseFieldedQuery, toResearchQuery } from "../lib/domain/research/query-syntax";
 import { RESEARCH_SCOPES } from "../lib/domain/research/scopes";
+import { judgePlainQueryAnswer, PLAIN_QUERY_SYSTEM_PROMPT } from "../lib/domain/research/plain-query";
 import { RESEARCH_SOURCES, sourceForHost } from "../lib/domain/research/sources";
 import type { WorkCandidate } from "../lib/domain/research/types";
 
@@ -947,6 +948,24 @@ async function main() {
     assert.deepEqual(locatorFromHypothesis(row), { locations: {}, text: { before: "that ", highlight: "most claimed research findings are false", after: " for most" }, label: "Hypothesis" });
     assert.ok(rowKeys(row).includes("doi:10.1371/journal.pmed.0020124"), "DOI lifted from the page URL");
     assert.equal(quoteOf({ id: "h2", uri: "https://x.org", updated: "" }), null, "a page note has no quote");
+  });
+
+  await check("plain English → query: the judge keeps a searchable scope and the box's own grammar", () => {
+    const good = judgePlainQueryAnswer('Sure! {"scope":"biomedicine","query":"statin myopathy OR \\"muscle symptoms\\" after:2020 type:trial sort:recent","note":"Trials since 2020."}');
+    assert.ok(good);
+    assert.equal(good.scope, "biomedicine");
+    assert.ok(good.query.startsWith("statin myopathy OR"), good.query);
+    assert.ok(good.query.includes("after:2020") && good.query.includes("type:trial") && good.query.includes("sort:recent"), good.query);
+    // An unknown scope falls back; a local scope is never chosen; junk is refused.
+    assert.equal(judgePlainQueryAnswer('{"scope":"library","query":"x y"}', "preprints")?.scope, "preprints");
+    assert.equal(judgePlainQueryAnswer('{"scope":"nope","query":"goat milk"}')?.scope, "scholarly");
+    assert.equal(judgePlainQueryAnswer("I can't help with that."), null);
+    assert.equal(judgePlainQueryAnswer('{"scope":"scholarly","query":"   "}'), null);
+    // The prompt names every searchable scope and the token grammar.
+    for (const scope of RESEARCH_SCOPES.filter((option) => option.status === "available" && !option.local)) {
+      assert.ok(PLAIN_QUERY_SYSTEM_PROMPT.includes(scope.id), scope.id);
+    }
+    assert.ok(PLAIN_QUERY_SYSTEM_PROMPT.includes("cites>=N"));
   });
 
   // ── catalog consistency ──

@@ -42,6 +42,7 @@ import type { SourceReport } from "@/lib/domain/research/federate";
 import { READER_RESEARCH_CONTENT_ID } from "../../manifest";
 import { revealReaderSidebar } from "../../lib/sidebar";
 import { useTreeTargetStore } from "@/state/tree-target-store";
+import { DescribeSearch } from "./DescribeSearch";
 import { ImportReferences } from "./ImportReferences";
 import { addWorkToFolder, hasMoreResults, openSavedRef, runResearchSearch, savedWhere } from "../../lib/use-research";
 import { useResearchStore, type ResearchLinkResult } from "../../state/research-store";
@@ -407,6 +408,8 @@ function QuickPane({ scopeSources, onClose }: { scopeSources: string[]; onClose:
           </button>
         </div>
       </div>
+
+      <DescribeSearch />
 
       <div className="grid grid-cols-2 gap-x-3 gap-y-2 @md:grid-cols-3">
         <Labeled label="Years">
