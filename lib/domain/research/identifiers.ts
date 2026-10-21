@@ -274,6 +274,16 @@ export function identifiersFromUrl(raw: string): WorkIdentifier[] {
     const embedded = path.match(/(10\.\d{4,9}\/[^\s?#]+)/);
     if (embedded) add("doi", normalizeDoi(embedded[1].replace(/\/(full|abstract|pdf|epdf)$/i, "")));
   }
+  // …or in the query (PLOS `?id=10.1371/…`, many journal platforms `?doi=…`).
+  if (!found.some((id) => id.scheme === "doi")) {
+    for (const value of parsed.searchParams.values()) {
+      const embedded = value.match(/^(?:doi:)?(10\.\d{4,9}\/\S+)$/i);
+      if (embedded) {
+        add("doi", normalizeDoi(embedded[1]));
+        break;
+      }
+    }
+  }
 
   found.push({ scheme: "url", value: url });
   return dedupe(found);

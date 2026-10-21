@@ -7,6 +7,7 @@ import { syncTreeQuietly } from "@/lib/features/content/tree-optimistic";
 import { useContentStore } from "@/state/content-store";
 import {
   READER_HIGHLIGHT_COLORS,
+  READ_ONLY_ANNOTATION_SOURCES,
   type ReaderAnnotationDto,
 } from "@/lib/domain/reader/types";
 import { readerApi } from "../lib/api";
@@ -26,6 +27,18 @@ interface AnnotationsPanelProps {
 
 function position(annotation: ReaderAnnotationDto): number {
   return annotation.locator.locations.totalProgression ?? Number.POSITIVE_INFINITY;
+}
+
+const SOURCE_LABEL: Record<string, string> = {
+  kindle: "Kindle",
+  readwise: "Readwise",
+  hypothesis: "Hypothesis",
+  zotero: "Zotero · read-only",
+};
+
+/** Mirrored from another system (Zotero): shown and anchored here, edited there. */
+function readOnly(annotation: ReaderAnnotationDto): boolean {
+  return (READ_ONLY_ANNOTATION_SOURCES as readonly string[]).includes(annotation.source);
 }
 
 export function AnnotationsPanel({
@@ -170,9 +183,9 @@ export function AnnotationsPanel({
             <div className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground">
               <span className="mr-auto truncate">
                 {annotation.locator.label ?? ""}
-                {annotation.source !== "reader" ? ` · ${annotation.source}` : ""}
+                {annotation.source !== "reader" ? ` · ${SOURCE_LABEL[annotation.source] ?? annotation.source}` : ""}
               </span>
-              {annotation.kind !== "bookmark" &&
+              {!readOnly(annotation) && annotation.kind !== "bookmark" &&
                 READER_HIGHLIGHT_COLORS.map((color) => (
                   <button
                     key={color}
@@ -183,6 +196,7 @@ export function AnnotationsPanel({
                     style={{ background: MARK_SWATCH[color] }}
                   />
                 ))}
+              {!readOnly(annotation) && (
               <button
                 type="button"
                 title="Edit note"
@@ -194,6 +208,7 @@ export function AnnotationsPanel({
               >
                 <NotebookPen className="h-3 w-3" />
               </button>
+              )}
               {annotation.kind !== "bookmark" && (
                 <button
                   type="button"
@@ -205,9 +220,11 @@ export function AnnotationsPanel({
                   {annotation.noteContentId ? <FileText className="h-3 w-3 text-primary" /> : <Send className="h-3 w-3" />}
                 </button>
               )}
-              <button type="button" title="Delete" onClick={() => onDelete(annotation)} className="rounded p-0.5 hover:text-red-500">
-                <Trash2 className="h-3 w-3" />
-              </button>
+              {!readOnly(annotation) && (
+                <button type="button" title="Delete" onClick={() => onDelete(annotation)} className="rounded p-0.5 hover:text-red-500">
+                  <Trash2 className="h-3 w-3" />
+                </button>
+              )}
             </div>
           </div>
         ))}

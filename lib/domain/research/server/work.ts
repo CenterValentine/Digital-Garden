@@ -40,7 +40,7 @@ export async function getResearchWorkNode(ownerId: string, contentId: string): P
               url: meta.copyUrl,
               format: "pdf",
               license: meta.license,
-              host: hostOf(meta.copyUrl),
+              host: meta.copyUrl.startsWith("zotero:") ? "Your Zotero storage" : hostOf(meta.copyUrl),
               source: meta.provenance[0] ?? "saved",
               storable: copyPolicy === "stored",
             },

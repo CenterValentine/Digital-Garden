@@ -98,7 +98,34 @@ export interface CitationImportResult {
   folderTitle: string | null;
 }
 
+export interface ZoteroSyncResult {
+  done: boolean;
+  folders: number;
+  items: { created: number; updated: number; adopted: number; skipped: number };
+  copies: number;
+  annotations: { created: number; updated: number; removed: number };
+  keptDeleted: number;
+  rootFolderId: string | null;
+}
+
+export interface HypothesisImportResult {
+  read: number;
+  matched: number;
+  toNotes: number;
+  notes: number;
+  skipped: number;
+}
+
+const post = <T,>(url: string, body: unknown = {}) =>
+  readerCall<T>(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
 export const researchApi = {
+  /** One bounded step of the Zotero sync; call again while `done` is false. */
+  zoteroSync: () => post<ZoteroSyncResult>("/api/reader/research/zotero/sync"),
+  zoteroCollections: () => readerCall<{ collections: Array<{ key: string; name: string; parent: string | null }> }>("/api/reader/research/zotero/collections"),
+  saveToZotero: (contentId: string, collectionKey: string | null) =>
+    post<{ key: string; url: string }>("/api/reader/research/zotero/save", { contentId, collectionKey }),
+  importHypothesis: (parentId: string | null) => post<HypothesisImportResult>("/api/reader/research/hypothesis", { parentId }),
   /** A BibTeX / RIS / CSL-JSON file's text → a new folder of Works under `parentId`. */
   importFile: (body: { text: string; fileName?: string; parentId?: string | null }) =>
     readerCall<CitationImportResult>("/api/reader/research/import", {

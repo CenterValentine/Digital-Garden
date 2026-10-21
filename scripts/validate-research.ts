@@ -41,6 +41,8 @@ import { candidateFromS2, s2SearchParams, semanticScholarAdapter, type S2Paper }
 import { candidateFromUnpaywall, unpaywallAdapter, type UnpaywallRecord } from "../lib/domain/research/adapters/unpaywall";
 import { cleanFace } from "../lib/domain/research/faces";
 import { candidateFromCsl, parseCitationFile, workFromCandidate } from "../lib/domain/research/import/csl";
+import { locatorFromHypothesis, quoteOf, rowKeys } from "../lib/domain/research/import/hypothesis-map";
+import { locatorFromZoteroAnnotation, workFromZoteroItem, zoteroColor, zoteroItemFor } from "../lib/domain/research/import/zotero-map";
 import { arxivHtmlToSections, jatsToSections } from "../lib/domain/research/fulltext-convert";
 import { federatedSearch, resolveWork, type FederationEvent } from "../lib/domain/research/federate";
 import {
@@ -894,6 +896,57 @@ async function main() {
 
     assert.throws(() => parseCitationFile("just some words"), /BibTeX, RIS or CSL-JSON/);
     assert.throws(() => parseCitationFile("   "), /empty/);
+  });
+
+  await check("Zotero: items → Works (zotero id, Extra PMID, web-library link of last resort); annotations → page + quote", () => {
+    const work = workFromZoteroItem(
+      {
+        key: "ABCD2345",
+        version: 9,
+        data: { key: "ABCD2345", itemType: "journalArticle", title: "Statins", collections: ["COLL0001"], extra: "PMID: 16060722\narXiv: 1706.03762" },
+        csljson: { type: "article-journal", title: "Statins", DOI: "10.1371/journal.pmed.0020124", author: [{ given: "John", family: "Ioannidis" }] },
+      },
+      12345,
+      "ada"
+    )!;
+    assert.equal(work.key, "doi:10.1371/journal.pmed.0020124");
+    assert.deepEqual(work.identifiers.zotero, ["12345/ABCD2345"]);
+    assert.deepEqual(work.identifiers.pmid, ["16060722"]);
+    assert.deepEqual(work.identifiers.arxiv, ["1706.03762"]);
+    const bare = workFromZoteroItem({ key: "BOOK0001", version: 1, data: { key: "BOOK0001", itemType: "book", title: "A Book" }, csljson: { type: "book", title: "A Book" } }, 12345, "ada")!;
+    assert.equal(bare.landingUrl, "https://www.zotero.org/ada/items/BOOK0001", "no DOI or URL → the item in the web library");
+    assert.equal(zoteroColor("#5fb236"), "green");
+    assert.equal(zoteroColor("#ffd400"), "yellow");
+    assert.deepEqual(
+      locatorFromZoteroAnnotation({ key: "ANNO0001", itemType: "annotation", annotationType: "highlight", annotationText: "most findings are false", annotationPageLabel: "697", annotationPosition: '{"pageIndex":2,"rects":[[1,2,3,4]]}' }),
+      { locations: { page: 2 }, text: { highlight: "most findings are false" }, label: "Page 697" }
+    );
+    assert.match(locatorFromZoteroAnnotation({ key: "ANNO0002", itemType: "annotation", annotationType: "image", annotationPosition: '{"pageIndex":0}' }).label ?? "", /image area/);
+  });
+
+  await check("Save to Zotero: type-specific fields, DOI/PMID in Extra where the type has no field", () => {
+    const base = { key: "doi:10.1/x", title: "T", authors: [{ name: "Ada King Lovelace" }, { name: "Plato" }], year: 2020, venue: "J", abstract: null, tldr: null, copies: [], license: null, citedByCount: null, referenceCount: null, retraction: null, provenance: [], landingUrl: "https://doi.org/10.1/x" };
+    const article = zoteroItemFor({ ...base, type: "article", identifiers: { doi: ["10.1/x"], pmid: ["5"] }, face: { volume: "2" } }, "COLL0001");
+    assert.equal(article.itemType, "journalArticle");
+    assert.equal(article.DOI, "10.1/x");
+    assert.equal(article.volume, "2");
+    assert.deepEqual(article.collections, ["COLL0001"]);
+    assert.deepEqual(article.creators, [{ creatorType: "author", firstName: "Ada King", lastName: "Lovelace" }, { creatorType: "author", name: "Plato" }]);
+    assert.equal(article.extra, "PMID: 5");
+    const book = zoteroItemFor({ ...base, type: "book", identifiers: { doi: ["10.1/x"] }, face: {} }, null);
+    assert.equal(book.DOI, undefined, "books have no DOI field");
+    assert.equal(book.extra, "DOI: 10.1/x");
+  });
+
+  await check("Hypothesis: TextQuoteSelector → quote locator; the page's identifiers find the saved Work", () => {
+    const row = {
+      id: "h1", uri: "https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.0020124", updated: "2026-01-01T00:00:00Z", text: "key claim",
+      target: [{ selector: [{ type: "RangeSelector" }, { type: "TextQuoteSelector", exact: "most claimed research findings are false", prefix: "that ", suffix: " for most" }] }],
+    };
+    assert.equal(quoteOf(row)?.exact, "most claimed research findings are false");
+    assert.deepEqual(locatorFromHypothesis(row), { locations: {}, text: { before: "that ", highlight: "most claimed research findings are false", after: " for most" }, label: "Hypothesis" });
+    assert.ok(rowKeys(row).includes("doi:10.1371/journal.pmed.0020124"), "DOI lifted from the page URL");
+    assert.equal(quoteOf({ id: "h2", uri: "https://x.org", updated: "" }), null, "a page note has no quote");
   });
 
   // ── catalog consistency ──

@@ -9,6 +9,7 @@
 import { AlertTriangle, ExternalLink, FlaskConical, Plus } from "lucide-react";
 import type { ResearchWorkNodeDto } from "@/lib/domain/research/types";
 import { addWorkToFolder, openSavedRef, savedWhere } from "../../lib/use-research";
+import { SaveToZotero } from "./SaveToZotero";
 import { WorkConnections } from "./WorkConnections";
 import { useResearchStore } from "../../state/research-store";
 import { accessBadge, RETRACTION_LABELS, typeLabel } from "./work-labels";
@@ -21,6 +22,10 @@ const IDENTIFIER_LINKS: Record<string, (value: string) => string> = {
   openalex: (value) => `https://openalex.org/${value}`,
   s2: (value) => `https://www.semanticscholar.org/paper/${value}`,
   nct: (value) => `https://clinicaltrials.gov/study/${value}`,
+  openreview: (value) => `https://openreview.net/forum?id=${value}`,
+  core: (value) => `https://core.ac.uk/works/${value}`,
+  // "<userId>/<itemKey>" — the item in the Zotero web library.
+  zotero: (value) => `https://www.zotero.org/users/${value.split("/")[0]}/items/${value.split("/")[1] ?? ""}`,
 };
 
 const IDENTIFIER_LABELS: Record<string, string> = {
@@ -32,6 +37,9 @@ const IDENTIFIER_LABELS: Record<string, string> = {
   s2: "Semantic Scholar",
   nct: "ClinicalTrials.gov",
   isbn: "ISBN",
+  openreview: "OpenReview",
+  core: "CORE",
+  zotero: "Zotero",
 };
 
 export function ResearchWorkPanel({ node }: { node?: ResearchWorkNodeDto } = {}) {
@@ -125,10 +133,15 @@ export function ResearchWorkPanel({ node }: { node?: ResearchWorkNodeDto } = {})
         <ul className="space-y-1">
           {work.copies.map((copy) => (
             <li key={copy.url} className="flex items-center gap-2 text-xs">
-              <a href={copy.url} target="_blank" rel="noreferrer" className="inline-flex min-w-0 items-center gap-1 underline">
-                <ExternalLink className="h-3 w-3 shrink-0" />
+              {/^https?:/.test(copy.url) ? (
+                <a href={copy.url} target="_blank" rel="noreferrer" className="inline-flex min-w-0 items-center gap-1 underline">
+                  <ExternalLink className="h-3 w-3 shrink-0" />
+                  <span className="truncate">{copy.host}</span>
+                </a>
+              ) : (
+                // A copy only the reader can open (a PDF in the user's Zotero storage).
                 <span className="truncate">{copy.host}</span>
-              </a>
+              )}
               <span className="shrink-0 text-[10px] text-muted-foreground">
                 {[copy.version, copy.license ?? "licence unknown", copy.storable ? "can be kept" : "read on demand"]
                   .filter(Boolean)
@@ -167,6 +180,8 @@ export function ResearchWorkPanel({ node }: { node?: ResearchWorkNodeDto } = {})
           </dl>
         </section>
       )}
+
+      {node && <SaveToZotero contentId={node.contentId} alreadyInZotero={Boolean(work.identifiers.zotero?.length)} />}
 
       <WorkConnections work={work} />
 
