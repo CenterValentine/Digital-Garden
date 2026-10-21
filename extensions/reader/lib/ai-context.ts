@@ -68,13 +68,16 @@ export function readerAiContext(contentId: string): ExtensionAiContext | null {
   const session = useReaderSession.getState();
   const open = session.openBooks[contentId];
   const where = lastLocationLabel(contentId) ?? open?.currentLabel ?? null;
+  const asked = session.askedSelections[contentId];
+  const selected = asked ? `\nThe passage the user asked about${asked.where ? ` (${asked.where})` : ""}: “${clip(asked.text, 1_500)}”` : "";
+  const withSelection = (context: ExtensionAiContext): ExtensionAiContext => ({ ...context, summary: context.summary + selected });
 
   const corpus = corpusIdFromTabId(contentId);
   if (corpus) {
-    return {
+    return withSelection({
       title: where ?? "Scriptures",
       summary: [`A scripture collection (${corpus}).`, where ? `Open at: ${where}.` : "At its contents (no chapter open)."].join(" "),
-    };
+    });
   }
 
   const paper = useResearchStore.getState().openWorks[contentId];
@@ -84,7 +87,7 @@ export function readerAiContext(contentId: string): ExtensionAiContext | null {
     if (where) lines.push(`The user is at: ${where}.`);
     if (work.abstract) lines.push(`Abstract: ${clip(work.abstract, 1_200)}`);
     if (open?.annotations.length) lines.push(`${open.annotations.length} highlight(s)/note(s) on it.`);
-    return { title: work.title, summary: lines.join("\n") };
+    return withSelection({ title: work.title, summary: lines.join("\n") });
   }
 
   if (open) {
@@ -96,7 +99,7 @@ export function readerAiContext(contentId: string): ExtensionAiContext | null {
     if (where) lines.push(`The user is at: ${where}.`);
     if (open.toc.length) lines.push(`Contents: ${clip(open.toc.map((item) => item.label).join(" | "), 800)}`);
     if (open.annotations.length) lines.push(`${open.annotations.length} highlight(s)/note(s).`);
-    return { title: book?.title ?? where ?? "Reader", summary: lines.join("\n") };
+    return withSelection({ title: book?.title ?? where ?? "Reader", summary: lines.join("\n") });
   }
   return null;
 }

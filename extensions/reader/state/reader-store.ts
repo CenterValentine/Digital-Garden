@@ -56,6 +56,9 @@ interface ReaderSessionState {
   /** Keyed by the tab's content id (reader:library, or a book file id). */
   sidebarSelection: Record<string, ReaderSidebarSelection>;
   setSidebarSelection: (contentId: string, selection: ReaderSidebarSelection | null) => void;
+  /** The passage last sent to "Ask AI", per tab — the AI context reports it (lib/ai-context.ts). */
+  askedSelections: Record<string, { text: string; where: string | null }>;
+  setAskedSelection: (contentId: string, selection: { text: string; where: string | null } | null) => void;
   /** Open books, keyed by book content id. */
   openBooks: Record<string, ReaderOpenBook>;
   setOpenBook: (contentId: string, book: ReaderOpenBook | null) => void;
@@ -136,6 +139,14 @@ export const useReaderSession = create<ReaderSessionState>()((set) => ({
   libraryTargetParentId: null,
   setLibraryTargetParentId: (libraryTargetParentId) => set({ libraryTargetParentId }),
   sidebarSelection: {},
+  askedSelections: {},
+  setAskedSelection: (contentId, selection) =>
+    set((state) => {
+      const next = { ...state.askedSelections };
+      if (selection) next[contentId] = selection;
+      else delete next[contentId];
+      return { askedSelections: next };
+    }),
   setSidebarSelection: (contentId, selection) =>
     set((state) => {
       const next = { ...state.sidebarSelection };

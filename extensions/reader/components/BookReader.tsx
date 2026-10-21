@@ -55,6 +55,7 @@ import {
   type MarkTone,
 } from "../lib/marks";
 import { BookDetailsPanel } from "./BookDetailsPanel";
+import { askAiAboutSelection } from "../lib/ask-ai";
 import { MarkPopover } from "./MarkPopover";
 import { ContentsView, ReaderBookSidebar } from "./ReaderBookSidebar";
 import { revealReaderSidebar } from "../lib/sidebar";
@@ -836,6 +837,10 @@ export function BookReader({ contentId, source }: { contentId: string; source?: 
               onCopy={() => {
                 const citation = `“${selection.text}” — ${title}${meta?.authors?.[0] ? `, ${meta.authors[0]}` : ""}`;
                 void navigator.clipboard.writeText(citation).then(() => toast.success("Copied"));
+                clearSelection();
+              }}
+              onAsk={() => {
+                askAiAboutSelection({ contentId, text: selection.text, title, where: location.label ?? null });
                 clearSelection();
               }}
             />

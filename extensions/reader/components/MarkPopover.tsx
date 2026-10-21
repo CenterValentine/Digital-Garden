@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Copy, Highlighter, MessageSquarePlus, NotebookPen, Underline } from "lucide-react";
+import { Copy, Highlighter, MessageSquarePlus, NotebookPen, Sparkles, Underline } from "lucide-react";
 import { READER_HIGHLIGHT_COLORS, type ReaderHighlightColor } from "@/lib/domain/reader/types";
 import { MARK_SWATCH, type MarkStyle } from "../lib/marks";
 
@@ -18,6 +18,7 @@ export function MarkPopover({
   onMark,
   onNote,
   onCopy,
+  onAsk,
 }: {
   x: number;
   y: number;
@@ -25,6 +26,8 @@ export function MarkPopover({
   onMark: (style: MarkStyle, color: ReaderHighlightColor) => void;
   onNote: (body: string) => void;
   onCopy: () => void;
+  /** "Ask AI about this" — opens a chat with the passage quoted (lib/ask-ai.ts). */
+  onAsk?: () => void;
 }) {
   const [noteDraft, setNoteDraft] = useState<string | null>(null);
   return (
@@ -56,6 +59,11 @@ export function MarkPopover({
             <button type="button" title="Copy with citation" onClick={onCopy} className="rounded p-1 hover:bg-black/5 dark:hover:bg-white/10">
               <Copy className="h-4 w-4" />
             </button>
+            {onAsk && (
+              <button type="button" title="Ask AI about this" onClick={onAsk} className="rounded p-1 hover:bg-black/5 dark:hover:bg-white/10">
+                <Sparkles className="h-4 w-4" />
+              </button>
+            )}
           </div>
           <div className="flex items-center gap-1">
             <Underline className="mx-0.5 h-3.5 w-3.5 text-muted-foreground" aria-hidden />

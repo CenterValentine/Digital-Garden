@@ -28,6 +28,7 @@ import { ReaderApiError, readerApi } from "../../lib/api";
 import { markPaint, markValue, parseMark, type MarkStyle } from "../../lib/marks";
 import { revealReaderSidebar } from "../../lib/sidebar";
 import { useReaderPreferences, useReaderSession, type ReaderSearchCapability, type ReaderSearchHit, type ReaderTocItem } from "../../state/reader-store";
+import { askAiAboutSelection } from "../../lib/ask-ai";
 import { MarkPopover } from "../MarkPopover";
 import { loadPdfjs, type PdfDocument, type PdfPage } from "./pdfjs";
 
@@ -731,6 +732,10 @@ export function PdfReader({
             onCopy={() => {
               void navigator.clipboard.writeText(`“${selection.text}” — ${title}, p. ${selection.page + 1}`);
               toast.success("Copied with citation");
+              setSelection(null);
+            }}
+            onAsk={() => {
+              askAiAboutSelection({ contentId, text: selection.text, title, where: `page ${selection.page + 1}` });
               setSelection(null);
             }}
           />
