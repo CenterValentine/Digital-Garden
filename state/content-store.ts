@@ -441,6 +441,13 @@ function getActiveTab(state: Pick<ContentState, "activePaneId" | "panes" | "tabs
  * user naming it. Returns null when nothing readable is focused, and harmlessly
  * null in the embed panel (default store, no panes). Read at chat send-time.
  */
+/** The focused tab's id, type and title (any content, virtual tabs included). */
+export function getActiveTabInfo(): { contentId: string; contentType: string | null; title: string } | null {
+  const activeTab = getActiveTab(useContentStore.getState());
+  if (!activeTab?.contentId) return null;
+  return { contentId: activeTab.contentId, contentType: activeTab.contentType ?? null, title: activeTab.title?.trim() || "" };
+}
+
 export function getActiveViewedContentHint(): {
   contentId: string;
   title: string;

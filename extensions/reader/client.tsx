@@ -16,6 +16,7 @@ import { staticScriptureTable } from "@/lib/domain/scripture/tables";
 import { useContentAnchorStore } from "@/state/content-anchor-store";
 import { scriptureApi } from "./lib/api";
 import { READER_SIDEBAR_SVG_PATH } from "./lib/sidebar";
+import { readerAiContext } from "./lib/ai-context";
 import { readerLinkAnchors } from "./lib/link-anchors";
 import { scriptureLinkSuggestions } from "./lib/scripture-links";
 import { placeShortcut } from "./lib/use-acquire";
@@ -293,6 +294,16 @@ function readerMenu(): ExtensionCreateMenuItem[] {
   ];
 }
 
+/** Names for the reader's virtual tabs when they open from a link (no node to read a title from). */
+function readerVirtualTitle(contentId: string): string | null {
+  if (contentId === READER_LIBRARY_CONTENT_ID) return "Library";
+  if (contentId === READER_RESEARCH_CONTENT_ID) return "Research";
+  const corpus = corpusIdFromTabId(contentId);
+  if (corpus) return useReaderBookshelf.getState().scriptures?.find((entry: ScriptureCorpusInfo) => entry.id === corpus)?.title ?? "Scriptures";
+  if (contentId.startsWith(READER_VIRTUAL_PREFIX)) return "Scriptures";
+  return null;
+}
+
 export const readerExtensionRuntime: ExtensionRuntime = {
   id: READER_EXTENSION_ID,
   contentViewer: ReaderContentViewer,
@@ -310,7 +321,7 @@ export const readerExtensionRuntime: ExtensionRuntime = {
           (READER_DEFAULT_VIEWER_MIME_TYPES.includes(mimeType) || mimeType === READER_MIME_TYPES.pdf))
     ),
   virtualContent: [
-    { prefix: READER_VIRTUAL_PREFIX, contentType: READER_VIRTUAL_CONTENT_TYPE },
+    { prefix: READER_VIRTUAL_PREFIX, contentType: READER_VIRTUAL_CONTENT_TYPE, title: readerVirtualTitle },
   ],
   // The reader's virtual tabs aren't content nodes: the Library, Research and
   // the scripture catalog can't be linked, moved or duplicated as content. A
@@ -321,6 +332,9 @@ export const readerExtensionRuntime: ExtensionRuntime = {
     const linkable = corpusIdFromTabId(contentId) !== null;
     return { copyLink: linkable, move: false, duplicate: false };
   },
+  // What the AI chat is told is open: the Research search, a scripture
+  // chapter, where the user is in a book or paper (lib/ai-context.ts).
+  aiContext: readerAiContext,
   contentSidebarPanel: {
     label: "Book",
     svgPath: READER_SIDEBAR_SVG_PATH,

@@ -9,6 +9,7 @@
 
 "use client";
 
+import { isUuid } from "@/lib/domain/content/uuid";
 import { createElement } from "react";
 import { OutlinePanel } from "../OutlinePanel";
 import { ChatOutlinePanel } from "../ChatOutlinePanel";
@@ -103,7 +104,8 @@ export function RightSidebarContent({ activeTab }: RightSidebarContentProps) {
             onHeadingClick={handleHeadingClick}
           />
         ))}
-      {activeTab === "chat" && <MultiConversationSidebar contentId={selectedContentId} />}
+      {/* A virtual tab (reader:library) has no node to bind a chat to: the chat runs unbound. */}
+      {activeTab === "chat" && <MultiConversationSidebar contentId={selectedContentId && isUuid(selectedContentId) ? selectedContentId : null} />}
       {activeTab === "properties" && <PropertiesPanel />}
       {activeTab === "publish" && (
         <PublishTab contentId={selectedContentId} contentTitle={selectedContentTitle} />

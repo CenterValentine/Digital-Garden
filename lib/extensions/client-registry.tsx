@@ -16,6 +16,7 @@ import { useExtensionActivationStore } from "@/state/extension-activation-store"
 import { useContentSidebarClaims } from "./content-sidebar";
 import type {
   ExtensionActionNavItem,
+  ExtensionAiContext,
   ExtensionContentSidebarPanel,
   ExtensionContentViewerMatch,
   ExtensionCreateMenuItem,
@@ -226,6 +227,28 @@ export function resolveExtensionVirtualContentType(
       contentId.startsWith(entry.prefix)
     );
     if (match) return match.contentType;
+  }
+  return null;
+}
+
+/** What the owning enabled extension says the AI should know is open for `contentId`. */
+export function resolveExtensionAiContext(contentId: string): ExtensionAiContext | null {
+  for (const runtime of getClientEnabledExtensionRuntimes()) {
+    try {
+      const answer = runtime.aiContext?.(contentId);
+      if (answer?.summary.trim()) return answer;
+    } catch {
+      // A context hint is a nicety: never let it break a send.
+    }
+  }
+  return null;
+}
+
+/** A virtual tab's title from the extension that owns its prefix (null = not virtual / no answer). */
+export function resolveExtensionVirtualTitle(contentId: string): string | null {
+  for (const runtime of getClientEnabledExtensionRuntimes()) {
+    const match = runtime.virtualContent?.find((entry) => contentId.startsWith(entry.prefix));
+    if (match) return match.title?.(contentId) ?? null;
   }
   return null;
 }
