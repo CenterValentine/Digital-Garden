@@ -61,6 +61,7 @@ import { RESEARCH_FIELDS } from "../lib/domain/research/fields";
 import { activeFieldCount, applyFields, parseFieldedQuery, toResearchQuery } from "../lib/domain/research/query-syntax";
 import { RESEARCH_SCOPES } from "../lib/domain/research/scopes";
 import { judgePlainQueryAnswer, PLAIN_QUERY_SYSTEM_PROMPT } from "../lib/domain/research/plain-query";
+import { libraryLinks, openUrlQuery, proxiedUrl } from "../lib/domain/research/institution";
 import { RESEARCH_SOURCES, sourceForHost } from "../lib/domain/research/sources";
 import type { WorkCandidate } from "../lib/domain/research/types";
 
@@ -966,6 +967,31 @@ async function main() {
       assert.ok(PLAIN_QUERY_SYSTEM_PROMPT.includes(scope.id), scope.id);
     }
     assert.ok(PLAIN_QUERY_SYSTEM_PROMPT.includes("cites>=N"));
+  });
+
+  await check("your library: OpenURL 1.0 for articles and books; EZproxy prefixes; nothing without settings", () => {
+    const article = mergeCandidates([{ source: "x", identifiers: { doi: ["10.1371/journal.pmed.0020124"], pmid: ["16060722"] }, title: "Why Most", type: "article", year: 2005, venue: "PLoS Medicine", authors: [{ name: "John P. A. Ioannidis" }], face: { volume: "2", issue: "8", pages: "e124–e130", issn: ["1549-1277"] } }])[0];
+    const query = new URLSearchParams(openUrlQuery(article));
+    assert.deepEqual(query.getAll("rft_id"), ["info:doi/10.1371/journal.pmed.0020124", "info:pmid/16060722"]);
+    assert.equal(query.get("rft.genre"), "article");
+    assert.equal(query.get("rft.atitle"), "Why Most");
+    assert.equal(query.get("rft.jtitle"), "PLoS Medicine");
+    assert.equal(query.get("rft.aulast"), "Ioannidis");
+    assert.equal(query.get("rft.spage"), "e124");
+    assert.equal(query.get("rft.epage"), "e130");
+    const book = mergeCandidates([{ source: "x", identifiers: { isbn: ["9780141439518"] }, title: "Pride and Prejudice", type: "book" }])[0];
+    const bookQuery = new URLSearchParams(openUrlQuery(book));
+    assert.equal(bookQuery.get("rft.genre"), "book");
+    assert.equal(bookQuery.get("rft.btitle"), "Pride and Prejudice");
+    assert.equal(bookQuery.get("rft.isbn"), "9780141439518");
+    assert.equal(proxiedUrl("https://ezproxy.u.edu/login?url=", "https://doi.org/10.1/x"), "https://ezproxy.u.edu/login?url=https://doi.org/10.1/x");
+    assert.equal(proxiedUrl("https://ezproxy.u.edu/", "https://doi.org/10.1/x"), "https://ezproxy.u.edu/login?url=https://doi.org/10.1/x");
+    const links = libraryLinks(article, { name: "State U", openUrl: "https://resolver.u.edu/openurl?sid=x", ezproxy: "https://ezproxy.u.edu/login?url=" });
+    assert.deepEqual(links.map((link) => link.label), ["Find it at State U", "Open through State U's proxy"]);
+    assert.ok(links[0].url.startsWith("https://resolver.u.edu/openurl?sid=x&url_ver="), "an existing query string is extended");
+    assert.deepEqual(libraryLinks(article, null), []);
+    assert.deepEqual(libraryLinks(article, { openUrl: "", ezproxy: "" }), []);
+    assert.deepEqual(libraryLinks(article, { openUrl: "javascript:alert(1)", ezproxy: "http://plain.example/" }), [], "only https becomes a link");
   });
 
   // ── catalog consistency ──

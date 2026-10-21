@@ -14,6 +14,8 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, BookOpen, ExternalLink, FlaskConical, Loader2 } from "lucide-react";
 import { useContentSidebarClaims } from "@/lib/extensions/content-sidebar";
+import { libraryLinks } from "@/lib/domain/research/institution";
+import { useSettingsStore } from "@/state/settings-store";
 import { READER_EXTENSION_ID } from "../../manifest";
 import { researchApi } from "../../lib/research-api";
 import { revealReaderSidebar } from "../../lib/sidebar";
@@ -25,6 +27,7 @@ import { ReflowedPaper } from "./ReflowedPaper";
 export function ResearchWorkViewer({ contentId }: { contentId: string }) {
   const node = useResearchStore((state) => state.openWorks[contentId] ?? null);
   const setOpenWork = useResearchStore((state) => state.setOpenWork);
+  const institution = useSettingsStore((state) => state.research?.institution);
   const [error, setError] = useState<string | null>(null);
   // How the paper is being read here: its reflowed text, its open PDF copy, or not yet.
   const [reading, setReading] = useState<"text" | "pdf" | null>(null);
@@ -124,6 +127,22 @@ export function ResearchWorkViewer({ contentId }: { contentId: string }) {
               Open at the source
             </a>
           )}
+          {/* Nothing readable here: the user's library may have it. */}
+          {!hasText && !hasPdf &&
+            libraryLinks(node.work, institution)
+              .slice(0, 1)
+              .map((link) => (
+                <a
+                  key={link.url}
+                  href={link.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-black/10 px-3 text-xs hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  {link.label}
+                </a>
+              ))}
           <button
             type="button"
             onClick={() => revealReaderSidebar(contentId)}

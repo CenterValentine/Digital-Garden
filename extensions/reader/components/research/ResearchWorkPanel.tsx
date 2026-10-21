@@ -9,6 +9,8 @@
 import { AlertTriangle, ExternalLink, FlaskConical, Plus } from "lucide-react";
 import type { ResearchWorkNodeDto } from "@/lib/domain/research/types";
 import { addWorkToFolder, openSavedRef, savedWhere } from "../../lib/use-research";
+import { libraryLinks } from "@/lib/domain/research/institution";
+import { useSettingsStore } from "@/state/settings-store";
 import { SaveToZotero } from "./SaveToZotero";
 import { WorkConnections } from "./WorkConnections";
 import { useResearchStore } from "../../state/research-store";
@@ -46,6 +48,7 @@ export function ResearchWorkPanel({ node }: { node?: ResearchWorkNodeDto } = {})
   const works = useResearchStore((state) => state.works);
   const selectedKey = useResearchStore((state) => state.selectedKey);
   const saved = useResearchStore((state) => state.saved);
+  const institution = useSettingsStore((state) => state.research?.institution);
   // A node open in the reader shows itself; the Find tab shows its selection.
   const work = node?.work ?? works.find((candidate) => candidate.key === selectedKey) ?? null;
 
@@ -156,6 +159,13 @@ export function ResearchWorkPanel({ node }: { node?: ResearchWorkNodeDto } = {})
               </a>
             </li>
           )}
+          {libraryLinks(work, institution).map((link) => (
+            <li key={link.url} className="text-xs">
+              <a href={link.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">
+                <ExternalLink className="h-3 w-3" /> {link.label}
+              </a>
+            </li>
+          ))}
         </ul>
       </section>
 
