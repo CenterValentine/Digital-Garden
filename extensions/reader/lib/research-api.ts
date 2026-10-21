@@ -87,7 +87,25 @@ export interface ConnectionsResult {
   saved: Record<string, SavedWorkRef[]>;
 }
 
+export interface CitationImportResult {
+  format: "bibtex" | "ris" | "csl-json";
+  total: number;
+  created: number;
+  duplicates: number;
+  skipped: Array<{ title: string; reason: string }>;
+  /** null when nothing new arrived. */
+  folderId: string | null;
+  folderTitle: string | null;
+}
+
 export const researchApi = {
+  /** A BibTeX / RIS / CSL-JSON file's text → a new folder of Works under `parentId`. */
+  importFile: (body: { text: string; fileName?: string; parentId?: string | null }) =>
+    readerCall<CitationImportResult>("/api/reader/research/import", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
   /** A Work's references, citing works or related works. */
   connections: (key: string, kind: "references" | "citedBy" | "related", options: { cursor?: string | null; source?: string | null } = {}) => {
     const params = new URLSearchParams({ key, kind });

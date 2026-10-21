@@ -40,6 +40,7 @@ import {
 import { candidateFromS2, s2SearchParams, semanticScholarAdapter, type S2Paper } from "../lib/domain/research/adapters/semantic-scholar";
 import { candidateFromUnpaywall, unpaywallAdapter, type UnpaywallRecord } from "../lib/domain/research/adapters/unpaywall";
 import { cleanFace } from "../lib/domain/research/faces";
+import { candidateFromCsl, parseCitationFile, workFromCandidate } from "../lib/domain/research/import/csl";
 import { arxivHtmlToSections, jatsToSections } from "../lib/domain/research/fulltext-convert";
 import { federatedSearch, resolveWork, type FederationEvent } from "../lib/domain/research/federate";
 import {
@@ -854,6 +855,45 @@ async function main() {
         assert.equal(sourceForHost(host)?.id, adapter.info.id, `${adapter.info.id} called ${host}, which its catalog entry doesn't claim`);
       }
     }
+  });
+
+  // ── citation-file import ──
+  await check("import: BibTeX, RIS and CSL-JSON parse to Works with identifiers and faces", () => {
+    const bib = parseCitationFile(`@article{ioannidis2005,
+      title = {Why Most Published Research Findings Are {False}},
+      author = {Ioannidis, John P. A. and von Neumann, John},
+      journal = {PLoS Medicine}, year = {2005}, volume = {2}, number = {8}, pages = {e124},
+      doi = {10.1371/journal.pmed.0020124}, pmid = {16060722}
+    }
+    @misc{vaswani2017, title = {Attention Is All You Need}, author = {Vaswani, Ashish}, year = {2017},
+      url = {https://arxiv.org/abs/1706.03762}, howpublished = {arXiv preprint}}
+    @misc{empty, note = {no title here}}`);
+    assert.equal(bib.format, "bibtex");
+    assert.equal(bib.items.length, 3);
+    const first = workFromCandidate(candidateFromCsl(bib.items[0], "import:bibtex")!)!;
+    assert.equal(first.key, "doi:10.1371/journal.pmed.0020124");
+    assert.deepEqual(first.identifiers.pmid, ["16060722"]);
+    assert.equal(first.type, "article");
+    assert.equal(first.venue, "PLoS Medicine");
+    assert.deepEqual(first.authors.map((a) => a.name), ["John P. A. Ioannidis", "John von Neumann"]);
+    assert.deepEqual(cleanFace("article", first.face), { volume: "2", issue: "8", pages: "e124", published: "2005", genre: "article-journal" });
+    const second = workFromCandidate(candidateFromCsl(bib.items[1], "import:bibtex")!)!;
+    assert.equal(second.identifiers.arxiv?.[0], "1706.03762", "arXiv id lifted from the URL");
+    assert.equal(candidateFromCsl(bib.items[2], "import:bibtex"), null, "no title → skipped");
+
+    const ris = parseCitationFile("TY  - JOUR\nTI  - Statin rechallenge\nAU  - Bertin, Blandine\nPY  - 2026\nJO  - Fundam Clin Pharmacol\nDO  - 10.1111/fcp.70073\nER  - \n");
+    assert.equal(ris.format, "ris");
+    assert.equal(workFromCandidate(candidateFromCsl(ris.items[0], "import:ris")!)!.key, "doi:10.1111/fcp.70073");
+
+    const csl = parseCitationFile(JSON.stringify([{ id: "x", type: "article", genre: "preprint", title: "Pre", DOI: "10.48550/arXiv.2209.15001", issued: { "date-parts": [[2022, 9, 29]] } }]));
+    assert.equal(csl.format, "csl-json");
+    const pre = workFromCandidate(candidateFromCsl(csl.items[0], "import:csl-json")!)!;
+    assert.equal(pre.type, "preprint");
+    assert.equal(pre.identifiers.arxiv?.[0], "2209.15001", "arXiv DOI → arXiv id");
+    assert.equal(cleanFace("preprint", pre.face).published, "2022-09-29");
+
+    assert.throws(() => parseCitationFile("just some words"), /BibTeX, RIS or CSL-JSON/);
+    assert.throws(() => parseCitationFile("   "), /empty/);
   });
 
   // ── catalog consistency ──

@@ -42,6 +42,7 @@ import type { SourceReport } from "@/lib/domain/research/federate";
 import { READER_RESEARCH_CONTENT_ID } from "../../manifest";
 import { revealReaderSidebar } from "../../lib/sidebar";
 import { useTreeTargetStore } from "@/state/tree-target-store";
+import { ImportReferences } from "./ImportReferences";
 import { addWorkToFolder, hasMoreResults, openSavedRef, runResearchSearch, savedWhere } from "../../lib/use-research";
 import { useResearchStore, type ResearchLinkResult } from "../../state/research-store";
 import { accessBadge, authorLine, RETRACTION_LABELS, toneStyle, typeLabel, typeTone } from "./work-labels";
@@ -324,6 +325,9 @@ export function ResearchView() {
         ) : (
           <Empty icon={<FlaskConical className="h-8 w-8" />}>
             Search {scope.label.toLowerCase()} — {scope.description.toLowerCase()} Results land in the folder you opened Research from.
+            <span className="mt-3 block">
+              Already keep a library elsewhere? <ImportReferences />
+            </span>
           </Empty>
         )}
       </div>
@@ -499,6 +503,9 @@ function QuickPane({ scopeSources, onClose }: { scopeSources: string[]; onClose:
       <div className="space-y-1.5 border-t border-black/10 pt-2.5 dark:border-white/10">
         <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Sources</span>
         <SourceStrip scopeSources={scopeSources} />
+      </div>
+      <div className="border-t border-black/10 pt-2 dark:border-white/10">
+        <ImportReferences />
       </div>
     </div>
   );
