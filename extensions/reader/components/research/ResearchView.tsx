@@ -558,7 +558,7 @@ function SourceStrip({ scopeSources }: { scopeSources: string[] }) {
                 : source.description
               : source.costNote
                 ? `Off — uses your key (${source.costNote})`
-                : "Off",
+                : `Off — click to search it too. ${source.description}`,
           ignored.length ? `Ignores: ${ignored.join(", ")}` : null,
         ]
           .filter(Boolean)

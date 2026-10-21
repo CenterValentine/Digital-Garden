@@ -33,6 +33,10 @@ export interface SearchRequest {
   onEvent?: (event: FederationEvent) => void;
 }
 
+function returnsAnyOf(sourceTypes: string[], wanted: string[] | undefined): boolean {
+  return !wanted?.length || wanted.some((type) => sourceTypes.includes(type));
+}
+
 export async function searchWorks(request: SearchRequest): Promise<{ works: Work[]; reports: SourceReport[] }> {
   const scope = researchScope(request.scopeId);
   if (!scope) throw new ResearchError(`Unknown scope "${request.scopeId}"`);
@@ -45,8 +49,10 @@ export async function searchWorks(request: SearchRequest): Promise<{ works: Work
   const adapters = RESEARCH_ADAPTERS.filter(
     (adapter) =>
       wanted.has(adapter.info.id) &&
-      // Paid sources run only when the user turned them on for this search.
-      (adapter.info.defaultOn || request.include?.includes(adapter.info.id))
+      // Off-by-default and paid sources run only when the user turned them on for this search.
+      (adapter.info.defaultOn || request.include?.includes(adapter.info.id)) &&
+      // A source that can't return any of the wanted types isn't asked (trials in a preprint search).
+      returnsAnyOf(adapter.info.types, request.query.types?.length ? request.query.types : scope.types)
   );
 
   const ctx = await researchContext(request.ownerId);

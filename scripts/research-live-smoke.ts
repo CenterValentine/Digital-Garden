@@ -44,6 +44,15 @@ const ctx: AdapterContext = {
       clearTimeout(timer);
     }
   },
+  async fetchText(url: string, options?: { headers?: Record<string, string>; timeoutMs?: number }) {
+    const response = await fetch(url, {
+      headers: { "User-Agent": "DigitalGardenReader/1.0 (+https://github.com/CenterValentine/Digital-Garden)", ...options?.headers },
+      signal: AbortSignal.timeout(options?.timeoutMs ?? 20_000),
+    });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(`${new URL(url).hostname} answered ${response.status}`);
+    return response.text();
+  },
   credential(id) {
     if (id === "contact-email") return process.env.RESEARCH_CONTACT_EMAIL ?? null;
     const source = researchSource(id);
@@ -169,18 +178,92 @@ async function main() {
     console.log(`    → ${work.key} · ${work.provenance.join(", ")} · ${work.copies.length} copies`);
   });
 
-  await check("resolve: arXiv id → S2 → DOI → others in round two", skipOn429(async () => {
+  await check("resolve: arXiv id → arXiv answers itself; S2 joins when it isn't rate-limited", async () => {
+    // A NeurIPS paper: there is no DOI to learn, so this asserts identity, not round two.
     const identifiers = parseIdentifierQuery(`arXiv:${ARXIV}`);
     assert.ok(identifiers);
     const { work, reports } = await resolveWork({ identifiers, adapters: RESEARCH_ADAPTERS, ctx, timeoutMs: 20_000 });
-    const s2Report = reports.find((r) => r.source === "semantic-scholar");
-    // Anonymous 429 retries overrun the per-source timeout; either way S2 didn't answer.
-    if (s2Report && s2Report.status !== "ok") throw new Error(`429 (${s2Report.status})`);
+    for (const r of reports) console.log(`    ${r.source}: ${r.status}${r.error ? ` — ${r.error}` : ""}`);
     assert.ok(work, "no work");
-    assert.ok(work.identifiers.doi?.[0], "DOI not learned");
-    assert.ok(work.provenance.includes("openalex") || work.provenance.includes("crossref"), "round two did not fire");
+    assert.match(work.title, /attention is all you need/i);
+    assert.ok(work.provenance.includes("arxiv"), "the arXiv adapter didn't answer its own id");
+    if (reports.find((r) => r.source === "semantic-scholar")?.status === "ok") {
+      assert.ok(work.provenance.includes("semantic-scholar"), "S2 answered but didn't merge");
+    }
     console.log(`    → ${work.key} · ${work.provenance.join(", ")}`);
-  }));
+  });
+
+  // ── domain-pack sources ──
+  const PMCID = "PMC1182327";
+  await check("Europe PMC resolve by DOI → PMCID (the reflow key) + OA copy; preprint search", async () => {
+    const epmc = researchAdapter("europepmc")!;
+    const c = await epmc.resolve!({ scheme: "doi", value: PLOS_DOI }, ctx);
+    assert.ok(c, "no candidate");
+    assert.equal(c.identifiers.pmcid?.[0], PMCID);
+    assert.ok(c.copies?.some((copy) => copy.storable), "no storable Europe PMC copy");
+    const page = await epmc.search!({ text: "sars-cov-2 spike", types: ["preprint"] }, ctx);
+    assert.ok(page.candidates.length >= 5 && page.candidates.every((x) => x.type === "preprint"), "preprint filter ignored");
+    assert.ok(page.next, "no cursor");
+  });
+
+  await check("PubMed search (esearch + esummary) and resolve by PMID", async () => {
+    const pubmed = researchAdapter("pubmed")!;
+    const page = await pubmed.search!({ text: "statin rechallenge", yearFrom: 2015 }, ctx);
+    assert.ok(page.candidates.length >= 5, `only ${page.candidates.length}`);
+    assert.ok(page.candidates.every((x) => x.identifiers.pmid?.length));
+    const c = await pubmed.resolve!({ scheme: "pmid", value: "16060722" }, ctx);
+    assert.equal(c?.identifiers.doi?.[0], PLOS_DOI);
+  });
+
+  await check("ClinicalTrials.gov search + resolve → trial face", async () => {
+    const trials = researchAdapter("clinicaltrials")!;
+    const page = await trials.search!({ text: "statin myopathy" }, ctx);
+    assert.ok(page.candidates.length >= 5 && page.total, `only ${page.candidates.length}`);
+    const c = await trials.resolve!({ scheme: "nct", value: "NCT04368728" }, ctx);
+    assert.ok(c?.face?.status && c.face.enrollment, "face missing");
+    console.log(`    → ${c.title} · ${c.face.phase} · ${c.face.status}`);
+  });
+
+  await check("bioRxiv resolve → latest version + the journal DOI", async () => {
+    const c = await researchAdapter("biorxiv")!.resolve!({ scheme: "doi", value: "10.1101/2020.03.22.002386" }, ctx);
+    assert.ok(c, "no candidate");
+    assert.equal(c.face?.publishedAs, "10.1038/s41586-020-2286-9");
+  });
+
+  await check("arXiv resolve by id + search (Atom)", async () => {
+    const arxiv = researchAdapter("arxiv")!;
+    const c = await arxiv.resolve!({ scheme: "arxiv", value: ARXIV }, ctx);
+    assert.match(c?.title ?? "", /attention is all you need/i);
+    const page = await arxiv.search!({ text: "neighborhood attention transformer", yearFrom: 2022 }, ctx);
+    assert.ok(page.candidates.length >= 5 && (page.total ?? 0) > 5, `only ${page.candidates.length}`);
+  });
+
+  await check("OpenReview search → native submissions only", async () => {
+    const page = await researchAdapter("openreview")!.search!({ text: "diffusion models" }, ctx);
+    assert.ok(page.candidates.length >= 1, "no native records on the first page");
+    assert.ok(page.candidates.every((x) => x.identifiers.openreview?.length && x.landingUrl?.startsWith("https://openreview.net/forum")));
+  });
+
+  await check("Hugging Face Papers search → arXiv records", async () => {
+    const page = await researchAdapter("hf-papers")!.search!({ text: "diffusion" }, ctx);
+    assert.ok(page.candidates.length >= 5 && page.candidates.every((x) => x.identifiers.arxiv?.length));
+  });
+
+  await check("CORE search (keyless unless CORE_API_KEY)", async () => {
+    try {
+      const page = await researchAdapter("core")!.search!({ text: "statin myotoxicity", yearFrom: 2010 }, ctx);
+      assert.ok(page.candidates.length >= 1, "no results");
+      assert.ok(page.candidates.every((x) => x.identifiers.core?.length));
+    } catch (error) {
+      if (error instanceof Error && /429/.test(error.message)) return console.log("    – skipped: CORE's keyless pool is busy");
+      throw error;
+    }
+  });
+
+  await check("DOAJ search", async () => {
+    const page = await researchAdapter("doaj")!.search!({ text: "statin liver" }, ctx);
+    assert.ok(page.candidates.length >= 5 && page.candidates.some((x) => x.identifiers.doi?.length));
+  });
 
   console.log(`research live smoke passed (${checks} checks)`);
 }

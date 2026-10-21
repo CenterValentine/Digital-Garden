@@ -3,10 +3,14 @@
  *
  * Users pick a scope, not a source (RESEARCH-READER-PLAN.md §2.2.2). A scope is
  * a named bundle of sources with default types and, for subject scopes, a
- * field (`fields.ts`) each adapter maps to its own classification. Installing
- * a domain pack refines a subject scope with its own sources (Biomedicine
- * gains PubMed and trials; CS & ML gains arXiv and OpenReview); until then the
- * subject scopes run on the core sources, which classify every work anyway.
+ * field (`fields.ts`) each adapter maps to its own classification. A domain
+ * pack refines a subject scope with its own sources: Biomedicine adds Europe
+ * PMC, PubMed and ClinicalTrials.gov; CS & ML adds arXiv, OpenReview and
+ * Hugging Face Papers. The other subject scopes run on the core sources,
+ * which classify every work anyway.
+ *
+ * Off-by-default sources (CORE, DOAJ) are listed where they belong and run
+ * only when the user turns them on for a search.
  *
  * `status: "coming"` scopes show in the picker but don't search yet — Law
  * (US) is stubbed in V1.0 (plan §7.1): its identifiers still resolve to link
@@ -40,6 +44,12 @@ export interface ResearchScope {
 
 const CORE_SOURCES = ["openalex", "semantic-scholar", "crossref"];
 
+/** A pack's sources, ahead of the core ones it still uses. */
+const PACK_SOURCES: Record<string, string[]> = {
+  biomedicine: ["europepmc", "pubmed", "clinicaltrials", "openalex", "semantic-scholar", "core", "doaj"],
+  "computer-science": ["arxiv", "openreview", "hf-papers", "openalex", "semantic-scholar", "core"],
+};
+
 const subjectScopes: ResearchScope[] = RESEARCH_FIELDS.filter((field) => field.id !== "law").map((field) => ({
   id: field.id,
   label: field.label,
@@ -47,7 +57,7 @@ const subjectScopes: ResearchScope[] = RESEARCH_FIELDS.filter((field) => field.i
   group: field.group,
   pack: field.id === "biomedicine" ? "biomedicine" : field.id === "computer-science" ? "cs-ml" : null,
   status: "available",
-  sources: CORE_SOURCES,
+  sources: PACK_SOURCES[field.id] ?? [...CORE_SOURCES, "core", "doaj"],
   types: [],
   field: field.id,
 }));
@@ -60,7 +70,7 @@ export const RESEARCH_SCOPES: ResearchScope[] = [
     group: "Everything",
     pack: null,
     status: "available",
-    sources: CORE_SOURCES,
+    sources: [...CORE_SOURCES, "core", "doaj"],
     types: [],
   },
   {
@@ -70,7 +80,7 @@ export const RESEARCH_SCOPES: ResearchScope[] = [
     group: "Everything",
     pack: null,
     status: "available",
-    sources: ["openalex", "semantic-scholar"],
+    sources: ["arxiv", "europepmc", "openalex", "semantic-scholar", "core"],
     types: ["preprint"],
   },
   ...subjectScopes,

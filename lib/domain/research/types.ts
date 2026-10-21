@@ -31,6 +31,8 @@ export const IDENTIFIER_SCHEMES = [
   "patent",
   "openalex",
   "s2",
+  "openreview",
+  "core",
   "courtlistener",
   "zotero",
   "url",

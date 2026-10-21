@@ -17,7 +17,16 @@
 
 import assert from "node:assert/strict";
 import type { AdapterContext, ResearchAdapter } from "../lib/domain/research/adapter";
-import { isStorableLicense, licenseFromUrl, normalizeLicense } from "../lib/domain/research/adapter";
+import { displayName, isoDateOf, isStorableLicense, licenseFromUrl, normalizeLicense } from "../lib/domain/research/adapter";
+import { arxivAdapter, arxivSearchQuery, parseArxivFeed } from "../lib/domain/research/adapters/arxiv";
+import { biorxivAdapter } from "../lib/domain/research/adapters/biorxiv";
+import { clinicalTrialsAdapter, ctgLabel, type CtgStudy } from "../lib/domain/research/adapters/clinicaltrials";
+import { coreAdapter, coreAuthors } from "../lib/domain/research/adapters/core";
+import { candidateFromDoaj, doajText } from "../lib/domain/research/adapters/doaj";
+import { candidateFromEuropePmc, europePmcAdapter, europePmcQuery, type EpmcResult } from "../lib/domain/research/adapters/europepmc";
+import { hfPapersAdapter } from "../lib/domain/research/adapters/hf-papers";
+import { candidateFromOpenReview, type OpenReviewNote } from "../lib/domain/research/adapters/openreview";
+import { pubmedAdapter, pubmedTerm } from "../lib/domain/research/adapters/pubmed";
 import { backoffDelay, parseRetryAfter } from "../lib/domain/research/backoff";
 import { RESEARCH_ADAPTERS } from "../lib/domain/research/adapters";
 import { candidateFromCrossref, crossrefAdapter, crossrefFilter, retractionOf, type CrossrefWork } from "../lib/domain/research/adapters/crossref";
@@ -48,7 +57,7 @@ import { mergeCandidates } from "../lib/domain/research/merge";
 import { RESEARCH_FIELDS } from "../lib/domain/research/fields";
 import { activeFieldCount, applyFields, parseFieldedQuery, toResearchQuery } from "../lib/domain/research/query-syntax";
 import { RESEARCH_SCOPES } from "../lib/domain/research/scopes";
-import { RESEARCH_SOURCES } from "../lib/domain/research/sources";
+import { RESEARCH_SOURCES, sourceForHost } from "../lib/domain/research/sources";
 import type { WorkCandidate } from "../lib/domain/research/types";
 
 let checks = 0;
@@ -201,6 +210,13 @@ function fixtureContext(
         if (pattern.test(url)) return (body instanceof Error ? Promise.reject(body) : (body as T)) as T | null;
       }
       return null; // 404
+    },
+    async fetchText(url: string, options?: { headers?: Record<string, string> }) {
+      calls.push({ url, headers: options?.headers ?? {} });
+      for (const [pattern, body] of routes) {
+        if (pattern.test(url)) return body instanceof Error ? Promise.reject(body) : String(body);
+      }
+      return null;
     },
     credential: (id) => credentials[id] ?? null,
   };
@@ -597,6 +613,247 @@ async function main() {
     assert.ok(intro.includes('href="#bib.bib1"'), "in-paper links stay relative");
     assert.ok(intro.includes('href="https://arxiv.org/abs/2401.00002"'), "site links become absolute");
     assert.ok(!ft.sections.some((section) => section.html.includes("<script")), "scripts dropped");
+  });
+
+  // ── domain-pack sources (shapes from the live APIs, 2026-10-20) ──
+  await check("Europe PMC: fielded query; OA copies; preprints are their own source", async () => {
+    assert.equal(
+      europePmcQuery({ text: "statin rechallenge", author: 'Bertin "B"', yearFrom: 2015, openAccess: true, types: ["article"] }),
+      '(statin rechallenge) AND AUTH:"Bertin B" AND PUB_YEAR:[2015 TO 3000] AND OPEN_ACCESS:y AND NOT SRC:PPR'
+    );
+    assert.ok(europePmcQuery({ text: "x", types: ["preprint"] }).endsWith("SRC:PPR"));
+    const med: EpmcResult = {
+      id: "41692401", source: "MED", pmid: "41692401", pmcid: "PMC12906983", doi: "10.1111/FCP.70073",
+      title: "Atorvastatin-Associated Liver Injury.", pubYear: "2026", license: "cc by", isOpenAccess: "Y", citedByCount: 1,
+      authorList: { author: [{ firstName: "Blandine", lastName: "Bertin", fullName: "Bertin B", authorId: { type: "ORCID", value: "0000-0002-8655-3786" } }] },
+      journalInfo: { volume: "40", issue: "2", printPublicationDate: "2026-03-01", journal: { title: "Fundamental & clinical pharmacology", issn: "0767-3981" } },
+      abstractText: "<h4>Background</h4>Statin-induced liver injury…",
+      fullTextUrlList: { fullTextUrl: [
+        { availabilityCode: "S", documentStyle: "doi", site: "DOI", url: "https://doi.org/10.1111/fcp.70073" },
+        { availabilityCode: "OA", documentStyle: "pdf", site: "Europe_PMC", url: "https://europepmc.org/articles/PMC12906983?pdf=render" },
+        { availabilityCode: "OA", documentStyle: "pdf", site: "Unpaywall", url: "https://example.org/x.pdf" },
+      ] },
+    };
+    const c = candidateFromEuropePmc(med);
+    assert.deepEqual(c.identifiers, { doi: ["10.1111/fcp.70073"], pmid: ["41692401"], pmcid: ["PMC12906983"] });
+    assert.equal(c.title, "Atorvastatin-Associated Liver Injury");
+    assert.equal(c.license, "cc-by");
+    assert.equal(c.abstract, "Background Statin-induced liver injury…");
+    assert.deepEqual(c.copies!.map((copy) => [copy.host, copy.storable]), [["Europe PMC", true], ["Unpaywall", false]], "only Europe PMC's own copy is storable");
+    assert.equal(c.authors![0].name, "Blandine Bertin");
+    assert.equal(cleanFace("article", c.face).published, "2026-03-01");
+    const ppr = candidateFromEuropePmc({ id: "PPR257131", source: "PPR", doi: "10.1101/2020.12.21.20248640", title: "Lineage", bookOrReportDetails: { publisher: "medRxiv" } });
+    assert.equal(ppr.type, "preprint");
+    assert.equal(ppr.venue, "medRxiv");
+    assert.equal(ppr.identifiers.pmid, undefined, "a PPR id is not a PMID");
+    const ctx = fixtureContext([[/europepmc\/webservices\/rest\/search/, { hitCount: 1, resultList: { result: [med] } }]]);
+    const resolved = await europePmcAdapter.resolve!({ scheme: "doi", value: "10.1111/fcp.70073" }, ctx);
+    assert.ok(resolved?.identifiers.pmcid, "DOI resolve teaches the PMCID (the reflow key)");
+    assert.ok(decodeURIComponent(ctx.calls[0].url).includes('DOI:"10.1111/fcp.70073"'));
+  });
+
+  await check("PubMed: esearch order kept through esummary; ids from articleids; NCBI etiquette sent", async () => {
+    assert.equal(pubmedTerm({ text: "statin", author: "Zhai P", yearFrom: 2020, openAccess: true }), '(statin) AND "Zhai P"[au] AND ("2020"[dp] : "3000"[dp]) AND free full text[sb]');
+    const summary = (uid: string, title: string) => ({
+      uid, title, pubdate: "2026 Jun 10", fulljournalname: "Medicina (Kaunas, Lithuania)",
+      authors: [{ name: "Epelde F", authtype: "Author" }, { name: "Study Group", authtype: "CollectiveName" }],
+      articleids: [{ idtype: "pubmed", value: uid }, { idtype: "doi", value: `10.3390/m${uid}` }, { idtype: "pmc", value: "PMC123" }],
+    });
+    const ctx = fixtureContext(
+      [
+        [/esearch\.fcgi/, { esearchresult: { count: "2", idlist: ["2", "1"] } }],
+        [/esummary\.fcgi/, { result: { uids: ["1", "2"], "1": summary("1", "One."), "2": summary("2", "Two.") } }],
+      ],
+      { "contact-email": "research@example.org", pubmed: "ncbi-key" }
+    );
+    const page = await pubmedAdapter.search!({ text: "statin" }, ctx);
+    assert.deepEqual(page.candidates.map((c) => c.title), ["Two", "One"], "relevance order is esearch's");
+    assert.deepEqual(page.candidates[0].identifiers, { pmid: ["2"], doi: ["10.3390/m2"], pmcid: ["PMC123"] });
+    assert.deepEqual(page.candidates[0].authors, [{ name: "Epelde F" }]);
+    assert.equal(cleanFace("article", page.candidates[0].face).published, "2026-06-10");
+    assert.ok(ctx.calls.every((call) => call.url.includes("tool=DigitalGarden") && call.url.includes("api_key=ncbi-key") && call.url.includes("email=research%40example.org")));
+    assert.equal(page.next, null);
+  });
+
+  await check("ClinicalTrials.gov: a trial's face (phase, status, enrollment, results)", async () => {
+    assert.equal(ctgLabel("NOT_YET_RECRUITING"), "Not yet recruiting");
+    assert.equal(ctgLabel("PHASE2"), "Phase 2");
+    assert.equal(ctgLabel("EARLY_PHASE1"), "Early phase 1");
+    const study: CtgStudy = {
+      protocolSection: {
+        identificationModule: { nctId: "NCT07641257", briefTitle: "Icosapent Ethyl on Coronary Plaque" },
+        statusModule: { overallStatus: "RECRUITING", startDateStruct: { date: "2026-05" }, completionDateStruct: { date: "2029-05-30" } },
+        sponsorCollaboratorsModule: { leadSponsor: { name: "Ruijin Hospital" } },
+        descriptionModule: { briefSummary: "Residual risk…" },
+        conditionsModule: { conditions: ["Coronary Artery Disease"] },
+        designModule: { studyType: "INTERVENTIONAL", phases: ["PHASE2", "PHASE3"], enrollmentInfo: { count: 420 } },
+        armsInterventionsModule: { interventions: [{ name: "Icosapent ethyl" }] },
+      },
+      hasResults: false,
+    };
+    const ctx = fixtureContext([[/clinicaltrials\.gov\/api\/v2\/studies\/NCT07641257/, study]]);
+    const c = await clinicalTrialsAdapter.resolve!({ scheme: "nct", value: "NCT07641257" }, ctx);
+    assert.ok(c);
+    assert.equal(c.type, "trial");
+    assert.deepEqual(cleanFace("trial", c.face), {
+      phase: "Phase 2 / Phase 3", status: "Recruiting", conditions: ["Coronary Artery Disease"], interventions: ["Icosapent ethyl"],
+      enrollment: 420, sponsor: "Ruijin Hospital", started: "2026-05", completed: "2029-05-30", hasResults: false,
+    });
+    assert.equal(c.year, 2026);
+  });
+
+  await check("bioRxiv/medRxiv: only 10.1101 DOIs; falls through to medRxiv; latest version; journal DOI", async () => {
+    const ctx = fixtureContext([
+      [/details\/biorxiv\//, { collection: [] }],
+      [/details\/medrxiv\//, { collection: [
+        { doi: "10.1101/2020.12.21.20248640", title: "Lineage", authors: "Tegally, H.; Wilkinson, E.", date: "2020-12-22", version: "1", license: "cc_by_nd", published: "NA" },
+        { doi: "10.1101/2020.12.21.20248640", title: "Lineage v2", authors: "Tegally, H.; Wilkinson, E.", date: "2021-01-02", version: "2", license: "cc_by", category: "epidemiology", published: "10.1038/s41586-021-03402-9" },
+      ] }],
+    ]);
+    assert.equal(await biorxivAdapter.resolve!({ scheme: "doi", value: DOI }, ctx), null);
+    assert.equal(ctx.calls.length, 0, "a non-10.1101 DOI costs no call");
+    const c = await biorxivAdapter.resolve!({ scheme: "doi", value: "10.1101/2020.12.21.20248640" }, ctx);
+    assert.ok(c);
+    assert.equal(c.title, "Lineage v2");
+    assert.equal(c.venue, "medRxiv");
+    assert.deepEqual(c.authors!.map((a) => a.name), ["H. Tegally", "E. Wilkinson"]);
+    assert.equal(cleanFace("preprint", c.face).publishedAs, "10.1038/s41586-021-03402-9");
+    assert.equal(c.copies![0].url, "https://www.medrxiv.org/content/10.1101/2020.12.21.20248640v2.full.pdf");
+    assert.equal(c.copies![0].storable, true);
+  });
+
+  await check("arXiv: Atom → candidates; versionless id; error entries dropped; numeric titles stay text", async () => {
+    assert.equal(
+      arxivSearchQuery({ text: 'neighborhood "dilated attention" AND x', author: "Hassani", yearFrom: 2022 }),
+      'all:neighborhood AND all:"dilated attention" AND all:x AND au:"Hassani" AND submittedDate:[202201010000 TO 299912312359]'
+    );
+    const xml = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom">
+      <opensearch:totalResults>19218</opensearch:totalResults>
+      <entry><id>http://arxiv.org/abs/2209.15001v3</id><title>Dilated Neighborhood
+        Attention Transformer</title><summary> Transformers are… </summary><published>2022-09-29T17:57:08Z</published>
+        <link href="https://arxiv.org/abs/2209.15001v3" rel="alternate" type="text/html"/>
+        <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/><category term="cs.LG"/>
+        <arxiv:doi>10.1109/CVPR.2023.00001</arxiv:doi>
+        <author><name>Ali Hassani</name></author><author><name>Humphrey Shi</name></author></entry>
+      <entry><id>http://arxiv.org/abs/1984.00001v1</id><title>1984</title><published>1999-01-01T00:00:00Z</published><author><name>A</name></author></entry>
+      <entry><id>http://arxiv.org/api/errors#incorrect_id_format</id><title>Error</title></entry>
+    </feed>`;
+    const { entries, total } = parseArxivFeed(xml);
+    assert.equal(total, 19218);
+    assert.equal(entries.length, 2, "the error entry is not a paper");
+    const ctx = fixtureContext([[/export\.arxiv\.org\/api\/query/, xml]]);
+    const page = await arxivAdapter.search!({ text: "dilated attention" }, ctx);
+    const [first, second] = page.candidates;
+    assert.equal(first.identifiers.arxiv?.[0], "2209.15001");
+    assert.equal(first.title, "Dilated Neighborhood Attention Transformer");
+    assert.deepEqual(cleanFace("preprint", first.face), { published: "2022-09-29", fields: ["cs.CV", "cs.LG"], server: "arXiv", version: "v3", publishedAs: "10.1109/cvpr.2023.00001" });
+    assert.equal(first.copies![0].storable, false, "no licence in the feed → on demand");
+    assert.equal(second.title, "1984");
+    assert.equal(page.next, null, "a short page has no next");
+  });
+
+  await check("OpenReview: DBLP imports skipped; submissions are preprints; native PDF absolute", () => {
+    const note = (overrides: Partial<OpenReviewNote>, venue: string): OpenReviewNote => ({
+      id: "aBcDeFgH12", forum: "aBcDeFgH12", license: "CC BY 4.0", pdate: Date.UTC(2025, 4, 1),
+      content: { title: { value: "Diffusion" }, authors: { value: ["A B"] }, venue: { value: venue }, pdf: { value: "/pdf/abc.pdf" } },
+      ...overrides,
+    });
+    assert.equal(candidateFromOpenReview(note({ domain: "DBLP.org", license: "CC BY-SA 4.0" }, "NeurIPS 2024")), null);
+    const poster = candidateFromOpenReview(note({ domain: "ICLR.cc/2026/Conference" }, "ICLR 2026 Poster"))!;
+    assert.equal(poster.type, "article");
+    assert.equal(poster.copies![0].url, "https://openreview.net/pdf/abc.pdf");
+    assert.equal(poster.copies![0].storable, true);
+    assert.equal(poster.landingUrl, "https://openreview.net/forum?id=aBcDeFgH12");
+    assert.equal(poster.year, 2025);
+    const submission = candidateFromOpenReview(note({ domain: "aclweb.org/ACL/ARR/2025/February" }, "ACL ARR 2025 February Submission"))!;
+    assert.equal(submission.type, "preprint");
+    assert.equal(submission.copies![0].version, "submitted");
+    // Public articles list authors as objects (seen live 2026-10-20).
+    const article = candidateFromOpenReview({ ...note({ domain: "OpenReview.net/Public_Article" }, "x"), content: { title: { value: "T" }, authors: { value: [{ fullname: "Yuhao Luo" }, "Plain Name"] } } })!;
+    assert.deepEqual(article.authors, [{ name: "Yuhao Luo" }, { name: "Plain Name" }]);
+  });
+
+  await check("Hugging Face Papers: arXiv ids; More asks for a longer list and keeps the tail; AI summary not a TLDR", async () => {
+    const hits = Array.from({ length: 50 }, (_, index) => ({
+      paper: { id: `2006.${String(11239 + index)}`, title: `Paper ${index}`, summary: "s", publishedAt: "2020-06-19T17:24:44.000Z", authors: [{ name: "Jonathan Ho" }, { name: "x", hidden: true }], ai_summary: "machine-written" },
+    }));
+    const ctx = fixtureContext([[/huggingface\.co\/api\/papers\/search/, hits]]);
+    const second = await hfPapersAdapter.search!({ text: "diffusion" }, ctx, "25");
+    assert.equal(second.candidates[0].title, "Paper 25");
+    assert.equal(second.candidates.length, 25);
+    assert.ok(ctx.calls[0].url.includes("limit=50"));
+    assert.equal(second.candidates[0].tldr, undefined);
+    assert.deepEqual(second.candidates[0].authors, [{ name: "Jonathan Ho" }]);
+  });
+
+  await check("CORE: keyless trailing-slash search, Bearer when keyed; harvest duplicates folded; 0 citations = unknown", async () => {
+    assert.deepEqual(coreAuthors([{ name: "Fahy, J." }, { name: "Fahy, J" }, { name: "Chinoy, H.; id_orcid" }, { name: "Chinoy, H" }]), ["J. Fahy", "H. Chinoy"]);
+    const work = { id: 8657683, title: "Phenotype  standardization", doi: "10.1038/clpt.2014.121", downloadUrl: "https://core.ac.uk/download/30662970.pdf", citationCount: 0, yearPublished: 2014, documentType: "research article", dataProviders: [{ name: "Oxford University Research Archive" }] };
+    const ctx = fixtureContext([[/api\.core\.ac\.uk\/v3\/search\/works\/\?/, { totalHits: 1, results: [work] }]], { core: "core-key" });
+    const page = await coreAdapter.search!({ text: "statin", yearFrom: 2010 }, ctx);
+    const [c] = page.candidates;
+    assert.deepEqual(c.identifiers, { core: ["8657683"], doi: ["10.1038/clpt.2014.121"] });
+    assert.equal(c.citedByCount, null);
+    assert.equal(c.type, "article");
+    assert.equal(c.copies![0].host, "Oxford University Research Archive");
+    assert.equal(ctx.calls[0].headers.Authorization, "Bearer core-key");
+    assert.ok(decodeURIComponent(ctx.calls[0].url).includes("yearPublished>=2010"));
+    const anon = fixtureContext([], {});
+    await coreAdapter.search!({ text: "statin" }, anon);
+    assert.equal(anon.calls[0].headers.Authorization, undefined);
+  });
+
+  await check("DOAJ: query-string operators neutralized; DOI landing; per-article licence not assumed", () => {
+    assert.equal(doajText('statin: "muscle" (rechallenge) / a-b'), "statin muscle rechallenge a b");
+    const c = candidateFromDoaj({
+      id: "0002538f",
+      bibjson: {
+        title: "Hepatic Fgf21", year: "2016", month: "9", start_page: "e0162024",
+        identifier: [{ id: "1932-6203", type: "eissn" }, { id: "10.1371/journal.pone.0162024", type: "doi" }],
+        journal: { title: "PLoS ONE", volume: "11", number: "9", publisher: "PLoS", issns: ["1932-6203"] },
+        author: [{ name: "Panos Ziros" }], link: [{ type: "fulltext", url: "http://europepmc.org/articles/PMC5008788?pdf=render" }],
+        subject: [{ term: "Medicine" }],
+      },
+    })!;
+    assert.equal(c.landingUrl, "https://doi.org/10.1371/journal.pone.0162024");
+    assert.equal(c.copies![0].format, "pdf");
+    assert.equal(c.copies![0].storable, false);
+    assert.equal(cleanFace("article", c.face).published, "2016-09");
+  });
+
+  await check("identifiers + helpers: OpenReview and CORE links; loose dates; family-first names", () => {
+    const ids = (url: string) => identifiersFromUrl(url).filter((id) => id.scheme !== "url");
+    assert.deepEqual(ids("https://openreview.net/forum?id=qpMTsfu7Cx&noteId=x"), [{ scheme: "openreview", value: "qpMTsfu7Cx" }]);
+    assert.deepEqual(ids("https://core.ac.uk/works/8657683"), [{ scheme: "core", value: "8657683" }]);
+    assert.deepEqual(ids("https://core.ac.uk/download/30662970.pdf"), [], "a download id is an output, not a work");
+    assert.equal(isoDateOf("2026 Jun 10"), "2026-06-10");
+    assert.equal(isoDateOf("2026 Mar"), "2026-03");
+    assert.equal(isoDateOf("2020-03-22T00:00:00Z"), "2020-03-22");
+    assert.equal(isoDateOf("2026-05"), "2026-05");
+    assert.equal(isoDateOf("1999"), "1999");
+    assert.equal(isoDateOf("Spring 2020"), undefined);
+    assert.equal(displayName("Gordon, D. E."), "D. E. Gordon");
+    assert.equal(displayName("Jonathan Ho"), "Jonathan Ho");
+  });
+
+  await check("every outbound call lands on a host its source claims (so the per-source cap applies)", async () => {
+    const hosts = RESEARCH_SOURCES.flatMap((source) => source.hosts);
+    assert.equal(new Set(hosts).size, hosts.length, "no host is claimed by two sources");
+    const [work] = mergeCandidates([{ source: "x", identifiers: { doi: ["10.1101/2020.01.01.000001"], arxiv: ["2209.15001"], pmid: ["1"], s2: [S2_ID] }, title: "T" }]);
+    for (const adapter of RESEARCH_ADAPTERS) {
+      const ctx = fixtureContext([], { "contact-email": "research@example.org" });
+      await adapter.search?.({ text: "statin" }, ctx);
+      for (const scheme of adapter.info.resolves) {
+        const value = { doi: "10.1101/2020.01.01.000001", pmid: "1", pmcid: "PMC1", arxiv: "2209.15001", nct: "NCT00000001", openalex: "W1", s2: S2_ID }[scheme as string];
+        if (value) await adapter.resolve?.({ scheme, value }, ctx);
+      }
+      await adapter.references?.(work, ctx).catch(() => null);
+      assert.ok(ctx.calls.length > 0, `${adapter.info.id} made no call to check`);
+      for (const call of ctx.calls) {
+        const host = new URL(call.url).hostname;
+        assert.equal(sourceForHost(host)?.id, adapter.info.id, `${adapter.info.id} called ${host}, which its catalog entry doesn't claim`);
+      }
+    }
   });
 
   // ── catalog consistency ──
