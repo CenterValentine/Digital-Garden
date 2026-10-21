@@ -121,7 +121,7 @@ export async function exportDatabaseCsv(
   let columns: DataColumn[];
   let rows: DataRow[];
   if (table.mode === "query") {
-    columns = buildQueryColumns();
+    columns = buildQueryColumns(table.query);
     rows = table.query
       ? await loadQueryRows(ownerId, viewerId, table.query, EXPORT_ROW_CAP)
       : [];

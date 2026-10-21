@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Bookmark, FileText, Highlighter, NotebookPen, Send, Trash2, Underline } from "lucide-react";
+import { Bookmark, FileText, Highlighter, ListPlus, NotebookPen, Send, Trash2, Underline } from "lucide-react";
 import { syncTreeQuietly } from "@/lib/features/content/tree-optimistic";
 import { useContentStore } from "@/state/content-store";
 import {
@@ -70,6 +70,25 @@ export function AnnotationsPanel({
         .sort((a, b) => position(a) - position(b)),
     [annotations, filter, styleFilter]
   );
+
+  const claim = async (annotation: ReaderAnnotationDto) => {
+    setSending(annotation.id);
+    try {
+      const result = await readerApi.sendToClaims(annotation.id);
+      syncTreeQuietly();
+      const where = result.folderTitle ? `Claims in “${result.folderTitle}”` : "Claims";
+      toast.success(result.status === "updated" ? `Updated in ${where}` : result.tableCreated ? `Started ${where}` : `Added to ${where}`, {
+        action: {
+          label: "Open",
+          onClick: () => useContentStore.getState().setSelectedContentId(result.tableId, { contentType: "data", pin: true }),
+        },
+      });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't add the claim");
+    } finally {
+      setSending(null);
+    }
+  };
 
   const send = async (annotation: ReaderAnnotationDto) => {
     setSending(annotation.id);
@@ -218,6 +237,17 @@ export function AnnotationsPanel({
                   className="rounded p-0.5 hover:text-foreground"
                 >
                   {annotation.noteContentId ? <FileText className="h-3 w-3 text-primary" /> : <Send className="h-3 w-3" />}
+                </button>
+              )}
+              {annotation.kind !== "bookmark" && annotation.targetKey.startsWith("content:") && (
+                <button
+                  type="button"
+                  title="Add to Claims — a row in the Claims table beside this book or paper"
+                  disabled={sending === annotation.id}
+                  onClick={() => void claim(annotation)}
+                  className="rounded p-0.5 hover:text-foreground"
+                >
+                  <ListPlus className="h-3 w-3" />
                 </button>
               )}
               {!readOnly(annotation) && (

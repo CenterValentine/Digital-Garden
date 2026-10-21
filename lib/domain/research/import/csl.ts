@@ -127,7 +127,9 @@ export function candidateFromCsl(item: CslItem, source: string, extra: WorkIdent
 
   const published = cslDate(item.issued);
   const preprint = /preprint|arxiv|biorxiv|medrxiv|ssrn/i.test(`${item.genre ?? ""} ${item["container-title"] ?? ""} ${item.publisher ?? ""}`) && !item.volume;
-  const type: WorkType = preprint ? "preprint" : TYPES[item.type ?? ""] ?? "other";
+  const mapped: WorkType = preprint ? "preprint" : TYPES[item.type ?? ""] ?? "other";
+  // A @misc / "document" entry whose only home is arXiv is a preprint.
+  const type: WorkType = mapped === "other" && identifiers.arxiv?.length && !identifiers.doi?.length ? "preprint" : mapped;
   const authors = (item.author?.length ? item.author : item.editor ?? []).map(cslName).filter(Boolean);
   const doi = identifiers.doi?.[0];
   return {

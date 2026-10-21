@@ -23,6 +23,7 @@ import {
   buildQueryColumns,
   loadQueryRows,
   parseContentQuery,
+  withFolderTitle,
 } from "@/lib/domain/data/server/query-mode";
 import { prisma } from "@/lib/database/client";
 import { after } from "next/server";
@@ -92,7 +93,7 @@ export async function GET(
         return NextResponse.json({
           success: true,
           data: {
-            table: { ...table, columns: buildQueryColumns(), query },
+            table: { ...table, columns: buildQueryColumns(query), query: await withFolderTitle(payload?.content.ownerId ?? session.user.id, query) },
             view,
             rows,
             nextCursor: null,

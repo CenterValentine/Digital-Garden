@@ -15,6 +15,7 @@ import { corpusIdFromTabId, SCRIPTURE_RESOURCE_TYPE, VERSE_ANCHOR_KIND, type Scr
 import { staticScriptureTable } from "@/lib/domain/scripture/tables";
 import { useContentAnchorStore } from "@/state/content-anchor-store";
 import { scriptureApi } from "./lib/api";
+import { researchApi } from "./lib/research-api";
 import { READER_SIDEBAR_SVG_PATH } from "./lib/sidebar";
 import { readerAiContext } from "./lib/ai-context";
 import { readerLinkAnchors } from "./lib/link-anchors";
@@ -290,9 +291,29 @@ function readerMenu(): ExtensionCreateMenuItem[] {
           title: "Find papers, preprints and trials; paste a DOI, arXiv id or citation",
           onSelect: ({ parentId }) => openResearch(parentId),
         },
+        {
+          id: "new-reader-papers-table",
+          label: "Papers table",
+          iconName: "Table",
+          title: "A table of the papers saved in this folder and its subfolders — authors, year, venue, status",
+          onSelect: ({ parentId }) => void createPapersTable(parentId),
+        },
       ],
     },
   ];
+}
+
+async function createPapersTable(parentId: string | null) {
+  try {
+    const created = await withOptimisticTreeRow(
+      { title: "Papers", contentType: "data", parentId, place: "top" },
+      () => researchApi.papersTable(parentId),
+      (result) => result.contentId
+    );
+    useContentStore.getState().setSelectedContentId(created.contentId, { title: created.title, contentType: "data" });
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : "Couldn't create the table");
+  }
 }
 
 /** Names for the reader's virtual tabs when they open from a link (no node to read a title from). */

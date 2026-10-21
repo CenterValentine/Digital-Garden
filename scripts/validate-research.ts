@@ -884,6 +884,7 @@ async function main() {
     assert.deepEqual(cleanFace("article", first.face), { volume: "2", issue: "8", pages: "e124", published: "2005", genre: "article-journal" });
     const second = workFromCandidate(candidateFromCsl(bib.items[1], "import:bibtex")!)!;
     assert.equal(second.identifiers.arxiv?.[0], "1706.03762", "arXiv id lifted from the URL");
+    assert.equal(second.type, "preprint", "a @misc whose only home is arXiv is a preprint");
     assert.equal(candidateFromCsl(bib.items[2], "import:bibtex"), null, "no title → skipped");
 
     const ris = parseCitationFile("TY  - JOUR\nTI  - Statin rechallenge\nAU  - Bertin, Blandine\nPY  - 2026\nJO  - Fundam Clin Pharmacol\nDO  - 10.1111/fcp.70073\nER  - \n");
