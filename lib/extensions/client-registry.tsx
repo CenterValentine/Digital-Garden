@@ -1,6 +1,6 @@
 "use client";
 
-import type { LinkAnchorLister, LinkAnchorSuggester } from "@/lib/domain/content/link-anchor";
+import type { LinkAnchorLister, LinkAnchorSuggester, LinkTargetCreator } from "@/lib/domain/content/link-anchor";
 import { createElement, useMemo } from "react";
 import type { ComponentType, ReactNode } from "react";
 import type { Extensions } from "@tiptap/core";
@@ -210,6 +210,16 @@ export const suggestExtensionLinkAnchors: LinkAnchorSuggester = async (query) =>
   const results = await Promise.all(
     getClientEnabledExtensionRuntimes().map((runtime) =>
       runtime.linkAnchorSuggestions?.(query).catch(() => null) ?? Promise.resolve(null)
+    )
+  );
+  return results.flatMap((items) => items ?? []);
+};
+
+/** Link targets every enabled extension can create from the typed text (`[[10.1371/…`). */
+export const suggestExtensionLinkTargets: LinkTargetCreator = async (query) => {
+  const results = await Promise.all(
+    getClientEnabledExtensionRuntimes().map((runtime) =>
+      runtime.linkTargetCreators?.(query).catch(() => null) ?? Promise.resolve(null)
     )
   );
   return results.flatMap((items) => items ?? []);

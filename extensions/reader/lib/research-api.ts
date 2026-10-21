@@ -149,7 +149,8 @@ export const researchApi = {
     ),
   /** A saved research node (WorkMeta + its link), for the reader's viewer. */
   work: (contentId: string) => readerCall<ResearchWorkNodeDto>(`/api/reader/research/work/${contentId}`),
-  resolve: (q: string) => readerCall<ResolveResult>(`/api/reader/research/resolve?q=${encodeURIComponent(q)}`),
+  resolve: (q: string, options: { quick?: boolean } = {}) =>
+    readerCall<ResolveResult>(`/api/reader/research/resolve?q=${encodeURIComponent(q)}${options.quick ? "&quick=1" : ""}`),
   save: (body: {
     key: string;
     identifiers?: WorkIdentifier[];

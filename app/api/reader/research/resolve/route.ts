@@ -18,6 +18,8 @@ import { findSavedWorks } from "@/lib/domain/research/server/save";
 const params = z.object({
   q: z.string().trim().min(1).max(2000),
   fresh: z.enum(["0", "1"]).optional(),
+  /** A fast, uncached, single-source answer (the link menu's paper suggestion). */
+  quick: z.enum(["0", "1"]).optional(),
 });
 
 export const GET = readerRoute("/api/reader/research/resolve", async ({ ownerId, request }) => {
@@ -30,7 +32,7 @@ export const GET = readerRoute("/api/reader/research/resolve", async ({ ownerId,
     return { kind: "link" as const, identifier: legal, link: legalLink(legal.scheme, legal.value), work: null, reports: [] };
   }
 
-  const result = await resolveIdentifiers(ownerId, identifiers, { fresh: input.fresh === "1" });
+  const result = await resolveIdentifiers(ownerId, identifiers, { fresh: input.fresh === "1", quick: input.quick === "1" });
   const saved = result.work ? await findSavedWorks(ownerId, result.work) : [];
   return { kind: result.work ? ("work" as const) : ("none" as const), identifier: identifiers[0], ...result, saved };
 });

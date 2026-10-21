@@ -1,4 +1,4 @@
-import type { LinkAnchorLister, LinkAnchorSuggester } from "@/lib/domain/content/link-anchor";
+import type { LinkAnchorLister, LinkAnchorSuggester, LinkTargetCreator } from "@/lib/domain/content/link-anchor";
 import type { Extensions } from "@tiptap/core";
 import type { ComponentType } from "react";
 import type { ToolDefinition } from "@/lib/domain/tools";
@@ -189,6 +189,11 @@ export interface ExtensionRuntime {
    * `LinkAnchorSuggester` in lib/domain/content/link-anchor.ts.
    */
   linkAnchorSuggestions?: LinkAnchorSuggester;
+  /**
+   * Link targets this extension can create from what's typed after `[[`
+   * (the reader: a pasted DOI or arXiv id → the paper, added on pick).
+   */
+  linkTargetCreators?: LinkTargetCreator;
   virtualContent?: ExtensionVirtualContent[];
   shellNavigationControls?: ComponentType<ExtensionShellNavigationProps>[];
   shellNavigationTrailingControls?: ComponentType<ExtensionShellNavigationProps>[];

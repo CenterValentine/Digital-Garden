@@ -18,6 +18,7 @@ import { scriptureApi } from "./lib/api";
 import { READER_SIDEBAR_SVG_PATH } from "./lib/sidebar";
 import { readerAiContext } from "./lib/ai-context";
 import { readerLinkAnchors } from "./lib/link-anchors";
+import { paperLinkTargets } from "./lib/paper-links";
 import { scriptureLinkSuggestions } from "./lib/scripture-links";
 import { placeShortcut } from "./lib/use-acquire";
 import {
@@ -345,6 +346,8 @@ export const readerExtensionRuntime: ExtensionRuntime = {
   linkAnchors: readerLinkAnchors,
   // `[[Alma 32:21` → a verse link straight from the typed reference.
   linkAnchorSuggestions: scriptureLinkSuggestions,
+  // `[[10.1371/…` → the paper: linked if saved, added and linked if not.
+  linkTargetCreators: paperLinkTargets,
   shellControllers: [ReaderBookshelfController],
   settingsDialog: ReaderSettingsDialog,
 };

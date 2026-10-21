@@ -72,10 +72,19 @@ export async function searchWorks(request: SearchRequest): Promise<{ works: Work
 }
 
 /** Resolve identifiers to a Work through the shared cache, then the sources. */
+/** The one source that answers each scheme authoritatively and fast (quick resolves). */
+const QUICK_SOURCE: Record<string, string> = {
+  doi: "crossref",
+  arxiv: "arxiv",
+  pmid: "pubmed",
+  pmcid: "europepmc",
+  nct: "clinicaltrials",
+};
+
 export async function resolveIdentifiers(
   ownerId: string,
   identifiers: WorkIdentifier[],
-  options: { fresh?: boolean } = {}
+  options: { fresh?: boolean; quick?: boolean } = {}
 ): Promise<{ work: Work | null; reports: SourceReport[]; cached: boolean }> {
   if (!identifiers.length) throw new ResearchError("Nothing to resolve");
   if (!options.fresh) {
@@ -83,6 +92,15 @@ export async function resolveIdentifiers(
     if (cached) return { work: cached, reports: [], cached: true };
   }
   const ctx = await researchContext(ownerId);
+  if (options.quick) {
+    // A title for a menu item, not the Work of record: one authoritative
+    // source, a short timeout, and never cached (a partial Work in the shared
+    // cache would stand in for the full one).
+    const adapters = RESEARCH_ADAPTERS.filter((adapter) => identifiers.some((identifier) => QUICK_SOURCE[identifier.scheme] === adapter.info.id));
+    if (!adapters.length) return { work: null, reports: [], cached: false };
+    const { work, reports } = await resolveWork({ identifiers, adapters, ctx, gate: (source) => ctx.gate(source), timeoutMs: 5_000 });
+    return { work, reports, cached: false };
+  }
   const { work, reports } = await resolveWork({
     identifiers,
     adapters: RESEARCH_ADAPTERS,
