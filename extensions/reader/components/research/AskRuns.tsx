@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CircleStop, FileText, Loader2, MessageCircleQuestion, X } from "lucide-react";
 import { toast } from "sonner";
 import { getSurfaceStyles } from "@/lib/design/system";
+import { registerPollingTask } from "@/lib/core/polling/scheduler";
 import { syncTreeQuietly } from "@/lib/features/content/tree-optimistic";
 import { useContentStore } from "@/state/content-store";
 import { create } from "zustand";
@@ -118,8 +119,17 @@ export function AskRuns() {
   const anyActive = runs.some(active);
   useEffect(() => {
     if (!anyActive) return;
-    const timer = setInterval(() => void poll(), 2_500);
-    return () => clearInterval(timer);
+    // The shared scheduler: no ticks while the tab is hidden (the run keeps
+    // going on the server), and a catch-up as soon as it's visible again.
+    const unregister = registerPollingTask({ id: "research-ask-runs", intervalMs: 2_500, run: poll });
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void poll();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      unregister();
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [anyActive, poll]);
 
   // The server lists what's working and what finished in the last day.
