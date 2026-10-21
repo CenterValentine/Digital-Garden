@@ -65,6 +65,9 @@ import { RESEARCH_FIELDS } from "../lib/domain/research/fields";
 import { activeFieldCount, applyFields, parseFieldedQuery, toResearchQuery } from "../lib/domain/research/query-syntax";
 import { RESEARCH_SCOPES } from "../lib/domain/research/scopes";
 import { judgePlainQueryAnswer, PLAIN_QUERY_SYSTEM_PROMPT } from "../lib/domain/research/plain-query";
+import { finalizeAskReport, looksLikeQuestion, parseAskPlan } from "../lib/domain/research/ask-core";
+import { judgeScreenAnswer } from "../lib/domain/research/screen-core";
+import { chunkSections, rankPassages } from "../lib/domain/research/passages-core";
 import { libraryLinks, openUrlQuery, proxiedUrl } from "../lib/domain/research/institution";
 import { RESEARCH_SOURCES, sourceForHost } from "../lib/domain/research/sources";
 import type { WorkCandidate } from "../lib/domain/research/types";
@@ -1102,6 +1105,47 @@ async function main() {
     assert.equal(works[0].title, "Leonhardt v. Akron");
     // Without a query (identifier resolves), plain rank fusion.
     assert.equal(mergeCandidates([{ source: "a", rank: 0, identifiers: { doi: ["10.1/a"] }, title: "A" }, { source: "b", rank: 1, identifiers: { doi: ["10.1/b"] }, title: "B" }])[0].title, "A");
+  });
+
+  // ── V1.1: Ask, screening, Ask this folder ──
+  await check("Ask: plans are clamped; citations must name a source read, and become links to saved Works", () => {
+    assert.deepEqual(parseAskPlan('{"queries":["statin rechallenge tolerance","\\"statin\\" AND myopathy outcomes","x"]}', "q?"), ["statin rechallenge tolerance", "statin myopathy outcomes"]);
+    assert.deepEqual(parseAskPlan("no json", "Do statins cause muscle pain?"), ["Do statins cause muscle pain"]);
+    const sources = [
+      { n: 1, key: "doi:10.1/a", title: "Trial A", contentId: "11111111-1111-4111-8111-111111111111", byline: "Smith 2020" },
+      { n: 2, key: "doi:10.1/b", title: "Review [B]", byline: "Jones 2021" },
+    ];
+    const { markdown, cited } = finalizeAskReport("Statins rarely cause pain [1][7]. Reviews agree [2].\n\n## References\n1. junk", sources);
+    assert.ok(markdown.includes("[[Trial A|1]]{#11111111-1111-4111-8111-111111111111}"), markdown);
+    assert.ok(!markdown.includes("[7]"), "a number with no source is dropped");
+    assert.ok(markdown.includes("[2]"), "an unsaved source stays a plain number");
+    assert.ok(!/junk/.test(markdown), "the model's own reference list is replaced");
+    assert.ok(markdown.includes("## Sources\n\n1. [[Trial A]]{#11111111-1111-4111-8111-111111111111} — Smith 2020\n2. Review [B] — Jones 2021"), markdown);
+    assert.deepEqual(cited.map((source) => source.n), [1, 2]);
+    assert.ok(looksLikeQuestion("Do statins cause muscle symptoms in older adults?"));
+    assert.ok(looksLikeQuestion("how does retrieval augmentation reduce hallucination"));
+    assert.ok(!looksLikeQuestion("statin myopathy"));
+    assert.ok(!looksLikeQuestion("what author:smith after:2015"), "fielded queries are searches");
+  });
+
+  await check("screening: verdicts keyed by Work; unknown entries dropped; unjudged items are 'maybe'", () => {
+    const items = [{ key: "a", title: "A" }, { key: "b", title: "B" }, { key: "c", title: "C" }];
+    const verdicts = judgeScreenAnswer('{"verdicts":[{"n":1,"verdict":"include","reason":"RCT in adults"},{"n":2,"verdict":"nope"},{"n":9,"verdict":"exclude"}]}', items);
+    assert.deepEqual(verdicts.a, { verdict: "include", reason: "RCT in adults" });
+    assert.equal(verdicts.b.verdict, "maybe");
+    assert.equal(verdicts.c.verdict, "maybe");
+    assert.equal(Object.keys(verdicts).length, 3);
+  });
+
+  await check("Ask this folder: sections chunk on paragraphs; BM25 ranks the passage that answers", () => {
+    const chunks = chunkSections([
+      { title: "Methods", text: "We randomized 200 adults.\nStatin dose was 40 mg." },
+      { title: "Results", text: `${"Filler sentence about nothing in particular. ".repeat(40)}\nMuscle symptoms occurred in 4% on statin and 4% on placebo during rechallenge.` },
+    ], 400);
+    assert.ok(chunks.length >= 3 && chunks.every((chunk) => chunk.text.length <= 700), JSON.stringify(chunks.map((c) => c.text.length)));
+    const ranked = rankPassages("muscle symptoms during statin rechallenge", chunks.map((chunk, ordinal) => ({ ...chunk, ordinal, contentId: "x" })), 3);
+    assert.match(ranked[0].text, /Muscle symptoms occurred/);
+    assert.deepEqual(rankPassages("", chunks), []);
   });
 
   // ── catalog consistency ──

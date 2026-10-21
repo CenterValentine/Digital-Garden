@@ -147,7 +147,7 @@ const STOPWORDS = new Set(["the", "and", "for", "with", "from", "into", "that", 
 
 /** The query's content words, for the lexical weight. */
 export function queryTerms(text: string): string[] {
-  return [...new Set((text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((word) => word.length > 2 && !STOPWORDS.has(word)))];
+  return [...new Set((text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? ([] as string[])).filter((word) => word.length > 2 && !STOPWORDS.has(word)))];
 }
 
 /**

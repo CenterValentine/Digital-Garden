@@ -121,6 +121,7 @@ export const TOOL_MENU: Readonly<Record<string, ToolMenuEntry>> = {
   read_paper_text: { family: "papers", selectWhen: "Read a paper's open full text, section by section" },
   list_paper_connections: { family: "papers", selectWhen: "A paper's references, the papers citing it, or related papers" },
   add_paper: { family: "papers", selectWhen: "Save a paper into the user's tree (only when they asked)" },
+  search_saved_papers: { family: "papers", selectWhen: "Answer from the user's OWN saved papers (a folder or the library) — ranked passages to cite" },
 
   // ── flashcards ─────────────────────────────────────────────────────────
   list_decks: { family: "flashcards", selectWhen: "See what decks exist" },

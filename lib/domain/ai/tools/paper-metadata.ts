@@ -15,6 +15,7 @@ export const PAPER_TOOL_IDS = [
   "read_paper_text",
   "list_paper_connections",
   "add_paper",
+  "search_saved_papers",
 ] as const;
 
 export type PaperToolId = (typeof PAPER_TOOL_IDS)[number];
@@ -36,6 +37,10 @@ export const PAPER_TOOL_METADATA: Record<PaperToolId, { name: string; descriptio
   list_paper_connections: {
     name: "List Paper Connections",
     description: "A paper's references, the papers that cite it, and related papers.",
+  },
+  search_saved_papers: {
+    name: "Search Saved Papers",
+    description: "Find the passages in papers you've saved (a folder, or your whole library) that answer a question, so the AI can answer from them and cite them.",
   },
   add_paper: {
     name: "Add Paper",

@@ -202,6 +202,9 @@ export type ReflowFormat = "jats" | "arxiv-html" | "ecfr" | "opinion";
 /** External link nodes for Works carry this `resourceType` (the viewer matcher claims them). */
 export const RESEARCH_RESOURCE_TYPE = "research";
 
+/** A followed search's node (server/follows.ts): a link to the same search at OpenAlex. */
+export const RESEARCH_QUERY_RESOURCE_TYPE = "research-query";
+
 export type WorkCopyPolicy = "stored" | "on-demand" | "link";
 
 /** What the reader shows for a research node (a WorkMeta row + its link). */

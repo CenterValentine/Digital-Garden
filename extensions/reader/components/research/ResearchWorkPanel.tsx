@@ -12,6 +12,7 @@ import { addWorkToFolder, openSavedRef, savedWhere } from "../../lib/use-researc
 import { libraryLinks } from "@/lib/domain/research/institution";
 import { useSettingsStore } from "@/state/settings-store";
 import { SaveToZotero } from "./SaveToZotero";
+import { FollowCitations } from "./FollowViews";
 import { WorkConnections } from "./WorkConnections";
 import { useResearchStore } from "../../state/research-store";
 import { accessBadge, RETRACTION_LABELS, typeLabel } from "./work-labels";
@@ -191,7 +192,12 @@ export function ResearchWorkPanel({ node }: { node?: ResearchWorkNodeDto } = {})
         </section>
       )}
 
-      {node && <SaveToZotero contentId={node.contentId} alreadyInZotero={Boolean(work.identifiers.zotero?.length)} />}
+      {node && (
+        <div className="flex flex-wrap items-start gap-2">
+          <SaveToZotero contentId={node.contentId} alreadyInZotero={Boolean(work.identifiers.zotero?.length)} />
+        </div>
+      )}
+      {node && <FollowCitations contentId={node.contentId} />}
 
       <WorkConnections work={work} />
 

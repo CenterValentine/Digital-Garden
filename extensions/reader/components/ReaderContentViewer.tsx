@@ -16,7 +16,8 @@ import { READER_MIME_TYPES } from "@/lib/domain/reader/types";
 import { LibraryView } from "./LibraryView";
 import { ResearchView } from "./research/ResearchView";
 import { ResearchWorkViewer } from "./research/ResearchWorkViewer";
-import { RESEARCH_RESOURCE_TYPE } from "@/lib/domain/research/types";
+import { RESEARCH_QUERY_RESOURCE_TYPE, RESEARCH_RESOURCE_TYPE } from "@/lib/domain/research/types";
+import { ResearchFollowViewer } from "./research/FollowViews";
 import { ScriptureCatalog } from "./ScriptureCatalog";
 import { ScriptureReader } from "./ScriptureReader";
 import { ScriptureSessionViewer } from "./ScriptureSessionViewer";
@@ -78,6 +79,8 @@ export function ReaderContentViewer({
         </div>
       ) : contentType === "external" && externalResourceType === RESEARCH_RESOURCE_TYPE ? (
         <ResearchWorkViewer key={selectedContentId} contentId={selectedContentId} />
+      ) : contentType === "external" && externalResourceType === RESEARCH_QUERY_RESOURCE_TYPE ? (
+        <ResearchFollowViewer key={selectedContentId} contentId={selectedContentId} />
       ) : contentType === "external" && externalResourceType === SCRIPTURE_RESOURCE_TYPE ? (
         <ScriptureSessionViewer key={selectedContentId} contentId={selectedContentId} paneId={paneId} />
       ) : corpusId ? (

@@ -27,6 +27,7 @@ import { FullTextUnavailable, loadFullText } from "@/lib/domain/research/server/
 import { savedRefsFor, saveWork } from "@/lib/domain/research/server/save";
 import { connectionsOf, resolveIdentifiers, searchWorks } from "@/lib/domain/research/server/service";
 import { getResearchWorkNode } from "@/lib/domain/research/server/work";
+import { searchSavedPapers } from "@/lib/domain/research/server/passages";
 import { researchContext } from "@/lib/domain/research/server/context";
 import type { ToolExecuteContext } from "./types";
 
@@ -252,6 +253,30 @@ export function createPaperTools(ctx: ToolExecuteContext) {
             .join("\n");
         } catch (error) {
           return `Couldn't list them: ${errorText(error)}.`;
+        }
+      },
+    }),
+
+    search_saved_papers: tool({
+      description:
+        "Search the full text of papers the USER has saved — one folder (and its subfolders) or their whole library — for the passages that answer a question. Use it when they ask about \"my papers\", \"this folder\", or what their reading says. Returns ranked passages with each paper's content id and section: answer from them, cite each claim as a wiki link to its paper, and say when the passages don't settle it. The first question over a folder reads its papers (later ones are faster).",
+      inputSchema: z.object({
+        question: z.string().describe("What to find, in plain words"),
+        folderId: z.string().optional().describe("Folder content id; omit for the chat's target folder, or \"library\" for every saved paper"),
+      }),
+      execute: async ({ question, folderId }) => {
+        const scope = folderId === "library" ? null : folderId && isUuid(folderId) ? folderId : ctx.targetFolderId ?? null;
+        try {
+          const found = await searchSavedPapers({ ownerId: ctx.userId, question: question ?? "", folderId: scope, limit: 10 });
+          const where = found.folderTitle ? `“${found.folderTitle}” and its subfolders` : "the whole library";
+          if (!found.papers) return `No saved papers in ${where}. Search for papers with search_papers, or ask the user which folder holds them.`;
+          if (!found.passages.length) return `None of the ${found.papers} saved papers in ${where} has a passage matching that. Say so; don't answer from memory as if from their papers.`;
+          return [
+            `${found.passages.length} passages from ${found.papers} saved papers in ${where}${found.waiting ? ` (${found.waiting} papers not read yet — ask again to include them)` : ""}:`,
+            ...found.passages.map((passage, index) => `[${index + 1}] "${passage.title}" (content id ${passage.contentId})${passage.section ? ` — ${passage.section}` : ""}\n${passage.text.slice(0, 1_500)}`),
+          ].join("\n\n");
+        } catch (error) {
+          return `Searching the saved papers failed: ${errorText(error)}.`;
         }
       },
     }),

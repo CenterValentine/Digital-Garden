@@ -42,7 +42,11 @@ import type { SourceReport } from "@/lib/domain/research/federate";
 import { READER_RESEARCH_CONTENT_ID } from "../../manifest";
 import { revealReaderSidebar } from "../../lib/sidebar";
 import { useTreeTargetStore } from "@/state/tree-target-store";
+import { looksLikeQuestion } from "@/lib/domain/research/ask-core";
+import { AskPrompt, AskRuns } from "./AskRuns";
 import { DescribeSearch } from "./DescribeSearch";
+import { FollowSearchButton } from "./FollowSearchButton";
+import { ScreenPanel } from "./ScreenPanel";
 import { ImportReferences } from "./ImportReferences";
 import { addWorkToFolder, hasMoreResults, openSavedRef, runResearchSearch, savedWhere } from "../../lib/use-research";
 import { useResearchStore, type ResearchLinkResult } from "../../state/research-store";
@@ -305,10 +309,12 @@ export function ResearchView() {
             Looks like {IDENTIFIER_NAMES[identifier[0].scheme] ?? "an identifier"} — goes straight to that work.
           </p>
         )}
+        {!identifier && !comingSoon && looksLikeQuestion(text) && <AskPrompt question={text} />}
         {paneOpen && <QuickPane scopeSources={scope.sources} onClose={() => setPaneOpen(false)} />}
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto p-3">
+        <AskRuns />
         {comingSoon ? (
           <Empty icon={<FlaskConical className="h-8 w-8" />}>
             {scope.label} arrives in V1.1. Until then, paste a citation (“410 U.S. 113”, “12 CFR 1026.19”) to save it as a link.
@@ -507,6 +513,8 @@ function QuickPane({ scopeSources, onClose }: { scopeSources: string[]; onClose:
         <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Sources</span>
         <SourceStrip scopeSources={scopeSources} />
       </div>
+      <ScreenPanel />
+
       <div className="border-t border-black/10 pt-2 dark:border-white/10">
         <ImportReferences />
       </div>
@@ -611,15 +619,26 @@ function ResultList({ works }: { works: Work[] }) {
   const select = useResearchStore((state) => state.select);
   const saved = useResearchStore((state) => state.saved);
   const status = useResearchStore((state) => state.status);
+  const verdicts = useResearchStore((state) => state.verdicts);
+  const hideExcluded = useResearchStore((state) => state.hideExcluded);
   const more = status !== "searching" && hasMoreResults();
+  const shown = hideExcluded ? works.filter((work) => verdicts[work.key]?.verdict !== "exclude") : works;
 
   return (
     <div className="space-y-2.5">
+      <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+        <span className="tabular-nums">
+          {works.length} result{works.length === 1 ? "" : "s"}
+          {shown.length < works.length ? ` · ${works.length - shown.length} excluded hidden` : ""}
+        </span>
+        <FollowSearchButton />
+      </div>
       <ul className="space-y-2.5">
-        {works.map((work) => (
+        {shown.map((work) => (
           <WorkCard
             key={work.key}
             work={work}
+            verdict={verdicts[work.key] ?? null}
             selected={selectedKey === work.key}
             savedRefs={saved[work.key] ?? []}
             onSelect={() => {
@@ -648,13 +667,21 @@ function ResultList({ works }: { works: Work[] }) {
   );
 }
 
+const VERDICT_STYLE: Record<string, string> = {
+  include: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+  exclude: "bg-red-500/15 text-red-700 dark:text-red-300",
+  maybe: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+};
+
 function WorkCard({
   work,
+  verdict,
   selected,
   savedRefs,
   onSelect,
 }: {
   work: Work;
+  verdict: { verdict: string; reason: string } | null;
   selected: boolean;
   savedRefs: SavedWorkRef[];
   onSelect: () => void;
@@ -725,6 +752,11 @@ function WorkCard({
           >
             {badge.label}
           </span>
+          {verdict && (
+            <span title={verdict.reason || "Screening proposal"} className={`rounded px-1.5 py-0.5 font-medium capitalize ${VERDICT_STYLE[verdict.verdict] ?? ""}`}>
+              {verdict.verdict}
+            </span>
+          )}
           {work.citedByCount !== null && work.citedByCount > 0 && (
             <span className="inline-flex items-center gap-1 tabular-nums text-muted-foreground" title="Times cited">
               <Quote className="h-2.5 w-2.5" />

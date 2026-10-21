@@ -75,7 +75,7 @@ export async function withFolderTitle(ownerId: string, query: ContentQuery): Pro
 }
 
 /** A folder and every folder under it (live nodes only), for subtree scope. */
-async function folderSubtreeIds(ownerId: string, folderId: string): Promise<string[]> {
+export async function folderSubtreeIds(ownerId: string, folderId: string): Promise<string[]> {
   const rows = await prisma.$queryRaw<Array<{ id: string }>>`
     WITH RECURSIVE tree AS (
       SELECT id FROM "ContentNode" WHERE id = ${folderId}::uuid AND "ownerId" = ${ownerId}::uuid AND "deletedAt" IS NULL

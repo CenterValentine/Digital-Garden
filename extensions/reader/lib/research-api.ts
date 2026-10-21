@@ -119,7 +119,52 @@ export interface HypothesisImportResult {
 const post = <T,>(url: string, body: unknown = {}) =>
   readerCall<T>(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
+export interface ResearchRunDto {
+  id: string;
+  kind: string;
+  status: "queued" | "running" | "done" | "failed" | "cancelled";
+  question: string;
+  scopeId: string | null;
+  progress: Array<{ at: string; label: string; detail?: string }>;
+  result: { folderId?: string; noteContentId?: string; cited?: Array<{ n: number; title: string; contentId?: string }> } | null;
+  error: string | null;
+  createdAt: string;
+  finishedAt: string | null;
+}
+
+export interface FollowWorkLite {
+  key: string;
+  title: string;
+  year: number | null;
+  venue: string | null;
+  authors: string;
+  identifiers: Record<string, string[]>;
+  landingUrl: string | null;
+}
+
+export interface FollowDto {
+  contentId: string;
+  kind: "search" | "citations";
+  scopeId: string | null;
+  text: string | null;
+  newCount: number;
+  latest: FollowWorkLite[];
+  lastCheckedAt: string | null;
+}
+
 export const researchApi = {
+  ask: (question: string, scope: string, parentId: string | null) => post<ResearchRunDto>("/api/reader/research/ask", { question, scope, parentId }),
+  runs: () => readerCall<{ runs: ResearchRunDto[] }>("/api/reader/research/runs"),
+  run: (id: string) => readerCall<ResearchRunDto>(`/api/reader/research/runs/${id}`),
+  cancelRun: (id: string) => post<ResearchRunDto>(`/api/reader/research/runs/${id}/cancel`),
+  screen: (criteria: string, items: Array<{ key: string; title: string; abstract?: string | null; year?: number | null; type?: string; venue?: string | null }>) =>
+    post<{ verdicts: Record<string, { verdict: "include" | "exclude" | "maybe"; reason: string }> }>("/api/reader/research/screen", { criteria, items }),
+  followSearch: (scope: string, text: string, parentId: string | null) => post<FollowDto>("/api/reader/research/follows", { kind: "search", scope, text, parentId }),
+  followCitations: (contentId: string) => post<FollowDto>("/api/reader/research/follows", { kind: "citations", contentId }),
+  follow: (contentId: string) => readerCall<{ follow: FollowDto | null }>(`/api/reader/research/follows/${contentId}`),
+  checkFollow: (contentId: string) => post<{ follow: FollowDto }>(`/api/reader/research/follows/${contentId}/check`),
+  seenFollow: (contentId: string) => post<{ follow: FollowDto }>(`/api/reader/research/follows/${contentId}/seen`),
+  unfollow: (contentId: string) => readerCall<{ follow: null }>(`/api/reader/research/follows/${contentId}`, { method: "DELETE" }),
   /** One bounded step of the Zotero sync; call again while `done` is false. */
   zoteroSync: () => post<ZoteroSyncResult>("/api/reader/research/zotero/sync"),
   zoteroCollections: () => readerCall<{ collections: Array<{ key: string; name: string; parent: string | null }> }>("/api/reader/research/zotero/collections"),
