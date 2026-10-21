@@ -79,6 +79,14 @@ const PROVIDERS: Record<
     tokenUrl: "https://account.ncbi.nlm.nih.gov/settings/",
     group: "Research source keys",
   },
+  "google-scholar": {
+    label: "Google Scholar (SerpAPI)",
+    description:
+      "Paid, optional. Google Scholar has no API; SerpAPI runs its searches for about a cent each (100 free a month). Used only when you turn Google Scholar on in a search's sources.",
+    tokenHelp: "SerpAPI key from serpapi.com/manage-api-key",
+    tokenUrl: "https://serpapi.com/manage-api-key",
+    group: "Research source keys",
+  },
   core: {
     label: "CORE",
     description: "Optional. CORE works without a key at a low shared rate; a free key raises it.",

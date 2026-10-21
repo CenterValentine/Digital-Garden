@@ -46,8 +46,8 @@ const CORE_SOURCES = ["openalex", "semantic-scholar", "crossref"];
 
 /** A pack's sources, ahead of the core ones it still uses. */
 const PACK_SOURCES: Record<string, string[]> = {
-  biomedicine: ["europepmc", "pubmed", "clinicaltrials", "openalex", "semantic-scholar", "core", "doaj"],
-  "computer-science": ["arxiv", "openreview", "hf-papers", "openalex", "semantic-scholar", "core"],
+  biomedicine: ["europepmc", "pubmed", "clinicaltrials", "openalex", "semantic-scholar", "core", "doaj", "google-scholar"],
+  "computer-science": ["arxiv", "openreview", "hf-papers", "openalex", "semantic-scholar", "core", "google-scholar"],
 };
 
 const subjectScopes: ResearchScope[] = RESEARCH_FIELDS.filter((field) => field.id !== "law").map((field) => ({
@@ -57,7 +57,7 @@ const subjectScopes: ResearchScope[] = RESEARCH_FIELDS.filter((field) => field.i
   group: field.group,
   pack: field.id === "biomedicine" ? "biomedicine" : field.id === "computer-science" ? "cs-ml" : null,
   status: "available",
-  sources: PACK_SOURCES[field.id] ?? [...CORE_SOURCES, "core", "doaj"],
+  sources: PACK_SOURCES[field.id] ?? [...CORE_SOURCES, "core", "doaj", "google-scholar"],
   types: [],
   field: field.id,
 }));
@@ -70,7 +70,7 @@ export const RESEARCH_SCOPES: ResearchScope[] = [
     group: "Everything",
     pack: null,
     status: "available",
-    sources: [...CORE_SOURCES, "core", "doaj"],
+    sources: [...CORE_SOURCES, "core", "doaj", "google-scholar"],
     types: [],
   },
   {

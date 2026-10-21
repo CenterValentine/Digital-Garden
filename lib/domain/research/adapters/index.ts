@@ -11,6 +11,7 @@ import { coreAdapter } from "./core";
 import { crossrefAdapter } from "./crossref";
 import { doajAdapter } from "./doaj";
 import { europePmcAdapter } from "./europepmc";
+import { googleScholarAdapter } from "./google-scholar";
 import { hfPapersAdapter } from "./hf-papers";
 import { openAlexAdapter } from "./openalex";
 import { openReviewAdapter } from "./openreview";
@@ -32,6 +33,7 @@ export const RESEARCH_ADAPTERS: ResearchAdapter[] = [
   hfPapersAdapter,
   coreAdapter,
   doajAdapter,
+  googleScholarAdapter,
 ];
 
 export function researchAdapter(id: string): ResearchAdapter | undefined {

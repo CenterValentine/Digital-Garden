@@ -265,6 +265,16 @@ async function main() {
     assert.ok(page.candidates.length >= 5 && page.candidates.some((x) => x.identifiers.doi?.length));
   });
 
+  if (process.env.SERPAPI_KEY) {
+    await check("Google Scholar via SerpAPI (paid — runs only with SERPAPI_KEY)", async () => {
+      const keyed: AdapterContext = { ...ctx, credential: (id) => (id === "google-scholar" ? process.env.SERPAPI_KEY ?? null : ctx.credential(id)) };
+      const page = await researchAdapter("google-scholar")!.search!({ text: "why most published research findings are false" }, keyed);
+      assert.ok(page.candidates.some((c) => c.identifiers.doi?.[0] === PLOS_DOI), "target paper not lifted to its DOI");
+    });
+  } else {
+    console.log("  – Google Scholar skipped (paid; set SERPAPI_KEY to exercise it)");
+  }
+
   console.log(`research live smoke passed (${checks} checks)`);
 }
 

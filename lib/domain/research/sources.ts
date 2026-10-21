@@ -288,6 +288,24 @@ export const RESEARCH_SOURCES: ResearchSourceInfo[] = [
     defaultOn: false,
     terms: "Free API, CC0 metadata. Off by default (its articles are in OpenAlex too); on, it's a journal-quality signal.",
   },
+  {
+    id: "google-scholar",
+    label: "Google Scholar",
+    hosts: ["serpapi.com"],
+    description: "Google Scholar's ranking and coverage (theses, books, grey literature), through SerpAPI on your own key.",
+    homepage: "https://serpapi.com/google-scholar-api",
+    roles: ["discover"],
+    access: "paid",
+    keyPolicy: "user",
+    costNote: "≈ $0.01–0.015 a search on SerpAPI's paid plans; 100 free a month",
+    rateLimit: { requests: 1, perSeconds: 1 },
+    facets: ["yearFrom", "yearTo", "author"],
+    resolves: [],
+    types: ["article", "book", "thesis", "preprint", "other"],
+    enriches: ["copies"],
+    defaultOn: false,
+    terms: "Google Scholar has no official API; SerpAPI is a paid third party. Runs only on your SerpAPI key, only when you turn it on for a search.",
+  },
 ];
 
 /** The catalog source an outbound URL's host belongs to, for the per-source cap. */

@@ -175,6 +175,14 @@ async function validateToken(provider: ReaderConnectionProvider, token: string):
       await readerFetchJson(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/einfo.fcgi?db=pubmed&retmode=json&api_key=${encodeURIComponent(token)}`);
       return {};
     }
+    case "google-scholar": {
+      // SerpAPI's account endpoint: free to call, and it says how many searches remain.
+      const account = await readerFetchJson<{ plan_searches_left?: number; error?: string }>(
+        `https://serpapi.com/account.json?api_key=${encodeURIComponent(token)}`
+      );
+      if (account.error) throw new ReaderFetchError(`SerpAPI: ${account.error}`, 401);
+      return { account: account.plan_searches_left !== undefined ? `${account.plan_searches_left} searches left this month` : null };
+    }
     case "core": {
       await readerFetchJson("https://api.core.ac.uk/v3/search/works/?q=test&limit=1", { headers: { Authorization: `Bearer ${token}` } });
       return {};

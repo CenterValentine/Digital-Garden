@@ -262,7 +262,8 @@ export type ReaderConnectionProvider =
   | "semantic-scholar"
   | "openalex"
   | "pubmed"
-  | "core";
+  | "core"
+  | "google-scholar";
 
 export const READER_CONNECTION_PROVIDERS: readonly ReaderConnectionProvider[] = [
   "readwise",
@@ -274,6 +275,7 @@ export const READER_CONNECTION_PROVIDERS: readonly ReaderConnectionProvider[] = 
   "openalex",
   "pubmed",
   "core",
+  "google-scholar",
 ];
 
 export interface ReaderConnectionDto {

@@ -25,6 +25,7 @@ import { coreAdapter, coreAuthors } from "../lib/domain/research/adapters/core";
 import { candidateFromDoaj, doajText } from "../lib/domain/research/adapters/doaj";
 import { candidateFromEuropePmc, europePmcAdapter, europePmcQuery, type EpmcResult } from "../lib/domain/research/adapters/europepmc";
 import { hfPapersAdapter } from "../lib/domain/research/adapters/hf-papers";
+import { candidateFromScholar, googleScholarAdapter, parseScholarSummary } from "../lib/domain/research/adapters/google-scholar";
 import { candidateFromOpenReview, type OpenReviewNote } from "../lib/domain/research/adapters/openreview";
 import { pubmedAdapter, pubmedTerm } from "../lib/domain/research/adapters/pubmed";
 import { backoffDelay, parseRetryAfter } from "../lib/domain/research/backoff";
@@ -846,7 +847,7 @@ async function main() {
     assert.equal(new Set(hosts).size, hosts.length, "no host is claimed by two sources");
     const [work] = mergeCandidates([{ source: "x", identifiers: { doi: ["10.1101/2020.01.01.000001"], arxiv: ["2209.15001"], pmid: ["1"], s2: [S2_ID] }, title: "T" }]);
     for (const adapter of RESEARCH_ADAPTERS) {
-      const ctx = fixtureContext([], { "contact-email": "research@example.org" });
+      const ctx = fixtureContext([], { "contact-email": "research@example.org", "google-scholar": "serp-key" });
       await adapter.search?.({ text: "statin" }, ctx);
       for (const scheme of adapter.info.resolves) {
         const value = { doi: "10.1101/2020.01.01.000001", pmid: "1", pmcid: "PMC1", arxiv: "2209.15001", nct: "NCT00000001", openalex: "W1", s2: S2_ID }[scheme as string];
@@ -992,6 +993,32 @@ async function main() {
     assert.deepEqual(libraryLinks(article, null), []);
     assert.deepEqual(libraryLinks(article, { openUrl: "", ezproxy: "" }), []);
     assert.deepEqual(libraryLinks(article, { openUrl: "javascript:alert(1)", ezproxy: "http://plain.example/" }), [], "only https becomes a link");
+  });
+
+  await check("Google Scholar (SerpAPI): only on the user's key; summary parsed; DOI lifted from the link", async () => {
+    assert.deepEqual(parseScholarSummary("JPA Ioannidis - PLoS medicine, 2005 - journals.plos.org"), { authors: ["JPA Ioannidis"], venue: "PLoS medicine", year: 2005 });
+    assert.deepEqual(parseScholarSummary("A Vaswani, N Shazeer, N Parmar… - Advances in neural …, 2017 - proceedings.neurips.cc").year, 2017);
+    const c = candidateFromScholar({
+      title: "Why most published research findings are false",
+      link: "https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.0020124",
+      publication_info: { summary: "JPA Ioannidis - PLoS medicine, 2005 - journals.plos.org", authors: [{ name: "JPA Ioannidis" }] },
+      resources: [{ title: "plos.org", file_format: "PDF", link: "https://journals.plos.org/x.pdf" }],
+      inline_links: { cited_by: { total: 14000 } },
+    })!;
+    assert.equal(c.identifiers.doi?.[0], "10.1371/journal.pmed.0020124");
+    assert.equal(c.citedByCount, 14000);
+    assert.equal(c.copies?.[0].storable, false);
+    const none = fixtureContext([], {});
+    const page = await googleScholarAdapter.search!({ text: "statin" }, none);
+    assert.equal(none.calls.length, 0, "no key → no paid call");
+    assert.equal(page.candidates.length, 0);
+    const keyed = fixtureContext([[/serpapi\.com\/search\.json/, { organic_results: [], search_information: { total_results: 0 } }]], { "google-scholar": "serp-key" });
+    await googleScholarAdapter.search!({ text: "statin", yearFrom: 2015 }, keyed);
+    assert.ok(keyed.calls[0].url.includes("engine=google_scholar") && keyed.calls[0].url.includes("as_ylo=2015") && keyed.calls[0].url.includes("api_key=serp-key"));
+    const info = googleScholarAdapter.info;
+    assert.equal(info.defaultOn, false, "a paid source is never on by default");
+    assert.equal(info.keyPolicy, "user");
+    assert.ok(info.costNote, "the strip shows what it costs");
   });
 
   // ── catalog consistency ──

@@ -24,6 +24,7 @@ What each **built** research source does at runtime, derived from `lib/domain/re
 | [Hugging Face Papers](https://huggingface.co/papers) (`hf-papers`) | discover | free | none | 2/1s | — | — | yes |
 | [CORE](https://core.ac.uk) (`core`) | discover | free | app-or-user · `CORE_API_KEY` | 1/2s | — | copies | no |
 | [DOAJ](https://doaj.org) (`doaj`) | discover | free | none | 2/1s | — | — | no |
+| [Google Scholar](https://serpapi.com/google-scholar-api) (`google-scholar`) | discover | paid (≈ $0.01–0.015 a search on SerpAPI's paid plans; 100 free a month) | user | 1/1s | — | copies | no |
 
 ## Search facets honoured
 
@@ -44,26 +45,27 @@ A facet a source ignores is greyed for that source in the UI, never silently dro
 | Hugging Face Papers | — | preprint |
 | CORE | yearFrom, yearTo | article, preprint, thesis, report, other |
 | DOAJ | — | article |
+| Google Scholar | yearFrom, yearTo, author | article, book, thesis, preprint, other |
 
 ## Scopes
 
 | Scope | Pack | Status | Sources | Types | Field |
 |---|---|---|---|---|---|
-| Everything scholarly (`scholarly`) | core | available | openalex, semantic-scholar, crossref, core, doaj | — | — |
+| Everything scholarly (`scholarly`) | core | available | openalex, semantic-scholar, crossref, core, doaj, google-scholar | — | — |
 | Preprints (`preprints`) | core | available | arxiv, europepmc, openalex, semantic-scholar, core | preprint | — |
-| Biomedicine & health (`biomedicine`) | biomedicine | available | europepmc, pubmed, clinicaltrials, openalex, semantic-scholar, core, doaj | — | biomedicine |
-| Biology & agriculture (`biology`) | core | available | openalex, semantic-scholar, crossref, core, doaj | — | biology |
-| Neuroscience & psychology (`neuroscience`) | core | available | openalex, semantic-scholar, crossref, core, doaj | — | neuroscience |
-| Computer science & ML (`computer-science`) | cs-ml | available | arxiv, openreview, hf-papers, openalex, semantic-scholar, core | — | computer-science |
-| Mathematics (`mathematics`) | core | available | openalex, semantic-scholar, crossref, core, doaj | — | mathematics |
-| Physics & astronomy (`physics`) | core | available | openalex, semantic-scholar, crossref, core, doaj | — | physics |
-| Chemistry & materials (`chemistry`) | core | available | openalex, semantic-scholar, crossref, core, doaj | — | chemistry |
-| Engineering & energy (`engineering`) | core | available | openalex, semantic-scholar, crossref, core, doaj | — | engineering |
-| Earth & environment (`earth`) | core | available | openalex, semantic-scholar, crossref, core, doaj | — | earth |
-| Social sciences (`social`) | core | available | openalex, semantic-scholar, crossref, core, doaj | — | social |
-| Economics & business (`economics`) | core | available | openalex, semantic-scholar, crossref, core, doaj | — | economics |
-| Arts & humanities (`humanities`) | core | available | openalex, semantic-scholar, crossref, core, doaj | — | humanities |
-| Education (`education`) | core | available | openalex, semantic-scholar, crossref, core, doaj | — | education |
+| Biomedicine & health (`biomedicine`) | biomedicine | available | europepmc, pubmed, clinicaltrials, openalex, semantic-scholar, core, doaj, google-scholar | — | biomedicine |
+| Biology & agriculture (`biology`) | core | available | openalex, semantic-scholar, crossref, core, doaj, google-scholar | — | biology |
+| Neuroscience & psychology (`neuroscience`) | core | available | openalex, semantic-scholar, crossref, core, doaj, google-scholar | — | neuroscience |
+| Computer science & ML (`computer-science`) | cs-ml | available | arxiv, openreview, hf-papers, openalex, semantic-scholar, core, google-scholar | — | computer-science |
+| Mathematics (`mathematics`) | core | available | openalex, semantic-scholar, crossref, core, doaj, google-scholar | — | mathematics |
+| Physics & astronomy (`physics`) | core | available | openalex, semantic-scholar, crossref, core, doaj, google-scholar | — | physics |
+| Chemistry & materials (`chemistry`) | core | available | openalex, semantic-scholar, crossref, core, doaj, google-scholar | — | chemistry |
+| Engineering & energy (`engineering`) | core | available | openalex, semantic-scholar, crossref, core, doaj, google-scholar | — | engineering |
+| Earth & environment (`earth`) | core | available | openalex, semantic-scholar, crossref, core, doaj, google-scholar | — | earth |
+| Social sciences (`social`) | core | available | openalex, semantic-scholar, crossref, core, doaj, google-scholar | — | social |
+| Economics & business (`economics`) | core | available | openalex, semantic-scholar, crossref, core, doaj, google-scholar | — | economics |
+| Arts & humanities (`humanities`) | core | available | openalex, semantic-scholar, crossref, core, doaj, google-scholar | — | humanities |
+| Education (`education`) | core | available | openalex, semantic-scholar, crossref, core, doaj, google-scholar | — | education |
 | Law (US) (`law-us`) | law-us | coming | — | case, statute, regulation | law |
 | My library (`library`) | core | available | your library | — | — |
 | This folder (`folder`) | core | available | your library | — | — |
@@ -83,6 +85,7 @@ A facet a source ignores is greyed for that source in the UI, never silently dro
 - **Hugging Face Papers:** Public search API; every paper is an arXiv record. Papers with Code moved here in 2025.
 - **CORE:** Works without a key at a low shared rate; a free key raises it. Off by default — turn it on in the source strip.
 - **DOAJ:** Free API, CC0 metadata. Off by default (its articles are in OpenAlex too); on, it's a journal-quality signal.
+- **Google Scholar:** Google Scholar has no official API; SerpAPI is a paid third party. Runs only on your SerpAPI key, only when you turn it on for a search.
 
 ---
 
