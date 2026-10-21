@@ -208,6 +208,8 @@ const TURN_FOLD_TOOL_PARTS = new Set([
   "tool-search_content",
   // A file re-viewable by id (D14) — folds by turn like read_content.
   "tool-view_image",
+  // A paper's full text is re-fetchable by its key; long, and spent once the reply used it.
+  "tool-read_paper_text",
 ]);
 
 /** Below this, stubbing saves nothing worth the cache perturbation. */

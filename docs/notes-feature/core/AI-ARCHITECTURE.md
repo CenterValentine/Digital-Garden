@@ -21,7 +21,7 @@ When something here contradicts the code, the code wins — then fix this doc.
 | Provider factories (BYOK adapters, legacy resolver) | `lib/domain/ai/providers/registry.ts` |
 | Model catalog (**load-bearing**, see §4) | `lib/domain/ai/providers/catalog.ts` → `PROVIDER_CATALOG` |
 | Connection templates (what a BYOK connection serves) | `lib/features/ai-connections/templates.ts` → `CONNECTION_TEMPLATES` |
-| Server tools (factories) | `lib/domain/ai/tools/{registry,editor-tools,flashcard-tools,workflow-tools}.ts` |
+| Server tools (factories) | `lib/domain/ai/tools/{registry,editor-tools,flashcard-tools,workflow-tools,data-tools,paper-tools}.ts` |
 | Client-executed tool contracts (zod-only, client-safe) | `lib/domain/ai/tools/{co-browse-tools,read-page-in-browser,open-tab-and-read}.ts` |
 | Tool settings metadata + harness classification | `lib/domain/ai/tools/metadata.ts` (`ALL_TOOL_IDS`, `HARNESS_INTERNAL_TOOL_IDS`) |
 | Playbooks (parse, render, binding, checkpoint gate) | `lib/domain/ai/playbooks/` |
@@ -142,7 +142,9 @@ config (`reasoning: "auto"` — emits on its own).
 ## 5. The tool system
 
 **Assembly** (route.ts `allTools`): `createBaseTools` + `createFlashcardTools` +
-`createWorkflowTools` + (`editableContentId` ? `createEditorTools`) + conditionally
+`createWorkflowTools` + `createDataTools` + `createPaperTools` (the research
+reader's search / full text / connections / save, RESEARCH-READER-PLAN §8) +
+(`editableContentId` ? `createEditorTools`) + conditionally
 the client-executed browser tools (`browserExtensionAvailable` →
 `read_page_headless_or_browser`, `open_tab_and_read`; `coBrowseAvailable` →
 `co_browse_open`, `co_browse_act`, `read_current_page`, `list_tabs`) + `search_web`

@@ -239,6 +239,7 @@ import { createEditorTools } from "@/lib/domain/ai/tools";
 import { createFlashcardTools } from "@/lib/domain/ai/tools";
 import { createWorkflowTools } from "@/lib/domain/ai/tools";
 import { createDataTools } from "@/lib/domain/ai/tools";
+import { createPaperTools } from "@/lib/domain/ai/tools";
 import {
   readPageInBrowserTool,
   openTabAndReadTool,
@@ -1609,6 +1610,9 @@ export async function POST(request: Request) {
         // Databases (plan Phase 6): read paged + bounded, write append-only;
         // jurisdiction is the conversation's associations, checked in-tool.
         ...createDataTools(toolCtx),
+        // Scholarly papers (research reader): the Research tab's search,
+        // full text, connections and save, through the same service.
+        ...createPaperTools(toolCtx),
         ...(editableContentId ? createEditorTools(toolCtx) : {}),
         // Agentic Browsing Phase 0: a CLIENT-executed read tool (no server
         // `execute`) — registered only when the client reports the browser

@@ -71,7 +71,7 @@ export function createSummonTool(input: {
   return tool({
     description:
       "Load the full instructions for tools listed in the summon menu, so you can call them. " +
-      "Pass tool ids, or a family name to take a whole group (databases, reading, writing, web, browser, editor, runs, flashcards, workflows, media, dialog). " +
+      "Pass tool ids, or a family name to take a whole group (databases, reading, writing, web, browser, editor, runs, papers, flashcards, workflows, media, dialog). " +
       "Name everything this step needs in ONE call — each summon costs a step. " +
       "The summoned tools become callable on your NEXT step, not this one; do not also emit the real call in this step.",
     inputSchema: z.object({

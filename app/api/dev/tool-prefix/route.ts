@@ -27,6 +27,7 @@ import {
   createDataTools,
   createEditorTools,
   createFlashcardTools,
+  createPaperTools,
   createWorkflowTools,
 } from "@/lib/domain/ai/tools";
 import {
@@ -102,6 +103,7 @@ export async function GET() {
     ...createFlashcardTools(ctx),
     ...createWorkflowTools(ctx),
     ...createDataTools(ctx),
+    ...createPaperTools(ctx),
     ...createEditorTools(ctx),
     // Client-executed tools, registered by the chat route when the browser
     // extension and co-browse panel are present.
