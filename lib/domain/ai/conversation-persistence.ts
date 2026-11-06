@@ -17,8 +17,10 @@ import type { UIMessage } from "ai";
 import type {
   ChatMessageRole,
   ConversationDetail,
+  ConversationKind,
   ConversationMessageView,
   ConversationSummary,
+  SeedMessageInput,
 } from "@/lib/features/conversations/types";
 
 interface ApiResult<T> {
@@ -36,6 +38,17 @@ export interface CreateConversationOpts {
   title?: string | null;
   /** Snapshot associations: the content nodes open at creation time. */
   snapshotContentNodeIds?: string[];
+  /**
+   * Conversation kind (SCRIBE-PLAN §2 P1). Omit for a note chat; the Scribe
+   * view passes `"scribe"`. Create-only — never patchable.
+   */
+  kind?: ConversationKind;
+  /** Lineage: the (caller-owned) conversation this one is delegated from. */
+  parentConversationId?: string;
+  /** Create-time target folder (F3) — must be a folder the caller owns. */
+  targetFolderId?: string;
+  /** First user turn, written with the row (P5 delegation handoff). */
+  seedMessage?: SeedMessageInput;
 }
 
 export async function createConversation(
@@ -61,6 +74,14 @@ export async function getConversation(
 }
 
 export interface ListConversationsOpts {
+  /**
+   * One kind per list. Omitted = `note_chat` (the server default), so
+   * existing surfaces never see Scribe sessions; the Scribe view passes
+   * `"scribe"` and gets sessions ordered by last message.
+   */
+  kind?: ConversationKind;
+  /** Title / message-text match (the server's `q` param). */
+  search?: string;
   forContentNodeIds?: string[];
   cursor?: string;
   limit?: number;
@@ -70,6 +91,8 @@ export async function listConversations(
   opts: ListConversationsOpts = {},
 ): Promise<ConversationSummary[]> {
   const params = new URLSearchParams();
+  if (opts.kind) params.set("kind", opts.kind);
+  if (opts.search && opts.search.trim()) params.set("q", opts.search.trim());
   if (opts.forContentNodeIds && opts.forContentNodeIds.length > 0) {
     params.set("forContentNodeIds", opts.forContentNodeIds.join(","));
   }

@@ -13,6 +13,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/infrastructure/auth";
 import {
+  ConversationInputError,
   ConversationNotFoundError,
   ensureConversationContentNode,
 } from "@/lib/features/conversations";
@@ -54,6 +55,13 @@ export async function POST(request: NextRequest, context: RouteContext) {
         return NextResponse.json(
           { success: false, error: error.message },
           { status: 404 },
+        );
+      }
+      // A Scribe session has no page to open (D8) — caller bug, not a crash.
+      if (error instanceof ConversationInputError) {
+        return NextResponse.json(
+          { success: false, error: error.message },
+          { status: 400 },
         );
       }
       const errName = error instanceof Error ? error.name : "Unknown";

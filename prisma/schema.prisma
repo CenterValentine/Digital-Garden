@@ -1381,11 +1381,33 @@ enum ConversationAssociationSource {
   auto // bound by @mention or AI tool-call referencing the content
 }
 
+// What a conversation IS (SCRIBE-PLAN §2 P1). Set at create, never
+// patched. `note_chat` is every chat that lives in the tree (sidebar panel,
+// full-page ChatViewer, promoted archive). `scribe` is the top-level
+// locate/land/delegate chat that lives ABOVE the tree.
+enum ConversationKind {
+  note_chat
+  scribe
+}
+
 model Conversation {
   id                      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   ownerId                 String    @db.Uuid
   title                   String?   @db.VarChar(255)
+  // Scribe sessions (kind: scribe) never set this: they are the one kind
+  // with no `chat` ContentNode (D8 — transcripts stay off the tree), so
+  // `ensureConversationContentNode` refuses them.
   archivedToContentNodeId String?   @unique @db.Uuid
+  kind                    ConversationKind @default(note_chat)
+  // Lineage: the conversation this one was started from — set by Scribe
+  // delegation (P5, the seeded child chat) and by `forkConversation`.
+  // SetNull: deleting the parent leaves the child a root, never deletes it.
+  parentConversationId    String?   @db.Uuid
+  // Written by `appendMessage` on every turn (backfilled from the newest
+  // message in the migration). The real "last activity" clock — `updatedAt`
+  // also moves on renames and target changes, so a chronological session
+  // list cannot use it.
+  lastMessageAt           DateTime? @db.Timestamptz(6)
   // Selected custom-instruction context for this chat. Single active
   // context per conversation (ChatGPT-style). SetNull so deleting a
   // context doesn't cascade-delete the chat — it just clears the link.
@@ -1411,6 +1433,8 @@ model Conversation {
   archivedToContentNode ContentNode?              @relation("ConversationArchive", fields: [archivedToContentNodeId], references: [id], onDelete: SetNull)
   activeContext         ChatContext?              @relation("ConversationActiveContext", fields: [activeContextId], references: [id], onDelete: SetNull)
   targetFolder          ContentNode?              @relation("ConversationTarget", fields: [targetFolderId], references: [id], onDelete: SetNull)
+  parentConversation    Conversation?             @relation("ConversationLineage", fields: [parentConversationId], references: [id], onDelete: SetNull)
+  childConversations    Conversation[]            @relation("ConversationLineage")
   messages              ConversationMessage[]
   associations          ConversationAssociation[]
   workflowRuns          WorkflowRun[]
@@ -1420,6 +1444,8 @@ model Conversation {
   @@index([ownerId, targetFolderId])
   @@index([demoId, updatedAt])
   @@index([expiresAt])
+  // Scribe's session stream: one user's sessions of one kind, newest first.
+  @@index([ownerId, kind, lastMessageAt])
 }
 
 /// User-authored custom-instruction presets ("chat contexts"). Each is a

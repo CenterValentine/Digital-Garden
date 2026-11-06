@@ -19,6 +19,7 @@ import { DndWrapper } from "./DndWrapper";
 import { MobileNotesLayout } from "./mobile/MobileNotesLayout";
 import NotesNavBar from "@/components/client/nav/NotesNavBar";
 import { ExtensionGlobalDialogs } from "@/lib/extensions/ExtensionGlobalDialogs";
+import { ScribeSheet } from "@/components/content/ai/scribe/ScribeSheet";
 import { AuthSessionSync } from "./AuthSessionSync";
 import { useContentFullscreenStore } from "@/state/content-fullscreen-store";
 import { useIsMobileLayout, useIsPhone, useIsLandscape } from "@/components/common/useViewport";
@@ -171,6 +172,9 @@ export function ConditionalNotesLayout({
         </DndWrapper>
       </div>
       <ExtensionGlobalDialogs />
+      {/* Scribe command sheet (SCRIBE-PLAN P8 option A) — one mount for the
+          whole IDE, portaled over the tri-panel; ⌘J and the launcher open it. */}
+      <ScribeSheet />
     </>
   );
 }

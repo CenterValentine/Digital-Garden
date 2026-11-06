@@ -62,6 +62,16 @@ export interface FeatureSpec {
    * the router alongside `requiredCapabilities`. Omitted = no floor.
    */
   minContextWindow?: number;
+  /**
+   * Connection presets (template ids, e.g. `"vercel-gateway"`) this feature
+   * may be served through — SCRIBE-PLAN P6 "gateway-only". Enforced in every
+   * tier of `resolveFeatureRoute` (a user route on another connection is
+   * skipped, the registry default must match, last-resort auto-bind walks
+   * only allowed connections) and in the Feature Routing page, which offers
+   * only these connections. Omitted = any connection (today's behavior for
+   * every other feature).
+   */
+  allowedPresetIds?: string[];
 }
 
 export const FEATURE_REGISTRY: FeatureSpec[] = [
@@ -75,6 +85,31 @@ export const FEATURE_REGISTRY: FeatureSpec[] = [
     defaultSuggestion: {
       presetId: "anthropic",
       modelId: "claude-sonnet-4",
+    },
+  },
+  {
+    // Scribe (SCRIBE-PLAN P6): the top-level locate/land/delegate chat.
+    // Reasoning-only and gateway-only — it runs on reasoning models through
+    // the user's Vercel AI Gateway connection, never a direct vendor key.
+    // `reasoning` is REQUIRED here (the first feature to do so): the
+    // catalog's `ModelMeta.reasoning` posture is emitted by
+    // `effectiveCapabilities`. The Scribe composer offers a fixed ladder
+    // (Quick / Standard / Deep by catalog costTier — `lib/domain/ai/scribe/
+    // rungs.ts`) rather than the full picker; this route is the default rung.
+    id: "scribe",
+    label: "Scribe",
+    description:
+      "The top-level locate/land/delegate chat. Runs reasoning models through your Vercel AI Gateway connection; the composer's Quick / Standard / Deep ladder derives from that connection's models.",
+    requiredCapabilities: ["text", "tools", "reasoning"],
+    allowedPresetIds: ["vercel-gateway"],
+    minContextWindow: 128_000,
+    defaultSuggestion: {
+      presetId: "vercel-gateway",
+      modelId: "anthropic/claude-sonnet-4",
+    },
+    settingsHref: {
+      label: "Manage connections",
+      href: "/settings/ai/connections",
     },
   },
   {
@@ -317,11 +352,13 @@ export const FEATURE_REGISTRY: FeatureSpec[] = [
   // Users map each to their own ordered (connection, model) backups in the same
   // Feature Routing page (rows render automatically from this registry). The
   // `defaultSuggestion`s use catalog-present models so resolution succeeds
-  // out-of-box before any mapping. NOTE: `reasoning` is `preferred`, not
-  // `required` — `effectiveCapabilities` does not emit a `reasoning` flag today
-  // (catalog `ModelCapability` has no reasoning member, and inference doesn't
-  // derive it), so requiring it would make every model ineligible. Revisit if
-  // reasoning inference lands. Pinned by `model-routing:check`.
+  // out-of-box before any mapping. NOTE: `reasoning` stays `preferred`, not
+  // `required`, for the roles. `effectiveCapabilities` now emits `reasoning`
+  // from the catalog's `ModelMeta.reasoning` posture (SCRIBE-PLAN P6 — the
+  // `scribe` spec requires it), but a role must keep accepting the user's
+  // non-reasoning mappings: requiring it would silently empty a role's ladder
+  // for every direct-vendor connection without a tagged model. Pinned by
+  // `model-routing:check`.
   {
     id: "role-scout",
     label: "Charter role · Scout",

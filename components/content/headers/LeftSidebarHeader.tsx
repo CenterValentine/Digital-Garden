@@ -22,6 +22,7 @@ import { usePathname } from "next/navigation";
 import { renderExtensionIcon } from "@/lib/extensions";
 import { useExtensionHeaderNavItems } from "@/lib/extensions/client-registry";
 import { useNotificationsStore } from "@/state/notifications-store";
+import { ScribeLauncher } from "@/components/content/ai/scribe/ScribeLauncher";
 
 interface LeftSidebarHeaderProps {
   onCreateFolder: () => void;
@@ -170,6 +171,11 @@ export function LeftSidebarHeader({
               />
             </svg>
           </button>
+
+          {/* Scribe launcher (SCRIBE-PLAN P8 placement b) — the one standout
+              slot in the row: filled, accent-tinted, not a view tab. Drops the
+              Scribe sheet over the tri-panel; ⌘J does the same. */}
+          <ScribeLauncher />
 
           {/* Inbox tab — core view (notifications / messages / connections) */}
           <button

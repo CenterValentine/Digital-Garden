@@ -134,6 +134,13 @@ interface UseConversationBindingParams {
   ) => void;
   providerId: string;
   modelId: string;
+  /**
+   * Scribe (SCRIBE-PLAN P6): true when the surface's model is fixed by the
+   * rung, not the shared session selection. Per-conversation provider
+   * memory is then skipped on load — restoring a Scribe session's gateway
+   * stamp into the ONE shared slot would hand it to every other open chat.
+   */
+  skipModelMemory?: boolean;
   /** Stable ref the engine's onFinish closes over; we populate `.current`. */
   persistRef: RefObject<(payload?: PersistFinishPayload) => void>;
   /**
@@ -214,6 +221,7 @@ export function useConversationBinding({
   seedMessageStamps,
   providerId,
   modelId,
+  skipModelMemory = false,
   persistRef,
   truncateRef,
   marksRef,
@@ -438,7 +446,9 @@ export function useConversationBinding({
           modelId?: string | null;
         }>).filter((m) => m.providerId && m.modelId);
         const lastStamp = stamped[stamped.length - 1];
-        if (lastStamp?.providerId && lastStamp?.modelId) {
+        if (skipModelMemory) {
+          // Scribe: the rung fixes the model; the shared slot is not ours.
+        } else if (lastStamp?.providerId && lastStamp?.modelId) {
           // Existing conversation: its own stamp wins (per-conversation
           // memory).
           setActiveModelSelection(lastStamp.providerId, lastStamp.modelId);
@@ -499,6 +509,7 @@ export function useConversationBinding({
     conversationId,
     setMessages,
     setActiveModelSelection,
+    skipModelMemory,
     seedMessageStamps,
     skipNextLoadRef,
     onHistoryReady,

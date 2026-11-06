@@ -49,6 +49,11 @@ export const PROVIDER_CATALOG: ProviderMeta[] = [
         maxOutput: 32_000,
         capabilities: ["text", "vision", "tools", "streaming"],
         costTier: "high",
+        // Same opt-in extended thinking as Sonnet 4 (SCRIBE-PLAN F5: the
+        // entry lacked it, so Opus could never be a reasoning rung). 32k
+        // output clears the drift gate's 16k reasoning floor.
+        reasoning: "enabled",
+        thinkingBudgetTokens: 5_000,
       },
       {
         id: "claude-haiku-4-5",
@@ -109,6 +114,20 @@ export const PROVIDER_CATALOG: ProviderMeta[] = [
         maxOutput: 100_000,
         capabilities: ["text", "tools", "streaming"],
         costTier: "medium",
+        reasoning: "auto",
+      },
+      {
+        // Older o-series small model, seeded by the Vercel Gateway template
+        // (SCRIBE-PLAN F5: it had no catalog entry, so no ceiling and no
+        // reasoning posture). 128k window, 65,536 output per OpenAI's model
+        // page. Deliberately NO `tools`: o1-mini never supported function
+        // calling, so a tools-requiring feature (Scribe) must not pick it.
+        id: "o1-mini",
+        name: "o1-mini",
+        contextWindow: 128_000,
+        maxOutput: 65_536,
+        capabilities: ["text", "streaming"],
+        costTier: "low",
         reasoning: "auto",
       },
     ],

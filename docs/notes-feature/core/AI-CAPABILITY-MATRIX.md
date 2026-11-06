@@ -29,7 +29,7 @@ What each provider and model actually gets at runtime — derived from the code 
 |---|---|---|---|---|---|---|---|
 | `claude-sonnet-4` | 200,000 | 64,000 | text, vision, tools, streaming | medium | enabled (budget 5,000) | user setting | yes · no volley (thinking) |
 | `claude-sonnet-3-5` | 200,000 | 8,192 | text, vision, tools, streaming | medium | — | user setting | yes · approval volley |
-| `claude-opus-4` | 200,000 | 32,000 | text, vision, tools, streaming | high | — | user setting | yes · approval volley |
+| `claude-opus-4` | 200,000 | 32,000 | text, vision, tools, streaming | high | enabled (budget 5,000) | user setting | yes · no volley (thinking) |
 | `claude-haiku-4-5` | 200,000 | 64,000 | text, vision, tools, streaming | low | — | user setting | yes · approval volley |
 | `claude-haiku-3-5` | 200,000 | 8,192 | text, tools, streaming | low | — | user setting | yes · approval volley |
 
@@ -41,6 +41,7 @@ What each provider and model actually gets at runtime — derived from the code 
 | `gpt-4o-mini` | 128,000 | 16,384 | text, vision, tools, streaming | low | — | user setting | yes · approval volley |
 | `gpt-4` | 8,192 | 8,192 | text, tools, streaming | high | — | user setting | — |
 | `o3-mini` | 200,000 | 100,000 | text, tools, streaming | medium | auto | not sent (rejected by model) | yes · approval volley |
+| `o1-mini` | 128,000 | 65,536 | text, streaming | low | auto | not sent (rejected by model) | yes · approval volley |
 
 ### Google (`google`)
 
@@ -93,7 +94,7 @@ What each provider and model actually gets at runtime — derived from the code 
 | groq | direct | groq | 2 | yes |
 | deepseek | direct | deepseek | 2 | yes |
 | moonshot | direct | openai-compat | 0 | yes |
-| vercel-gateway | gateway | vercel-gateway | 13 | yes |
+| vercel-gateway | gateway | vercel-gateway | 15 | yes |
 | fireworks | gateway | openai-compat | 2 | yes |
 | together | gateway | openai-compat | 2 | yes |
 | openrouter | gateway | openai-compat | 9 | yes |
@@ -112,7 +113,9 @@ Namespaced ids (`vendor/model`) are looked up in the catalog by their bare id (e
 | vercel-gateway | `google/gemini-2.5-pro` | `google/gemini-2.5-pro` (max output 65,536) |
 | vercel-gateway | `google/gemini-2.5-flash` | none — provider default cap |
 | vercel-gateway | `openai/o3-mini` | `openai/o3-mini` (max output 100,000) |
-| vercel-gateway | `openai/o1-mini` | none — provider default cap |
+| vercel-gateway | `openai/o1-mini` | `openai/o1-mini` (max output 65,536) |
+| vercel-gateway | `deepseek/deepseek-v4-flash` | `deepseek/deepseek-v4-flash` (max output 65,536) |
+| vercel-gateway | `deepseek/deepseek-v4-pro` | `deepseek/deepseek-v4-pro` (max output 65,536) |
 | vercel-gateway | `xai/grok-3` | `xai/grok-3` (max output 16,384) |
 | vercel-gateway | `xai/grok-3-mini` | `xai/grok-3-mini` (max output 16,384) |
 | vercel-gateway | `mistral/mistral-large-latest` | `mistral/mistral-large-latest` (max output 8,192) |

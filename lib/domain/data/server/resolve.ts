@@ -51,6 +51,13 @@ export interface DataToolContext {
    * mention — the consent chain is user → charter attach → registry.
    */
   activeCharter?: { contentId: string; title: string };
+  /**
+   * Scribe (SCRIBE-PLAN P3): the top-level chat reads the whole tree the
+   * tenant owns, so association is not required. Writes stay gated by the
+   * approval card / directness rule, not by jurisdiction — "highest
+   * privilege" means everything is readable, never that writes are silent.
+   */
+  scope?: "whole-tree";
 }
 
 /**
@@ -375,6 +382,7 @@ export async function resolveJurisdiction(
   // its row pages — is the strongest association there is; sidechat
   // binding (plan Phase 6) needs no ConversationAssociation row.
   const boundHere =
+    ctx.scope === "whole-tree" ||
     ctx.boundContentId === databaseId ||
     ctx.contentId === databaseId ||
     (await boundTableIdFor(ctx)) === databaseId;

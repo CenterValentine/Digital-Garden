@@ -1,6 +1,6 @@
 ---
 title: Scribe — plan
-status: planned (owner decisions settled 2026-09-26; no branch yet)
+status: PR 1 in progress on `feat/scribe` (build started 2026-11-04; owner decisions settled 2026-09-26, D10–D12 added 2026-11-04)
 created: 2026-09-26
 origin: owner brainstorm 2026-08-31 ("tutor" — a per-chat mode that closes the gap between what the user is doing and their note tree), redefined 2026-09-25 as a top-level surface named Scribe
 related: core/AI-ARCHITECTURE.md (lifecycle, resolution ladder, §9 changing things safely), AI-V3.1-PLAN.md ("Deferred to AI V4 — conversation memory bank"), FOLDER-CONTEXT-CAPSULE-PLAN.md (capsules, freshness, Chips & traceability precedent), AI-RELATIONAL-DATABASE-REACH-PLAN.md (P2 one-Apply proposals, P6 prefer the user's existing table), AI-BULK-ROW-READING-PLAN.md (§4.6 fold and lifetimes), AI-V3.4-MODEL-ROUTING-PLAN.md (feature routes, `model-routing:check`), core/PRODUCT-PRINCIPLES.md
@@ -17,6 +17,11 @@ Scribe is the highest-level chat in the product, with the highest privilege. Its
 1. **Locate** — surface the note, folder, or database the user is actually looking for.
 2. **Land** — make a small, atomic addition to something that already exists: a row in the joke list, an identification attached to a plant record, a suffix in the suffix database. When the target's context is stale or thin, the landing carries **context enhancements** alongside it, each independently rejectable.
 3. **Delegate** — for anything bigger, open a chat *inside* the note system, bound to the right folder or note, seeded with what the user asked for, and hand the user over. Scribe does no dirty work.
+
+Two rules ride on top of the three jobs (owner, 2026-11-04):
+
+- **Every located thing is a link.** When Scribe names a note, folder, database, or row it found, the name is an openable link — never a bare title the user has to go hunting for (P12).
+- **Reorganizing is on request only.** Scribe can move notes between folders, reorder siblings, and rename — but only when the user explicitly asks for that, never as a side effect of locating or landing (P11).
 
 The through-line is the product's first principle: **extend the user's existing setup; never invent structure unless asked.** Scribe offers to create a plant database when there isn't one, but it looks for one first, and the offer is a proposal.
 
@@ -37,6 +42,8 @@ Voice input (dictation) is part of the definition and lands after the text surfa
 | "What bug is this?" | Same shape; the offer is "add to" or "create". |
 | "Add *pseudo* to my English suffix definitions" | Locates the most appropriate suffix database; notices its context is stale; proposes the row **and** the context enhancements as separate sections; the user rejects the enhancements they don't want and accepts the row; the definition lands as "false". |
 | "Draft the cover letter for the Acme role" | Delegates: opens a chat bound to the Acme opportunity, seeded with the request, and navigates the user there (§2 P5). |
+| "Where's my note on sourdough starters?" | Locates it and answers with the note as an openable link, plus its folder as a link; no landing, no delegation (P12). |
+| "Move the three recipe notes in Inbox into Cooking/" | Reorganizes because the user asked: proposes the moves as one approval card naming each note and its destination; applies on approval; receipts link every moved note (P11). |
 
 ## 1. Findings
 
@@ -162,7 +169,8 @@ Read on every Scribe turn and rendered into the prompt as `• "joke list" → H
 - Locate: `search_content`, `searchNotes`, `read_folder_context`, `describe_database`, `query_database` (index tier), `list_decks`, `search_decks`, `getCurrentNote` (for the viewed note, when the user launched Scribe from one).
 - Land: `insert_rows`, `update_row`, `propose_deck_with_cards`, `propose_cards_from_media`, `propose_landing` (P4, PR 2).
 - Delegate: `open_scoped_chat` (P5).
-- Never: editor tools, iteration/research runs, workflow tools, `create_folder`, `createNote` (a new note is a delegation or a proposal, not a Scribe write).
+- Reorganize, on request only: `move_content`, `rename_note` (P11).
+- Never: editor tools, iteration/research runs, workflow tools, `create_folder`, `create_note` (a new note is a delegation or a proposal, not a Scribe write).
 
 **Jurisdiction.** Scribe's `toolCtx` carries `scope: "whole-tree"`; `resolveJurisdiction` accepts it for **reads** anywhere the tenant owns, and for writes only to a target the ledger already names or the user just confirmed. "Highest privilege" means the whole tree is readable; it does not mean silent writes anywhere.
 
@@ -252,6 +260,21 @@ Recommended pairing to prototype first: **A + C** — the sheet for live use, th
 
 When Scribe is launched from a note, folder, or database, the launch carries `launchedFrom: { contentId, title }` into the body and prompt (P7) and pre-seeds ladder rung 2 with that node's subtree. The user can clear it (a chip in the composer). This is `activeContextId`-shaped plumbing: state in the Scribe view, PATCHed to the session, in the three body sites (`prepareSendMessagesRequest`, the `chatBodyResolvers` effect, `reRunBody`).
 
+### P11 — Reorganize only when asked (owner, 2026-11-04)
+
+`move_content` (new tool, `needsApproval: true` always): moves one or more nodes the user owns to a destination folder (or root) and/or reorders them among their siblings (`placement: "top" | "bottom" | { afterId }`), reusing folder-assist's `executeMove` primitives (`lockSiblingOrder`, `claimSiblingSlot`, `updateMaterializedPath`) and the same cycle check. The approval card lists each node as a link, its current location, and its destination. The result carries `__contentWrites` receipts per node (operation `updated`, noun by type) and a `__reorganize` undo payload (`prevParents`, `prevOrders`) the client keeps for an Undo chip, folder-assist style. `rename_note` is already explicit-ask-only and joins the allowlist.
+
+The rule is enforced in two places (harness over prompt): the tool description says ONLY on an explicit reorganize request and refuses silently-inferred moves ("tidy this up" without naming what and where → ask first), and the `## Scribe` prompt section states that locating and landing never move anything. `create_folder` stays off the allowlist: a destination that does not exist is proposed, not created, and the user picks where.
+
+### P12 — Every located thing is a link (owner, 2026-11-04)
+
+Chat already renders `@[Title](contentId)` as a pill that opens the node (`MentionPill` in `ChatMessage.tsx`); `[[Title]]` resolves by title and is weaker. Scribe makes the id form mandatory and makes it hard to get wrong:
+
+- Under Scribe, `search_content`, `read_content`, `describe_database`, and `open_scoped_chat` results **pre-render the link form** for every item they return (`→ @[Title](id)` on its own line), so the model copies rather than composes. A link the harness wrote cannot have a wrong id.
+- The prompt section says: name content only as the `@[Title](id)` form the tool result handed you; never a bare title, never a `[[wiki-link]]`; when you did not find something, say so instead of linking.
+- The ledger (P2) stores `targetId` + `targetTitle`, and its prompt rendering uses the same form, so a ledger hit is already a link.
+- Receipts: `__contentWrites` already carries id + title; the receipts line renders as links today.
+
 ### P10 — Voice, after the text surface
 
 A mic affordance in the Scribe composer: `MediaRecorder` → `POST /api/ai/transcribe/bytes` (a new bytes-accepting sibling of the node-keyed route, same `transcribeAudio`) → transcript into the composer, sent on confirm (never auto-sent). Provider ladder follows the existing STT feature route; ElevenLabs Scribe is the natural second provider and the `transcribe/types.ts` header already reserves it. Wake-word or push-to-talk is out of scope; "voice-activated" means dictation in v1.
@@ -269,6 +292,9 @@ A mic affordance in the Scribe composer: `MediaRecorder` → `POST /api/ai/trans
 | D7 | **Reasoning-only, gateway-only**, preset ladder. | `reasoning` becomes emittable; `allowedPresetIds` on `FeatureSpec`; rungs by `costTier`; no fallback to other keys. |
 | D8 | Scribe transcripts stay **off the tree**. | No `chat` ContentNode per session; V4 decides whether outputs materialize as referenced content. |
 | D9 | Prompt-layer over existing tools (carried from 2026-08-31). | No second model pass, no runtime router, no new render path for offers beyond the compound card. |
+| D10 | **Reorganize only on request** (2026-11-04). | `move_content` + `rename_note`, always approval-gated, never inferred; `create_folder` off the allowlist. |
+| D11 | **Located content is always a link** (2026-11-04). | Tool results pre-render `@[Title](id)`; the prompt forbids bare titles and wiki-links for found content. |
+| D12 | Build started 2026-11-04 on `feat/scribe` (worktree `.claude/worktrees/scribe`); launcher placement (b) and view option A chosen for PR 1. | The `/scribe` route (option C) waits for PR 3. |
 
 ## 4. PR shape — three release trains, then voice
 
@@ -281,6 +307,8 @@ Each train is one branch and one PR (`feat(scribe): …`), sprint format, smoke 
 - **Surface** (P8, P9): launcher (placement chosen in the PR), Scribe view option A, session list grouped by day, client-side filter, `launchedFrom` chip.
 - **Policy** (P3, P7): `scribePolicy` tool allowlist; whole-tree read jurisdiction; `## Scribe` prompt section; the locate ladder; ledger read/write (`settings.ai.scribe.ledger`, four registrations); directness rule with `needsApproval` as the proposal form; `__rowWrites` receipt + `/api/data/rows/undo` + Undo chip; data-tool `__contentWrites` receipts.
 - **Delegation** (P5): `open_scoped_chat`, create-time binding, seeded first turn, "Started by Scribe" divider, delegation chip.
+- **Reorganize on request** (P11): `move_content` with approval card, receipts, undo payload; `rename_note` on the allowlist.
+- **Links** (P12): link-form lines in Scribe tool results; prompt rule; ledger rendering.
 - **Gate classification**: `open_scoped_chat` in `ALL_TOOL_IDS` + metadata (user-visible in Settings → AI Tools, default on, only attachable under Scribe policy); `__rowWrites` in `stripRevertSnapshots`' key list.
 
 Why one train: the schema, the routing pin, and the surface are useless apart — a Scribe view with no `kind` filter leaks into note tabs; a `kind` with no surface is dead weight; a surface on the general picker violates D7.
@@ -313,6 +341,10 @@ Every Scribe turn leaves a durable line the transcript keeps; live chips settle 
 **Landing card, proposal (P3 PR 1 / P4 PR 2).** PR 1 uses `ToolApprovalCard` states (`awaiting` → `approved` / `denied`); the durable line records the verdict: `Proposed 1 row to Suffixes · denied by user`. PR 2's compound card: `proposed` → `applying` → `applied` ("1 row · 2 of 3 enhancements applied") or `failed` ("Nothing was created: <reason>", proposal kept). Each section shows `accepted` / `rejected`; rejected sections are struck through and persist so the transcript shows what the user turned down. Header names the license: "Context for Vocabulary/ is stale — last refreshed 2026-08-14". Applied state keyed by proposal hash in localStorage as the other cards do, with the same "already exists" server check for `target.create`. Durable line: `Landed pseudo → Suffixes · row applied · description enhancement declined · column options accepted`.
 
 **Delegation chip (P5).** `opening` → `opened` ("Chat opened in Acme Corp/ — **Open**") with the child's title once auto-titled. Failure: `failed` ("Couldn't open a chat there: <reason>"). Durable line: `Delegated to "Cover letter — Acme" (chat 7c1e…) in Careers/Acme Corp/ · seeded 412 chars`. In the child: a divider `Started by Scribe · "Cover letter — Acme" · ← back to Scribe`, persisted as a message part so it survives reload and appears in transcripts.
+
+**Reorganize card (P11).** `ToolApprovalCard` states (`awaiting` → `approved` / `denied`); the card body lists `@[Title](id) · from Inbox/ → Cooking/` per node. After approval: `moved` ("Moved 3 notes to Cooking/ · **Undo**") → `reverted` on undo. Durable line: `Moved 3 notes → Cooking/ (requested) · Undo unused`. The receipts line lists each moved note as a link.
+
+**Located links (P12).** Not a chip. Every found item in Scribe's prose is a pill; clicking opens it in the main panel without closing the sheet. The trace is the pill itself, which survives in the transcript.
 
 **Rung chip (P6).** The existing route stamp renders `Standard · anthropic/claude-sonnet-4 · via Vercel Gateway`; a rung change mid-session uses `ModelSwitchDivider` unchanged ("switched to Deep by you"). A missing gateway connection renders the setup card, not a chip.
 
@@ -349,6 +381,7 @@ Every Scribe turn leaves a durable line the transcript keeps; live chips settle 
 
 - Scribe does not run charters, iterations, research runs, workflows, or prose edits. It delegates them.
 - No new container vocabulary: Scribe creates databases only through a proposal the user applies, in a folder the user can see, and never creates folders itself.
+- No unrequested reorganizing: Scribe never moves, reorders, or renames anything as a side effect of locating or landing (P11).
 - No per-chat Scribe toggle, no intensity dial, no "Scribe inside a note chat".
 - No runtime LLM router and no second model pass per turn.
 - No summarization or compaction of older sessions; V4 owns that.
@@ -363,4 +396,5 @@ Every Scribe turn leaves a durable line the transcript keeps; live chips settle 
 - **Rung labels** — Quick / Standard / Deep, or the model names verbatim. Labels hide vendor churn; names are honest. Lean labels with the model name in the chip.
 - **Direct landing scope** — D5 covers appends and single-cell updates. Whether "mark the Acme row as applied" (a status change on a located row) counts as a landing or a delegation is a judgment the first weeks decide; start strict (proposal).
 - **`open_scoped_chat` on a note, not a folder** — binding is via `originContentNodeId` (referenced placement under the note) with `targetFolderId` = the note's parent. Confirm the child inherits the note's capsule the way a side chat does today.
+- **Meeting follow-ups** (owner question, 2026-10-17) — captured as options, not planned: debrief capture into the project note or daily note, person-bound follow-ups on `Person` records, calendar events via the quick-add parser, a due-today Inbox digest cron, and contextual resurfacing from the ledger. The cheapest on-principle pair is resurfacing + digest; none of it needs a new container.
 - **The tutor idea itself** — "help the user's system grow with them" survives inside Scribe as the enhancement sections. If a per-note "grow this" affordance is ever wanted, it is a Scribe launch with `launchedFrom`, not a new mode.

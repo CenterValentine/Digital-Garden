@@ -20,6 +20,22 @@ Users choose their own look in Settings → Appearance (#398: Classic, or Thinke
   2. The existing platform-settings API is owner-only (`requireRole("owner")`). Should the admin role be able to change this one?
   3. Should published public pages follow the admin default, or keep their own theme?
 
+## Scribe — PR 2 / PR 3 and deferred items (2026-11-04, branch `feat/scribe`; plan: SCRIBE-PLAN.md)
+
+PR 1 is the migration train (kind, lineage, routing pin, sheet, policy, delegation, reorganize, links). What it deliberately leaves for later, from the plan's §4 and §8:
+
+- [ ] **PR 2 — `propose_landing` + compound card** (P4): row + independently-rejectable context enhancements, one-transaction Apply, freshness read as the license, the plant/bug "create a database" offer via `target.create`.
+- [ ] **PR 3 — `/scribe` route** (P8 option C): day-grouped stream, search over `title` + `textCache` (the `search` option already exists on `listConversations`), ledger inspector (the only way to un-decline), session thresholds as settings.
+- [ ] **Dictation** (P10): mic + bytes endpoint + STT provider ladder; ElevenLabs Scribe as the second provider.
+- [ ] **Directness dry run is a column check, not a full validation.** `scribeDirectnessFor` verifies every named column exists, is writable, and is not a relation; it does not run cell coercion. A value that fails coercion lands as a direct write with the rejection in the text (rows created without that cell) — same as any insert today. Tighten when PR 2's apply path exposes a validator.
+- [ ] **Undo for `update_row` landings.** The receipt carries the row id but no previous cells; only inserts are undoable in PR 1. Capture `before` cells in `applyRowUpdates` for a `restoreCells` undo.
+- [ ] **Session-boundary divider persistence.** PR 1's "New session · N h idle" line is transient in the sheet; persist it as the new session's first-message metadata (`sessionBoundary`) and render it from the transcript.
+- [ ] **Fold-threshold segmentation** (P2): PR 1 segments on idle gap only; add the 40%-of-context trigger when the client can read the post-fold size.
+- [ ] **Meeting follow-ups** (owner question 2026-10-17, plan §8): resurfacing from the ledger + a due-today Inbox digest cron; none of it needs a new container.
+- [ ] **Launch context is not persisted.** `launchedFrom` (the note/folder Scribe was opened from, P9) rides the request body and the scribe store only; a reloaded session forgets it. Persist it on the conversation (a PATCH-able field or first-message metadata) once PR 3's route needs it.
+- [ ] **Escape closes the sheet and the chat control panel together.** Both listen on `keydown`; the sheet should swallow the key when the control panel is open. Small, but it surprises.
+- [ ] **Local smoke blocked by the shared dev DB.** `prisma migrate deploy` fails with P3009 on `20261026120000_research_runs_follows_chunks` (another branch's failed migration). Resolve it (`migrate resolve --rolled-back` or `--applied`, whichever happened) before smoking Scribe locally; per-worktree databases (`PER-WORKTREE-DATABASES.md`) avoid the collision next time.
+
 ## MCP Apps — open in the app, note cards, approvals, runs (2026-12-10, plan `MCP-APPS-PLAN.md`, branch `feat/mcp-apps`)
 
 Owner accepted every recommendation 2026-12-10 (D1–D14). Phases in plan §11; P1 and P8 are independent.

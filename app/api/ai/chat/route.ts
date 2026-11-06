@@ -237,6 +237,10 @@ import {
   rateLimitRetryMiddleware,
 } from "@/lib/domain/ai/middleware";
 import { buildSystemPrompt } from "@/lib/domain/ai/system-prompt";
+import { applyScribeToolPolicy } from "@/lib/domain/ai/scribe/policy";
+import { readScribeLedger, recordScribeLedger, renderLedgerForPrompt } from "@/lib/domain/ai/scribe/ledger";
+import { scribeSection } from "@/lib/domain/ai/scribe/prompt";
+import type { ScribeToolContext } from "@/lib/domain/ai/scribe/types";
 import { createBaseTools } from "@/lib/domain/ai/tools";
 import { createAddressBook } from "@/lib/domain/ai/egress/addresses";
 import { createEditorTools } from "@/lib/domain/ai/tools";
@@ -715,6 +719,17 @@ export async function POST(request: Request) {
       // Agentic Browsing Phase 0: the client reports whether the browser
       // extension is reachable this turn; gates the client-executed read tool.
       const browserExtensionAvailable = body.browserExtensionAvailable === true;
+      // Scribe (SCRIBE-PLAN P3/P9): the client says it is the Scribe surface;
+      // the bound conversation's `kind` confirms it below (the flag alone
+      // never grants the policy — a note chat cannot claim whole-tree reach).
+      const scribeRequested = body.scribe === true;
+      const launchedFromRaw = body.launchedFrom as { contentId?: unknown; title?: unknown } | null | undefined;
+      const launchedFrom =
+        launchedFromRaw &&
+        typeof launchedFromRaw.contentId === "string" &&
+        typeof launchedFromRaw.title === "string"
+          ? { contentId: launchedFromRaw.contentId, title: launchedFromRaw.title }
+          : undefined;
       // Agentic Browsing Phase 2b Slice 5c: co-browse is trust-gated to the side
       // panel (the client sends true only from the /embed/panel surface); gates
       // the client-executed co_browse_* tools.
@@ -1336,6 +1351,7 @@ export async function POST(request: Request) {
       // default their destination to it.
       let targetFolderId: string | undefined;
       let archivedChatNodeId: string | undefined;
+      let conversationKind: "note_chat" | "scribe" = "note_chat";
       if (conversationIdForAssoc) {
         const conv = await prisma.conversation.findFirst({
           where: { ...OWNER_CONVERSATION,
@@ -1344,6 +1360,7 @@ export async function POST(request: Request) {
             deletedAt: null,
           },
           select: {
+            kind: true,
             targetFolderId: true,
             // Location inference: chats serve their location — the chat
             // node's parent folder is the target unless explicitly set.
@@ -1355,6 +1372,33 @@ export async function POST(request: Request) {
           conv?.archivedToContentNode?.parentId ??
           undefined;
         archivedChatNodeId = conv?.archivedToContentNode?.id;
+        if (conv?.kind === "scribe") conversationKind = "scribe";
+      }
+      // A Scribe turn is a Scribe SESSION (kind) — the body flag is advisory
+      // and only honored when the conversation agrees. The whole-tree read
+      // scope and the tool allowlist (lib/domain/ai/scribe/policy.ts) hang
+      // off this one boolean.
+      const isScribeTurn = conversationKind === "scribe" && scribeRequested;
+      let scribeToolContext: ScribeToolContext | undefined;
+      let scribeLedgerText = "";
+      if (isScribeTurn && conversationIdForAssoc) {
+        const ledger = await readScribeLedger(session.user.id);
+        const lastUserMessage = [...messages].reverse().find((m) => m.role === "user");
+        const intentText = (lastUserMessage?.parts ?? [])
+          .map((p) => ((p as { type?: string; text?: string }).type === "text" ? (p as { text?: string }).text ?? "" : ""))
+          .join(" ")
+          .trim()
+          .slice(0, 280);
+        const sessionId = conversationIdForAssoc;
+        scribeLedgerText = renderLedgerForPrompt(ledger);
+        scribeToolContext = {
+          sessionId,
+          intentText,
+          ledger,
+          launchedFrom,
+          record: (entry) =>
+            recordScribeLedger(session.user.id, { ...entry, at: Date.now(), sessionId }),
+        };
       }
       // Final fallback: the open content's folder (sidebar chats and
       // transient chats have no chat node to infer from).
@@ -1572,6 +1616,10 @@ export async function POST(request: Request) {
         // what the person sent, before anything is added to their messages.
         addresses: createAddressBook(body.messages ?? []),
         userId: session.user.id,
+        // Scribe (SCRIBE-PLAN P3): the session, intent, ledger, recorder —
+        // and whole-tree read scope. Undefined on every note chat.
+        scribe: scribeToolContext,
+        scope: isScribeTurn ? ("whole-tree" as const) : undefined,
         runTokens: runTokenCounter,
         priorTurnUsage,
         // Filled in AFTER playbook resolution below (tools close over this
@@ -1726,7 +1774,7 @@ export async function POST(request: Request) {
           toolConfig[currentId] = toolConfig[legacyId];
         }
       }
-      const tools = Object.fromEntries(
+      const toolsAfterConfig = Object.fromEntries(
         Object.entries(allTools).filter(
           ([id]) =>
             toolConfig[id]?.enabled !== false &&
@@ -1740,6 +1788,12 @@ export async function POST(request: Request) {
             !(browserExtensionAvailable && id === "read_page"),
         ),
       );
+      // Scribe (SCRIBE-PLAN P3, D10): the allowlist is the harness half of
+      // "no dirty work" — editor, iteration, workflow, create_folder and
+      // create_note are never attached, so the model cannot pick them.
+      const tools = isScribeTurn
+        ? (applyScribeToolPolicy(toolsAfterConfig) as typeof toolsAfterConfig)
+        : toolsAfterConfig;
       // read_content points at an image's text only when something can read it
       // this turn — registered (a browser asked for it) AND not switched off.
       toolCtx.imageTextReadable = READ_IMAGE_TEXT in tools;
@@ -1780,6 +1834,9 @@ export async function POST(request: Request) {
       if (editableContentId) modes.push("editor");
       if (coBrowseAvailable) modes.push("browser");
       if (itemIterationBudget != null) modes.push("runs");
+      // Scribe: the allowlist IS the mode (menu.ts `scribe`) — its prompt
+      // section names tools, so none may be withheld behind a summon.
+      if (isScribeTurn) modes.push("scribe");
 
       const offered = new Set<string>(CORE_TOOL_IDS);
       for (const mode of modes) {
@@ -3286,6 +3343,9 @@ export async function POST(request: Request) {
       // (core + live modes + charter binding), the same on every request of
       // a turn. A summoned tool teaches through its own description.
       systemPromptForDiag = buildSystemPrompt({
+        scribeSection: isScribeTurn
+          ? scribeSection({ ledgerText: scribeLedgerText, launchedFrom })
+          : undefined,
         hasImageTools: isOffered("generate_image"),
         hasFlashcardTools: isOffered("list_decks"),
         hasWebSearch: isOffered("search_web"),

@@ -15,7 +15,7 @@
 
 import { useRef, useEffect, useCallback, useState, useMemo } from "react";
 import { usePathname } from "next/navigation";
-import { Trash2, Bot, Pencil, Maximize2, ChevronDown, Link2 } from "lucide-react";
+import { Trash2, Bot, Pencil, Maximize2, ChevronDown, Link2, PenLine, X } from "lucide-react";
 import { PROVIDER_CATALOG } from "@/lib/domain/ai/providers/catalog";
 import { getProviderTheme } from "@/lib/design/system/ai-providers";
 import { useResolvedTheme } from "@/lib/features/theme/useResolvedTheme";
@@ -65,6 +65,11 @@ import { FolderContextChips } from "@/components/content/ai/FolderContextChips";
 import { FollowUpsStrip } from "./FollowUpsStrip";
 import { ChatErrorBanner } from "./ChatErrorBanner";
 import { MakeAndModelPicker } from "./MakeAndModelPicker";
+import {
+  ScribeRungPicker,
+  resolveScribeSelection,
+} from "./scribe/ScribeRungPicker";
+import { useScribeStore } from "@/state/scribe-store";
 import {
   useConversationEngine,
   type ClientEditOutcome,
@@ -121,6 +126,15 @@ interface ChatPanelProps {
    * behavior) — messages live in memory only and disappear on reload.
    */
   onTransientPromoted?: (newConversationId: string) => void;
+  /**
+   * Scribe (SCRIBE-PLAN P8): the panel is the Scribe sheet's chat. No
+   * content root; the rung picker replaces the make/model picker and its
+   * resolved model is forced into the engine (pinned); content-node
+   * affordances (open in page, copy link, branch) and the target chips are
+   * hidden; `scribe` / `launchedFrom` / the gateway `connectionId` ride the
+   * body. Messages, approvals, proposal cards and follow-ups are unchanged.
+   */
+  surface?: "scribe";
 }
 
 /**
@@ -156,7 +170,9 @@ export function ChatPanel({
   onTitleChanged,
   onForked,
   onTransientPromoted,
+  surface,
 }: ChatPanelProps) {
+  const isScribe = surface === "scribe";
   // ─── Stage 2: transient auto-promote refs ───
   //
   // skipNextLoadRef tells the binding hook to skip its initial fetch
@@ -179,11 +195,35 @@ export function ChatPanel({
   const promotingInFlightRef = useRef(false);
   // Distinct useChat key per conversation so message arrays don't bleed
   // across tabs. Falls back to contentId for transient mode.
-  const conversationKey = conversationId
+  const conversationKey = isScribe
+    ? conversationId
+      ? `scribe:conv:${conversationId}`
+      : "scribe"
+    : conversationId
     ? `sidebar-chat:conv:${conversationId}`
     : contentId
     ? `sidebar-chat:${contentId}`
     : "sidebar-chat";
+
+  // ─── Scribe surface state (SCRIBE-PLAN P6/P9) ───
+  // The launch context, the rung, and the loaded connections live in the
+  // scribe store (the sheet owns them); the resolved model is computed HERE
+  // by the same resolver the picker renders from — one source of truth.
+  const scribeLaunchedFrom = useScribeStore((s) => s.launchedFrom);
+  const setScribeLaunchedFrom = useScribeStore((s) => s.setLaunchedFrom);
+  const scribeRungId = useScribeStore((s) => s.rungId);
+  const setScribeRung = useScribeStore((s) => s.setRung);
+  const scribeOverrides = useScribeStore((s) => s.rungModelOverride);
+  const scribeConnections = useScribeStore((s) => s.connections);
+  const setScribeStreaming = useScribeStore((s) => s.setScribeStreaming);
+  const scribeSessionBoundary = useScribeStore((s) => s.sessionBoundary);
+  const scribeSelection = useMemo(
+    () =>
+      isScribe
+        ? resolveScribeSelection(scribeConnections, scribeRungId, scribeOverrides)
+        : null,
+    [isScribe, scribeConnections, scribeRungId, scribeOverrides],
+  );
 
   // Persist-on-finish for conversation-bound mode (ChatViewer-pattern).
   const persistRef = useRef<(payload?: PersistFinishPayload) => void>(() => {});
@@ -268,6 +308,14 @@ export function ChatPanel({
     contentId,
     conversationId,
     activeContextId,
+    // Scribe (P1/P9/P6): policy flag, launch context, and the gateway
+    // connection — on every body site (see the engine's param docs).
+    scribe: isScribe,
+    launchedFrom: isScribe ? scribeLaunchedFrom : null,
+    scribeConnectionId: scribeSelection?.connectionId ?? null,
+    scribeModel: scribeSelection
+      ? { providerId: scribeSelection.providerId, modelId: scribeSelection.modelId }
+      : null,
     historyReady,
     editExecutorRef,
     onFinish: conversationId
@@ -309,6 +357,9 @@ export function ChatPanel({
     seedMessageStamps,
     providerId,
     modelId,
+    // Scribe: the rung fixes the model; never restore a session's gateway
+    // stamp into the shared selection slot (see the binding's param doc).
+    skipModelMemory: isScribe,
     persistRef,
     truncateRef,
     marksRef,
@@ -327,6 +378,25 @@ export function ChatPanel({
   });
   const liveFrom = useMemo(() => lastUserMessageIndex(messages), [messages]);
   const activeVendor = vendorOf(providerId, modelId);
+
+  // ─── Scribe: the rung IS the model (P6) ───
+  // The resolved rung reaches the engine as `scribeModel`, bypassing the
+  // shared session selection (`useModelSelection` → ai-chat-store) that
+  // every other chat panel reads — one global slot, so writing the gateway
+  // model there would hand it to a sidebar chat open beside the sheet. The
+  // model stays pinned so a charter phase directive can never outrank the
+  // rung.
+  useEffect(() => {
+    if (!isScribe || !scribeSelection || modelPinned) return;
+    setModelPinned(true);
+  }, [isScribe, scribeSelection, modelPinned, setModelPinned]);
+
+  // The launcher's badge: Scribe keeps working while the sheet is closed.
+  useEffect(() => {
+    if (!isScribe) return;
+    setScribeStreaming(isActive);
+    return () => setScribeStreaming(false);
+  }, [isScribe, isActive, setScribeStreaming]);
 
   // Seed the local context selection from the bound conversation whenever
   // it (re)loads. Transient mode resolves to null. User changes after load
@@ -1175,7 +1245,7 @@ export function ChatPanel({
       providerId: getMessageStamp(m.id, { providerId, modelId }).providerId,
     })),
   );
-  if (!contentId) {
+  if (!contentId && !isScribe) {
     return (
       <div className="flex h-full items-center justify-center p-4 text-center">
         <div className="text-sm text-gray-600 dark:text-gray-400">
@@ -1198,13 +1268,21 @@ export function ChatPanel({
           2026-08-28) — they now break onto a second row instead. */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-y-1 border-b border-black/10 dark:border-white/10 px-3 py-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2 gap-y-1">
-          <HeaderTitle providerId={providerId} modelId={modelId} />
+          <HeaderTitle
+            providerId={providerId}
+            modelId={modelId}
+            label={
+              scribeSelection
+                ? `${scribeSelection.rungLabel} · ${scribeSelection.modelName}`
+                : undefined
+            }
+          />
           {/* AI 3.8 (owner): the target chips moved into the ChatControlPanel
               wholesale — duplicating them here as header affordances was
               retired with the rail condensation. */}
         </div>
         <div className="ml-auto flex items-center gap-1">
-          {conversationId && (
+          {conversationId && !isScribe && (
             <button
               onClick={() => void handleCopyChatLink()}
               title="Copy link to this chat"
@@ -1213,7 +1291,7 @@ export function ChatPanel({
               <Link2 className="h-3.5 w-3.5" />
             </button>
           )}
-          {conversationId && (
+          {conversationId && !isScribe && (
             <button
               onClick={() => void handleOpenInPage()}
               title="Open in full view"
@@ -1298,7 +1376,7 @@ export function ChatPanel({
                   resumedStream={resumedStream}
                   onEdit={(id, text) => void editMessage(id, text)}
                   onRegenerate={(id) => void regenerateMessage(id)}
-                  onBranch={(id) => void handleBranch(id)}
+                  onBranch={isScribe ? undefined : (id) => void handleBranch(id)}
                   actionsDisabled={isActive}
                   outputTarget={outputTarget}
                   conversationId={conversationId}
@@ -1344,6 +1422,20 @@ export function ChatPanel({
       {/* Input — make/model picker lives inside the input frame footer.
           Disabled while initial messages are loading so typed input
           can't be overwritten by setMessages mid-stream. */}
+      {/* Scribe session boundary (P2) — transient in this PR; a later PR
+          persists it on the first message's metadata. */}
+      {isScribe && scribeSessionBoundary && (
+        <div className="mx-3 mb-1 flex items-center gap-2 text-[10px] uppercase tracking-wider text-gray-400 dark:text-gray-500">
+          <span className="h-px flex-1 bg-black/10 dark:bg-white/10" />
+          <span>
+            New session
+            {scribeSessionBoundary.idleHours !== null
+              ? ` · ${scribeSessionBoundary.idleHours} h idle`
+              : ""}
+          </span>
+          <span className="h-px flex-1 bg-black/10 dark:bg-white/10" />
+        </div>
+      )}
       <FolderContextChips gates={folderGates} />
       <ChatInput
         value={input}
@@ -1374,14 +1466,41 @@ export function ChatPanel({
         supportsImages={supportsImageAttachments}
         footerLeading={
           <div className="flex min-w-0 items-center">
-            <MakeAndModelPicker
-              providerId={providerId}
-              modelId={modelId}
-              onChange={handleModelChange}
-              disabled={isActive}
-              contributors={mixed.contributors as AIProviderId[]}
-              compact
-            />
+            {isScribe ? (
+              <ScribeRungPicker
+                connections={scribeConnections}
+                value={scribeRungId}
+                onChange={setScribeRung}
+                disabled={isActive}
+              />
+            ) : (
+              <MakeAndModelPicker
+                providerId={providerId}
+                modelId={modelId}
+                onChange={handleModelChange}
+                disabled={isActive}
+                contributors={mixed.contributors as AIProviderId[]}
+                compact
+              />
+            )}
+            {/* Launch context chip (P9): where Scribe was opened from; × clears. */}
+            {isScribe && scribeLaunchedFrom && (
+              <span
+                className="ml-2 inline-flex max-w-[220px] shrink-0 items-center gap-1 rounded-full border border-gold-primary/30 bg-gold-primary/10 px-2 py-0.5 text-[10px] text-gold-primary"
+                title={`Launched from ${scribeLaunchedFrom.title}`}
+              >
+                <PenLine className="h-3 w-3 shrink-0" />
+                <span className="truncate">{scribeLaunchedFrom.title}</span>
+                <button
+                  type="button"
+                  onClick={() => setScribeLaunchedFrom(null)}
+                  aria-label="Clear launch context"
+                  className="rounded-full p-0.5 hover:bg-gold-primary/20"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            )}
             {/* AI 3.8: pin + context moved into the labeled control panel —
                 the rail keeps only the model picker (condensed by design). */}
             <ChatControlPanel
@@ -1402,6 +1521,7 @@ export function ChatPanel({
               activeContextId={activeContextId}
               onContextChange={handleContextChange}
               busy={isActive}
+              surface={surface}
               contextLedger={
                 messages.length > 0 ? (
                   <ContextLedger messages={messages} vendor={activeVendor} actions={markActions} compact />
@@ -1423,9 +1543,12 @@ export function ChatPanel({
 function HeaderTitle({
   providerId,
   modelId,
+  label,
 }: {
   providerId: string;
   modelId: string;
+  /** Overrides the catalog lookup — Scribe shows "Standard · Claude Sonnet 4". */
+  label?: string;
 }) {
   const theme = getProviderTheme(providerId, useResolvedTheme());
   const provider = useMemo(
@@ -1433,8 +1556,8 @@ function HeaderTitle({
     [providerId],
   );
   const modelName = useMemo(
-    () => provider?.models.find((m) => m.id === modelId)?.name ?? modelId,
-    [provider, modelId],
+    () => label ?? provider?.models.find((m) => m.id === modelId)?.name ?? modelId,
+    [label, provider, modelId],
   );
   return (
     <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 min-w-0">

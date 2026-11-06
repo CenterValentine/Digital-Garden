@@ -85,6 +85,7 @@ import { FlashcardCardProposalList } from "./FlashcardCardProposalList";
 import { cn } from "@/lib/core/utils";
 import { calculateMenuPosition, type CalculatedPosition } from "@/lib/core/menu-positioning";
 import { useContentStore } from "@/state/content-store";
+import { parseScribeAction, type ScribeAction } from "@/lib/domain/ai/scribe/receipts";
 import { parseColumnAnchor } from "@/lib/domain/data/column-anchor";
 import { ArtifactContextMenu, openArtifactInSplitPane } from "./artifact-open";
 import { useSettingsStore } from "@/state/settings-store";
@@ -862,6 +863,7 @@ export const ChatMessage = memo(function ChatMessage({
     audioPayloads,
     notePayloads,
     writeReceipts,
+    scribeActions,
     deckProposals,
     deckWithCardsProposals,
     columnOptionsProposals,
@@ -879,6 +881,9 @@ export const ChatMessage = memo(function ChatMessage({
       toolCallId: string;
       receipt: ContentWriteReceipt;
     }> = [];
+    // Scribe (SCRIBE-PLAN §5): landings, reorganizes, delegations — each
+    // with its Undo / Open affordance.
+    const scribeActs: Array<{ toolCallId: string; action: ScribeAction }> = [];
     const deckProps: DeckProposalPayload[] = [];
     const deckWithCardsProps: DeckWithCardsProposalPayload[] = [];
     const columnOptionsProps: ColumnOptionsProposalPayload[] = [];
@@ -904,6 +909,10 @@ export const ChatMessage = memo(function ChatMessage({
         const receipts = parseContentWriteReceipts(tp.output);
         for (const receipt of receipts) {
           writes.push({ toolCallId: tp.toolCallId, receipt });
+        }
+        const scribeAction = parseScribeAction(tp.output);
+        if (scribeAction) {
+          scribeActs.push({ toolCallId: tp.toolCallId, action: scribeAction });
         }
         const image = parseImagePayload(tp.output);
         if (image && !seenImageIds.has(image.contentId)) {
@@ -976,6 +985,7 @@ export const ChatMessage = memo(function ChatMessage({
       audioPayloads: audios,
       notePayloads: notes,
       writeReceipts: writes,
+      scribeActions: scribeActs,
       deckProposals: deckProps,
       deckWithCardsProposals: deckWithCardsProps,
       columnOptionsProposals: columnOptionsProps,
@@ -1743,6 +1753,16 @@ export const ChatMessage = memo(function ChatMessage({
             midRunPaneOpen={midRunPaneOpen}
           />
         ))}
+
+        {/* Scribe actions (SCRIBE-PLAN §5): a landing with Undo, a
+            reorganize with Undo, a delegation with Open. */}
+        {scribeActions.length > 0 && (
+          <div className="my-1 flex flex-wrap gap-1.5">
+            {scribeActions.map(({ toolCallId, action }) => (
+              <ScribeActionChip key={`${toolCallId}-${action.kind}`} action={action} />
+            ))}
+          </div>
+        )}
 
         {/* Durable write receipts — every AI tool that persists content
             declares both the written node and its effective tree location.
@@ -3229,6 +3249,114 @@ function AssistantAvatar({
           document.body,
         )}
     </div>
+  );
+}
+
+/**
+ * Scribe action chip (SCRIBE-PLAN §5). States: settled → `reverting` →
+ * `reverted` (or stays settled with an inline error — never flips silently).
+ * The undo payload rides in the tool output and is echoed back to
+ * /api/ai/scribe/undo (folder-assist precedent: nothing pending server-side).
+ */
+function ScribeActionChip({ action }: { action: ScribeAction }) {
+  const [state, setState] = useState<"settled" | "reverting" | "reverted">("settled");
+  const [error, setError] = useState<string | null>(null);
+  const base =
+    "inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs";
+  const tone =
+    state === "reverted"
+      ? "border-black/10 bg-black/[0.03] text-gray-500 line-through dark:border-white/10 dark:bg-white/5 dark:text-gray-400"
+      : "border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200";
+
+  const undo = async (payload: Record<string, unknown>) => {
+    setState("reverting");
+    setError(null);
+    try {
+      const res = await fetch("/api/ai/scribe/undo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = (await res.json().catch(() => null)) as { success?: boolean; error?: string } | null;
+      if (!res.ok || !json?.success) throw new Error(json?.error ?? `Undo failed (${res.status})`);
+      setState("reverted");
+      window.dispatchEvent(new CustomEvent("dg:tree-refresh"));
+      toast.success("Undone");
+    } catch (e) {
+      setState("settled");
+      setError(e instanceof Error ? e.message : "Undo failed");
+    }
+  };
+
+  if (action.kind === "rows") {
+    const r = action.receipt;
+    const n = r.rowIds.length;
+    const verb = r.operation === "inserted" ? "Added" : "Updated";
+    return (
+      <span className={`${base} ${tone}`} title={r.directness}>
+        <span>
+          {state === "reverted" ? `Removed ${n} row${n === 1 ? "" : "s"} from` : `${verb} ${n} row${n === 1 ? "" : "s"} in`}{" "}
+          <MentionPill title={r.tableTitle} contentId={r.tableId} />
+        </span>
+        {r.operation === "inserted" && state !== "reverted" && (
+          <button
+            type="button"
+            disabled={state === "reverting"}
+            onClick={() => undo({ kind: "rows", tableId: r.tableId, rowIds: r.rowIds })}
+            className="font-semibold underline underline-offset-2 disabled:opacity-50"
+          >
+            {state === "reverting" ? "Undoing…" : "Undo"}
+          </button>
+        )}
+        {error && <span className="text-red-600 dark:text-red-400">{error}</span>}
+      </span>
+    );
+  }
+  if (action.kind === "reorganize") {
+    const r = action.receipt;
+    const n = r.moves.length;
+    const where =
+      r.destination === undefined ? "within their folders" : r.destination ? `to ${r.destination.title}` : "to the root";
+    return (
+      <span className={`${base} ${tone}`}>
+        <span>
+          {state === "reverted" ? "Moved back" : `Moved ${n} item${n === 1 ? "" : "s"} ${where}`}
+        </span>
+        {state !== "reverted" && (
+          <button
+            type="button"
+            disabled={state === "reverting"}
+            onClick={() =>
+              undo({
+                kind: "reorganize",
+                moves: r.moves.map((m) => ({ contentId: m.contentId, fromParentId: m.fromParentId, prevOrder: m.prevOrder })),
+              })
+            }
+            className="font-semibold underline underline-offset-2 disabled:opacity-50"
+          >
+            {state === "reverting" ? "Undoing…" : "Undo"}
+          </button>
+        )}
+        {error && <span className="text-red-600 dark:text-red-400">{error}</span>}
+      </span>
+    );
+  }
+  const r = action.receipt;
+  return (
+    <span className={`${base} border-blue-500/30 bg-blue-500/10 text-blue-800 dark:text-blue-200`}>
+      <span>
+        Chat opened in <MentionPill title={r.targetTitle} contentId={r.targetId} />
+      </span>
+      {r.contentNodeId && (
+        <button
+          type="button"
+          onClick={() => useContentStore.getState().setSelectedContentId(r.contentNodeId!)}
+          className="font-semibold underline underline-offset-2"
+        >
+          Open
+        </button>
+      )}
+    </span>
   );
 }
 

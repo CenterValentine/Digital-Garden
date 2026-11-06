@@ -107,6 +107,13 @@ This session is being served by **${providerName}**, model \`${modelId}\`. That 
 // ─── Builder ──────────────────────────────────────────────────────────────
 
 export interface SystemPromptContext {
+  /**
+   * Scribe (SCRIBE-PLAN P7): the `## Scribe` policy section, rendered by
+   * lib/domain/ai/scribe/prompt.ts. Set only on a Scribe turn. Placed right
+   * after identity so the model knows what surface it is before any
+   * capability block.
+   */
+  scribeSection?: string;
   hasImageTools: boolean;
   hasFlashcardTools: boolean;
   /** True when the provider-native search_web tool is attached (AI v3 S2). */
@@ -249,6 +256,7 @@ export function buildSystemPrompt(ctx: SystemPromptContext): string {
   if (ctx.runtimeProviderName && ctx.runtimeModelId) {
     sections.push(identitySection(ctx.runtimeProviderName, ctx.runtimeModelId));
   }
+  if (ctx.scribeSection) sections.push(ctx.scribeSection);
 
   sections.push(
     "Tool discipline: if a tool result is empty or unhelpful, do NOT repeat the same or a near-identical call — vary the approach once at most, then answer with what you have and state the limitation plainly.",
