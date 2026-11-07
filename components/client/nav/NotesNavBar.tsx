@@ -4,6 +4,7 @@ import NotesLogo from "../logo/NotesLogo";
 import ProfileMenu from "./ProfileMenu";
 import NotificationBell from "../notifications/NotificationBell";
 import { FeedbackDialog } from "../feedback/FeedbackDialog";
+import { ScribeLauncher } from "@/components/content/ai/scribe/ScribeLauncher";
 import { getSurfaceStyles } from "@/lib/design/system";
 
 /**
@@ -31,8 +32,11 @@ export default function NotesNavBar() {
         {/* Left: Logo */}
         <NotesLogo />
 
-        {/* Right: Notifications + Profile Menu */}
+        {/* Right: Scribe + Notifications + Profile Menu. Scribe is the
+            highest-level chat (SCRIBE-PLAN P8), so it sits with the other
+            account-wide controls rather than among the sidebar's view tabs. */}
         <div className="flex items-center gap-2">
+          <ScribeLauncher />
           <NotificationBell />
           <ProfileMenu />
         </div>

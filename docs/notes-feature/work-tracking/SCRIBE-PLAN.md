@@ -95,7 +95,7 @@ Everything below was verified against `feat/relational-reach-for-ai` on 2026-09-
 
 ### F12 — There is no global top bar (launcher gap)
 
-The tri-panel (`ResizablePanels.tsx`) is the top of the page. Notifications are the **Inbox** tab in `components/content/headers/LeftSidebarHeader.tsx` (unread count from `notifications-store`). A launcher "above the tri-panel near notifications or profile" either introduces a thin global bar or takes a standout slot in that header row (§2 P8).
+~~The tri-panel (`ResizablePanels.tsx`) is the top of the page.~~ **Corrected 2026-11-07:** there IS a global bar — `components/client/nav/NotesNavBar.tsx`, 56 px, fixed above the tri-panel and also on Settings and Admin, carrying the notifications bell (`NotificationBell`) and the profile menu. The Inbox tab in `LeftSidebarHeader.tsx` is a second notifications surface, not the only one. The launcher belongs in that bar (owner call, §2 P8).
 
 ### Noise, recorded so it is not rediscovered
 
@@ -244,7 +244,7 @@ The August decision stands: Scribe's behavior is prompt-layer over existing tool
 
 ### P8 — The surface: a launcher above the tri-panel, and a Scribe view
 
-**Launcher.** A standout control at the top of the page, near Inbox. Because no global bar exists (F12), the build presents two placements: (a) a new 36 px global bar above `ResizablePanels` carrying Scribe + Inbox + profile, or (b) a Scribe slot in `LeftSidebarHeader`'s icon row, visually distinct (filled, accent-tinted). Keyboard: `Cmd+J` (free; `Cmd+/` is Search). The launcher badge shows an in-flight turn (Scribe keeps working when the sheet is closed) and a count of unresolved proposals.
+**Launcher.** A control in the global nav bar (`NotesNavBar`), beside the notifications bell — owner call 2026-11-07, replacing PR 1's first placement in `LeftSidebarHeader`'s icon row (the sidebar row is view tabs; Scribe is not a view). The glyph is `Sparkles` (`ScribeIcon`, one export every Scribe surface imports): the mark most AI products share, so it reads as "the assistant" before any label; the gold tint says it is ours. On Settings and Admin the bar renders but the sheet does not (it mounts in `ConditionalNotesLayout` so `Cmd+J` survives content full screen, which hides the bar); there the launcher flags the sheet open and routes to `/content`. Keyboard: `Cmd+J` (free; `Cmd+/` is Search). The launcher badge shows an in-flight turn (Scribe keeps working when the sheet is closed); a count of unresolved proposals is PR 2.
 
 **Scribe view — three options, chosen at build** (owner asked for options, not a pick):
 
@@ -294,7 +294,7 @@ A mic affordance in the Scribe composer: `MediaRecorder` → `POST /api/ai/trans
 | D9 | Prompt-layer over existing tools (carried from 2026-08-31). | No second model pass, no runtime router, no new render path for offers beyond the compound card. |
 | D10 | **Reorganize only on request** (2026-11-04). | `move_content` + `rename_note`, always approval-gated, never inferred; `create_folder` off the allowlist. |
 | D11 | **Located content is always a link** (2026-11-04). | Tool results pre-render `@[Title](id)`; the prompt forbids bare titles and wiki-links for found content. |
-| D12 | Build started 2026-11-04 on `feat/scribe` (worktree `.claude/worktrees/scribe`); launcher placement (b) and view option A chosen for PR 1. | The `/scribe` route (option C) waits for PR 3. |
+| D12 | Build started 2026-11-04 on `feat/scribe` (worktree `.claude/worktrees/scribe`); view option A chosen for PR 1. Launcher: first built in the left header row, moved to the global nav bar beside Notifications with the `Sparkles` glyph on 2026-11-07 (owner). | The `/scribe` route (option C) waits for PR 3. |
 
 ## 4. PR shape — three release trains, then voice
 

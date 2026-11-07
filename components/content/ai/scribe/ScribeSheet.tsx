@@ -22,7 +22,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { PenLine, X } from "lucide-react";
+import { X } from "lucide-react";
+import { ScribeIcon } from "./ScribeIcon";
 import { getSurfaceStyles } from "@/lib/design/system";
 import { ChatPanel } from "@/components/content/ai/ChatPanel";
 import {
@@ -275,7 +276,7 @@ export function ScribeSheet() {
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-black/10 px-4 py-2 dark:border-white/10">
           <div className="flex items-center gap-2">
             <span className="flex h-6 w-6 items-center justify-center rounded-md bg-gold-primary/15 text-gold-primary">
-              <PenLine className="h-3.5 w-3.5" />
+              <ScribeIcon className="h-3.5 w-3.5" />
             </span>
             <span className="text-sm font-semibold text-gray-800 dark:text-gray-100">Scribe</span>
             <span className="text-[11px] text-gray-500 dark:text-gray-400">

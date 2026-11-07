@@ -14,7 +14,6 @@ import { useLeftPanelViewStore } from "@/state/left-panel-view-store";
 import { renderExtensionIcon } from "@/lib/extensions";
 import { useExtensionHeaderNavItems } from "@/lib/extensions/client-registry";
 import { useNotificationsStore } from "@/state/notifications-store";
-import { ScribeLauncher } from "@/components/content/ai/scribe/ScribeLauncher";
 
 export function LeftSidebarCollapsed() {
   const { isSearchOpen, toggleSearch } = useSearchStore();
@@ -101,9 +100,6 @@ export function LeftSidebarCollapsed() {
       >
         <Puzzle className="h-5 w-5" />
       </button>
-
-      {/* Scribe launcher — mirrors the expanded header's standout slot */}
-      <ScribeLauncher collapsed />
 
       {/* Inbox icon — core view */}
       <button

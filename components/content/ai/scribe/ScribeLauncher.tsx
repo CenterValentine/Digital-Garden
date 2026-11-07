@@ -1,20 +1,28 @@
 "use client";
 
 /**
- * ScribeLauncher (SCRIBE-PLAN P8, placement b) — the standout slot in the
- * left sidebar's header icon row, just before Inbox. Filled and accent
- * tinted so it reads as a different kind of control from the view tabs
- * around it: those switch what the sidebar shows; this drops the Scribe
- * sheet over the whole tri-panel.
+ * ScribeLauncher (SCRIBE-PLAN P8) — the Scribe control in the top nav bar,
+ * beside Notifications. Owner call 2026-11-07: Scribe sits at the highest
+ * level of the page, so it lives in the global bar next to the other
+ * account-wide controls, not among the left sidebar's view tabs.
+ *
+ * The nav bar also renders on Settings and Admin, where the sheet is not
+ * mounted (it lives in `ConditionalNotesLayout` so ⌘J keeps working when
+ * content full screen hides the nav). There the launcher flags the sheet
+ * open and goes to the IDE; the sheet reads the flag on mount.
  *
  * The badge shows an in-flight Scribe turn (Scribe keeps working while the
  * sheet is closed). Keyboard: ⌘J / Ctrl+J, registered by `ScribeSheet`.
  */
 
-import { PenLine } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/core/utils";
 import { useContentStore } from "@/state/content-store";
 import { useScribeStore, type ScribeLaunchContext } from "@/state/scribe-store";
+import { ScribeIcon } from "./ScribeIcon";
+
+/** Where the sheet is mounted: the IDE routes under `/content`. */
+const IDE_PATH_PREFIX = "/content";
 
 /**
  * The content the user is looking at right now (active tab of the active
@@ -48,32 +56,45 @@ export function toggleScribeSheet(): void {
 }
 
 interface ScribeLauncherProps {
-  /** Collapsed icon-bar variant (the left rail when the sidebar is hidden). */
-  collapsed?: boolean;
   className?: string;
 }
 
-export function ScribeLauncher({ collapsed = false, className }: ScribeLauncherProps) {
+export function ScribeLauncher({ className }: ScribeLauncherProps) {
   const open = useScribeStore((s) => s.open);
   const streaming = useScribeStore((s) => s.scribeStreaming);
+  const pathname = usePathname();
+  const router = useRouter();
+  const sheetMounted = pathname?.startsWith(IDE_PATH_PREFIX) ?? false;
+
+  const onClick = () => {
+    if (sheetMounted) {
+      toggleScribeSheet();
+      return;
+    }
+    // Settings / Admin: the sheet is not on this page. Flag it open (the
+    // store is in-memory across client navigation) and go where it mounts.
+    const store = useScribeStore.getState();
+    store.setLaunchedFrom(readScribeLaunchContext());
+    store.openSheet();
+    router.push(IDE_PATH_PREFIX);
+  };
 
   return (
     <button
       type="button"
-      onClick={toggleScribeSheet}
+      onClick={onClick}
       aria-pressed={open}
       aria-label="Scribe"
       title="Scribe (⌘J)"
       className={cn(
-        "relative flex shrink-0 items-center justify-center rounded-md border transition-colors",
-        collapsed ? "p-2" : "p-1.5",
+        "relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors",
         open
-          ? "border-gold-primary/60 bg-gold-primary/25 text-gold-primary"
-          : "border-gold-primary/30 bg-gold-primary/12 text-gold-primary hover:border-gold-primary/50 hover:bg-gold-primary/20",
+          ? "bg-gold-primary/20 text-gold-primary"
+          : "text-gold-primary/85 hover:bg-gold-primary/15 hover:text-gold-primary",
         className,
       )}
     >
-      <PenLine className="h-5 w-5" />
+      <ScribeIcon className="h-[18px] w-[18px]" />
       {streaming && (
         <span
           aria-label="Scribe is working"
