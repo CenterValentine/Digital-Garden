@@ -1180,14 +1180,56 @@ function makeMentionPill(label: string, id: string): HTMLElement {
   return span;
 }
 
+/**
+ * Put the caret right after `node` and keep it visible.
+ *
+ * Browsers scroll a scrollable contenteditable to follow the caret only for
+ * NATIVE edits (typing). A caret placed through `Selection.addRange` — every
+ * programmatic insert here: Shift+Enter's <br>, pasted text, mention pills
+ * from the menu, a tree drop, the "+" picker — stays wherever it lands, so
+ * once the composer hits its max height a new line sat below the clip
+ * (owner report, 2026-11-07; pre-existing in every chat surface).
+ */
 function placeCaretAfter(node: Node) {
   const sel = window.getSelection();
   if (!sel) return;
   const range = document.createRange();
-  range.setStartAfter(node);
+  // A collapsed range between two nodes has no box to measure. When a text
+  // node follows (the <br> sentinel, a trailing space), anchor at its start
+  // instead — the same caret position, but one the browser can locate.
+  const next = node.nextSibling;
+  if (next && next.nodeType === Node.TEXT_NODE) range.setStart(next, 0);
+  else range.setStartAfter(node);
   range.collapse(true);
   sel.removeAllRanges();
   sel.addRange(range);
+  scrollCaretIntoView(node, range);
+}
+
+/** Scroll the composer (the nearest scrollable textbox) so the caret's line is inside it. */
+function scrollCaretIntoView(anchor: Node, range: Range) {
+  const start = anchor.nodeType === Node.ELEMENT_NODE ? (anchor as Element) : anchor.parentElement;
+  const root = start?.closest<HTMLElement>('[role="textbox"]');
+  if (!root) return;
+  let rect = range.getBoundingClientRect();
+  if (rect.width === 0 && rect.height === 0 && anchor.nodeType === Node.ELEMENT_NODE) {
+    // Range at an element boundary measures as nothing; the element's own
+    // line box (a <br> or a pill) is where the caret is.
+    rect = (anchor as Element).getBoundingClientRect();
+  }
+  if (rect.width === 0 && rect.height === 0) {
+    // Nothing measurable (empty line at the very end) — the end is the only
+    // place a fresh insert can be.
+    root.scrollTop = root.scrollHeight;
+    return;
+  }
+  const box = root.getBoundingClientRect();
+  const pad = 6;
+  if (rect.bottom > box.bottom - pad) {
+    root.scrollTop += rect.bottom - (box.bottom - pad);
+  } else if (rect.top < box.top + pad) {
+    root.scrollTop -= box.top + pad - rect.top;
+  }
 }
 
 function appendToRoot(root: HTMLElement, node: Node) {
