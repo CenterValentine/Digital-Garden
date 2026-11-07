@@ -273,24 +273,22 @@ export function ScribeSheet() {
           backdropFilter: glass.backdropFilter,
         }}
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-black/10 px-4 py-2 dark:border-white/10">
-          <div className="flex items-center gap-2">
-            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-gold-primary/15 text-gold-primary">
-              <ScribeIcon className="h-3.5 w-3.5" />
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-black/10 px-5 py-3 dark:border-white/10">
+          {/* Title only (owner, 2026-11-07: no slogan; bigger header). */}
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gold-primary/15 text-gold-primary">
+              <ScribeIcon className="h-5 w-5" />
             </span>
-            <span className="text-sm font-semibold text-gray-800 dark:text-gray-100">Scribe</span>
-            <span className="text-[11px] text-gray-500 dark:text-gray-400">
-              locate · land · delegate
-            </span>
+            <span className="text-xl font-semibold tracking-tight text-gray-800 dark:text-gray-100">Scribe</span>
           </div>
           <button
             type="button"
             onClick={closeSheet}
             aria-label="Close Scribe (Esc)"
             title="Close (Esc)"
-            className="rounded p-1 text-gray-400 hover:bg-black/[0.05] hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-gray-200"
+            className="rounded-md p-1.5 text-gray-400 hover:bg-black/[0.05] hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-gray-200"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
         </div>
 
