@@ -99,7 +99,7 @@ export const FEATURE_REGISTRY: FeatureSpec[] = [
     id: "scribe",
     label: "Scribe",
     description:
-      "The top-level locate/land/delegate chat. Runs reasoning models through your Vercel AI Gateway connection; the composer's Quick / Standard / Deep ladder derives from that connection's models.",
+      "The top-level locate/land/delegate chat. Runs through your Vercel AI Gateway connection; the composer's Quick / Standard / Deep ladder derives from that connection's models — automatically from the catalog, or as assigned under Scribe models below.",
     requiredCapabilities: ["text", "tools", "reasoning"],
     allowedPresetIds: ["vercel-gateway"],
     minContextWindow: 128_000,

@@ -25,6 +25,12 @@ import {
 import { SCRIBE_TOOL_ALLOWLIST, applyScribeToolPolicy } from "../lib/domain/ai/scribe/policy";
 import { scribeSection } from "../lib/domain/ai/scribe/prompt";
 import { parseScribeAction } from "../lib/domain/ai/scribe/receipts";
+import {
+  configuredScribeModelIds,
+  deriveScribeRungOptions,
+  describeScribeCandidate,
+  type ScribeCandidateModel,
+} from "../lib/domain/ai/scribe/rungs";
 import { ALL_TOOL_IDS, HARNESS_INTERNAL_TOOL_IDS } from "../lib/domain/ai/tools/metadata";
 import { MODE_TOOL_IDS, TOOL_MENU } from "../lib/domain/ai/tools/menu";
 import type { ScribeLedgerEntry } from "../lib/domain/ai/scribe/types";
@@ -125,5 +131,57 @@ for (const m of section.matchAll(/`([a-z_]+)`/g)) {
   if (!name.includes("_")) continue;
   ok(scribeMode.has(name), `prompt-named tool is advertised on a Scribe turn: ${name}`);
 }
+
+// ── 7. rung ladder: the user's assignments outrank the catalog ───────────
+// (settings.ai.scribe.rungModels — Settings → AI → Scribe models.)
+const gw = (id: string, caps: string[] = ["text", "tools", "streaming"]): ScribeCandidateModel => ({
+  id,
+  name: id,
+  capabilities: caps,
+});
+const sonnet = gw("anthropic/claude-sonnet-4");
+const flash = gw("google/gemini-2.5-flash");
+const grokMini = gw("xai/grok-3-mini");
+const gpt5 = gw("openai/gpt-5"); // no catalog entry (deliberately)
+const o1 = gw("openai/o1-mini", ["text", "streaming"]); // catalog: no tools
+const gpt4o = gw("openai/gpt-4o"); // catalog: not reasoning
+const models = [sonnet, flash, grokMini, gpt5, o1, gpt4o];
+
+const v = (m: ScribeCandidateModel) => describeScribeCandidate(m)!;
+ok(v(sonnet).autoRung === "standard", "catalog puts Sonnet 4 on Standard");
+ok(v(flash).autoRung === "quick" && v(flash).reasoning, "Gemini 2.5 Flash reasons and lands on Quick");
+ok(v(grokMini).autoRung === "standard" && v(grokMini).reasoning, "Grok 3 Mini reasons and lands on Standard");
+ok(v(gpt5).autoRung === null && v(gpt5).autoReason === "no-catalog-entry", "an unknown gateway model is not offered automatically, and says why");
+ok(v(o1).autoRung === null && v(o1).autoReason === "missing-capability", "o1-mini (no tools) is not offered automatically");
+ok(v(gpt4o).autoRung === null && v(gpt4o).autoReason === "not-reasoning", "GPT-4o is not offered automatically");
+ok(describeScribeCandidate(gw("no-slash")) === null, "an id without a vendor prefix has no verdict");
+
+const ids = (g: ReturnType<typeof deriveScribeRungOptions>, rung: string) =>
+  g.find((x) => x.id === rung)!.options.map((o) => o.modelId).join(",");
+
+const auto = deriveScribeRungOptions(models, null);
+ok(ids(auto, "quick") === "google/gemini-2.5-flash", "no config: Quick is the automatic bucket");
+ok(ids(auto, "standard").split(",").sort().join(",") === "anthropic/claude-sonnet-4,xai/grok-3-mini", "no config: Standard is the automatic bucket");
+ok(!ids(auto, "standard").includes("gpt-5"), "no config: an unknown model is not offered");
+
+const assigned = deriveScribeRungOptions(models, { standard: ["openai/gpt-5", "xai/grok-3-mini"] });
+ok(ids(assigned, "standard").startsWith("openai/gpt-5,xai/grok-3-mini"), "assigned models lead their rung, in the user's order (first = default)");
+ok(ids(assigned, "standard").includes("anthropic/claude-sonnet-4"), "unnamed models still classify automatically behind them");
+ok(ids(assigned, "standard").split(",").filter((x) => x === "xai/grok-3-mini").length === 1, "an assigned model never ALSO appears from the automatic bucket");
+
+const moved = deriveScribeRungOptions(models, { deep: ["anthropic/claude-sonnet-4"] });
+ok(ids(moved, "deep") === "anthropic/claude-sonnet-4" && !ids(moved, "standard").includes("sonnet"), "assigning to another rung moves the model out of its automatic rung");
+
+const excluded = deriveScribeRungOptions(models, { excluded: ["anthropic/claude-sonnet-4"] });
+ok(!auto.some(() => false) && !ids(excluded, "standard").includes("sonnet") && !ids(excluded, "deep").includes("sonnet"), "Off removes a model from every rung");
+
+const stale = deriveScribeRungOptions(models, { quick: ["openai/gone-model"] });
+ok(ids(stale, "quick") === "google/gemini-2.5-flash", "an assigned id the connection no longer lists is skipped, never invented");
+
+const retired = deriveScribeRungOptions([{ ...gpt5, unsupported: true }], { quick: ["openai/gpt-5"] });
+ok(ids(retired, "quick") === "", "a provider-retired model is never offered, even when assigned");
+
+ok(configuredScribeModelIds({ quick: ["a"], excluded: ["b"], deep: ["a"] }).size === 2, "configuredScribeModelIds unions every list");
+ok(configuredScribeModelIds(null).size === 0, "no config names nothing");
 
 console.log(`scribe:check passed (${checks} checks)`);

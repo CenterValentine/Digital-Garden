@@ -33,7 +33,8 @@ export interface ScribeLaunchContext {
  */
 export interface ScribeConnSummary {
   id: string;
-  name: string;
+  /** The connection's display name — `ConnectionView.label` on the wire (NOT `name`). */
+  label: string;
   presetId: string | null;
   adapterKind: string;
   models: Array<{

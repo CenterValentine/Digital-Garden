@@ -149,6 +149,19 @@ export const PROVIDER_CATALOG: ProviderMeta[] = [
         reasoning: "enabled",
       },
       {
+        // Seeded by the Vercel Gateway template since AI v3; had no catalog
+        // entry, so no ceiling and no reasoning posture. Thinks by default
+        // (dynamic thinking budget), so it is the Gateway's cheapest Google
+        // reasoning-with-tools option — Scribe's Quick rung (P6).
+        id: "gemini-2.5-flash",
+        name: "Gemini 2.5 Flash",
+        contextWindow: 1_000_000,
+        maxOutput: 65_536,
+        capabilities: ["text", "vision", "tools", "streaming"],
+        costTier: "low",
+        reasoning: "auto",
+      },
+      {
         id: "gemini-2.0-flash",
         name: "Gemini 2.0 Flash",
         contextWindow: 1_000_000,
@@ -172,12 +185,16 @@ export const PROVIDER_CATALOG: ProviderMeta[] = [
         costTier: "high",
       },
       {
+        // xAI's reasoning model (accepts reasoning_effort; emits thinking
+        // unprompted) — the family's cheap reasoning-with-tools option, so
+        // Scribe's automatic ladder can offer xAI without a settings edit.
         id: "grok-3-mini",
         name: "Grok 3 Mini",
         contextWindow: 131_072,
         maxOutput: 16_384,
         capabilities: ["text", "tools", "streaming"],
         costTier: "medium",
+        reasoning: "auto",
       },
     ],
   },

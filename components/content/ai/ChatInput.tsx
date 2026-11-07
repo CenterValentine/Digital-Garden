@@ -26,7 +26,8 @@ import {
   type KeyboardEvent,
   type FormEvent,
 } from "react";
-import { ArrowUp, Square, Mic, Paperclip, X, FileText, Loader2, ScrollText, ListChecks, ScanText } from "lucide-react";
+import { ArrowUp, Square, Mic, Paperclip, Plus, X, FileText, Loader2, ScrollText, ListChecks, ScanText } from "lucide-react";
+import { ContentTreePicker, type PickerTarget } from "@/components/content/pickers/ContentTreePicker";
 import { imageTextHint } from "@/lib/features/ocr/attachment-hint";
 import { useDrop } from "react-dnd";
 import { cn } from "@/lib/core/utils";
@@ -118,6 +119,14 @@ interface ChatInputProps {
   onRemoveAttachment?: (id: string) => void;
   attachmentsUploading?: boolean;
   supportsImages?: boolean;
+  /**
+   * Show a "+" that opens the canonical tree-browse picker
+   * (`ContentTreePicker`) so the user can attach notes, folders and
+   * databases without dragging them from the tree. A pick inserts the same
+   * `@[Title](id)` mention pill a tree drop does. Scribe asks for this
+   * (owner, 2026-11-07); the sidebar chat keeps drag + `@`.
+   */
+  treePick?: boolean;
 }
 
 export function ChatInput({
@@ -145,9 +154,12 @@ export function ChatInput({
   onRemoveAttachment,
   attachmentsUploading = false,
   supportsImages = true,
+  treePick = false,
 }: ChatInputProps) {
   const editorRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // The "+" tree picker's anchor; non-null while it is open.
+  const [treePickAnchor, setTreePickAnchor] = useState<HTMLElement | null>(null);
   // The last value we emitted via onChange. When `value` prop comes back
   // identical, we skip re-rendering the DOM so the caret stays put.
   //
@@ -777,6 +789,24 @@ export function ChatInput({
     fileInputRef.current?.click();
   }, []);
 
+  // A tree-picker pick = a tree drop: the same pill, the same place. The
+  // picker stays open so several files can be added in one visit; outside
+  // click / Escape closes it.
+  const insertPickedTarget = useCallback(
+    (target: PickerTarget) => {
+      const root = editorRef.current;
+      if (!root) return;
+      const pill = makeMentionPill(target.title, target.id);
+      const space = document.createTextNode(" ");
+      appendToRoot(root, pill);
+      pill.after(space);
+      placeCaretAfter(space);
+      root.focus();
+      emit();
+    },
+    [emit],
+  );
+
   return (
     <form
       onSubmit={handleSubmit}
@@ -961,6 +991,36 @@ export function ChatInput({
           <div className="flex-1 min-w-0 flex items-center overflow-x-auto scrollbar-hide">
             {footerLeading}
           </div>
+          {treePick && (
+            <>
+              <button
+                type="button"
+                onClick={(e) => setTreePickAnchor((open) => (open ? null : e.currentTarget))}
+                disabled={disabled || isActive}
+                title="Add notes, folders or databases from your tree"
+                aria-label="Add content from the tree"
+                aria-haspopup="dialog"
+                aria-expanded={treePickAnchor !== null}
+                className={cn(
+                  "flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors",
+                  treePickAnchor
+                    ? "bg-black/[0.08] text-gray-800 dark:bg-white/15 dark:text-gray-100"
+                    : "text-gray-500 hover:bg-black/[0.06] hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-gray-300",
+                  (disabled || isActive) && "cursor-not-allowed opacity-50",
+                )}
+              >
+                <Plus className="h-3.5 w-3.5" />
+              </button>
+              {treePickAnchor && (
+                <ContentTreePicker
+                  anchorEl={treePickAnchor}
+                  onPick={insertPickedTarget}
+                  onClose={() => setTreePickAnchor(null)}
+                  searchPlaceholder="Search notes, folders, databases…"
+                />
+              )}
+            </>
+          )}
           {onAddFiles && (
             <>
               <input

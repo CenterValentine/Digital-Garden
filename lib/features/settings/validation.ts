@@ -266,6 +266,19 @@ const aiSettingsSchema = z
           )
           .max(64)
           .optional(),
+        // The user's rung assignments (SCRIBE-PLAN P6, owner 2026-11-07):
+        // full namespaced gateway ids per rung, in display order (first =
+        // that rung's default), plus an exclusion list. A model named here
+        // leaves the automatic catalog bucketing; unnamed models still
+        // classify automatically. Edited at Settings → AI → Scribe models.
+        rungModels: z
+          .object({
+            quick: z.array(z.string().max(160)).max(24).optional(),
+            standard: z.array(z.string().max(160)).max(24).optional(),
+            deep: z.array(z.string().max(160)).max(24).optional(),
+            excluded: z.array(z.string().max(160)).max(64).optional(),
+          })
+          .optional(),
       })
       .optional(),
   })
@@ -769,7 +782,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
     showFollowUps: true,
     resumableStreams: true,
     folderAssistant: { enabled: true, recent: [] },
-    scribe: { ledger: [] },
+    scribe: { ledger: [], rungModels: {} },
   },
   exportBackup: {
     defaultFormat: "markdown",

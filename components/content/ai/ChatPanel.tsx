@@ -68,6 +68,7 @@ import { MakeAndModelPicker } from "./MakeAndModelPicker";
 import {
   ScribeRungPicker,
   resolveScribeSelection,
+  useScribeRungModelsConfig,
 } from "./scribe/ScribeRungPicker";
 import { useScribeStore } from "@/state/scribe-store";
 import {
@@ -217,12 +218,15 @@ export function ChatPanel({
   const scribeConnections = useScribeStore((s) => s.connections);
   const setScribeStreaming = useScribeStore((s) => s.setScribeStreaming);
   const scribeSessionBoundary = useScribeStore((s) => s.sessionBoundary);
+  // Settings → AI → Scribe models: the user's rung assignments outrank the
+  // catalog's automatic bucketing (read here AND in the picker — same resolver).
+  const scribeRungConfig = useScribeRungModelsConfig();
   const scribeSelection = useMemo(
     () =>
       isScribe
-        ? resolveScribeSelection(scribeConnections, scribeRungId, scribeOverrides)
+        ? resolveScribeSelection(scribeConnections, scribeRungId, scribeOverrides, scribeRungConfig)
         : null,
-    [isScribe, scribeConnections, scribeRungId, scribeOverrides],
+    [isScribe, scribeConnections, scribeRungId, scribeOverrides, scribeRungConfig],
   );
 
   // Persist-on-finish for conversation-bound mode (ChatViewer-pattern).
@@ -1464,6 +1468,7 @@ export function ChatPanel({
         onRemoveAttachment={removeAttachment}
         attachmentsUploading={attachmentsUploading}
         supportsImages={supportsImageAttachments}
+        treePick={isScribe}
         footerLeading={
           <div className="flex min-w-0 items-center">
             {isScribe ? (

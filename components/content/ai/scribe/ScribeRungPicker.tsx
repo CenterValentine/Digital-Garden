@@ -29,8 +29,15 @@ import {
   type ScribeRung,
   type ScribeRungGroup,
   type ScribeRungId,
+  type ScribeRungModelsConfig,
 } from "@/lib/domain/ai/scribe/rungs";
 import { useScribeStore, type ScribeConnSummary } from "@/state/scribe-store";
+import { useSettingsStore } from "@/state/settings-store";
+
+/** The user's rung assignments from settings (Settings → AI → Scribe models). */
+export function useScribeRungModelsConfig(): ScribeRungModelsConfig | null {
+  return useSettingsStore((s) => s.ai?.scribe?.rungModels ?? null);
+}
 
 const RUNG_HINT: Record<ScribeRungId, string> = {
   quick: "Cheapest reasoning model — short asks, fast landings.",
@@ -72,10 +79,11 @@ export function resolveScribeSelection(
   connections: ScribeConnSummary[] | null,
   rungId: ScribeRungId,
   overrides: Partial<Record<ScribeRungId, string>>,
+  config: ScribeRungModelsConfig | null = null,
 ): ScribeSelection | null {
   const gateway = findScribeGatewayConnection(connections);
   if (!gateway) return null;
-  const group = deriveScribeRungOptions(gateway.models).find((g) => g.id === rungId);
+  const group = deriveScribeRungOptions(gateway.models, config).find((g) => g.id === rungId);
   if (!group || group.options.length === 0) return null;
   const overrideId = overrides[rungId];
   const rung: ScribeRung =
@@ -86,7 +94,7 @@ export function resolveScribeSelection(
     modelId: rung.modelId,
     modelName: rung.name,
     connectionId: gateway.id,
-    connectionName: gateway.name,
+    connectionName: gateway.label,
     rungId,
     rungLabel: group.label,
   };
@@ -110,15 +118,16 @@ export function ScribeRungPicker({
   const overrides = useScribeStore((s) => s.rungModelOverride);
   const setRungModelOverride = useScribeStore((s) => s.setRungModelOverride);
 
+  const config = useScribeRungModelsConfig();
   const gateway = useMemo(() => findScribeGatewayConnection(connections), [connections]);
   const groups = useMemo<ScribeRungGroup[]>(
-    () => (gateway ? deriveScribeRungOptions(gateway.models) : []),
-    [gateway],
+    () => (gateway ? deriveScribeRungOptions(gateway.models, config) : []),
+    [gateway, config],
   );
   const activeGroup = groups.find((g) => g.id === value) ?? null;
   const selection = useMemo(
-    () => resolveScribeSelection(connections, value, overrides),
-    [connections, value, overrides],
+    () => resolveScribeSelection(connections, value, overrides, config),
+    [connections, value, overrides, config],
   );
 
   // Disclosure listing the other eligible models in the active bucket —
@@ -185,7 +194,7 @@ export function ScribeRungPicker({
               disabled={disabled || empty}
               title={
                 empty
-                  ? `${group.label}: no eligible reasoning model on your gateway connection`
+                  ? `${group.label}: no model assigned — pick one at Settings → AI → Scribe models`
                   : RUNG_HINT[group.id]
               }
               onClick={() => onChange(group.id)}
@@ -215,8 +224,8 @@ export function ScribeRungPicker({
               ? `${selection.modelName} via ${selection.connectionName} — click to pick another ${selection.rungLabel} model`
               : `${selection.modelName} via ${selection.connectionName}`
             : noneEligible
-              ? "Your gateway connection lists no eligible reasoning model"
-              : "No eligible reasoning model for this rung"
+              ? "No model offered — assign your gateway's models to rungs at Settings → AI → Scribe models"
+              : "No model for this rung — assign one at Settings → AI → Scribe models"
         }
         className={cn(
           "inline-flex w-fit max-w-[220px] items-center gap-1 rounded px-1 py-0.5 text-[10px] text-gray-500 dark:text-gray-400",
