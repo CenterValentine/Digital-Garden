@@ -123,6 +123,12 @@ export function ConditionalNotesLayout({
         }`}
       >
         <DndWrapper>
+          {/* Scribe command sheet (SCRIBE-PLAN P8 option A) — one mount for
+              the whole IDE, portaled over the tri-panel; ⌘J and the launcher
+              open it. It must sit INSIDE DndWrapper: its ChatPanel's composer
+              registers a react-dnd drop target for tree rows (ChatInput
+              useDrop), and a portal keeps React context, not DOM position. */}
+          <ScribeSheet />
           {isMobile ? (
             /* Phone width: single editor pane + bottom nav + slide-over drawers.
                The three-pane Allotment layout below is desktop-only. */
@@ -172,9 +178,6 @@ export function ConditionalNotesLayout({
         </DndWrapper>
       </div>
       <ExtensionGlobalDialogs />
-      {/* Scribe command sheet (SCRIBE-PLAN P8 option A) — one mount for the
-          whole IDE, portaled over the tri-panel; ⌘J and the launcher open it. */}
-      <ScribeSheet />
     </>
   );
 }
