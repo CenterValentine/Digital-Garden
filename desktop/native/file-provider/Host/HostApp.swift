@@ -1,0 +1,169 @@
+import AppKit
+import FileProvider
+import SwiftUI
+
+/// Spike host: registers the File Provider domain and plays "the cloud" for the fake server.
+/// In Phase 3 the registration moves into Electron (via a native addon) and this app goes away.
+@main
+struct HostApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
+    var body: some Scene {
+        WindowGroup("Garden File Provider Spike") {
+            ControlPanel()
+                .environmentObject(appDelegate.opened)
+        }
+        .windowResizability(.contentSize)
+    }
+}
+
+/// Receives Finder double-clicks on `.dgnote` — the stand-in for Electron's `open-file`.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    let opened = OpenedFiles()
+
+    /// Scriptable spike controls so checks can run from a terminal:
+    /// `open -a "Garden FP Spike" --args --seed-register | --remove | --offline on|off | --remote-edit <name>`
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let args = ProcessInfo.processInfo.arguments
+        func value(after flag: String) -> String? {
+            guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
+            return args[i + 1]
+        }
+        if args.contains("--seed-register") {
+            do { try FakeServer.shared.seedIfEmpty() } catch { Spike.log.error("seed failed: \(String(describing: error), privacy: .public)") }
+            NSFileProviderManager.add(Spike.domain) { error in
+                Spike.log.info("register → \(error.map { String(describing: $0) } ?? "ok", privacy: .public)")
+            }
+        }
+        if args.contains("--remove") {
+            NSFileProviderManager.remove(Spike.domain) { error in
+                Spike.log.info("remove → \(error.map { String(describing: $0) } ?? "ok", privacy: .public)")
+            }
+        }
+        if let state = value(after: "--offline") {
+            FakeServer.shared.setOffline(state == "on")
+            if state != "on" { NSFileProviderManager(for: Spike.domain)?.signalEnumerator(for: .workingSet) { _ in } }
+        }
+        if let name = value(after: "--remote-edit") {
+            let rec = try? FakeServer.shared.remoteEdit(filename: name)
+            Spike.log.info("remote edit \(name, privacy: .public) → v\(rec?.contentVersion ?? -1)")
+            NSFileProviderManager(for: Spike.domain)?.signalEnumerator(for: .workingSet) { _ in }
+        }
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls {
+            Spike.log.info("host asked to open \(url.path, privacy: .public)")
+            opened.paths.insert(url.path, at: 0)
+        }
+    }
+}
+
+final class OpenedFiles: ObservableObject {
+    @Published var paths: [String] = []
+}
+
+struct ControlPanel: View {
+    @EnvironmentObject private var opened: OpenedFiles
+    @State private var offline = FakeServer.shared.isOffline
+    @State private var status = "Ready."
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Digital Garden — File Provider spike").font(.headline)
+
+            GroupBox("Domain") {
+                HStack {
+                    Button("Seed + register") { seedAndRegister() }
+                    Button("Remove domain") { removeDomain() }
+                    Button("Reset server") { resetServer() }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            GroupBox("Act as the cloud") {
+                VStack(alignment: .leading, spacing: 8) {
+                    Toggle("Server unreachable (simulate offline)", isOn: $offline)
+                        .onChange(of: offline) { _, isOffline in
+                            FakeServer.shared.setOffline(isOffline)
+                            status = isOffline ? "Server is now unreachable." : "Server reachable — signalling."
+                            if !isOffline { signal() }
+                        }
+                    HStack {
+                        Button("Remote edit Readme.txt") { remoteEdit("Readme.txt") }
+                        Button("Signal working set") { signal() }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            GroupBox("Opened by Finder") {
+                Text(opened.paths.isEmpty ? "Double-click a .dgnote to see it here." : opened.paths.joined(separator: "\n"))
+                    .font(.caption.monospaced())
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            Text(status).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+        }
+        .padding(18)
+        .frame(width: 520)
+    }
+
+    private func seedAndRegister() {
+        do {
+            try FakeServer.shared.seedIfEmpty()
+        } catch {
+            status = "Seed failed: \(error)"
+            return
+        }
+        NSFileProviderManager.add(Spike.domain) { error in
+            DispatchQueue.main.async {
+                status = error.map { "Register failed: \($0.localizedDescription)" }
+                    ?? "Registered. Look for “Digital Garden” under Locations in Finder."
+            }
+        }
+    }
+
+    private func removeDomain() {
+        NSFileProviderManager.remove(Spike.domain) { error in
+            DispatchQueue.main.async {
+                status = error.map { "Remove failed: \($0.localizedDescription)" } ?? "Domain removed."
+            }
+        }
+    }
+
+    private func resetServer() {
+        do {
+            try FakeServer.shared.reset()
+            status = "Server reset. Remove + re-register the domain to start clean."
+        } catch {
+            status = "Reset failed: \(error)"
+        }
+    }
+
+    private func remoteEdit(_ filename: String) {
+        do {
+            if let rec = try FakeServer.shared.remoteEdit(filename: filename) {
+                status = "Server now has \(rec.filename) v\(rec.contentVersion). Signalling…"
+                signal()
+            } else {
+                status = "\(filename) not found on server."
+            }
+        } catch {
+            status = "Remote edit failed: \(error)"
+        }
+    }
+
+    private func signal() {
+        guard let manager = NSFileProviderManager(for: Spike.domain) else {
+            status = "No manager — is the domain registered?"
+            return
+        }
+        manager.signalEnumerator(for: .workingSet) { error in
+            if let error {
+                DispatchQueue.main.async { status = "Signal failed: \(error.localizedDescription)" }
+            }
+        }
+    }
+}

@@ -1,0 +1,137 @@
+---
+title: File Provider Plan — the garden as a Finder location
+status: >
+  Phase 0 (signing + loading spike) IN PROGRESS 2026-11-18 on feat/file-provider-spike.
+  Owner chose Approach B (macOS File Provider) over a mirror folder. Motive: offload Mac
+  disk into the garden — files show in Finder, download on open, can be evicted, and edits
+  made offline sync on reconnect.
+owner: centervalentine
+extends: DESKTOP-APP-PLAN.md (replaces its M4 "Vault mirror" for the Finder use case)
+related:
+  - desktop/native/file-provider/             # Phase 0 spike (standalone Xcode project via XcodeGen)
+  - lib/domain/content/write-note-content.ts  # the only legal write path for note content (Phase 2+)
+  - lib/domain/mcp/auth.ts                    # McpToken bearer — interim credential until M1's device session
+  - app/api/onlyoffice/callback/route.ts      # updates fileSize but NOT checksum — fix before checksum = contentVersion
+---
+
+# File Provider Plan
+
+**Goal.** A "Digital Garden" location in Finder's sidebar that mirrors the garden's folder
+tree. Files appear without taking disk space, download when opened, and can be removed
+again ("Remove Download"). A file pinned with "Keep Downloaded" stays local. Edits made
+offline upload when the network returns. Opening a note goes to the Desktop app (Tiptap).
+Opening a `.docx` or `.xlsx` goes to its native app, and the bytes round-trip unchanged.
+
+**Why File Provider (not a mirror, FUSE, or WebDAV).** It is the system API iCloud Drive,
+Dropbox, and Google Drive use. Placeholders, eviction, pinning, offline queueing, and Finder
+badges all come from macOS. A mirror would put back on the disk the very bytes we are
+trying to offload. FUSE needs a third-party driver, and its FSKit backend is immature.
+Finder's WebDAV client is slow and has no offline mode.
+
+## Architecture consequences
+
+- **The extension is its own process.** macOS launches it when Finder needs it, even if
+  Electron is closed. So the sync engine is **Swift, talking to the server directly**. It
+  never relays through Electron.
+- **Electron's role shrinks to three jobs:** register the domain, hold sign-in (and share a
+  bearer token with the extension through a Keychain access group), and open notes.
+  Registering the domain needs a small native addon or helper, because `NSFileProviderManager`
+  must be called from the app that contains the extension.
+- **Packaging.** The `.appex` must sit in `Contents/PlugIns` with its own sandbox and App Group
+  entitlements, and the app must run from `/Applications`. Forum reports say hidden folders
+  such as `.claude/` hit sandbox denials.
+- **Two versions per item.** A content version (download again?) and a metadata version
+  (rename or move?). Files use `FilePayload.checksum`. Notes use the payload `updatedAt`
+  or the canonical bodyHash.
+
+## Owner decisions (2026-11-18)
+
+- **Notes are writable in Finder.** In Electron they are always writable through the normal
+  Tiptap → Y.Doc path, and this plan never touches that. The hard case is a `.dgnote` opened
+  in a *non-garden* app and saved back. That requires the block-level merge below, which is
+  now a **Phase 2 requirement**, not an option.
+- **`.dgnote`, still openable as Markdown.** The exported UTI is `org.davidvalentine.garden.note`.
+  It conforms to `net.daringfireball.markdown` and `public.plain-text`, and its body is the
+  lossless markdown (`tiptapToMarkdown`). Double-click opens the Desktop app; Markdown
+  editors appear under Open With, and Quick Look and Spotlight read it as text.
+- **Finder shows everything.**
+
+  | Content | In Finder |
+  |---|---|
+  | Folders | folders |
+  | Files | their own format, byte-exact |
+  | Notes | `.dgnote` |
+  | Databases | `.csv` (`exportDatabaseCsv`) |
+  | Bookmarks | `.webloc` |
+  | Chats | `.dgchat` |
+  | Workflows | `.dgworkflow` |
+  | HTML / code | native extension |
+
+  **Rule:** a type with no native file format becomes `.dg<type>`, owned by the Desktop app,
+  with readable JSON inside.
+- **M1 is informed** (message to the desktop session, 2026-11-18). It owns: a bearer token in
+  a shared Keychain access group, `electron-builder` room for `PlugIns/` and entitlements,
+  the exported UTIs and document types in `extendInfo`, and routing `open-file` the same way
+  as deep links.
+
+## Note semantics — why external saves need a merge
+
+A note saved back from an external editor replaces the **whole document**:
+- Edits made in the app or by AI since the file was downloaded are lost, unless the save
+  carries a base version.
+- `blockId`s key Y.Doc sub-maps (Excalidraw scenes, Mermaid sources, Note Window history).
+  Blocks rendered as plain markdown don't carry their IDs, so a rebuild orphans that state.
+- Comment anchors drift.
+
+Writable notes therefore need a server-side **block-level merge**: rewrite only the changed
+blocks, keep the IDs of unchanged ones, and write a conflict copy when the base version is
+stale. It goes through `writeNoteContent`, guarded by `isDestructiveRewrite`.
+
+**Open:** CSV write-back. Editing a database's `.csv` in Numbers means row and column changes,
+a separate merge problem. Until that is designed, saves to a `.csv` become a conflict copy
+rather than a database edit.
+
+## Phases
+
+### Phase 0 — Signing + loading spike (standalone; no server, no Electron)
+
+Built in `desktop/native/file-provider/`: a SwiftUI host app plus a replicated File Provider
+extension, backed by a **fake server** in the App Group container. The fake server has an
+"offline" toggle that makes every call fail with `serverUnreachable`.
+
+- [ ] Builds and signs with the **free Personal Team** (`NL5KNKV4FU`) — App Group + sandbox entitlements accepted
+- [ ] Domain registers; "Digital Garden" appears in Finder's sidebar
+- [ ] Enumeration: seeded folders/files list correctly; open → `fetchContents` downloads
+- [ ] Remove Download → placeholder (0 bytes local); Keep Downloaded survives eviction
+- [ ] Create, rename, move, and delete in Finder reach the fake server
+- [ ] Remote change + `signalEnumerator` → Finder updates
+- [ ] **Offline:** edit while unreachable → toggle online → the system retries → server has the edit
+- [ ] Conflict: local offline edit plus a remote edit to the same file → the resolution policy applies
+- [ ] `.dgnote` double-click → host app receives the URL; Open With lists TextEdit and Markdown editors; Quick Look shows text
+
+**Exit:** all pass, or the failure is named. If signing fails, the answer is to enroll in the
+Apple Developer Program ($99/yr) before Phase 1.
+
+### Phase 1 — Server sync API (web side; parallel with M1)
+
+- A change feed: everything changed since a cursor, from `ContentNode` and payload `updatedAt`,
+  with `deletedAt` tombstones and a record of hard purges.
+- Item versions; downloads (files: presigned R2; notes: rendered markdown); uploads over the
+  existing two-phase flow; and move, rename, and trash over the existing APIs.
+- A bearer credential: a `sync` capability on `McpToken` for now, M1's device session later.
+- Fix: the OnlyOffice save-back must update `checksum`.
+
+### Phase 2 — Real sync
+
+The extension talks to Phase 1. Files are read-write; notes are read-only.
+
+### Phase 3 — Into Electron (after M1 lands)
+
+The `.appex` goes into Electron's bundle via `electron-builder`. Electron registers the
+domain, shares the token through a Keychain access group, and handles the `open-file` → note
+route.
+
+## Open decisions
+
+1. CSV write-back semantics (see above).
+2. Final bundle ID, picked in M1. The `.appex` ID must be a child of it.

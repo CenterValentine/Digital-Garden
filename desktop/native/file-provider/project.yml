@@ -1,0 +1,73 @@
+# XcodeGen spec for the File Provider spike (Phase 0 of FILE-PROVIDER-PLAN.md).
+# Generate with `xcodegen` in this directory; the .xcodeproj is gitignored.
+name: GardenFileProviderSpike
+options:
+  bundleIdPrefix: org.davidvalentine.garden
+  deploymentTarget:
+    macOS: "15.0"
+settings:
+  base:
+    DEVELOPMENT_TEAM: NL5KNKV4FU # free Personal Team — the spike's first question
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0" # Swift 6 strict concurrency fights FileProvider's callback API; revisit in Phase 2
+    MACOSX_DEPLOYMENT_TARGET: "15.0"
+    ENABLE_HARDENED_RUNTIME: YES
+targets:
+  GardenSpike:
+    type: application
+    platform: macOS
+    sources: [Host, Shared]
+    info:
+      path: Host/Info.plist
+      properties:
+        CFBundleDisplayName: Garden FP Spike
+        LSApplicationCategoryType: public.app-category.productivity
+        # Garden-exclusive note type that still reads as Markdown everywhere else.
+        # In Phase 3 these move to Electron's Info.plist (electron-builder extendInfo).
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: org.davidvalentine.garden.note
+            UTTypeDescription: Digital Garden Note
+            UTTypeConformsTo: [net.daringfireball.markdown, public.plain-text]
+            UTTypeTagSpecification:
+              public.filename-extension: [dgnote]
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Digital Garden Note
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Owner
+            LSItemContentTypes: [org.davidvalentine.garden.note]
+    entitlements:
+      path: Host/Host.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups:
+          - NL5KNKV4FU.org.davidvalentine.garden.fpspike
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.davidvalentine.garden.fpspike
+    dependencies:
+      - target: GardenProvider
+        embed: true
+        codeSign: false # Apple's sample embeds the extension "without signing" — it is signed as its own target
+  GardenProvider:
+    type: app-extension
+    platform: macOS
+    sources: [Provider, Shared]
+    info:
+      path: Provider/Info.plist
+      properties:
+        CFBundleDisplayName: Digital Garden
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.fileprovider-nonui
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).FileProviderExtension
+          NSExtensionFileProviderDocumentGroup: NL5KNKV4FU.org.davidvalentine.garden.fpspike
+          NSExtensionFileProviderSupportsEnumeration: true
+    entitlements:
+      path: Provider/Provider.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.security.application-groups:
+          - NL5KNKV4FU.org.davidvalentine.garden.fpspike
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.davidvalentine.garden.fpspike.provider
