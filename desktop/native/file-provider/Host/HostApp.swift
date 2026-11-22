@@ -22,33 +22,50 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let opened = OpenedFiles()
 
     /// Scriptable spike controls so checks can run from a terminal:
-    /// `open -a "Garden FP Spike" --args --seed-register | --remove | --offline on|off | --remote-edit <name>`
+    /// `open -n -a "Garden FP Spike" --args --seed-register | --remove | --offline on|off | --remote-edit <name>`
+    /// A scripted launch does its work and quits, so terminal checks never leave windows behind.
     func applicationDidFinishLaunching(_ notification: Notification) {
         let args = ProcessInfo.processInfo.arguments
         func value(after flag: String) -> String? {
             guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
             return args[i + 1]
         }
+        let scripted = ["--seed-register", "--remove", "--offline", "--remote-edit"].contains { args.contains($0) }
+        guard scripted else { return }
+        NSApp.setActivationPolicy(.prohibited)
+        NSApp.windows.forEach { $0.orderOut(nil) }
+
+        let done = DispatchGroup()
         if args.contains("--seed-register") {
             do { try FakeServer.shared.seedIfEmpty() } catch { Spike.log.error("seed failed: \(String(describing: error), privacy: .public)") }
+            done.enter()
             NSFileProviderManager.add(Spike.domain) { error in
                 Spike.log.info("register → \(error.map { String(describing: $0) } ?? "ok", privacy: .public)")
+                done.leave()
             }
         }
         if args.contains("--remove") {
+            done.enter()
             NSFileProviderManager.remove(Spike.domain) { error in
                 Spike.log.info("remove → \(error.map { String(describing: $0) } ?? "ok", privacy: .public)")
+                done.leave()
             }
+        }
+        func signal() {
+            guard let manager = NSFileProviderManager(for: Spike.domain) else { return }
+            done.enter()
+            manager.signalEnumerator(for: .workingSet) { _ in done.leave() }
         }
         if let state = value(after: "--offline") {
             FakeServer.shared.setOffline(state == "on")
-            if state != "on" { NSFileProviderManager(for: Spike.domain)?.signalEnumerator(for: .workingSet) { _ in } }
+            if state != "on" { signal() }
         }
         if let name = value(after: "--remote-edit") {
             let rec = try? FakeServer.shared.remoteEdit(filename: name)
             Spike.log.info("remote edit \(name, privacy: .public) → v\(rec?.contentVersion ?? -1)")
-            NSFileProviderManager(for: Spike.domain)?.signalEnumerator(for: .workingSet) { _ in }
+            signal()
         }
+        done.notify(queue: .main) { NSApp.terminate(nil) }
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {

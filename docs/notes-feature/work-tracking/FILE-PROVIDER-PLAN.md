@@ -1,7 +1,8 @@
 ---
 title: File Provider Plan — the garden as a Finder location
 status: >
-  Phase 0 (signing + loading spike) IN PROGRESS 2026-11-18 on feat/file-provider-spike.
+  Phase 0 (signing + loading spike) PASSED 2026-11-21 on the free Personal Team, except
+  Keep Downloaded (needs a Finder click). Branch feat/file-provider-spike.
   Owner chose Approach B (macOS File Provider) over a mirror folder. Motive: offload Mac
   disk into the garden — files show in Finder, download on open, can be evicted, and edits
   made offline sync on reconnect.
@@ -99,18 +100,45 @@ Built in `desktop/native/file-provider/`: a SwiftUI host app plus a replicated F
 extension, backed by a **fake server** in the App Group container. The fake server has an
 "offline" toggle that makes every call fail with `serverUnreachable`.
 
-- [ ] Builds and signs with the **free Personal Team** (`NL5KNKV4FU`) — App Group + sandbox entitlements accepted
-- [ ] Domain registers; "Digital Garden" appears in Finder's sidebar
-- [ ] Enumeration: seeded folders/files list correctly; open → `fetchContents` downloads
-- [ ] Remove Download → placeholder (0 bytes local); Keep Downloaded survives eviction
-- [ ] Create, rename, move, and delete in Finder reach the fake server
-- [ ] Remote change + `signalEnumerator` → Finder updates
-- [ ] **Offline:** edit while unreachable → toggle online → the system retries → server has the edit
-- [ ] Conflict: local offline edit plus a remote edit to the same file → the resolution policy applies
-- [ ] `.dgnote` double-click → host app receives the URL; Open With lists TextEdit and Markdown editors; Quick Look shows text
+- [x] Builds and signs with the **free Personal Team** (`NL5KNKV4FU`) — App Group + sandbox entitlements accepted
+- [x] Domain registers; "Digital Garden" appears in Finder's sidebar — **after the user enables it** (finding 1)
+- [x] Enumeration: seeded folders/files list correctly; open → `fetchContents` downloads (8 MB: 0 KB → 8192 KB on read, SHA-256 matches the server blob)
+- [~] Remove Download → placeholder: **pass** (`evictUbiquitousItem` → 0 KB, logical size kept). Keep Downloaded: **untested** — needs a Finder right-click (finding 3)
+- [x] Create, rename, move, and delete in Finder reach the fake server (rename + move coalesce into one `modifyItem`; deletes become tombstones)
+- [x] Remote change + `signalEnumerator` → Finder updates (change seen in 1.3 s; a downloaded file is re-fetched on its own)
+- [x] **Offline:** edit while unreachable → toggle online → the system retries → server has the edit (uploaded 6 s after reconnect)
+- [x] Conflict: local offline edit plus a remote edit to the same file → the resolution policy applies (placeholder keep-both: server copy stays, `Readme (conflict from this Mac).txt` is created and uploaded)
+- [x] `.dgnote` → UTI `org.davidvalentine.garden.note` conforms to Markdown + plain text; default app is the host; Open With lists TextEdit, Xcode, Chrome, etc.; Quick Look renders a thumbnail; `open` delivers the URL to the host
 
 **Exit:** all pass, or the failure is named. If signing fails, the answer is to enroll in the
-Apple Developer Program ($99/yr) before Phase 1.
+Apple Developer Program ($99/yr) before Phase 1. **Result (2026-11-21): passed on the free
+team. Only Keep Downloaded remains, and it needs one Finder click.**
+
+### Phase 0 findings (2026-11-21)
+
+1. **A new domain starts disabled, and only the user can enable it.** It registers fine, but
+   every operation fails with `-2011 "Sync is not enabled"` and the Finder folder hangs
+   (`fts_read: Operation timed out`) until the user turns it on in **System Settings →
+   General → Login Items & Extensions → Extensions → File Providers (ⓘ)**.
+   `pluginkit -e use` elects the plugin but doesn't enable the domain. The app can open the
+   pane (`x-apple.systempreferences:com.apple.ExtensionsPreferences?extensionPointIdentifier=com.apple.fileprovider-nonui`),
+   so **Phase 3 needs a first-run step**: open the pane, poll until the domain is enabled,
+   then confirm. The setting survives an app reinstall. The `taskgated-helper` "no eligible
+   provisioning profiles" log line was a red herring.
+2. **An evicted file cannot be opened offline, not even to overwrite it.** Writing to a
+   placeholder needs a fetch first, so it times out while the server is unreachable. That is
+   the price of offloading disk; pinning is how a user opts a file out of it.
+3. **Pinning is user-owned.** Finder stores "Keep Downloaded" in a protected
+   `com.apple.fileprovider.pinned` xattr; writing it by hand is ignored (`isKeepDownloaded = 0`).
+   The provider-side equivalent is `NSFileProviderItem.contentPolicy`
+   (`.downloadEagerlyAndKeepDownloaded`), useful for content the garden itself wants local.
+4. **Reconnect has to nudge the system.** `fileproviderd` backs off failed operations, by
+   about 18–20 min after 10 failures. The 6 s upload happened because reconnect called
+   `signalEnumerator`. Phase 2 must signal whenever the network returns (`NWPathMonitor`) or
+   uploads wait out the backoff.
+5. **A remote change re-downloads files that are already downloaded.** That is bandwidth
+   spent on files the user opened once; consider `contentPolicy` to evict on remote update
+   for large files.
 
 ### Phase 1 — Server sync API (web side; parallel with M1)
 
@@ -123,7 +151,8 @@ Apple Developer Program ($99/yr) before Phase 1.
 
 ### Phase 2 — Real sync
 
-The extension talks to Phase 1. Files are read-write; notes are read-only.
+The extension talks to Phase 1. Files are read-write. Notes are read-write through the
+block-level merge (owner decision above). Reconnect signals the enumerator (finding 4).
 
 ### Phase 3 — Into Electron (after M1 lands)
 

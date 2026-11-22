@@ -20,6 +20,20 @@ open "/Applications/Garden FP Spike.app"
 Run it from `/Applications`. Hidden folders such as `.claude/` trip sandbox denials for
 File Provider extensions.
 
+**Enable it once.** After the first **Seed + register**, open System Settings → General →
+Login Items & Extensions → Extensions → **File Providers** (ⓘ) and switch on **Garden FP
+Spike**. Until you do, the Finder folder hangs and logs show `-2011 "Sync is not enabled"`.
+The setting survives reinstalls.
+
+## Drive it from a terminal
+
+```bash
+open -n -a "/Applications/Garden FP Spike.app" --args --offline on      # or off (signals on reconnect)
+open -n -a "/Applications/Garden FP Spike.app" --args --remote-edit Readme.txt
+```
+
+Scripted launches do their work and quit, with no window or Dock icon.
+
 ## Watch it work
 
 ```bash
