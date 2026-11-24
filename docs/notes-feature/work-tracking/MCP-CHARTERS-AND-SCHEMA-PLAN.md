@@ -114,7 +114,7 @@ No open/close pair: a stateless server cannot clean up a sitting a crashed routi
 - **Owner only** (`canAlterSchema`), checked after the token's capability and scope.
 - **System columns of charter ledgers are locked** (`config.system`). Refused at plan time, named in the result.
 - **Query databases have no schema to edit.**
-- **User-initiated only** (owner directive 2026-10-16, PR #306). Noticing that a column looks redundant, misnamed or empty is not a reason to call the tool; the model says so in prose. Never re-propose a change the user rejected. Same wording as the in-app tools, pinned as source text.
+- **User-initiated only** (owner directive 2026-10-16, PR #306). Noticing that a column looks redundant, misnamed, empty or out of order is not a reason to call the tool; the model says so in prose. Reordering in particular happens only when the user asks for it. Never re-propose a change the user rejected. Same wording as the in-app tools, pinned as source text.
 
 ### B3. One shared planner (prerequisite refactor)
 
@@ -133,11 +133,18 @@ A flat object, as `mcp:surface:check` §A requires (no top-level union):
 | Field | Meaning |
 |---|---|
 | `databaseId` | id or exact title |
-| `add[]` | `{ name, type, description, options?, target?, through? }` (same shape as the in-app proposal) |
+| `add[]` | `{ name, type, description, options?, target?, through? }` (the in-app proposal shape: the shared `proposedColumn` schema, description REQUIRED) |
 | `rename[]` | `{ column, to }` |
-| `describe[]` | `{ column, description }` |
+| `describe[]` | `{ column, description }` (overwrites; an empty string clears) |
 | `options[]` | `{ column, add?: [...], rename?: [{ from, to }] }` (select-family only) |
+| `move[]` | `{ column, after?, before? }`: place a column relative to another (one of the two) |
 | `remove[]` | `{ column }` (soft delete, restorable) |
+
+**Descriptions (owner, 2026-11-24).** A column the AI adds must carry a description, on MCP exactly as in chat: it is what tells later runs what the column holds and where its values come from. (The grid does not require one; the rule is for AI-added columns.) Descriptions stay editable afterwards through `describe[]`.
+
+**Omitted means unchanged (owner, 2026-11-24).** Nothing the caller leaves out is written: a column not named in `describe[]` keeps its description, a column not named in `move[]` keeps its position, and new columns go at the end. Moving a column is a specific user request, never something the model does on its own initiative to tidy up; the user-initiated wording (B2) names it explicitly.
+
+`move[]` is relative, not an index: "put Salary after Company" still means the same thing if someone else reorders other columns in the meantime. Positions are fractional keys, so a move rewrites one column (`updateColumn({ position })`).
 | `mode` | `"plan"` (default) or `"apply"` |
 | `expectSchema` | required for `apply`: the fingerprint from `plan` or from `garden_read` |
 
@@ -148,7 +155,7 @@ A flat object, as `mcp:surface:check` §A requires (no top-level union):
 Three checks, each with a single job:
 
 1. **Plan before apply.** `mode: "plan"` writes nothing and returns exactly what the planners decided: each change as `will_apply` / `already_present` / `refused` (with the reason), plus the current **schema fingerprint**. The client can show this to the user before anything happens.
-2. **Apply only against the schema you saw.** `apply` requires `expectSchema`. If the schema changed since (the user edited the grid, another client ran), refuse with the new fingerprint. This is the column version of `garden_update_rows`' required `expect`. Fingerprint: a hash over the live columns' `(id, name, type, config.options ids, deletedAt)`. `garden_read` on a database starts returning it too.
+2. **Apply only against the schema you saw.** `apply` requires `expectSchema`. If the schema changed since (the user edited the grid, another client ran), refuse with the new fingerprint. This is the column version of `garden_update_rows`' required `expect`. The fingerprint (`lib/domain/data/schema-fingerprint.ts`) covers only what a plan's decisions depend on: which columns exist, their exact names and types, whether they are primary or locked, a relation's target table, and select options' ids and labels. It leaves out descriptions (overwritable), positions (moves are relative), and option colours, groups and order (display only), so none of those ever refuses an apply. It is table-wide: another client's edit to a column the plan does not touch still refuses, and the client re-plans (cheap: `plan` writes nothing). Accepted for v1; precision per touched column would let an add land beside a rename it never saw. `garden_read` on a database starts returning it too.
 3. **Report what is actually in the database.** The `apply` result is the schema **re-read from the database after the writes**, not an echo of the input, plus a per-change outcome: `applied` / `refused` / `held` (waiting for consent) / `failed`. Partial success is stated plainly, never rounded up to success.
 
 Plus one impact check for renames: picker-made column links (`[[Jobs#Status]]` with a `column:<id>` anchor) survive a rename because they point at the id. **Hand-typed links that carry only the name break.** The plan/apply result lists the notes and charters whose column links resolve by the old name, so the user can see what a rename touches. (If this turns out to be expensive, ship it as a follow-up; it is reporting, not a guard.)

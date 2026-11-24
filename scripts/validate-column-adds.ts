@@ -1,8 +1,9 @@
 /**
  * CI gate: ONE planner decides which columns may be added to a database
- * (MCP-CHARTERS-AND-SCHEMA-PLAN §B3).
+ * (MCP-CHARTERS-AND-SCHEMA-PLAN §B3), and the schema fingerprint refuses
+ * exactly the applies a plan could not have survived (§B5.2).
  *
- * Two halves, no database:
+ * Three parts, no database:
  *   A. the PURE planner (`planColumnAdds`) — the "ensure it has" diff drops
  *      present columns instead of refusing them; the first problem in
  *      proposal order refuses the whole plan; each refusal names its kind
@@ -12,6 +13,11 @@
  *   B. the WIRING, by source scan — chat's `propose_database_columns` calls
  *      the planner and keeps no inline copy of the diff, so the MCP tool
  *      that lands next (§B4) cannot drift from it.
+ *   C. the FINGERPRINT (`schemaFingerprint`) — every edit a plan depends on
+ *      (exact names, types, primary, locked, relation target, option ids
+ *      and labels, columns added or deleted) changes it; every edit it does
+ *      not (order, positions, descriptions, option colour / group / order,
+ *      a column that stays deleted) leaves it alone; restore undoes delete.
  *
  * Usage: pnpm column:adds:check
  */
@@ -23,6 +29,8 @@ import {
   relationTargetsToResolve,
   type ProposedColumn,
 } from "../lib/domain/data/column-adds";
+import { schemaFingerprint } from "../lib/domain/data/schema-fingerprint";
+import type { DataColumn, DataColumnConfig } from "../lib/domain/data/types";
 
 let failures = 0;
 function check(ok: boolean, message: string): void {
@@ -191,8 +199,67 @@ const plan = (proposed: ProposedColumn[]) =>
   );
 }
 
+// ── C. schema fingerprint ─────────────────────────────────────────────────
+
+{
+  const base: DataColumn[] = [
+    { id: "c1", key: "k1", name: "Company", type: "text", position: "a0", isPrimary: true, config: {}, description: "Who is hiring." },
+    {
+      id: "c2", key: "k2", name: "Stage", type: "select", position: "a1", isPrimary: false, description: null,
+      config: { options: [{ id: "o1", label: "Applied", color: "green" }, { id: "o2", label: "Interview", color: "blue" }] },
+    },
+    { id: "c3", key: "k3", name: "Contacts", type: "relation", position: "a2", isPrimary: false, config: { relationTableId: "t9" }, description: null },
+  ];
+  const fp = (cols: DataColumn[]) => schemaFingerprint(cols);
+  const edit = (id: string, patch: (c: DataColumn) => DataColumn): DataColumn[] =>
+    base.map((c) => (c.id === id ? patch(structuredClone(c)) : structuredClone(c)));
+  const withOptions = (opts: NonNullable<DataColumnConfig["options"]>) =>
+    edit("c2", (c) => ({ ...c, config: { ...c.config, options: opts } }));
+  const original = fp(base);
+
+  check(/^sch_[0-9a-f]{16}$/.test(original), `C1: fingerprint has the sch_ + 16 hex form (got: ${original})`);
+  check(fp(structuredClone(base)) === original, "C1: the same schema gives the same fingerprint");
+
+  // OUT — none of these may refuse an apply.
+  const unchanged: Array<[string, DataColumn[]]> = [
+    ["C2 column order", [base[2], base[0], base[1]]],
+    ["C3 a column's position (a move)", edit("c1", (c) => ({ ...c, position: "z9" }))],
+    ["C4 a description edit", edit("c1", (c) => ({ ...c, description: "Rewritten." }))],
+    ["C4 a description cleared", edit("c1", (c) => ({ ...c, description: null }))],
+    ["C5 an option recolour", withOptions([{ id: "o1", label: "Applied", color: "red" }, { id: "o2", label: "Interview", color: "blue" }])],
+    ["C5 option order", withOptions([{ id: "o2", label: "Interview", color: "blue" }, { id: "o1", label: "Applied", color: "green" }])],
+    ["C5 an option's status group", withOptions([{ id: "o1", label: "Applied", color: "green", group: "done" }, { id: "o2", label: "Interview", color: "blue" }])],
+    ["C6 a soft-deleted column that stays deleted", [...base, { ...base[0], id: "c4", name: "Old", deletedAt: "2026-11-01T00:00:00Z" }]],
+  ];
+  for (const [label, cols] of unchanged) {
+    check(fp(cols) === original, `${label} must NOT change the fingerprint`);
+  }
+
+  // IN — each of these must refuse an apply planned against the original.
+  const changed: Array<[string, DataColumn[]]> = [
+    ["C7 a column rename", edit("c2", (c) => ({ ...c, name: "Pipeline" }))],
+    ["C7 a case-only rename", edit("c2", (c) => ({ ...c, name: "stage" }))],
+    ["C8 a type change", edit("c1", (c) => ({ ...c, type: "longText" }))],
+    ["C9 an option label rename", withOptions([{ id: "o1", label: "Submitted", color: "green" }, { id: "o2", label: "Interview", color: "blue" }])],
+    ["C9 an option added", withOptions([...(base[1].config.options ?? []), { id: "o3", label: "Offer" }])],
+    ["C9 an option removed", withOptions([{ id: "o1", label: "Applied", color: "green" }])],
+    ["C10 the primary column moving", edit("c1", (c) => ({ ...c, isPrimary: false }))],
+    ["C10 a column becoming a locked system column", edit("c2", (c) => ({ ...c, config: { ...c.config, system: true } }))],
+    ["C10 a relation pointing at another table", edit("c3", (c) => ({ ...c, config: { relationTableId: "t8" } }))],
+    ["C11 a column added", [...base, { id: "c5", key: "k5", name: "Salary", type: "number", position: "a3", isPrimary: false, config: {}, description: null }]],
+    ["C11 a column soft-deleted", edit("c3", (c) => ({ ...c, deletedAt: "2026-11-24T00:00:00Z" }))],
+  ];
+  for (const [label, cols] of changed) {
+    check(fp(cols) !== original, `${label} MUST change the fingerprint`);
+  }
+
+  // A restore puts the fingerprint back: delete then restore is a no-op.
+  const restored = edit("c3", (c) => ({ ...c, deletedAt: null }));
+  check(fp(restored) === original, "C11: restoring a soft-deleted column returns the original fingerprint");
+}
+
 if (failures > 0) {
   console.error(`\ncolumn:adds:check — ${failures} failure${failures === 1 ? "" : "s"}`);
   process.exit(1);
 }
-console.log("✓ column:adds:check — planner (A1–A10) and wiring (B) hold");
+console.log("✓ column:adds:check — planner (A1–A10), wiring (B) and schema fingerprint (C1–C11) hold");
