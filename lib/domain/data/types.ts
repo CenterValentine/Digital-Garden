@@ -165,6 +165,14 @@ export const FREEFORM_OPTION_CAP = 200;
 export const ROLLUP_FNS = ["count", "sum", "min", "max", "join"] as const;
 export type RollupFn = (typeof ROLLUP_FNS)[number];
 
+/**
+ * Prefix marking a relation target that is another table in the SAME
+ * proposal (`$new:<Title>`). Lives here, not in the server-only
+ * `linked-schema.ts`, so the pure column planner (`column-adds.ts`) can
+ * recognise it; `linked-schema.ts` re-exports it.
+ */
+export const NEW_TABLE_REF_PREFIX = "$new:";
+
 // ── Column config ────────────────────────────────────────────────────────
 
 export interface DataColumnConfig {

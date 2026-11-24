@@ -1,0 +1,198 @@
+/**
+ * CI gate: ONE planner decides which columns may be added to a database
+ * (MCP-CHARTERS-AND-SCHEMA-PLAN §B3).
+ *
+ * Two halves, no database:
+ *   A. the PURE planner (`planColumnAdds`) — the "ensure it has" diff drops
+ *      present columns instead of refusing them; the first problem in
+ *      proposal order refuses the whole plan; each refusal names its kind
+ *      and the column it is about; relation targets are judged only through
+ *      the caller's lookup; `relationTargetsToResolve` asks for exactly the
+ *      targets the planner would consult.
+ *   B. the WIRING, by source scan — chat's `propose_database_columns` calls
+ *      the planner and keeps no inline copy of the diff, so the MCP tool
+ *      that lands next (§B4) cannot drift from it.
+ *
+ * Usage: pnpm column:adds:check
+ */
+
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import {
+  planColumnAdds,
+  relationTargetsToResolve,
+  type ProposedColumn,
+} from "../lib/domain/data/column-adds";
+
+let failures = 0;
+function check(ok: boolean, message: string): void {
+  if (ok) return;
+  failures += 1;
+  console.error(`✗ ${message}`);
+}
+function src(rel: string): string {
+  return readFileSync(resolve(process.cwd(), rel), "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/^\s*\/\/.*$/gm, "");
+}
+
+const col = (c: Partial<ProposedColumn> & Pick<ProposedColumn, "name" | "type">): ProposedColumn => ({
+  description: "What goes in this column for the gate fixture.",
+  ...c,
+});
+
+const LIVE = [
+  { name: "Company", type: "text" },
+  { name: "Stage", type: "select" },
+  { name: "Contacts", type: "relation" },
+];
+const known = new Set(["People", "Companies"]);
+const lookup = (target: string): string | null =>
+  known.has(target) ? null : `Relation target "${target}" is not a database.`;
+const plan = (proposed: ProposedColumn[]) =>
+  planColumnAdds({ tableTitle: "Jobs", liveColumns: LIVE, proposed, relationTargetProblem: lookup });
+
+// ── A. planner ─────────────────────────────────────────────────────────────
+
+// A1. Present columns are dropped (case-insensitive), a type mismatch is spelled out.
+{
+  const p = plan([
+    col({ name: "company", type: "text" }),
+    col({ name: "Stage", type: "text" }),
+    col({ name: "Salary", type: "number" }),
+  ]);
+  check(!p.refusal, `A1: a plan with present columns must not refuse (got: ${p.refusal})`);
+  check(p.additions.length === 1 && p.additions[0].name === "Salary", "A1: only the missing column is added");
+  check(p.alreadyPresent[0] === "company", "A1: a present column with the same type is reported by name");
+  check(
+    p.alreadyPresent[1] === "Stage (exists as select, you asked for text)",
+    `A1: a present column with another type says so (got: ${p.alreadyPresent[1]})`,
+  );
+}
+
+// A2. Everything present → no refusal, nothing to add (the tool phrases that answer).
+{
+  const p = plan([col({ name: "Company", type: "text" })]);
+  check(!p.refusal && p.additions.length === 0, "A2: an all-present plan is an empty plan, not a refusal");
+}
+
+// A3. Duplicates in the proposal refuse, and the duplicate check runs before shape.
+{
+  const p = plan([
+    col({ name: "Notes", type: "longText" }),
+    col({ name: "notes", type: "select" }),
+  ]);
+  check(p.refusalKind === "duplicate", `A3: a repeated name refuses as duplicate (got: ${p.refusalKind})`);
+  check(p.refusalColumn?.name === "notes", "A3: the refusal names the second occurrence");
+  check(p.additions.length === 0, "A3: a refused plan carries no additions");
+}
+
+// A4. Shape: a select needs options; options on a non-select are refused.
+{
+  const p = plan([col({ name: "Priority", type: "select" })]);
+  check(p.refusalKind === "shape" && /NO initial options/.test(p.refusal ?? ""), "A4: an option-less select refuses");
+  const q = plan([col({ name: "Score", type: "number", options: [{ label: "x" }] })]);
+  check(q.refusalKind === "shape", "A4: options on a number column refuse");
+}
+
+// A5. `$new:` refs refuse with their own kind and the column, so a surface can name its own tool.
+{
+  const p = plan([
+    col({ name: "Contacts", type: "relation", target: "$new:People" }),
+    col({ name: "Owner", type: "relation", target: "$new:Teams" }),
+  ]);
+  check(p.refusalKind === "new-table-ref", `A5: a $new: target refuses as new-table-ref (got: ${p.refusalKind})`);
+  check(
+    p.refusalColumn?.name === "Owner",
+    `A5: the refusal is about the first NON-present offender, not an earlier present column (got: ${p.refusalColumn?.name})`,
+  );
+  check(!/propose_linked_databases/.test(p.refusal ?? ""), "A5: the planner's text names no chat-only tool");
+}
+
+// A6. Relation targets are judged through the caller's lookup only.
+{
+  const ok = plan([col({ name: "Employer", type: "relation", target: " Companies " })]);
+  check(!ok.refusal && ok.additions.length === 1, `A6: a resolvable target (trimmed) is accepted (got: ${ok.refusal})`);
+  const bad = plan([col({ name: "Employer", type: "relation", target: "Nowhere" })]);
+  check(bad.refusalKind === "relation-target", "A6: an unresolvable target refuses as relation-target");
+  check(bad.refusal === 'Relation target "Nowhere" is not a database.', "A6: the caller's wording is passed through unchanged");
+}
+
+// A7. Lookups/rollups read through a relation on the table OR in the same proposal.
+{
+  const onTable = plan([col({ name: "Contact email", type: "lookup", through: "contacts", column: "Email" })]);
+  check(!onTable.refusal, `A7: through an existing relation is accepted (got: ${onTable.refusal})`);
+  const inProposal = plan([
+    col({ name: "Employer", type: "relation", target: "Companies" }),
+    col({ name: "Employer size", type: "rollup", through: "Employer" }),
+  ]);
+  check(!inProposal.refusal && inProposal.additions.length === 2, "A7: through a relation in the same proposal is accepted");
+  const missing = plan([col({ name: "Count", type: "rollup", through: "Company" })]);
+  check(missing.refusalKind === "through", "A7: through a non-relation column refuses");
+}
+
+// A8. The first problem in proposal order wins; nothing partial is returned.
+{
+  const p = plan([
+    col({ name: "Fine", type: "text" }),
+    col({ name: "Broken", type: "select" }),
+    col({ name: "Employer", type: "relation", target: "Nowhere" }),
+  ]);
+  check(p.refusalColumn?.name === "Broken", "A8: the earliest problem is the one reported");
+  check(p.additions.length === 0 && p.alreadyPresent.length === 0, "A8: a refused plan returns no partial additions");
+}
+
+// A9. Serialisation: status options default to the todo group; blank names are skipped.
+{
+  const p = plan([
+    col({ name: "   ", type: "text" }),
+    col({ name: "Progress", type: "status", options: [{ label: "Open" }, { label: "Done", group: "done" }] }),
+  ]);
+  const options = (p.additions[0] as { options?: Array<{ group?: string }> }).options ?? [];
+  check(p.additions.length === 1, "A9: a blank name is skipped, not refused");
+  check(options[0]?.group === "todo" && options[1]?.group === "done", "A9: status options keep their group, defaulting to todo");
+}
+
+// A10. relationTargetsToResolve asks only for real, de-duplicated targets.
+{
+  const targets = relationTargetsToResolve([
+    col({ name: "A", type: "relation", target: " Companies " }),
+    col({ name: "B", type: "relation", target: "Companies" }),
+    col({ name: "C", type: "relation", target: "$new:Teams" }),
+    col({ name: "D", type: "relation" }),
+    col({ name: "E", type: "text" }),
+  ]);
+  check(
+    targets.length === 1 && targets[0] === "Companies",
+    `A10: one trimmed target, no $new: refs, no missing targets (got: ${JSON.stringify(targets)})`,
+  );
+}
+
+// ── B. wiring ──────────────────────────────────────────────────────────────
+
+{
+  const dataTools = src("lib/domain/ai/tools/data-tools.ts");
+  const MARKER = "propose_database_columns: tool({";
+  const start = dataTools.indexOf(MARKER);
+  // The next tool's registration — searched from PAST this marker, which
+  // itself contains ": tool({".
+  const end = start >= 0 ? dataTools.indexOf(": tool({", start + MARKER.length) : -1;
+  const body = start >= 0 ? dataTools.slice(start, end === -1 ? undefined : end) : "";
+  check(start >= 0, "B: propose_database_columns is registered in data-tools.ts");
+  check(/\bplanColumnAdds\(/.test(body), "B: propose_database_columns plans through planColumnAdds");
+  check(/\brelationTargetsToResolve\(/.test(body), "B: propose_database_columns resolves targets through relationTargetsToResolve");
+  check(
+    !/alreadyPresent\.push\(/.test(body) && !/liveLower/.test(body),
+    "B: propose_database_columns keeps no inline copy of the diff — the planner is the only judge",
+  );
+  check(
+    !/function checkProposedColumn\b/.test(dataTools) && !/function serialiseProposedColumn\b/.test(dataTools),
+    "B: the shape helpers are not re-declared in data-tools.ts",
+  );
+}
+
+if (failures > 0) {
+  console.error(`\ncolumn:adds:check — ${failures} failure${failures === 1 ? "" : "s"}`);
+  process.exit(1);
+}
+console.log("✓ column:adds:check — planner (A1–A10) and wiring (B) hold");

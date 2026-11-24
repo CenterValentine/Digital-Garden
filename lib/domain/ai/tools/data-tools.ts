@@ -75,6 +75,14 @@ import {
 } from "@/lib/domain/data/server/relation-cells";
 import { NEW_TABLE_REF_PREFIX } from "@/lib/domain/data/server/linked-schema";
 import {
+  proposedColumn,
+  checkProposedColumn,
+  serialiseProposedColumn,
+  planColumnAdds,
+  relationTargetsToResolve,
+  type ProposedColumn,
+} from "@/lib/domain/data/column-adds";
+import {
   createRows,
   softDeleteRows,
   writeCells,
@@ -86,8 +94,6 @@ import { splitRowsByAuthorship } from "@/lib/domain/data/server/authorship";
 import { publishEvent } from "@/lib/domain/notifications/service";
 import { ensureLedgersForMasterRows } from "@/lib/domain/ai/quests";
 import {
-  AI_PROPOSABLE_COLUMN_TYPES,
-  ROLLUP_FNS,
   cellToText,
   deriveRowTitle,
   operatorsForType,
@@ -164,121 +170,12 @@ export function bulkReadCeilingFor(modelId: string | undefined): number {
 const INSERT_CAP = 25;
 const CONFIRM_THRESHOLD = 10;
 
-// ── Proposed-column schema (plan AI-RELATIONAL-DATABASE-REACH P1) ────────
+// ── Proposed-column schema ────────────────────────────────────────────────
 //
-// ONE schema for every propose_* tool that describes columns. It used to be
-// two hand-copied Zod enums, and when the product gained relations, lookups
-// and rollups, neither copy grew: a model asked to link three tables found
-// no relation type in its own schema, built the links as hand-typed text ids,
-// and filed a feature request asking for what already shipped. The type list
-// now comes from `AI_PROPOSABLE_COLUMN_TYPES`, and `ai:drift:check` fails if
-// anything here goes back to a literal.
-
-const proposedOption = z.object({
-  label: z.string().min(1).max(120),
-  color: z.string().optional(),
-  group: z.enum(["todo", "active", "done"]).optional(),
-});
-
-const proposedColumn = z.object({
-  name: z.string().min(1).max(120),
-  type: z
-    .enum(AI_PROPOSABLE_COLUMN_TYPES)
-    .describe(
-      "Column type. Money/counts → number; paragraphs → longText; a vocabulary the USER controls → select/multiSelect/status (with options); a link to rows of ANOTHER database → relation (set target); a value read across a relation → lookup; a count/sum over one → rollup; anything free-form → text."
-    ),
-  description: z
-    .string()
-    .min(8)
-    .max(500)
-    .describe(
-      "REQUIRED: what goes in this column and where its values come from — this is the model-facing capture context, not decoration."
-    ),
-  options: z
-    .array(proposedOption)
-    .max(50)
-    .optional()
-    .describe(
-      "select/multiSelect/status ONLY, and REQUIRED for them: the initial vocabulary."
-    ),
-  target: z
-    .string()
-    .max(160)
-    .optional()
-    .describe(
-      "relation ONLY, and REQUIRED for it: the database this column links to — its exact title or id. In propose_linked_databases, use \"$new:<Title>\" for a table in that same proposal."
-    ),
-  backlinkName: z
-    .string()
-    .max(120)
-    .optional()
-    .describe(
-      "relation only: what the mirrored column on the TARGET should be called (it appears there automatically). Defaults to this table's name."
-    ),
-  through: z
-    .string()
-    .max(120)
-    .optional()
-    .describe(
-      "lookup/rollup ONLY, and REQUIRED for them: the name of the relation column on THIS table to read across."
-    ),
-  column: z
-    .string()
-    .max(120)
-    .optional()
-    .describe(
-      "lookup: the column on the target table to show. rollup: the column to aggregate (omit for count)."
-    ),
-  fn: z
-    .enum(ROLLUP_FNS)
-    .optional()
-    .describe("rollup only: the aggregation. Defaults to count."),
-});
-
-type ProposedColumn = z.infer<typeof proposedColumn>;
-
-/**
- * Shape checks the Zod schema cannot express (a relation needs a target, a
- * select needs options). Returns a refusal the tool hands straight back to
- * the model, or null when the column is well-formed.
- */
-function checkProposedColumn(column: ProposedColumn): string | null {
-  const name = column.name.trim();
-  const selectLike =
-    column.type === "select" ||
-    column.type === "multiSelect" ||
-    column.type === "status";
-  if (selectLike && (!column.options || column.options.length === 0)) {
-    return `"${name}" is a ${column.type} column with NO initial options — an option-less ${column.type} rejects every value written to it. Provide the vocabulary, or make it a text column if the values are free-form.`;
-  }
-  if (!selectLike && column.options && column.options.length > 0) {
-    return `"${name}" is a ${column.type} column — options belong only to select/multiSelect/status.`;
-  }
-  if (column.type === "relation" && !column.target?.trim()) {
-    return `"${name}" is a relation column with no target — name the database it links to.`;
-  }
-  if (column.type !== "relation" && column.target) {
-    return `"${name}" is a ${column.type} column — target belongs only to relation columns.`;
-  }
-  if (
-    (column.type === "lookup" || column.type === "rollup") &&
-    !column.through?.trim()
-  ) {
-    return `"${name}" is a ${column.type} column with no through — name the relation column on this table it reads across.`;
-  }
-  if (column.type === "lookup" && !column.column?.trim()) {
-    return `"${name}" is a lookup with no column — name what it should read on the target table.`;
-  }
-  if (
-    column.type === "rollup" &&
-    (column.fn ?? "count") !== "count" &&
-    !column.column?.trim()
-  ) {
-    return `"${name}" is a ${column.fn} rollup with no column — name what it aggregates.`;
-  }
-  return null;
-}
-
+// `proposedColumn`, `checkProposedColumn` and `serialiseProposedColumn` live
+// in lib/domain/data/column-adds.ts (MCP-CHARTERS-AND-SCHEMA-PLAN §B3): ONE
+// schema and ONE planner for every surface that adds columns, chat and MCP.
+// `ai:drift:check` gate6 fails if a literal column-type list comes back here.
 
 /**
  * Resolve a relation target for a proposal, or return the refusal the model
@@ -459,35 +356,6 @@ async function resolveProposalPlacement(
   return parent
     ? { ...empty, parentId: parent.id, parentTitle: parent.title }
     : empty;
-}
-
-/** The card payload for one proposed column — graph fields only when set. */
-function serialiseProposedColumn(column: ProposedColumn) {
-  return {
-    name: column.name.trim().slice(0, 120),
-    type: column.type,
-    description: column.description.trim(),
-    ...(column.options && column.options.length > 0
-      ? {
-          options: column.options
-            .map((o) => ({
-              label: o.label.trim().slice(0, 120),
-              ...(o.color && /^[a-z][a-z0-9-]{0,23}$/.test(o.color)
-                ? { color: o.color }
-                : {}),
-              ...(column.type === "status"
-                ? { group: o.group ?? ("todo" as const) }
-                : {}),
-            }))
-            .filter((o) => o.label.length > 0),
-        }
-      : {}),
-    ...(column.target ? { target: column.target.trim() } : {}),
-    ...(column.backlinkName ? { backlinkName: column.backlinkName.trim() } : {}),
-    ...(column.through ? { through: column.through.trim() } : {}),
-    ...(column.column ? { column: column.column.trim() } : {}),
-    ...(column.type === "rollup" ? { fn: column.fn ?? ("count" as const) } : {}),
-  };
 }
 
 
@@ -2086,69 +1954,30 @@ export function createDataTools(ctx: ToolExecuteContext) {
           }
 
           const live = table.columns.filter((c) => !c.deletedAt);
-          const liveLower = new Map(
-            live.map((c) => [c.name.trim().toLowerCase(), c])
-          );
 
           // The "ensure it has" diff: a column the table already has is
           // reported as present, never re-proposed. This is what lets the
           // model send the whole wanted schema without checking first.
-          const alreadyPresent: string[] = [];
-          const seen = new Set<string>();
-          const additions: Array<{
-            name: string;
-            type: string;
-            description: string;
-            options?: Array<{
-              label: string;
-              color?: string;
-              group?: "todo" | "active" | "done";
-            }>;
-          }> = [];
-
-          for (const raw of input.columns) {
-            const name = raw.name.trim().slice(0, 120);
-            if (!name) continue;
-            const lower = name.toLowerCase();
-            if (seen.has(lower)) {
-              return `Duplicate column name "${name}" in the proposal — every column needs a distinct name.`;
-            }
-            seen.add(lower);
-            const existing = liveLower.get(lower);
-            if (existing) {
-              alreadyPresent.push(
-                existing.type === raw.type
-                  ? name
-                  : `${name} (exists as ${existing.type}, you asked for ${raw.type})`
-              );
-              continue;
-            }
-            const problem = checkProposedColumn(raw);
-            if (problem) return problem;
-            if (raw.target?.startsWith(NEW_TABLE_REF_PREFIX)) {
-              return `"${name}" targets ${raw.target}, but this tool only adds columns to a table that already exists. Use propose_linked_databases to create the target alongside it.`;
-            }
-            if (raw.type === "relation") {
-              const target = await resolveRelationTarget(ctx, raw.target!);
-              if (typeof target === "string") return target;
-            }
-            // A lookup/rollup must read through a relation that exists on
-            // this table or arrives in this same proposal — checked here so
-            // the model fixes it now instead of on a failed Apply.
-            if (raw.type === "lookup" || raw.type === "rollup") {
-              const through = raw.through!.trim().toLowerCase();
-              const inProposal = input.columns.some(
-                (c) => c.type === "relation" && c.name.trim().toLowerCase() === through
-              );
-              const onTable = live.some(
-                (c) => c.type === "relation" && c.name.trim().toLowerCase() === through
-              );
-              if (!inProposal && !onTable) {
-                return `"${name}" reads through "${raw.through}", which is not a relation column on "${table.title}" and is not in this proposal. Propose the relation too, or point at an existing one.`;
-              }
-            }
-            additions.push(serialiseProposedColumn(raw));
+          // The judgement is shared with MCP (`planColumnAdds`); only the
+          // relation lookup and the wording of chat-specific refusals live
+          // here.
+          const targetProblems = new Map<string, string>();
+          for (const target of relationTargetsToResolve(input.columns)) {
+            const resolved = await resolveRelationTarget(ctx, target);
+            if (typeof resolved === "string") targetProblems.set(target, resolved);
           }
+          const plan = planColumnAdds({
+            tableTitle: table.title,
+            liveColumns: live,
+            proposed: input.columns,
+            relationTargetProblem: (target) => targetProblems.get(target) ?? null,
+          });
+          if (plan.refusalKind === "new-table-ref" && plan.refusalColumn) {
+            const offender = plan.refusalColumn;
+            return `"${offender.name.trim().slice(0, 120)}" targets ${offender.target}, but this tool only adds columns to a table that already exists. Use propose_linked_databases to create the target alongside it.`;
+          }
+          if (plan.refusal) return plan.refusal;
+          const { additions, alreadyPresent } = plan;
 
           // Nothing to do is an ANSWER, not an error — and a valuable one:
           // "the database already has everything you asked for" is exactly

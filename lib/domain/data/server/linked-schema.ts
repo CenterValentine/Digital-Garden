@@ -43,11 +43,12 @@ import {
   refreshTableSearchText,
 } from "./mutations";
 import { generateUniqueSlug } from "@/lib/domain/content";
+import { NEW_TABLE_REF_PREFIX } from "../types";
 
 // ── Spec ─────────────────────────────────────────────────────────────────
 
-/** Prefix marking a relation target that is another table in the SAME spec. */
-export const NEW_TABLE_REF_PREFIX = "$new:";
+/** Prefix marking a relation target that is another table in the SAME spec (defined in `../types`). */
+export { NEW_TABLE_REF_PREFIX };
 
 export interface LinkedColumnSpec {
   name: string;
