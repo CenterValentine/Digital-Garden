@@ -25,7 +25,6 @@ import { memo, useCallback, useEffect, useState } from "react";
 import {
   Check,
   Expand,
-  ExternalLink,
   Flag,
   Heart,
   Plus,
@@ -257,7 +256,14 @@ interface DataGridRowProps {
   /** Cache-bust token for image streams after an in-place overwrite. */
   imageVersion?: number;
   height: number;
+  /** 1-based position in the loaded, displayed order — the gutter's row number. */
+  rowNumber: number;
   selected: boolean;
+  /**
+   * Any row in the grid is checked. The gutter then shows checkboxes on every
+   * row (selection mode), instead of row numbers that reveal one on hover.
+   */
+  selectionActive: boolean;
   editable: boolean;
   /** Column key currently forced into edit mode in THIS row, if any. */
   editColumnKey: string | null;
@@ -302,7 +308,9 @@ function DataGridRowImpl({
   onUploadFiles,
   imageVersion,
   height,
+  rowNumber,
   selected,
+  selectionActive,
   editable,
   editColumnKey,
   selectedColumnKey,
@@ -318,6 +326,7 @@ function DataGridRowImpl({
   clickToEdit = false,
   onArmClickEdit,
 }: DataGridRowProps) {
+  const showCheckbox = selected || selectionActive;
   return (
     <div
       data-row-id={row.id}
@@ -327,7 +336,11 @@ function DataGridRowImpl({
       )}
       style={{ height }}
     >
-      <div className="flex w-9 shrink-0 items-center justify-center border-r border-border/40">
+      {/* Gutter: a quiet row number that yields to the checkbox on hover,
+          on keyboard focus, and whenever a selection exists (the spreadsheet
+          convention — numbers orient, checkboxes act). Devices without hover
+          always show the checkbox: there is no hover to reveal it. */}
+      <div className="relative flex w-9 shrink-0 items-center justify-center border-r border-border/40">
         <input
           type="checkbox"
           checked={selected}
@@ -339,9 +352,24 @@ function DataGridRowImpl({
               (e.nativeEvent as MouseEvent | undefined)?.shiftKey === true
             )
           }
-          aria-label="Select row"
-          className="h-3.5 w-3.5 accent-current"
+          aria-label={`Select row ${rowNumber}`}
+          className={cn(
+            "peer absolute h-3.5 w-3.5 accent-current",
+            showCheckbox
+              ? "opacity-100"
+              : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+          )}
         />
+        <span
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none select-none font-mono text-[10px] tabular-nums text-muted-foreground/60",
+            "group-hover:invisible peer-focus-visible:invisible [@media(hover:none)]:invisible",
+            showCheckbox && "invisible"
+          )}
+        >
+          {rowNumber}
+        </span>
       </div>
       {/* Peek affordance: reserved width so cells stay aligned with the
           header's matching spacer; visible on row hover. */}
@@ -1253,6 +1281,41 @@ function DataCell({
         <span className="truncate rounded-full bg-muted px-2 py-0.5 text-[11px]">
           {display}
         </span>
+      ) : column.type === "url" &&
+        typeof value === "string" &&
+        // Scheme-guarded: only encoder-normalized values (http/https) render
+        // a link; a legacy bare "example.com" would resolve as a RELATIVE path.
+        /^https?:\/\//i.test(value) ? (
+        // The URL text IS the link (owner report 2026-11-24: clicking a link
+        // did nothing — only a 12px ↗ beside the text opened it). A plain
+        // click opens a new tab; the cell padding still selects, and
+        // double-click there or Enter edits. Modified clicks stay the grid's
+        // range / add gestures, so they never open the link.
+        <a
+          href={value}
+          target="_blank"
+          rel="noopener noreferrer"
+          // A dragged link would start the browser's link drag instead of
+          // the grid's drag-select.
+          draggable={false}
+          onClick={(e) => {
+            if (e.shiftKey || e.metaKey || e.ctrlKey) {
+              e.preventDefault();
+              return;
+            }
+            e.stopPropagation();
+          }}
+          // The first click already opened the tab; a double-click on the
+          // link must not ALSO open the editor behind it.
+          onDoubleClick={(e) => e.stopPropagation()}
+          title={`Open ${value}`}
+          // A faint standing underline, not colour alone: light theme's
+          // primary is near-black, so colour by itself would not read as a
+          // link (WCAG 1.4.1). Hover firms it up.
+          className="truncate text-primary underline decoration-primary/30 underline-offset-2 hover:decoration-primary"
+        >
+          {display}
+        </a>
       ) : (
         <span className="truncate">{display}</span>
       )}
@@ -1267,26 +1330,6 @@ function DataCell({
           >
             ¶
           </span>
-        )}
-      {/* URL cells get an open affordance — click still selects/edits, ↗
-          opens. Scheme-guarded: only encoder-normalized values (http/https)
-          render a link; a legacy bare "example.com" would resolve as a
-          RELATIVE path. */}
-      {/* (select-like cells return earlier via SelectOptionsPanel) */}
-      {column.type === "url" &&
-        typeof value === "string" &&
-        /^https?:\/\//i.test(value) && (
-          <a
-            href={value}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            title={`Open ${value}`}
-            aria-label={`Open ${value}`}
-            className="ml-1 shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <ExternalLink className="h-3 w-3" />
-          </a>
         )}
     </div>
   );

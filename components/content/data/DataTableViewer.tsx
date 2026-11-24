@@ -2347,6 +2347,28 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
     [state.rows]
   );
 
+  // Select-all covers the LOADED rows — the ones the user can see and act
+  // on. When more remain unloaded, the header checkbox says so in its label
+  // and the toolbar's "Delete N" states the exact count, so nothing beyond
+  // what is on screen is ever acted on silently.
+  const allLoadedSelected =
+    state.rows.length > 0 && state.rows.every((r) => selectedRows.has(r.id));
+  const someSelected = selectedRows.size > 0 && !allLoadedSelected;
+  const toggleAllRows = useCallback(() => {
+    // A fresh range anchor: ⇧-click after select-all starts from scratch.
+    lastToggledRowRef.current = null;
+    setSelectedRows((prev) =>
+      state.rows.length > 0 && state.rows.every((r) => prev.has(r.id))
+        ? new Set()
+        : new Set(state.rows.map((r) => r.id))
+    );
+  }, [state.rows]);
+  const selectAllLabel = allLoadedSelected
+    ? "Clear selection"
+    : state.total > state.rows.length
+      ? `Select all ${state.rows.length} loaded rows (${state.total} in total)`
+      : "Select all rows";
+
   // ── Render ─────────────────────────────────────────────────────────────
 
   if (state.loading) {
@@ -2691,7 +2713,25 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
       >
         <div className="min-w-max">
           <div className="sticky top-0 z-10 flex border-b border-border bg-muted/60 backdrop-blur">
-            <div className="w-9 shrink-0 border-r border-border/60" />
+            {/* Select-all sits at the top of the row-number gutter, above the
+                rows' own checkboxes. Indeterminate while only some are
+                checked; set through a callback ref (a DOM property, not an
+                attribute). */}
+            <div className="flex w-9 shrink-0 items-center justify-center border-r border-border/60">
+              {state.rows.length > 0 && (
+                <input
+                  type="checkbox"
+                  checked={allLoadedSelected}
+                  ref={(el) => {
+                    if (el) el.indeterminate = someSelected;
+                  }}
+                  onChange={toggleAllRows}
+                  aria-label={selectAllLabel}
+                  title={selectAllLabel}
+                  className="h-3.5 w-3.5 accent-current"
+                />
+              )}
+            </div>
             <div className="w-6 shrink-0" />
             {columns.map((column) => {
               // Checkbox header toggle: absent counts as unchecked, the
@@ -2808,7 +2848,7 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
                 right: 0,
               }}
             >
-              {visibleRows.map((row) => (
+              {visibleRows.map((row, i) => (
                 <DataGridRow
                   key={row.id}
                   row={row}
@@ -2818,7 +2858,9 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
                   onUploadFiles={canEditData ? uploadIntoFileCell : undefined}
                   imageVersion={imageVersion}
                   height={ROW_HEIGHT}
+                  rowNumber={firstVisible + i + 1}
                   selected={selectedRows.has(row.id)}
+                  selectionActive={selectedRows.size > 0}
                   editable={canEditData}
                   editColumnKey={
                     editTarget?.rowId === row.id ? editTarget.columnKey : null
