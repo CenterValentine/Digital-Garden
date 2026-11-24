@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-10-31
+last_updated: 2026-11-24
 ---
 
 # Sprint Backlog
@@ -9,6 +9,14 @@ last_updated: 2026-10-31
 **Sprint Execution Protocol**: Before commencing any sprint, always ask the user for input before planning and executing — there may be additions or modifications.
 
 ---
+
+## MCP — charters and schema editing (2026-11-24, plan `MCP-CHARTERS-AND-SCHEMA-PLAN.md`, branch `feat/mcp-charters-schema`, worktree `.claude/worktrees/mcp-charters`)
+
+- ✅ **Step 2 — one column-add planner.** `planColumnAdds` (`lib/domain/data/column-adds.ts`, pure) is the only judge of which columns may be added; chat's `propose_database_columns` calls it. New gate `column:adds:check` (in `build` ⇒ `ci:gates`; mutation-tested 8 ways); `ai:drift:check` gate6 follows the schema to its new file.
+- ⚪ **Step 1 — merge PR #306** (rename/remove planner `planColumnChanges`). Owner smoke pending; blocks step 3's rename/remove half.
+- ⚪ **Step 3 — `garden_change_columns`** (plan / apply / schema fingerprint, read-back result, `aiPolicy.schema`). **Needs D1** (new `garden:write-schema` capability — recommended — vs reuse `write-files`) **and D2** (adds apply without asking; rename/remove follow the policy).
+- ⚪ **Step 4 — charters unmissable over MCP.** `garden_read` returns the compiled charter by default with a CHARTER banner in BOTH result channels; search/tree flag charters; references resolved and phrased for MCP; unattended preflight variant.
+- ⚪ **Step 5 — `garden_record_sitting`.** **Needs D3** (is a charter's own master ledger in scope when the charter is?).
 
 ## Garden home — follow-ups (2026-10-31, from `feat/garden-home-polish`)
 
