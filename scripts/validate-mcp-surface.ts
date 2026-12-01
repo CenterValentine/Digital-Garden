@@ -188,6 +188,37 @@ check(readBackAt > applyAt && applyAt > 0 && /verify\(after,/.test(schemaTool), 
 check(/schemaFingerprint\(table\.columns\)/.test(read) && /schema,/.test(read), "columns: garden_read on a database returns the schema fingerprint");
 check(!/garden:write-files/.test(toolBlock("garden_change_columns") ?? ""), "columns: column editing is its own grant, not write-files (D1)");
 
+// Charters are impossible to overlook (MCP-CHARTERS-AND-SCHEMA-PLAN §A1):
+// recognised where models meet them, marked in BOTH channels, compiled by
+// default, raw only on request; resolved once with chat, phrased for MCP.
+const charters = src("lib/domain/mcp/charters.ts");
+check(
+  /CHARTER — "\$\{title\}": the user's operating procedure for a recurring task\. Follow it: standing rules always, phases in order\. Do not summarise it or improvise around it\./.test(charters),
+  "charters: the banner wording is pinned"
+);
+check(/const parts: string\[\] = \[banner,/.test(charters), "charters: the compiled text OPENS with the banner");
+check(/banner,\s*\n\s*title: node\.title/.test(charters) && /manifest,/.test(charters) && /preflight: CHARTER_SCHEMA_PREFLIGHT_MCP/.test(charters), "charters: the structured copy carries banner, manifest and preflight");
+check(/resolveCharterLinks\(/.test(charters) && /surface: "mcp"/.test(charters) && /reachableDatabaseIds: await scope\.tableIds\(\)/.test(charters), "charters: links resolve through the shared resolver; columns through the ONE describer, phrased for MCP, within reach");
+check(/garden_query_rows database/.test(charters) && !/query_database|read_content|read_folder_context/.test(charters), "charters: the MCP manifest names MCP tools only");
+check(/structured\.kind = "charter"/.test(read) && /sections\.unshift\(/.test(read) && /charterBanner\(node\.title\)/.test(read), "charters: garden_read puts kind in the structured channel and the banner FIRST in the text, whatever parts were asked");
+check(/structured\.charter = compiled\.structured/.test(read) && /structured\.body = capped\.text/.test(read), "charters: the compiled charter is in BOTH channels");
+check(/const wantsSource = parts\.has\("source"\)/.test(read) && /!wantsSource && \(parts\.has\("body"\) \|\| parts\.has\("charter"\)\)/.test(read), "charters: compiled by default; the raw note only on parts: [\"source\"]");
+check(/if \(charter\) hit\.charter = true/.test(read) && /CHARTER_LABEL/.test(read), "charters: search hits carry the flag and the CHARTER · label");
+check(/chartersOnly/.test(read), "charters: search accepts types: [\"charter\"]");
+const tree = src("lib/domain/mcp/tree.ts");
+check(/charter: true/.test(tree) && /CHARTER · /.test(tree), "charters: tree entries carry the flag and the label");
+check(/SERVER_INSTRUCTIONS = `[\s\S]*Items marked CHARTER are the user's operating procedures[\s\S]*follow it[\s\S]*`/.test(server), "charters: the server instructions say to read and follow a CHARTER");
+check(/compileCharterForMcp\(/.test(src("lib/domain/mcp/prompts.ts")), "charters: the charter prompt renders through the same compiler");
+const preflight = src("lib/domain/ai/charters/schema-preflight.ts");
+for (const phrase of [
+  "If the user is present, tell them what is missing and, only if they ask, add it with garden_change_columns",
+  "If no user is present (a scheduled or unattended run), record what is missing in the run's log and end the sitting",
+  "Never invent a substitute or bookkeeping column",
+]) {
+  check(preflight.includes(phrase), `charters: the MCP preflight says "${phrase.slice(0, 48)}…"`);
+}
+check(/resolveCharterLinks\(userId, references\)/.test(src("app/api/ai/chat/route.ts")), "charters: chat's manifest resolves through the same resolver as MCP");
+
 // ── D. auth ───────────────────────────────────────────────────────────
 
 const route = src("app/api/mcp/route.ts");

@@ -43,9 +43,9 @@ export const searchInput = z.object({
     .string()
     .describe("Text to match against titles and indexed content. Empty = list the most recently updated items of `types`."),
   types: z
-    .array(z.enum(CONTENT_TYPES))
+    .array(z.enum([...CONTENT_TYPES, "charter"]))
     .optional()
-    .describe('Restrict to these content types ("data" = a database). Default: note, folder, data.'),
+    .describe('Restrict to these content types ("data" = a database; "charter" = the user\'s procedures, which are notes or folders). Default: note, folder, data — charters among them are marked CHARTER.'),
   tags: z.array(z.string()).optional().describe("Tag slugs the item must carry ALL of."),
   limit: z.number().int().min(1).max(50).optional().describe("Maximum hits. Default 10, max 50."),
 });
@@ -58,14 +58,14 @@ export const listTreeInput = z.object({
   depth: z.number().int().min(1).max(3).optional().describe("Levels to descend. Default 1, max 3."),
 });
 
-export const READ_PARTS = ["body", "tags", "backlinks", "outline", "profile", "context", "images"] as const;
+export const READ_PARTS = ["body", "tags", "backlinks", "outline", "profile", "context", "images", "charter", "source"] as const;
 
 export const readInput = z.object({
   id,
   parts: z
     .array(z.enum(READ_PARTS))
     .optional()
-    .describe('What to include. Default ["body", "tags", "context"]. Add "backlinks" (what links here), "outline" (blocks with their ids and types), "profile" (databases only: value distributions over up to 5,000 rows), "images" (the note\'s images as image content you can see directly, up to 6). Omit "body" for a cheap metadata read.'),
+    .describe('What to include. Default ["body", "tags", "context"]. Add "backlinks" (what links here), "outline" (blocks with their ids and types), "profile" (databases only: value distributions over up to 5,000 rows), "images" (the note\'s images as image content you can see directly, up to 6). Omit "body" for a cheap metadata read. A CHARTER (the user\'s procedure for a recurring task) reads by default as its compiled procedure — follow it; "source" gives its raw note instead, for editing; "charter" asks for the compiled procedure explicitly.'),
   backlinkTypes: z
     .array(z.enum([...CONTENT_TYPES, "conversation"]))
     .optional()
