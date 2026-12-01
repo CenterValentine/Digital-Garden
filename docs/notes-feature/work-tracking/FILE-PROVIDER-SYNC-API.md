@@ -1,0 +1,194 @@
+---
+status: DESIGN — awaiting owner review (2026-12-01). No server code written yet.
+owner: centervalentine
+extends: FILE-PROVIDER-PLAN.md (Phase 1)
+related:
+  - prisma/schema.prisma                        # ContentNode :104-196, payloads, FilePayload.checksum :356
+  - lib/database/client.ts                      # the one shared Prisma client (Hocuspocus imports it too)
+  - lib/domain/collaboration/documents.ts       # collab store: writes NotePayload + CollaborationDocument, never ContentNode
+  - lib/domain/mcp/tokens.ts                     # validateMcpToken stamps lastUsedAt on EVERY call
+  - lib/domain/ai/resumable/redis.ts             # the only Redis client today (ioredis, Upstash)
+  - lib/features/trash/service.ts                # hard deletes :145, :240 (daily cron)
+---
+
+# File Provider Sync API: Phase 1 design
+
+The server half of [FILE-PROVIDER-PLAN.md](FILE-PROVIDER-PLAN.md). It has to answer
+**"what changed since cursor X?" without waking Neon when the answer is "nothing"**. That is
+change-detection option C, chosen 2026-12-01.
+
+## Facts that shape it (verified 2026-12-01)
+
+1. **A note edit doesn't touch `ContentNode`.** The collab store (`documents.ts`) writes
+   `NotePayload` and `CollaborationDocument` only. `ContentNode.updatedAt` therefore misses
+   every collaborative edit, so the feed must see payload changes too.
+2. **183 write sites** across ContentNode, 12 payload tables, DataRow, DataColumn and
+   CollaborationDocument, with **no** Prisma `$extends` or middleware anywhere. One raw
+   `UPDATE` exists (`sibling-slot.ts`, `displayOrder`) and deliberately leaves `updatedAt`
+   alone. Finder doesn't show order, so the feed can ignore it.
+3. **Hard deletes leave no record.** There's a single purge (`trash/service.ts:145`), a daily
+   cron purge (:240), folder-assist undo, and the user-delete cascade. Nothing records the
+   purged ids.
+4. **No index on `updatedAt`.** ContentNode has `[ownerId, deletedAt]` and others, but nothing
+   that serves "changed since".
+5. **Postgres is the only store reachable from both Vercel and Hocuspocus.** Redis
+   (`ioredis`, Upstash) is used by the AI resumable streams. Cloud Run has only
+   `DATABASE_URL` and two collab secrets, but it ships the same code, so adding `REDIS_URL`
+   there makes it reachable.
+6. **Bearer auth writes on every call.** `validateMcpToken` stamps `lastUsedAt` per request.
+   Reused as-is, **every poll would wake Neon**, which defeats option C.
+7. **`bodyHash` is not a note's version.** Only the REST save path stamps it, and collab saves
+   leave it stale.
+
+## Design
+
+### D1. Cursor: one monotonic sequence, kept by the database
+
+- Add `ContentNode.syncSeq BIGINT`, assigned from one Postgres sequence
+  (`content_sync_seq`), with an index on `(ownerId, syncSeq)`.
+- **Postgres triggers**, not application code, set it:
+  - `BEFORE INSERT OR UPDATE` on ContentNode, ignoring an update that only changes
+    `displayOrder`.
+  - `AFTER INSERT/UPDATE/DELETE` on each payload table, plus DataRow and DataColumn (these
+    reach their node through `tableId → DataPayload.contentId`), bumping the owning node's
+    `syncSeq`.
+- Why triggers: they're the one choke point that **can't be bypassed** by the 183 sites, by
+  raw SQL, by scripts, or by Hocuspocus. The application-level alternative is a Prisma
+  extension that has to know the owner of every write. Prisma doesn't model triggers, so the
+  `migration-drift` gate is unaffected. Triggers come from `migrate deploy`; `db push` alone
+  won't create them, and `db:local:bootstrap` already runs migrate first.
+- **Feed query:** `WHERE ownerId = $1 AND syncSeq > $cursor ORDER BY syncSeq LIMIT 500`. Soft
+  deletes come back as rows with `deletedAt` set.
+- **Late commits.** Sequence numbers are handed out at statement time, so a slow transaction
+  can commit a lower number after a higher one has been read. The feed therefore re-scans an
+  overlap (`syncSeq > cursor − overlapWindow`, worked out from the last 2 minutes), and the
+  extension ignores items whose versions it already has.
+
+### D2. Hard deletes: a purge log, and a cursor that can expire
+
+- A new table `ContentPurgeLog(contentId, ownerId, syncSeq, purgedAt)` is filled by an
+  `AFTER DELETE` trigger on ContentNode. The trigger fires per row, so cascades are covered.
+- Entries older than **90 days** are pruned by the existing purge cron.
+- A client whose cursor is older than the oldest entry gets **`410 cursor-expired`**. The
+  extension maps that to `NSFileProviderError.syncAnchorExpired`, and **macOS then runs a
+  full re-enumeration by itself**. No custom recovery code is needed.
+
+### D3. "Anything changed?" counter, kept in Redis
+
+- One key, `sync:changed`, holding `{gen, lastChangedAt}` and bumped with `INCR` + `SET`.
+- **v1 is garden-wide, not per user.** The bump sites don't know the owner without an extra
+  query. A garden-wide counter can only over-notify, never under-notify: another user's edit
+  costs one database check. Move to per-owner keys if more than one person becomes active.
+- **Where the bump happens:** a Prisma client extension in `lib/database/client.ts` runs after
+  every write operation on the watched models. Hocuspocus imports the same module, so it's
+  covered too, **once `REDIS_URL` is added to the Cloud Run deploy** (an owner action). Bumps
+  are fire-and-forget (`waitUntil` on Vercel) and debounced in-process to **at most one per
+  5 s** per process, so a typing burst on the 2 s / 10 s collab store debounce costs
+  ~1 command per 5 s.
+- **Gate:** `pnpm sync:counter:check` fails when a raw SQL write touches a watched table
+  outside an allowlist (today only `sibling-slot.ts`), and when the Hocuspocus deploy config
+  lacks `REDIS_URL`.
+- **When there's no Redis** (missing key, outage, or local dev without it), the feed asks
+  Postgres: one wake, never a missed change.
+
+### D4. How the feed decides whether to query Postgres
+
+The extension sends `GET /api/sync/changes?cursor=<syncSeq>&seen=<gen>`.
+
+1. Read `sync:changed` from Redis.
+2. If `gen == seen` **and** `lastChangedAt` is more than **2 min** ago → return
+   `{ changed: false, gen, quietFor }`. Postgres isn't touched.
+3. Otherwise query Postgres (D1/D2) → return
+   `{ items, deletions, purges, cursor, gen, quietFor, hasMore }`.
+
+The 2-minute rule covers a write whose bump landed before its transaction committed. The
+database is awake in that window anyway, because someone just wrote. `quietFor` drives the
+helper's backoff, from 60 s up to 15 min.
+
+### D5. Auth: a `garden:sync` capability, with verification served from Redis
+
+- A new McpToken capability, **`garden:sync`**, read-only in Phase 1a.
+- The token check is cached in Redis (`sync:tok:<tokenHash>` → `{ownerId, caps, rootIds,
+  expiresAt}`, TTL 10 min), and **`lastUsedAt` is stamped only when the request reaches
+  Postgres anyway**. That keeps the "nothing new" answer completely free of database work.
+- Revoking a token deletes its cache key, so it takes effect immediately.
+- The token's `rootIds` scope which subtree appears in Finder: the existing MCP concept,
+  reused.
+- M1's device session replaces this later; the feed doesn't care which credential it gets.
+
+### D6. Items, versions and file names
+
+| Field | Source |
+|---|---|
+| identifier | `ContentNode.id` |
+| parent | `parentId` (the token root → the File Provider root) |
+| **contentVersion** | the payload's `updatedAt` (epoch ms) for every type. It moves on collab saves (fact 1) and avoids the stale `bodyHash` (fact 7). |
+| **metadataVersion** | `ContentNode.updatedAt` (rename, move, trash) |
+| size | files: `fileSize`; generated types: unknown until rendered (macOS accepts nil) |
+
+**Extension by type:**
+
+| Type | In Finder |
+|---|---|
+| Note | `.dgnote` |
+| File | its own name |
+| Database | `.csv` |
+| Bookmark | `.webloc` |
+| Chat | `.dgchat` |
+| Workflow | `.dgworkflow` |
+| HTML | `.html` |
+| Code | its language's extension |
+
+**Names.** The server returns the raw title plus the extension. **The extension** makes names
+unique within a folder ("Title (2).dgnote") and keeps the mapping in its local database,
+because Finder requires unique names but the garden doesn't. Titles are cleaned of `/` and
+`:` characters. These are rules for the extension; the server doesn't rewrite titles.
+
+### D7. Content download
+
+`GET /api/sync/items/:id/content?version=<contentVersion>`
+
+- **Files:** `302` to a presigned R2 URL, so the bytes never pass through Vercel.
+- **Generated types:** rendered on request through the existing converters:
+  - notes: `MarkdownConverter` / `tiptapToMarkdown`, **after `stripPrivateContent`**, because
+    this is a new egress point and `private:content:check` must list it;
+  - databases: `exportDatabaseCsv`;
+  - chats and workflows: JSON.
+- **`409 version-mismatch`** when the item has moved on since that version. The extension
+  retries after the next feed check.
+
+### D8. Staging
+
+- **1a (read-only), this PR:** migration (`syncSeq`, sequence, triggers, purge log, index,
+  backfill); counter extension + gate; `garden:sync` + cached verification; `/api/sync/changes`;
+  `/api/sync/items/:id/content`. The spike's extension switches from the fake server to these
+  endpoints (Phase 2 starts read-only).
+- **1b (writes):** create, upload (two-phase, **server-computed checksum**), rename, move,
+  trash, each with `baseVersion`. The `.dgnote` block-level merge comes after.
+
+## Not in this design: OnlyOffice save-back is a data-loss bug
+
+`app/api/onlyoffice/callback/route.ts:162-182` downloads the edited document, **never uploads
+it to storage** (a TODO), then sets `fileSize` and bumps `updatedAt`. Edits made in OnlyOffice
+are dropped, and the stored size no longer matches the stored bytes. This needs its own
+`fix:` PR before any sync, not a footnote in this one.
+
+## Owner decisions needed
+
+1. **Postgres triggers + `syncSeq` + `ContentPurgeLog`**: a migration that is owner-run in
+   production, and the repo's first triggers.
+2. **Redis for the counter**, and **adding `REDIS_URL` to the Hocuspocus Cloud Run deploy**.
+3. **A garden-wide counter in v1**, with per-owner keys later.
+4. **Token checks from a cache, with `lastUsedAt` stamped only on database-touching calls.**
+   That changes the meaning of the MCP "last used" display for sync tokens.
+5. **Staging 1a read-only first**, with writes in 1b.
+6. **Fixing OnlyOffice as its own bug PR.**
+
+## Cost check (D14)
+
+| | Per month |
+|---|---|
+| Polls (adaptive) | ~3.5k/Mac → Vercel ≈ $0.005; Redis ≈ 3.5k GETs |
+| Bumps | ≤ 1 per 5 s per writing process while active → ~10–40k Redis commands |
+| Neon | woken only by real changes, cache misses, and the 2-min hot window (when the user is active anyway) |
+| **Total** | **< $0.05**, plus Redis commands (check how much the Upstash plan includes) |

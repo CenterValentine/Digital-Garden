@@ -173,10 +173,12 @@ recurring meter is "did anything change?"**, which is the same trap as POLLING-D
 - **Adaptive cadence (owner request 2026-12-01).** The counter's cache entry also stores
   `lastChangedAt`, so every answer, including "nothing new", returns `quietFor` without a
   query. The helper backs off on garden-wide quiet: <10 min → 60 s, 10–30 min → 2 min,
-  30 min–2 h → 5 min, >2 h → 15 min (cap). It **resets to 60 s** when it finds a change,
-  when there's local garden activity (the extension stamps the time of opens, saves and moves
-  in the App Group), or when the Desktop app comes to the front. Wake, unlock and network
-  return trigger one immediate check. Trade-off: after a long quiet spell, a remote change
+  30 min–2 h → 5 min, >2 h → 15 min (cap). It **resets to 60 s** on a real change from any
+  device (including edits in the Desktop app, which bump the counter) or on local garden
+  activity in Finder (the extension stamps the time of opens, saves and moves in the App
+  Group). **App focus is NOT a signal:** an open but idle Desktop app changes nothing, and
+  focusing it is redundant for the same reason as E. Wake, unlock and network return trigger
+  one immediate check. Trade-off: after a long quiet spell, a remote change
   can take up to 15 min to reach Finder, because opening an already-downloaded file never
   calls the extension. D closes that gap.
 - **D14 estimate:** with backoff, about 3.5k short calls a month per Mac (8 h/day at the Mac,
@@ -208,6 +210,8 @@ egress fees. 100 GB offloaded costs about $1.35/mo. File bytes move directly bet
 Mac and R2 and never pass through Vercel.
 
 ### Phase 1 — Server sync API (web side; parallel with M1)
+
+**Design: [FILE-PROVIDER-SYNC-API.md](FILE-PROVIDER-SYNC-API.md)** (awaiting owner review).
 
 - A change feed: everything changed since a cursor, from `ContentNode` and payload `updatedAt`,
   with `deletedAt` tombstones and a record of hard purges. It answers from the change counter
