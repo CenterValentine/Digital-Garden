@@ -149,10 +149,52 @@ team. Only Keep Downloaded remains, and it needs one Finder click.**
    children `.inherited`, the system derives the evict bit (`rwdpfetT`) and Finder shows it.
    Changing item declarations needs a metadata-version bump to reach Finder (`--touch-all`).
 
+### Change detection and server cost (owner decision 2026-12-01)
+
+macOS never checks for remote changes on its own; the extension only hears about them when
+nudged (`signalEnumerator`). Browsing Finder costs nothing on the server because listings
+are served from the local replica. Opens, saves and moves cost about $0. **The only
+recurring meter is "did anything change?"**, which is the same trap as POLLING-DISCIPLINE-PLAN
+(an ungated poll keeps Neon awake: ≈ $20/mo).
+
+**Chosen: C, a gated poll answered from a change counter.**
+- A **per-user change counter** lives in a cache and is bumped at ONE choke point for content
+  writes (a Prisma extension on ContentNode and payload writes, with a check script pinning
+  that every writer passes through it).
+- The **change feed checks the counter first.** If the counter equals the cursor, it returns
+  "nothing new" without querying Postgres. If the counter isn't in the cache, it queries
+  Postgres once; that costs one wake and never misses a change.
+- **A small login helper** (`SMAppService` agent, bundled in the Desktop app, ~10 MB) nudges
+  the extension every 60 s **only while the Mac is in use**: screen unlocked and input within
+  the last few minutes. It pauses on lock and sleep, and nudges immediately on wake, unlock
+  and network return (finding 4). The extension's cursor is the only cursor, so the helper
+  keeps no sync state. The extension can't host the timer itself because macOS stops it
+  when idle.
+- **D14 estimate:** about 14–29k short calls a month per Mac → **< $0.10/mo**. Neon wakes
+  only when something really changed, which is when the user is active anyway.
+
+**Rejected or deferred:**
+- A: ungated poll, ≈ $20/mo.
+- B: gated poll hitting Postgres, ≤ $6/mo.
+- D: APNs push. Needs the $99/yr program; revisit only if 60 s freshness proves too slow.
+- **E: Electron nudging Finder.** Redundant with C for remote changes, because Electron hears
+  about them from the same server, no sooner. Its only gain is instant Finder freshness for
+  edits made in Electron on this Mac, which closes a ≤60 s window where an outside editor
+  could save a stale `.dgnote` and produce a conflict copy. That's safe (nothing is lost), so
+  E is deferred until that actually happens. It's about five lines once Phase 3's native
+  addon exists.
+
+**Storage, the point of the feature:** R2 charges $0.015/GB-mo after 10 GB free, with no
+egress fees. 100 GB offloaded costs about $1.35/mo. File bytes move directly between the
+Mac and R2 and never pass through Vercel.
+
 ### Phase 1 — Server sync API (web side; parallel with M1)
 
 - A change feed: everything changed since a cursor, from `ContentNode` and payload `updatedAt`,
-  with `deletedAt` tombstones and a record of hard purges.
+  with `deletedAt` tombstones and a record of hard purges. It answers from the change counter
+  first (see "Change detection" above).
+- The per-user change counter and the single write choke point that bumps it, plus its check
+  script.
 - Item versions; downloads (files: presigned R2; notes: rendered markdown); uploads over the
   existing two-phase flow; and move, rename, and trash over the existing APIs.
 - A bearer credential: a `sync` capability on `McpToken` for now, M1's device session later.
