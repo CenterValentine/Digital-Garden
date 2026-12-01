@@ -1,6 +1,6 @@
 ---
 title: MCP — charters and schema editing
-status: proposed
+status: in-progress (A1–A4 and B add-half built 2026-12-01; rename/remove waits on #306)
 created: 2026-11-24
 depends_on:
   - PR #306 (feat/column-changes-ledger-marker — `planColumnChanges`, rename/remove)
@@ -188,6 +188,8 @@ The setting lives in the database's settings next to the delete policy.
 ---
 
 ## Decisions for the owner
+
+*Built 2026-12-01 on the recommended defaults: D1 new `garden:write-schema`; D2 adds/describe/options/move apply at once; D3 yes (kept out of the relation walk); D4 not taken. Each is a small change if the owner decides otherwise.*
 
 - **D1 — Capability for column editing.** Recommended: a new **`garden:write-schema`**. Changing the schema is a different kind of consent from filling cells, and a token that "fills this one ledger" must not gain it silently. Cost: existing tokens get a refusal naming the grant until the user mints a new token (Settings → MCP) or reconnects through OAuth consent. `scopes_supported` updates on its own; `mcp:oauth:check` may need its pin updated. The alternative (reuse `garden:write-files`) avoids re-consent but widens every existing write-files token.
 - **D2 — Consent split (B6).** Adds applying without asking is the recommendation. The stricter option: everything follows `aiPolicy.schema`.

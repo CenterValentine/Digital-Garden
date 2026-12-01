@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-11-24
+last_updated: 2026-12-01
 ---
 
 # Sprint Backlog
@@ -13,10 +13,14 @@ last_updated: 2026-11-24
 ## MCP — charters and schema editing (2026-11-24, plan `MCP-CHARTERS-AND-SCHEMA-PLAN.md`, branch `feat/mcp-charters-schema`, worktree `.claude/worktrees/mcp-charters`)
 
 - ✅ **Step 2 — one column-add planner.** `planColumnAdds` (`lib/domain/data/column-adds.ts`, pure) is the only judge of which columns may be added; chat's `propose_database_columns` calls it. New gate `column:adds:check` (in `build` ⇒ `ci:gates`; mutation-tested 8 ways); `ai:drift:check` gate6 follows the schema to its new file.
-- ⚪ **Step 1 — merge PR #306** (rename/remove planner `planColumnChanges`). Owner smoke pending; blocks step 3's rename/remove half.
-- ⚪ **Step 3 — `garden_change_columns`** (plan / apply / schema fingerprint, read-back result, `aiPolicy.schema`). **Needs D1** (new `garden:write-schema` capability — recommended — vs reuse `write-files`) **and D2** (adds apply without asking; rename/remove follow the policy).
-- ⚪ **Step 4 — charters unmissable over MCP.** `garden_read` returns the compiled charter by default with a CHARTER banner in BOTH result channels; search/tree flag charters; references resolved and phrased for MCP; unattended preflight variant.
-- ⚪ **Step 5 — `garden_record_sitting`.** **Needs D3** (is a charter's own master ledger in scope when the charter is?).
+- ✅ **Step 3 (add half) — `garden_change_columns`** (2026-12-01). add (description required) / describe / options / move; plan → apply against the schema fingerprint; result re-read from the database. Owner only, behind the new **`garden:write-schema`** grant (D1 as recommended). Adds, descriptions, options and moves apply at once with an inbox notice (D2 as recommended). Describe/option/move judgements in `lib/domain/data/column-edits.ts`, shared with chat's option proposals. `mcp:columns:smoke` 23/23.
+- ✅ **Step 4 — charters unmissable over MCP** (2026-12-01). Default `garden_read` = compiled charter opening with a CHARTER banner, in both channels; raw note via `parts: ["source"]`; search/tree flag `CHARTER ·`, `types: ["charter"]`; links resolved once (`lib/domain/ai/charters/references.ts`, chat now uses it too) and phrased per surface; MCP preflight (record and end when no user is present). `mcp:charters:smoke` 24/24.
+- ✅ **Step 5 — `garden_record_sitting`** (2026-12-01). One call; counters added server-side under compare-and-set; Qualified derived; a new master or quest needs Write files. D3 as recommended: a charter in reach brings its own ledgers (kept out of the relation walk).
+- ✅ **Found on the way — `writeCells` lost concurrent updates** (2026-12-01). It wrote the whole row document back and checked `expect` against an unlocked read; rows are now locked (`FOR UPDATE`, id order) first. Affects every cell write: grid, chat, MCP `expect`.
+- ⚪ **Step 1 — merge PR #306** (rename/remove planner `planColumnChanges`). Owner smoke pending. Unblocks the rest of step 3.
+- ⚪ **Step 3 (rename/remove half).** `rename[]`, `remove[]`, option renames in `garden_change_columns`, through `planColumnChanges`; consent through a new `aiPolicy.schema` key (confirm/allow/deny, elicitation, held when the client cannot ask); the rename-impact report on hand-typed `[[Table#Column]]` links.
+- ⚪ **D4 — column authorship** (`DataColumn.draftedBy`, a migration). Not needed yet.
+- ⚪ **Sittings race on a NEW quest.** Two runs starting the same never-seen quest at the same instant can each mint a ledger (ensureQuest has no unique key on the label). Rare; the in-app path has the same gap.
 
 ## Garden home — follow-ups (2026-10-31, from `feat/garden-home-polish`)
 

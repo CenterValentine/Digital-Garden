@@ -9,6 +9,32 @@ last_updated: 2026-10-20
 
 # Current Sprint Addendum
 
+## December 1, 2026 — MCP: charters and schema editing
+
+Branch `feat/mcp-charters-schema` (worktree `.claude/worktrees/mcp-charters`). Plan: `MCP-CHARTERS-AND-SCHEMA-PLAN.md`.
+
+### Shipped
+- `garden_change_columns` — add / describe / options / move, plan → apply with `expectSchema`, read-back outcomes; `garden:write-schema` grant (Settings → MCP shows "Change columns").
+- Charters over MCP: compiled default read with banner (both channels), `parts: ["source"]`, `CHARTER ·` in search and tree, `types: ["charter"]`, MCP-phrased manifest + preflight; chat's manifest resolves through the same resolver.
+- `garden_record_sitting`; a charter in reach brings its own ledgers.
+- `writeCells` row lock (lost-update fix); grid select-all, row numbers, URL links open.
+
+### Deploy
+- Vercel only. No migration. No Hocuspocus redeploy.
+- Existing MCP tokens lack `garden:write-schema`: mint a new token or reconnect through OAuth consent to use column editing.
+
+### Smoke (owner, production)
+- [ ] From Claude Code, `garden_read` a charter with no `parts` → the visible result opens with the CHARTER banner and the compiled phases
+- [ ] `garden_search` for a word in a charter's title → the hit reads `CHARTER · "<title>"`
+- [ ] `garden_read` a charter with `parts: ["source"]` → the raw note and its `updatedAt`
+- [ ] An existing token calls `garden_change_columns` → refusal names `garden:write-schema`
+- [ ] New token: `plan` adding a column that already exists → `already_present`, nothing written
+- [ ] Rename a column in the grid between `plan` and `apply` → apply refused with a fresh plan; nothing written
+- [ ] "Add Salary after Company" → plan, apply → Salary sits after Company; inbox notice arrives
+- [ ] A charter whose manifest marks a column missing → ask the client to add it → `garden_read` the charter again resolves it
+- [ ] `garden_record_sitting` on an existing quest → Sittings +1, Items added, master ledger shows the same numbers
+- [ ] Grid: header checkbox selects all loaded rows; row numbers show at rest; clicking a URL cell's text opens the link
+
 ## November 21, 2026 — Hosted apps can find the garden's sign-in (MCP OAuth)
 
 Branch `feat/mcp-oauth-discovery`. The 401 from `/api/mcp` pointed hosted clients at `/.well-known/oauth-protected-resource`, which 307'd to `/` through the public catch-all; behind it there was no issuer at all.
