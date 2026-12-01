@@ -189,7 +189,9 @@ The setting lives in the database's settings next to the delete policy.
 
 ## Decisions for the owner
 
-*Built 2026-12-01 on the recommended defaults: D1 new `garden:write-schema`; D2 adds/describe/options/move apply at once; D3 yes (kept out of the relation walk); D4 not taken. Each is a small change if the owner decides otherwise.*
+*Built 2026-12-01 on the recommended defaults: D1 new `garden:write-schema`; D2 adds/describe/options/move apply at once; D3 yes (kept out of the relation walk); D4 not taken.*
+
+*Owner, 2026-12-01 (supersedes B4's `rename[]`/`remove[]` and B6's `aiPolicy.schema`): renaming is allowed; MCPs may delete columns; renames and deletes are ISOLATED actions — separate tools (`garden_rename_columns`, `garden_delete_columns`) behind their own grant, never reachable through ordinary column writing, each carrying the user's request. Users protect individual columns from AI change (`config.protected`), which every AI planner refuses. The new-quest race is fixed last.*
 
 - **D1 — Capability for column editing.** Recommended: a new **`garden:write-schema`**. Changing the schema is a different kind of consent from filling cells, and a token that "fills this one ledger" must not gain it silently. Cost: existing tokens get a refusal naming the grant until the user mints a new token (Settings → MCP) or reconnects through OAuth consent. `scopes_supported` updates on its own; `mcp:oauth:check` may need its pin updated. The alternative (reuse `garden:write-files`) avoids re-consent but widens every existing write-files token.
 - **D2 — Consent split (B6).** Adds applying without asking is the recommendation. The stricter option: everything follows `aiPolicy.schema`.

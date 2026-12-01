@@ -18,6 +18,8 @@ Branch `feat/mcp-charters-schema` (worktree `.claude/worktrees/mcp-charters`). P
 - Charters over MCP: compiled default read with banner (both channels), `parts: ["source"]`, `CHARTER ·` in search and tree, `types: ["charter"]`, MCP-phrased manifest + preflight; chat's manifest resolves through the same resolver.
 - `garden_record_sitting`; a charter in reach brings its own ledgers.
 - `writeCells` row lock (lost-update fix); grid select-all, row numbers, URL links open.
+- PR #306 merged into this branch. Renames and deletes over MCP are ISOLATED tools (`garden_rename_columns`, `garden_delete_columns`) with their own grant and the user's request required; deleted columns restore from the side panel.
+- Column protection ("Protect from AI changes"); new-quest race closed with an advisory lock.
 
 ### Deploy
 - Vercel only. No migration. No Hocuspocus redeploy.
@@ -34,6 +36,11 @@ Branch `feat/mcp-charters-schema` (worktree `.claude/worktrees/mcp-charters`). P
 - [ ] A charter whose manifest marks a column missing → ask the client to add it → `garden_read` the charter again resolves it
 - [ ] `garden_record_sitting` on an existing quest → Sittings +1, Items added, master ledger shows the same numbers
 - [ ] Grid: header checkbox selects all loaded rows; row numbers show at rest; clicking a URL cell's text opens the link
+- [ ] A token with only "Change columns" calls `garden_rename_columns` → refusal names `garden:rename-delete-columns`
+- [ ] "Rename Stage to Pipeline" from a client → plan, apply → renamed; the inbox notice quotes the request and warns about hand-typed links
+- [ ] "Delete the Notes column" → plan, apply → gone; side panel → Deleted columns → Restore brings it back with its values
+- [ ] Protect a column in its editor → shield appears; ask a client to rename, delete, move or re-describe it → refused, naming the protection; its cells still accept writes
+- [ ] Two clients record the first sitting of the same new quest at once → one quest row, one quest ledger
 
 ## November 21, 2026 — Hosted apps can find the garden's sign-in (MCP OAuth)
 
