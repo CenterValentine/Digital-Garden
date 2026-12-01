@@ -37,6 +37,7 @@ import {
   listTreeInput,
   queryRowsInput,
   readInput,
+  recordSittingInput,
   reportIssueInput,
   searchInput,
   updateAiContextInput,
@@ -52,6 +53,7 @@ import { deleteRows, insertRows, queryRows, updateRows } from "./tools/data";
 import { blockCatalogText, createFolder, insertBlock, updateBlock, uploadFile, writeCode, writeNote } from "./tools/files";
 import { updateAiContext } from "./tools/context";
 import { changeColumns } from "./tools/schema";
+import { recordSitting } from "./tools/sitting";
 import { chatInScope, readChat, searchChats } from "./tools/chats";
 import { reportIssue } from "./tools/issues";
 import { REPORT_ISSUE_PROMPT, listCharterPrompts, renderCharter } from "./prompts";
@@ -68,7 +70,7 @@ export const SERVER_INFO = { name: "digital-garden", version: "1.0.0" } as const
 
 export const SERVER_INSTRUCTIONS = `This is a user's Digital Garden: notes, folders, databases (tables with typed columns and rows), files and chats.
 Find before you guess: garden_search (empty query + types lists what exists), garden_list_tree, then garden_read for one item. Databases: garden_read gives the schema and a preview; garden_query_rows pages rows — start from the index tier, narrow with columns/filters/view, follow nextCursor until it is null before claiming completeness. Rows are addressed by [8-hex handles].
-Writes need the token's capability and are named for their consent model: garden_insert_rows (partial on bad cells), garden_update_rows (all-or-nothing, expect is required), garden_delete_rows (the table's own policy decides; rows you inserted go without asking, the user's rows may need their confirmation — the result names any held rows), garden_write_note (append by default; replace requires expectUpdatedAt and never approves a destructive rewrite), garden_write_code, garden_upload_file, garden_create_folder, garden_insert_block / garden_update_block (typed blocks by catalog), garden_update_ai_context (when a read says the context is stale), garden_change_columns (a database's columns — only when the user asks; plan first, then apply with the schema fingerprint).
+Writes need the token's capability and are named for their consent model: garden_insert_rows (partial on bad cells), garden_update_rows (all-or-nothing, expect is required), garden_delete_rows (the table's own policy decides; rows you inserted go without asking, the user's rows may need their confirmation — the result names any held rows), garden_write_note (append by default; replace requires expectUpdatedAt and never approves a destructive rewrite), garden_write_code, garden_upload_file, garden_create_folder, garden_insert_block / garden_update_block (typed blocks by catalog), garden_update_ai_context (when a read says the context is stale), garden_change_columns (a database's columns — only when the user asks; plan first, then apply with the schema fingerprint), garden_record_sitting (once at the end of a charter run).
 Two writable text slots on every item: its NOTES (a note's body, or the notes panel of a database, folder, file or chat — garden_write_note with the item's id) and its AI CONTEXT (garden_update_ai_context). Notes are what the user reads; context is what agents read. A summary or write-up the user asks for goes in the notes unless they say "context" or "AI context"; then say in your reply that the context can be updated too. If the request names both, or you cannot tell which reader is meant, ask before writing.
 Leave any \`\`\`dg-block fences exactly as read. Never create at the garden root. Chats are a separate tool pair (garden_chats_search, garden_chat_read) and read-only.
 Items marked CHARTER are the user's operating procedures for recurring tasks. When one is involved, read it with garden_read (its default read is the compiled procedure) and follow it — standing rules always, phases in order — rather than summarising it or improvising.
@@ -227,6 +229,18 @@ export function createGardenMcpServer(server: McpServer): void {
       annotations: WRITE,
     },
     withSession(async (s, args) => requireCapability(s, "garden:write-schema", "change columns") ?? changeColumns(s.scope, s.principal, args))
+  );
+
+  server.registerTool(
+    "garden_record_sitting",
+    {
+      title: "Record a charter sitting",
+      description:
+        "Call ONCE at the end of a charter run to record the sitting on the charter's master ledger. It continues the quest with this label (or starts it), stamps the sitting, and ADDS this run's items (and tokens / cost, when you know them) on the server; Qualified is derived from the quest ledger's rows, never from what you report. Continue an existing quest — one matter is one quest, never one per item. Write the item rows themselves into the returned quest ledger with garden_insert_rows / garden_update_rows. Starting a NEW quest (or a charter's first master ledger) creates a table and needs the Write files grant; without it the refusal lists the quests you can continue.",
+      inputSchema: recordSittingInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:write-rows", "record charter sittings") ?? recordSitting(s.scope, s.principal, args))
   );
 
   // ── files ─────────────────────────────────────────────────────────────

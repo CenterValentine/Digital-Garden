@@ -50,7 +50,7 @@ async function main() {
   const tools = await client.listTools();
   const names = tools.tools.map((t) => t.name).sort();
   console.log(`tools (${names.length}): ${names.join(", ")}`);
-  expect(names.length === 20, "20 tools (18 + 2 ChatGPT aliases)");
+  expect(names.length === 21, "21 tools (19 + 2 ChatGPT aliases)");
   for (const t of tools.tools) {
     expect(Boolean(t.annotations), `${t.name} has annotations`);
   }

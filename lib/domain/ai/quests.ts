@@ -950,36 +950,54 @@ export async function ensureQuest(input: {
       input.outputTableId && !priorOutputs.includes(input.outputTableId)
         ? [...priorOutputs, input.outputTableId]
         : null;
-    const sittings =
-      typeof d[masterCols["Sittings"]] === "number"
-        ? (d[masterCols["Sittings"]] as number)
-        : 0;
-    const objectiveBlank =
-      typeof d[masterCols["Objective"]] !== "string" ||
-      !(d[masterCols["Objective"]] as string).trim();
-    const writes: CellWrite[] = [
-      { rowId: existing.id, columnKey: masterCols["Sittings"], value: sittings + 1 },
-      { rowId: existing.id, columnKey: masterCols["Last sitting"], value: today },
-      { rowId: existing.id, columnKey: masterCols["Status"], value: "opt-active" },
-      ...(healed
-        ? [
-            { rowId: existing.id, columnKey: ledgerLinkKey, value: [ledgerId] },
-            ...(typeof d[masterCols["Started"]] === "string"
-              ? []
-              : [{ rowId: existing.id, columnKey: masterCols["Started"], value: today }]),
-            ...(objectiveBlank
-              ? [{ rowId: existing.id, columnKey: masterCols["Objective"], value: input.objective.slice(0, 2000) }]
-              : []),
-          ]
-        : []),
-      ...(input.questLogId
-        ? [{ rowId: existing.id, columnKey: masterCols["Quest log"], value: [input.questLogId] }]
-        : []),
-      ...(outputs
-        ? [{ rowId: existing.id, columnKey: masterCols["Output table"], value: outputs }]
-        : []),
-    ] as CellWrite[];
-    const stamped = await writeCells(masterId, await liveColumns(masterId), writes);
+    // Sittings is ADDED under compare-and-set: two runs continuing the same
+    // quest at once must count two sittings (MCP-CHARTERS-AND-SCHEMA-PLAN
+    // §A4). A stale read re-reads the row and adds again.
+    let current = d;
+    let stamped: Awaited<ReturnType<typeof writeCells>> = { ok: false, results: [] };
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const sittingsCell = current[masterCols["Sittings"]];
+      const sittings = typeof sittingsCell === "number" ? sittingsCell : 0;
+      const objectiveBlank =
+        typeof d[masterCols["Objective"]] !== "string" ||
+        !(d[masterCols["Objective"]] as string).trim();
+      const writes: CellWrite[] = [
+        {
+          rowId: existing.id,
+          columnKey: masterCols["Sittings"],
+          value: sittings + 1,
+          expect: sittingsCell as CellWrite["expect"],
+          hasExpectation: true,
+        },
+        { rowId: existing.id, columnKey: masterCols["Last sitting"], value: today },
+        { rowId: existing.id, columnKey: masterCols["Status"], value: "opt-active" },
+        ...(healed
+          ? [
+              { rowId: existing.id, columnKey: ledgerLinkKey, value: [ledgerId] },
+              ...(typeof d[masterCols["Started"]] === "string"
+                ? []
+                : [{ rowId: existing.id, columnKey: masterCols["Started"], value: today }]),
+              ...(objectiveBlank
+                ? [{ rowId: existing.id, columnKey: masterCols["Objective"], value: input.objective.slice(0, 2000) }]
+                : []),
+            ]
+          : []),
+        ...(input.questLogId
+          ? [{ rowId: existing.id, columnKey: masterCols["Quest log"], value: [input.questLogId] }]
+          : []),
+        ...(outputs
+          ? [{ rowId: existing.id, columnKey: masterCols["Output table"], value: outputs }]
+          : []),
+      ] as CellWrite[];
+      stamped = await writeCells(masterId, await liveColumns(masterId), writes);
+      if (stamped.ok || !stamped.results.some((r) => r.status === "stale")) break;
+      const fresh = await prisma.dataRow.findFirst({
+        where: { id: existing.id, tableId: masterId, deletedAt: null },
+        select: { data: true },
+      });
+      if (!fresh) break;
+      current = (fresh.data ?? {}) as Record<string, unknown>;
+    }
     if (!stamped.ok) {
       // A refused stamp means the master no longer matches this module (a
       // column the machinery needs is gone or retyped). Say so loudly rather
@@ -1225,18 +1243,11 @@ export async function setQuestLog(input: {
 
 export async function closeSitting(input: {
   userId: string;
-  quest: QuestInfo;
+  quest: Pick<QuestInfo, "masterId" | "questRowId" | "questLedgerId" | "masterCols" | "ledgerCols">;
   totals: { items: number; qualified?: number; tokens?: number; costUsd?: number };
-}): Promise<void> {
+}): Promise<boolean> {
   const { quest, totals } = input;
-  const row = await prisma.dataRow.findFirst({
-    where: { id: quest.questRowId, tableId: quest.masterId, deletedAt: null },
-    select: { id: true, data: true },
-  });
-  if (!row) return;
-  const d = (row.data ?? {}) as Record<string, unknown>;
   const cols = quest.masterCols;
-  const num = (key: string) => (typeof d[key] === "number" ? (d[key] as number) : 0);
   // Qualified is DERIVED from ledger rows, never model-asserted arithmetic
   // (checkable-reconciliation doctrine, §3.6): the count of unique items
   // currently marked qualified in the quest ledger. A model-passed total
@@ -1252,25 +1263,37 @@ export async function closeSitting(input: {
         },
       })
     : null;
-  const writes: CellWrite[] = [
-    { rowId: row.id, columnKey: cols["Items"], value: num(cols["Items"]) + totals.items },
-    ...(derivedQualified !== null
-      ? [{ rowId: row.id, columnKey: cols["Qualified"], value: derivedQualified }]
-      : typeof totals.qualified === "number"
-        ? [{ rowId: row.id, columnKey: cols["Qualified"], value: num(cols["Qualified"]) + totals.qualified }]
+  const columns = await liveColumns(quest.masterId);
+
+  // Counters are ADDED under compare-and-set: each write carries the value
+  // it was computed from, so two runs closing the same quest at once (an
+  // MCP routine and an in-app run) cannot lose one another's increment —
+  // the loser re-reads and adds again (MCP-CHARTERS-AND-SCHEMA-PLAN §A4).
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const row = await prisma.dataRow.findFirst({
+      where: { id: quest.questRowId, tableId: quest.masterId, deletedAt: null },
+      select: { id: true, data: true },
+    });
+    if (!row) return false;
+    const d = (row.data ?? {}) as Record<string, unknown>;
+    const num = (key: string) => (typeof d[key] === "number" ? (d[key] as number) : 0);
+    const add = (key: string | undefined, value: number): CellWrite[] =>
+      key ? [{ rowId: row.id, columnKey: key, value, expect: d[key] as CellWrite["expect"], hasExpectation: true }] : [];
+    const writes: CellWrite[] = [
+      ...add(cols["Items"], num(cols["Items"]) + totals.items),
+      ...(derivedQualified !== null && cols["Qualified"]
+        ? [{ rowId: row.id, columnKey: cols["Qualified"], value: derivedQualified }]
+        : typeof totals.qualified === "number"
+          ? add(cols["Qualified"], num(cols["Qualified"]) + totals.qualified)
+          : []),
+      ...(typeof totals.tokens === "number" ? add(cols["Tokens"], num(cols["Tokens"]) + totals.tokens) : []),
+      ...(typeof totals.costUsd === "number"
+        ? add(cols["Est. cost"], Math.round((num(cols["Est. cost"]) + totals.costUsd) * 1000) / 1000)
         : []),
-    ...(typeof totals.tokens === "number"
-      ? [{ rowId: row.id, columnKey: cols["Tokens"], value: num(cols["Tokens"]) + totals.tokens }]
-      : []),
-    ...(typeof totals.costUsd === "number"
-      ? [
-          {
-            rowId: row.id,
-            columnKey: cols["Est. cost"],
-            value: Math.round((num(cols["Est. cost"]) + totals.costUsd) * 1000) / 1000,
-          },
-        ]
-      : []),
-  ] as CellWrite[];
-  await writeCells(quest.masterId, await liveColumns(quest.masterId), writes);
+    ];
+    const result = await writeCells(quest.masterId, columns, writes);
+    if (result.ok) return true;
+    if (!result.results.some((r) => r.status === "stale")) return false;
+  }
+  return false;
 }

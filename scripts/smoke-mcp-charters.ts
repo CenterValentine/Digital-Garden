@@ -16,6 +16,10 @@
  *     and types ["charter"] lists only charters.
  *   loop — adding the missing column through garden_change_columns makes
  *     the next compiled read resolve it.
+ *   sittings — a new quest needs Write files; a rows-only token continues
+ *     an existing one by label; counters add on the server, and three
+ *     concurrent sittings lose nothing; a token rooted at the charter
+ *     reaches the charter's own ledgers (D3) and nothing else beside them.
  *   prompt — the charter prompt renders the same compiled text.
  *
  * Creates its own folder, charter note and database, and deletes them.
@@ -67,6 +71,7 @@ async function main() {
   const dbTitle = `Smoke charter jobs ${stamp}`;
   const charterTitle = `Smoke charter ${stamp}`;
   const created: string[] = [];
+  let narrowTokenId: string | null = null;
 
   try {
     const folder = await api<{ id: string }>("POST", "/api/content/content", { title: `Smoke charter folder ${stamp}`, parentId: null, isFolder: true });
@@ -136,11 +141,59 @@ async function main() {
     const again = structured(await call("garden_read", { id: noteId, parts: ["charter"] })).charter as Charter | undefined;
     expect(!/NO column named "Salary"/.test(again?.linkedColumns ?? "") && /column "Salary" \(number\)/.test(again?.linkedColumns ?? ""), "after the column is added, the compiled charter resolves it");
 
+    // ── sittings (§A4) ─────────────────────────────────────────────────
+    // A token ROOTED AT THE CHARTER NOTE, rows only: its ledgers live in the
+    // folder beside it, so reaching them proves D3. Minted in memory, never
+    // printed, purged below.
+    const minted = await api<{ token: string; record: { id: string } }>("POST", "/api/mcp/tokens", {
+      name: `smoke sittings ${stamp}`,
+      capabilities: ["garden:read", "garden:write-rows"],
+      rootIds: [noteId],
+    });
+    narrowTokenId = minted.json.data?.record.id ?? null;
+    const narrow = new Client({ name: "garden-sittings-smoke", version: "1.0.0" });
+    await narrow.connect(new StreamableHTTPClientTransport(new URL(url), { requestInit: { headers: { Authorization: `Bearer ${minted.json.data?.token ?? ""}` } } }));
+    const ncall = (name: string, args: Record<string, unknown>) => narrow.callTool({ name, arguments: args }) as Promise<ToolResult>;
+    try {
+      const quest = `Job hunt ${stamp}`;
+      const noFiles = await ncall("garden_record_sitting", { charter: noteId, quest, items: 1 });
+      expect(noFiles.isError === true && structured(noFiles).missingCapability === "garden:write-files", `a NEW quest without Write files is refused, naming the grant (${trim(text(noFiles), 140)})`);
+
+      const s1 = await call("garden_record_sitting", { charter: charterTitle, quest, items: 3, tokens: 100, objective: "Find and record new listings." });
+      const t1 = structured(s1).totals as Record<string, number> | undefined;
+      expect(!s1.isError && structured(s1).continued === false && t1?.Sittings === 1 && t1?.Items === 3 && t1?.Tokens === 100, `the first sitting starts the quest (${trim(text(s1), 160)})`);
+      const ledgerId = String(structured(s1).questLedgerId ?? "");
+
+      const s2 = await ncall("garden_record_sitting", { charter: noteId, quest: quest.toUpperCase(), items: 2 });
+      const t2 = structured(s2).totals as Record<string, number> | undefined;
+      expect(!s2.isError && structured(s2).continued === true && t2?.Sittings === 2 && t2?.Items === 5 && t2?.Tokens === 100, `a rows-only token CONTINUES the quest by label, case-insensitively (${trim(text(s2), 160)})`);
+
+      // Counters are added under compare-and-set: three runs closing at once lose nothing.
+      await Promise.all([1, 2, 3].map(() => ncall("garden_record_sitting", { charter: noteId, quest, items: 1 })));
+      const s3 = await ncall("garden_record_sitting", { charter: noteId, quest, items: 0 });
+      const t3 = structured(s3).totals as Record<string, number> | undefined;
+      expect(t3?.Items === 8 && t3?.Sittings === 6, `three concurrent sittings lose nothing (Items ${t3?.Items}/8, Sittings ${t3?.Sittings}/6)`);
+
+      // D3: the quest ledger lives outside the token's root (the charter note), yet it is in reach.
+      const ins = await ncall("garden_insert_rows", { database: ledgerId, rows: [{}] });
+      const read = await ncall("garden_read", { id: ledgerId, parts: [] });
+      expect(!read.isError && !/outside this token's reach/.test(text(ins)), `a charter-rooted token reaches the charter's own quest ledger (${trim(text(ins), 120)})`);
+      const outside = await ncall("garden_read", { id: dbId, parts: [] });
+      expect(outside.isError === true, "…but not the user's other database beside it");
+    } finally {
+      await narrow.close();
+    }
+
     // ── prompt ─────────────────────────────────────────────────────────
     const prompt = await client.getPrompt({ name: "charter", arguments: { charter: noteId } });
     const promptText = (prompt.messages[0]?.content as { text?: string }).text ?? "";
     expect(promptText.startsWith(`CHARTER — "${charterTitle}"`) && promptText.includes("## Phase 1 of 2: Gather"), "the charter prompt renders the same compiled text");
   } finally {
+    if (narrowTokenId) {
+      const revoked = await api("DELETE", `/api/mcp/tokens/${narrowTokenId}?purge=true`);
+      console.log(`cleanup: purged the rooted smoke token (${revoked.status})`);
+    }
+    // The master and quest ledgers live in the smoke folder, deleted last below.
     for (const id of created) {
       const del = await api("DELETE", `/api/content/content/${id}`);
       console.log(`cleanup: deleted ${id} (${del.status})`);

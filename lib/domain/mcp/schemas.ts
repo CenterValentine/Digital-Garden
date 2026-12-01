@@ -216,6 +216,18 @@ export const changeColumnsInput = z.object({
     .describe("Place a column after OR before another (exactly one of the two), applied in order. ONLY when the user asked for that placement; columns not named keep their positions."),
 });
 
+/** garden_record_sitting (MCP-CHARTERS-AND-SCHEMA-PLAN §A4). One call at the END of a run. */
+export const recordSittingInput = z.object({
+  charter: z.string().describe("The charter's id, or its exact title (garden_search with types [\"charter\"] lists them)."),
+  quest: z
+    .string()
+    .describe("The quest's label — the ongoing matter this run worked on (e.g. \"Job hunt 2026\"). CONTINUE an existing quest: a refusal or garden_read of the master ledger lists them. One matter is one quest, never one per item."),
+  items: z.number().describe("How many items this run processed (0 is fine). Added to the quest's total on the server."),
+  objective: z.string().optional().describe("For a NEW quest only: what each sitting works toward."),
+  tokens: z.number().optional().describe("Approximate model tokens this run used, if you know them. Added on the server."),
+  costUsd: z.number().optional().describe("Estimated USD this run cost, if you know it. Added on the server."),
+});
+
 export const writeNoteInput = z.object({
   id: z.string().optional().describe("The item to write to: a note (its body), or a database, folder, file or chat (its notes panel). Omit to CREATE a new note."),
   title: z.string().optional().describe("Title for a new note (required when id is omitted)."),

@@ -80,6 +80,7 @@ const WRITE_TOOLS: Record<string, string> = {
   garden_update_block: "garden:write-files",
   garden_update_ai_context: "garden:write-files",
   garden_change_columns: "garden:write-schema",
+  garden_record_sitting: "garden:write-rows",
   garden_report_issue: "garden:report-issues",
 };
 
@@ -218,6 +219,28 @@ for (const phrase of [
   check(preflight.includes(phrase), `charters: the MCP preflight says "${phrase.slice(0, 48)}…"`);
 }
 check(/resolveCharterLinks\(userId, references\)/.test(src("app/api/ai/chat/route.ts")), "charters: chat's manifest resolves through the same resolver as MCP");
+
+// Sittings (§A4): one call, counters ADDED on the server under
+// compare-and-set, Qualified derived, tables only with write-files.
+const sitting = src("lib/domain/mcp/tools/sitting.ts");
+check(/ensureQuest\(/.test(sitting) && /closeSitting\(/.test(sitting), "sittings: recorded through the quest machinery (ensureQuest + closeSitting), not a second implementation");
+check(!/prisma\.dataRow\.(create|update|updateMany|delete|deleteMany)\(/.test(sitting), "sittings: no direct row writes");
+check(/hasCapability\(principal, "garden:write-files"\)/.test(sitting) && /listQuestLabels\(/.test(sitting), "sittings: creating a master or a quest needs write-files; the refusal lists the quests to continue");
+const quests = src("lib/domain/ai/quests.ts");
+const close = quests.slice(quests.indexOf("export async function closeSitting"));
+check(/hasExpectation: true/.test(close) && /status === "stale"/.test(close), "sittings: counters are added under compare-and-set and retried on a stale read");
+check(/derivedQualified/.test(close), "sittings: Qualified is derived from the quest ledger, never model-asserted");
+const ensure = quests.slice(quests.indexOf("export async function ensureQuest"), quests.indexOf("export async function recordQuestItem"));
+check(/columnKey: masterCols\["Sittings"\],\s*value: sittings \+ 1,\s*expect: sittingsCell/.test(ensure), "sittings: the Sittings stamp is compare-and-set, retried on a stale read");
+// The CAS is only real if the rows are locked before they are read: writeCells
+// writes the whole row document back, and checks expect against what it read.
+const mutations = src("lib/domain/data/server/mutations.ts");
+const wc = mutations.slice(mutations.indexOf("export async function writeCells"));
+const lockAt = wc.indexOf("FOR UPDATE");
+const readAt = wc.indexOf("tx.dataRow.findMany(");
+check(lockAt > 0 && readAt > lockAt && /ORDER BY id FOR UPDATE/.test(wc), "writes: writeCells locks its rows (in id order) BEFORE reading them — without it, compare-and-set loses concurrent updates");
+const jurisdiction = src("lib/domain/mcp/jurisdiction.ts");
+check(/charterLedgerIds\(\)/.test(jurisdiction) && /reach, \.\.\.\(await this\.charterLedgerIds\(\)\)/.test(jurisdiction), "sittings: a charter in reach brings its own ledgers (D3), added AFTER the relation walk");
 
 // ── D. auth ───────────────────────────────────────────────────────────
 
