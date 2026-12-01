@@ -1,5 +1,5 @@
 ---
-status: DESIGN — awaiting owner review (2026-12-01). No server code written yet.
+status: DESIGN — decisions 1–6 APPROVED by owner 2026-12-01; D9 (coverage gate + 24 h counter expiry) awaiting approval. No server code written yet.
 owner: centervalentine
 extends: FILE-PROVIDER-PLAN.md (Phase 1)
 related:
@@ -85,9 +85,7 @@ change-detection option C, chosen 2026-12-01.
   are fire-and-forget (`waitUntil` on Vercel) and debounced in-process to **at most one per
   5 s** per process, so a typing burst on the 2 s / 10 s collab store debounce costs
   ~1 command per 5 s.
-- **Gate:** `pnpm sync:counter:check` fails when a raw SQL write touches a watched table
-  outside an allowlist (today only `sibling-slot.ts`), and when the Hocuspocus deploy config
-  lacks `REDIS_URL`.
+- **Gate:** see D9. It also fails when the Hocuspocus deploy config lacks `REDIS_URL`.
 - **When there's no Redis** (missing key, outage, or local dev without it), the feed asks
   Postgres: one wake, never a missed change.
 
@@ -165,6 +163,34 @@ because Finder requires unique names but the garden doesn't. Titles are cleaned 
   endpoints (Phase 2 starts read-only).
 - **1b (writes):** create, upload (two-phase, **server-computed checksum**), rename, move,
   trash, each with `baseVersion`. The `.dgnote` block-level merge comes after.
+
+### D9. Coverage for future write sites (PROPOSED 2026-12-01, awaiting approval)
+
+Ordinary new write sites need **nothing**: triggers (D1) live in the database, and the
+counter bump (D3) lives in the one shared Prisma client. What's enforced are the four ways
+around them:
+
+1. **New synced tables.** A registry, `lib/domain/sync/synced-models.ts`, classifies every
+   model related to `ContentNode` as `synced` or `notSynced` (with a reason). The client
+   extension's watch list is read **from this registry**, so there's one list, not two.
+2. **Raw SQL writes** to a synced table must be on an allowlist (today only `sibling-slot.ts`,
+   which reorders only).
+3. **A second Prisma client.** `new PrismaClient` is allowed only in `lib/database/client.ts`,
+   `prisma/seed.ts` and `scripts/`.
+4. **Writes outside the app** (manual production SQL, backfills) can't be caught by any gate.
+   Instead, **`sync:changed` expires after 24 h**: the next check after expiry asks Postgres
+   once. Finder is at most a day stale after an out-of-band write; cost ≈ $0.07/mo.
+
+**`pnpm sync:coverage:check`** enforces 1–3:
+- every model with a relation path to `ContentNode` appears in the registry;
+- every synced table has a `CREATE TRIGGER` in `prisma/migrations/**`;
+- every raw write to a synced table is allowlisted;
+- no stray `new PrismaClient` exists;
+- the Hocuspocus deploy has `REDIS_URL`.
+
+It is added to `build` and to the CI gates list. It is **mutation-tested**: drop a trigger,
+add an unregistered payload model, add a raw `UPDATE`, add a second client, remove
+`REDIS_URL`. Each must fail the check.
 
 ## Not in this design: OnlyOffice save-back is a data-loss bug
 
