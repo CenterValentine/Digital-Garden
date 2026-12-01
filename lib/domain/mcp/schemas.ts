@@ -13,6 +13,7 @@
  */
 
 import { z } from "zod";
+import { proposedColumn, proposedOption } from "@/lib/domain/data/column-adds";
 
 const CONTENT_TYPES = [
   "note",
@@ -160,6 +161,59 @@ export const deleteRowsInput = z.object({
   database,
   rows: z.array(z.string()).min(1).max(25).describe("The rows to soft-delete, by [handle] or id; max 25."),
   reason: z.string().min(1).max(280).describe("Why these rows go, in the user's words. Shown when the user is asked to confirm."),
+});
+
+/**
+ * garden_change_columns (MCP-CHARTERS-AND-SCHEMA-PLAN §B4). Flat: one list
+ * per kind of change, every list optional — "omitted means unchanged".
+ * Shapes only; limits a model can trip over (description length, option
+ * counts, after-XOR-before) are judged in execute and refused with a reason,
+ * never at parse time.
+ */
+const columnRef = z.string().describe("A column's id (preferred: it survives a rename) or its exact name");
+
+export const changeColumnsInput = z.object({
+  database,
+  mode: z
+    .enum(["plan", "apply"])
+    .optional()
+    .describe('"plan" (default) writes nothing: it returns each change as will_apply / already_present / unchanged / refused, plus the schema fingerprint. "apply" writes and requires expectSchema.'),
+  expectSchema: z
+    .string()
+    .optional()
+    .describe("Required for apply: the schema fingerprint (sch_…) from your plan call or garden_read. If the schema changed since, nothing is written and a fresh plan comes back."),
+  add: z
+    .array(proposedColumn)
+    .optional()
+    .describe("Columns the database should have, max 30. Each needs a description: what goes in it and where its values come from. Names the table already has are reported as already_present, never duplicated. New columns go at the end unless a move places them."),
+  describe: z
+    .array(
+      z.object({
+        column: columnRef,
+        description: z.string().describe(`The new description, max 280 characters; it overwrites the old one. "" clears it.`),
+      })
+    )
+    .optional()
+    .describe("Overwrite existing columns' descriptions. Columns not named keep theirs."),
+  options: z
+    .array(
+      z.object({
+        column: columnRef,
+        add: z.array(proposedOption).describe("Options to add (label; color intent; status group), max 50. Labels the column already has are reported, not re-added."),
+      })
+    )
+    .optional()
+    .describe("Add options to existing select, multiSelect or status columns. Existing options are kept."),
+  move: z
+    .array(
+      z.object({
+        column: columnRef,
+        after: columnRef.optional(),
+        before: columnRef.optional(),
+      })
+    )
+    .optional()
+    .describe("Place a column after OR before another (exactly one of the two), applied in order. ONLY when the user asked for that placement; columns not named keep their positions."),
 });
 
 export const writeNoteInput = z.object({

@@ -30,6 +30,14 @@ import {
   type ProposedColumn,
 } from "../lib/domain/data/column-adds";
 import { schemaFingerprint } from "../lib/domain/data/schema-fingerprint";
+import {
+  COLUMN_DESCRIPTION_MAX,
+  OPTION_ADD_MAX,
+  planDescribes,
+  planMoves,
+  planOptionAdds,
+  withPendingAdds,
+} from "../lib/domain/data/column-edits";
 import type { DataColumn, DataColumnConfig } from "../lib/domain/data/types";
 
 let failures = 0;
@@ -258,8 +266,111 @@ const plan = (proposed: ProposedColumn[]) =>
   check(fp(restored) === original, "C11: restoring a soft-deleted column returns the original fingerprint");
 }
 
+// ── D. the edit planners (describe · options · move) ─────────────────────
+
+{
+  const cols: DataColumn[] = [
+    { id: "c1", key: "k1", name: "Company", type: "text", position: "a0", isPrimary: true, config: {}, description: "Who is hiring." },
+    { id: "c2", key: "k2", name: "Stage", type: "select", position: "a1", isPrimary: false, description: null, config: { options: [{ id: "o1", label: "Applied" }] } },
+    { id: "c3", key: "k3", name: "Salary", type: "number", position: "a2", isPrimary: false, description: null, config: {} },
+    { id: "c4", key: "k4", name: "Quest", type: "status", position: "a3", isPrimary: false, description: null, config: { system: true, options: [] } },
+  ];
+
+  // D1. describe: overwrite, clear, unchanged, unknown, add-in-same-call, length, repeat.
+  const d = planDescribes(
+    cols,
+    [
+      { column: "company", description: "The employer." },
+      { column: "c1", description: "again" },
+      { column: "Stage", description: "" },
+      { column: "Salary", description: "" },
+      { column: "Nope", description: "x" },
+      { column: "Remote", description: "y" },
+      { column: "Quest", description: "x".repeat(COLUMN_DESCRIPTION_MAX + 1) },
+    ],
+    new Set(["remote"]),
+  );
+  check(d[0].status === "will_apply" && d[0].columnId === "c1" && d[0].description === "The employer.", "D1: a new description will apply, by case-insensitive name");
+  check(d[1].status === "refused" && /twice/.test(d[1].detail), "D1: the same column described twice (by id) is refused");
+  check(d[2].status === "unchanged", `D1: clearing an already-empty description is unchanged (got ${d[2].status})`);
+  check(d[3].status === "unchanged", "D1: an empty description on an undescribed column is unchanged");
+  check(d[4].status === "refused" && /No column named "Nope"/.test(d[4].detail), "D1: an unknown column is refused with the column list");
+  check(d[5].status === "refused" && /give its description in add/.test(d[5].detail), "D1: a column added in the same call points at add");
+  check(d[6].status === "refused" && new RegExp(`at most ${COLUMN_DESCRIPTION_MAX}`).test(d[6].detail), "D1: an over-long description is refused (system columns may still be described)");
+  const cleared = planDescribes([{ ...cols[0] }], [{ column: "Company", description: "   " }], new Set());
+  check(cleared[0].status === "will_apply" && cleared[0].description === null, "D1: a blank description clears an existing one");
+
+  // D2. options: system locked, select-family only, dedupe, report existing, colours, status group.
+  const sys = planOptionAdds({ column: cols[3], live: cols, options: [{ label: "x" }] });
+  check(sys.refusalKind === "system", "D2: options on a SYSTEM column are refused");
+  const notSelect = planOptionAdds({ column: cols[2], live: cols, options: [{ label: "x" }] });
+  check(notSelect.refusalKind === "type" && /here: Stage, Quest/.test(notSelect.refusal ?? ""), "D2: options on a number column are refused, naming the select-like columns");
+  check(planOptionAdds({ column: cols[1], live: cols, options: [] }).refusalKind === "empty", "D2: no options is refused");
+  check(
+    planOptionAdds({ column: cols[1], live: cols, options: Array.from({ length: OPTION_ADD_MAX + 1 }, (_, i) => ({ label: `o${i}` })) }).refusalKind === "too-many",
+    "D2: more than the cap is refused"
+  );
+  const opt = planOptionAdds({
+    column: cols[1],
+    live: cols,
+    options: [{ label: " applied " }, { label: "Interview", color: "blue" }, { label: "interview" }, { label: "Offer", color: "Not A Slug!" }, { label: "  " }],
+  });
+  check(!opt.refusal && opt.skippedExisting[0] === "applied", "D2: an existing label is reported, not re-added");
+  check(opt.cleaned.length === 2 && opt.cleaned[0].label === "Interview" && opt.cleaned[0].color === "blue", "D2: duplicates collapse; slug colours survive");
+  check(opt.cleaned[1].label === "Offer" && opt.cleaned[1].color === undefined, "D2: a non-slug colour is dropped, the option kept");
+  const status = planOptionAdds({ column: { ...cols[3], config: { options: [] } }, live: cols, options: [{ label: "Open" }, { label: "Shut", group: "done" }] });
+  check(status.cleaned[0].group === "todo" && status.cleaned[1].group === "done", "D2: status options default to the todo group");
+  const replaced = planOptionAdds({ column: cols[1], live: cols, options: [{ label: "Applied" }], replace: true });
+  check(replaced.cleaned.length === 1 && replaced.skippedExisting.length === 0, "D2: replace mode keeps existing labels in the new set");
+
+  // D3. moves: relative, sequential, unchanged, XOR, self, pending adds, one key each.
+  const ordered = cols.map((c) => ({ id: c.id, name: c.name, position: c.position }));
+  const m = planMoves(ordered, [
+    { column: "Salary", after: "Company" },
+    { column: "Stage", before: "Company" },
+    { column: "Salary", after: "Company" },
+    { column: "Quest", after: "Stage", before: "Company" },
+    { column: "Quest" },
+    { column: "Company", after: "company" },
+    { column: "Ghost", after: "Company" },
+  ]);
+  check(m[0].status === "will_apply" && !!m[0].position && m[0].position > "a0" && m[0].position < "a1", "D3: after Company lands strictly between Company and Stage");
+  check(m[1].status === "will_apply" && !!m[1].position && m[1].position < "a0", "D3: before the first column lands before it");
+  check(m[2].status === "unchanged", `D3: a move that is already true is unchanged (got ${m[2].status})`);
+  check(m[3].status === "refused" && m[4].status === "refused", "D3: both or neither of after/before is refused");
+  check(m[5].status === "refused" && /itself/.test(m[5].detail), "D3: a column placed relative to itself is refused");
+  check(m[6].status === "refused", "D3: an unknown column is refused");
+  const pending = withPendingAdds(ordered, ["Remote"]);
+  const mp = planMoves(pending, [{ column: "Remote", after: "Company" }]);
+  check(pending[pending.length - 1].position > "a3" && mp[0].status === "will_apply", "D3: a column added in the same call can be placed");
+}
+
+// ── E. MCP wiring and the user-initiated rule ─────────────────────────────
+
+{
+  const server = src("lib/domain/mcp/server.ts");
+  const rule = /USER_INITIATED_SCHEMA_RULE =\s*"([^"]+)"/.exec(server)?.[1] ?? "";
+  for (const phrase of [
+    "ONLY when the user asked for this schema change",
+    "redundant, misnamed, empty or out of order is not a reason to call it",
+    "Move a column only when the user asked for that placement",
+    "never reorder to tidy up",
+    "Never re-propose a change the user rejected",
+  ]) {
+    check(rule.includes(phrase), `E: the user-initiated rule says "${phrase}"`);
+  }
+  const block = server.slice(server.indexOf('"garden_change_columns",'), server.indexOf("server.register", server.indexOf('"garden_change_columns",')));
+  check(/\$\{USER_INITIATED_SCHEMA_RULE\}/.test(block), "E: garden_change_columns' description carries the user-initiated rule");
+  check(/type can never change/.test(block), "E: the description states that types never change, with the add-copy-delete path");
+  check(/each with a REQUIRED description/.test(block), "E: the description says an added column's description is REQUIRED");
+
+  const dataTools = src("lib/domain/ai/tools/data-tools.ts");
+  const opts = dataTools.slice(dataTools.indexOf("propose_column_options: tool({"), dataTools.indexOf("propose_database_columns: tool({"));
+  check(/planOptionAdds\(/.test(opts) && !/existingLower\.has\(/.test(opts), "E: chat's propose_column_options cleans options through planOptionAdds, with no inline copy");
+}
+
 if (failures > 0) {
   console.error(`\ncolumn:adds:check — ${failures} failure${failures === 1 ? "" : "s"}`);
   process.exit(1);
 }
-console.log("✓ column:adds:check — planner (A1–A10), wiring (B) and schema fingerprint (C1–C11) hold");
+console.log("✓ column:adds:check — planner (A1–A10), wiring (B), schema fingerprint (C1–C11), edit planners (D1–D3) and MCP rule (E) hold");

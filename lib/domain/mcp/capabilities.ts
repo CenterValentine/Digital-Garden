@@ -12,6 +12,10 @@ export const MCP_CAPABILITIES = [
   "garden:write-rows",
   "garden:delete-rows",
   "garden:write-files",
+  // Changing a database's columns is a different consent from filling its
+  // cells (MCP-CHARTERS-AND-SCHEMA-PLAN D1): a token minted to "fill this one
+  // ledger" must not gain it silently, so it is its own grant.
+  "garden:write-schema",
   "garden:report-issues",
 ] as const;
 

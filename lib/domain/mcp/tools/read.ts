@@ -19,6 +19,7 @@ import type { ContentType } from "@/lib/domain/content/types";
 import { renderDataNodePreview } from "@/lib/domain/data/server/read-preview";
 import { buildDataSchemaDigest } from "@/lib/domain/data/server/digest";
 import { loadTable } from "@/lib/domain/data/server/queries";
+import { schemaFingerprint } from "@/lib/domain/data/schema-fingerprint";
 import { rowHandle } from "@/lib/domain/data/read-format";
 import { assembleFolderCapsule } from "@/lib/domain/ai-context/capsule";
 import { findBlocksInDoc } from "@/lib/domain/ai/tools/editor-tools";
@@ -182,7 +183,11 @@ export async function read(
           }
           const table = await loadTable(node.id, scope.userId);
           if (table) {
+            // What garden_change_columns apply takes as expectSchema (§B5.2).
+            const schema = schemaFingerprint(table.columns);
+            body += `\n\nSchema fingerprint: ${schema} (garden_change_columns compares it on apply)`;
             structured.database = {
+              schema,
               rowCount: table.rowCount,
               description: table.description,
               columns: table.columns

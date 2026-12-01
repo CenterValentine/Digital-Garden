@@ -82,6 +82,7 @@ import {
   relationTargetsToResolve,
   type ProposedColumn,
 } from "@/lib/domain/data/column-adds";
+import { planOptionAdds } from "@/lib/domain/data/column-edits";
 import {
   createRows,
   softDeleteRows,
@@ -1802,73 +1803,18 @@ export function createDataTools(ctx: ToolExecuteContext) {
           if (!column) {
             return `No column named "${input.column}". Columns here: ${live.map((c) => c.name).join(", ")}.`;
           }
-          // Charter-ledger machinery columns: the quest code writes option
-          // ids it minted, so their vocabularies are locked (the Apply PATCH
-          // would be refused anyway — teach it now, not after a dead card).
-          if (column.config?.system === true) {
+          // The cleaning is shared with MCP (`planOptionAdds`): locked
+          // charter-ledger columns, select-family only, trimmed and
+          // de-duplicated labels, add-mode duplicates REPORTED (the model
+          // should learn the vocabulary already exists), slug-only colours.
+          const existing = column.config.options ?? [];
+          const replace = input.replace === true;
+          const optionPlan = planOptionAdds({ column, live, options: input.options, replace });
+          if (optionPlan.refusalKind === "system") {
             return `"${column.name}" is a SYSTEM column of a charter ledger — its options are written by the quest machinery and are locked. Propose a NEW column for a user-controlled vocabulary instead (propose_database_columns).`;
           }
-          if (
-            column.type !== "select" &&
-            column.type !== "multiSelect" &&
-            column.type !== "status"
-          ) {
-            const selectLikes = live.filter(
-              (c) =>
-                c.type === "select" ||
-                c.type === "multiSelect" ||
-                c.type === "status"
-            );
-            return `"${column.name}" is a ${column.type} column — options belong to select, multi-select, and status columns${
-              selectLikes.length > 0
-                ? ` (here: ${selectLikes.map((c) => c.name).join(", ")})`
-                : " (this table has none)"
-            }.`;
-          }
-
-          if (input.options.length === 0) {
-            return "No options given — propose at least one.";
-          }
-          if (input.options.length > 50) {
-            return "At most 50 options per proposal — a longer vocabulary than that is usually a sign the column wants free text instead.";
-          }
-
-          const existing = column.config.options ?? [];
-          const existingLower = new Set(
-            existing.map((o) => o.label.trim().toLowerCase())
-          );
-          const replace = input.replace === true;
-          const seen = new Set<string>();
-          const cleaned: Array<{
-            label: string;
-            color?: string;
-            group?: "todo" | "active" | "done";
-          }> = [];
-          const skippedExisting: string[] = [];
-          for (const raw of input.options) {
-            const label = raw.label.trim().slice(0, 120);
-            if (!label) continue;
-            const lower = label.toLowerCase();
-            if (seen.has(lower)) continue;
-            seen.add(lower);
-            // Add-mode duplicates are reported, not silently dropped by the
-            // card — the model should learn the vocabulary already exists.
-            if (!replace && existingLower.has(lower)) {
-              skippedExisting.push(label);
-              continue;
-            }
-            cleaned.push({
-              label,
-              // Color intents are free-form tokens for the renderer; keep
-              // only slug-shaped values so junk never reaches config.
-              ...(raw.color && /^[a-z][a-z0-9-]{0,23}$/.test(raw.color)
-                ? { color: raw.color }
-                : {}),
-              ...(column.type === "status"
-                ? { group: raw.group ?? "todo" }
-                : {}),
-            });
-          }
+          if (optionPlan.refusal) return optionPlan.refusal;
+          const { cleaned, skippedExisting } = optionPlan;
 
           if (cleaned.length === 0) {
             return skippedExisting.length > 0

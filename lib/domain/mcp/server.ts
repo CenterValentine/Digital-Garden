@@ -25,6 +25,7 @@ import { hasCapability, principalFrom, type McpPrincipal } from "./auth";
 import { McpScope } from "./jurisdiction";
 import { needsCapability, ok, refuse, type McpToolResult } from "./results";
 import {
+  changeColumnsInput,
   chatReadInput,
   chatsSearchInput,
   chatgptFetchInput,
@@ -50,6 +51,7 @@ import { read, search, tree } from "./tools/read";
 import { deleteRows, insertRows, queryRows, updateRows } from "./tools/data";
 import { blockCatalogText, createFolder, insertBlock, updateBlock, uploadFile, writeCode, writeNote } from "./tools/files";
 import { updateAiContext } from "./tools/context";
+import { changeColumns } from "./tools/schema";
 import { chatInScope, readChat, searchChats } from "./tools/chats";
 import { reportIssue } from "./tools/issues";
 import { REPORT_ISSUE_PROMPT, listCharterPrompts, renderCharter } from "./prompts";
@@ -66,10 +68,18 @@ export const SERVER_INFO = { name: "digital-garden", version: "1.0.0" } as const
 
 export const SERVER_INSTRUCTIONS = `This is a user's Digital Garden: notes, folders, databases (tables with typed columns and rows), files and chats.
 Find before you guess: garden_search (empty query + types lists what exists), garden_list_tree, then garden_read for one item. Databases: garden_read gives the schema and a preview; garden_query_rows pages rows — start from the index tier, narrow with columns/filters/view, follow nextCursor until it is null before claiming completeness. Rows are addressed by [8-hex handles].
-Writes need the token's capability and are named for their consent model: garden_insert_rows (partial on bad cells), garden_update_rows (all-or-nothing, expect is required), garden_delete_rows (the table's own policy decides; rows you inserted go without asking, the user's rows may need their confirmation — the result names any held rows), garden_write_note (append by default; replace requires expectUpdatedAt and never approves a destructive rewrite), garden_write_code, garden_upload_file, garden_create_folder, garden_insert_block / garden_update_block (typed blocks by catalog), garden_update_ai_context (when a read says the context is stale).
+Writes need the token's capability and are named for their consent model: garden_insert_rows (partial on bad cells), garden_update_rows (all-or-nothing, expect is required), garden_delete_rows (the table's own policy decides; rows you inserted go without asking, the user's rows may need their confirmation — the result names any held rows), garden_write_note (append by default; replace requires expectUpdatedAt and never approves a destructive rewrite), garden_write_code, garden_upload_file, garden_create_folder, garden_insert_block / garden_update_block (typed blocks by catalog), garden_update_ai_context (when a read says the context is stale), garden_change_columns (a database's columns — only when the user asks; plan first, then apply with the schema fingerprint).
 Two writable text slots on every item: its NOTES (a note's body, or the notes panel of a database, folder, file or chat — garden_write_note with the item's id) and its AI CONTEXT (garden_update_ai_context). Notes are what the user reads; context is what agents read. A summary or write-up the user asks for goes in the notes unless they say "context" or "AI context"; then say in your reply that the context can be updated too. If the request names both, or you cannot tell which reader is meant, ask before writing.
 Leave any \`\`\`dg-block fences exactly as read. Never create at the garden root. Chats are a separate tool pair (garden_chats_search, garden_chat_read) and read-only.
 If a tool fails twice with the same internal error, or a result contradicts what you just read, file it with garden_report_issue (never paste note content), then continue on a safer path.`;
+
+/**
+ * Schema changes are the USER's decision (owner directive 2026-10-16, the
+ * same rule as the in-app column tools). Pinned as source text by
+ * column:adds:check — the wording is the mechanism.
+ */
+export const USER_INITIATED_SCHEMA_RULE =
+  "Call it ONLY when the user asked for this schema change. Noticing that a column looks redundant, misnamed, empty or out of order is not a reason to call it: say so in prose and let the user decide. Move a column only when the user asked for that placement — never reorder to tidy up. Never re-propose a change the user rejected.";
 
 const READ = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } as const;
@@ -205,6 +215,17 @@ export function createGardenMcpServer(server: McpServer): void {
       requireCapability(s, "garden:delete-rows", "delete rows")
         ?? deleteRows(s.scope, s.principal, args, ctx, { canElicit: clientCanElicit(server, ctx) })
     )
+  );
+
+  server.registerTool(
+    "garden_change_columns",
+    {
+      title: "Change database columns",
+      description: `Change a database's columns (the database's owner only). ${USER_INITIATED_SCHEMA_RULE} add: new columns, each with a REQUIRED description (what goes in it, where its values come from); names the table already has are reported as already_present, never duplicated. describe: overwrite a column's description ("" clears it). options: add options to a select, multiSelect or status column. move: place a column after or before another. Anything you leave out is unchanged, and new columns go at the end. Two steps: mode "plan" (the default) writes nothing and returns each change as will_apply / already_present / unchanged / refused, plus the schema fingerprint — show the plan to the user; then mode "apply" with expectSchema set to that fingerprint. If the columns changed in between, apply writes nothing and returns a fresh plan. The apply result is the schema re-read from the database, with each change's outcome. A column's type can never change: to retype, add a new column, copy the values with garden_update_rows, and ask the user to delete the old one in the grid. Renaming and deleting columns stay the user's to do in the grid.`,
+      inputSchema: changeColumnsInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:write-schema", "change columns") ?? changeColumns(s.scope, s.principal, args))
   );
 
   // ── files ─────────────────────────────────────────────────────────────

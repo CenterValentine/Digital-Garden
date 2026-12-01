@@ -17,6 +17,7 @@ export const MCP_CAP_LABELS: Record<McpCapability, { label: string; hint: string
   "garden:write-rows": { label: "Write rows", hint: "Insert and update database rows (compare-and-set on updates)." },
   "garden:delete-rows": { label: "Delete rows", hint: "Soft-delete rows, under each database's own AI deletion policy." },
   "garden:write-files": { label: "Write files", hint: "Create and append to notes, write code files, upload files, create folders, insert blocks, update AI context." },
+  "garden:write-schema": { label: "Change columns", hint: "Add columns, edit column descriptions, add select options and reorder columns, when you ask. Databases you own only." },
   "garden:report-issues": { label: "File issues", hint: "Report bugs and feature requests to the public repository." },
 };
 

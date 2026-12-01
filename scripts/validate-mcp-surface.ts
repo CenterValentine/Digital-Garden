@@ -79,6 +79,7 @@ const WRITE_TOOLS: Record<string, string> = {
   garden_insert_block: "garden:write-files",
   garden_update_block: "garden:write-files",
   garden_update_ai_context: "garden:write-files",
+  garden_change_columns: "garden:write-schema",
   garden_report_issue: "garden:report-issues",
 };
 
@@ -163,6 +164,29 @@ const context = src("lib/domain/mcp/tools/context.ts");
 check(/applyGeneratedSections\(/.test(context), "context: writes go through the engine's applyGeneratedSections");
 check(/resolvedMode !== ContextMode\.ENHANCED/.test(context) && /section: "signals"/.test(context), "context: signals sent outside Enhanced mode are reported as dropped");
 check(/dropped: result\.dropped/.test(toolBlock("garden_update_ai_context") ?? ""), "context: the tool result carries dropped in structuredContent");
+
+// Column editing (MCP-CHARTERS-AND-SCHEMA-PLAN §B4–§B7): owner only, ONE
+// judgement shared with chat, writes through the domain's schema writers,
+// apply only against the fingerprint the caller planned on, and the result
+// is the schema re-read from the database.
+const schemaTool = src("lib/domain/mcp/tools/schema.ts");
+check(/canAlterSchema\(opened\.level\)/.test(schemaTool), "columns: owner-only (canAlterSchema) after scope");
+check(
+  /planColumnAdds\(/.test(schemaTool) && /planDescribes\(/.test(schemaTool) && /planOptionAdds\(/.test(schemaTool) && /planMoves\(/.test(schemaTool),
+  "columns: every change is judged by the shared planners (no second validator)"
+);
+check(/applyLinkedSchema\(/.test(schemaTool) && /updateColumn\(/.test(schemaTool), "columns: writes go through applyLinkedSchema / updateColumn");
+check(!/prisma\.dataColumn\.(create|update|updateMany|delete|deleteMany)\(/.test(schemaTool), "columns: the MCP schema module never writes columns through Prisma directly");
+check(
+  /args\.expectSchema\.trim\(\) !== fingerprint/.test(schemaTool) && /schemaFingerprint\(opened\.table\.columns\)/.test(schemaTool),
+  "columns: apply compares expectSchema against the LIVE fingerprint before writing"
+);
+check(/!args\.expectSchema/.test(schemaTool), "columns: apply without expectSchema is refused");
+const applyAt = schemaTool.indexOf("applyLinkedSchema(");
+const readBackAt = schemaTool.indexOf("const after = await loadTable(");
+check(readBackAt > applyAt && applyAt > 0 && /verify\(after,/.test(schemaTool), "columns: outcomes are checked against the table re-read AFTER the writes");
+check(/schemaFingerprint\(table\.columns\)/.test(read) && /schema,/.test(read), "columns: garden_read on a database returns the schema fingerprint");
+check(!/garden:write-files/.test(toolBlock("garden_change_columns") ?? ""), "columns: column editing is its own grant, not write-files (D1)");
 
 // ── D. auth ───────────────────────────────────────────────────────────
 
