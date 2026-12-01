@@ -345,6 +345,20 @@ const plan = (proposed: ProposedColumn[]) =>
   check(pending[pending.length - 1].position > "a3" && mp[0].status === "will_apply", "D3: a column added in the same call can be placed");
 }
 
+// D4. A column the USER protected refuses every edit (describe, options, move) — never silently.
+{
+  const guarded: DataColumn = { id: "g1", key: "kg", name: "Guarded", type: "select", position: "a5", isPrimary: false, description: null, config: { protected: true, options: [{ id: "o1", label: "A" }] } };
+  const free: DataColumn = { id: "f1", key: "kf", name: "Free", type: "text", position: "a6", isPrimary: false, description: null, config: {} };
+  const d = planDescribes([guarded, free], [{ column: "Guarded", description: "New words." }], new Set());
+  check(d[0].status === "refused" && /PROTECTED by the user/.test(d[0].detail), "D4: describing a protected column is refused, naming the protection");
+  const o = planOptionAdds({ column: guarded, live: [guarded, free], options: [{ label: "B" }] });
+  check(o.refusalKind === "protected", "D4: adding options to a protected column is refused");
+  const ordered = [guarded, free].map((c) => ({ id: c.id, name: c.name, position: c.position, protected: c.config.protected === true }));
+  const m = planMoves(ordered, [{ column: "Guarded", after: "Free" }, { column: "Free", before: "Guarded" }]);
+  check(m[0].status === "refused" && /PROTECTED/.test(m[0].detail), "D4: moving a protected column is refused");
+  check(m[1].status === "will_apply", "D4: a protected column may still ANCHOR another column's move");
+}
+
 // ── E. MCP wiring and the user-initiated rule ─────────────────────────────
 
 {

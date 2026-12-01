@@ -3,8 +3,11 @@
  * §B4–§B6), through a real MCP client and the app's own grid routes.
  *
  *   GARDEN_ORIGIN=http://localhost:3016 GARDEN_MCP_TOKEN=dgmcp_… \
- *   GARDEN_MCP_TOKEN_NOSCHEMA=dgmcp_… GARDEN_SESSION=<session_token of the SAME user> \
- *   pnpm mcp:columns:smoke
+ *   GARDEN_SESSION=<session_token of the SAME user> pnpm mcp:columns:smoke
+ *
+ * GARDEN_MCP_TOKEN needs every column grant (write-schema AND
+ * rename-delete-columns). The narrow tokens it needs are minted over HTTP
+ * with the session and purged at the end.
  *
  * What it proves (each line is an expectation):
  *   grant — a token without garden:write-schema is refused, naming it.
@@ -18,6 +21,12 @@
  *     result is the re-read schema; a second identical apply changes nothing.
  *   relations — a relation add mints its backlink on the target, and a
  *     lookup through it in the same call resolves.
+ *   isolation (owner 2026-12-01) — garden_change_columns has no rename or
+ *     delete path; the rename/delete tools need their own grant and the
+ *     user's request; rename and delete apply against the fingerprint and
+ *     read back; a deleted column is listed for restore and restores.
+ *   protection — a column the user protected is refused by describe, move,
+ *     rename and delete, and its cells stay writable.
  *
  * Creates its own two databases and deletes them at the end.
  */
@@ -27,7 +36,6 @@ import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/cli
 const origin = process.env.GARDEN_ORIGIN ?? "http://localhost:3015";
 const url = `${origin}/api/mcp`;
 const token = process.env.GARDEN_MCP_TOKEN;
-const tokenNoSchema = process.env.GARDEN_MCP_TOKEN_NOSCHEMA;
 const session = process.env.GARDEN_SESSION;
 
 let failures = 0;
@@ -62,15 +70,23 @@ async function connect(bearer: string): Promise<Client> {
   return client;
 }
 
-type Col = { id: string; name: string; type: string; description: string | null; position: string; deletedAt?: string | null; config?: { options?: Array<{ label: string }> } };
+type Col = { id: string; name: string; type: string; description: string | null; position: string; deletedAt?: string | null; config?: { options?: Array<{ label: string }>; protected?: boolean } };
 
 async function main() {
-  if (!token || !tokenNoSchema || !session) {
-    console.error("GARDEN_MCP_TOKEN, GARDEN_MCP_TOKEN_NOSCHEMA and GARDEN_SESSION are required");
+  if (!token || !session) {
+    console.error("GARDEN_MCP_TOKEN and GARDEN_SESSION are required");
     process.exit(2);
   }
   const client = await connect(token);
-  const narrow = await connect(tokenNoSchema);
+  // Narrow tokens, minted in memory (never printed) and purged below.
+  const mintedIds: string[] = [];
+  const mint = async (capabilities: string[]) => {
+    const r = await api<{ token: string; record: { id: string } }>("POST", "/api/mcp/tokens", { name: `smoke columns ${capabilities.join("+")}`, capabilities });
+    if (r.json.data?.record.id) mintedIds.push(r.json.data.record.id);
+    return connect(r.json.data?.token ?? "");
+  };
+  const narrow = await mint(["garden:read", "garden:write-rows", "garden:write-files"]);
+  const schemaOnly = await mint(["garden:read", "garden:write-schema"]);
   const call = (name: string, args: Record<string, unknown>) => client.callTool({ name, arguments: args }) as Promise<ToolResult>;
   const stamp = new Date().toISOString().slice(11, 19);
 
@@ -167,6 +183,41 @@ async function main() {
     const again = await call("garden_change_columns", { ...ask, mode: "apply", expectSchema: structured(applied).schema });
     expect(!again.isError && /Nothing to change/.test(text(again)), `a second identical apply changes nothing (${trim(text(again), 120)})`);
 
+    // ── isolation: renames and deletes are their own tools ─────────────
+    const sneaky = await call("garden_change_columns", { database: dbId, rename: [{ column: "Remote", to: "Hybrid" }], remove: [{ column: "Remote" }] });
+    expect(sneaky.isError === true && (await cols(dbId)).some((c) => c.name === "Remote"), `garden_change_columns has no rename/delete path (${trim(text(sneaky), 100)})`);
+    const noGrant = (await schemaOnly.callTool({ name: "garden_rename_columns", arguments: { database: dbId, renames: [{ column: "Remote", to: "Hybrid" }], userRequest: "rename Remote to Hybrid" } })) as ToolResult;
+    expect(noGrant.isError === true && structured(noGrant).missingCapability === "garden:rename-delete-columns", "a token that may write columns still may not rename them (own grant)");
+    const noAsk = await call("garden_rename_columns", { database: dbId, renames: [{ column: "Remote", to: "Hybrid" }], userRequest: "  " });
+    expect(noAsk.isError === true && /userRequest/.test(text(noAsk)), "a rename without the user's request is refused");
+
+    const rnPlan = await call("garden_rename_columns", { database: dbId, renames: [{ column: "Remote", to: "Hybrid" }], userRequest: "rename Remote to Hybrid" });
+    expect(structured(rnPlan).applicable === true && (await cols(dbId)).some((c) => c.name === "Remote"), "rename plan writes nothing");
+    const rn = await call("garden_rename_columns", { database: dbId, renames: [{ column: "Remote", to: "Hybrid" }], userRequest: "rename Remote to Hybrid", mode: "apply", expectSchema: structured(rnPlan).schema });
+    expect(!rn.isError && structured(rn).applied === 1 && (await cols(dbId)).some((c) => c.name === "Hybrid") && /hand-typed/.test(text(rn)), `rename applies, reads back, and warns about hand-typed links (${trim(text(rn), 140)})`);
+    const primaryDel = await call("garden_delete_columns", { database: dbId, columns: ["Name"], userRequest: "delete the Name column" });
+    expect(structured(primaryDel).applicable === false, "deleting the primary column is refused at plan");
+    const delPlan = await call("garden_delete_columns", { database: dbId, columns: ["Hybrid"], userRequest: "delete the Hybrid column" });
+    const del = await call("garden_delete_columns", { database: dbId, columns: ["Hybrid"], userRequest: "delete the Hybrid column", mode: "apply", expectSchema: structured(delPlan).schema });
+    expect(!del.isError && structured(del).applied === 1 && !(await cols(dbId)).some((c) => c.name === "Hybrid"), `delete applies and reads back (${trim(text(del), 120)})`);
+    const listed = await api<{ columns: Array<{ id: string; name: string }> }>("GET", `/api/content/data/${dbId}/columns?deleted=1`);
+    const gone = (listed.json.data?.columns ?? []).find((c) => c.name === "Hybrid");
+    expect(!!gone, "the side panel's Deleted columns lists it");
+    const restored = await api("DELETE", `/api/content/data/${dbId}/columns`, { columnId: gone?.id, restore: true });
+    expect(restored.status === 200 && (await cols(dbId)).some((c) => c.name === "Hybrid"), "Restore brings it back");
+
+    // ── protection: the user's switch beats every AI change ────────────
+    const salary = (await cols(dbId)).find((c) => c.name === "Salary")!;
+    await api("PATCH", `/api/content/data/${dbId}/columns`, { columnId: salary.id, config: { protected: true } });
+    const pPlan = await call("garden_change_columns", { database: dbId, describe: [{ column: "Salary", description: "Changed by the AI." }], move: [{ column: "Salary", after: "Stage" }] });
+    const pChanges = (structured(pPlan).changes as Change[]) ?? [];
+    expect(pChanges.length === 2 && pChanges.every((c) => c.status === "refused" && /PROTECTED/.test(c.detail)), "a protected column refuses describe and move");
+    const pRename = await call("garden_rename_columns", { database: dbId, renames: [{ column: "Salary", to: "Pay" }], userRequest: "rename Salary to Pay" });
+    const pDelete = await call("garden_delete_columns", { database: dbId, columns: ["Salary"], userRequest: "delete Salary" });
+    expect(structured(pRename).applicable === false && structured(pDelete).applicable === false && /PROTECTED/.test(text(pRename) + text(pDelete)), "a protected column refuses rename and delete, naming the protection");
+    const ins = await call("garden_insert_rows", { database: dbId, rows: [{ Name: "Protected cells stay writable", Salary: 100 }] });
+    expect(!ins.isError && !/rejected/i.test(text(ins)), `its cells stay writable (${trim(text(ins), 80)})`);
+
     // ── relations ──────────────────────────────────────────────────────
     const rel = {
       database: dbId,
@@ -184,8 +235,11 @@ async function main() {
       const del = await api("DELETE", `/api/content/content/${id}`);
       console.log(`cleanup: deleted ${id} (${del.status})`);
     }
+    for (const id of mintedIds) await api("DELETE", `/api/mcp/tokens/${id}?purge=true`);
+    console.log(`cleanup: purged ${mintedIds.length} minted token(s)`);
     await client.close();
     await narrow.close();
+    await schemaOnly.close();
   }
 
   if (failures > 0) {

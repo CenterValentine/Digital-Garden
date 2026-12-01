@@ -44,6 +44,7 @@ import {
   type EditStatus,
 } from "@/lib/domain/data/column-edits";
 import { findColumn } from "@/lib/domain/data/capture-core";
+import { isProtectedColumn } from "@/lib/domain/data/column-protection";
 import { generateColumnKey } from "@/lib/domain/data/ordering";
 import { schemaFingerprint } from "@/lib/domain/data/schema-fingerprint";
 import type { DataColumn, DataTable, SelectOption } from "@/lib/domain/data";
@@ -211,7 +212,7 @@ async function planAll(scope: McpScope, table: DataTable, args: ChangeColumnsArg
 
   // ── move ── (sees the columns this call adds, at the end, in order)
   const moves = planMoves(
-    withPendingAdds(columns.map((c) => ({ id: c.id, name: c.name, position: c.position })), addedNames),
+    withPendingAdds(columns.map((c) => ({ id: c.id, name: c.name, position: c.position, protected: isProtectedColumn(c) })), addedNames),
     args.move ?? []
   );
   for (const m of moves) changes.push({ kind: "move", column: m.column, status: m.status, detail: m.detail });
@@ -375,7 +376,7 @@ export async function changeColumns(scope: McpScope, principal: McpPrincipal, ar
     }
 
     if ((args.move?.length ?? 0) > 0) {
-      const movesNow = planMoves(afterAddsLive.map((c) => ({ id: c.id, name: c.name, position: c.position })), args.move ?? []);
+      const movesNow = planMoves(afterAddsLive.map((c) => ({ id: c.id, name: c.name, position: c.position, protected: isProtectedColumn(c) })), args.move ?? []);
       for (const m of movesNow) {
         if (m.status !== "will_apply" || !m.columnId || !m.position) continue;
         const r = await updateColumn(m.columnId, { position: m.position });

@@ -19,7 +19,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { ChevronDown, ChevronRight, Info, Loader2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Info, Loader2, RotateCcw, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/core/utils";
 import type { DataColumnType, DataTable } from "@/lib/domain/data";
 import {
@@ -234,6 +234,23 @@ export function DataSchemaRail({ contentId }: DataSchemaRailProps) {
     [contentId, load]
   );
 
+  // Soft-deleted columns, for restore (an assistant's delete has no toast
+  // Undo in this tab). Loaded on demand when the section opens.
+  const [deletedOpen, setDeletedOpen] = useState(false);
+  const [deleted, setDeleted] = useState<Array<{ id: string; name: string; type: string; deletedAt: string }> | null>(null);
+  const loadDeleted = useCallback(async () => {
+    if (!contentId) return;
+    const res = await fetch(`/api/content/data/${contentId}/columns?deleted=1`, { credentials: "include" });
+    const json = await res.json().catch(() => null);
+    setDeleted(res.ok && json?.success ? (json.data.columns as Array<{ id: string; name: string; type: string; deletedAt: string }>) : []);
+  }, [contentId]);
+  const restore = useCallback(
+    async (columnId: string) => {
+      if (await columnRequest("DELETE", { columnId, restore: true })) await loadDeleted();
+    },
+    [columnRequest, loadDeleted]
+  );
+
   const columns =
     state.table?.columns.filter((c) => !c.deletedAt) ?? [];
   const canEditSchema = state.accessLevel === "owner";
@@ -308,6 +325,12 @@ export function DataSchemaRail({ contentId }: DataSchemaRailProps) {
                 <span className="min-w-0 flex-1 truncate font-medium text-foreground/90">
                   {column.name}
                 </span>
+                {column.config?.protected === true && (
+                  <ShieldCheck
+                    className="h-3 w-3 shrink-0 text-muted-foreground"
+                    aria-label="Protected from AI changes"
+                  />
+                )}
                 {column.description && !expanded && (
                   <Info
                     className="h-3 w-3 shrink-0 text-primary/70"
@@ -449,6 +472,49 @@ export function DataSchemaRail({ contentId }: DataSchemaRailProps) {
           <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
             {AI_DELETE_POLICY_LABELS[state.table.aiPolicy.delete].hint}
           </p>
+        </div>
+      )}
+
+      {canEditSchema && !isQuery && (
+        <div className="border-t border-border/60 px-3 py-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              const next = !deletedOpen;
+              setDeletedOpen(next);
+              if (next) void loadDeleted();
+            }}
+            className="flex w-full items-center gap-1 text-left text-[11px] text-muted-foreground hover:text-foreground"
+          >
+            {deletedOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+            Deleted columns
+          </button>
+          {deletedOpen && (
+            <div className="mt-1">
+              {deleted === null ? (
+                <p className="py-1 text-[10px] text-muted-foreground">Loading…</p>
+              ) : deleted.length === 0 ? (
+                <p className="py-1 text-[10px] text-muted-foreground">None — nothing to restore.</p>
+              ) : (
+                deleted.map((c) => (
+                  <div key={c.id} className="flex items-center justify-between gap-2 py-0.5">
+                    <span className="min-w-0 truncate text-[11px] text-foreground/80" title={`Deleted ${new Date(c.deletedAt).toLocaleString()}`}>
+                      {c.name} <span className="text-[10px] text-muted-foreground">· {c.type}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void restore(c.id)}
+                      className="flex shrink-0 items-center gap-1 rounded-md border border-border/60 px-1.5 py-0.5 text-[10px] text-muted-foreground hover:bg-accent"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      Restore
+                    </button>
+                  </div>
+                ))
+              )}
+              <p className="mt-1 text-[10px] leading-snug text-muted-foreground">Values were kept; restoring brings the column back with them.</p>
+            </div>
+          )}
         </div>
       )}
 

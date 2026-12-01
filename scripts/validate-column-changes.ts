@@ -55,6 +55,24 @@ const LIVE: DataColumn[] = [
   }
 }
 
+// ── A column the USER protected is untouchable, by either verb ───────────
+{
+  const live = [
+    column({ id: "p", name: "Title", isPrimary: true }),
+    column({ id: "g", name: "Guarded", config: { protected: true } }),
+    column({ id: "f", name: "Free" }),
+  ];
+  const plan = planColumnChanges(live, [
+    { column: "Guarded", op: "rename", to: "Renamed" },
+    { column: "g", op: "remove" },
+    { column: "Free", op: "rename", to: "Loose" },
+  ]);
+  assert.equal(plan.changes.length, 1, "only the unprotected column may change");
+  assert.equal(plan.changes[0].columnId, "f");
+  assert.equal(plan.refused.length, 2);
+  for (const r of plan.refused) assert.match(r.reason, /PROTECTED by the user/);
+}
+
 // ── The primary column: renameable, never removable ──────────────────────
 {
   const live = [
@@ -215,5 +233,5 @@ const LIVE: DataColumn[] = [
 }
 
 console.log(
-  "✓ column:changes:check — system columns, the primary column, unknown names, no-op and colliding renames, duplicates; partial sets and freed names survive; the tool stays user-initiated"
+  "✓ column:changes:check — system columns, user-protected columns, the primary column, unknown names, no-op and colliding renames, duplicates; partial sets and freed names survive; the tool stays user-initiated"
 );

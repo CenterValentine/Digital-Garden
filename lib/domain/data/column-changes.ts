@@ -16,6 +16,7 @@
  */
 
 import type { DataColumn } from "./types";
+import { isProtectedColumn, protectedColumnReason } from "./column-protection";
 
 /** One change as the model asked for it. */
 export interface RequestedColumnChange {
@@ -103,6 +104,12 @@ export function planColumnChanges(
         reason:
           "a SYSTEM column of a charter ledger — its name and existence are locked; add a new column instead",
       });
+      continue;
+    }
+
+    // The USER protected this column from AI changes (column-protection.ts).
+    if (isProtectedColumn(column)) {
+      refused.push({ column: column.name, reason: protectedColumnReason(column.name) });
       continue;
     }
 

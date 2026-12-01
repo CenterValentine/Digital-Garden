@@ -18,7 +18,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { Check, Lock, Plus, Trash2, X } from "lucide-react";
+import { Check, Lock, Plus, ShieldCheck, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/core/utils";
 import { PanelPortal } from "./PanelPortal";
 import { ToggleSwitch } from "./ToggleSwitch";
@@ -626,6 +626,14 @@ export function ColumnMenu({
  * popover above and the context rail (DataSchemaRail), so the two editing
  * surfaces cannot drift.
  */
+/** `config` with the user's protection switch applied (absent when off). */
+function withProtection(config: DataColumnConfig, protect: boolean): DataColumnConfig {
+  const next: DataColumnConfig = { ...config };
+  if (protect) next.protected = true;
+  else delete next.protected;
+  return next;
+}
+
 export function ColumnEditForm({
   column,
   onSave,
@@ -641,6 +649,11 @@ export function ColumnEditForm({
   // form mirrors that so a Save never trips the lock — only the description
   // (and, via drag, the position) is sent for these.
   const locked = column.config?.system === true;
+  // Protection from AI changes (DataColumnConfig.protected, owner directive
+  // 2026-12-01): the user's switch. Every AI planner refuses a protected
+  // column; the user's own edits here are unaffected. System columns are
+  // already locked, so the switch is not offered for them.
+  const [protect, setProtect] = useState(column.config?.protected === true);
 
   // Options editor (select / multiSelect / status). Cells store option IDS
   // (plan D3), so editing a label here renames it everywhere at once, and
@@ -774,16 +787,29 @@ export function ColumnEditForm({
       const cleaned = options
         .map((o) => ({ ...o, label: o.label.trim() }))
         .filter((o) => o.label);
+      // The type-specific config this save sends (if any), then protection
+      // layered on top — so a protection change alone still saves, and a
+      // type edit never drops the flag.
+      const typeConfig: DataColumnConfig | undefined = locked
+        ? undefined
+        : isSelectLike
+          ? { ...column.config, options: cleaned }
+          : isNumber
+            ? buildNumberConfig()
+            : isTextLike
+              ? buildTextConfig()
+              : isDate
+                ? buildDateConfig()
+                : isCheckbox
+                  ? buildCheckboxConfig()
+                  : undefined;
+      const protectChanged = protect !== (column.config?.protected === true);
+      const base = typeConfig ?? (protectChanged && !locked ? { ...column.config } : undefined);
+      const config = base ? withProtection(base, protect) : undefined;
       await onSave({
         name: trimmed,
         description: description.trim() || null,
-        ...(!locked && isSelectLike
-          ? { config: { ...column.config, options: cleaned } }
-          : {}),
-        ...(!locked && isNumber ? { config: buildNumberConfig() } : {}),
-        ...(!locked && isTextLike ? { config: buildTextConfig() } : {}),
-        ...(!locked && isDate ? { config: buildDateConfig() } : {}),
-        ...(!locked && isCheckbox ? { config: buildCheckboxConfig() } : {}),
+        ...(config ? { config } : {}),
       });
       onClose();
     } finally {
@@ -804,6 +830,7 @@ export function ColumnEditForm({
     buildCheckboxConfig,
     column.config,
     locked,
+    protect,
     busy,
     onSave,
     onClose,
@@ -1148,6 +1175,29 @@ export function ColumnEditForm({
             removing one blanks it in cells without erasing their data.
           </p>
         </>
+      )}
+
+      {!locked && (
+        <label
+          className="mt-3 flex cursor-pointer items-start gap-2 rounded-md border border-border/60 px-2 py-1.5"
+          title="Assistants (in chat or connected apps) can't rename, delete, move, re-describe or change the options of this column. Its cells stay writable, and you can still change it yourself."
+        >
+          <input
+            type="checkbox"
+            checked={protect}
+            onChange={(e) => setProtect(e.target.checked)}
+            className="mt-0.5 h-3.5 w-3.5 accent-current"
+          />
+          <span className="min-w-0">
+            <span className="flex items-center gap-1 text-[11px] font-medium text-foreground/90">
+              <ShieldCheck className="h-3 w-3" />
+              Protect from AI changes
+            </span>
+            <span className="block text-[10px] leading-snug text-muted-foreground">
+              Assistants can&apos;t rename, delete, move or edit this column. Cells stay writable.
+            </span>
+          </span>
+        </label>
       )}
 
       <div className="mt-3 flex items-center justify-between">

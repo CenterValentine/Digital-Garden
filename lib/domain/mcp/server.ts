@@ -35,8 +35,10 @@ import {
   insertBlockInput,
   insertRowsInput,
   listTreeInput,
+  deleteColumnsInput,
   queryRowsInput,
   readInput,
+  renameColumnsInput,
   recordSittingInput,
   reportIssueInput,
   searchInput,
@@ -54,6 +56,7 @@ import { blockCatalogText, createFolder, insertBlock, updateBlock, uploadFile, w
 import { updateAiContext } from "./tools/context";
 import { changeColumns } from "./tools/schema";
 import { recordSitting } from "./tools/sitting";
+import { deleteColumns, renameColumns } from "./tools/restructure";
 import { chatInScope, readChat, searchChats } from "./tools/chats";
 import { reportIssue } from "./tools/issues";
 import { REPORT_ISSUE_PROMPT, listCharterPrompts, renderCharter } from "./prompts";
@@ -70,7 +73,7 @@ export const SERVER_INFO = { name: "digital-garden", version: "1.0.0" } as const
 
 export const SERVER_INSTRUCTIONS = `This is a user's Digital Garden: notes, folders, databases (tables with typed columns and rows), files and chats.
 Find before you guess: garden_search (empty query + types lists what exists), garden_list_tree, then garden_read for one item. Databases: garden_read gives the schema and a preview; garden_query_rows pages rows — start from the index tier, narrow with columns/filters/view, follow nextCursor until it is null before claiming completeness. Rows are addressed by [8-hex handles].
-Writes need the token's capability and are named for their consent model: garden_insert_rows (partial on bad cells), garden_update_rows (all-or-nothing, expect is required), garden_delete_rows (the table's own policy decides; rows you inserted go without asking, the user's rows may need their confirmation — the result names any held rows), garden_write_note (append by default; replace requires expectUpdatedAt and never approves a destructive rewrite), garden_write_code, garden_upload_file, garden_create_folder, garden_insert_block / garden_update_block (typed blocks by catalog), garden_update_ai_context (when a read says the context is stale), garden_change_columns (a database's columns — only when the user asks; plan first, then apply with the schema fingerprint), garden_record_sitting (once at the end of a charter run).
+Writes need the token's capability and are named for their consent model: garden_insert_rows (partial on bad cells), garden_update_rows (all-or-nothing, expect is required), garden_delete_rows (the table's own policy decides; rows you inserted go without asking, the user's rows may need their confirmation — the result names any held rows), garden_write_note (append by default; replace requires expectUpdatedAt and never approves a destructive rewrite), garden_write_code, garden_upload_file, garden_create_folder, garden_insert_block / garden_update_block (typed blocks by catalog), garden_update_ai_context (when a read says the context is stale), garden_change_columns (add / describe / options / move a database's columns — only when the user asks; plan first, then apply with the schema fingerprint), garden_rename_columns and garden_delete_columns (separate on purpose: only on the user's explicit request to rename or delete those columns), garden_record_sitting (once at the end of a charter run).
 Two writable text slots on every item: its NOTES (a note's body, or the notes panel of a database, folder, file or chat — garden_write_note with the item's id) and its AI CONTEXT (garden_update_ai_context). Notes are what the user reads; context is what agents read. A summary or write-up the user asks for goes in the notes unless they say "context" or "AI context"; then say in your reply that the context can be updated too. If the request names both, or you cannot tell which reader is meant, ask before writing.
 Leave any \`\`\`dg-block fences exactly as read. Never create at the garden root. Chats are a separate tool pair (garden_chats_search, garden_chat_read) and read-only.
 Items marked CHARTER are the user's operating procedures for recurring tasks. When one is involved, read it with garden_read (its default read is the compiled procedure) and follow it — standing rules always, phases in order — rather than summarising it or improvising.
@@ -224,11 +227,35 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_change_columns",
     {
       title: "Change database columns",
-      description: `Change a database's columns (the database's owner only). ${USER_INITIATED_SCHEMA_RULE} add: new columns, each with a REQUIRED description (what goes in it, where its values come from); names the table already has are reported as already_present, never duplicated. describe: overwrite a column's description ("" clears it). options: add options to a select, multiSelect or status column. move: place a column after or before another. Anything you leave out is unchanged, and new columns go at the end. Two steps: mode "plan" (the default) writes nothing and returns each change as will_apply / already_present / unchanged / refused, plus the schema fingerprint — show the plan to the user; then mode "apply" with expectSchema set to that fingerprint. If the columns changed in between, apply writes nothing and returns a fresh plan. The apply result is the schema re-read from the database, with each change's outcome. A column's type can never change: to retype, add a new column, copy the values with garden_update_rows, and ask the user to delete the old one in the grid. Renaming and deleting columns stay the user's to do in the grid.`,
+      description: `Change a database's columns (the database's owner only). ${USER_INITIATED_SCHEMA_RULE} add: new columns, each with a REQUIRED description (what goes in it, where its values come from); names the table already has are reported as already_present, never duplicated. describe: overwrite a column's description ("" clears it). options: add options to a select, multiSelect or status column. move: place a column after or before another. Anything you leave out is unchanged, and new columns go at the end. Two steps: mode "plan" (the default) writes nothing and returns each change as will_apply / already_present / unchanged / refused, plus the schema fingerprint — show the plan to the user; then mode "apply" with expectSchema set to that fingerprint. If the columns changed in between, apply writes nothing and returns a fresh plan. The apply result is the schema re-read from the database, with each change's outcome. A column's type can never change: to retype, add a new column and copy the values with garden_update_rows; deleting the old one is a separate, user-requested step. This tool CANNOT rename or delete a column — those are the separate tools garden_rename_columns and garden_delete_columns, which need their own grant and the user's explicit request. Columns the user PROTECTED are refused for every change.`,
       inputSchema: changeColumnsInput,
       annotations: WRITE,
     },
     withSession(async (s, args) => requireCapability(s, "garden:write-schema", "change columns") ?? changeColumns(s.scope, s.principal, args))
+  );
+
+  // Renames and deletes are ISOLATED (owner directive 2026-12-01): separate
+  // tools, a separate grant, and the user's request in their words.
+  server.registerTool(
+    "garden_rename_columns",
+    {
+      title: "Rename database columns",
+      description: `Rename columns of a database you own — ONLY when the user explicitly asked to rename these columns; put their request, in their words, in userRequest. ${USER_INITIATED_SCHEMA_RULE} Never rename to tidy up, to match a convention, or as a step of another change. Refused: the primary column of a charter ledger and other SYSTEM columns, columns the user PROTECTED, and names the table already uses. Two steps: mode "plan" (default) writes nothing and returns the plan plus the schema fingerprint; mode "apply" with expectSchema writes it. Links made with the link picker follow a rename; hand-typed [[Table#Old name]] links do not — the result says so.`,
+      inputSchema: renameColumnsInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:rename-delete-columns", "rename columns") ?? renameColumns(s.scope, s.principal, args))
+  );
+
+  server.registerTool(
+    "garden_delete_columns",
+    {
+      title: "Delete database columns",
+      description: `Delete columns of a database you own — ONLY when the user explicitly asked to delete these columns; put their request, in their words, in userRequest. ${USER_INITIATED_SCHEMA_RULE} Never delete a column because it looks empty, redundant or unused — say so and let the user decide. A soft delete: the values are kept and the user can restore the column from the database's side panel (Deleted columns). Refused: the primary column, SYSTEM columns of a charter ledger, and columns the user PROTECTED. Two steps: mode "plan" (default) writes nothing; mode "apply" with expectSchema writes it.`,
+      inputSchema: deleteColumnsInput,
+      annotations: DESTRUCTIVE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:rename-delete-columns", "delete columns") ?? deleteColumns(s.scope, s.principal, args))
   );
 
   server.registerTool(

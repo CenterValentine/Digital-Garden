@@ -216,6 +216,42 @@ export const changeColumnsInput = z.object({
     .describe("Place a column after OR before another (exactly one of the two), applied in order. ONLY when the user asked for that placement; columns not named keep their positions."),
 });
 
+/**
+ * garden_rename_columns / garden_delete_columns — ISOLATED from
+ * garden_change_columns on purpose (owner directive 2026-12-01): a model
+ * can never reach a rename or a delete through ordinary column writing, and
+ * each call carries the user's own request.
+ */
+const userRequest = z
+  .string()
+  .describe("REQUIRED: what the user asked for, in their words (e.g. \"rename Stage to Pipeline\"). These tools run only on the user's clear request, never on your own judgement.");
+const restructureMode = z
+  .enum(["plan", "apply"])
+  .optional()
+  .describe('"plan" (default) writes nothing and returns each change plus the schema fingerprint; "apply" writes and requires expectSchema.');
+const restructureExpect = z
+  .string()
+  .optional()
+  .describe("Required for apply: the schema fingerprint (sch_…) from your plan call. If the columns changed since, nothing is written and a fresh plan comes back.");
+
+export const renameColumnsInput = z.object({
+  database,
+  renames: z
+    .array(z.object({ column: columnRef, to: z.string().describe("The new name.") }))
+    .describe("The columns to rename, each to a name the table does not already use; max 10."),
+  userRequest,
+  mode: restructureMode,
+  expectSchema: restructureExpect,
+});
+
+export const deleteColumnsInput = z.object({
+  database,
+  columns: z.array(columnRef).describe("The columns to delete (soft delete: values are kept and the user can restore them); max 10."),
+  userRequest,
+  mode: restructureMode,
+  expectSchema: restructureExpect,
+});
+
 /** garden_record_sitting (MCP-CHARTERS-AND-SCHEMA-PLAN §A4). One call at the END of a run. */
 export const recordSittingInput = z.object({
   charter: z.string().describe("The charter's id, or its exact title (garden_search with types [\"charter\"] lists them)."),

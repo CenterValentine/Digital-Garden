@@ -218,6 +218,15 @@ export interface DataColumnConfig {
    */
   system?: boolean;
   /**
+   * The USER protected this column from AI changes (owner directive
+   * 2026-12-01): no assistant, in chat or over MCP, may rename, delete,
+   * move, re-describe or change the options of it. Its cells stay writable —
+   * protection is about the schema, not the data. Set only from the grid
+   * (the column editor's switch); every AI planner refuses it
+   * (`column-protection.ts`), and no AI write path sets or clears it.
+   */
+  protected?: boolean;
+  /**
    * `checkbox` — how the cell renders. Default native checkbox; the icon
    * variants toggle on click like the checkbox does; "text" renders
    * true/false as words. DISPLAY-ONLY — cells store booleans in every

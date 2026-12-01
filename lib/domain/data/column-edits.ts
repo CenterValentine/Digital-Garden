@@ -17,6 +17,7 @@
  */
 
 import { findColumn } from "./capture-core";
+import { isProtectedColumn, protectedColumnReason } from "./column-protection";
 import { keyAtEnd, keyBetween } from "./ordering";
 import type { DataColumn, StatusGroup } from "./types";
 
@@ -73,6 +74,9 @@ export function planDescribes(
       return { column: column.name, status: "refused", detail: `"${column.name}" is named twice in describe — send one description.` };
     }
     seen.add(column.id);
+    if (isProtectedColumn(column)) {
+      return { column: column.name, status: "refused", detail: protectedColumnReason(column.name) };
+    }
     if (text.length > COLUMN_DESCRIPTION_MAX) {
       return {
         column: column.name,
@@ -102,7 +106,7 @@ export interface OptionDraft {
   group?: StatusGroup;
 }
 
-export type OptionAddRefusalKind = "system" | "type" | "empty" | "too-many";
+export type OptionAddRefusalKind = "system" | "protected" | "type" | "empty" | "too-many";
 
 export interface OptionAddsPlan {
   refusal?: string;
@@ -142,6 +146,7 @@ export function planOptionAdds(input: {
       `"${column.name}" is a SYSTEM column of a charter ledger — its options are written by the quest machinery and are locked. Add a NEW column for a user-controlled vocabulary instead.`
     );
   }
+  if (isProtectedColumn(column)) return refuse("protected", protectedColumnReason(column.name));
   if (!SELECT_LIKE.has(column.type)) {
     const selectLikes = input.live.filter((c) => SELECT_LIKE.has(c.type));
     return refuse(
@@ -198,6 +203,8 @@ export interface OrderedColumn {
   id: string;
   name: string;
   position: string;
+  /** The user protected it from AI changes: it may anchor a move, never be moved. */
+  protected?: boolean;
 }
 
 export interface PlannedMove {
@@ -252,6 +259,9 @@ export function planMoves(columns: OrderedColumn[], requests: ReadonlyArray<Move
     const anchorRef = (hasAfter ? req.after : req.before)!;
     const anchor = findOrdered(order, anchorRef);
     if (!anchor) return { column: column.name, status: "refused", detail: `No column named "${anchorRef}" to place it ${hasAfter ? "after" : "before"}. Columns: ${namesOf(order)}.` };
+    if (column.protected) {
+      return { column: column.name, status: "refused", detail: protectedColumnReason(column.name) };
+    }
     if (anchor.id === column.id) {
       return { column: column.name, status: "refused", detail: "A column cannot be placed relative to itself." };
     }
@@ -269,9 +279,10 @@ export function planMoves(columns: OrderedColumn[], requests: ReadonlyArray<Move
     try {
       position = keyBetween(prev, next);
     } catch {
-      // Two neighbours sharing a key (only reachable through hand-edited
-      // data) leave no key between them; refuse rather than guess.
-      return { column: column.name, status: "refused", detail: `Could not compute a position ${where}: its neighbours share a sort key. Ask the user to drag it in the grid.` };
+      // Neighbours whose keys leave no room between them — equal, or not
+      // valid fractional keys (only reachable through hand-edited data).
+      // Refuse rather than guess.
+      return { column: column.name, status: "refused", detail: `Could not compute a position ${where}: the neighbouring columns' sort keys leave no room between them. Ask the user to drag it in the grid.` };
     }
     const moved = { ...column, position };
     order = [...rest.slice(0, to), moved, ...rest.slice(to)];

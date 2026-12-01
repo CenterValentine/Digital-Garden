@@ -80,6 +80,8 @@ const WRITE_TOOLS: Record<string, string> = {
   garden_update_block: "garden:write-files",
   garden_update_ai_context: "garden:write-files",
   garden_change_columns: "garden:write-schema",
+  garden_rename_columns: "garden:rename-delete-columns",
+  garden_delete_columns: "garden:rename-delete-columns",
   garden_record_sitting: "garden:write-rows",
   garden_report_issue: "garden:report-issues",
 };
@@ -188,6 +190,28 @@ const readBackAt = schemaTool.indexOf("const after = await loadTable(");
 check(readBackAt > applyAt && applyAt > 0 && /verify\(after,/.test(schemaTool), "columns: outcomes are checked against the table re-read AFTER the writes");
 check(/schemaFingerprint\(table\.columns\)/.test(read) && /schema,/.test(read), "columns: garden_read on a database returns the schema fingerprint");
 check(!/garden:write-files/.test(toolBlock("garden_change_columns") ?? ""), "columns: column editing is its own grant, not write-files (D1)");
+
+// Renames and deletes are ISOLATED from ordinary column writing (owner
+// directive 2026-12-01): their own tools, their own grant, the user's request
+// in every call — and garden_change_columns has no path to either.
+check(
+  !/\b(rename|renames|remove|delete|columns)\b\s*:/.test(src("lib/domain/mcp/schemas.ts").slice(src("lib/domain/mcp/schemas.ts").indexOf("export const changeColumnsInput"), src("lib/domain/mcp/schemas.ts").indexOf("export const renameColumnsInput"))),
+  "isolation: garden_change_columns' input has no rename / remove / delete field"
+);
+check(!/softDeleteColumn\(|planColumnChanges\(|updateColumn\([^)]*name:/.test(schemaTool), "isolation: garden_change_columns never renames or deletes (no softDeleteColumn, no planColumnChanges, no name in updateColumn)");
+const restructure = src("lib/domain/mcp/tools/restructure.ts");
+check(/planColumnChanges\(/.test(restructure), "isolation: renames and deletes are judged by chat's planner (planColumnChanges), not a second one");
+check(/!args\.userRequest\?\.trim\(\)/.test(restructure), "isolation: a rename or delete without the user's request is refused");
+check(/schemaFingerprint\(table\.columns\)/.test(restructure) && /args\.expectSchema\.trim\(\) !== fingerprint/.test(restructure) && /const after = await loadTable\(/.test(restructure), "isolation: renames and deletes apply against the fingerprint and report the re-read table");
+check(/annotations: DESTRUCTIVE/.test(toolBlock("garden_delete_columns") ?? ""), "isolation: garden_delete_columns is marked destructive");
+for (const name of ["garden_rename_columns", "garden_delete_columns"]) {
+  check(/\$\{USER_INITIATED_SCHEMA_RULE\}/.test(toolBlock(name) ?? "") && /ONLY when the user explicitly asked/.test(toolBlock(name) ?? ""), `isolation: ${name}'s description says only on the user's explicit request`);
+}
+// Protection is the USER's: no AI path may set or clear it.
+for (const file of ["lib/domain/mcp/tools/schema.ts", "lib/domain/mcp/tools/restructure.ts", "lib/domain/ai/tools/data-tools.ts"]) {
+  check(!/protected\s*[:=]\s*(true|false)|delete [a-zA-Z.]*\.protected/.test(src(file)), `protection: ${file} never sets or clears a column's protected flag`);
+}
+check(/isProtectedColumn\(/.test(src("lib/domain/data/column-changes.ts")) && /isProtectedColumn\(/.test(src("lib/domain/data/column-edits.ts")), "protection: the shared planners refuse protected columns");
 
 // Charters are impossible to overlook (MCP-CHARTERS-AND-SCHEMA-PLAN §A1):
 // recognised where models meet them, marked in BOTH channels, compiled by

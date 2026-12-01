@@ -16,6 +16,10 @@ export const MCP_CAPABILITIES = [
   // cells (MCP-CHARTERS-AND-SCHEMA-PLAN D1): a token minted to "fill this one
   // ledger" must not gain it silently, so it is its own grant.
   "garden:write-schema",
+  // Renaming and deleting columns are ISOLATED from ordinary column writing
+  // (owner directive 2026-12-01): their own tools AND their own grant, so a
+  // token that may add columns cannot rename or delete one.
+  "garden:rename-delete-columns",
   "garden:report-issues",
 ] as const;
 
