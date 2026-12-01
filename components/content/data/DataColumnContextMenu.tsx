@@ -4,6 +4,9 @@
  * Right-click menu for a database column — on its header or on any of its
  * cells (owner, 2026-10-09), and the header's ⌄ button (owner, 2026-12-01):
  *
+ *   Edit column… → the column's details panel (name, description, type
+ *     settings, protection) — the same one double-click opens, now
+ *     discoverable without knowing the gesture (owner, 2026-12-01).
  *   Sort ascending / descending / Remove sort → THIS column becomes the
  *     view's first sort (other sorts are kept behind it, up to three).
  *   Filter by this column… → the view's Filter panel, with a new condition
@@ -23,7 +26,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowDownNarrowWide, ArrowLeftToLine, ArrowRightToLine, ArrowUpNarrowWide, Eye, EyeOff, ListFilter, Trash2, X } from "lucide-react";
+import { ArrowDownNarrowWide, ArrowLeftToLine, ArrowRightToLine, ArrowUpNarrowWide, Eye, EyeOff, ListFilter, Pencil, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/core/utils";
 import { calculateMenuPosition, type CalculatedPosition } from "@/lib/core/menu-positioning";
 
@@ -53,6 +56,8 @@ interface DataColumnContextMenuProps {
   menu: ColumnContextMenuState;
   /** Sort / filter on this column (views only; not for query tables). */
   viewActions?: ColumnViewActions | null;
+  /** Open the column's details panel — what double-click opens. Absent = not offered. */
+  onEdit?: () => void;
   /** How many columns Delete acts on (≥1). */
   deleteCount: number;
   /** Delete is unavailable (e.g. a locked system column is in the set). */
@@ -86,6 +91,7 @@ export function DataColumnContextMenu({
   onShowHidden,
   viewName,
   viewActions,
+  onEdit,
   onClose,
 }: DataColumnContextMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -149,6 +155,16 @@ export function DataColumnContextMenu({
       style={pos ? { left: pos.x, top: pos.y } : { left: 0, top: 0, visibility: "hidden" }}
       onContextMenu={(e) => e.preventDefault()}
     >
+      {onEdit && (
+        <>
+          <button type="button" role="menuitem" className={itemClass} onClick={onEdit} title="Name, description, type settings and protection">
+            <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
+            Edit column…
+            <span className="ml-auto pl-3 text-[10px] text-muted-foreground">double-click</span>
+          </button>
+          <div className="my-1 h-px bg-border" />
+        </>
+      )}
       {viewActions && (
         <>
           <button

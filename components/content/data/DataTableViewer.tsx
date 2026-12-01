@@ -3073,6 +3073,12 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
           onShowHidden={() => void setColumnsHidden(hiddenColumns.map((c) => c.id), false)}
           viewName={state.view?.name}
           viewActions={menuViewActions}
+          onEdit={() => {
+            // The same panel double-click opens (DataColumnHeader → ColumnMenu).
+            const columnId = columnMenu.columnId;
+            setColumnMenu(null);
+            setOpenColumnId(columnId);
+          }}
         />
       )}
 

@@ -258,8 +258,8 @@ export function DataColumnHeader({
         // the header.
         <button
           type="button"
-          aria-label={`${column.name}: sort, filter and more`}
-          title="Sort, filter and more"
+          aria-label={`${column.name}: edit, sort, filter and more`}
+          title="Edit, sort, filter and more"
           draggable
           onDragStart={(e) => {
             e.preventDefault();
