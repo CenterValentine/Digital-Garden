@@ -13,6 +13,7 @@
  */
 
 import { prisma } from "@/lib/database/client";
+import { onlyUuids } from "@/lib/domain/content/uuid";
 import { canonicalJson } from "@/lib/domain/data/digest-hash";
 import { draftedRowFields, type RowDrafter } from "@/lib/domain/data/authorship";
 import type { Prisma } from "@/lib/database/generated/prisma";
@@ -176,6 +177,18 @@ export async function writeCells(
   const rowIds = [...new Set(writes.map((w) => w.rowId))];
 
   return prisma.$transaction(async (tx) => {
+    // Lock the rows BEFORE reading them. Each row's `data` is written back
+    // as a whole document, and `expect` is checked against what this
+    // transaction reads — without the lock, two concurrent writers both
+    // read the old row, both pass, and the second silently overwrites the
+    // first (a lost update under READ COMMITTED: a compare-and-set that
+    // does not compare, and a cell edit that erases a neighbour's). Locked
+    // in id order so two multi-row writers can never deadlock. Found by the
+    // MCP sittings smoke (2026-12-01): three concurrent counter adds kept 1.
+    const lockIds = onlyUuids(rowIds).sort();
+    if (lockIds.length > 0) {
+      await tx.$queryRaw`SELECT id FROM "DataRow" WHERE id = ANY(${lockIds}::uuid[]) ORDER BY id FOR UPDATE`;
+    }
     const rows = await tx.dataRow.findMany({
       where: { id: { in: rowIds }, tableId, deletedAt: null },
       select: { id: true, data: true, contentId: true },

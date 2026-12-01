@@ -165,6 +165,14 @@ export const FREEFORM_OPTION_CAP = 200;
 export const ROLLUP_FNS = ["count", "sum", "min", "max", "join"] as const;
 export type RollupFn = (typeof ROLLUP_FNS)[number];
 
+/**
+ * Prefix marking a relation target that is another table in the SAME
+ * proposal (`$new:<Title>`). Lives here, not in the server-only
+ * `linked-schema.ts`, so the pure column planner (`column-adds.ts`) can
+ * recognise it; `linked-schema.ts` re-exports it.
+ */
+export const NEW_TABLE_REF_PREFIX = "$new:";
+
 // ── Column config ────────────────────────────────────────────────────────
 
 export interface DataColumnConfig {
@@ -209,6 +217,15 @@ export interface DataColumnConfig {
    * (plan D11 doctrine — same pattern as imageOnly on file).
    */
   system?: boolean;
+  /**
+   * The USER protected this column from AI changes (owner directive
+   * 2026-12-01): no assistant, in chat or over MCP, may rename, delete,
+   * move, re-describe or change the options of it. Its cells stay writable —
+   * protection is about the schema, not the data. Set only from the grid
+   * (the column editor's switch); every AI planner refuses it
+   * (`column-protection.ts`), and no AI write path sets or clears it.
+   */
+  protected?: boolean;
   /**
    * `checkbox` — how the cell renders. Default native checkbox; the icon
    * variants toggle on click like the checkbox does; "text" renders
@@ -622,6 +639,26 @@ export const DEFAULT_CONTENT_QUERY: ContentQuery = {
 
 import type { DataAiPolicy } from "./ai-policy";
 
+/**
+ * A system table minted by the charter/quest machinery (lib/domain/ai/quests.ts),
+ * stamped into `DataPayload.source` at creation.
+ *
+ * Before this existed the only marker was the D6 icon plus charter ownership,
+ * which the machinery could infer but no AI read ever stated — so a model
+ * looking at a master ledger saw an ordinary table and treated its rows as
+ * ordinary rows. The digest now names it, which is what lets `insert_rows`
+ * and friends be told the table is special (owner follow-up, 2026-09-12).
+ *
+ * `source` is a Json column, so this cost no migration (plan D11 doctrine:
+ * config specialization over new enum members / schema changes).
+ */
+export interface LedgerMarker {
+  /** master = one row per quest; quest = one row per item of one quest. */
+  kind: "master" | "quest";
+  /** The charter this ledger serves. */
+  charterId: string;
+}
+
 export interface DataTable {
   contentId: string;
   title: string;
@@ -639,6 +676,8 @@ export interface DataTable {
    * tolerantly from the stored bag, so always present and always valid.
    */
   aiPolicy: DataAiPolicy;
+  /** Present when this table is a charter/quest ledger (see LedgerMarker). */
+  ledger?: LedgerMarker;
   columns: DataColumn[];
   views: DataView[];
 }

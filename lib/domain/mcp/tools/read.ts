@@ -19,6 +19,7 @@ import type { ContentType } from "@/lib/domain/content/types";
 import { renderDataNodePreview } from "@/lib/domain/data/server/read-preview";
 import { buildDataSchemaDigest } from "@/lib/domain/data/server/digest";
 import { loadTable } from "@/lib/domain/data/server/queries";
+import { schemaFingerprint } from "@/lib/domain/data/schema-fingerprint";
 import { rowHandle } from "@/lib/domain/data/read-format";
 import { assembleFolderCapsule } from "@/lib/domain/ai-context/capsule";
 import { findBlocksInDoc } from "@/lib/domain/ai/tools/editor-tools";
@@ -33,6 +34,7 @@ import { listTree, renderTree } from "../tree";
 import { capText, internalError, ok, refuse, type McpToolResult } from "../results";
 import { readAiContext, renderAiContext } from "./context";
 import { DEFAULT_READ_TOKEN_CAP } from "./data";
+import { CHARTER_LABEL, CHARTER_SOURCE_NOTE, charterBanner, compileCharterForMcp, isCharterMetadata, type CompiledCharter } from "../charters";
 
 const SEARCH_DEFAULT_TYPES: ContentType[] = ["note", "folder", "data"];
 
@@ -42,7 +44,11 @@ export async function search(
 ): Promise<McpToolResult> {
   try {
     const limit = Math.min(Math.max(input.limit ?? 10, 1), 50);
-    const types = (input.types && input.types.length > 0 ? input.types : SEARCH_DEFAULT_TYPES) as ContentType[];
+    const requested = input.types && input.types.length > 0 ? input.types : SEARCH_DEFAULT_TYPES;
+    // "charter" is not a content type: it is a note or folder flagged as a
+    // procedure. Ask for those, keep only charters when it is the sole type.
+    const chartersOnly = requested.length > 0 && requested.every((t) => t === "charter");
+    const types = [...new Set(requested.flatMap((t) => (t === "charter" ? ["note", "folder"] : [t])))] as ContentType[];
     const tagContentIds = await resolveTagScope(scope.userId, input.tags ?? []);
     if (tagContentIds && tagContentIds.length === 0) return ok("No items carry all of those tags.", { hits: [] });
     const allowed = await scope.subtreeIds();
@@ -55,20 +61,23 @@ export async function search(
         contentType: true,
         updatedAt: true,
         parent: { select: { title: true, parent: { select: { title: true } } } },
-        notePayload: { select: { searchText: true, updatedAt: true } },
+        notePayload: { select: { searchText: true, updatedAt: true, metadata: true } },
         dataPayload: { select: { description: true, rowCount: true, updatedAt: true } },
         filePayload: { select: { mimeType: true, updatedAt: true } },
         codePayload: { select: { updatedAt: true } },
       },
       orderBy: SEARCH_ORDER,
-      take: allowed ? limit * 4 : limit,
+      take: allowed || chartersOnly ? limit * 4 : limit,
     });
     const term = input.query.trim().toLowerCase();
     const hits: Array<Record<string, unknown>> = [];
     for (const r of rows) {
       if (allowed && !allowed.has(r.id)) continue;
       const path = [r.parent?.parent?.title, r.parent?.title].filter(Boolean).join(" / ");
+      const charter = (r.contentType === "note" || r.contentType === "folder") && isCharterMetadata(r.notePayload?.metadata);
+      if (chartersOnly && !charter) continue;
       const hit: Record<string, unknown> = { id: r.id, type: r.contentType, title: r.title, path: path || null, updatedAt: contentUpdatedAt(r).toISOString() };
+      if (charter) hit.charter = true;
       if (r.notePayload?.searchText) {
         const text = r.notePayload.searchText;
         const at = term ? text.toLowerCase().indexOf(term) : -1;
@@ -92,10 +101,13 @@ export async function search(
     const lines = hits.map((h, i) => {
       const where = h.path ? ` — in ${h.path}` : "";
       const row = h.matchedRow ? ` · row ${(h.matchedRow as { handle: string }).handle}: ${(h.matchedRow as { snippet: string }).snippet}` : "";
-      return `${i + 1}. [${h.type}] "${h.title}" (${h.id})${where}${h.rowCount !== undefined ? ` · ${h.rowCount} rows` : ""}${h.snippet ? `\n   ${h.snippet}` : ""}${row}`;
+      return `${i + 1}. [${h.charter ? "charter" : h.type}] ${h.charter ? CHARTER_LABEL : ""}"${h.title}" (${h.id})${where}${h.rowCount !== undefined ? ` · ${h.rowCount} rows` : ""}${h.snippet ? `\n   ${h.snippet}` : ""}${row}`;
     });
     const head = term ? `${hits.length} hit${hits.length === 1 ? "" : "s"} for "${input.query.trim()}"` : `${hits.length} most recently updated (${types.join(", ")})`;
-    return ok(`${head}:\n\n${lines.join("\n\n") || "(nothing)"}`, { hits });
+    const charterHint = hits.some((h) => h.charter)
+      ? "\n\nItems marked CHARTER are the user's operating procedures: garden_read one to get it compiled, then follow it."
+      : "";
+    return ok(`${head}:\n\n${lines.join("\n\n") || "(nothing)"}${charterHint}`, { hits });
   } catch (error) {
     logger.warn({ layer: "ai", event: "mcp:search_caught", summary: "garden_search failed", error });
     return internalError("garden_search", error, Object.keys(input));
@@ -125,7 +137,7 @@ export async function read(
     const node = await prisma.contentNode.findFirst({
       where: { id: input.id, ownerId: scope.userId, deletedAt: null },
       include: {
-        notePayload: { select: { tiptapJson: true, updatedAt: true } },
+        notePayload: { select: { tiptapJson: true, updatedAt: true, metadata: true } },
         codePayload: { select: { code: true, language: true, updatedAt: true } },
         htmlPayload: { select: { searchText: true, updatedAt: true } },
         externalPayload: { select: { url: true, description: true, readingStatus: true, resourceType: true, updatedAt: true } },
@@ -152,13 +164,35 @@ export async function read(
     const sections: string[] = [`# ${node.title}\n(${node.contentType}, ${node.id}, updated ${updatedAt}${node.parent ? `, in "${node.parent.title}"` : ""})`];
     const images: ImageBlock[] = [];
 
+    // A charter is the user's procedure, not a note to summarise (plan §A1):
+    // the banner is the FIRST line of the text and `kind` is in the
+    // structured channel, whatever parts were asked for. Its default body is
+    // the compiled charter; the raw note is the opt-in "source".
+    const isCharter = (node.contentType === "note" || node.contentType === "folder") && isCharterMetadata(node.notePayload?.metadata);
+    const wantsSource = parts.has("source");
+    let compiled: CompiledCharter | null = null;
+    if (isCharter) {
+      structured.kind = "charter";
+      sections.unshift(wantsSource ? `${charterBanner(node.title)}\n${CHARTER_SOURCE_NOTE}` : charterBanner(node.title));
+      if (!wantsSource && (parts.has("body") || parts.has("charter"))) {
+        compiled = await compileCharterForMcp(scope, node.id);
+      }
+    }
+
     if (parts.has("tags")) {
       const tags = node.contentTags.map((t) => t.tag.slug);
       structured.tags = tags;
       if (tags.length > 0) sections.push(`Tags: ${tags.map((t) => `#${t}`).join(" ")}`);
     }
 
-    if (parts.has("body")) {
+    if (compiled) {
+      // Both channels: Claude Code renders only structuredContent.
+      structured.charter = compiled.structured;
+      const capped = capText(compiled.text, cap, 'Read the charter\'s source with parts: ["source"] for the full note.');
+      structured.truncated = capped.truncated;
+      structured.body = capped.text;
+      sections.push(capped.text);
+    } else if (parts.has("body") || wantsSource) {
       let body = "";
       switch (node.contentType) {
         case "note": {
@@ -182,7 +216,11 @@ export async function read(
           }
           const table = await loadTable(node.id, scope.userId);
           if (table) {
+            // What garden_change_columns apply takes as expectSchema (§B5.2).
+            const schema = schemaFingerprint(table.columns);
+            body += `\n\nSchema fingerprint: ${schema} (garden_change_columns compares it on apply)`;
             structured.database = {
+              schema,
               rowCount: table.rowCount,
               description: table.description,
               columns: table.columns

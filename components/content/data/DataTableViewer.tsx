@@ -53,6 +53,8 @@ import {
   generateColumnKey,
   optionMatchKey,
   titleCaseLabel,
+  isFilterGroup,
+  operatorsForType,
   redo as redoStack,
   undo as undoStack,
   type CellEdit,
@@ -63,6 +65,7 @@ import {
   type DataTable,
   type ContentRef,
   type DataView,
+  type FilterNode,
   type RowData,
   type RowPageCursor,
   type UndoExecutor,
@@ -86,7 +89,7 @@ import {
 } from "./events";
 import { overwriteFileViaUpload, uploadFilesToTable } from "./file-upload";
 import { AddColumnButton, AddColumnPanel, ColumnMenu } from "./DataColumnMenu";
-import { DataColumnContextMenu, type ColumnContextMenuState } from "./DataColumnContextMenu";
+import { DataColumnContextMenu, type ColumnContextMenuState, type ColumnViewActions } from "./DataColumnContextMenu";
 import { HiddenColumnsButton } from "./HiddenColumnsButton";
 import { DataViewBar, type ViewPatch } from "./DataViewBar";
 import { CHECKED_GROUP, DataBoardView } from "./DataBoardView";
@@ -94,7 +97,7 @@ import { DataListView } from "./DataListView";
 import { DataFormView } from "./DataFormView";
 import { DataGalleryView } from "./DataGalleryView";
 import { DataRowPeek } from "./DataRowPeek";
-import { DataFilterBar } from "./DataFilterBar";
+import { DataFilterBar, SORTABLE_TYPES, sortDirectionHints, type DataFilterBarHandle } from "./DataFilterBar";
 import { DataQueryBar } from "./DataQueryBar";
 import { useContentStore } from "@/state/content-store";
 
@@ -190,6 +193,8 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
   const [openColumnId, setOpenColumnId] = useState<string | null>(null);
   /** Right-click menu on a column (header or any cell). */
   const [columnMenu, setColumnMenu] = useState<ColumnContextMenuState | null>(null);
+  /** The filter bar's handle — the header menus open its panel preset to a column. */
+  const filterBarRef = useRef<DataFilterBarHandle>(null);
   /** "Insert column left/right": the add form, open on that column's header. */
   const [insertAt, setInsertAt] = useState<{
     columnId: string;
@@ -1831,6 +1836,135 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
     [canEditData, selectedColumnIds, selectColumn]
   );
 
+  /** The header's ⌄ button: the same menu, anchored under the button. */
+  const openColumnActions = useCallback(
+    (anchor: { x: number; y: number }, columnId: string) => {
+      if (!canEditData) return;
+      if (!selectedColumnIds.includes(columnId)) selectColumn(columnId);
+      setOpenColumnId(null);
+      setColumnMenu({ columnId, x: anchor.x, y: anchor.y });
+    },
+    [canEditData, selectedColumnIds, selectColumn]
+  );
+
+  /**
+   * Sort the view by ONE column from its header menu (owner, 2026-12-01):
+   * it becomes the first sort; the view's other sorts stay behind it (up to
+   * three, the Sort panel's cap). null removes this column's sort. Same
+   * view setting as the Sort panel, so the two always agree.
+   */
+  /**
+   * The view a header action writes to. A table starts with NO saved view
+   * (sorts and filters live on views), so a header sort or filter on such a
+   * table creates the first view rather than sending the user off to "Add
+   * view" first — the convenient route and the sound route are one route.
+   */
+  const ensureViewId = useCallback(async (): Promise<string | null> => {
+    if (state.view) return state.view.id;
+    const res = await fetch(`/api/content/data/${contentId}/views`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.success) {
+      setNotice(json?.error?.message ?? "Could not create a view to sort or filter");
+      return null;
+    }
+    return json.data.viewId as string;
+  }, [contentId, state.view]);
+
+  const sortByColumn = useCallback(
+    async (columnId: string, direction: "asc" | "desc" | null) => {
+      const viewId = await ensureViewId();
+      if (!viewId) return;
+      const rest = (state.view?.sorts ?? []).filter((s) => s.columnId !== columnId);
+      const next = direction ? [{ columnId, direction }, ...rest].slice(0, 3) : rest;
+      const res = await fetch(`/api/content/data/${contentId}/views`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ viewId, sorts: next }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) setNotice(json?.error?.message ?? "Could not sort the view");
+      await load(viewId);
+    },
+    [ensureViewId, state.view, contentId, load]
+  );
+
+  /**
+   * "Filter by this column…" on a table with no view yet: the filter bar
+   * mounts only once the new view loads, so the column waits here and the
+   * effect below opens the panel when the bar exists. A ref, not state —
+   * nothing renders from it.
+   */
+  const pendingFilterColumnRef = useRef<string | null>(null);
+  useEffect(() => {
+    const columnId = pendingFilterColumnRef.current;
+    if (!columnId || !state.view || !filterBarRef.current) return;
+    pendingFilterColumnRef.current = null;
+    filterBarRef.current.openFilterFor(columnId);
+  }, [state.view]);
+
+  const filterByColumn = useCallback(
+    async (columnId: string) => {
+      if (state.view) {
+        filterBarRef.current?.openFilterFor(columnId);
+        return;
+      }
+      const viewId = await ensureViewId();
+      if (!viewId) return;
+      pendingFilterColumnRef.current = columnId;
+      await load(viewId);
+    },
+    [state.view, ensureViewId, load]
+  );
+
+  /** Column ids the view filters on (flat AND list — what the Filter panel edits). */
+  const filteredColumnIds = useMemo(() => {
+    const filters = state.view?.filters as FilterNode | null | undefined;
+    if (!filters || !isFilterGroup(filters)) return new Set<string>();
+    return new Set(
+      filters.children.flatMap((c) => (isFilterGroup(c) ? [] : [c.columnId]))
+    );
+  }, [state.view?.filters]);
+
+  /** The menu's Sort / Filter section for its column (views only, not query tables). */
+  const menuViewActions = useMemo((): ColumnViewActions | null => {
+    if (!columnMenu || isQuery) return null;
+    const column = allColumns.find((c) => c.id === columnMenu.columnId);
+    if (!column) return null;
+    // No view yet: the action creates the first one (ensureViewId).
+    const locked = state.view?.access === "locked";
+    const sorts = state.view?.sorts ?? [];
+    const mine = sorts.find((s) => s.columnId === column.id) ?? null;
+    return {
+      direction: mine?.direction ?? null,
+      hints: sortDirectionHints(column.type),
+      sortBlockedReason: locked
+        ? "This view is locked — its sorts cannot change"
+        : !SORTABLE_TYPES.has(column.type)
+          ? `A ${column.type} column has no single value to sort by`
+          : null,
+      filterBlockedReason: locked
+        ? "This view is locked — its filters cannot change"
+        : operatorsForType(column.type).length === 0
+          ? `A ${column.type} column can't be filtered`
+          : null,
+      filtered: filteredColumnIds.has(column.id),
+      onSort: (direction) => {
+        setColumnMenu(null);
+        void sortByColumn(column.id, direction);
+      },
+      onFilter: () => {
+        setColumnMenu(null);
+        void filterByColumn(column.id);
+      },
+    };
+  }, [columnMenu, state.view, isQuery, allColumns, filteredColumnIds, sortByColumn, filterByColumn]);
+
   /** What the menu's Delete acts on: the selection, or the clicked column. */
   const menuDeleteIds = useMemo(() => {
     if (!columnMenu) return [] as string[];
@@ -2347,6 +2481,28 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
     [state.rows]
   );
 
+  // Select-all covers the LOADED rows — the ones the user can see and act
+  // on. When more remain unloaded, the header checkbox says so in its label
+  // and the toolbar's "Delete N" states the exact count, so nothing beyond
+  // what is on screen is ever acted on silently.
+  const allLoadedSelected =
+    state.rows.length > 0 && state.rows.every((r) => selectedRows.has(r.id));
+  const someSelected = selectedRows.size > 0 && !allLoadedSelected;
+  const toggleAllRows = useCallback(() => {
+    // A fresh range anchor: ⇧-click after select-all starts from scratch.
+    lastToggledRowRef.current = null;
+    setSelectedRows((prev) =>
+      state.rows.length > 0 && state.rows.every((r) => prev.has(r.id))
+        ? new Set()
+        : new Set(state.rows.map((r) => r.id))
+    );
+  }, [state.rows]);
+  const selectAllLabel = allLoadedSelected
+    ? "Clear selection"
+    : state.total > state.rows.length
+      ? `Select all ${state.rows.length} loaded rows (${state.total} in total)`
+      : "Select all rows";
+
   // ── Render ─────────────────────────────────────────────────────────────
 
   if (state.loading) {
@@ -2537,6 +2693,7 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
           canWrite={state.canWrite}
           onSave={(filters) => updateView(state.view!.id, { filters })}
           onSaveSorts={(sorts) => updateView(state.view!.id, { sorts })}
+          handleRef={filterBarRef}
         />
       )}
 
@@ -2691,7 +2848,25 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
       >
         <div className="min-w-max">
           <div className="sticky top-0 z-10 flex border-b border-border bg-muted/60 backdrop-blur">
-            <div className="w-9 shrink-0 border-r border-border/60" />
+            {/* Select-all sits at the top of the row-number gutter, above the
+                rows' own checkboxes. Indeterminate while only some are
+                checked; set through a callback ref (a DOM property, not an
+                attribute). */}
+            <div className="flex w-9 shrink-0 items-center justify-center border-r border-border/60">
+              {state.rows.length > 0 && (
+                <input
+                  type="checkbox"
+                  checked={allLoadedSelected}
+                  ref={(el) => {
+                    if (el) el.indeterminate = someSelected;
+                  }}
+                  onChange={toggleAllRows}
+                  aria-label={selectAllLabel}
+                  title={selectAllLabel}
+                  className="h-3.5 w-3.5 accent-current"
+                />
+              )}
+            </div>
             <div className="w-6 shrink-0" />
             {columns.map((column) => {
               // Checkbox header toggle: absent counts as unchecked, the
@@ -2734,6 +2909,14 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
                 }
                 allChecked={allChecked}
                 someChecked={someChecked}
+                onOpenActions={canEditData ? openColumnActions : undefined}
+                sortDirection={state.view?.sorts?.find((s) => s.columnId === column.id)?.direction ?? null}
+                sortOrder={
+                  (state.view?.sorts?.length ?? 0) > 1
+                    ? (state.view?.sorts?.findIndex((s) => s.columnId === column.id) ?? -1) + 1 || null
+                    : null
+                }
+                filtered={filteredColumnIds.has(column.id)}
               >
                 {openColumnId === column.id && (
                   <ColumnMenu
@@ -2808,7 +2991,7 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
                 right: 0,
               }}
             >
-              {visibleRows.map((row) => (
+              {visibleRows.map((row, i) => (
                 <DataGridRow
                   key={row.id}
                   row={row}
@@ -2818,7 +3001,9 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
                   onUploadFiles={canEditData ? uploadIntoFileCell : undefined}
                   imageVersion={imageVersion}
                   height={ROW_HEIGHT}
+                  rowNumber={firstVisible + i + 1}
                   selected={selectedRows.has(row.id)}
+                  selectionActive={selectedRows.size > 0}
                   editable={canEditData}
                   editColumnKey={
                     editTarget?.rowId === row.id ? editTarget.columnKey : null
@@ -2887,6 +3072,13 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
           hiddenCount={hiddenColumns.length}
           onShowHidden={() => void setColumnsHidden(hiddenColumns.map((c) => c.id), false)}
           viewName={state.view?.name}
+          viewActions={menuViewActions}
+          onEdit={() => {
+            // The same panel double-click opens (DataColumnHeader → ColumnMenu).
+            const columnId = columnMenu.columnId;
+            setColumnMenu(null);
+            setOpenColumnId(columnId);
+          }}
         />
       )}
 

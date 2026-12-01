@@ -79,6 +79,10 @@ const WRITE_TOOLS: Record<string, string> = {
   garden_insert_block: "garden:write-files",
   garden_update_block: "garden:write-files",
   garden_update_ai_context: "garden:write-files",
+  garden_change_columns: "garden:write-schema",
+  garden_rename_columns: "garden:rename-delete-columns",
+  garden_delete_columns: "garden:rename-delete-columns",
+  garden_record_sitting: "garden:write-rows",
   garden_report_issue: "garden:report-issues",
 };
 
@@ -163,6 +167,108 @@ const context = src("lib/domain/mcp/tools/context.ts");
 check(/applyGeneratedSections\(/.test(context), "context: writes go through the engine's applyGeneratedSections");
 check(/resolvedMode !== ContextMode\.ENHANCED/.test(context) && /section: "signals"/.test(context), "context: signals sent outside Enhanced mode are reported as dropped");
 check(/dropped: result\.dropped/.test(toolBlock("garden_update_ai_context") ?? ""), "context: the tool result carries dropped in structuredContent");
+
+// Column editing (MCP-CHARTERS-AND-SCHEMA-PLAN §B4–§B7): owner only, ONE
+// judgement shared with chat, writes through the domain's schema writers,
+// apply only against the fingerprint the caller planned on, and the result
+// is the schema re-read from the database.
+const schemaTool = src("lib/domain/mcp/tools/schema.ts");
+check(/canAlterSchema\(opened\.level\)/.test(schemaTool), "columns: owner-only (canAlterSchema) after scope");
+check(
+  /planColumnAdds\(/.test(schemaTool) && /planDescribes\(/.test(schemaTool) && /planOptionAdds\(/.test(schemaTool) && /planMoves\(/.test(schemaTool),
+  "columns: every change is judged by the shared planners (no second validator)"
+);
+check(/applyLinkedSchema\(/.test(schemaTool) && /updateColumn\(/.test(schemaTool), "columns: writes go through applyLinkedSchema / updateColumn");
+check(!/prisma\.dataColumn\.(create|update|updateMany|delete|deleteMany)\(/.test(schemaTool), "columns: the MCP schema module never writes columns through Prisma directly");
+check(
+  /args\.expectSchema\.trim\(\) !== fingerprint/.test(schemaTool) && /schemaFingerprint\(opened\.table\.columns\)/.test(schemaTool),
+  "columns: apply compares expectSchema against the LIVE fingerprint before writing"
+);
+check(/!args\.expectSchema/.test(schemaTool), "columns: apply without expectSchema is refused");
+const applyAt = schemaTool.indexOf("applyLinkedSchema(");
+const readBackAt = schemaTool.indexOf("const after = await loadTable(");
+check(readBackAt > applyAt && applyAt > 0 && /verify\(after,/.test(schemaTool), "columns: outcomes are checked against the table re-read AFTER the writes");
+check(/schemaFingerprint\(table\.columns\)/.test(read) && /schema,/.test(read), "columns: garden_read on a database returns the schema fingerprint");
+check(!/garden:write-files/.test(toolBlock("garden_change_columns") ?? ""), "columns: column editing is its own grant, not write-files (D1)");
+
+// Renames and deletes are ISOLATED from ordinary column writing (owner
+// directive 2026-12-01): their own tools, their own grant, the user's request
+// in every call — and garden_change_columns has no path to either.
+check(
+  !/\b(rename|renames|remove|delete|columns)\b\s*:/.test(src("lib/domain/mcp/schemas.ts").slice(src("lib/domain/mcp/schemas.ts").indexOf("export const changeColumnsInput"), src("lib/domain/mcp/schemas.ts").indexOf("export const renameColumnsInput"))),
+  "isolation: garden_change_columns' input has no rename / remove / delete field"
+);
+check(!/softDeleteColumn\(|planColumnChanges\(|updateColumn\([^)]*name:/.test(schemaTool), "isolation: garden_change_columns never renames or deletes (no softDeleteColumn, no planColumnChanges, no name in updateColumn)");
+const restructure = src("lib/domain/mcp/tools/restructure.ts");
+check(/planColumnChanges\(/.test(restructure), "isolation: renames and deletes are judged by chat's planner (planColumnChanges), not a second one");
+check(/!args\.userRequest\?\.trim\(\)/.test(restructure), "isolation: a rename or delete without the user's request is refused");
+check(/schemaFingerprint\(table\.columns\)/.test(restructure) && /args\.expectSchema\.trim\(\) !== fingerprint/.test(restructure) && /const after = await loadTable\(/.test(restructure), "isolation: renames and deletes apply against the fingerprint and report the re-read table");
+check(/annotations: DESTRUCTIVE/.test(toolBlock("garden_delete_columns") ?? ""), "isolation: garden_delete_columns is marked destructive");
+for (const name of ["garden_rename_columns", "garden_delete_columns"]) {
+  check(/\$\{USER_INITIATED_SCHEMA_RULE\}/.test(toolBlock(name) ?? "") && /ONLY when the user explicitly asked/.test(toolBlock(name) ?? ""), `isolation: ${name}'s description says only on the user's explicit request`);
+}
+// Protection is the USER's: no AI path may set or clear it.
+for (const file of ["lib/domain/mcp/tools/schema.ts", "lib/domain/mcp/tools/restructure.ts", "lib/domain/ai/tools/data-tools.ts"]) {
+  check(!/protected\s*[:=]\s*(true|false)|delete [a-zA-Z.]*\.protected/.test(src(file)), `protection: ${file} never sets or clears a column's protected flag`);
+}
+check(/isProtectedColumn\(/.test(src("lib/domain/data/column-changes.ts")) && /isProtectedColumn\(/.test(src("lib/domain/data/column-edits.ts")), "protection: the shared planners refuse protected columns");
+
+// Charters are impossible to overlook (MCP-CHARTERS-AND-SCHEMA-PLAN §A1):
+// recognised where models meet them, marked in BOTH channels, compiled by
+// default, raw only on request; resolved once with chat, phrased for MCP.
+const charters = src("lib/domain/mcp/charters.ts");
+check(
+  /CHARTER — "\$\{title\}": the user's operating procedure for a recurring task\. Follow it: standing rules always, phases in order\. Do not summarise it or improvise around it\./.test(charters),
+  "charters: the banner wording is pinned"
+);
+check(/const parts: string\[\] = \[banner,/.test(charters), "charters: the compiled text OPENS with the banner");
+check(/banner,\s*\n\s*title: node\.title/.test(charters) && /manifest,/.test(charters) && /preflight: CHARTER_SCHEMA_PREFLIGHT_MCP/.test(charters), "charters: the structured copy carries banner, manifest and preflight");
+check(/resolveCharterLinks\(/.test(charters) && /surface: "mcp"/.test(charters) && /reachableDatabaseIds: await scope\.tableIds\(\)/.test(charters), "charters: links resolve through the shared resolver; columns through the ONE describer, phrased for MCP, within reach");
+check(/garden_query_rows database/.test(charters) && !/query_database|read_content|read_folder_context/.test(charters), "charters: the MCP manifest names MCP tools only");
+check(/structured\.kind = "charter"/.test(read) && /sections\.unshift\(/.test(read) && /charterBanner\(node\.title\)/.test(read), "charters: garden_read puts kind in the structured channel and the banner FIRST in the text, whatever parts were asked");
+check(/structured\.charter = compiled\.structured/.test(read) && /structured\.body = capped\.text/.test(read), "charters: the compiled charter is in BOTH channels");
+check(/const wantsSource = parts\.has\("source"\)/.test(read) && /!wantsSource && \(parts\.has\("body"\) \|\| parts\.has\("charter"\)\)/.test(read), "charters: compiled by default; the raw note only on parts: [\"source\"]");
+check(/if \(charter\) hit\.charter = true/.test(read) && /CHARTER_LABEL/.test(read), "charters: search hits carry the flag and the CHARTER · label");
+check(/chartersOnly/.test(read), "charters: search accepts types: [\"charter\"]");
+const tree = src("lib/domain/mcp/tree.ts");
+check(/charter: true/.test(tree) && /CHARTER · /.test(tree), "charters: tree entries carry the flag and the label");
+check(/SERVER_INSTRUCTIONS = `[\s\S]*Items marked CHARTER are the user's operating procedures[\s\S]*follow it[\s\S]*`/.test(server), "charters: the server instructions say to read and follow a CHARTER");
+check(/compileCharterForMcp\(/.test(src("lib/domain/mcp/prompts.ts")), "charters: the charter prompt renders through the same compiler");
+const preflight = src("lib/domain/ai/charters/schema-preflight.ts");
+for (const phrase of [
+  "If the user is present, tell them what is missing and, only if they ask, add it with garden_change_columns",
+  "If no user is present (a scheduled or unattended run), record what is missing in the run's log and end the sitting",
+  "Never invent a substitute or bookkeeping column",
+]) {
+  check(preflight.includes(phrase), `charters: the MCP preflight says "${phrase.slice(0, 48)}…"`);
+}
+check(/resolveCharterLinks\(userId, references\)/.test(src("app/api/ai/chat/route.ts")), "charters: chat's manifest resolves through the same resolver as MCP");
+
+// Sittings (§A4): one call, counters ADDED on the server under
+// compare-and-set, Qualified derived, tables only with write-files.
+const sitting = src("lib/domain/mcp/tools/sitting.ts");
+check(/ensureQuest\(/.test(sitting) && /closeSitting\(/.test(sitting), "sittings: recorded through the quest machinery (ensureQuest + closeSitting), not a second implementation");
+check(!/prisma\.dataRow\.(create|update|updateMany|delete|deleteMany)\(/.test(sitting), "sittings: no direct row writes");
+check(/hasCapability\(principal, "garden:write-files"\)/.test(sitting) && /listQuestLabels\(/.test(sitting), "sittings: creating a master or a quest needs write-files; the refusal lists the quests to continue");
+const quests = src("lib/domain/ai/quests.ts");
+const close = quests.slice(quests.indexOf("export async function closeSitting"));
+check(/hasExpectation: true/.test(close) && /status === "stale"/.test(close), "sittings: counters are added under compare-and-set and retried on a stale read");
+check(/derivedQualified/.test(close), "sittings: Qualified is derived from the quest ledger, never model-asserted");
+check(
+  /export async function ensureQuest\(input: EnsureQuestInput\)[\s\S]{0,400}pg_advisory_xact_lock\([\s\S]{0,200}return ensureQuestUnlocked\(input\)/.test(quests),
+  "sittings: continue-or-create runs under an advisory lock per (master, label) — two runs starting one new quest make ONE quest"
+);
+const ensure = quests.slice(quests.indexOf("export async function ensureQuest"), quests.indexOf("export async function recordQuestItem"));
+check(/columnKey: masterCols\["Sittings"\],\s*value: sittings \+ 1,\s*expect: sittingsCell/.test(ensure), "sittings: the Sittings stamp is compare-and-set, retried on a stale read");
+// The CAS is only real if the rows are locked before they are read: writeCells
+// writes the whole row document back, and checks expect against what it read.
+const mutations = src("lib/domain/data/server/mutations.ts");
+const wc = mutations.slice(mutations.indexOf("export async function writeCells"));
+const lockAt = wc.indexOf("FOR UPDATE");
+const readAt = wc.indexOf("tx.dataRow.findMany(");
+check(lockAt > 0 && readAt > lockAt && /ORDER BY id FOR UPDATE/.test(wc), "writes: writeCells locks its rows (in id order) BEFORE reading them — without it, compare-and-set loses concurrent updates");
+const jurisdiction = src("lib/domain/mcp/jurisdiction.ts");
+check(/charterLedgerIds\(\)/.test(jurisdiction) && /reach, \.\.\.\(await this\.charterLedgerIds\(\)\)/.test(jurisdiction), "sittings: a charter in reach brings its own ledgers (D3), added AFTER the relation walk");
 
 // ── D. auth ───────────────────────────────────────────────────────────
 

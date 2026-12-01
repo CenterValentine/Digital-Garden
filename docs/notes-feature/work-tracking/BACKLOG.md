@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-10-31
+last_updated: 2026-12-01
 ---
 
 # Sprint Backlog
@@ -9,6 +9,20 @@ last_updated: 2026-10-31
 **Sprint Execution Protocol**: Before commencing any sprint, always ask the user for input before planning and executing — there may be additions or modifications.
 
 ---
+
+## MCP — charters and schema editing (2026-11-24, plan `MCP-CHARTERS-AND-SCHEMA-PLAN.md`, branch `feat/mcp-charters-schema`, worktree `.claude/worktrees/mcp-charters`)
+
+- ✅ **Step 2 — one column-add planner.** `planColumnAdds` (`lib/domain/data/column-adds.ts`, pure) is the only judge of which columns may be added; chat's `propose_database_columns` calls it. New gate `column:adds:check` (in `build` ⇒ `ci:gates`; mutation-tested 8 ways); `ai:drift:check` gate6 follows the schema to its new file.
+- ✅ **Step 3 (add half) — `garden_change_columns`** (2026-12-01). add (description required) / describe / options / move; plan → apply against the schema fingerprint; result re-read from the database. Owner only, behind the new **`garden:write-schema`** grant (D1 as recommended). Adds, descriptions, options and moves apply at once with an inbox notice (D2 as recommended). Describe/option/move judgements in `lib/domain/data/column-edits.ts`, shared with chat's option proposals. `mcp:columns:smoke` 23/23.
+- ✅ **Step 4 — charters unmissable over MCP** (2026-12-01). Default `garden_read` = compiled charter opening with a CHARTER banner, in both channels; raw note via `parts: ["source"]`; search/tree flag `CHARTER ·`, `types: ["charter"]`; links resolved once (`lib/domain/ai/charters/references.ts`, chat now uses it too) and phrased per surface; MCP preflight (record and end when no user is present). `mcp:charters:smoke` 24/24.
+- ✅ **Step 5 — `garden_record_sitting`** (2026-12-01). One call; counters added server-side under compare-and-set; Qualified derived; a new master or quest needs Write files. D3 as recommended: a charter in reach brings its own ledgers (kept out of the relation walk).
+- ✅ **Found on the way — `writeCells` lost concurrent updates** (2026-12-01). It wrote the whole row document back and checked `expect` against an unlocked read; rows are now locked (`FOR UPDATE`, id order) first. Affects every cell write: grid, chat, MCP `expect`.
+- ✅ **Rename / delete over MCP — ISOLATED** (owner 2026-12-01). PR #306 merged INTO this branch for its `planColumnChanges`. `garden_rename_columns` / `garden_delete_columns` are separate tools behind their own grant `garden:rename-delete-columns`, each requiring the user's request in their words; `garden_change_columns` has no path to either. Deletes are soft; the side panel lists **Deleted columns** with Restore. No `aiPolicy.schema` — per-column protection replaced it.
+- ✅ **Column protection** (owner 2026-12-01). "Protect from AI changes" (`config.protected`) in the column editor; every AI planner refuses rename / delete / move / describe / options on it; cells stay writable; shield in header and panel.
+- ✅ **New-quest race** (owner: last, after everything else). `ensureQuest` runs under a transaction-scoped advisory lock per (master, label); the charters smoke's three-way race fails without it, passes with it.
+- ⚪ **Option renames over MCP** (`options[].rename`) — not built; rides the rename tool if wanted.
+- ⚪ **Rename-impact report** — list notes/charters whose hand-typed `[[Table#Old]]` links a rename breaks (today the result and notice only warn).
+- ⚪ **D4 — column authorship** (`DataColumn.draftedBy`, a migration). Not needed yet.
 
 ## Garden home — follow-ups (2026-10-31, from `feat/garden-home-polish`)
 

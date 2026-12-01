@@ -75,6 +75,15 @@ import {
 } from "@/lib/domain/data/server/relation-cells";
 import { NEW_TABLE_REF_PREFIX } from "@/lib/domain/data/server/linked-schema";
 import {
+  proposedColumn,
+  checkProposedColumn,
+  serialiseProposedColumn,
+  planColumnAdds,
+  relationTargetsToResolve,
+  type ProposedColumn,
+} from "@/lib/domain/data/column-adds";
+import { planOptionAdds } from "@/lib/domain/data/column-edits";
+import {
   createRows,
   softDeleteRows,
   writeCells,
@@ -86,8 +95,6 @@ import { splitRowsByAuthorship } from "@/lib/domain/data/server/authorship";
 import { publishEvent } from "@/lib/domain/notifications/service";
 import { ensureLedgersForMasterRows } from "@/lib/domain/ai/quests";
 import {
-  AI_PROPOSABLE_COLUMN_TYPES,
-  ROLLUP_FNS,
   cellToText,
   deriveRowTitle,
   operatorsForType,
@@ -98,6 +105,7 @@ import {
   type DataView,
   type FilterCondition,
   type FilterOperator,
+  planColumnChanges,
 } from "@/lib/domain/data";
 import type { ToolExecuteContext } from "./types";
 import { summarizeRejections } from "@/lib/domain/data/cells";
@@ -164,121 +172,12 @@ export function bulkReadCeilingFor(modelId: string | undefined): number {
 const INSERT_CAP = 25;
 const CONFIRM_THRESHOLD = 10;
 
-// ── Proposed-column schema (plan AI-RELATIONAL-DATABASE-REACH P1) ────────
+// ── Proposed-column schema ────────────────────────────────────────────────
 //
-// ONE schema for every propose_* tool that describes columns. It used to be
-// two hand-copied Zod enums, and when the product gained relations, lookups
-// and rollups, neither copy grew: a model asked to link three tables found
-// no relation type in its own schema, built the links as hand-typed text ids,
-// and filed a feature request asking for what already shipped. The type list
-// now comes from `AI_PROPOSABLE_COLUMN_TYPES`, and `ai:drift:check` fails if
-// anything here goes back to a literal.
-
-const proposedOption = z.object({
-  label: z.string().min(1).max(120),
-  color: z.string().optional(),
-  group: z.enum(["todo", "active", "done"]).optional(),
-});
-
-const proposedColumn = z.object({
-  name: z.string().min(1).max(120),
-  type: z
-    .enum(AI_PROPOSABLE_COLUMN_TYPES)
-    .describe(
-      "Column type. Money/counts → number; paragraphs → longText; a vocabulary the USER controls → select/multiSelect/status (with options); a link to rows of ANOTHER database → relation (set target); a value read across a relation → lookup; a count/sum over one → rollup; anything free-form → text."
-    ),
-  description: z
-    .string()
-    .min(8)
-    .max(500)
-    .describe(
-      "REQUIRED: what goes in this column and where its values come from — this is the model-facing capture context, not decoration."
-    ),
-  options: z
-    .array(proposedOption)
-    .max(50)
-    .optional()
-    .describe(
-      "select/multiSelect/status ONLY, and REQUIRED for them: the initial vocabulary."
-    ),
-  target: z
-    .string()
-    .max(160)
-    .optional()
-    .describe(
-      "relation ONLY, and REQUIRED for it: the database this column links to — its exact title or id. In propose_linked_databases, use \"$new:<Title>\" for a table in that same proposal."
-    ),
-  backlinkName: z
-    .string()
-    .max(120)
-    .optional()
-    .describe(
-      "relation only: what the mirrored column on the TARGET should be called (it appears there automatically). Defaults to this table's name."
-    ),
-  through: z
-    .string()
-    .max(120)
-    .optional()
-    .describe(
-      "lookup/rollup ONLY, and REQUIRED for them: the name of the relation column on THIS table to read across."
-    ),
-  column: z
-    .string()
-    .max(120)
-    .optional()
-    .describe(
-      "lookup: the column on the target table to show. rollup: the column to aggregate (omit for count)."
-    ),
-  fn: z
-    .enum(ROLLUP_FNS)
-    .optional()
-    .describe("rollup only: the aggregation. Defaults to count."),
-});
-
-type ProposedColumn = z.infer<typeof proposedColumn>;
-
-/**
- * Shape checks the Zod schema cannot express (a relation needs a target, a
- * select needs options). Returns a refusal the tool hands straight back to
- * the model, or null when the column is well-formed.
- */
-function checkProposedColumn(column: ProposedColumn): string | null {
-  const name = column.name.trim();
-  const selectLike =
-    column.type === "select" ||
-    column.type === "multiSelect" ||
-    column.type === "status";
-  if (selectLike && (!column.options || column.options.length === 0)) {
-    return `"${name}" is a ${column.type} column with NO initial options — an option-less ${column.type} rejects every value written to it. Provide the vocabulary, or make it a text column if the values are free-form.`;
-  }
-  if (!selectLike && column.options && column.options.length > 0) {
-    return `"${name}" is a ${column.type} column — options belong only to select/multiSelect/status.`;
-  }
-  if (column.type === "relation" && !column.target?.trim()) {
-    return `"${name}" is a relation column with no target — name the database it links to.`;
-  }
-  if (column.type !== "relation" && column.target) {
-    return `"${name}" is a ${column.type} column — target belongs only to relation columns.`;
-  }
-  if (
-    (column.type === "lookup" || column.type === "rollup") &&
-    !column.through?.trim()
-  ) {
-    return `"${name}" is a ${column.type} column with no through — name the relation column on this table it reads across.`;
-  }
-  if (column.type === "lookup" && !column.column?.trim()) {
-    return `"${name}" is a lookup with no column — name what it should read on the target table.`;
-  }
-  if (
-    column.type === "rollup" &&
-    (column.fn ?? "count") !== "count" &&
-    !column.column?.trim()
-  ) {
-    return `"${name}" is a ${column.fn} rollup with no column — name what it aggregates.`;
-  }
-  return null;
-}
-
+// `proposedColumn`, `checkProposedColumn` and `serialiseProposedColumn` live
+// in lib/domain/data/column-adds.ts (MCP-CHARTERS-AND-SCHEMA-PLAN §B3): ONE
+// schema and ONE planner for every surface that adds columns, chat and MCP.
+// `ai:drift:check` gate6 fails if a literal column-type list comes back here.
 
 /**
  * Resolve a relation target for a proposal, or return the refusal the model
@@ -459,35 +358,6 @@ async function resolveProposalPlacement(
   return parent
     ? { ...empty, parentId: parent.id, parentTitle: parent.title }
     : empty;
-}
-
-/** The card payload for one proposed column — graph fields only when set. */
-function serialiseProposedColumn(column: ProposedColumn) {
-  return {
-    name: column.name.trim().slice(0, 120),
-    type: column.type,
-    description: column.description.trim(),
-    ...(column.options && column.options.length > 0
-      ? {
-          options: column.options
-            .map((o) => ({
-              label: o.label.trim().slice(0, 120),
-              ...(o.color && /^[a-z][a-z0-9-]{0,23}$/.test(o.color)
-                ? { color: o.color }
-                : {}),
-              ...(column.type === "status"
-                ? { group: o.group ?? ("todo" as const) }
-                : {}),
-            }))
-            .filter((o) => o.label.length > 0),
-        }
-      : {}),
-    ...(column.target ? { target: column.target.trim() } : {}),
-    ...(column.backlinkName ? { backlinkName: column.backlinkName.trim() } : {}),
-    ...(column.through ? { through: column.through.trim() } : {}),
-    ...(column.column ? { column: column.column.trim() } : {}),
-    ...(column.type === "rollup" ? { fn: column.fn ?? ("count" as const) } : {}),
-  };
 }
 
 
@@ -1934,73 +1804,18 @@ export function createDataTools(ctx: ToolExecuteContext) {
           if (!column) {
             return `No column named "${input.column}". Columns here: ${live.map((c) => c.name).join(", ")}.`;
           }
-          // Charter-ledger machinery columns: the quest code writes option
-          // ids it minted, so their vocabularies are locked (the Apply PATCH
-          // would be refused anyway — teach it now, not after a dead card).
-          if (column.config?.system === true) {
+          // The cleaning is shared with MCP (`planOptionAdds`): locked
+          // charter-ledger columns, select-family only, trimmed and
+          // de-duplicated labels, add-mode duplicates REPORTED (the model
+          // should learn the vocabulary already exists), slug-only colours.
+          const existing = column.config.options ?? [];
+          const replace = input.replace === true;
+          const optionPlan = planOptionAdds({ column, live, options: input.options, replace });
+          if (optionPlan.refusalKind === "system") {
             return `"${column.name}" is a SYSTEM column of a charter ledger — its options are written by the quest machinery and are locked. Propose a NEW column for a user-controlled vocabulary instead (propose_database_columns).`;
           }
-          if (
-            column.type !== "select" &&
-            column.type !== "multiSelect" &&
-            column.type !== "status"
-          ) {
-            const selectLikes = live.filter(
-              (c) =>
-                c.type === "select" ||
-                c.type === "multiSelect" ||
-                c.type === "status"
-            );
-            return `"${column.name}" is a ${column.type} column — options belong to select, multi-select, and status columns${
-              selectLikes.length > 0
-                ? ` (here: ${selectLikes.map((c) => c.name).join(", ")})`
-                : " (this table has none)"
-            }.`;
-          }
-
-          if (input.options.length === 0) {
-            return "No options given — propose at least one.";
-          }
-          if (input.options.length > 50) {
-            return "At most 50 options per proposal — a longer vocabulary than that is usually a sign the column wants free text instead.";
-          }
-
-          const existing = column.config.options ?? [];
-          const existingLower = new Set(
-            existing.map((o) => o.label.trim().toLowerCase())
-          );
-          const replace = input.replace === true;
-          const seen = new Set<string>();
-          const cleaned: Array<{
-            label: string;
-            color?: string;
-            group?: "todo" | "active" | "done";
-          }> = [];
-          const skippedExisting: string[] = [];
-          for (const raw of input.options) {
-            const label = raw.label.trim().slice(0, 120);
-            if (!label) continue;
-            const lower = label.toLowerCase();
-            if (seen.has(lower)) continue;
-            seen.add(lower);
-            // Add-mode duplicates are reported, not silently dropped by the
-            // card — the model should learn the vocabulary already exists.
-            if (!replace && existingLower.has(lower)) {
-              skippedExisting.push(label);
-              continue;
-            }
-            cleaned.push({
-              label,
-              // Color intents are free-form tokens for the renderer; keep
-              // only slug-shaped values so junk never reaches config.
-              ...(raw.color && /^[a-z][a-z0-9-]{0,23}$/.test(raw.color)
-                ? { color: raw.color }
-                : {}),
-              ...(column.type === "status"
-                ? { group: raw.group ?? "todo" }
-                : {}),
-            });
-          }
+          if (optionPlan.refusal) return optionPlan.refusal;
+          const { cleaned, skippedExisting } = optionPlan;
 
           if (cleaned.length === 0) {
             return skippedExisting.length > 0
@@ -2050,7 +1865,7 @@ export function createDataTools(ctx: ToolExecuteContext) {
     // column. Same contract as every other propose_* tool.
     propose_database_columns: tool({
       description:
-        "Propose NEW columns for an EXISTING database — the way to answer \"make sure this database has these fields\". Renders a review card; NOTHING is written until the user clicks Apply, so never claim the columns exist. Add-only by design: it cannot rename, retype, or delete a column (those stay the user's own action in the grid — say so if asked). Call describe_database first; columns the table already has are reported as present and dropped from the proposal, so propose the FULL wanted set and let the diff sort it out. Every column needs a real description (what goes in it, where values come from), and select/multiSelect/status need their initial options or they reject every value. This is also how a table gains a LINK to another one: propose a relation column with `target` set to that database's exact title — its mirrored column appears there automatically. When the table to link to does not exist yet, use propose_linked_databases instead.",
+        "Propose NEW columns for an EXISTING database — the way to answer \"make sure this database has these fields\". Renders a review card; NOTHING is written until the user clicks Apply, so never claim the columns exist. Add-only by design: to rename or remove a column use propose_column_changes; retyping is impossible either way (add a new column, move the values, then propose removing the old one). Call describe_database first; columns the table already has are reported as present and dropped from the proposal, so propose the FULL wanted set and let the diff sort it out. Every column needs a real description (what goes in it, where values come from), and select/multiSelect/status need their initial options or they reject every value. This is also how a table gains a LINK to another one: propose a relation column with `target` set to that database's exact title — its mirrored column appears there automatically. When the table to link to does not exist yet, use propose_linked_databases instead.",
       inputSchema: z.object({
         databaseId: z
           .string()
@@ -2086,69 +1901,30 @@ export function createDataTools(ctx: ToolExecuteContext) {
           }
 
           const live = table.columns.filter((c) => !c.deletedAt);
-          const liveLower = new Map(
-            live.map((c) => [c.name.trim().toLowerCase(), c])
-          );
 
           // The "ensure it has" diff: a column the table already has is
           // reported as present, never re-proposed. This is what lets the
           // model send the whole wanted schema without checking first.
-          const alreadyPresent: string[] = [];
-          const seen = new Set<string>();
-          const additions: Array<{
-            name: string;
-            type: string;
-            description: string;
-            options?: Array<{
-              label: string;
-              color?: string;
-              group?: "todo" | "active" | "done";
-            }>;
-          }> = [];
-
-          for (const raw of input.columns) {
-            const name = raw.name.trim().slice(0, 120);
-            if (!name) continue;
-            const lower = name.toLowerCase();
-            if (seen.has(lower)) {
-              return `Duplicate column name "${name}" in the proposal — every column needs a distinct name.`;
-            }
-            seen.add(lower);
-            const existing = liveLower.get(lower);
-            if (existing) {
-              alreadyPresent.push(
-                existing.type === raw.type
-                  ? name
-                  : `${name} (exists as ${existing.type}, you asked for ${raw.type})`
-              );
-              continue;
-            }
-            const problem = checkProposedColumn(raw);
-            if (problem) return problem;
-            if (raw.target?.startsWith(NEW_TABLE_REF_PREFIX)) {
-              return `"${name}" targets ${raw.target}, but this tool only adds columns to a table that already exists. Use propose_linked_databases to create the target alongside it.`;
-            }
-            if (raw.type === "relation") {
-              const target = await resolveRelationTarget(ctx, raw.target!);
-              if (typeof target === "string") return target;
-            }
-            // A lookup/rollup must read through a relation that exists on
-            // this table or arrives in this same proposal — checked here so
-            // the model fixes it now instead of on a failed Apply.
-            if (raw.type === "lookup" || raw.type === "rollup") {
-              const through = raw.through!.trim().toLowerCase();
-              const inProposal = input.columns.some(
-                (c) => c.type === "relation" && c.name.trim().toLowerCase() === through
-              );
-              const onTable = live.some(
-                (c) => c.type === "relation" && c.name.trim().toLowerCase() === through
-              );
-              if (!inProposal && !onTable) {
-                return `"${name}" reads through "${raw.through}", which is not a relation column on "${table.title}" and is not in this proposal. Propose the relation too, or point at an existing one.`;
-              }
-            }
-            additions.push(serialiseProposedColumn(raw));
+          // The judgement is shared with MCP (`planColumnAdds`); only the
+          // relation lookup and the wording of chat-specific refusals live
+          // here.
+          const targetProblems = new Map<string, string>();
+          for (const target of relationTargetsToResolve(input.columns)) {
+            const resolved = await resolveRelationTarget(ctx, target);
+            if (typeof resolved === "string") targetProblems.set(target, resolved);
           }
+          const plan = planColumnAdds({
+            tableTitle: table.title,
+            liveColumns: live,
+            proposed: input.columns,
+            relationTargetProblem: (target) => targetProblems.get(target) ?? null,
+          });
+          if (plan.refusalKind === "new-table-ref" && plan.refusalColumn) {
+            const offender = plan.refusalColumn;
+            return `"${offender.name.trim().slice(0, 120)}" targets ${offender.target}, but this tool only adds columns to a table that already exists. Use propose_linked_databases to create the target alongside it.`;
+          }
+          if (plan.refusal) return plan.refusal;
+          const { additions, alreadyPresent } = plan;
 
           // Nothing to do is an ANSWER, not an error — and a valuable one:
           // "the database already has everything you asked for" is exactly
@@ -2161,7 +1937,7 @@ export function createDataTools(ctx: ToolExecuteContext) {
                 ? `: ${alreadyPresent.join(", ")}. `
                 : ". ") +
               "Nothing to add — tell the user the schema is already complete. " +
-              "Renaming, retyping, or removing a column is not something you can do; that is theirs to do in the grid."
+              "To RENAME or REMOVE a column, use propose_column_changes. Retyping is not possible at all: add a new column, have the user move the values across, then propose removing the old one."
             );
           }
 
@@ -2182,6 +1958,109 @@ export function createDataTools(ctx: ToolExecuteContext) {
             error,
           });
           return "Proposing the columns failed with an internal error — nothing was changed; tell the user.";
+        }
+      },
+    }),
+    // ─── propose_column_changes ─────────────────────────────
+    // The reshape counterpart to propose_database_columns, which is
+    // add-only by design. Rename and remove only: changing a column's TYPE
+    // is forbidden (plan O4 — coercing every existing cell is lossy in ways
+    // no preview conveys), so the tool refuses it and says the real answer.
+    // System columns of a charter ledger are refused at PROPOSE time, which
+    // is the whole point of proposing: the refusal reaches the model while
+    // it can still revise, instead of a dead card the Apply would 403.
+    propose_column_changes: tool({
+      description:
+        "Rename or remove columns THE USER ASKED YOU TO CHANGE. Use this ONLY when the user has asked for a rename or a removal — this is not a tool you reach for on your own initiative. Noticing that a column looks redundant, misnamed, empty or superseded is NOT a reason to call it: SAY what you noticed in prose and let the user decide, and call this only once they ask. A schema the user did not ask you to change is theirs, and a tidier one is not worth a change they did not want. Never re-propose a change they rejected. When they do ask: call describe_database first and use each column's exact current name. Renders a review card; NOTHING changes until the user clicks Apply, so never claim a column was renamed or removed. A removal is SOFT — the cells keep their data and the column can be restored — but it is still destructive, so removals arrive unchecked on the card and the user opts into each one. You CANNOT change a column's type: propose a new column with propose_database_columns, tell the user to move the values across, then propose removing the old one. System columns of a charter ledger (master or quest) are refused — their names are what the machinery reads.",
+      inputSchema: z.object({
+        databaseId: z
+          .string()
+          .optional()
+          .describe(
+            "The database's id or exact name; omit in a chat open on the database"
+          ),
+        changes: z
+          .array(
+            z.object({
+              column: z
+                .string()
+                .min(1)
+                .max(120)
+                .describe("The column's exact current name, or its id."),
+              op: z
+                .enum(["rename", "remove"])
+                .describe(
+                  "rename = change its name only; remove = soft-delete it (cells keep their data, restorable)."
+                ),
+              to: z
+                .string()
+                .max(120)
+                .optional()
+                .describe("rename ONLY: the new name."),
+              reason: z
+                .string()
+                .max(200)
+                .optional()
+                .describe("One line the user sees on the card: why this change."),
+            })
+          )
+          .min(1)
+          .max(20)
+          .describe("The changes, in the order they should be reviewed."),
+        rationale: z
+          .string()
+          .max(300)
+          .optional()
+          .describe("One sentence on why this reshape — shown on the card."),
+      }),
+      execute: async (input) => {
+        try {
+          const dbRef = await resolveDatabaseRef(ctx, input.databaseId);
+          if ("refusal" in dbRef) return dbRef.refusal;
+          const gate = await resolveJurisdiction(ctx, dbRef.id);
+          if ("refusal" in gate) return gate.refusal;
+          const { table, level } = gate;
+          if (table.mode === "query") {
+            return "Query databases synthesize their columns from the query — there is nothing here to rename or remove.";
+          }
+          if (!canAlterSchema(level)) {
+            return "Only this database's owner can rename or remove columns — tell the user, and suggest they ask the owner.";
+          }
+
+          const live = table.columns.filter((c) => !c.deletedAt);
+          // Every judgement lives in planColumnChanges (pure, pinned by
+          // `pnpm column:changes:check`) — this tool resolves the database
+          // and the permission level, nothing more.
+          const { changes, refused } = planColumnChanges(live, input.changes);
+
+          // Nothing survived the diff: an ANSWER, not a card. Returning text
+          // keeps the model from claiming it changed anything.
+          if (changes.length === 0) {
+            return (
+              `Nothing to change on "${table.title}".` +
+              (refused.length > 0
+                ? ` ${refused.map((r) => `${r.column}: ${r.reason}`).join("; ")}.`
+                : "") +
+              " Tell the user exactly this — do not re-propose the same changes."
+            );
+          }
+
+          return JSON.stringify({
+            __columnChangesProposal: true,
+            databaseId: dbRef.id,
+            databaseTitle: table.title,
+            rationale: input.rationale?.trim() || null,
+            changes,
+            refused,
+          });
+        } catch (error) {
+          logger.warn({
+            layer: "ai",
+            event: "data_tools:propose_column_changes_caught",
+            summary: "propose_column_changes failed",
+            error,
+          });
+          return "Proposing the column changes failed with an internal error — nothing was changed; tell the user.";
         }
       },
     }),
