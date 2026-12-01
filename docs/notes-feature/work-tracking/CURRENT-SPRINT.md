@@ -20,6 +20,7 @@ Branch `feat/mcp-charters-schema` (worktree `.claude/worktrees/mcp-charters`). P
 - `writeCells` row lock (lost-update fix); grid select-all, row numbers, URL links open.
 - PR #306 merged into this branch. Renames and deletes over MCP are ISOLATED tools (`garden_rename_columns`, `garden_delete_columns`) with their own grant and the user's request required; deleted columns restore from the side panel.
 - Column protection ("Protect from AI changes"); new-quest race closed with an advisory lock.
+- Sort and filter from the column header: hover ⌄ (and right-click) → Sort ascending / descending / Remove sort / Filter by this column…; header arrow and filter marks; a table with no view gets its first view on the first header sort or filter. The Sort and Filter bar is unchanged.
 
 ### Deploy
 - Vercel only. No migration. No Hocuspocus redeploy.
@@ -41,6 +42,10 @@ Branch `feat/mcp-charters-schema` (worktree `.claude/worktrees/mcp-charters`). P
 - [ ] "Delete the Notes column" → plan, apply → gone; side panel → Deleted columns → Restore brings it back with its values
 - [ ] Protect a column in its editor → shield appears; ask a client to rename, delete, move or re-describe it → refused, naming the protection; its cells still accept writes
 - [ ] Two clients record the first sitting of the same new quest at once → one quest row, one quest ledger
+- [ ] Hover a column header → ⌄ appears; Sort descending → rows reorder, an ↓ shows on the header, the Sort bar reads 1
+- [ ] Right-click another header → Sort ascending → it becomes sort 1, the first column's arrow reads 2
+- [ ] ⌄ → Filter by this column… → the Filter panel opens with that column chosen; Apply → a filter mark shows on the header
+- [ ] A brand-new table (no view) → header sort → a "View 1" appears and the rows sort
 
 ## November 21, 2026 — Hosted apps can find the garden's sign-in (MCP OAuth)
 
