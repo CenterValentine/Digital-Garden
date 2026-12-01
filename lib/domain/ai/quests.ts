@@ -880,7 +880,33 @@ export async function ensureLedgersForMasterRows(
 
 // ── Continue-or-create a quest (D9) ───────────────────────────────────────
 
-export async function ensureQuest(input: {
+type EnsureQuestInput = Parameters<typeof ensureQuestUnlocked>[0];
+
+/**
+ * Continue-or-create, SERIALISED per (master ledger, label) (MCP-CHARTERS-
+ * AND-SCHEMA-PLAN, owner 2026-12-01). The continue path scans the master for
+ * the label and the create path mints a ledger table + master row across
+ * several transactions, so two runs starting the same NEW quest at the same
+ * moment both missed it and each minted a ledger. A transaction-scoped
+ * advisory lock on the pair makes the second caller wait, re-scan, find the
+ * first's quest and continue it. Different quests (or masters) never wait
+ * on each other. The lock is released when the holding transaction ends,
+ * so a crashed caller cannot leave it held.
+ */
+export async function ensureQuest(input: EnsureQuestInput): ReturnType<typeof ensureQuestUnlocked> {
+  const key = `quest:${input.masterId}:${input.questLabel.trim().slice(0, 120).toLowerCase()}`;
+  return prisma.$transaction(
+    async (tx) => {
+      await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${key})::bigint)`;
+      return ensureQuestUnlocked(input);
+    },
+    // Creating a quest mints a table: the transaction (and so the lock) may
+    // be held for a while; a waiter's wait counts against its own timeout.
+    { timeout: 60_000, maxWait: 30_000 },
+  );
+}
+
+async function ensureQuestUnlocked(input: {
   userId: string;
   charterTitle: string;
   /** The charter this quest belongs to — its ledger is referenced to it. */

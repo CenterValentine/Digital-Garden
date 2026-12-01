@@ -174,6 +174,18 @@ async function main() {
       const t3 = structured(s3).totals as Record<string, number> | undefined;
       expect(t3?.Items === 8 && t3?.Sittings === 6, `three concurrent sittings lose nothing (Items ${t3?.Items}/8, Sittings ${t3?.Sittings}/6)`);
 
+      // The new-quest race: three runs START the same never-seen quest at once.
+      const race = `Race ${stamp}`;
+      const starts = await Promise.all([1, 2, 3].map(() => call("garden_record_sitting", { charter: noteId, quest: race, items: 1 })));
+      const ledgers = new Set(starts.map((r) => String(structured(r).questLedgerId ?? "")));
+      const createdCount = starts.filter((r) => structured(r).continued === false).length;
+      const after = await call("garden_record_sitting", { charter: noteId, quest: race, items: 0 });
+      const ta = structured(after).totals as Record<string, number> | undefined;
+      expect(
+        starts.every((r) => !r.isError) && ledgers.size === 1 && createdCount === 1 && ta?.Sittings === 4 && ta?.Items === 3,
+        `three simultaneous first sittings make ONE quest and ONE ledger (ledgers ${ledgers.size}, started ${createdCount}, Sittings ${ta?.Sittings}/4, Items ${ta?.Items}/3)`
+      );
+
       // D3: the quest ledger lives outside the token's root (the charter note), yet it is in reach.
       const ins = await ncall("garden_insert_rows", { database: ledgerId, rows: [{}] });
       const read = await ncall("garden_read", { id: ledgerId, parts: [] });
