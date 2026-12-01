@@ -1,8 +1,9 @@
 ---
 title: File Provider Plan — the garden as a Finder location
 status: >
-  Phase 0 (signing + loading spike) PASSED 2026-11-21 on the free Personal Team, except
-  Keep Downloaded (needs a Finder click). Branch feat/file-provider-spike.
+  Phase 0 (signing + loading spike) PASSED 2026-11-21 on the free Personal Team; Finder
+  Remove Download confirmed. Keep Downloaded moved to Phase 2 as a custom action.
+  Branch feat/file-provider-spike.
   Owner chose Approach B (macOS File Provider) over a mirror folder. Motive: offload Mac
   disk into the garden — files show in Finder, download on open, can be evicted, and edits
   made offline sync on reconnect.
@@ -103,7 +104,7 @@ extension, backed by a **fake server** in the App Group container. The fake serv
 - [x] Builds and signs with the **free Personal Team** (`NL5KNKV4FU`) — App Group + sandbox entitlements accepted
 - [x] Domain registers; "Digital Garden" appears in Finder's sidebar — **after the user enables it** (finding 1)
 - [x] Enumeration: seeded folders/files list correctly; open → `fetchContents` downloads (8 MB: 0 KB → 8192 KB on read, SHA-256 matches the server blob)
-- [~] Remove Download → placeholder: **pass** (`evictUbiquitousItem` → 0 KB, logical size kept). Keep Downloaded: **untested** — needs a Finder right-click (finding 3)
+- [x] Remove Download → placeholder: **pass**. `evictUbiquitousItem` → 0 KB with the logical size kept, and Finder shows **Remove Download** once items declare `contentPolicy` (finding 6). Keep Downloaded: **not offered by Finder to third-party providers**, so it is a Phase 2 custom action (finding 3)
 - [x] Create, rename, move, and delete in Finder reach the fake server (rename + move coalesce into one `modifyItem`; deletes become tombstones)
 - [x] Remote change + `signalEnumerator` → Finder updates (change seen in 1.3 s; a downloaded file is re-fetched on its own)
 - [x] **Offline:** edit while unreachable → toggle online → the system retries → server has the edit (uploaded 6 s after reconnect)
@@ -128,10 +129,13 @@ team. Only Keep Downloaded remains, and it needs one Finder click.**
 2. **An evicted file cannot be opened offline, not even to overwrite it.** Writing to a
    placeholder needs a fetch first, so it times out while the server is unreachable. That is
    the price of offloading disk; pinning is how a user opts a file out of it.
-3. **Pinning is user-owned.** Finder stores "Keep Downloaded" in a protected
-   `com.apple.fileprovider.pinned` xattr; writing it by hand is ignored (`isKeepDownloaded = 0`).
-   The provider-side equivalent is `NSFileProviderItem.contentPolicy`
-   (`.downloadEagerlyAndKeepDownloaded`), useful for content the garden itself wants local.
+3. **Finder's "Keep Downloaded" is not available to us.** It stays hidden even with a correct
+   `contentPolicy`; the iCloud pin xattr is protected, so setting it by hand is ignored
+   (`isKeepDownloaded = 0`). **Phase 2:** add our own Finder item through
+   `NSExtensionFileProviderActions` + `performAction(identifier:onItemsWithIdentifiers:)`,
+   which sets the item's policy to `.downloadEagerlyAndKeepDownloaded`. **A pin is per-Mac
+   state**, so it lives in the extension's App Group store and never in the server's change
+   feed: pinning on one Mac must not force downloads on another.
 4. **Reconnect has to nudge the system.** `fileproviderd` backs off failed operations, by
    about 18–20 min after 10 failures. The 6 s upload happened because reconnect called
    `signalEnumerator`. Phase 2 must signal whenever the network returns (`NWPathMonitor`) or
@@ -139,6 +143,11 @@ team. Only Keep Downloaded remains, and it needs one Finder click.**
 5. **A remote change re-downloads files that are already downloaded.** That is bandwidth
    spent on files the user opened once; consider `contentPolicy` to evict on remote update
    for large files.
+6. **Items must declare `contentPolicy`.** The `.allowsEvicting` capability is deprecated
+   "in favour of `NSFileProviderContentPolicy`". An item that declares neither still evicts
+   programmatically, but Finder hides **Remove Download**. With root `.downloadLazily` and
+   children `.inherited`, the system derives the evict bit (`rwdpfetT`) and Finder shows it.
+   Changing item declarations needs a metadata-version bump to reach Finder (`--touch-all`).
 
 ### Phase 1 — Server sync API (web side; parallel with M1)
 

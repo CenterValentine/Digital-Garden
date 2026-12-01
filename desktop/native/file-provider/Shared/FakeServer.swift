@@ -247,6 +247,22 @@ final class FakeServer {
         return try update(id: target.id, contents: url, asClient: false)
     }
 
+    /// Bumps every live item's metadata version so the system re-reads item properties
+    /// (capabilities, content policy) after the extension's declarations change.
+    func touchAll() throws -> Int {
+        try withState(asClient: false, mutate: true) { state in
+            state.generation += 1
+            var count = 0
+            for (id, var rec) in state.records where !rec.deleted && id != Self.rootID {
+                rec.metadataVersion += 1
+                rec.changedAt = state.generation
+                state.records[id] = rec
+                count += 1
+            }
+            return count
+        }
+    }
+
     func reset() throws {
         try withState(asClient: false, mutate: true) { state in state = ServerState() }
         try? FileManager.default.removeItem(at: blobsDir)

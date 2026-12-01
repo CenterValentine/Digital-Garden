@@ -61,6 +61,7 @@ targets:
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).FileProviderExtension
           NSExtensionFileProviderDocumentGroup: NL5KNKV4FU.org.davidvalentine.garden.fpspike
           NSExtensionFileProviderSupportsEnumeration: true
+          NSExtensionFileProviderAllowsUserControlledEviction: true
     entitlements:
       path: Provider/Provider.entitlements
       properties:

@@ -36,11 +36,15 @@ final class GardenItem: NSObject, NSFileProviderItem {
     }
 
     var capabilities: NSFileProviderItemCapabilities {
-        if record.isFolder {
-            return [.allowsReading, .allowsWriting, .allowsRenaming, .allowsReparenting, .allowsDeleting]
-        }
-        // Eviction is allowed by default; pinning is the user's "Keep Downloaded" (content policy).
-        return [.allowsReading, .allowsWriting, .allowsRenaming, .allowsReparenting, .allowsDeleting]
+        [.allowsReading, .allowsWriting, .allowsRenaming, .allowsReparenting, .allowsTrashing, .allowsDeleting]
+    }
+
+    /// Replaces the deprecated `.allowsEvicting` capability. Without it Finder offered
+    /// "Download Now" but never "Remove Download" (spike finding, 2026-11-23).
+    /// Root sets the domain default; everything else inherits it, so a pinned folder can
+    /// later switch its whole subtree to `.downloadEagerlyAndKeepDownloaded`.
+    var contentPolicy: NSFileProviderContentPolicy {
+        record.id == FakeServer.rootID ? .downloadLazily : .inherited
     }
 
     /// Two versions: content (re-download?) and metadata (rename/move?). Phase 1 maps these
