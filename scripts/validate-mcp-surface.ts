@@ -254,6 +254,10 @@ const quests = src("lib/domain/ai/quests.ts");
 const close = quests.slice(quests.indexOf("export async function closeSitting"));
 check(/hasExpectation: true/.test(close) && /status === "stale"/.test(close), "sittings: counters are added under compare-and-set and retried on a stale read");
 check(/derivedQualified/.test(close), "sittings: Qualified is derived from the quest ledger, never model-asserted");
+check(
+  /export async function ensureQuest\(input: EnsureQuestInput\)[\s\S]{0,400}pg_advisory_xact_lock\([\s\S]{0,200}return ensureQuestUnlocked\(input\)/.test(quests),
+  "sittings: continue-or-create runs under an advisory lock per (master, label) — two runs starting one new quest make ONE quest"
+);
 const ensure = quests.slice(quests.indexOf("export async function ensureQuest"), quests.indexOf("export async function recordQuestItem"));
 check(/columnKey: masterCols\["Sittings"\],\s*value: sittings \+ 1,\s*expect: sittingsCell/.test(ensure), "sittings: the Sittings stamp is compare-and-set, retried on a stale read");
 // The CAS is only real if the rows are locked before they are read: writeCells
