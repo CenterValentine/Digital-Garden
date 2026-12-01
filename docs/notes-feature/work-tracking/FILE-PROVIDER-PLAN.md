@@ -170,13 +170,32 @@ recurring meter is "did anything change?"**, which is the same trap as POLLING-D
   and network return (finding 4). The extension's cursor is the only cursor, so the helper
   keeps no sync state. The extension can't host the timer itself because macOS stops it
   when idle.
-- **D14 estimate:** about 14–29k short calls a month per Mac → **< $0.10/mo**. Neon wakes
-  only when something really changed, which is when the user is active anyway.
+- **Adaptive cadence (owner request 2026-12-01).** The counter's cache entry also stores
+  `lastChangedAt`, so every answer, including "nothing new", returns `quietFor` without a
+  query. The helper backs off on garden-wide quiet: <10 min → 60 s, 10–30 min → 2 min,
+  30 min–2 h → 5 min, >2 h → 15 min (cap). It **resets to 60 s** when it finds a change,
+  when there's local garden activity (the extension stamps the time of opens, saves and moves
+  in the App Group), or when the Desktop app comes to the front. Wake, unlock and network
+  return trigger one immediate check. Trade-off: after a long quiet spell, a remote change
+  can take up to 15 min to reach Finder, because opening an already-downloaded file never
+  calls the extension. D closes that gap.
+- **D14 estimate:** with backoff, about 3.5k short calls a month per Mac (8 h/day at the Mac,
+  about 1 h of it in the garden), against about 14k at a fixed 60 s → **< $0.05/mo**. Neon
+  wakes only when something really changed. Backoff also caps the database fallback when
+  the counter isn't in the cache.
+- **Trigger-agnostic feed.** Nothing in the feed or counter assumes a poller. D replaces the
+  helper's timer with pushes and adds a sender; the server side is otherwise unchanged.
 
 **Rejected or deferred:**
 - A: ungated poll, ≈ $20/mo.
 - B: gated poll hitting Postgres, ≤ $6/mo.
-- D: APNs push. Needs the $99/yr program; revisit only if 60 s freshness proves too slow.
+- **D: APNs push. NEXT, "in the near future" (owner, 2026-12-01).** It gives updates within
+  seconds and removes the helper, because the push wakes the extension directly. Its costs:
+  the $99/yr program (free teams can't use push; possibly already paid if M1 needs Developer
+  ID/notarization), an APNs key, a device-token table (migration), token cleanup, and
+  **per-user rate limiting**, because Hocuspocus saves every few seconds while typing and AI
+  bulk edits write hundreds of rows. The limiter's state has to be shared by Vercel and Cloud
+  Run. Push is best-effort, so keep a check on wake as a safety net.
 - **E: Electron nudging Finder.** Redundant with C for remote changes, because Electron hears
   about them from the same server, no sooner. Its only gain is instant Finder freshness for
   edits made in Electron on this Mac, which closes a ≤60 s window where an outside editor
