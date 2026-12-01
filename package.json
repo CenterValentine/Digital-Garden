@@ -47,6 +47,7 @@
     "mcp:smoke": "tsx scripts/smoke-mcp.ts",
     "mcp:oauth:smoke": "tsx scripts/smoke-mcp-oauth.ts",
     "mcp:rows:smoke": "tsx scripts/smoke-mcp-row-authorship.ts",
+    "mcp:columns:smoke": "tsx scripts/smoke-mcp-columns.ts",
     "tree:smooth:check": "tsx scripts/validate-tree-smooth.ts",
     "create-target:check": "tsx scripts/validate-create-target.ts",
     "charters:check": "tsx scripts/validate-charter-parser.ts",
