@@ -40,6 +40,7 @@ import {
   applyGeneratedSections,
   assembleSourceText,
   computeSourceHash,
+  reconcileLegacyDataSourceHash,
   getGuidanceText,
   getStoredAiSections,
   resolveContextGenerationRoute,
@@ -338,7 +339,13 @@ async function runRefresh(
     // verify true staleness before spending. Over-marked bits clear free.
     const currentHash = await computeSourceHash(node);
     readHashes.set(node.id, currentHash);
-    if (node.meta.exists && currentHash === node.meta.sourceContentHash) {
+    const storedHash = await reconcileLegacyDataSourceHash(
+      node,
+      node.meta.sourceContentHash,
+      currentHash,
+      { persist: true }
+    );
+    if (node.meta.exists && currentHash === storedHash) {
       bitClearOnly.push(node.id);
       continue;
     }

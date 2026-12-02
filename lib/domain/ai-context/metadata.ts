@@ -24,6 +24,7 @@ import { markContextDirty } from "./context-dirty";
 import { resolvePrimaryRoute } from "@/lib/domain/ai/features/router";
 import { resolveChatModelFromConnection } from "@/lib/domain/ai/providers/registry";
 import { stableHash } from "@/lib/core/stable-hash";
+import { schemaSemantics } from "@/lib/domain/data/schema-semantics";
 import { logger } from "@/lib/core/logger";
 import type { MetadataSectionKind, MetadataSectionOwner } from "./types";
 import { METADATA_SECTION_OWNERS } from "./types";
@@ -245,12 +246,122 @@ export async function computeSourceHash(
   // Leaf hash keeps updatedAt as a catch-all for non-note payload changes
   // (file replaced, external URL edited). A cosmetic touch can false-stale a
   // leaf, costing one packed regen slot — damping stops it from cascading.
-  return stableHash({
+  const base = leafHashBase(node);
+  if (node.contentType === "data") {
+    // A database's summary is generated from its SCHEMA digest, and no
+    // schema edit touches the four leaf fields — so without this, every
+    // column change was marked dirty and then cleared as over-marked.
+    const schema = await loadDataSchemaSemantics(node.id);
+    if (schema !== null) return stableHash({ ...base, schema });
+  }
+  return stableHash(base);
+}
+
+function leafHashBase(node: MetadataNodeShape) {
+  return {
     id: node.id,
     title: node.title,
     bodyHash: node.bodyHash,
     updatedAt: node.updatedAt.toISOString(),
+  };
+}
+
+/** One query: the schema facts a database's summary depends on. */
+async function loadDataSchemaSemantics(nodeId: string): Promise<unknown | null> {
+  const payload = await prisma.dataPayload.findUnique({
+    where: { contentId: nodeId },
+    select: {
+      mode: true,
+      description: true,
+      rowCount: true,
+      columns: {
+        where: { deletedAt: null },
+        select: {
+          id: true,
+          name: true,
+          type: true,
+          description: true,
+          isPrimary: true,
+          config: true,
+        },
+      },
+    },
   });
+  if (!payload) return null;
+  return schemaSemantics({
+    mode: String(payload.mode),
+    description: payload.description,
+    rowCount: payload.rowCount,
+    columns: payload.columns.map((c) => ({ ...c, type: String(c.type) })),
+  });
+}
+
+/**
+ * ROLLOUT BRIDGE (2026-12-02, database summaries follow the schema).
+ *
+ * Every database summary stored before this change carries a hash of the
+ * old four-field formula, so the first comparison would call ALL of them
+ * stale at once — a regeneration spike on the user's own key. This decides
+ * each one on the evidence instead:
+ *
+ *  - stored hash is the legacy formula AND no column changed since the
+ *    summary was generated → the summary is still right; re-record its
+ *    hash in the new formula (no spend);
+ *  - a column changed after it was generated → genuinely stale (the bug
+ *    left it behind): keep the legacy hash so it regenerates.
+ *
+ * Returns the stored hash to compare `currentHash` against. Conservative
+ * where it cannot tell: a column touched by a drag or recolour also counts
+ * as "changed" (one regeneration), and a table-description edit in that
+ * window does not (`DataPayload.updatedAt` also moves on every row add, so
+ * it cannot be used). `persist: false` keeps read paths write-free; the
+ * sweep persists. Once no legacy hashes remain this is a no-op on the first
+ * line and can be deleted.
+ */
+export async function reconcileLegacyDataSourceHash(
+  node: MetadataNodeShape,
+  storedHash: string | null,
+  currentHash: string,
+  options: { persist: boolean }
+): Promise<string | null> {
+  if (node.contentType !== "data" || !storedHash || storedHash === currentHash) {
+    return storedHash;
+  }
+  if (storedHash !== stableHash(leafHashBase(node))) return storedHash; // a real change
+  const record = await prisma.agenticMetadata.findUnique({
+    where: { nodeId: node.id },
+    select: { generatedAt: true },
+  });
+  const generatedAt = record?.generatedAt;
+  if (!generatedAt) return storedHash;
+  const changedSince = await prisma.dataColumn.count({
+    where: {
+      tableId: node.id,
+      OR: [{ updatedAt: { gt: generatedAt } }, { deletedAt: { gt: generatedAt } }],
+    },
+  });
+  if (changedSince > 0) {
+    logger.info({
+      layer: "ai",
+      event: "ai_context:data_hash_legacy_stale",
+      summary: "database summary predates a schema change — regenerating",
+      attrs: { node_id: node.id, columns_changed: changedSince },
+    });
+    return storedHash;
+  }
+  if (options.persist) {
+    await prisma.agenticMetadata.updateMany({
+      where: { nodeId: node.id, sourceContentHash: storedHash },
+      data: { sourceContentHash: currentHash },
+    });
+    logger.info({
+      layer: "ai",
+      event: "ai_context:data_hash_rebaselined",
+      summary: "database summary still matches its schema — hash re-recorded, no regeneration",
+      attrs: { node_id: node.id },
+    });
+  }
+  return currentHash;
 }
 
 // ── Public API ────────────────────────────────────────────────────────────
@@ -283,6 +394,14 @@ export async function getMetadataForNode(
   }
 
   const currentHash = await computeSourceHash(node);
+  // A read never writes: a legacy database hash is judged, not re-recorded
+  // (the sweep persists it).
+  const storedHash = await reconcileLegacyDataSourceHash(
+    node,
+    record.sourceContentHash,
+    currentHash,
+    { persist: false }
+  );
   return {
     exists: true,
     sections: readSections(record.tiptapJson),
@@ -292,9 +411,7 @@ export async function getMetadataForNode(
     },
     generatedAt: record.generatedAt?.toISOString() ?? null,
     model: record.model,
-    stale:
-      record.sourceContentHash !== null &&
-      record.sourceContentHash !== currentHash,
+    stale: storedHash !== null && storedHash !== currentHash,
     optedOut: resolvedMode === ContextMode.OPT_OUT,
     contextMode: record.contextMode,
     resolvedMode,

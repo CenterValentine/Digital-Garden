@@ -35,6 +35,20 @@ Branch `feat/charter-nesting` (worktree `.claude/worktrees/charter-nesting`). No
 - [ ] Gallery shows Cover (File/URL columns); Dashboard shows Tile fields; Canvas shows Lines from (its relation columns).
 - [ ] Option order in the column editor = Kanban column order; the dashed "No ‹column›" row places the no-value column; hide/unhide a Kanban column from its header.
 
+## December 2, 2026 (evening) — Database AI summaries follow the schema
+
+Branch `feat/database-summaries-follow-schema` (worktree `.claude/worktrees/db-summary-hash`).
+
+### Shipped
+- `computeSourceHash` hashes a database's schema inputs (`schemaSemantics`), so schema edits make its stored AI summary stale instead of being cleared as over-marked.
+- Legacy hashes re-baselined without spend unless a column changed after generation.
+- New gate `data:summary-hash:check` (in `build`).
+- Owner-run `scripts/mark-stale-database-summaries.ts` for summaries the bug already left behind.
+
+### Deploy
+- Vercel only. No migration. No Hocuspocus redeploy.
+- Then, once, against production (owner): dry run, review the list, `--apply`.
+
 ## December 2, 2026 (later) — The assistant knows what new rows start with
 
 Branch `feat/defaults-reach-the-assistant` (worktree `.claude/worktrees/defaults-followup`). Follow-up to PR #325.
