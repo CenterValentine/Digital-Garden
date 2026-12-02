@@ -20,7 +20,7 @@ import type { Prisma } from "@/lib/database/generated/prisma";
 import {
   applyCell,
   buildDefaultStatusConfig,
-  resolveDefaultOptionId,
+  resolveDefaultOptionCell,
   cellsEqual,
   deriveRowSearchText,
   deriveRowTitle,
@@ -499,8 +499,8 @@ export async function createRows(
       defaults[column.key] = true;
       continue;
     }
-    const optionId = resolveDefaultOptionId(column);
-    if (optionId) defaults[column.key] = optionId;
+    const optionCell = resolveDefaultOptionCell(column);
+    if (optionCell !== null) defaults[column.key] = optionCell;
   }
 
   return prisma.$transaction(async (tx) => {

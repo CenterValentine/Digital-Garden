@@ -9,6 +9,7 @@ import {
   STATUS_GROUPS,
   type DataColumn,
   type DataColumnConfig,
+  type DataColumnType,
   type DataView,
   type FormFieldConfig,
   type SelectOption,
@@ -88,25 +89,39 @@ export function buildDefaultStatusOptions(): SelectOption[] {
  * is almost never what the user meant — it lands in the board's "No status"
  * lane — so the column starts with a default the user can change or clear.
  */
-export function buildDefaultStatusConfig(): Pick<DataColumnConfig, "options" | "defaultOptionId"> {
+export function buildDefaultStatusConfig(): Pick<DataColumnConfig, "options" | "defaultOptionIds"> {
   const options = buildDefaultStatusOptions();
   const first = options.find((o) => o.group === "todo") ?? options[0];
-  return { options, ...(first ? { defaultOptionId: first.id } : {}) };
+  return { options, ...(first ? { defaultOptionIds: [first.id] } : {}) };
 }
 
+/** Column types whose new rows may start with chosen options. */
+export const OPTION_DEFAULT_TYPES: readonly DataColumnType[] = [
+  "status",
+  "select",
+  "multiSelect",
+];
+
 /**
- * The option id a new row of this column should start with, or null.
- * `status` only, and only when the id still names a live option — an option
- * removed after it was chosen as the default must not leave an orphan id
- * in every new row.
+ * The cell value a new row of this column should start with, or null.
+ *
+ * Only ids that still name a live option survive — an option removed after
+ * it was chosen as a default must not leave an orphan id in every new row.
+ * A list keeps its defaults in OPTION order (the order the user arranged
+ * the vocabulary), not the order they were ticked; status and select take
+ * the first surviving id.
  */
-export function resolveDefaultOptionId(
+export function resolveDefaultOptionCell(
   column: Pick<DataColumn, "type" | "config">
-): string | null {
-  if (column.type !== "status") return null;
-  const id = column.config?.defaultOptionId;
-  if (!id) return null;
-  return (column.config.options ?? []).some((o) => o.id === id) ? id : null;
+): string | string[] | null {
+  if (!OPTION_DEFAULT_TYPES.includes(column.type)) return null;
+  const wanted = new Set(column.config?.defaultOptionIds ?? []);
+  if (wanted.size === 0) return null;
+  const live = (column.config.options ?? [])
+    .filter((o) => wanted.has(o.id))
+    .map((o) => o.id);
+  if (live.length === 0) return null;
+  return column.type === "multiSelect" ? live : live[0];
 }
 
 /** Board column order. Ungrouped options sort last, preserving their order. */

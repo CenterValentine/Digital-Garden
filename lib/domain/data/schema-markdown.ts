@@ -13,6 +13,7 @@
  */
 
 import type { DataColumnConfig, DataColumnType } from "./types";
+import { resolveDefaultOptionCell } from "./defaults";
 
 export interface SchemaExportColumn {
   id?: string;
@@ -54,11 +55,12 @@ function describeOptions(config: DataColumnConfig, type: string): string {
   const labels = options.map((o) =>
     type === "status" && o.group ? `${o.label} (${o.group})` : o.label
   );
-  const fallback =
-    type === "status" && config.defaultOptionId
-      ? options.find((o) => o.id === config.defaultOptionId)
-      : undefined;
-  return `Options: ${labels.join(" · ")}${fallback ? ` · New rows start as ${fallback.label}` : ""}`;
+  const start = resolveDefaultOptionCell({ type: type as DataColumnType, config });
+  const startIds = start === null ? [] : Array.isArray(start) ? start : [start];
+  const startLabels = startIds.map((id) => options.find((o) => o.id === id)!.label);
+  return `Options: ${labels.join(" · ")}${
+    startLabels.length > 0 ? ` · New rows start as ${startLabels.join(", ")}` : ""
+  }`;
 }
 
 /** The "Details" cell: everything a writer needs beyond the type. */

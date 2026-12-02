@@ -671,18 +671,23 @@ export function ColumnEditForm({
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkText, setBulkText] = useState("");
 
-  // Status: the option new rows start with. Derived against the LIVE option
-  // list, so removing the default option in this editor reads as "No
-  // default" immediately instead of a select pointing at nothing.
-  const isStatus = column.type === "status";
-  const [defaultOptionId, setDefaultOptionId] = useState(
-    column.config.defaultOptionId ?? ""
+  // The option(s) new rows start with — one for status/select, any number
+  // for a list. Derived against the LIVE option list (in option order), so
+  // removing a default option in this editor drops it from the default
+  // immediately instead of leaving the picker pointing at nothing.
+  const isMultiDefault = column.type === "multiSelect";
+  const [defaultIds, setDefaultIds] = useState<string[]>(
+    () => column.config.defaultOptionIds ?? []
   );
-  const effectiveDefaultId = options.some(
-    (o) => o.id === defaultOptionId && o.label.trim()
-  )
-    ? defaultOptionId
-    : "";
+  const labelledOptions = options.filter((o) => o.label.trim());
+  const effectiveDefaultIds = labelledOptions
+    .filter((o) => defaultIds.includes(o.id))
+    .map((o) => o.id)
+    .slice(0, isMultiDefault ? undefined : 1);
+  const toggleDefault = (id: string) =>
+    setDefaultIds((cur) =>
+      cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]
+    );
 
   // Number formatting (display-only — cells keep raw numbers; precision
   // additionally rounds future edits at encode time, as it always has).
@@ -806,8 +811,8 @@ export function ColumnEditForm({
       // layered on top — so a protection change alone still saves, and a
       // type edit never drops the flag.
       const selectConfig: DataColumnConfig = { ...column.config, options: cleaned };
-      delete selectConfig.defaultOptionId;
-      if (isStatus && effectiveDefaultId) selectConfig.defaultOptionId = effectiveDefaultId;
+      delete selectConfig.defaultOptionIds;
+      if (effectiveDefaultIds.length > 0) selectConfig.defaultOptionIds = effectiveDefaultIds;
       const typeConfig: DataColumnConfig | undefined = locked
         ? undefined
         : isSelectLike
@@ -838,8 +843,7 @@ export function ColumnEditForm({
     description,
     options,
     isSelectLike,
-    isStatus,
-    effectiveDefaultId,
+    effectiveDefaultIds,
     isNumber,
     buildNumberConfig,
     isTextLike,
@@ -1197,28 +1201,60 @@ export function ColumnEditForm({
             removing one blanks it in cells without erasing their data.
           </p>
 
-          {isStatus && (
+          {labelledOptions.length > 0 && (
             <>
               <label className="mb-1 mt-3 block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                New rows start as
+                {isMultiDefault ? "New rows start with" : "New rows start as"}
               </label>
-              <select
-                value={effectiveDefaultId}
-                onChange={(e) => setDefaultOptionId(e.target.value)}
-                className={fieldClass}
-              >
-                <option value="">No default</option>
-                {options
-                  .filter((o) => o.label.trim())
-                  .map((o) => (
+              {isMultiDefault ? (
+                <div
+                  role="group"
+                  aria-label="Options new rows start with"
+                  className="flex max-h-28 flex-wrap gap-1 overflow-y-auto"
+                >
+                  {labelledOptions.map((o) => {
+                    const on = effectiveDefaultIds.includes(o.id);
+                    return (
+                      <button
+                        key={o.id}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => toggleDefault(o.id)}
+                        className={cn(
+                          "flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px]",
+                          on
+                            ? "border-primary/60 bg-primary/15 text-foreground"
+                            : "border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+                        )}
+                      >
+                        {on && <Check className="h-3 w-3" />}
+                        {o.label.trim()}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <select
+                  value={effectiveDefaultIds[0] ?? ""}
+                  onChange={(e) => setDefaultIds(e.target.value ? [e.target.value] : [])}
+                  className={fieldClass}
+                >
+                  <option value="">No default</option>
+                  {labelledOptions.map((o) => (
                     <option key={o.id} value={o.id}>
                       {o.label.trim()}
                     </option>
                   ))}
-              </select>
+                </select>
+              )}
               <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
+                {isMultiDefault
+                  ? effectiveDefaultIds.length === 0
+                    ? "None chosen — new rows start empty. "
+                    : `${effectiveDefaultIds.length} chosen. `
+                  : ""}
                 Applies to rows added from now on — the grid, board, forms,
-                and the AI. Existing rows keep their status.
+                and the AI. Existing rows keep their values.
               </p>
             </>
           )}

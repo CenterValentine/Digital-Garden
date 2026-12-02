@@ -264,12 +264,14 @@ export interface DataColumnConfig {
    * creation path — grid, board, forms, AI inserts — agrees). */
   defaultChecked?: boolean;
   /**
-   * `status` — the option new rows start with, stamped in createRows like
-   * `defaultChecked`. An id that no longer names an option is ignored rather
-   * than written (options can be removed after the default was chosen), so
-   * a stale value never puts an orphan id in a cell.
+   * `status` · `select` · `multiSelect` — the option(s) new rows start with,
+   * stamped in createRows like `defaultChecked` (owner, 2026-12-02: statuses
+   * AND lists may start populated). Single-valued types use the first id; a
+   * list starts with all of them. Ids that no longer name an option are
+   * skipped rather than written (options can be removed after the default
+   * was chosen), so a stale default never puts an orphan id in a cell.
    */
-  defaultOptionId?: string;
+  defaultOptionIds?: string[];
   /**
    * `multiSelect` — the vocabulary GROWS as the user types instead of being
    * fixed up front. A label with no matching option mints one on write.
