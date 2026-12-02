@@ -33,6 +33,7 @@ import {
 } from "@/lib/domain/data/read-format";
 import type { DataColumn, DataRow } from "@/lib/domain/data";
 import { coverageLine, digestCoverageForRows } from "@/lib/domain/data/server/digest-read";
+import { bucketRowCount } from "@/lib/domain/data/schema-semantics";
 import {
   describeColumnDefault,
   type DataColumnConfig,
@@ -40,13 +41,8 @@ import {
   type SelectOption,
 } from "@/lib/domain/data";
 
-function bucketRowCount(n: number): string {
-  if (n === 0) return "empty";
-  if (n <= 10) return "about 10 rows";
-  if (n <= 100) return "tens of rows";
-  if (n <= 1000) return "hundreds of rows";
-  return "thousands of rows";
-}
+// bucketRowCount lives in schema-semantics.ts: the stored summary's staleness
+// hash must bucket exactly as the digest does.
 
 /** Option vocab, capped (Phase 6 token contract): 50 labels, then a count. */
 const OPTION_CAP = 50;
