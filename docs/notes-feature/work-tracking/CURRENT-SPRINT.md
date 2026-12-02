@@ -9,6 +9,20 @@ last_updated: 2026-10-20
 
 # Current Sprint Addendum
 
+## December 2, 2026 — Database polish: starting values, a Canceled state, format-aware marks
+
+Branch `feat/status-defaults-and-number-icons` (worktree `.claude/worktrees/status-defaults`).
+
+### Shipped
+- Status, select and multi-select columns choose what new rows start with (`config.defaultOptionIds`, stamped in `createRows`). New status columns start at their first To-do option.
+- Fourth status group, **Canceled** (closed without finishing); one `STATUS_GROUPS` list replaces seven hand-copied unions.
+- Number columns show `$ € £ … ¤` / `%` as their mark (header, schema rail, hidden-columns list) through one `columnGlyph()`.
+- Fix: "+ New option" from a cell applies instead of erroring; pasting several new values into a free-form list no longer erases all but the last.
+- Database notices clear themselves (7s; 12s with Undo; paused while hovered or focused).
+
+### Deploy
+- Vercel only. No migration (column config is JSON). No Hocuspocus redeploy.
+
 ## December 1, 2026 — MCP: charters and schema editing
 
 Branch `feat/mcp-charters-schema` (worktree `.claude/worktrees/mcp-charters`). Plan: `MCP-CHARTERS-AND-SCHEMA-PLAN.md`.
