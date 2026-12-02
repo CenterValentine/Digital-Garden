@@ -13,7 +13,6 @@
  * a row sits in); the rest saves in place.
  */
 
-import { useState } from "react";
 import { GripVertical } from "lucide-react";
 import { cn } from "@/lib/core/utils";
 import {
@@ -26,6 +25,7 @@ import {
   type DataViewConfig,
 } from "@/lib/domain/data";
 import { columnTypeLabel } from "./DataColumnMenu";
+import { useListReorder } from "@/components/content/views/use-list-reorder";
 import type { ViewPatch } from "./DataViewBar";
 
 const fieldClass = cn(
@@ -202,7 +202,6 @@ function CardFields({
     ...plan.columns.filter((c) => chosenIds.includes(c.id)),
     ...all.filter((c) => !chosenIds.includes(c.id)),
   ];
-  const [dragIndex, setDragIndex] = useState<number | null>(null);
 
   const save = (next: string[]) => onSaveConfig({ ...view.config, cardFields: next });
   const toggle = (id: string) =>
@@ -212,6 +211,9 @@ function CardFields({
     if (from >= chosenIds.length || to >= chosenIds.length) return;
     save(moveEntry(chosenIds, from, to));
   };
+  // Drop by pointer height over the whole list; only the chosen fields (the
+  // first rows) reorder (use-list-reorder).
+  const reorder = useListReorder({ count: chosenIds.length, onMove: move, enabled: canEdit });
 
   const label = mode === "dashboard" ? "Tile fields" : "Card fields";
   return (
@@ -236,34 +238,24 @@ function CardFields({
           ? `Automatic: the first ${AUTO_CARD_FIELDS[mode]} with a value. Tick fields to choose.`
           : "Title, then these — empty ones are skipped."}
       </p>
-      <ul className="flex flex-col">
+      <ul {...reorder.listProps} className="flex flex-col">
         {ordered.map((c, i) => {
           const checked = chosenIds.includes(c.id);
           return (
             <li
               key={c.id}
-              onDragOver={(e) => {
-                if (dragIndex === null || !checked) return;
-                e.preventDefault();
-              }}
-              onDrop={(e) => {
-                e.preventDefault();
-                if (dragIndex !== null) move(dragIndex, i);
-                setDragIndex(null);
-              }}
+              {...reorder.rowProps(i)}
               className={cn(
                 "flex items-center gap-1.5 rounded px-1 py-0.5 text-xs",
-                dragIndex === i && "opacity-40"
+                reorder.dragIndex === i && "opacity-40",
+                reorder.lineBefore(i) && "shadow-[inset_0_2px_0_0_var(--primary)]",
+                reorder.lineAfterLast &&
+                  i === chosenIds.length - 1 &&
+                  "shadow-[inset_0_-2px_0_0_var(--primary)]"
               )}
             >
               <span
-                draggable={canEdit && checked}
-                onDragStart={(e) => {
-                  e.dataTransfer.effectAllowed = "move";
-                  e.dataTransfer.setData("text/plain", c.id);
-                  setDragIndex(i);
-                }}
-                onDragEnd={() => setDragIndex(null)}
+                {...reorder.gripProps(i, c.id)}
                 aria-hidden="true"
                 className={cn(
                   "shrink-0 text-muted-foreground",

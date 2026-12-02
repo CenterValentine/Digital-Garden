@@ -21,6 +21,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Check, GripVertical, Lock, Plus, ShieldCheck, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/core/utils";
 import { PanelPortal } from "./PanelPortal";
+import { useListReorder } from "@/components/content/views/use-list-reorder";
 import { ToggleSwitch } from "./ToggleSwitch";
 import { FieldInput } from "./DataRowFields";
 import {
@@ -712,8 +713,6 @@ export function ColumnEditForm({
   // Option ORDER is meaningful: it is the Kanban's column order (and, for a
   // status column, the order within each status group) and the order of
   // every option picker. Reordered here by drag or Alt+↑/↓; saved with Save.
-  const [dragOptionIndex, setDragOptionIndex] = useState<number | null>(null);
-  const [dropOptionIndex, setDropOptionIndex] = useState<number | null>(null);
   // A Kanban-groupable column also lists a "No <column>" placeholder among
   // its options: where it sits is where the board's no-value lane sits
   // (board-lanes.ts). Not for a list column — it can't group a board.
@@ -737,6 +736,9 @@ export function ColumnEditForm({
     );
   };
   const moveOption = (from: number, to: number) => applyEntries(moveEntry(entryIds, from, to));
+  // Drop by pointer height over the whole list (+ the Add row below it), so
+  // releasing just past the first or last row still lands (use-list-reorder).
+  const optionReorder = useListReorder({ count: entryIds.length, onMove: moveOption });
   // Removing the option the placeholder follows re-anchors it to whatever
   // now precedes it, rather than letting it jump to the end.
   const removeOption = (id: string) => applyEntries(entryIds.filter((x) => x !== id));
@@ -1285,6 +1287,7 @@ export function ColumnEditForm({
 
       {isSelectLike && !locked && (
         <>
+          <div {...optionReorder.listProps}>
           <label className="mb-1 mt-3 block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
             Options
           </label>
@@ -1304,44 +1307,19 @@ export function ColumnEditForm({
               return (
               <div
                 key={entryId}
-                onDragOver={(e) => {
-                  if (dragOptionIndex === null) return;
-                  e.preventDefault();
-                  e.dataTransfer.dropEffect = "move";
-                  if (dropOptionIndex !== i) setDropOptionIndex(i);
-                }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  if (dragOptionIndex !== null) moveOption(dragOptionIndex, i);
-                  setDragOptionIndex(null);
-                  setDropOptionIndex(null);
-                }}
+                {...optionReorder.rowProps(i)}
                 className={cn(
                   "flex items-center gap-1 rounded",
-                  dragOptionIndex === i && "opacity-40",
-                  // Where it will land: a line on the side it arrives from.
-                  dropOptionIndex === i &&
-                    dragOptionIndex !== null &&
-                    dragOptionIndex !== i &&
-                    (dragOptionIndex > i
-                      ? "shadow-[inset_0_2px_0_0_var(--primary)]"
-                      : "shadow-[inset_0_-2px_0_0_var(--primary)]")
+                  optionReorder.dragIndex === i && "opacity-40",
+                  // Where it will land: a line above this row, or below the last.
+                  optionReorder.lineBefore(i) && "shadow-[inset_0_2px_0_0_var(--primary)]",
+                  optionReorder.lineAfterLast &&
+                    i === entryIds.length - 1 &&
+                    "shadow-[inset_0_-2px_0_0_var(--primary)]"
                 )}
               >
                 <span
-                  draggable
-                  onDragStart={(e) => {
-                    e.dataTransfer.effectAllowed = "move";
-                    // Firefox starts no drag without data.
-                    e.dataTransfer.setData("text/plain", entryId);
-                    const row = e.currentTarget.parentElement;
-                    if (row) e.dataTransfer.setDragImage(row, 8, 12);
-                    setDragOptionIndex(i);
-                  }}
-                  onDragEnd={() => {
-                    setDragOptionIndex(null);
-                    setDropOptionIndex(null);
-                  }}
+                  {...optionReorder.gripProps(i, entryId)}
                   title="Drag to reorder (or Alt+↑/↓)"
                   aria-hidden="true"
                   className="shrink-0 cursor-grab rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground active:cursor-grabbing"
@@ -1438,6 +1416,7 @@ export function ColumnEditForm({
             >
               Bulk add…
             </button>
+          </div>
           </div>
           {bulkOpen && (
             <div className="mt-1.5">

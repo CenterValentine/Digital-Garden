@@ -9,6 +9,7 @@
  */
 
 import assert from "node:assert/strict";
+import { finalIndexForSlot } from "../components/content/views/use-list-reorder";
 import { readFileSync } from "node:fs";
 import {
   resolveBoardGroupColumn,
@@ -206,6 +207,24 @@ check("all three card renderers read the shared plan", () => {
     const src = readFileSync(`components/content/data/${f}.tsx`, "utf8");
     assert.ok(src.includes("planCardFields("), f);
   }
+});
+
+console.log("drag-to-reorder lands by insertion slot (use-list-reorder.ts)");
+check("a slot is 'before row n'; moving down subtracts the row being lifted", () => {
+  // 4 rows; slot 4 = after the last.
+  assert.equal(finalIndexForSlot(3, 0), 0, "last → top");
+  assert.equal(finalIndexForSlot(0, 4), 3, "first → end (released past the last row)");
+  assert.equal(finalIndexForSlot(1, 3), 2, "down by one");
+  assert.equal(finalIndexForSlot(2, 2), 2, "its own slot is a no-op");
+  assert.equal(finalIndexForSlot(2, 3), 2, "the slot just below itself is a no-op too");
+});
+check("the whole list is the drop zone, not just its rows", () => {
+  const menu = readFileSync("components/content/data/DataColumnMenu.tsx", "utf8");
+  const panel = readFileSync("components/content/data/DataLayoutSettings.tsx", "utf8");
+  assert.ok(menu.includes("{...optionReorder.listProps}"), "options editor");
+  assert.ok(panel.includes("{...reorder.listProps}"), "card fields");
+  // The per-row drop handlers that missed the ends must not come back.
+  assert.equal(/onDrop=\{\(e\) => \{\s*e\.preventDefault\(\);\s*if \(dragOptionIndex/.test(menu), false);
 });
 
 console.log(`\ndata:view-layouts:check passed (${checks} checks)`);
