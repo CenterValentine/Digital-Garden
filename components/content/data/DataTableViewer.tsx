@@ -51,6 +51,7 @@ import {
   keyForMove,
   pushOp,
   generateColumnKey,
+  localDateKey,
   optionMatchKey,
   titleCaseLabel,
   isFilterGroup,
@@ -187,6 +188,26 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
   const [notice, setNotice] = useState<
     string | { text: string; action?: { label: string; run: () => void } } | null
   >(null);
+  /**
+   * Notices clear themselves (owner, 2026-12-02): a banner that stays until
+   * dismissed outlives its relevance and buries the next one. Ones carrying
+   * an action (Undo) get longer to be acted on, and the clock holds while
+   * the pointer or focus is on the banner — reading it, or reaching for its
+   * button, never races the timer. Paused-ness is keyed to the notice it
+   * was set for, so a banner that unmounts under the pointer (no
+   * mouseleave) cannot leave the NEXT notice paused forever.
+   */
+  const [noticePausedFor, setNoticePausedFor] = useState<typeof notice>(null);
+  const noticePaused = notice !== null && noticePausedFor === notice;
+  useEffect(() => {
+    if (!notice || noticePaused) return;
+    const ms = typeof notice !== "string" && notice.action ? 12_000 : 7_000;
+    const timer = window.setTimeout(
+      () => setNotice((current) => (current === notice ? null : current)),
+      ms
+    );
+    return () => window.clearTimeout(timer);
+  }, [notice, noticePaused]);
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
   const [scrollTop, setScrollTop] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(600);
@@ -333,6 +354,20 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
   useEffect(() => {
     viewRef.current = state.view;
   }, [state.view]);
+
+  /**
+   * The newest table definition, ahead of React. `load()` writes it the
+   * moment fresh JSON lands — BEFORE the re-render — so a commit that
+   * follows an awaited schema change validates against the new schema.
+   * Without it, "+ New option" in a cell (create the option, then apply it)
+   * committed through a callback still closed over the pre-create table:
+   * the client encoder rejected the brand-new option id as "not an option"
+   * even though the option had just been saved (owner report, 2026-12-02).
+   */
+  const latestTableRef = useRef<DataTable | null>(null);
+  useEffect(() => {
+    latestTableRef.current = state.table;
+  }, [state.table]);
 
   /** Every live column — filters, sorts, the peek and the other views. */
   const allColumns = useMemo(
@@ -593,6 +628,7 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
       if (!res.ok || !json.success) {
         throw new Error(json?.error?.message ?? "Failed to load database");
       }
+      latestTableRef.current = json.data.table;
       setState({
         table: json.data.table,
         view: json.data.view,
@@ -934,7 +970,9 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
     async (rowId: string, columnKey: string, value: unknown) => {
       const row = state.rows.find((r) => r.id === rowId);
       if (!row) return;
-      const column = state.table?.columns.find((c) => c.key === columnKey);
+      const column = (latestTableRef.current ?? state.table)?.columns.find(
+        (c) => c.key === columnKey
+      );
 
       // Encode client-side with the SAME pure encoder the server runs
       // (cells.ts is client-safe by design): the optimistic cell shows the
@@ -1107,7 +1145,7 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ count: 1 }),
+      body: JSON.stringify({ count: 1, localDate: localDateKey() }),
     });
     const json = await res.json();
     if (!res.ok || !json.success) {
@@ -1204,7 +1242,7 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ count: 1 }),
+        body: JSON.stringify({ count: 1, localDate: localDateKey() }),
       });
       const json = await res.json();
       if (!res.ok || !json.success || !json.data.rowIds?.[0]) {
@@ -1460,7 +1498,7 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ count: 1 }),
+        body: JSON.stringify({ count: 1, localDate: localDateKey() }),
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
@@ -1533,9 +1571,15 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
    * columns PATCH as the menu, so the rail hears about it too.
    */
   const createOption = useCallback(
-    async (column: DataColumn, label: string) => {
+    async (passed: DataColumn, label: string) => {
       const raw = label.trim().slice(0, 120);
       if (!raw) return null;
+      // Build on the LATEST definition, not the caller's snapshot: a list
+      // paste mints several options back to back, and each PATCH replaces
+      // the whole options array — from a stale snapshot, the second mint
+      // would erase the first.
+      const column =
+        latestTableRef.current?.columns.find((c) => c.id === passed.id) ?? passed;
       // Title Case normalises on the way in; otherwise a free-form column
       // preserves case, so `how` beside `How` is a second option rather
       // than a silent reuse that retitles what the user typed.
@@ -2722,6 +2766,14 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
       {notice && (
         <div
           role="status"
+          onMouseEnter={() => setNoticePausedFor(notice)}
+          onMouseLeave={() => setNoticePausedFor(null)}
+          onFocus={() => setNoticePausedFor(notice)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              setNoticePausedFor(null);
+            }
+          }}
           // Amber, the repo's most neutral yellow (the template-warning
           // family) — a save that didn't land deserves warning weight, not
           // the muted grey that reads as a status line.

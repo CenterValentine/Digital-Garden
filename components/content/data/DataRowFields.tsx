@@ -256,7 +256,7 @@ function PeekField({ column, value, editable, onCreateOption, onCommit }: PeekFi
   );
 }
 
-function FieldInput({
+export function FieldInput({
   column,
   value,
   editable,

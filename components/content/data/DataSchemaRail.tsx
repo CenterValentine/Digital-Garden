@@ -21,13 +21,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, Info, Loader2, RotateCcw, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/core/utils";
-import type { DataColumnType, DataTable } from "@/lib/domain/data";
+import type { DataTable } from "@/lib/domain/data";
 import {
   AI_DELETE_POLICIES,
   AI_DELETE_POLICY_LABELS,
   type AiDeletePolicy,
 } from "@/lib/domain/data/ai-policy";
-import { TYPE_GLYPH } from "./DataColumnHeader";
+import { columnGlyph } from "./DataColumnHeader";
 import {
   AddColumnButton,
   ColumnEditForm,
@@ -316,11 +316,7 @@ export function DataSchemaRail({ contentId }: DataSchemaRailProps) {
                   aria-hidden="true"
                   className="w-5 shrink-0 font-mono text-[10px] text-muted-foreground"
                 >
-                  {column.config?.isBacklink
-                    ? "⇠"
-                    : column.type === "file" && column.config?.imageOnly
-                      ? "▣"
-                      : (TYPE_GLYPH[column.type as DataColumnType] ?? "·")}
+                  {columnGlyph(column)}
                 </span>
                 <span className="min-w-0 flex-1 truncate font-medium text-foreground/90">
                   {column.name}

@@ -19,7 +19,9 @@ import { draftedRowFields, type RowDrafter } from "@/lib/domain/data/authorship"
 import type { Prisma } from "@/lib/database/generated/prisma";
 import {
   applyCell,
-  buildDefaultStatusOptions,
+  buildDefaultStatusConfig,
+  resolveColumnDefault,
+  type DefaultContext,
   cellsEqual,
   deriveRowSearchText,
   deriveRowTitle,
@@ -483,7 +485,13 @@ export async function createRows(
    * it may later delete them without asking (lib/domain/data/authorship.ts).
    * The grid, forms, duplicates and quest ledgers leave it unset.
    */
-  drafter: RowDrafter | null = null
+  drafter: RowDrafter | null = null,
+  /**
+   * Resolves time-relative defaults ("Today"). The grid passes the
+   * browser's local day; paths with no browser behind them leave it unset
+   * and get the UTC day.
+   */
+  defaultContext: DefaultContext = {}
 ): Promise<string[]> {
   if (count <= 0) return [];
   const drafted = draftedRowFields(drafter);
@@ -491,15 +499,10 @@ export async function createRows(
   // Column defaults stamped at creation — HERE, so every creation path
   // (grid add-row, board "+ New", forms, AI insert_rows) agrees. A caller
   // that then writes its own value simply overwrites the stamp.
-  const defaults: Record<string, boolean> = {};
+  const defaults: RowData = {};
   for (const column of columns) {
-    if (
-      !column.deletedAt &&
-      column.type === "checkbox" &&
-      column.config?.defaultChecked === true
-    ) {
-      defaults[column.key] = true;
-    }
+    const value = resolveColumnDefault(column, defaultContext);
+    if (value !== null) defaults[column.key] = value;
   }
 
   return prisma.$transaction(async (tx) => {
@@ -788,9 +791,7 @@ export async function createColumnTx(
 
     const config: DataColumnConfig =
       input.config ??
-      (input.type === "status"
-        ? { options: buildDefaultStatusOptions() }
-        : {});
+      (input.type === "status" ? buildDefaultStatusConfig() : {});
 
     const created = await tx.dataColumn.create({
       data: {

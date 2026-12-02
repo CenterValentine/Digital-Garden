@@ -31,6 +31,7 @@ import {
   AI_PROPOSABLE_COLUMN_TYPES,
   ROLLUP_FNS,
   generateColumnKey,
+  isStatusGroup,
   type DataColumnConfig,
   type DataColumnType,
   type RollupFn,
@@ -146,9 +147,7 @@ function normaliseOptions(
       ...(typeof o.color === "string" && /^[a-z][a-z0-9-]{0,23}$/.test(o.color)
         ? { color: o.color }
         : {}),
-      ...(o.group === "todo" || o.group === "active" || o.group === "done"
-        ? { group: o.group }
-        : {}),
+      ...(isStatusGroup(o.group) ? { group: o.group } : {}),
     }));
 }
 

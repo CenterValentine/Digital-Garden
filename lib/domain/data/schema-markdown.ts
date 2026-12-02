@@ -12,7 +12,8 @@
  * pass them in, so a script reading a JSON dump can render the same thing.
  */
 
-import type { DataColumnConfig, DataColumnType } from "./types";
+import type { DataColumn, DataColumnConfig, DataColumnType } from "./types";
+import { describeColumnDefault } from "./defaults";
 
 export interface SchemaExportColumn {
   id?: string;
@@ -110,6 +111,8 @@ export function describeColumnDetails(
     parts.push(`max ${config.maxLength} chars`);
   }
   if (config.system) parts.push("system-locked");
+  const start = describeColumnDefault(column as unknown as DataColumn);
+  if (start) parts.push(`new rows start as ${start}`);
   return parts.join("; ");
 }
 

@@ -74,6 +74,7 @@ import {
   writeRelationLinks,
 } from "@/lib/domain/data/server/relation-cells";
 import { NEW_TABLE_REF_PREFIX } from "@/lib/domain/data/server/linked-schema";
+import { STATUS_GROUPS } from "@/lib/domain/data/types";
 import {
   proposedColumn,
   checkProposedColumn,
@@ -1765,9 +1766,11 @@ export function createDataTools(ctx: ToolExecuteContext) {
                   "Optional color intent name (e.g. blue, green, amber, red)"
                 ),
               group: z
-                .enum(["todo", "active", "done"])
+                .enum(STATUS_GROUPS)
                 .optional()
-                .describe("Status columns only: which board group"),
+                .describe(
+                  "Status columns only: which board group. done = finished; canceled = closed WITHOUT finishing (rejected, dropped, won't do)"
+                ),
             })
           )
           .describe("The proposed options, in display order (at most 50)"),

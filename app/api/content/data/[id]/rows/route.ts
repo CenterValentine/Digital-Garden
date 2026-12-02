@@ -168,6 +168,8 @@ export async function POST(request: NextRequest, { params }: { params: Params })
         afterSortKey?: string | null;
         /** Duplicate these rows in place (each copy below its source). */
         duplicateRowIds?: string[];
+        /** The browser's local day, "YYYY-MM-DD" — resolves "Today" defaults. */
+        localDate?: string;
       };
       const count = Math.min(Math.max(body.count ?? 1, 1), 200);
 
@@ -199,7 +201,9 @@ export async function POST(request: NextRequest, { params }: { params: Params })
             table.columns,
             count,
             session.user.id,
-            body.afterSortKey ?? null
+            body.afterSortKey ?? null,
+            null,
+            { localDate: typeof body.localDate === "string" ? body.localDate : undefined }
           )
       );
 
