@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-12-01
+last_updated: 2026-12-02
 ---
 
 # Sprint Backlog
@@ -7,6 +7,17 @@ last_updated: 2026-12-01
 **Prioritized work items for upcoming sprints, organized by epoch.**
 
 **Sprint Execution Protocol**: Before commencing any sprint, always ask the user for input before planning and executing — there may be additions or modifications.
+
+---
+
+## Column defaults — the rest of the types (2026-12-02, from PR #325 `feat/status-defaults-and-number-icons`)
+
+Every simple value type has a default (PR #325): one `config.defaultValue` + `defaultToday`, resolved by `resolveColumnDefault` in `createRows`. The owner chose "simple types now"; these were deferred:
+
+- ⚪ **Person defaults** — incl. a dynamic "whoever creates the row". The column editor's chip needs a hydrated name (`hydratePersonRefs` in `lib/domain/data/server/queries.ts` could hydrate a synthetic defaults row). "Me" only maps cleanly for `personSource: "user"`; the default `"person"` source needs the creator's People record, which may not exist.
+- ⚪ **Note-link and file defaults** — same hydration need (`hydrateContentRefs`). A file default would link one node into every new row.
+- ⚪ **Relation defaults** (e.g. "link new rows to Inbox") — relations live in `DataRowLink`, not `DataRow.data`, so `createRows` would also write links (and their symmetric halves).
+- ⚪ **A stored user timezone.** "Today" uses the creating browser's day; AI and MCP rows fall back to UTC because no user timezone is stored anywhere.
 
 ---
 

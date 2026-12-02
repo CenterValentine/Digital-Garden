@@ -33,7 +33,12 @@ import {
 } from "@/lib/domain/data/read-format";
 import type { DataColumn, DataRow } from "@/lib/domain/data";
 import { coverageLine, digestCoverageForRows } from "@/lib/domain/data/server/digest-read";
-import type { DataColumnConfig, SelectOption } from "@/lib/domain/data";
+import {
+  describeColumnDefault,
+  type DataColumnConfig,
+  type DataColumnType,
+  type SelectOption,
+} from "@/lib/domain/data";
 
 function bucketRowCount(n: number): string {
   if (n === 0) return "empty";
@@ -287,8 +292,17 @@ export async function buildDataSchemaDigest(
         : column.type === "contentLink"
           ? " [references to existing app content — notes, folders, any node]"
           : describeGraph(column, config, graph);
+    // A column default changes what an insert writes: a cell the model
+    // leaves out is NOT empty. Schema-level wording ("the day it is
+    // created", never a resolved date) keeps the digest hash deterministic.
+    const start = describeColumnDefault({
+      name: column.name,
+      type: column.type as DataColumnType,
+      config,
+    });
+    const startClause = start ? ` — new rows start as ${start}` : "";
     lines.push(
-      `- ${column.name} (${column.type})${intent}${desc}${describeOptions(config.options)}${profileFor(column.id)}`
+      `- ${column.name} (${column.type})${intent}${desc}${describeOptions(config.options)}${startClause}${profileFor(column.id)}`
     );
   }
 

@@ -9,9 +9,22 @@ last_updated: 2026-10-20
 
 # Current Sprint Addendum
 
+## December 2, 2026 (later) — The assistant knows what new rows start with
+
+Branch `feat/defaults-reach-the-assistant` (worktree `.claude/worktrees/defaults-followup`). Follow-up to PR #325.
+
+### Shipped
+- The AI schema digest (chat and MCP) names each column's default; #325 had put it only in the schema export.
+- `insert_rows` / `garden_insert_rows` report the defaults that filled left-out columns, read back from the database; rejected cells are described truthfully.
+- MCP insert receipt in `structuredContent` as well as text (Claude Code shows only the structured channel).
+- BACKLOG: deferred defaults (person, note link, file, relation, stored timezone).
+
+### Deploy
+- Vercel only. No migration. No Hocuspocus redeploy.
+
 ## December 2, 2026 — Database polish: starting values, a Canceled state, format-aware marks
 
-Branch `feat/status-defaults-and-number-icons` (worktree `.claude/worktrees/status-defaults`).
+**PR #325 merged `03ee93eb`; Vercel deployed.** Branch `feat/status-defaults-and-number-icons` (worktree removed).
 
 ### Shipped
 - Every simple value type chooses what new rows start with — text, long text, number, date (a fixed date, or **Today**/**Now** resolved on the creator's device), URL, email, phone, plus status, select and lists (`config.defaultValue` / `defaultToday`; checkbox keeps `defaultChecked`). One resolver, `resolveColumnDefault`, stamped in `createRows` and re-encoded there. New status columns start at their first To-do option. Person, note-link, file and relation defaults deferred.
