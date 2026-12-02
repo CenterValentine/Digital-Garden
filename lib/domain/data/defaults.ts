@@ -148,8 +148,17 @@ export function localDateKey(date: Date = new Date()): string {
  * so removing one ticked option trims a list default instead of voiding it;
  * a list keeps option order, and status/select take the first live id.
  */
+/**
+ * The fields a default needs — all `encodeCell` reads (name for its
+ * messages, type, config) — so schema rows that are not full DataColumns
+ * (the AI digest, the schema export) resolve through the same code.
+ */
+export type DefaultableColumn = Pick<DataColumn, "name" | "type" | "config"> & {
+  deletedAt?: string | null;
+};
+
 export function resolveColumnDefault(
-  column: DataColumn,
+  column: DefaultableColumn,
   ctx: DefaultContext = {}
 ): CellValue | null {
   if (column.deletedAt || !DEFAULTABLE_COLUMN_TYPES.includes(column.type)) return null;
@@ -175,13 +184,14 @@ export function resolveColumnDefault(
     raw = column.type === "multiSelect" ? live : live[0];
   }
 
-  const encoded = encodeCell(column, raw);
+  // Safe widening: encodeCell reads only name, type and config.
+  const encoded = encodeCell(column as DataColumn, raw);
   if (isEncodeError(encoded) || encoded.value === undefined) return null;
   return encoded.value;
 }
 
 /** The default as words, for the AI's schema description. Null = none. */
-export function describeColumnDefault(column: DataColumn): string | null {
+export function describeColumnDefault(column: DefaultableColumn): string | null {
   if (column.type === "date" && column.config?.defaultToday) {
     return column.config.includeTime ? "the moment it is created" : "the day it is created";
   }
