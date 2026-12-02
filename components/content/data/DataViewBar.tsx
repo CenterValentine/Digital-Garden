@@ -19,6 +19,13 @@ import type {
   DataViewMode,
 } from "@/lib/domain/data";
 import { PanelPortal } from "./PanelPortal";
+import { LayoutSwitcher } from "@/components/content/views/LayoutSwitcher";
+import {
+  DATA_LAYOUT_OPTIONS,
+  decideOpenAs,
+  layoutOfMode,
+  type DataLayoutKind,
+} from "@/lib/domain/data/view-layouts";
 
 const ACCESS_LABEL: Record<DataViewAccess, { label: string; hint: string }> = {
   collaborative: {
@@ -43,6 +50,8 @@ const MODE_LABEL: Partial<Record<DataViewMode, string>> = {
   form: "Form",
   gallery: "Gallery",
   split: "Split",
+  dashboard: "Dashboard",
+  canvas: "Canvas",
 };
 
 const fieldClass = cn(
@@ -74,6 +83,11 @@ interface DataViewBarProps {
   onCreate: () => Promise<void>;
   onUpdate: (viewId: string, patch: ViewPatch) => Promise<void>;
   onDelete: (viewId: string) => Promise<void>;
+  /**
+   * "View as" — open the saved view with this layout, creating it the first
+   * time (view-layouts.ts). Omitted = no switcher (query tables).
+   */
+  onOpenAs?: (kind: DataLayoutKind) => void;
 }
 
 export function DataViewBar({
@@ -86,8 +100,16 @@ export function DataViewBar({
   onCreate,
   onUpdate,
   onDelete,
+  onOpenAs,
 }: DataViewBarProps) {
   const [menuViewId, setMenuViewId] = useState<string | null>(null);
+  const activeView = views.find((v) => v.id === activeViewId) ?? null;
+  // Layouts this viewer can't reach: no such view yet, and no write access.
+  const refusedLayouts: Partial<Record<DataLayoutKind, string>> = {};
+  for (const kind of DATA_LAYOUT_OPTIONS) {
+    const decision = decideOpenAs({ kind, views, activeViewId, canWrite });
+    if (decision.refused) refusedLayouts[kind] = decision.refused;
+  }
   const [renamingViewId, setRenamingViewId] = useState<string | null>(null);
 
   const commitRename = useCallback(
@@ -101,7 +123,10 @@ export function DataViewBar({
   );
 
   return (
-    <div className="flex items-center gap-0.5 overflow-x-auto border-b border-border px-2">
+    // Two parts: the tabs scroll sideways; the layout switcher sits OUTSIDE
+    // that scroller so its popover is never clipped by overflow-x-auto.
+    <div className="flex items-center border-b border-border px-2">
+    <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto">
       {views.map((view) => {
         const active = view.id === activeViewId;
         if (renamingViewId === view.id) {
@@ -201,6 +226,17 @@ export function DataViewBar({
         >
           <Plus className="h-3.5 w-3.5" />
         </button>
+      )}
+    </div>
+      {onOpenAs && (
+        <LayoutSwitcher
+          collapsible
+          className="ml-1 shrink-0"
+          options={DATA_LAYOUT_OPTIONS}
+          active={layoutOfMode(activeView ? activeView.mode : null)}
+          disabled={refusedLayouts}
+          onPick={onOpenAs}
+        />
       )}
     </div>
   );

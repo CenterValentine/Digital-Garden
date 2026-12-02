@@ -26,6 +26,11 @@ Branch `feat/charter-nesting` (worktree `.claude/worktrees/charter-nesting`). No
 - [ ] Unmark a charter that holds items: the items stay under it and can be dragged out.
 - [ ] Kanban: each card is one even surface — no darker box behind the title; an empty note shows no blank line.
 - [ ] With a folder open in any view, rename / move / delete one of its items from the tree: the view updates within a few seconds, without flashing "Loading".
+- [ ] Open a database: one "View as" button at the right of the view tabs; click it → the same icon strip folders use.
+- [ ] Pick Kanban on a table with a Status column → a "Kanban" tab opens grouped by status; drag a card to another column → the cell changes in Grid.
+- [ ] Pick Kanban again from Grid → it reopens the same Kanban tab (no second one); your Grid view is unchanged.
+- [ ] Pick Dashboard → one tile per row with its fields; drag and resize a tile, reload → it stays put.
+- [ ] Pick Canvas → one node per row; drag a node, reload → it stays; a relation to rows of the same table draws as a labelled arrow.
 
 ## December 2, 2026 (later) — The assistant knows what new rows start with
 

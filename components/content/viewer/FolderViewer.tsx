@@ -12,7 +12,11 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { ChevronRight, Folder, List, LayoutGrid, Columns3, LayoutDashboard, Network } from "lucide-react";
+import { ChevronRight, Folder } from "lucide-react";
+import { LayoutSwitcher } from "@/components/content/views/LayoutSwitcher";
+
+type FolderLayout = "list" | "gallery" | "kanban" | "dashboard" | "canvas";
+const FOLDER_LAYOUTS: readonly FolderLayout[] = ["list", "gallery", "kanban", "dashboard", "canvas"];
 import { FolderViewContainer } from "@/components/content/folder-views/FolderViewContainer";
 import type { WorkspacePaneId } from "@/state/content-store";
 import { toast } from "sonner";
@@ -109,20 +113,6 @@ export function FolderViewer({
     [contentId]
   );
 
-  // Handler for view mode toggle buttons
-  const handleViewModeChange = async (newMode: "list" | "gallery" | "kanban" | "dashboard" | "canvas") => {
-    await handleUpdateView({ viewMode: newMode });
-  };
-
-  // View mode icons
-  const viewModeIcons = {
-    list: <List className="h-4 w-4" />,
-    gallery: <LayoutGrid className="h-4 w-4" />,
-    kanban: <Columns3 className="h-4 w-4" />,
-    dashboard: <LayoutDashboard className="h-4 w-4" />,
-    canvas: <Network className="h-4 w-4" />,
-  };
-
   const collapsed = section?.collapsed === true;
 
   return (
@@ -154,27 +144,13 @@ export function FolderViewer({
           </div>
         )}
 
-        {/* View Mode Toggle */}
-        <div
-          className={`flex items-center gap-1 rounded-md border border-border bg-muted/50 p-1 ${
-            collapsed ? "hidden" : ""
-          }`}
-        >
-          {(["list", "gallery", "kanban", "dashboard", "canvas"] as const).map((mode) => (
-            <button
-              key={mode}
-              onClick={() => handleViewModeChange(mode)}
-              className={`rounded p-1.5 transition-colors ${
-                viewMode === mode
-                  ? "bg-primary/20 text-primary"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
-              }`}
-              title={`${mode.charAt(0).toUpperCase() + mode.slice(1)} view`}
-            >
-              {viewModeIcons[mode]}
-            </button>
-          ))}
-        </div>
+        {/* Layout switcher — the same control databases use (LayoutSwitcher) */}
+        <LayoutSwitcher
+          options={FOLDER_LAYOUTS}
+          active={viewMode}
+          onPick={(mode) => void handleUpdateView({ viewMode: mode as FolderLayout })}
+          className={collapsed ? "hidden" : undefined}
+        />
       </div>
 
       {/* Content - Delegated to FolderViewContainer. Unmounted while the

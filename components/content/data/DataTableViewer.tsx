@@ -66,6 +66,9 @@ import {
   type DataTable,
   type ContentRef,
   type DataView,
+  type DataViewConfig,
+  type DataLayoutKind,
+  decideOpenAs,
   type FilterNode,
   type RowData,
   type RowPageCursor,
@@ -97,6 +100,8 @@ import { CHECKED_GROUP, DataBoardView } from "./DataBoardView";
 import { DataListView } from "./DataListView";
 import { DataFormView } from "./DataFormView";
 import { DataGalleryView } from "./DataGalleryView";
+import { DataDashboardView } from "./DataDashboardView";
+import { DataCanvasView } from "./DataCanvasView";
 import { DataRowPeek } from "./DataRowPeek";
 import { DataFilterBar, SORTABLE_TYPES, sortDirectionHints, type DataFilterBarHandle } from "./DataFilterBar";
 import { DataQueryBar } from "./DataQueryBar";
@@ -1468,6 +1473,68 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
     [contentId, load, state.view]
   );
 
+  /**
+   * Save an arrangement (dashboard tiles, canvas positions) WITHOUT a
+   * reload: updateView refetches the whole table, which after every drag
+   * would flicker and could undo the move. The config is applied locally
+   * first and written behind it; a failure says so.
+   */
+  const saveViewConfig = useCallback(
+    async (config: DataViewConfig) => {
+      const viewId = state.view?.id;
+      if (!viewId) return;
+      setState((s) =>
+        s.view && s.view.id === viewId ? { ...s, view: { ...s.view, config } } : s
+      );
+      const res = await fetch(`/api/content/data/${contentId}/views`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ viewId, config }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        setNotice(json?.error?.message ?? "Could not save the arrangement");
+      }
+    },
+    [contentId, state.view?.id]
+  );
+
+  /**
+   * "View as" (view-layouts.ts): open the saved view with this layout, or
+   * create it the first time. The view on screen is never re-laid-out.
+   */
+  const openAs = useCallback(
+    async (kind: DataLayoutKind) => {
+      if (!state.table) return;
+      const decision = decideOpenAs({
+        kind,
+        views: state.table.views,
+        activeViewId: state.view?.id ?? null,
+        canWrite: state.canWrite,
+      });
+      if (decision.switchTo) {
+        switchView(decision.switchTo);
+        return;
+      }
+      if (!decision.create) return;
+      const res = await fetch(`/api/content/data/${contentId}/views`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(decision.create),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        setNotice(json?.error?.message ?? "Could not open that layout");
+        return;
+      }
+      setSelectedRows(new Set());
+      await load(json.data.viewId);
+    },
+    [contentId, load, state.table, state.view?.id, state.canWrite, switchView]
+  );
+
   const deleteView = useCallback(
     async (viewId: string) => {
       const res = await fetch(`/api/content/data/${contentId}/views`, {
@@ -2728,6 +2795,9 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
         onCreate={createView}
         onUpdate={updateView}
         onDelete={deleteView}
+        // A query table's rows are notes found by a search — they have no
+        // saved arrangement to keep, so it keeps the plain view menu.
+        onOpenAs={isQuery ? undefined : openAs}
       />
 
       {state.view && !isQuery && (
@@ -2840,6 +2910,32 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
             view={state.view}
             onOpenRow={openRow}
           />
+          {loadMoreFooter}
+        </div>
+      ) : state.view?.mode === "dashboard" ? (
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <DataDashboardView
+            rows={state.rows}
+            columns={allColumns}
+            view={state.view}
+            canArrange={state.canWrite && state.view.access !== "locked"}
+            onOpenRow={openRow}
+            onSaveConfig={saveViewConfig}
+          />
+          {loadMoreFooter}
+        </div>
+      ) : state.view?.mode === "canvas" ? (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1">
+            <DataCanvasView
+              rows={state.rows}
+              columns={allColumns}
+              view={state.view}
+              canArrange={state.canWrite && state.view.access !== "locked"}
+              onOpenRow={openRow}
+              onSaveConfig={saveViewConfig}
+            />
+          </div>
           {loadMoreFooter}
         </div>
       ) : state.view?.mode === "split" ? (

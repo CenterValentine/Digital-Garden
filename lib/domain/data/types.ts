@@ -555,9 +555,37 @@ export const DATA_VIEW_MODES = [
   "list",
   "split",
   "form",
+  "dashboard",
+  "canvas",
 ] as const;
 
 export type DataViewMode = (typeof DATA_VIEW_MODES)[number];
+
+/**
+ * Modes with a renderer — what the views route accepts. One list, read by
+ * the route, the view menu's Layout picker and the "View as" button, so a
+ * new renderer is added once (the column is a VarChar: never a migration).
+ */
+export const IMPLEMENTED_DATA_VIEW_MODES: readonly DataViewMode[] = [
+  "grid",
+  "board",
+  "list",
+  "form",
+  "gallery",
+  "split",
+  "dashboard",
+  "canvas",
+];
+
+/** One tile of a dashboard view, in react-grid-layout units (12 columns). */
+export interface DashboardTile {
+  /** The row id. */
+  i: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 
 /** Airtable's three-state model (plan O14). */
 export type DataViewAccess = "collaborative" | "personal" | "locked";
@@ -631,6 +659,11 @@ export interface DataViewConfig {
   cardSize?: "small" | "medium" | "large";
   /** `grid` — affects row height only, never stored data. */
   rowHeight?: "short" | "medium" | "tall";
+  /** `dashboard` — where each row's tile sits. Rows without one are placed
+   * after the saved tiles. */
+  dashboardLayout?: DashboardTile[];
+  /** `canvas` — where each row's node sits, by row id. */
+  canvasPositions?: Record<string, { x: number; y: number }>;
 }
 
 export interface DataView {
