@@ -17,6 +17,7 @@ last_updated: 2026-12-02
 - ⚪ **Folder view work** — owner flagged more folder-view changes after this lands.
 - ⚪ **Contents count in the section header** — needs the child count without a second fetch (the tree already knows it).
 - ⚪ **Resizable Contents section** on a charter (fixed at 45% of the pane today).
+- ⚪ **Content GET serves a moved / re-viewed item stale for up to 30 s** (found smoking this branch; pre-existing, folders too). `lib/domain/content/content-cache.ts` is a module-level `Map`, and each route handler gets its OWN module instance (separate Turbopack chunks in dev, separate functions on Vercel) — so only the `[id]` route's own PATCH/DELETE can invalidate it; the move and folder-view routes can't (tried: calling `invalidateCachedContent` from them clears a different Map). Visible as: reopen a folder/charter within 30 s of changing its view → old view mode; re-read a moved item → old `parentId`. Fix options: pin the Map on `globalThis` (fixes one process — dev and a Node server — not cross-instance), or a version stamp the GET checks cheaply (`updatedAt` on `ContentNode` + `FolderPayload`).
 
 ## Convert a note to another content type (owner idea, 2026-12-02) — ⚪ not planned
 

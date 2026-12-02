@@ -9,6 +9,22 @@ last_updated: 2026-10-20
 
 # Current Sprint Addendum
 
+## December 2, 2026 — Charters hold content
+
+Branch `feat/charter-nesting` (worktree `.claude/worktrees/charter-nesting`). No migration, no TipTap change.
+
+### Shipped
+- Drop / create / paste inside a charter note; children are ordinary primary content (`parentId` = charter), free to drag in and out.
+- Collapsible "Contents" section (the folder view) under a folder's notes (default open) and a charter's body (default collapsed), remembered per item.
+- Set View on a charter's context menu; the charter's view lives in its own `FolderPayload`.
+
+### Owner smoke (pending)
+- [ ] Right-click a charter → Add → Note: the note appears nested under the charter.
+- [ ] Drag a note onto the middle of a charter row: it highlights and the note nests; drag it back to a folder: it leaves.
+- [ ] Open a charter: a collapsed "Contents" bar under the body; open it → children in list view; switch to Kanban → persists on reload.
+- [ ] Open a folder: notes bar on top, Contents open below; collapse Contents → the notes take the panel.
+- [ ] Unmark a charter that holds items: the items stay under it and can be dragged out.
+
 ## December 1, 2026 — MCP: charters and schema editing
 
 Branch `feat/mcp-charters-schema` (worktree `.claude/worktrees/mcp-charters`). Plan: `MCP-CHARTERS-AND-SCHEMA-PLAN.md`.
