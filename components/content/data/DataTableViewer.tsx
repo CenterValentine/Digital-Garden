@@ -187,6 +187,26 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
   const [notice, setNotice] = useState<
     string | { text: string; action?: { label: string; run: () => void } } | null
   >(null);
+  /**
+   * Notices clear themselves (owner, 2026-12-02): a banner that stays until
+   * dismissed outlives its relevance and buries the next one. Ones carrying
+   * an action (Undo) get longer to be acted on, and the clock holds while
+   * the pointer or focus is on the banner — reading it, or reaching for its
+   * button, never races the timer. Paused-ness is keyed to the notice it
+   * was set for, so a banner that unmounts under the pointer (no
+   * mouseleave) cannot leave the NEXT notice paused forever.
+   */
+  const [noticePausedFor, setNoticePausedFor] = useState<typeof notice>(null);
+  const noticePaused = notice !== null && noticePausedFor === notice;
+  useEffect(() => {
+    if (!notice || noticePaused) return;
+    const ms = typeof notice !== "string" && notice.action ? 12_000 : 7_000;
+    const timer = window.setTimeout(
+      () => setNotice((current) => (current === notice ? null : current)),
+      ms
+    );
+    return () => window.clearTimeout(timer);
+  }, [notice, noticePaused]);
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
   const [scrollTop, setScrollTop] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(600);
@@ -2745,6 +2765,14 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
       {notice && (
         <div
           role="status"
+          onMouseEnter={() => setNoticePausedFor(notice)}
+          onMouseLeave={() => setNoticePausedFor(null)}
+          onFocus={() => setNoticePausedFor(notice)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              setNoticePausedFor(null);
+            }
+          }}
           // Amber, the repo's most neutral yellow (the template-warning
           // family) — a save that didn't land deserves warning weight, not
           // the muted grey that reads as a status line.
