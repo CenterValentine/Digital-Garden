@@ -125,8 +125,15 @@ export function DataViewBar({
   return (
     // Two parts: the tabs scroll sideways; the layout switcher sits OUTSIDE
     // that scroller so its popover is never clipped by overflow-x-auto.
+    //
+    // The scroller: overflow-x-auto silently makes overflow-y auto too, and
+    // each tab's `-mb-px` (its underline sits ON the bar's border) is 1px of
+    // vertical overflow — a scrollbar appeared beside the switcher (owner,
+    // 2026-12-02). pb-px gives the overhang room inside the scroller;
+    // -mb-px pulls the scroller down the same 1px so the underline still
+    // lands on the border; overflow-y-hidden pins the axis off.
     <div className="flex items-center border-b border-border px-2">
-    <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto">
+    <div className="-mb-px flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto overflow-y-hidden pb-px">
       {views.map((view) => {
         const active = view.id === activeViewId;
         if (renamingViewId === view.id) {
