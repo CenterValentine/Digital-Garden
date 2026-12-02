@@ -34,6 +34,7 @@ import { useSettingsStore } from "@/state/settings-store";
 import { useSearchStore } from "@/state/search-store";
 import { useTreeStateStore } from "@/state/tree-state-store";
 import { useCharterIdsStore } from "@/state/charter-ids-store";
+import { useContentTreeVersionStore } from "@/state/content-tree-version-store";
 import { useWorkspaceStore } from "@/extensions/workplaces/state/workspace-store";
 import { useContextMenuStore } from "@/state/context-menu-store";
 import { usePageTemplateStore } from "@/state/page-template-store";
@@ -323,6 +324,16 @@ export function LeftSidebarContent({
   onCreateAiImage,
 }: LeftSidebarContentProps) {
   const [treeData, setTreeData] = useState<TreeNode[] | null>(null);
+  // Tell folder views the tree changed (state/content-tree-version-store.ts).
+  // Debounced: a mutation lands as an optimistic edit then a refetch, and one
+  // quiet refetch in the view should cover both.
+  useEffect(() => {
+    if (!treeData) return;
+    const timer = window.setTimeout(() => {
+      useContentTreeVersionStore.getState().bump();
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [treeData]);
   // What shortcuts in a view-scoped tree mirror when their target folder is
   // outside the view (tree API `shortcutTargets`). Applied with the tree, by
   // the same guarded load, so the two can never disagree about freshness.
@@ -1821,6 +1832,9 @@ export function LeftSidebarContent({
       const queued = moveRequestChainRef.current.then(sendMoves);
       moveRequestChainRef.current = queued.catch(() => undefined);
       await queued;
+      // The server has the moves now; folder views refetch (their optimistic
+      // tick ran before these writes landed).
+      useContentTreeVersionStore.getState().bump();
 
       if (failures.length > 0) {
         clientLogger.error({
@@ -2836,7 +2850,10 @@ export function LeftSidebarContent({
         return;
       }
 
-      // Success! The optimistic update is already visible.
+      // Success! The optimistic update is already visible. Folder views
+      // refetched on the optimistic tick — before this write landed — so
+      // tick again now the server agrees.
+      useContentTreeVersionStore.getState().bump();
       // Notify other components (e.g., MainPanel) that content was updated
       window.dispatchEvent(new CustomEvent('content-updated', {
         detail: {
@@ -3256,6 +3273,8 @@ ${workbenchWarning}`
 
       // Wait for all deletes to complete
       const results = await Promise.all(deletePromises);
+      // Server-confirmed: folder views refetch (see the rename handler).
+      useContentTreeVersionStore.getState().bump();
 
       // Separate successes and failures
       const failures = results.filter(r => !r.success);

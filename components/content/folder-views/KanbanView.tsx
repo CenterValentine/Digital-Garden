@@ -8,7 +8,8 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { useContentTreeVersionStore } from "@/state/content-tree-version-store";
 import {
   DndContext,
   DragEndEvent,
@@ -82,9 +83,9 @@ function SortableCard({
     opacity: isDragging ? 0.5 : 1,
   };
 
-  // Extract first few lines from searchText for preview
-  const preview = item.note?.searchText || "No content";
-  const previewLines = preview.split("\n").slice(0, 3).join("\n");
+  // First few lines of the note's text; nothing at all for an empty one
+  // (an empty line under the title read as a rendering fault).
+  const previewLines = (item.note?.searchText ?? "").split("\n").slice(0, 3).join("\n");
   const displayExtension = getDisplayExtension(item);
 
   const handleOpenContent = (e: React.MouseEvent) => {
@@ -97,19 +98,21 @@ function SortableCard({
   };
 
   return (
+    // The card IS the surface (as in the list, gallery and dashboard views).
+    // The glass used to sit on an inner wrapper inside the card's padding,
+    // which drew a second, darker box inset within the card's border.
     <div
       ref={setNodeRef}
-      style={style}
+      style={{
+        ...style,
+        background: glass0.background,
+        backdropFilter: glass0.backdropFilter,
+      }}
       {...attributes}
       {...listeners}
       className="p-3 mb-2 rounded-lg border border-border cursor-move hover:border-primary/30 transition-colors"
     >
-      <div
-        style={{
-          background: glass0.background,
-          backdropFilter: glass0.backdropFilter,
-        }}
-      >
+      <div>
         <div className="flex items-start justify-between gap-2 mb-2">
           <h4 className="text-sm font-medium text-gray-900 dark:text-gray-100 flex-1">
             {item.title}
@@ -125,7 +128,9 @@ function SortableCard({
             <ExternalLink className="h-3.5 w-3.5 text-gray-600 dark:text-gray-400" />
           </button>
         </div>
-        <p className="text-xs text-gray-600 dark:text-gray-400 line-clamp-3">{previewLines}</p>
+        {previewLines.trim() && (
+          <p className="text-xs text-gray-600 dark:text-gray-400 line-clamp-3">{previewLines}</p>
+        )}
       </div>
     </div>
   );
@@ -173,6 +178,11 @@ export function KanbanView({
   const [activeId, setActiveId] = useState<string | null>(null);
   const kanbanPrefs = viewPrefs as KanbanViewPrefs;
   const contentQueryKey = JSON.stringify(contentQuery ?? { parentId: folderId });
+  // A tree change (rename, create, move, delete anywhere) refetches quietly;
+  // "loading" shows only for a different folder or query, never for a refresh
+  // of the one on screen (state/content-tree-version-store.ts).
+  const treeVersion = useContentTreeVersionStore((s) => s.version);
+  const shownQueryRef = useRef<string | null>(null);
   const kanbanPrefsKey = JSON.stringify(kanbanPrefs);
 
   // Kanban view preferences
@@ -188,7 +198,7 @@ export function KanbanView({
 
   useEffect(() => {
     loadColumns();
-  }, [folderId, contentQueryKey, kanbanPrefsKey]);
+  }, [folderId, contentQueryKey, kanbanPrefsKey, treeVersion]);
 
   const saveKanbanState = async (updatedColumns: Column[]) => {
     if (!onUpdateView) return;
@@ -240,7 +250,8 @@ export function KanbanView({
 
   const loadColumns = async () => {
     try {
-      setLoading(true);
+      if (shownQueryRef.current !== contentQueryKey) setLoading(true);
+      shownQueryRef.current = contentQueryKey;
       const response = await fetch(
         buildContentListUrl({
           ...(contentQuery ?? { parentId: folderId }),

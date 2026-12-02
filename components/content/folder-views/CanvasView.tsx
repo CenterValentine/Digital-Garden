@@ -8,7 +8,8 @@
 
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { useContentTreeVersionStore } from "@/state/content-tree-version-store";
 import ReactFlow, {
   Node,
   Edge,
@@ -56,6 +57,11 @@ export function CanvasView({
   const [links, setLinks] = useState<ContentLink[]>([]);
   const [loading, setLoading] = useState(true);
   const contentQueryKey = JSON.stringify(contentQuery ?? { parentId: folderId });
+  // A tree change (rename, create, move, delete anywhere) refetches quietly;
+  // "loading" shows only for a different folder or query, never for a refresh
+  // of the one on screen (state/content-tree-version-store.ts).
+  const treeVersion = useContentTreeVersionStore((s) => s.version);
+  const shownQueryRef = useRef<string | null>(null);
   const viewPrefsKey = JSON.stringify(viewPrefs);
 
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
@@ -63,11 +69,12 @@ export function CanvasView({
 
   useEffect(() => {
     loadCanvasData();
-  }, [folderId, contentQueryKey, viewPrefsKey]);
+  }, [folderId, contentQueryKey, viewPrefsKey, treeVersion]);
 
   const loadCanvasData = async () => {
     try {
-      setLoading(true);
+      if (shownQueryRef.current !== contentQueryKey) setLoading(true);
+      shownQueryRef.current = contentQueryKey;
 
       // Load folder contents
       const contentResponse = await fetch(buildContentListUrl(contentQuery ?? { parentId: folderId }), { credentials: "include" });

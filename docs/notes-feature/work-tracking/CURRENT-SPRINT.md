@@ -24,6 +24,8 @@ Branch `feat/charter-nesting` (worktree `.claude/worktrees/charter-nesting`). No
 - [ ] Open a charter: a collapsed "Contents" bar under the body; open it → children in list view; switch to Kanban → persists on reload.
 - [ ] Open a folder: notes bar on top, Contents open below; collapse Contents → the notes take the panel.
 - [ ] Unmark a charter that holds items: the items stay under it and can be dragged out.
+- [ ] Kanban: each card is one even surface — no darker box behind the title; an empty note shows no blank line.
+- [ ] With a folder open in any view, rename / move / delete one of its items from the tree: the view updates within a few seconds, without flashing "Loading".
 
 ## December 2, 2026 (later) — The assistant knows what new rows start with
 

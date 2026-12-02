@@ -9,6 +9,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { useContentTreeVersionStore } from "@/state/content-tree-version-store";
 import GridLayout, { Layout, verticalCompactor } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
 import { FileText, Folder, File as FileIcon, Image as ImageIcon, ExternalLink } from "lucide-react";
@@ -49,6 +50,11 @@ export function DashboardView({
   const [loading, setLoading] = useState(true);
   const [layout, setLayout] = useState<Layout>([]);
   const contentQueryKey = JSON.stringify(contentQuery ?? { parentId: folderId });
+  // A tree change (rename, create, move, delete anywhere) refetches quietly;
+  // "loading" shows only for a different folder or query, never for a refresh
+  // of the one on screen (state/content-tree-version-store.ts).
+  const treeVersion = useContentTreeVersionStore((s) => s.version);
+  const shownQueryRef = useRef<string | null>(null);
   const viewPrefsKey = JSON.stringify(viewPrefs);
   // Tracks whether the initial layout has settled so we don't fire onUpdateView
   // on the first react-grid-layout onLayoutChange that fires during initialization.
@@ -56,11 +62,12 @@ export function DashboardView({
 
   useEffect(() => {
     loadItems();
-  }, [folderId, contentQueryKey, viewPrefsKey]);
+  }, [folderId, contentQueryKey, viewPrefsKey, treeVersion]);
 
   const loadItems = async () => {
     try {
-      setLoading(true);
+      if (shownQueryRef.current !== contentQueryKey) setLoading(true);
+      shownQueryRef.current = contentQueryKey;
       const response = await fetch(buildContentListUrl(contentQuery ?? { parentId: folderId }), { credentials: "include" });
 
       if (!response.ok) {
