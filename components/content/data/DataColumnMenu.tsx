@@ -18,7 +18,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { Check, Lock, Plus, ShieldCheck, Trash2, X } from "lucide-react";
+import { Check, GripVertical, Lock, Plus, ShieldCheck, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/core/utils";
 import { PanelPortal } from "./PanelPortal";
 import { ToggleSwitch } from "./ToggleSwitch";
@@ -40,6 +40,10 @@ import {
   type RollupFn,
   type SelectOption,
   type StatusGroup,
+  moveEntry,
+  NO_VALUE_ENTRY,
+  splitNoValueEntry,
+  withNoValueEntry,
 } from "@/lib/domain/data";
 
 export const TYPE_LABEL: Partial<Record<DataColumnType, string>> = {
@@ -596,6 +600,34 @@ interface ColumnEditFormProps {
   autoFocus?: boolean;
 }
 
+/**
+ * Events inside the header-menu popover stop at the popover.
+ *
+ * It renders through a portal, but React bubbles synthetic events along the
+ * COMPONENT tree — so every press, drag and click in here also reached the
+ * column header it is mounted in: a press started the header's press-and-
+ * hold (holding an option's drag grip re-toggled the menu shut — owner
+ * report, 2026-12-02), a drag started the header's column reorder, a drop
+ * could MOVE THE COLUMN, a click selected it, a right-click opened its
+ * context menu over the editor. Stopped in the bubble phase, after every
+ * handler inside has run; the native capture listeners (PanelPortal's
+ * click-away) are unaffected.
+ */
+const stopAtPopover = (e: React.SyntheticEvent) => e.stopPropagation();
+const POPOVER_BOUNDARY = {
+  onClick: stopAtPopover,
+  onDoubleClick: stopAtPopover,
+  onContextMenu: stopAtPopover,
+  onPointerDown: stopAtPopover,
+  onPointerMove: stopAtPopover,
+  onPointerUp: stopAtPopover,
+  onPointerLeave: stopAtPopover,
+  onDragStart: stopAtPopover,
+  onDragOver: stopAtPopover,
+  onDrop: stopAtPopover,
+  onDragEnd: stopAtPopover,
+} as const;
+
 /** The header-menu popover: PanelPortal chrome around the shared form. */
 export function ColumnMenu({
   column,
@@ -605,6 +637,7 @@ export function ColumnMenu({
 }: ColumnEditFormProps) {
   return (
     <PanelPortal open onDismiss={onClose}>
+      <div {...POPOVER_BOUNDARY}>
       <div className="mb-2 flex items-center justify-between">
         <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
           {columnTypeLabel(column)}
@@ -623,6 +656,7 @@ export function ColumnMenu({
         onDelete={onDelete}
         onClose={onClose}
       />
+      </div>
     </PanelPortal>
   );
 }
@@ -675,6 +709,39 @@ export function ColumnEditForm({
   );
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkText, setBulkText] = useState("");
+  // Option ORDER is meaningful: it is the Kanban's column order (and, for a
+  // status column, the order within each status group) and the order of
+  // every option picker. Reordered here by drag or Alt+↑/↓; saved with Save.
+  const [dragOptionIndex, setDragOptionIndex] = useState<number | null>(null);
+  const [dropOptionIndex, setDropOptionIndex] = useState<number | null>(null);
+  // A Kanban-groupable column also lists a "No <column>" placeholder among
+  // its options: where it sits is where the board's no-value lane sits
+  // (board-lanes.ts). Not for a list column — it can't group a board.
+  const lanesInEditor = column.type === "status" || column.type === "select";
+  const [noValueAfter, setNoValueAfter] = useState<string | null | undefined>(
+    () => column.config.noValueAfter
+  );
+  const entryIds = lanesInEditor
+    ? withNoValueEntry(options.map((o) => o.id), noValueAfter)
+    : options.map((o) => o.id);
+  /** Re-split a reordered combined list into option order + placeholder. */
+  const applyEntries = (next: string[]) => {
+    const { optionIds, noValueAfter: after } = lanesInEditor
+      ? splitNoValueEntry(next)
+      : { optionIds: next, noValueAfter };
+    setNoValueAfter(after);
+    setOptions((cur) =>
+      optionIds
+        .map((id) => cur.find((o) => o.id === id))
+        .filter((o): o is SelectOption => Boolean(o))
+    );
+  };
+  const moveOption = (from: number, to: number) => applyEntries(moveEntry(entryIds, from, to));
+  // Removing the option the placeholder follows re-anchors it to whatever
+  // now precedes it, rather than letting it jump to the end.
+  const removeOption = (id: string) => applyEntries(entryIds.filter((x) => x !== id));
+  const updateOption = (id: string, patch: Partial<SelectOption>) =>
+    setOptions((cur) => cur.map((x) => (x.id === id ? { ...x, ...patch } : x)));
 
   // The option(s) new rows start with — one for status/select, any number
   // for a list. Derived against the LIVE option list (in option order), so
@@ -839,6 +906,9 @@ export function ColumnEditForm({
       // layered on top — so a protection change alone still saves, and a
       // type edit never drops the flag.
       const selectConfig: DataColumnConfig = { ...column.config, options: cleaned };
+      // Where the board's "No <column>" lane sits; absent = last (default).
+      delete selectConfig.noValueAfter;
+      if (lanesInEditor && noValueAfter !== undefined) selectConfig.noValueAfter = noValueAfter;
       delete selectConfig.defaultValue;
       if (effectiveDefaultIds.length > 0) {
         selectConfig.defaultValue = isMultiDefault ? effectiveDefaultIds : effectiveDefaultIds[0];
@@ -891,6 +961,8 @@ export function ColumnEditForm({
     name,
     description,
     options,
+    lanesInEditor,
+    noValueAfter,
     column,
     isSelectLike,
     effectiveDefaultIds,
@@ -1201,11 +1273,11 @@ export function ColumnEditForm({
           ) : (
             <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
               {isDate && dateDefaultMode === "today"
-                ? "Uses the day on the device that adds the row. "
+                ? "The adding device's date. "
                 : !isDate && defaultDraft === undefined
-                  ? "Empty — new rows start blank. "
+                  ? "Blank. "
                   : ""}
-              Applies to rows added from now on. Existing rows keep their values.
+              New rows only.
             </p>
           )}
         </>
@@ -1217,31 +1289,95 @@ export function ColumnEditForm({
             Options
           </label>
           <div className="flex max-h-44 flex-col gap-1 overflow-y-auto">
-            {options.map((o, i) => (
-              <div key={o.id} className="flex items-center gap-1">
+            {entryIds.map((entryId, i) => {
+              const o = options.find((x) => x.id === entryId);
+              const isPlaceholder = entryId === NO_VALUE_ENTRY;
+              if (!o && !isPlaceholder) return null;
+              const label = isPlaceholder ? `No ${column.name || "value"}` : o!.label;
+              const onMoveKey = (e: React.KeyboardEvent) => {
+                // Keyboard reorder. Rows are keyed by entry id, so the
+                // focused element moves with its row.
+                if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+                e.preventDefault();
+                moveOption(i, e.key === "ArrowUp" ? i - 1 : i + 1);
+              };
+              return (
+              <div
+                key={entryId}
+                onDragOver={(e) => {
+                  if (dragOptionIndex === null) return;
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "move";
+                  if (dropOptionIndex !== i) setDropOptionIndex(i);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (dragOptionIndex !== null) moveOption(dragOptionIndex, i);
+                  setDragOptionIndex(null);
+                  setDropOptionIndex(null);
+                }}
+                className={cn(
+                  "flex items-center gap-1 rounded",
+                  dragOptionIndex === i && "opacity-40",
+                  // Where it will land: a line on the side it arrives from.
+                  dropOptionIndex === i &&
+                    dragOptionIndex !== null &&
+                    dragOptionIndex !== i &&
+                    (dragOptionIndex > i
+                      ? "shadow-[inset_0_2px_0_0_var(--primary)]"
+                      : "shadow-[inset_0_-2px_0_0_var(--primary)]")
+                )}
+              >
+                <span
+                  draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.effectAllowed = "move";
+                    // Firefox starts no drag without data.
+                    e.dataTransfer.setData("text/plain", entryId);
+                    const row = e.currentTarget.parentElement;
+                    if (row) e.dataTransfer.setDragImage(row, 8, 12);
+                    setDragOptionIndex(i);
+                  }}
+                  onDragEnd={() => {
+                    setDragOptionIndex(null);
+                    setDropOptionIndex(null);
+                  }}
+                  title="Drag to reorder (or Alt+↑/↓)"
+                  aria-hidden="true"
+                  className="shrink-0 cursor-grab rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground active:cursor-grabbing"
+                >
+                  <GripVertical className="h-3 w-3" />
+                </span>
+                {isPlaceholder ? (
+                  // Not an option: the board's lane for rows with no value.
+                  // Focusable so it can be moved from the keyboard too.
+                  <div
+                    tabIndex={0}
+                    onKeyDown={onMoveKey}
+                    title="Rows with no value — where their Kanban column goes"
+                    aria-label={`${label}: the Kanban column for rows with no value, position ${i + 1} of ${entryIds.length}. Alt+Up or Alt+Down moves it.`}
+                    className={cn(
+                      fieldClass,
+                      "border-dashed bg-transparent italic text-muted-foreground"
+                    )}
+                  >
+                    {label}
+                  </div>
+                ) : (
                 <input
-                  value={o.label}
-                  onChange={(e) =>
-                    setOptions((cur) =>
-                      cur.map((x, j) =>
-                        j === i ? { ...x, label: e.target.value } : x
-                      )
-                    )
-                  }
+                  value={o!.label}
+                  onChange={(e) => updateOption(o!.id, { label: e.target.value })}
+                  onKeyDown={onMoveKey}
+                  aria-label={`Option ${i + 1} of ${entryIds.length}${label ? `: ${label}` : ""}. Alt+Up or Alt+Down moves it.`}
                   placeholder="Option label"
                   className={fieldClass}
                 />
-                {column.type === "status" && (
+                )}
+                {column.type === "status" && !isPlaceholder && (
                   <select
-                    value={o.group ?? "todo"}
+                    value={o!.group ?? "todo"}
                     onChange={(e) =>
-                      setOptions((cur) =>
-                        cur.map((x, j) =>
-                          j === i
-                            ? { ...x, group: e.target.value as StatusGroup }
-                            : x
-                        )
-                      )
+                      updateOption(o!.id, { group: e.target.value as StatusGroup })
                     }
                     title="Board group — Canceled closes without finishing"
                     className={cn(fieldClass, "w-24 shrink-0")}
@@ -1253,18 +1389,22 @@ export function ColumnEditForm({
                     ))}
                   </select>
                 )}
+                {isPlaceholder ? (
+                  // Keeps the row the same width as the option rows.
+                  <span aria-hidden="true" className="w-5 shrink-0" />
+                ) : (
                 <button
                   type="button"
-                  onClick={() =>
-                    setOptions((cur) => cur.filter((_, j) => j !== i))
-                  }
-                  aria-label={`Remove option ${o.label || i + 1}`}
+                  onClick={() => removeOption(o!.id)}
+                  aria-label={`Remove option ${o!.label || i + 1}`}
                   className="shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive"
                 >
                   <X className="h-3 w-3" />
                 </button>
+                )}
               </div>
-            ))}
+              );
+            })}
             {options.length === 0 && (
               <p className="text-[10px] italic text-muted-foreground">
                 No options yet — cells stay empty until some exist.
@@ -1332,8 +1472,9 @@ export function ColumnEditForm({
             </div>
           )}
           <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
-            Remember to Save. Renaming an option renames it everywhere;
-            removing one blanks it in cells without erasing their data.
+            {column.type === "status"
+              ? "Order sets Kanban columns within each group. Removing one keeps cell data."
+              : "Order sets Kanban columns. Removing one keeps cell data."}
           </p>
 
           {labelledOptions.length > 0 && (
@@ -1385,11 +1526,10 @@ export function ColumnEditForm({
               <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
                 {isMultiDefault
                   ? effectiveDefaultIds.length === 0
-                    ? "None chosen — new rows start empty. "
+                    ? "None chosen. "
                     : `${effectiveDefaultIds.length} chosen. `
                   : ""}
-                Applies to rows added from now on — the grid, board, forms,
-                and the AI. Existing rows keep their values.
+                New rows only.
               </p>
             </>
           )}

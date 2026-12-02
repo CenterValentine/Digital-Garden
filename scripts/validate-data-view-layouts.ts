@@ -11,6 +11,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  boardLaneOrder,
+  moveEntry,
+  NO_VALUE_ENTRY,
+  NO_VALUE_LANE,
+  splitNoValueEntry,
+  toggleHiddenLane,
+  withNoValueEntry,
   DATA_LAYOUT_OPTIONS,
   IMPLEMENTED_DATA_VIEW_MODES,
   decideOpenAs,
@@ -94,6 +101,53 @@ check("the viewer renders both new layouts", () => {
   const viewer = readFileSync("components/content/data/DataTableViewer.tsx", "utf8");
   assert.ok(viewer.includes('state.view?.mode === "dashboard"'));
   assert.ok(viewer.includes('state.view?.mode === "canvas"'));
+});
+
+console.log("kanban lanes — option order, a placeable no-value lane, hidden per view");
+const N = NO_VALUE_ENTRY;
+check("no-value lane: absent = last, null = first, an id = right after it", () => {
+  assert.deepEqual(withNoValueEntry(["a", "b", "c"], undefined), ["a", "b", "c", N]);
+  assert.deepEqual(withNoValueEntry(["a", "b", "c"], null), [N, "a", "b", "c"]);
+  assert.deepEqual(withNoValueEntry(["a", "b", "c"], "a"), ["a", N, "b", "c"]);
+});
+check("an anchor that no longer exists falls back to last (never vanishes)", () => {
+  assert.deepEqual(withNoValueEntry(["a", "b"], "gone"), ["a", "b", N]);
+});
+check("split is the inverse of place, for every position", () => {
+  for (const after of [undefined, null, "a", "b"] as const) {
+    const combined = withNoValueEntry(["a", "b", "c"], after);
+    const back = splitNoValueEntry(combined);
+    assert.deepEqual(back.optionIds, ["a", "b", "c"]);
+    assert.equal(back.noValueAfter, after);
+  }
+  // Placeholder last is stored as ABSENT (the default), not as "after c".
+  assert.equal(splitNoValueEntry(["a", "b", "c", N]).noValueAfter, undefined);
+});
+check("moving the placeholder or an option in the combined list", () => {
+  const combined = withNoValueEntry(["a", "b", "c"], undefined); // a b c N
+  assert.deepEqual(splitNoValueEntry(moveEntry(combined, 3, 0)), { optionIds: ["a", "b", "c"], noValueAfter: null });
+  assert.deepEqual(splitNoValueEntry(moveEntry(combined, 0, 2)), { optionIds: ["b", "c", "a"], noValueAfter: undefined });
+  assert.deepEqual(moveEntry(combined, 0, 9), combined, "out of range is a no-op");
+});
+check("the board's lane order uses the board's lane id for the placeholder", () => {
+  assert.deepEqual(boardLaneOrder(["a", "b"], "a"), ["a", NO_VALUE_LANE, "b"]);
+  const board = readFileSync("components/content/data/DataBoardView.tsx", "utf8");
+  assert.ok(board.includes("const UNGROUPED = NO_VALUE_LANE;"), "board's ungrouped id drifted from NO_VALUE_LANE");
+  assert.ok(board.includes("boardLaneOrder("), "board no longer orders lanes by the shared rule");
+});
+check("hiding toggles a lane in the view's list, never duplicates", () => {
+  assert.deepEqual(toggleHiddenLane(undefined, "a"), ["a"]);
+  assert.deepEqual(toggleHiddenLane(["a"], "a"), []);
+  assert.deepEqual(toggleHiddenLane(["a"], NO_VALUE_LANE), ["a", NO_VALUE_LANE]);
+});
+check("the column editor popover stops its events at its own edge", () => {
+  // Without it, holding an option's grip triggered the HEADER's hold, a drag
+  // started its column reorder, and a drop could move the column.
+  const menu = readFileSync("components/content/data/DataColumnMenu.tsx", "utf8");
+  assert.ok(menu.includes("<div {...POPOVER_BOUNDARY}>"));
+  for (const ev of ["onPointerDown", "onDragStart", "onDrop", "onClick", "onContextMenu"]) {
+    assert.ok(new RegExp(`${ev}: stopAtPopover`).test(menu), ev);
+  }
 });
 
 console.log(`\ndata:view-layouts:check passed (${checks} checks)`);

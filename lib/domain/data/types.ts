@@ -365,6 +365,12 @@ export interface DataColumnConfig {
    * links API refuses direct writes through them.
    */
   isBacklink?: boolean;
+  /**
+   * `status` · `select` — where the Kanban's "No <column>" lane sits among
+   * the options: after this option id; null = first; absent = last
+   * (board-lanes.ts).
+   */
+  noValueAfter?: string | null;
 }
 
 export interface DataColumn {
@@ -664,6 +670,8 @@ export interface DataViewConfig {
   dashboardLayout?: DashboardTile[];
   /** `canvas` — where each row's node sits, by row id. */
   canvasPositions?: Record<string, { x: number; y: number }>;
+  /** `board` — lanes hidden in this view: option ids, or NO_VALUE_LANE. */
+  hiddenGroups?: string[];
 }
 
 export interface DataView {

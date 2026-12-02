@@ -2880,6 +2880,8 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
               onCommitCell={commitCell}
               onAddRowInGroup={addRowInGroup}
               onOpenRow={openRow}
+              onSaveConfig={saveViewConfig}
+              canArrange={state.canWrite && state.view.access !== "locked"}
             />
           </div>
           {loadMoreFooter}
