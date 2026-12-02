@@ -36,6 +36,52 @@ export const TYPE_GLYPH: Partial<Record<DataColumnType, string>> = {
   lookup: "⌕",
 };
 
+const currencySymbolCache = new Map<string, string>();
+
+/**
+ * The currency's own mark ($, €, kr, R$) — or ¤, the generic currency sign,
+ * when the narrow symbol is the bare code (CHF) and would not fit the glyph
+ * slot. Intl does the lookup, so every ISO code the format picker offers
+ * gets its real symbol without a table to keep in sync.
+ */
+function currencyGlyph(code: string | undefined): string {
+  const key = code || "USD";
+  const hit = currencySymbolCache.get(key);
+  if (hit) return hit;
+  let symbol = "¤";
+  try {
+    const part = new Intl.NumberFormat("en", {
+      style: "currency",
+      currency: key,
+      currencyDisplay: "narrowSymbol",
+    })
+      .formatToParts(0)
+      .find((p) => p.type === "currency")?.value;
+    if (part && part.length <= 2) symbol = part;
+  } catch {
+    // Unknown code (config is a Json bag) — keep the generic sign.
+  }
+  currencySymbolCache.set(key, symbol);
+  return symbol;
+}
+
+/**
+ * The mark a column shows beside its name — the header, the schema rail and
+ * the hidden-columns list all read THIS, so a config specialization (a
+ * backlink, an Images column, a currency or percent number) reads the same
+ * everywhere.
+ */
+export function columnGlyph(column: Pick<DataColumn, "type" | "config">): string {
+  const config = column.config;
+  if (config?.isBacklink) return "⇠";
+  if (column.type === "file" && config?.imageOnly) return "▣";
+  if (column.type === "number") {
+    if (config?.numberFormat === "currency") return currencyGlyph(config.currencyCode);
+    if (config?.numberFormat === "percent") return "%";
+  }
+  return TYPE_GLYPH[column.type] ?? "·";
+}
+
 export const DEFAULT_COLUMN_WIDTH = 180;
 
 interface DataColumnHeaderProps {
@@ -108,11 +154,7 @@ export function DataColumnHeader({
   filtered = false,
   children,
 }: DataColumnHeaderProps) {
-  const glyph = column.config?.isBacklink
-    ? "⇠"
-    : column.type === "file" && column.config?.imageOnly
-      ? "▣"
-      : (TYPE_GLYPH[column.type] ?? "·");
+  const glyph = columnGlyph(column);
 
   const canOpen = editable && !!onOpenMenu;
   const hold = usePressHold<string>((columnId) => onOpenMenu?.(columnId));

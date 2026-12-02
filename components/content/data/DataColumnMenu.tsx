@@ -27,6 +27,8 @@ import {
   generateColumnKey,
   IMPLEMENTED_COLUMN_TYPES,
   ROLLUP_FNS,
+  STATUS_GROUP_LABEL,
+  STATUS_GROUPS,
   type DataColumn,
   type DataColumnConfig,
   type DataColumnType,
@@ -669,6 +671,19 @@ export function ColumnEditForm({
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkText, setBulkText] = useState("");
 
+  // Status: the option new rows start with. Derived against the LIVE option
+  // list, so removing the default option in this editor reads as "No
+  // default" immediately instead of a select pointing at nothing.
+  const isStatus = column.type === "status";
+  const [defaultOptionId, setDefaultOptionId] = useState(
+    column.config.defaultOptionId ?? ""
+  );
+  const effectiveDefaultId = options.some(
+    (o) => o.id === defaultOptionId && o.label.trim()
+  )
+    ? defaultOptionId
+    : "";
+
   // Number formatting (display-only — cells keep raw numbers; precision
   // additionally rounds future edits at encode time, as it always has).
   const isNumber = column.type === "number";
@@ -790,10 +805,13 @@ export function ColumnEditForm({
       // The type-specific config this save sends (if any), then protection
       // layered on top — so a protection change alone still saves, and a
       // type edit never drops the flag.
+      const selectConfig: DataColumnConfig = { ...column.config, options: cleaned };
+      delete selectConfig.defaultOptionId;
+      if (isStatus && effectiveDefaultId) selectConfig.defaultOptionId = effectiveDefaultId;
       const typeConfig: DataColumnConfig | undefined = locked
         ? undefined
         : isSelectLike
-          ? { ...column.config, options: cleaned }
+          ? selectConfig
           : isNumber
             ? buildNumberConfig()
             : isTextLike
@@ -820,6 +838,8 @@ export function ColumnEditForm({
     description,
     options,
     isSelectLike,
+    isStatus,
+    effectiveDefaultId,
     isNumber,
     buildNumberConfig,
     isTextLike,
@@ -1084,12 +1104,14 @@ export function ColumnEditForm({
                         )
                       )
                     }
-                    title="Board group"
+                    title="Board group — Canceled closes without finishing"
                     className={cn(fieldClass, "w-24 shrink-0")}
                   >
-                    <option value="todo">To do</option>
-                    <option value="active">Active</option>
-                    <option value="done">Done</option>
+                    {STATUS_GROUPS.map((g) => (
+                      <option key={g} value={g}>
+                        {STATUS_GROUP_LABEL[g]}
+                      </option>
+                    ))}
                   </select>
                 )}
                 <button
@@ -1174,6 +1196,32 @@ export function ColumnEditForm({
             Remember to Save. Renaming an option renames it everywhere;
             removing one blanks it in cells without erasing their data.
           </p>
+
+          {isStatus && (
+            <>
+              <label className="mb-1 mt-3 block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                New rows start as
+              </label>
+              <select
+                value={effectiveDefaultId}
+                onChange={(e) => setDefaultOptionId(e.target.value)}
+                className={fieldClass}
+              >
+                <option value="">No default</option>
+                {options
+                  .filter((o) => o.label.trim())
+                  .map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.label.trim()}
+                    </option>
+                  ))}
+              </select>
+              <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
+                Applies to rows added from now on — the grid, board, forms,
+                and the AI. Existing rows keep their status.
+              </p>
+            </>
+          )}
         </>
       )}
 

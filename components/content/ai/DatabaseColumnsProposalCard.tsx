@@ -25,6 +25,7 @@
 import { useCallback, useState } from "react";
 import { AlertTriangle, Check, Columns3, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import type { StatusGroup } from "@/lib/domain/data";
 import { dispatchDataSchemaChanged } from "@/components/content/data/events";
 import {
   dispatchProposalApplied,
@@ -51,7 +52,7 @@ export interface DatabaseColumnsProposalPayload {
     options?: Array<{
       label: string;
       color?: string;
-      group?: "todo" | "active" | "done";
+      group?: StatusGroup;
     }>;
     /** relation — the database this column links to (title or id). */
     target?: string;

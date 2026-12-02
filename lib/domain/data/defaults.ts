@@ -5,12 +5,14 @@
  */
 
 import { keyAtEnd, generateColumnKey } from "./ordering";
-import type {
-  DataColumn,
-  DataView,
-  FormFieldConfig,
-  SelectOption,
-  StatusGroup,
+import {
+  STATUS_GROUPS,
+  type DataColumn,
+  type DataColumnConfig,
+  type DataView,
+  type FormFieldConfig,
+  type SelectOption,
+  type StatusGroup,
 } from "./types";
 
 // ── Empty state ──────────────────────────────────────────────────────────
@@ -80,8 +82,43 @@ export function buildDefaultStatusOptions(): SelectOption[] {
   }));
 }
 
+/**
+ * The config a brand-new `status` column gets: the seed options, and new
+ * rows starting in the first To-do option. A status a row was never given
+ * is almost never what the user meant — it lands in the board's "No status"
+ * lane — so the column starts with a default the user can change or clear.
+ */
+export function buildDefaultStatusConfig(): Pick<DataColumnConfig, "options" | "defaultOptionId"> {
+  const options = buildDefaultStatusOptions();
+  const first = options.find((o) => o.group === "todo") ?? options[0];
+  return { options, ...(first ? { defaultOptionId: first.id } : {}) };
+}
+
+/**
+ * The option id a new row of this column should start with, or null.
+ * `status` only, and only when the id still names a live option — an option
+ * removed after it was chosen as the default must not leave an orphan id
+ * in every new row.
+ */
+export function resolveDefaultOptionId(
+  column: Pick<DataColumn, "type" | "config">
+): string | null {
+  if (column.type !== "status") return null;
+  const id = column.config?.defaultOptionId;
+  if (!id) return null;
+  return (column.config.options ?? []).some((o) => o.id === id) ? id : null;
+}
+
 /** Board column order. Ungrouped options sort last, preserving their order. */
-export const STATUS_GROUP_ORDER: readonly StatusGroup[] = ["todo", "active", "done"];
+export const STATUS_GROUP_ORDER: readonly StatusGroup[] = STATUS_GROUPS;
+
+/** How each group reads in the column editor's picker. */
+export const STATUS_GROUP_LABEL: Record<StatusGroup, string> = {
+  todo: "To do",
+  active: "Active",
+  done: "Done",
+  canceled: "Canceled",
+};
 
 export function sortStatusOptions(options: SelectOption[]): SelectOption[] {
   return [...options].sort((a, b) => {

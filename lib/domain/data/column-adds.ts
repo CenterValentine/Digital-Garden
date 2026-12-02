@@ -23,6 +23,7 @@ import {
   AI_PROPOSABLE_COLUMN_TYPES,
   NEW_TABLE_REF_PREFIX,
   ROLLUP_FNS,
+  STATUS_GROUPS,
 } from "./types";
 
 // ── Shape ─────────────────────────────────────────────────────────────────
@@ -30,7 +31,7 @@ import {
 export const proposedOption = z.object({
   label: z.string().min(1).max(120),
   color: z.string().optional(),
-  group: z.enum(["todo", "active", "done"]).optional(),
+  group: z.enum(STATUS_GROUPS).optional(),
 });
 
 export const proposedColumn = z.object({

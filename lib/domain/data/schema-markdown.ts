@@ -54,7 +54,11 @@ function describeOptions(config: DataColumnConfig, type: string): string {
   const labels = options.map((o) =>
     type === "status" && o.group ? `${o.label} (${o.group})` : o.label
   );
-  return `Options: ${labels.join(" · ")}`;
+  const fallback =
+    type === "status" && config.defaultOptionId
+      ? options.find((o) => o.id === config.defaultOptionId)
+      : undefined;
+  return `Options: ${labels.join(" · ")}${fallback ? ` · New rows start as ${fallback.label}` : ""}`;
 }
 
 /** The "Details" cell: everything a writer needs beyond the type. */
