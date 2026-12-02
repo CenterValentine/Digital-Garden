@@ -14,7 +14,7 @@ last_updated: 2026-10-20
 Branch `feat/status-defaults-and-number-icons` (worktree `.claude/worktrees/status-defaults`).
 
 ### Shipped
-- Status, select and multi-select columns choose what new rows start with (`config.defaultOptionIds`, stamped in `createRows`). New status columns start at their first To-do option.
+- Every simple value type chooses what new rows start with — text, long text, number, date (a fixed date, or **Today**/**Now** resolved on the creator's device), URL, email, phone, plus status, select and lists (`config.defaultValue` / `defaultToday`; checkbox keeps `defaultChecked`). One resolver, `resolveColumnDefault`, stamped in `createRows` and re-encoded there. New status columns start at their first To-do option. Person, note-link, file and relation defaults deferred.
 - Fourth status group, **Canceled** (closed without finishing); one `STATUS_GROUPS` list replaces seven hand-copied unions.
 - Number columns show `$ € £ … ¤` / `%` as their mark (header, schema rail, hidden-columns list) through one `columnGlyph()`.
 - Fix: "+ New option" from a cell applies instead of erroring; pasting several new values into a free-form list no longer erases all but the last.

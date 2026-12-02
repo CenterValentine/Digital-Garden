@@ -51,6 +51,7 @@ import {
   keyForMove,
   pushOp,
   generateColumnKey,
+  localDateKey,
   optionMatchKey,
   titleCaseLabel,
   isFilterGroup,
@@ -1144,7 +1145,7 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ count: 1 }),
+      body: JSON.stringify({ count: 1, localDate: localDateKey() }),
     });
     const json = await res.json();
     if (!res.ok || !json.success) {
@@ -1241,7 +1242,7 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ count: 1 }),
+        body: JSON.stringify({ count: 1, localDate: localDateKey() }),
       });
       const json = await res.json();
       if (!res.ok || !json.success || !json.data.rowIds?.[0]) {
@@ -1497,7 +1498,7 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ count: 1 }),
+        body: JSON.stringify({ count: 1, localDate: localDateKey() }),
       });
       const json = await res.json();
       if (!res.ok || !json.success) {

@@ -264,14 +264,24 @@ export interface DataColumnConfig {
    * creation path — grid, board, forms, AI inserts — agrees). */
   defaultChecked?: boolean;
   /**
-   * `status` · `select` · `multiSelect` — the option(s) new rows start with,
-   * stamped in createRows like `defaultChecked` (owner, 2026-12-02: statuses
-   * AND lists may start populated). Single-valued types use the first id; a
-   * list starts with all of them. Ids that no longer name an option are
-   * skipped rather than written (options can be removed after the default
-   * was chosen), so a stale default never puts an orphan id in a cell.
+   * The value new rows start with, for every type in
+   * DEFAULTABLE_COLUMN_TYPES except checkbox (which keeps `defaultChecked`,
+   * already in production data). Owner, 2026-12-02: any value type may
+   * start populated. Stored ENCODED — exactly what a cell would hold:
+   * option id(s) for status/select/multiSelect, ISO for dates, a number
+   * for numbers.
+   *
+   * Stamped in createRows (resolveColumnDefault) and re-encoded there, so a
+   * default the column has since outgrown — a removed option, a lowered
+   * character limit — is skipped or trimmed, never written as a bad cell.
    */
-  defaultOptionIds?: string[];
+  defaultValue?: CellValue;
+  /**
+   * `date` — new rows start at the moment of creation instead of a fixed
+   * value: the creator's local day for a date-only column, the instant for
+   * one with time. Wins over `defaultValue`.
+   */
+  defaultToday?: boolean;
   /**
    * `multiSelect` — the vocabulary GROWS as the user types instead of being
    * fixed up front. A label with no matching option mints one on write.

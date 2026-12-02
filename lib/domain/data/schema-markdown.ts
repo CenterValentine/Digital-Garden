@@ -12,8 +12,8 @@
  * pass them in, so a script reading a JSON dump can render the same thing.
  */
 
-import type { DataColumnConfig, DataColumnType } from "./types";
-import { resolveDefaultOptionCell } from "./defaults";
+import type { DataColumn, DataColumnConfig, DataColumnType } from "./types";
+import { describeColumnDefault } from "./defaults";
 
 export interface SchemaExportColumn {
   id?: string;
@@ -55,12 +55,7 @@ function describeOptions(config: DataColumnConfig, type: string): string {
   const labels = options.map((o) =>
     type === "status" && o.group ? `${o.label} (${o.group})` : o.label
   );
-  const start = resolveDefaultOptionCell({ type: type as DataColumnType, config });
-  const startIds = start === null ? [] : Array.isArray(start) ? start : [start];
-  const startLabels = startIds.map((id) => options.find((o) => o.id === id)!.label);
-  return `Options: ${labels.join(" · ")}${
-    startLabels.length > 0 ? ` · New rows start as ${startLabels.join(", ")}` : ""
-  }`;
+  return `Options: ${labels.join(" · ")}`;
 }
 
 /** The "Details" cell: everything a writer needs beyond the type. */
@@ -116,6 +111,8 @@ export function describeColumnDetails(
     parts.push(`max ${config.maxLength} chars`);
   }
   if (config.system) parts.push("system-locked");
+  const start = describeColumnDefault(column as unknown as DataColumn);
+  if (start) parts.push(`new rows start as ${start}`);
   return parts.join("; ");
 }
 
