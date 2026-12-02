@@ -8,7 +8,8 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { useContentTreeVersionStore } from "@/state/content-tree-version-store";
 import { Image as ImageIcon, Video, FileImage, Play } from "lucide-react";
 import { toast } from "sonner";
 import { getSurfaceStyles } from "@/lib/design/system";
@@ -46,6 +47,11 @@ export function GalleryView({
   const [startSlideshow, setStartSlideshow] = useState(false);
   const [downloadUrls, setDownloadUrls] = useState<Record<string, string>>({});
   const contentQueryKey = JSON.stringify(contentQuery ?? { parentId: folderId });
+  // A tree change (rename, create, move, delete anywhere) refetches quietly;
+  // "loading" shows only for a different folder or query, never for a refresh
+  // of the one on screen (state/content-tree-version-store.ts).
+  const treeVersion = useContentTreeVersionStore((s) => s.version);
+  const shownQueryRef = useRef<string | null>(null);
 
   // Gallery view preferences
   const gridSize = viewPrefs.gridSize || "medium"; // "small" | "medium" | "large"
@@ -53,7 +59,7 @@ export function GalleryView({
 
   useEffect(() => {
     loadMediaItems();
-  }, [folderId, contentQueryKey, sortMode]);
+  }, [folderId, contentQueryKey, sortMode, treeVersion]);
 
   // Fetch download URLs in batches for performance
   const fetchDownloadUrls = async (items: ContentChild[]) => {
@@ -91,7 +97,8 @@ export function GalleryView({
 
   const loadMediaItems = async () => {
     try {
-      setLoading(true);
+      if (shownQueryRef.current !== contentQueryKey) setLoading(true);
+      shownQueryRef.current = contentQueryKey;
       const response = await fetch(
         buildContentListUrl({
           ...(contentQuery ?? { parentId: folderId }),

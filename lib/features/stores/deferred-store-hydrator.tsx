@@ -21,6 +21,7 @@
 
 import { useEffect } from "react";
 import { clientLogger } from "@/lib/core/logger/client";
+import { useContentsSectionStore } from "@/state/contents-section-store";
 import { useExtensionsUiStore } from "@/state/extensions-ui-store";
 import { useNavigationHistoryStore } from "@/state/navigation-history-store";
 import { useNotesPanelStore } from "@/state/notes-panel-store";
@@ -29,6 +30,7 @@ import { useTimestampFormatStore } from "@/state/timestamp-format-store";
 import { useUploadSettingsStore } from "@/state/upload-settings-store";
 
 const deferredStores = [
+  useContentsSectionStore,
   useExtensionsUiStore,
   useNavigationHistoryStore,
   useNotesPanelStore,

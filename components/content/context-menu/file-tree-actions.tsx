@@ -227,6 +227,11 @@ export const fileTreeActionProvider: ContextMenuActionProvider = (ctx) => {
   const isSingleSelection = selectedIds.length === 1;
   const isMultiSelection = selectedIds.length > 1;
   const isFolder = clickedNode?.isFolder || false;
+  // A charter note holds content like a folder (charter-container.ts): the
+  // Add items create INSIDE it. Folder-only actions (view mode, etc.) still
+  // read `isFolder`.
+  const holdsContentHere =
+    isFolder || (clickedNode?.contentType === "note" && clickedNode?.isCharter === true);
   const isPeopleMount = clickedNode?.treeNodeKind === "peopleGroup" || clickedNode?.treeNodeKind === "person";
   /**
    * A mirrored row is a VIEW of content that lives elsewhere, addressed by a
@@ -259,8 +264,8 @@ export const fileTreeActionProvider: ContextMenuActionProvider = (ctx) => {
     if (!clickedId) {
       // Empty space → root level
       targetId = null;
-    } else if (isFolder) {
-      // Folder → create inside it (children)
+    } else if (holdsContentHere) {
+      // Folder or charter → create inside it (children)
       targetId = clickedId;
     } else {
       // File → create as sibling (same parent)
@@ -513,11 +518,11 @@ export const fileTreeActionProvider: ContextMenuActionProvider = (ctx) => {
 
     // Import Skill — available wherever new content can be created (single
     // selection or empty space). Same target rule as the Add submenu:
-    // folder → into it, file/note → sibling, empty → root.
+    // folder/charter → into it, file/note → sibling, empty → root.
     if ((isSingleSelection || !clickedId) && !isMirrorRow) {
       const importTarget: string | null = !clickedId
         ? null
-        : isFolder
+        : holdsContentHere
           ? clickedId
           : clickedNode?.parentId ?? null;
       playbookActions.push({
@@ -645,9 +650,9 @@ export const fileTreeActionProvider: ContextMenuActionProvider = (ctx) => {
     });
   }
 
-  // Section 2: Folder view mode (folder only, single selection). Stored on the
-  // folder itself, so set from its own row.
-  if (isSingleSelection && clickedId && isFolder && onSetFolderView && !isMirrorRow) {
+  // Section 2: Folder view mode (folders and charters, single selection).
+  // Stored on the item itself (its FolderPayload), so set from its own row.
+  if (isSingleSelection && clickedId && holdsContentHere && onSetFolderView && !isMirrorRow) {
     sections.push({
       title: "View",
       actions: [

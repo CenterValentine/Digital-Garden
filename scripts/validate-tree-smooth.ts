@@ -696,7 +696,7 @@ console.log("\nrows inside a shortcut: references reach the original, delete rem
   check("edits stay off a mirror row: add, import, charter, view, move, transcribe", () => {
     assert.equal((menu.match(/\(isSingleSelection \|\| !clickedId\) && !isMirrorRow/g) ?? []).length, 2);
     assert.ok(/clickedNode &&\s*!isMirrorRow &&\s*\(clickedNode\.contentType === "note"/.test(menu));
-    assert.ok(menu.includes("isFolder && onSetFolderView && !isMirrorRow"));
+    assert.ok(menu.includes("holdsContentHere && onSetFolderView && !isMirrorRow"));
     assert.ok(menu.includes("!isPeopleMount && !isMirrorRow"));
     assert.ok(/clickedId &&\s*!isMirrorRow &&\s*clickedNode\?\.contentType === "file"/.test(menu));
   });
@@ -741,6 +741,34 @@ console.log("\nwhat a row takes inside it, and drops beside it (drop-rules.ts)")
     assert.equal(acceptsDropInto(table, [row(U(12), "data")]), true);
     assert.equal(acceptsDropInto(table, [primaryNote]), false);
     assert.equal(acceptsDropInto(file, [shortcutDrag]), true);
+  });
+  // Charters hold content like a folder (owner, 2026-12-02;
+  // lib/domain/content/charter-container.ts). Both key generations count.
+  const charter = row(U(13), "note", { note: { charter: true } as DropRuleRow["note"] });
+  const legacyCharter = row(U(14), "note", { note: { playbook: true } as DropRuleRow["note"] });
+  const mirrorCharter = row(`smirror:${U(6)}/${U(15)}`, "note", {
+    isShortcutMirror: true,
+    mirrorOf: U(15),
+    note: { charter: true } as DropRuleRow["note"],
+  });
+  check("a charter note takes anything, as a folder does (either flag key)", () => {
+    assert.equal(acceptsDropInto(charter, [primaryNote, folder, file, table, reference]), true);
+    assert.equal(acceptsDropInto(legacyCharter, [primaryNote]), true);
+  });
+  check("a note whose flag is false (unmarked) is a plain note again", () => {
+    const unmarked = row(U(16), "note", { note: { charter: false } as DropRuleRow["note"] });
+    assert.equal(acceptsDropInto(unmarked, [primaryNote]), false);
+    assert.equal(acceptsDropInto(unmarked, [reference]), true);
+  });
+  check("a charter seen inside a shortcut takes nothing (its row id names no content)", () => {
+    assert.equal(acceptsDropInto(mirrorCharter, [primaryNote]), false);
+  });
+  check("the move route accepts what the tree offers a charter", () => {
+    const moveRoute = readFileSync("app/api/content/content/move/route.ts", "utf8");
+    assert.ok(moveRoute.includes("const isCharterNesting ="));
+    assert.ok(/!isCharterNesting &&\s*!isReferenceToNote/.test(moveRoute));
+    // A table dropped in comes out from behind its old host's chip.
+    assert.ok(/if \(isCharterNesting\) \{[\s\S]{0,600}roleUpdate = "primary";/.test(moveRoute));
   });
   check("a folder-shortcut and a folder seen inside one forward; other projections take nothing", () => {
     assert.equal(acceptsDropInto(folderShortcut, [primaryNote]), true);

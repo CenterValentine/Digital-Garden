@@ -19,3 +19,5 @@ export * from "./column-anchor";
 export * from "./column-changes";
 export * from "./ai-policy";
 export * from "./authorship";
+export * from "./view-layouts";
+export * from "./board-lanes";

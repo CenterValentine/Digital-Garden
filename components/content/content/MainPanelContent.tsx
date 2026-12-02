@@ -75,6 +75,14 @@ const ExpandableEditor = dynamic(
 );
 import { FileViewer } from "../viewer/FileViewer";
 import { FolderViewer } from "../viewer/FolderViewer";
+import { useCharterIdsStore } from "@/state/charter-ids-store";
+import { useContentsSection } from "@/state/contents-section-store";
+import { isCharterNote } from "@/lib/domain/content/charter-container";
+
+type FolderViewMode = "list" | "gallery" | "kanban" | "dashboard" | "canvas";
+// Stable identity: FolderViewer resyncs its local prefs whenever this prop
+// changes, so a fresh `{}` per render would reset them.
+const EMPTY_VIEW_PREFS: Record<string, unknown> = {};
 import { ExternalViewer } from "../viewer/ExternalViewer";
 import { ChatViewer } from "../viewer/ChatViewer";
 import { VisualizationViewer } from "../viewer/VisualizationViewer";
@@ -361,6 +369,14 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
   const selectedContentId = useContentStore((state) =>
     getPaneActiveContentId(state, paneId)
   );
+  // The "Contents" section under a folder's notes / a charter's body. The
+  // tree's charter set follows Mark/Unmark live; the payload's flag covers a
+  // charter the scoped tree doesn't show.
+  const charterInTree = useCharterIdsStore((s) =>
+    selectedContentId ? s.ids.has(selectedContentId) : false,
+  );
+  const folderContents = useContentsSection(selectedContentId, "folder");
+  const charterContents = useContentsSection(selectedContentId, "charter");
 
   // Full screen (content toolbar): this panel fills the window. Leaving the
   // browser's full screen (Esc, F11), pressing Esc, switching content or
@@ -461,6 +477,12 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
   // standalone viewer is read-only. Non-null means "this is an embedded
   // drawing; edits happen in the owning note."
   const [ownedByNote, setOwnedByNote] = useState<{ id: string; title: string } | null>(null);
+  // A charter note holds content (lib/domain/content/charter-container.ts):
+  // its payload's charter flag, and the view it keeps of what it holds (its
+  // FolderPayload, when it has one — the same row a folder's view lives in).
+  const [payloadSaysCharter, setPayloadSaysCharter] = useState(false);
+  const [charterContentsView, setCharterContentsView] =
+    useState<ContentResponse["data"]["folder"] | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Which content id the warm (cached) payload was applied for DURING RENDER
@@ -502,6 +524,12 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
       setContentCustomIcon(data.customIcon ?? null);
       setContentIconColor(data.iconColor ?? null);
       setOwnedByNote(data.ownedByNote ?? null);
+      const charterNote = isCharterNote({
+        contentType: data.contentType,
+        note: data.note?.metadata,
+      });
+      setPayloadSaysCharter(charterNote);
+      setCharterContentsView(charterNote ? data.folder ?? null : null);
       setPromotedFromRow(
         data.promotedFromRow
           ? { ...data.promotedFromRow, role: data.role ?? "primary" }
@@ -2823,6 +2851,7 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
         sortMode={contentData?.sortMode || null}
         viewPrefs={contentData?.viewPrefs || {}}
         includeReferencedContent={contentData?.includeReferencedContent || false}
+        section={{ collapsed: folderContents.collapsed, onToggle: folderContents.toggle }}
       />
     );
   } else if (contentType === "external" && contentData) {
@@ -2904,6 +2933,9 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
       />
     );
   } else if (noteContent) {
+    // Embed mode renders the note alone; no Contents section there.
+    const showCharterContents =
+      contentType === "note" && !isEmbedMode && (charterInTree || payloadSaysCharter);
     toolbarInTitleRow =
       isQuadPane &&
       !isEmbedMode &&
@@ -3077,6 +3109,38 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
             />
           )}
         </div>
+
+        {/* A charter holds content (charter-container.ts): what's filed
+            under it shows below the charter's body, in the same views a
+            folder has. Collapsed by default — a charter is opened to be
+            read; the section remembers per charter once toggled. */}
+        {showCharterContents && selectedContentId && (
+          <div
+            className={
+              charterContents.collapsed
+                ? "flex-none"
+                : "flex h-[45%] min-h-[220px] flex-none flex-col"
+            }
+          >
+            <FolderViewer
+              contentId={selectedContentId}
+              paneId={paneId}
+              title={noteTitle}
+              viewMode={
+                (charterContentsView?.viewMode as FolderViewMode | undefined) ?? "list"
+              }
+              sortMode={charterContentsView?.sortMode ?? null}
+              viewPrefs={charterContentsView?.viewPrefs ?? EMPTY_VIEW_PREFS}
+              includeReferencedContent={
+                charterContentsView?.includeReferencedContent ?? false
+              }
+              section={{
+                collapsed: charterContents.collapsed,
+                onToggle: charterContents.toggle,
+              }}
+            />
+          </div>
+        )}
       </div>
     );
 
@@ -3108,6 +3172,11 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
     contentType !== "person-profile" &&
     selectedContentId &&
     !error;
+  // Folders put their notes ON TOP and their Contents section below (owner,
+  // 2026-12-02) — the same order a charter has (body, then Contents). The
+  // above/below toggle still governs every other non-note type.
+  const isFolderLayout = contentType === "folder";
+  const effectiveNotesPosition = isFolderLayout ? "above" : notesPanelPosition;
 
   // Render navigation once, then content below
   return (
@@ -3173,7 +3242,7 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
         />
         {isNonNoteContent ? (
           <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
-            {notesPanelPosition === "above" && (
+            {effectiveNotesPosition === "above" && (
               <ExpandableEditor
                 contentId={selectedContentId}
                 contentType={contentType}
@@ -3187,18 +3256,24 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
                 fetchPeopleMentions={fetchPeopleMentions}
                 onPersonMentionClick={handlePersonMentionClick}
                 onSaveAsPageTemplate={handleSaveAsTemplate}
+                fill={isFolderLayout && folderContents.collapsed}
+                positionLocked={isFolderLayout}
               />
             )}
             {promotedRowBanner}
             {propsStripAbove}
             <div
               ref={primaryViewportRef}
-              className="flex-1 min-h-[150px] overflow-auto"
+              className={
+                isFolderLayout && folderContents.collapsed
+                  ? "flex-none"
+                  : "flex-1 min-h-[150px] overflow-auto"
+              }
             >
               {contentElement}
             </div>
             {propsStripBelow}
-            {notesPanelPosition !== "above" && (
+            {effectiveNotesPosition !== "above" && (
               <ExpandableEditor
                 contentId={selectedContentId}
                 contentType={contentType}

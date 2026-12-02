@@ -79,6 +79,7 @@ import {
   type DropEdge,
 } from "@/lib/features/content/drop-rules";
 import { noteDropEdge } from "@/lib/features/content/drop-edge";
+import { holdsContent } from "@/lib/domain/content/charter-container";
 import { useTreeStandInStore } from "@/state/tree-stand-in-store";
 
 /**
@@ -881,7 +882,8 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
           await pasteTreeClipboard({
             id: data.id,
             parentId: data.parentId ?? null,
-            isFolder,
+            // A charter takes a paste inside it, as a folder does.
+            isFolder: holdsContent(data),
           });
         } : undefined,
         hasClipboard: hasTreeClipboard(),

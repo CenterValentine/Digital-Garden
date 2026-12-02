@@ -1,4 +1,5 @@
 import type { KeptSort } from "./sibling-order";
+import { holdsContent } from "./charter-container";
 
 /**
  * Where does a "+" create land? One rule for every create path.
@@ -12,9 +13,12 @@ import type { KeptSort } from "./sibling-order";
  * Rule (tree space):
  *   1. An explicit target (a folder's own Add menu) wins. A shortcut target
  *      resolves to the shortcut's parent (nothing is stored under a
- *      shortcut); a non-folder target makes the new item its sibling.
- *   2. Otherwise the single tree selection: a folder → inside it; anything
- *      else → beside it (its parent).
+ *      shortcut); a target that holds no content makes the new item its
+ *      sibling.
+ *   2. Otherwise the single tree selection: a container → inside it;
+ *      anything else → beside it (its parent).
+ *
+ * "Container" = a folder or a charter note (charter-container.ts).
  *   3. Otherwise — nothing selected, a stale/virtual selection, or a parent
  *      that no longer exists in the tree (orphan of a trashed folder) — the
  *      top of the current tree. Never a dangling id, never "nothing".
@@ -24,6 +28,8 @@ export interface CreateTargetNode {
   id: string;
   contentType: string;
   parentId: string | null;
+  /** NotePayload.metadata — carries the charter flag. */
+  note?: unknown;
 }
 
 export interface ResolveCreateParentInput {
@@ -48,7 +54,7 @@ function toTreeSpace(
   if (isVirtualParent(parentId)) return parentId;
   const node = input.findNode(parentId);
   if (!node) return null; // orphaned parent (trashed folder) or outside the view
-  if (node.contentType === "folder") return node.id;
+  if (holdsContent(node)) return node.id;
   // Shortcuts and leaf items can't hold children: become a sibling.
   return toTreeSpace(node.parentId, input);
 }
@@ -60,7 +66,7 @@ export function resolveCreateParent(input: ResolveCreateParentInput): string | n
   if (isVirtualParent(selectedId)) return null;
   const node = input.findNode(selectedId);
   if (!node) return null;
-  return node.contentType === "folder" ? node.id : toTreeSpace(node.parentId, input);
+  return holdsContent(node) ? node.id : toTreeSpace(node.parentId, input);
 }
 
 /** Tree-space parent → the parentId a server write should use. */

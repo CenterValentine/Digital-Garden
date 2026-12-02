@@ -33,11 +33,22 @@ const STARTER_PHASE_TITLES = new Set<string>(
   CHARTER_STARTER_PHASE_TITLES.map((t) => t.trim().toLowerCase()),
 );
 
-export const CHARTER_FLAG_KEY = "charter";
-export const CHARTER_DESCRIPTION_KEY = "charterDescription";
-/** Pre-rename storage keys — read-only compatibility, never written. */
-export const LEGACY_CHARTER_FLAG_KEY = "playbook";
-export const LEGACY_CHARTER_DESCRIPTION_KEY = "playbookDescription";
+// The flag keys and the flag predicate live in a pure module so client code
+// (tree drop rules, context menu, main panel) reads the same answer.
+import {
+  CHARTER_FLAG_KEY,
+  CHARTER_DESCRIPTION_KEY,
+  LEGACY_CHARTER_FLAG_KEY,
+  LEGACY_CHARTER_DESCRIPTION_KEY,
+  isCharterMetadata,
+} from "@/lib/domain/content/charter-container";
+export {
+  CHARTER_FLAG_KEY,
+  CHARTER_DESCRIPTION_KEY,
+  LEGACY_CHARTER_FLAG_KEY,
+  LEGACY_CHARTER_DESCRIPTION_KEY,
+  isCharterMetadata,
+};
 
 export interface CharterListItem {
   id: string;
@@ -106,13 +117,6 @@ export function stripCharterMetadata(
   delete rest[LEGACY_CHARTER_FLAG_KEY];
   delete rest[LEGACY_CHARTER_DESCRIPTION_KEY];
   return rest;
-}
-
-/** Does this note's metadata mark it as a charter (either key generation)? */
-export function isCharterMetadata(metadata: unknown): boolean {
-  if (!metadata || typeof metadata !== "object") return false;
-  const m = metadata as Record<string, unknown>;
-  return m[CHARTER_FLAG_KEY] === true || m[LEGACY_CHARTER_FLAG_KEY] === true;
 }
 
 /** The charter description from metadata, whichever key generation holds it. */
