@@ -334,6 +334,20 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
     viewRef.current = state.view;
   }, [state.view]);
 
+  /**
+   * The newest table definition, ahead of React. `load()` writes it the
+   * moment fresh JSON lands — BEFORE the re-render — so a commit that
+   * follows an awaited schema change validates against the new schema.
+   * Without it, "+ New option" in a cell (create the option, then apply it)
+   * committed through a callback still closed over the pre-create table:
+   * the client encoder rejected the brand-new option id as "not an option"
+   * even though the option had just been saved (owner report, 2026-12-02).
+   */
+  const latestTableRef = useRef<DataTable | null>(null);
+  useEffect(() => {
+    latestTableRef.current = state.table;
+  }, [state.table]);
+
   /** Every live column — filters, sorts, the peek and the other views. */
   const allColumns = useMemo(
     () => state.table?.columns.filter((c) => !c.deletedAt) ?? [],
@@ -593,6 +607,7 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
       if (!res.ok || !json.success) {
         throw new Error(json?.error?.message ?? "Failed to load database");
       }
+      latestTableRef.current = json.data.table;
       setState({
         table: json.data.table,
         view: json.data.view,
@@ -934,7 +949,9 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
     async (rowId: string, columnKey: string, value: unknown) => {
       const row = state.rows.find((r) => r.id === rowId);
       if (!row) return;
-      const column = state.table?.columns.find((c) => c.key === columnKey);
+      const column = (latestTableRef.current ?? state.table)?.columns.find(
+        (c) => c.key === columnKey
+      );
 
       // Encode client-side with the SAME pure encoder the server runs
       // (cells.ts is client-safe by design): the optimistic cell shows the
@@ -1533,9 +1550,15 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
    * columns PATCH as the menu, so the rail hears about it too.
    */
   const createOption = useCallback(
-    async (column: DataColumn, label: string) => {
+    async (passed: DataColumn, label: string) => {
       const raw = label.trim().slice(0, 120);
       if (!raw) return null;
+      // Build on the LATEST definition, not the caller's snapshot: a list
+      // paste mints several options back to back, and each PATCH replaces
+      // the whole options array — from a stale snapshot, the second mint
+      // would erase the first.
+      const column =
+        latestTableRef.current?.columns.find((c) => c.id === passed.id) ?? passed;
       // Title Case normalises on the way in; otherwise a free-form column
       // preserves case, so `how` beside `How` is a second option rather
       // than a silent reuse that retitles what the user typed.
