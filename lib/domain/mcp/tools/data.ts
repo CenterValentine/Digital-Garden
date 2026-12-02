@@ -268,7 +268,12 @@ export async function insertRows(scope: McpScope, principal: McpPrincipal, input
     });
     const inserted = Number(/^Inserted (\d+)/.exec(receipt)?.[1] ?? 0);
     const failed = /^Nothing (inserted|to insert)/.test(receipt);
-    return failed ? refuse(receipt, { inserted: 0 }) : ok(receipt, { database: opened.databaseId, inserted });
+    // The receipt rides in BOTH channels: Claude Code shows only
+    // structuredContent, and the receipt is where skipped duplicates,
+    // rejected cells and the column defaults new rows started with are named.
+    return failed
+      ? refuse(receipt, { inserted: 0 })
+      : ok(receipt, { database: opened.databaseId, inserted, receipt });
   } catch (error) {
     logger.warn({ layer: "ai", event: "mcp:insert_rows_caught", summary: "garden_insert_rows failed", error });
     return internalError("garden_insert_rows", error, Object.keys(input));

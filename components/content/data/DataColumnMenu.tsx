@@ -22,11 +22,18 @@ import { Check, Lock, Plus, ShieldCheck, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/core/utils";
 import { PanelPortal } from "./PanelPortal";
 import { ToggleSwitch } from "./ToggleSwitch";
+import { FieldInput } from "./DataRowFields";
 import {
+  DEFAULTABLE_COLUMN_TYPES,
+  encodeCell,
   formatNumberCell,
   generateColumnKey,
+  isEncodeError,
   IMPLEMENTED_COLUMN_TYPES,
   ROLLUP_FNS,
+  STATUS_GROUP_LABEL,
+  STATUS_GROUPS,
+  type CellValue,
   type DataColumn,
   type DataColumnConfig,
   type DataColumnType,
@@ -669,6 +676,47 @@ export function ColumnEditForm({
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkText, setBulkText] = useState("");
 
+  // The option(s) new rows start with — one for status/select, any number
+  // for a list. Derived against the LIVE option list (in option order), so
+  // removing a default option in this editor drops it from the default
+  // immediately instead of leaving the picker pointing at nothing.
+  const isMultiDefault = column.type === "multiSelect";
+  const [defaultIds, setDefaultIds] = useState<string[]>(() => {
+    const v = isSelectLike ? column.config.defaultValue : undefined;
+    return Array.isArray(v) ? v : typeof v === "string" ? [v] : [];
+  });
+  const labelledOptions = options.filter((o) => o.label.trim());
+  const effectiveDefaultIds = labelledOptions
+    .filter((o) => defaultIds.includes(o.id))
+    .map((o) => o.id)
+    .slice(0, isMultiDefault ? undefined : 1);
+  const toggleDefault = (id: string) =>
+    setDefaultIds((cur) =>
+      cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]
+    );
+
+  // Every other value type: the default is edited with the SAME field the
+  // row panel uses for that type (FieldInput), bound to a draft instead of
+  // a cell — so a number default gets a number input, a date a date picker,
+  // and none of that UI is written twice. Option types keep their own
+  // picker above (it shows the live option list); checkbox keeps
+  // "New rows start checked".
+  const isValueDefault =
+    DEFAULTABLE_COLUMN_TYPES.includes(column.type) && !isSelectLike && column.type !== "checkbox";
+  const [defaultDraft, setDefaultDraft] = useState<CellValue | undefined>(() =>
+    isValueDefault ? column.config.defaultValue : undefined
+  );
+  const [dateDefaultMode, setDateDefaultMode] = useState<"none" | "today" | "fixed">(() =>
+    column.config.defaultToday
+      ? "today"
+      : column.config.defaultValue !== undefined
+        ? "fixed"
+        : "none"
+  );
+  const [defaultError, setDefaultError] = useState<string | null>(null);
+  // Bumped to remount the (uncontrolled) field after Clear.
+  const [defaultFieldKey, setDefaultFieldKey] = useState(0);
+
   // Number formatting (display-only — cells keep raw numbers; precision
   // additionally rounds future edits at encode time, as it always has).
   const isNumber = column.type === "number";
@@ -790,10 +838,15 @@ export function ColumnEditForm({
       // The type-specific config this save sends (if any), then protection
       // layered on top — so a protection change alone still saves, and a
       // type edit never drops the flag.
-      const typeConfig: DataColumnConfig | undefined = locked
+      const selectConfig: DataColumnConfig = { ...column.config, options: cleaned };
+      delete selectConfig.defaultValue;
+      if (effectiveDefaultIds.length > 0) {
+        selectConfig.defaultValue = isMultiDefault ? effectiveDefaultIds : effectiveDefaultIds[0];
+      }
+      let typeConfig: DataColumnConfig | undefined = locked
         ? undefined
         : isSelectLike
-          ? { ...column.config, options: cleaned }
+          ? selectConfig
           : isNumber
             ? buildNumberConfig()
             : isTextLike
@@ -803,6 +856,25 @@ export function ColumnEditForm({
                 : isCheckbox
                   ? buildCheckboxConfig()
                   : undefined;
+      if (!locked && isValueDefault) {
+        // Encoded against the config being saved (a new precision or
+        // character limit applies to the default too), and refused with the
+        // encoder's own words rather than saved as a value no cell would take.
+        const next: DataColumnConfig = { ...(typeConfig ?? column.config) };
+        delete next.defaultValue;
+        delete next.defaultToday;
+        if (isDate && dateDefaultMode === "today") {
+          next.defaultToday = true;
+        } else if ((!isDate || dateDefaultMode === "fixed") && defaultDraft !== undefined) {
+          const encoded = encodeCell({ ...column, config: next }, defaultDraft);
+          if (isEncodeError(encoded)) {
+            setDefaultError(encoded.error);
+            return;
+          }
+          if (encoded.value !== undefined) next.defaultValue = encoded.value;
+        }
+        typeConfig = next;
+      }
       const protectChanged = protect !== (column.config?.protected === true);
       const base = typeConfig ?? (protectChanged && !locked ? { ...column.config } : undefined);
       const config = base ? withProtection(base, protect) : undefined;
@@ -819,7 +891,13 @@ export function ColumnEditForm({
     name,
     description,
     options,
+    column,
     isSelectLike,
+    effectiveDefaultIds,
+    isMultiDefault,
+    isValueDefault,
+    defaultDraft,
+    dateDefaultMode,
     isNumber,
     buildNumberConfig,
     isTextLike,
@@ -828,7 +906,6 @@ export function ColumnEditForm({
     buildDateConfig,
     isCheckbox,
     buildCheckboxConfig,
-    column.config,
     locked,
     protect,
     busy,
@@ -1052,6 +1129,88 @@ export function ColumnEditForm({
         </>
       )}
 
+      {isValueDefault && !locked && (
+        <>
+          <label className="mb-1 mt-3 block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+            New rows start as
+          </label>
+          {isDate && (
+            <select
+              value={dateDefaultMode}
+              onChange={(e) => {
+                setDateDefaultMode(e.target.value as "none" | "today" | "fixed");
+                setDefaultError(null);
+              }}
+              className={cn(fieldClass, dateDefaultMode === "fixed" && "mb-1.5")}
+            >
+              <option value="none">No default</option>
+              <option value="today">
+                {includeTime ? "Now — when the row is created" : "Today — the day the row is created"}
+              </option>
+              <option value="fixed">{includeTime ? "A fixed date and time" : "A fixed date"}</option>
+            </select>
+          )}
+          {(!isDate || dateDefaultMode === "fixed") && (
+            <div className="flex items-start gap-1">
+              <div className="min-w-0 flex-1">
+                <FieldInput
+                  // Remount when the input's shape changes (time on/off) or
+                  // after Clear — the text inputs are uncontrolled.
+                  key={`${defaultFieldKey}:${includeTime}`}
+                  column={{
+                    ...column,
+                    config: isNumber
+                      ? buildNumberConfig()
+                      : isTextLike
+                        ? buildTextConfig()
+                        : isDate
+                          ? buildDateConfig()
+                          : column.config,
+                  }}
+                  value={defaultDraft}
+                  editable
+                  onCommit={(v) => {
+                    setDefaultDraft(
+                      v === undefined || v === null || v === "" ? undefined : (v as CellValue)
+                    );
+                    setDefaultError(null);
+                  }}
+                />
+              </div>
+              {defaultDraft !== undefined && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDefaultDraft(undefined);
+                    setDefaultError(null);
+                    setDefaultFieldKey((k) => k + 1);
+                  }}
+                  aria-label="Clear the default"
+                  title="Clear the default"
+                  className="mt-1 shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+          )}
+          {defaultError ? (
+            <p role="alert" className="mt-1 text-[10px] leading-snug text-destructive">
+              {defaultError}
+            </p>
+          ) : (
+            <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
+              {isDate && dateDefaultMode === "today"
+                ? "Uses the day on the device that adds the row. "
+                : !isDate && defaultDraft === undefined
+                  ? "Empty — new rows start blank. "
+                  : ""}
+              Applies to rows added from now on. Existing rows keep their values.
+            </p>
+          )}
+        </>
+      )}
+
       {isSelectLike && !locked && (
         <>
           <label className="mb-1 mt-3 block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
@@ -1084,12 +1243,14 @@ export function ColumnEditForm({
                         )
                       )
                     }
-                    title="Board group"
+                    title="Board group — Canceled closes without finishing"
                     className={cn(fieldClass, "w-24 shrink-0")}
                   >
-                    <option value="todo">To do</option>
-                    <option value="active">Active</option>
-                    <option value="done">Done</option>
+                    {STATUS_GROUPS.map((g) => (
+                      <option key={g} value={g}>
+                        {STATUS_GROUP_LABEL[g]}
+                      </option>
+                    ))}
                   </select>
                 )}
                 <button
@@ -1174,6 +1335,64 @@ export function ColumnEditForm({
             Remember to Save. Renaming an option renames it everywhere;
             removing one blanks it in cells without erasing their data.
           </p>
+
+          {labelledOptions.length > 0 && (
+            <>
+              <label className="mb-1 mt-3 block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                {isMultiDefault ? "New rows start with" : "New rows start as"}
+              </label>
+              {isMultiDefault ? (
+                <div
+                  role="group"
+                  aria-label="Options new rows start with"
+                  className="flex max-h-28 flex-wrap gap-1 overflow-y-auto"
+                >
+                  {labelledOptions.map((o) => {
+                    const on = effectiveDefaultIds.includes(o.id);
+                    return (
+                      <button
+                        key={o.id}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => toggleDefault(o.id)}
+                        className={cn(
+                          "flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px]",
+                          on
+                            ? "border-primary/60 bg-primary/15 text-foreground"
+                            : "border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+                        )}
+                      >
+                        {on && <Check className="h-3 w-3" />}
+                        {o.label.trim()}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <select
+                  value={effectiveDefaultIds[0] ?? ""}
+                  onChange={(e) => setDefaultIds(e.target.value ? [e.target.value] : [])}
+                  className={fieldClass}
+                >
+                  <option value="">No default</option>
+                  {labelledOptions.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.label.trim()}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
+                {isMultiDefault
+                  ? effectiveDefaultIds.length === 0
+                    ? "None chosen — new rows start empty. "
+                    : `${effectiveDefaultIds.length} chosen. `
+                  : ""}
+                Applies to rows added from now on — the grid, board, forms,
+                and the AI. Existing rows keep their values.
+              </p>
+            </>
+          )}
         </>
       )}
 

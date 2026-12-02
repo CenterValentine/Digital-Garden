@@ -32,6 +32,17 @@ From the file tree, convert a note into any other content type (and back). Owner
 - **Inbound links** keep working (ids don't change), but wiki-link anchors that assumed a note (`[[Title#heading]]`) need a defined fallback.
 - **"Left-hand click"** — read as the left sidebar (file tree) context menu; confirm.
 
+## Column defaults — the rest of the types (2026-12-02, from PR #325 `feat/status-defaults-and-number-icons`)
+
+Every simple value type has a default (PR #325): one `config.defaultValue` + `defaultToday`, resolved by `resolveColumnDefault` in `createRows`. The owner chose "simple types now"; these were deferred:
+
+- ⚪ **Person defaults** — incl. a dynamic "whoever creates the row". The column editor's chip needs a hydrated name (`hydratePersonRefs` in `lib/domain/data/server/queries.ts` could hydrate a synthetic defaults row). "Me" only maps cleanly for `personSource: "user"`; the default `"person"` source needs the creator's People record, which may not exist.
+- ⚪ **Note-link and file defaults** — same hydration need (`hydrateContentRefs`). A file default would link one node into every new row.
+- ⚪ **Relation defaults** (e.g. "link new rows to Inbox") — relations live in `DataRowLink`, not `DataRow.data`, so `createRows` would also write links (and their symmetric halves).
+- ⚪ **A stored user timezone.** "Today" uses the creating browser's day; AI and MCP rows fall back to UTC because no user timezone is stored anywhere.
+
+---
+
 ## MCP — charters and schema editing (2026-11-24, plan `MCP-CHARTERS-AND-SCHEMA-PLAN.md`, branch `feat/mcp-charters-schema`, worktree `.claude/worktrees/mcp-charters`)
 
 - ✅ **Step 2 — one column-add planner.** `planColumnAdds` (`lib/domain/data/column-adds.ts`, pure) is the only judge of which columns may be added; chat's `propose_database_columns` calls it. New gate `column:adds:check` (in `build` ⇒ `ci:gates`; mutation-tested 8 ways); `ai:drift:check` gate6 follows the schema to its new file.

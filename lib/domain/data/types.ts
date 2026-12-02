@@ -141,8 +141,26 @@ export const FORM_ELIGIBLE_COLUMN_TYPES: readonly DataColumnType[] =
 
 // ── Select options ───────────────────────────────────────────────────────
 
-/** Grouping for `status` columns — what makes a board's columns ordered. */
-export type StatusGroup = "todo" | "active" | "done";
+/**
+ * Grouping for `status` columns — what makes a board's columns ordered.
+ *
+ * ONE list. Every schema that accepts a group (AI tool enums, proposal
+ * parsers, the linked-schema guard, the grid's picker) derives from it; the
+ * union used to be hand-copied in seven places.
+ *
+ * `canceled` is the second way to close (owner, 2026-12-01): `done` means
+ * finished, `canceled` means closed without finishing — rejected, dropped,
+ * won't-do. Folding those into `done` would make "how much got done"
+ * dishonest, and leaving them in `todo` would make them look open. Both are
+ * terminal; they differ in outcome (the Linear/GitHub "completed" vs
+ * "not planned" split).
+ */
+export const STATUS_GROUPS = ["todo", "active", "done", "canceled"] as const;
+export type StatusGroup = (typeof STATUS_GROUPS)[number];
+
+export function isStatusGroup(value: unknown): value is StatusGroup {
+  return typeof value === "string" && (STATUS_GROUPS as readonly string[]).includes(value);
+}
 
 export interface SelectOption {
   /** Stable opaque id. The cell stores THIS, never the label (plan D3). */
@@ -245,6 +263,25 @@ export interface DataColumnConfig {
   /** `checkbox` — new rows start checked (stamped in createRows, so every
    * creation path — grid, board, forms, AI inserts — agrees). */
   defaultChecked?: boolean;
+  /**
+   * The value new rows start with, for every type in
+   * DEFAULTABLE_COLUMN_TYPES except checkbox (which keeps `defaultChecked`,
+   * already in production data). Owner, 2026-12-02: any value type may
+   * start populated. Stored ENCODED — exactly what a cell would hold:
+   * option id(s) for status/select/multiSelect, ISO for dates, a number
+   * for numbers.
+   *
+   * Stamped in createRows (resolveColumnDefault) and re-encoded there, so a
+   * default the column has since outgrown — a removed option, a lowered
+   * character limit — is skipped or trimmed, never written as a bad cell.
+   */
+  defaultValue?: CellValue;
+  /**
+   * `date` — new rows start at the moment of creation instead of a fixed
+   * value: the creator's local day for a date-only column, the instant for
+   * one with time. Wins over `defaultValue`.
+   */
+  defaultToday?: boolean;
   /**
    * `multiSelect` — the vocabulary GROWS as the user types instead of being
    * fixed up front. A label with no matching option mints one on write.

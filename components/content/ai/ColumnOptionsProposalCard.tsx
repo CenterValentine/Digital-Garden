@@ -20,6 +20,7 @@ import {
   generateColumnKey,
   type DataColumnConfig,
   type SelectOption,
+  type StatusGroup,
 } from "@/lib/domain/data";
 import { dispatchDataSchemaChanged } from "@/components/content/data/events";
 import {
@@ -47,7 +48,7 @@ export interface ColumnOptionsProposalPayload {
   options: Array<{
     label: string;
     color?: string;
-    group?: "todo" | "active" | "done";
+    group?: StatusGroup;
   }>;
   existingLabels: string[];
   skippedExisting: string[];

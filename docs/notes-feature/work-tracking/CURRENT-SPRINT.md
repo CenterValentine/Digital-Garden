@@ -25,6 +25,33 @@ Branch `feat/charter-nesting` (worktree `.claude/worktrees/charter-nesting`). No
 - [ ] Open a folder: notes bar on top, Contents open below; collapse Contents → the notes take the panel.
 - [ ] Unmark a charter that holds items: the items stay under it and can be dragged out.
 
+## December 2, 2026 (later) — The assistant knows what new rows start with
+
+Branch `feat/defaults-reach-the-assistant` (worktree `.claude/worktrees/defaults-followup`). Follow-up to PR #325.
+
+### Shipped
+- The AI schema digest (chat and MCP) names each column's default; #325 had put it only in the schema export.
+- `insert_rows` / `garden_insert_rows` report the defaults that filled left-out columns, read back from the database; rejected cells are described truthfully.
+- MCP insert receipt in `structuredContent` as well as text (Claude Code shows only the structured channel).
+- BACKLOG: deferred defaults (person, note link, file, relation, stored timezone).
+
+### Deploy
+- Vercel only. No migration. No Hocuspocus redeploy.
+
+## December 2, 2026 — Database polish: starting values, a Canceled state, format-aware marks
+
+**PR #325 merged `03ee93eb`; Vercel deployed.** Branch `feat/status-defaults-and-number-icons` (worktree removed).
+
+### Shipped
+- Every simple value type chooses what new rows start with — text, long text, number, date (a fixed date, or **Today**/**Now** resolved on the creator's device), URL, email, phone, plus status, select and lists (`config.defaultValue` / `defaultToday`; checkbox keeps `defaultChecked`). One resolver, `resolveColumnDefault`, stamped in `createRows` and re-encoded there. New status columns start at their first To-do option. Person, note-link, file and relation defaults deferred.
+- Fourth status group, **Canceled** (closed without finishing); one `STATUS_GROUPS` list replaces seven hand-copied unions.
+- Number columns show `$ € £ … ¤` / `%` as their mark (header, schema rail, hidden-columns list) through one `columnGlyph()`.
+- Fix: "+ New option" from a cell applies instead of erroring; pasting several new values into a free-form list no longer erases all but the last.
+- Database notices clear themselves (7s; 12s with Undo; paused while hovered or focused).
+
+### Deploy
+- Vercel only. No migration (column config is JSON). No Hocuspocus redeploy.
+
 ## December 1, 2026 — MCP: charters and schema editing
 
 Branch `feat/mcp-charters-schema` (worktree `.claude/worktrees/mcp-charters`). Plan: `MCP-CHARTERS-AND-SCHEMA-PLAN.md`.

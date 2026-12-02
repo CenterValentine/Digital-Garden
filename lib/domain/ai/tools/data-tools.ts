@@ -74,6 +74,7 @@ import {
   writeRelationLinks,
 } from "@/lib/domain/data/server/relation-cells";
 import { NEW_TABLE_REF_PREFIX } from "@/lib/domain/data/server/linked-schema";
+import { STATUS_GROUPS } from "@/lib/domain/data/types";
 import {
   proposedColumn,
   checkProposedColumn,
@@ -98,6 +99,7 @@ import {
   cellToText,
   deriveRowTitle,
   operatorsForType,
+  resolveColumnDefault,
   type CellValue,
   type DataColumn,
   type DataTable,
@@ -804,12 +806,48 @@ export async function applyRowInserts(
       `${questLedgers} quest ledger${questLedgers === 1 ? "" : "s"} minted under the charter — these rows are quests now; a run proposed with that quest name continues them.`,
     );
   }
+  // Column defaults (PR #325) fill the cells a row left out, so "left out"
+  // no longer means "empty". Report what the rows ACTUALLY hold, read back
+  // from the database — a model told nothing would describe those cells as
+  // blank, or write over a default the user chose.
+  const defaulted = live.filter((c) => resolveColumnDefault(c) !== null);
+  if (defaulted.length > 0) {
+    const stored = await prisma.dataRow.findMany({
+      where: { id: { in: rowIds } },
+      select: { id: true, data: true },
+    });
+    const dataById = new Map(
+      stored.map((r) => [r.id, (r.data ?? {}) as Record<string, CellValue>])
+    );
+    const notes: string[] = [];
+    for (const column of defaulted) {
+      const shown = new Set<string>();
+      let count = 0;
+      rowIds.forEach((rowId, i) => {
+        if (column.key in (prepared[i] ?? {})) return; // the row sent its own value
+        const value = dataById.get(rowId)?.[column.key];
+        if (value === undefined) return;
+        count += 1;
+        shown.add(cellToText(column, value) || String(value));
+      });
+      if (count > 0) {
+        notes.push(
+          `${column.name} → ${[...shown].join(" / ")}${rowIds.length > 1 ? ` (${count} row${count === 1 ? "" : "s"})` : ""}`
+        );
+      }
+    }
+    if (notes.length > 0) {
+      parts.push(
+        `Columns left out started at their defaults: ${notes.join("; ")}. Change them with update_rows if they should differ.`
+      );
+    }
+  }
   if (skipped.length > 0) {
     parts.push(`Skipped ${skipped.length} duplicate${skipped.length === 1 ? "" : "s"}:\n${skipped.join("\n")}`);
   }
   if (failed.length > 0) {
     parts.push(
-      `${failed.length} cell${failed.length === 1 ? "" : "s"} rejected by validation (rows created without them) — fix with update_rows:\n${summarizeRejections(failed.map((f) => f.message))}`
+      `${failed.length} cell${failed.length === 1 ? "" : "s"} rejected by validation (rows created anyway; those cells hold their column's default if it has one, otherwise nothing) — fix with update_rows:\n${summarizeRejections(failed.map((f) => f.message))}`
     );
   }
   parts.push(
@@ -1765,9 +1803,11 @@ export function createDataTools(ctx: ToolExecuteContext) {
                   "Optional color intent name (e.g. blue, green, amber, red)"
                 ),
               group: z
-                .enum(["todo", "active", "done"])
+                .enum(STATUS_GROUPS)
                 .optional()
-                .describe("Status columns only: which board group"),
+                .describe(
+                  "Status columns only: which board group. done = finished; canceled = closed WITHOUT finishing (rejected, dropped, won't do)"
+                ),
             })
           )
           .describe("The proposed options, in display order (at most 50)"),
