@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-12-01
+last_updated: 2026-12-02
 ---
 
 # Sprint Backlog
@@ -9,6 +9,27 @@ last_updated: 2026-12-01
 **Sprint Execution Protocol**: Before commencing any sprint, always ask the user for input before planning and executing — there may be additions or modifications.
 
 ---
+
+## Charters hold content — follow-ups (2026-12-02, branch `feat/charter-nesting`, worktree `.claude/worktrees/charter-nesting`)
+
+- ✅ **Charters nest content like folders.** Drop into / create inside / paste into a charter note; children store plainly (`parentId` = charter, primary, no `ownedByNoteId`) so they drag in and out freely. One predicate, `lib/domain/content/charter-container.ts`, read by the drop rules, the create target, the context menu, the move route and the view route. A database dropped in comes out from behind its old host's chip.
+- ✅ **Contents section.** Folders and charters show the folder view (list/gallery/kanban/dashboard/canvas) as a collapsible "Contents" section under their notes/body. Folders default open, charters default collapsed; per-item memory (`state/contents-section-store.ts`). A charter's view settings live in its own `FolderPayload` row — no schema change.
+- ⚪ **Folder view work** — owner flagged more folder-view changes after this lands.
+- ⚪ **Contents count in the section header** — needs the child count without a second fetch (the tree already knows it).
+- ⚪ **Resizable Contents section** on a charter (fixed at 45% of the pane today).
+
+## Convert a note to another content type (owner idea, 2026-12-02) — ⚪ not planned
+
+From the file tree, convert a note into any other content type (and back). Owner's premise: every other content type is "a note with an additional special payload".
+
+**How far the schema already agrees:** every item already HAS notes — non-note content keeps a `NotePayload` as its notes panel (`ExpandableEditor`). So note → X is: keep the `NotePayload` (it becomes X's notes), create X's payload with defaults, flip `contentType`. Nothing is lost going that way.
+
+**Open questions before planning:**
+- **X → note loses X's payload** (a file's bytes, a table's rows, a chat's messages). Keep it dormant on the node so converting back restores it, or refuse/trash with undo? The "silent correctness feels like a bug" rule says the user must be told either way.
+- **Which types are sensible targets from a note?** Folder (→ the note's body becomes the folder's notes — overlaps with charters holding content), database (→ "unrefined → structured", principle 2: rows from the note's repeated blocks rather than an empty table), code/HTML (body → source). File/external need input the note doesn't have (bytes, a URL).
+- **Collaboration:** a note's body lives in a Y.Doc; converting must write through it, never reseed (CONTENT-LOAD-CASCADE §9.4). A folder's notes are REST-only today.
+- **Inbound links** keep working (ids don't change), but wiki-link anchors that assumed a note (`[[Title#heading]]`) need a defined fallback.
+- **"Left-hand click"** — read as the left sidebar (file tree) context menu; confirm.
 
 ## MCP — charters and schema editing (2026-11-24, plan `MCP-CHARTERS-AND-SCHEMA-PLAN.md`, branch `feat/mcp-charters-schema`, worktree `.claude/worktrees/mcp-charters`)
 

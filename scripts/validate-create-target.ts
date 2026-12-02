@@ -19,6 +19,9 @@ const nodes: CreateTargetNode[] = [
   // view-scoped tree: top level items hang off the (hidden) view root
   { id: "viewFolder", contentType: "folder", parentId: "viewRoot" },
   { id: "viewNote", contentType: "note", parentId: "viewRoot" },
+  // A charter holds content like a folder (charter-container.ts).
+  { id: "charterInA", contentType: "note", parentId: "folderA", note: { charter: true } },
+  { id: "noteInCharter", contentType: "note", parentId: "charterInA" },
 ];
 const findNode = (id: string) => nodes.find((node) => node.id === id) ?? null;
 const resolve = (explicitParentId: string | null, selectedIds: string[], viewRootId: string | null = null) =>
@@ -42,6 +45,11 @@ check("selected folder → inside it; selected item → beside it", () => {
   assert.equal(resolve(null, ["folderA"]), "folderA");
   assert.equal(resolve(null, ["noteInA"]), "folderA");
   assert.equal(resolve(null, ["rootNote"]), null);
+});
+check("a charter is a container: explicit or selected → inside it; its child → beside the child", () => {
+  assert.equal(resolve("charterInA", []), "charterInA");
+  assert.equal(resolve(null, ["charterInA"]), "charterInA");
+  assert.equal(resolve(null, ["noteInCharter"]), "charterInA");
 });
 check("nothing / multiple / stale / virtual selection → top of tree", () => {
   assert.equal(resolve(null, []), null);

@@ -21,6 +21,7 @@
  */
 import type { TreeNode } from "@/lib/domain/content/types";
 import { isUuid } from "@/lib/domain/content/uuid";
+import { isCharterNote } from "@/lib/domain/content/charter-container";
 import { resolveDropForwardTarget } from "./shortcut-mirror";
 
 /** The fields of a row these rules read. */
@@ -28,6 +29,7 @@ export type DropRuleRow = Pick<
   TreeNode,
   | "id"
   | "contentType"
+  | "note"
   | "role"
   | "isShortcutMirror"
   | "windowRef"
@@ -56,7 +58,8 @@ export function isUndraggableRow(row: Pick<DropRuleRow, "id" | "isShortcutMirror
  *    `temp-`, people mount) takes nothing — its id names no content;
  *  - a shortcut that isn't a live folder pointer takes nothing;
  *  - a shortcut may be stored under any content;
- *  - a note takes referenced content;
+ *  - a charter note takes anything, like a folder (charter-container.ts);
+ *  - any other note takes referenced content;
  *  - a database takes its own promoted rows back, and other databases.
  */
 export function acceptsDropInto(parent: DropRuleRow, drags: readonly DropRuleRow[]): boolean {
@@ -67,6 +70,7 @@ export function acceptsDropInto(parent: DropRuleRow, drags: readonly DropRuleRow
   if (parent.contentType === "shortcut") return false;
   if (parent.contentType === "folder") return true;
   if (drags.every((drag) => drag.contentType === "shortcut")) return true;
+  if (isCharterNote(parent)) return true;
   if (parent.contentType === "note") {
     return drags.every((drag) => drag.role === "referenced");
   }

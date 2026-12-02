@@ -39,6 +39,7 @@ import { useContextMenuStore } from "@/state/context-menu-store";
 import { usePageTemplateStore } from "@/state/page-template-store";
 import type { TreeNode, ContentType } from "@/lib/domain/content/types";
 import { findTreeNodeById } from "@/lib/domain/content/tree-drop-target";
+import { isCharterNote } from "@/lib/domain/content/charter-container";
 import { recordCreateDestination } from "@/state/create-destination-store";
 import { useTreeRevealStore } from "@/state/tree-reveal-store";
 import {
@@ -1373,7 +1374,19 @@ export function LeftSidebarContent({
     // array, because there is no row there to host a block. A reference
     // dropped at root is meant to sit ungrouped, which is the "unassigned"
     // state the root drop deliberately produces.
-    const relocated = movedNode as TreeNode;
+    let relocated = movedNode as TreeNode;
+    // A database dropped into a charter comes out from behind its old
+    // table's reference chip (the move route makes it primary) — mirror
+    // that, or it would land in the charter's reference block.
+    const target = newParentId ? findTreeNodeById(tree, newParentId) : null;
+    if (
+      target &&
+      isCharterNote(target) &&
+      relocated.contentType === "data" &&
+      relocated.role === "referenced"
+    ) {
+      relocated = { ...relocated, role: "primary" };
+    }
     const landsInReferences =
       newParentId !== null && relocated.role === "referenced";
 
@@ -3421,9 +3434,7 @@ ${workbenchWarning}`
       await response.json();
 
       // Show success toast
-      toast.success(`Folder view changed to ${viewMode}`, {
-        description: "Folder view mode has been saved",
-      });
+      toast.success(`View changed to ${viewMode}`);
 
       // Refresh tree to reflect changes in main panel
       await fetchTree();

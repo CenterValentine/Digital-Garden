@@ -11,6 +11,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/database/client";
 import { requireAuth } from "@/lib/infrastructure/auth/middleware";
 import { logger, withRouteTrace, withSpan } from "@/lib/core/logger";
+import { holdsContent } from "@/lib/domain/content/charter-container";
 
 const ROUTE_PATH = "/api/content/folder/[id]/view";
 
@@ -39,7 +40,11 @@ export async function GET(
         async (span) => {
           const result = await prisma.contentNode.findUnique({
             where: { id },
-            include: { folderPayload: true },
+            include: {
+              folderPayload: true,
+              // The charter flag: a charter note keeps a view of what it holds.
+              notePayload: { select: { metadata: true } },
+            },
           });
           if (result) {
             span.attr("kind", result.contentType);
@@ -70,11 +75,16 @@ export async function GET(
         );
       }
 
-      if (folder.contentType !== "folder") {
+      if (
+        !holdsContent({
+          contentType: folder.contentType,
+          note: folder.notePayload?.metadata,
+        })
+      ) {
         return NextResponse.json(
           {
             success: false,
-            error: { code: "INVALID_TYPE", message: "Content is not a folder" },
+            error: { code: "INVALID_TYPE", message: "Content is not a folder or charter" },
           },
           { status: 400 }
         );
@@ -160,7 +170,11 @@ export async function PATCH(
 
       const folder = await prisma.contentNode.findUnique({
         where: { id },
-        include: { folderPayload: true },
+        include: {
+              folderPayload: true,
+              // The charter flag: a charter note keeps a view of what it holds.
+              notePayload: { select: { metadata: true } },
+            },
       });
 
       if (!folder) {
@@ -183,11 +197,16 @@ export async function PATCH(
         );
       }
 
-      if (folder.contentType !== "folder") {
+      if (
+        !holdsContent({
+          contentType: folder.contentType,
+          note: folder.notePayload?.metadata,
+        })
+      ) {
         return NextResponse.json(
           {
             success: false,
-            error: { code: "INVALID_TYPE", message: "Content is not a folder" },
+            error: { code: "INVALID_TYPE", message: "Content is not a folder or charter" },
           },
           { status: 400 }
         );
