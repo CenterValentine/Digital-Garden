@@ -1483,8 +1483,22 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
     async (config: DataViewConfig) => {
       const viewId = state.view?.id;
       if (!viewId) return;
+      // Both copies: the rendered view AND its entry in the tab list — the
+      // View as panel reads the tab list, and a stale copy there made its
+      // checkboxes snap back until the next reload.
       setState((s) =>
-        s.view && s.view.id === viewId ? { ...s, view: { ...s.view, config } } : s
+        s.view && s.view.id === viewId
+          ? {
+              ...s,
+              view: { ...s.view, config },
+              table: s.table
+                ? {
+                    ...s.table,
+                    views: s.table.views.map((v) => (v.id === viewId ? { ...v, config } : v)),
+                  }
+                : s.table,
+            }
+          : s
       );
       const res = await fetch(`/api/content/data/${contentId}/views`, {
         method: "PATCH",
@@ -2798,6 +2812,7 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
         // A query table's rows are notes found by a search — they have no
         // saved arrangement to keep, so it keeps the plain view menu.
         onOpenAs={isQuery ? undefined : openAs}
+        onSaveConfig={saveViewConfig}
       />
 
       {state.view && !isQuery && (

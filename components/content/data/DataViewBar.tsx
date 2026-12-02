@@ -16,10 +16,12 @@ import type {
   DataColumn,
   DataView,
   DataViewAccess,
+  DataViewConfig,
   DataViewMode,
 } from "@/lib/domain/data";
 import { PanelPortal } from "./PanelPortal";
 import { LayoutSwitcher } from "@/components/content/views/LayoutSwitcher";
+import { DataLayoutSettings } from "./DataLayoutSettings";
 import {
   DATA_LAYOUT_OPTIONS,
   decideOpenAs,
@@ -88,6 +90,8 @@ interface DataViewBarProps {
    * time (view-layouts.ts). Omitted = no switcher (query tables).
    */
   onOpenAs?: (kind: DataLayoutKind) => void;
+  /** Saves view config in place (no reload) — the View as panel's settings. */
+  onSaveConfig?: (config: DataViewConfig) => void;
 }
 
 export function DataViewBar({
@@ -101,6 +105,7 @@ export function DataViewBar({
   onUpdate,
   onDelete,
   onOpenAs,
+  onSaveConfig,
 }: DataViewBarProps) {
   const [menuViewId, setMenuViewId] = useState<string | null>(null);
   const activeView = views.find((v) => v.id === activeViewId) ?? null;
@@ -243,6 +248,17 @@ export function DataViewBar({
           active={layoutOfMode(activeView ? activeView.mode : null)}
           disabled={refusedLayouts}
           onPick={onOpenAs}
+          settings={
+            activeView && onSaveConfig ? (
+              <DataLayoutSettings
+                view={activeView}
+                columns={columns}
+                canEdit={canWrite && activeView.access !== "locked"}
+                onUpdate={onUpdate}
+                onSaveConfig={onSaveConfig}
+              />
+            ) : undefined
+          }
         />
       )}
     </div>

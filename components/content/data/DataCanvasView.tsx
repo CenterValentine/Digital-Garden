@@ -131,10 +131,19 @@ const NODE_TYPES = { row: RowNode };
  * One edge per (source, target, column); a pair's backlink half is
  * skipped so a two-way relation draws one line, not two.
  */
-export function relationEdges(rows: DataRow[], columns: DataColumn[]): Edge[] {
+export function relationEdges(
+  rows: DataRow[],
+  columns: DataColumn[],
+  only?: readonly string[]
+): Edge[] {
   const onCanvas = new Set(rows.map((r) => r.id));
   const relations = columns.filter(
-    (c) => c.type === "relation" && !c.deletedAt && !c.config?.isBacklink
+    (c) =>
+      c.type === "relation" &&
+      !c.deletedAt &&
+      !c.config?.isBacklink &&
+      // The view's "Lines from" choice; absent = every relation.
+      (!only || only.includes(c.id))
   );
   const edges: Edge[] = [];
   for (const row of rows) {
@@ -181,7 +190,11 @@ export function DataCanvasView({
       }),
     [rows, columns, saved, canArrange, onOpenRow]
   );
-  const builtEdges = useMemo(() => relationEdges(rows, columns), [rows, columns]);
+  const lineColumns = view.config.canvasRelationColumnIds;
+  const builtEdges = useMemo(
+    () => relationEdges(rows, columns, lineColumns),
+    [rows, columns, lineColumns]
+  );
 
   const [nodes, setNodes, onNodesChange] = useNodesState(builtNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(builtEdges);

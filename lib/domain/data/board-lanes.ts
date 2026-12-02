@@ -82,3 +82,27 @@ export function toggleHiddenLane(hidden: readonly string[] | undefined, laneId: 
   else set.add(laneId);
   return [...set];
 }
+
+/**
+ * The column a board groups by: the view's choice when it is a groupable
+ * column, else the first Status, then the first Select. Checkbox grouping
+ * is explicit-only (a two-lane board is rarely what "board" meant). One
+ * rule for the board and the View as panel, so the panel never offers the
+ * grouping column as a card field when it is chosen automatically.
+ */
+export function resolveBoardGroupColumn<C extends { id: string; type: string; deletedAt?: unknown }>(
+  columns: readonly C[],
+  groupByColumnId: string | null | undefined
+): C | null {
+  const live = columns.filter((c) => !c.deletedAt);
+  return (
+    live.find(
+      (c) =>
+        c.id === groupByColumnId &&
+        (c.type === "status" || c.type === "select" || c.type === "checkbox")
+    ) ??
+    live.find((c) => c.type === "status") ??
+    live.find((c) => c.type === "select") ??
+    null
+  );
+}

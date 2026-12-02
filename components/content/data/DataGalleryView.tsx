@@ -16,6 +16,8 @@ import { cn } from "@/lib/core/utils";
 import {
   cellToDisplayText,
   deriveRowTitle,
+  AUTO_CARD_FIELDS,
+  planCardFields,
   type DataColumn,
   type DataRow,
   type DataView,
@@ -96,9 +98,8 @@ export function DataGalleryView({
   view,
   onOpenRow,
 }: DataGalleryViewProps) {
-  const secondary = columns
-    .filter((c) => !c.isPrimary && !c.deletedAt)
-    .slice(0, 2);
+  // The card's fields: the view's choice, or up to two non-empty.
+  const cardPlan = planCardFields(columns, view?.config.cardFields, AUTO_CARD_FIELDS.gallery);
   const size = view?.config.cardSize ?? "medium";
 
   if (rows.length === 0) {
@@ -160,8 +161,11 @@ export function DataGalleryView({
               >
                 {title}
               </p>
-              {secondary.map((col) => {
-                const text = cellToDisplayText(col, row.data[col.key]);
+              {cardPlan.columns
+                .map((col) => ({ col, text: cellToDisplayText(col, row.data[col.key]) }))
+                .filter(({ text }) => text)
+                .slice(0, cardPlan.limit)
+                .map(({ col, text }) => {
                 return text ? (
                   <p
                     key={col.id}

@@ -672,6 +672,11 @@ export interface DataViewConfig {
   canvasPositions?: Record<string, { x: number; y: number }>;
   /** `board` — lanes hidden in this view: option ids, or NO_VALUE_LANE. */
   hiddenGroups?: string[];
+  /** `board` · `gallery` · `dashboard` — the fields a card shows, in order
+   * (column ids). Absent = automatic (planCardFields). */
+  cardFields?: string[];
+  /** `canvas` — relation columns drawn as lines. Absent = all of them. */
+  canvasRelationColumnIds?: string[];
 }
 
 export interface DataView {

@@ -31,6 +31,9 @@ Branch `feat/charter-nesting` (worktree `.claude/worktrees/charter-nesting`). No
 - [ ] Pick Kanban again from Grid → it reopens the same Kanban tab (no second one); your Grid view is unchanged.
 - [ ] Pick Dashboard → one tile per row with its fields; drag and resize a tile, reload → it stays put.
 - [ ] Pick Canvas → one node per row; drag a node, reload → it stays; a relation to rows of the same table draws as a labelled arrow.
+- [ ] View as on a Kanban: the panel shows Group by (only Status/Select/Checkbox columns, with their types) and Card fields; tick fields → cards show exactly those, drag to reorder; Automatic resets.
+- [ ] Gallery shows Cover (File/URL columns); Dashboard shows Tile fields; Canvas shows Lines from (its relation columns).
+- [ ] Option order in the column editor = Kanban column order; the dashed "No ‹column›" row places the no-value column; hide/unhide a Kanban column from its header.
 
 ## December 2, 2026 (later) — The assistant knows what new rows start with
 

@@ -11,6 +11,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  resolveBoardGroupColumn,
+  AUTO_CARD_FIELDS,
+  planCardFields,
   boardLaneOrder,
   moveEntry,
   NO_VALUE_ENTRY,
@@ -147,6 +150,61 @@ check("the column editor popover stops its events at its own edge", () => {
   assert.ok(menu.includes("<div {...POPOVER_BOUNDARY}>"));
   for (const ev of ["onPointerDown", "onDragStart", "onDrop", "onClick", "onContextMenu"]) {
     assert.ok(new RegExp(`${ev}: stopAtPopover`).test(menu), ev);
+  }
+});
+
+console.log("card fields — the view's choice, or automatic");
+const cols = [
+  { id: "t", isPrimary: true },
+  { id: "a" },
+  { id: "b" },
+  { id: "gone", deletedAt: "2026-12-01" },
+  { id: "g" },
+];
+check("automatic: every non-title field is a candidate, the first N with a value show", () => {
+  const plan = planCardFields(cols, undefined, AUTO_CARD_FIELDS.board);
+  assert.deepEqual(plan.columns.map((c) => c.id), ["a", "b", "g"]);
+  assert.equal(plan.limit, 2);
+  assert.equal(plan.chosen, false);
+});
+check("chosen: exactly those, in that order, no cap; deleted or unknown ids drop out", () => {
+  const plan = planCardFields(cols, ["g", "gone", "nope", "a"], AUTO_CARD_FIELDS.board);
+  assert.deepEqual(plan.columns.map((c) => c.id), ["g", "a"]);
+  assert.equal(plan.limit, Number.POSITIVE_INFINITY);
+  assert.equal(plan.chosen, true);
+});
+check("the title never appears as a field, even if chosen", () => {
+  assert.deepEqual(planCardFields(cols, ["t", "b"], 2).columns.map((c) => c.id), ["b"]);
+});
+check("a board's grouping column is the lane, not a card field", () => {
+  assert.deepEqual(planCardFields(cols, undefined, 2, ["a"]).columns.map((c) => c.id), ["b", "g"]);
+  assert.deepEqual(planCardFields(cols, ["a", "b"], 2, ["a"]).columns.map((c) => c.id), ["b"]);
+});
+check("an empty choice is a real choice (title only), not automatic", () => {
+  const plan = planCardFields(cols, [], 2);
+  assert.deepEqual(plan.columns, []);
+  assert.equal(plan.chosen, true);
+});
+check("board grouping: chosen if groupable, else first Status, then Select; checkbox only when chosen", () => {
+  const cs = [
+    { id: "chk", type: "checkbox" },
+    { id: "sel", type: "select" },
+    { id: "st", type: "status" },
+    { id: "txt", type: "text" },
+  ];
+  assert.equal(resolveBoardGroupColumn(cs, null)?.id, "st");
+  assert.equal(resolveBoardGroupColumn(cs, "sel")?.id, "sel");
+  assert.equal(resolveBoardGroupColumn(cs, "chk")?.id, "chk");
+  assert.equal(resolveBoardGroupColumn(cs, "txt")?.id, "st", "an ungroupable choice falls back");
+  assert.equal(resolveBoardGroupColumn([{ id: "x", type: "text" }], null), null);
+  const panel = readFileSync("components/content/data/DataLayoutSettings.tsx", "utf8");
+  const board = readFileSync("components/content/data/DataBoardView.tsx", "utf8");
+  assert.ok(panel.includes("resolveBoardGroupColumn(") && board.includes("resolveBoardGroupColumn("));
+});
+check("all three card renderers read the shared plan", () => {
+  for (const f of ["DataBoardView", "DataGalleryView", "DataDashboardView"]) {
+    const src = readFileSync(`components/content/data/${f}.tsx`, "utf8");
+    assert.ok(src.includes("planCardFields("), f);
   }
 });
 

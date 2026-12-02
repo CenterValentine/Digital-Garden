@@ -18,7 +18,9 @@ import GridLayout, { type Layout, verticalCompactor } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
 import { Maximize2 } from "lucide-react";
 import {
+  AUTO_CARD_FIELDS,
   cellDisplayValue,
+  planCardFields,
   deriveRowTitle,
   type DashboardTile,
   type DataColumn,
@@ -30,8 +32,6 @@ import {
 const COLS = 12;
 const TILE_W = 4;
 const TILE_H = 2;
-/** Up to this many non-empty fields per tile, beyond the title. */
-const TILE_FIELDS = 4;
 
 interface DataDashboardViewProps {
   rows: DataRow[];
@@ -90,9 +90,10 @@ export function DataDashboardView({
     return () => observer.disconnect();
   }, []);
 
-  const fieldColumns = useMemo(
-    () => columns.filter((c) => !c.isPrimary && !c.deletedAt),
-    [columns]
+  // A tile's fields: the view's choice, or up to four non-empty.
+  const cardPlan = useMemo(
+    () => planCardFields(columns, view.config.cardFields, AUTO_CARD_FIELDS.dashboard),
+    [columns, view.config.cardFields]
   );
 
   const layout = useMemo(
@@ -165,10 +166,10 @@ export function DataDashboardView({
         >
           {rows.map((row) => {
             const title = deriveRowTitle(columns, row.data) || "Untitled";
-            const fields = fieldColumns
+            const fields = cardPlan.columns
               .map((col) => ({ col, text: cellDisplayValue(row, col) }))
               .filter((f) => f.text.trim())
-              .slice(0, TILE_FIELDS);
+              .slice(0, cardPlan.limit);
             return (
               <div
                 key={row.id}

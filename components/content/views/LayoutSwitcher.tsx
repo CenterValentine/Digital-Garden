@@ -14,7 +14,7 @@
  *    way until asked for.
  */
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import {
   ChevronDown,
   Columns3,
@@ -48,6 +48,12 @@ interface LayoutSwitcherProps {
   /** Layouts shown but not pickable here, with the reason as their tooltip. */
   disabled?: Partial<Record<LayoutKind, string>>;
   className?: string;
+  /**
+   * `collapsible` only: the active layout's settings, shown under the strip
+   * (a database's Group by, Cover, card fields). With settings, the popover
+   * stays open after a pick, so choosing Kanban flows into what groups it.
+   */
+  settings?: ReactNode;
 }
 
 function Strip({
@@ -97,6 +103,7 @@ export function LayoutSwitcher({
   collapsible = false,
   disabled,
   className,
+  settings,
 }: LayoutSwitcherProps) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -136,16 +143,19 @@ export function LayoutSwitcher({
         <ChevronDown className="h-3 w-3" />
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-1 rounded-md bg-background shadow-lg">
+        <div className="absolute right-0 top-full z-50 mt-1 flex max-h-[70vh] flex-col rounded-md border border-border bg-background shadow-lg">
           <Strip
             options={options}
             active={active}
             disabled={disabled}
             onPick={(kind) => {
-              setOpen(false);
+              if (!settings) setOpen(false);
               onPick(kind);
             }}
           />
+          {settings && (
+            <div className="min-h-0 w-64 overflow-y-auto border-t border-border p-3">{settings}</div>
+          )}
         </div>
       )}
     </div>

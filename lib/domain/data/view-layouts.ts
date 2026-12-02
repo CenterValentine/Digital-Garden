@@ -102,3 +102,48 @@ export function decideOpenAs(args: {
   }
   return { create: { mode, name: layoutViewName(kind) } };
 }
+
+// ── Card fields (Kanban, Gallery, Dashboard) ─────────────────────────────
+
+/** How many non-empty fields a card shows when the view hasn't chosen. */
+export const AUTO_CARD_FIELDS: Readonly<Record<"board" | "gallery" | "dashboard", number>> = {
+  board: 2,
+  gallery: 2,
+  dashboard: 4,
+};
+
+export interface CardFieldPlan<C> {
+  /** Candidate columns, in display order. */
+  columns: C[];
+  /** How many NON-EMPTY values a card shows from them. */
+  limit: number;
+  /** True when the view chose its fields (`config.cardFields`). */
+  chosen: boolean;
+}
+
+/**
+ * Which fields a card shows (owner, 2026-12-02: card layout lives in the
+ * View as panel). The title is always the card's heading, so the primary
+ * column is never a "field".
+ *
+ *  - The view chose (`cardFields`): exactly those, in that order — a
+ *    removed or deleted column drops out silently; every chosen field with
+ *    a value is shown.
+ *  - Automatic (absent): the first `autoCount` non-empty fields, in column
+ *    order — what the cards always did.
+ *
+ * `exclude` drops columns the layout already shows another way (a board's
+ * grouping column is the lane, not a line on every card).
+ */
+export function planCardFields<C extends { id: string; isPrimary?: boolean; deletedAt?: unknown }>(
+  columns: readonly C[],
+  cardFields: readonly string[] | undefined,
+  autoCount: number,
+  exclude: readonly string[] = []
+): CardFieldPlan<C> {
+  const eligible = columns.filter((c) => !c.isPrimary && !c.deletedAt && !exclude.includes(c.id));
+  if (!cardFields) return { columns: eligible, limit: autoCount, chosen: false };
+  const byId = new Map(eligible.map((c) => [c.id, c]));
+  const picked = cardFields.map((id) => byId.get(id)).filter((c): c is C => Boolean(c));
+  return { columns: picked, limit: Number.POSITIVE_INFINITY, chosen: true };
+}
