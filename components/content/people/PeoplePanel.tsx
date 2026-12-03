@@ -1,5 +1,6 @@
 "use client";
 
+import { documentIconFor, supportsCustomIcon } from "@/lib/domain/content/document-icons";
 import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -23,13 +24,6 @@ import {
   MessageCircle,
   Network,
   BarChart3,
-  Braces,
-  FileSpreadsheet,
-  FileAudio,
-  FileImage,
-  FileVideo,
-  FileType,
-  Archive,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -1987,9 +1981,11 @@ function PeopleStateMessage({
 
 function renderPeopleContentIcon(content: PeopleTreeContentNode, isOpen = false) {
   const iconSize = "h-4 w-4 shrink-0";
-  const iconColor = content.iconColor || "text-gray-500";
+  // Custom icons only where the user may set them (document-icons.ts, D3b).
+  const customizable = supportsCustomIcon(content);
+  const iconColor = (customizable && content.iconColor) || "text-gray-500";
 
-  if (content.customIcon) {
+  if (customizable && content.customIcon) {
     if (content.customIcon.startsWith("emoji:")) {
       return <span className="shrink-0 text-base">{content.customIcon.replace("emoji:", "")}</span>;
     }
@@ -2011,36 +2007,13 @@ function renderPeopleContentIcon(content: PeopleTreeContentNode, isOpen = false)
       : <Folder className={`${iconSize} ${iconColor}`} />;
   }
 
-  if (content.contentType === "file" && content.fileMimeType) {
-    const mimeType = content.fileMimeType.toLowerCase();
-    if (mimeType.startsWith("video/")) return <FileVideo className={`${iconSize} ${iconColor}`} />;
-    if (mimeType.startsWith("audio/")) return <FileAudio className={`${iconSize} ${iconColor}`} />;
-    if (mimeType.startsWith("image/")) return <FileImage className={`${iconSize} ${iconColor}`} />;
-    if (mimeType === "application/json") return <Braces className={`${iconSize} ${iconColor}`} />;
-    if (
-      mimeType === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
-      mimeType === "application/vnd.ms-excel" ||
-      mimeType === "text/csv"
-    ) {
-      return <FileSpreadsheet className={`${iconSize} ${iconColor}`} />;
-    }
-    if (
-      mimeType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
-      mimeType === "application/msword"
-    ) {
-      return <FileText className={`${iconSize} ${iconColor}`} />;
-    }
-    if (mimeType === "application/pdf") return <FileType className={`${iconSize} ${iconColor}`} />;
-    if (
-      mimeType === "application/zip" ||
-      mimeType === "application/x-zip-compressed" ||
-      mimeType === "application/x-rar-compressed" ||
-      mimeType === "application/x-7z-compressed" ||
-      mimeType === "application/gzip" ||
-      mimeType === "application/x-tar"
-    ) {
-      return <Archive className={`${iconSize} ${iconColor}`} />;
-    }
+  if (content.contentType === "file") {
+    // The same document table the file tree uses (document-icons.ts).
+    const doc = documentIconFor({ mimeType: content.fileMimeType });
+    const DocIcon =
+      (LucideIcons as unknown as Record<string, React.ComponentType<{ className?: string }> | undefined>)[doc.icon] ??
+      File;
+    return <DocIcon className={`${iconSize} ${doc.tone}`} />;
   }
 
   switch (content.contentType) {

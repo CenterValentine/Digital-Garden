@@ -15,10 +15,11 @@ import { holdsContent } from "./charter-container";
  *      resolves to the shortcut's parent (nothing is stored under a
  *      shortcut); a target that holds no content makes the new item its
  *      sibling.
- *   2. Otherwise the single tree selection: a container → inside it;
- *      anything else → beside it (its parent).
+ *   2. Otherwise the single tree selection: something that holds content →
+ *      inside it; anything else → beside it (its parent).
  *
- * "Container" = a folder or a charter note (charter-container.ts).
+ * "Holds content" = a folder or any note (containers.ts; owner D1,
+ * 2026-12-02: "+ New" with a note selected lands inside the note).
  *   3. Otherwise — nothing selected, a stale/virtual selection, or a parent
  *      that no longer exists in the tree (orphan of a trashed folder) — the
  *      top of the current tree. Never a dangling id, never "nothing".
@@ -28,7 +29,7 @@ export interface CreateTargetNode {
   id: string;
   contentType: string;
   parentId: string | null;
-  /** NotePayload.metadata — carries the charter flag. */
+  /** NotePayload.metadata (unused by the holding rule since 2026-12-02). */
   note?: unknown;
 }
 

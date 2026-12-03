@@ -28,7 +28,7 @@ import {
   readKeptSort,
   writeKeptSort,
 } from "@/lib/domain/content/sibling-slot";
-import { isCharterNote } from "@/lib/domain/content/charter-container";
+import { canHoldContent } from "@/lib/domain/content/containers";
 import { logger, spanPayload, withRouteTrace, withSpan } from "@/lib/core/logger";
 
 const ROUTE_PATH = "/api/content/content/move";
@@ -147,8 +147,6 @@ export async function POST(request: NextRequest) {
             ownerId: true,
             contentType: true,
             parentId: true,
-            // The charter flag: a charter note holds content like a folder.
-            notePayload: { select: { metadata: true } },
           },
         });
 
@@ -192,22 +190,20 @@ export async function POST(request: NextRequest) {
         }
 
         if (targetParent.contentType !== "folder") {
-          // A charter holds content the way a folder does (owner,
-          // 2026-12-02; lib/domain/content/charter-container.ts). Its
-          // children store PLAINLY under it — parentId = the charter, no
-          // ownedByNoteId — so they stay ordinary, freely movable content.
-          // Referenced media keeps the note grammar below (it is filed WITH
-          // a note, not in it); a nested database is the exception, because
-          // a table filed behind a reference chip is the "where did my
-          // table go?" failure — it lands as a first-class child instead.
-          const isCharterNesting =
-            isCharterNote({
-              contentType: targetParent.contentType,
-              note: targetParent.notePayload?.metadata,
-            }) &&
+          // A note holds content the way a folder does (owner, 2026-12-02;
+          // lib/domain/content/containers.ts — charters first, #327, now
+          // every note). Its children store PLAINLY under it — parentId =
+          // the note, no ownedByNoteId — so they stay ordinary, freely
+          // movable content. Referenced media keeps the note grammar below
+          // (it is filed WITH a note, not in it); a nested database is the
+          // exception, because a table filed behind a reference chip is the
+          // "where did my table go?" failure — it lands as a first-class
+          // child instead.
+          const isHolderNesting =
+            canHoldContent({ contentType: targetParent.contentType }) &&
             (content.role !== "referenced" || content.contentType === "data");
           const isReferenceToNote =
-            !isCharterNesting &&
+            !isHolderNesting &&
             content.role === "referenced" &&
             targetParent.contentType === "note";
           // A shortcut may live anywhere, including under content that hosts
@@ -269,7 +265,7 @@ export async function POST(request: NextRequest) {
             }
           }
           if (
-            !isCharterNesting &&
+            !isHolderNesting &&
             !isReferenceToNote &&
             !isRowReturningHome &&
             !isShortcutNesting &&
@@ -286,7 +282,7 @@ export async function POST(request: NextRequest) {
               { status: 400 }
             );
           }
-          if (isCharterNesting) {
+          if (isHolderNesting) {
             // Stores plainly under the charter, exactly like a folder drop:
             // parentId cycles are caught by checkIsDescendant below. A
             // database arriving from another table's chip comes out from

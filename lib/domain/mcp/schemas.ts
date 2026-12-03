@@ -270,7 +270,7 @@ export const writeNoteInput = z.object({
   parentId: z
     .string()
     .optional()
-    .describe("Folder for a new note. Required unless the token has exactly one root folder. Never the garden root — use garden_list_tree to choose where the user keeps this kind of thing."),
+    .describe("Folder or note to hold the new note (a note can hold content, like a folder). Required unless the token has exactly one root folder. Never the garden root — use garden_list_tree to choose where the user keeps this kind of thing."),
   content: z.string().describe("Markdown. Leave any ```dg-block fences you read exactly as they were — they are blocks the serializer could not express as markdown."),
   mode: z
     .enum(["append", "replace"])
@@ -284,7 +284,7 @@ export const writeNoteInput = z.object({
 
 export const writeCodeInput = z.object({
   id: z.string().optional().describe("The code node to overwrite. Omit to create one."),
-  parentId: z.string().optional().describe("Folder for a new code node (required when id is omitted)."),
+  parentId: z.string().optional().describe("Folder or note to hold a new code node (required when id is omitted)."),
   title: z.string().optional().describe("Title for a new code node (required when id is omitted)."),
   language: z.string().optional().describe("Language id, e.g. typescript, python, sql (new nodes)."),
   code: z.string().describe("The full source text."),
@@ -292,7 +292,7 @@ export const writeCodeInput = z.object({
 });
 
 export const uploadFileInput = z.object({
-  parentId: z.string().describe("Folder to upload into."),
+  parentId: z.string().describe("Folder or note to upload into."),
   filename: z.string().min(1).max(255).describe("File name with extension."),
   mimeType: z.string().describe("MIME type, e.g. image/png, application/pdf, text/csv."),
   base64: z.string().optional().describe("The bytes, base64-encoded. Max 2 MB decoded. Use sourceUrl for anything you did not generate yourself."),
@@ -301,7 +301,7 @@ export const uploadFileInput = z.object({
 });
 
 export const createFolderInput = z.object({
-  parentId: z.string().describe("Parent folder."),
+  parentId: z.string().describe("Parent: a folder or a note (a note can hold content, like a folder)."),
   title: z.string().min(1).max(255).describe("Folder title. An existing folder with this title is returned instead of duplicated."),
 });
 

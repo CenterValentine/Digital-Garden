@@ -76,7 +76,9 @@ const ExpandableEditor = dynamic(
 import { FileViewer } from "../viewer/FileViewer";
 import { FolderViewer } from "../viewer/FolderViewer";
 import { useCharterIdsStore } from "@/state/charter-ids-store";
+import { useHolderIdsStore } from "@/state/holder-ids-store";
 import { useContentsSection } from "@/state/contents-section-store";
+import { contentDetailUrl } from "@/state/content-tree-version-store";
 import { isCharterNote } from "@/lib/domain/content/charter-container";
 
 type FolderViewMode = "list" | "gallery" | "kanban" | "dashboard" | "canvas";
@@ -184,6 +186,8 @@ interface ContentResponse {
     } | null;
     role?: "primary" | "referenced";
     ownedByNote?: { id: string; title: string } | null;
+    /** Live non-reference children (app/api/content/content/[id]). */
+    heldCount?: number;
     note?: {
       tiptapJson: JSONContent | null; // Persisted from Prisma Json field
       searchText: string;
@@ -376,7 +380,16 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
     selectedContentId ? s.ids.has(selectedContentId) : false,
   );
   const folderContents = useContentsSection(selectedContentId, "folder");
-  const charterContents = useContentsSection(selectedContentId, "charter");
+  const noteContents = useContentsSection(selectedContentId, "note");
+  // Whether the note holds anything (state/holder-ids-store.ts): the tree is
+  // the live truth when it has the note; otherwise the content response's
+  // count (a note the scoped tree doesn't show).
+  const noteKnownToTree = useHolderIdsStore((s) =>
+    selectedContentId ? s.known.has(selectedContentId) : false,
+  );
+  const noteHoldsInTree = useHolderIdsStore((s) =>
+    selectedContentId ? s.holders.has(selectedContentId) : false,
+  );
 
   // Full screen (content toolbar): this panel fills the window. Leaving the
   // browser's full screen (Esc, F11), pressing Esc, switching content or
@@ -481,7 +494,8 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
   // its payload's charter flag, and the view it keeps of what it holds (its
   // FolderPayload, when it has one — the same row a folder's view lives in).
   const [payloadSaysCharter, setPayloadSaysCharter] = useState(false);
-  const [charterContentsView, setCharterContentsView] =
+  const [payloadHeldCount, setPayloadHeldCount] = useState(0);
+  const [noteContentsView, setNoteContentsView] =
     useState<ContentResponse["data"]["folder"] | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -529,7 +543,10 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
         note: data.note?.metadata,
       });
       setPayloadSaysCharter(charterNote);
-      setCharterContentsView(charterNote ? data.folder ?? null : null);
+      // Any note keeps a view of what it holds in its own FolderPayload
+      // (#327 for charters; every note since 2026-12-02).
+      setNoteContentsView(data.contentType === "note" ? data.folder ?? null : null);
+      setPayloadHeldCount(data.heldCount ?? 0);
       setPromotedFromRow(
         data.promotedFromRow
           ? { ...data.promotedFromRow, role: data.role ?? "primary" }
@@ -1043,7 +1060,7 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
             data: initialContent as unknown as ContentResponse["data"],
           };
         } else {
-          const response = await tracedFetch(`/api/content/content/${selectedContentId}`, {
+          const response = await tracedFetch(contentDetailUrl(selectedContentId), {
             credentials: "include",
           });
 
@@ -2934,8 +2951,14 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
     );
   } else if (noteContent) {
     // Embed mode renders the note alone; no Contents section there.
-    const showCharterContents =
-      contentType === "note" && !isEmbedMode && (charterInTree || payloadSaysCharter);
+    // Every note can hold content (containers.ts). Its Contents section shows
+    // once it holds something — an empty section under every note would be
+    // clutter — and always for a charter (#327 showed it from the start).
+    const noteHolds = noteKnownToTree ? noteHoldsInTree : payloadHeldCount > 0;
+    const showNoteContents =
+      contentType === "note" &&
+      !isEmbedMode &&
+      (noteHolds || charterInTree || payloadSaysCharter);
     toolbarInTitleRow =
       isQuadPane &&
       !isEmbedMode &&
@@ -3110,14 +3133,14 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
           )}
         </div>
 
-        {/* A charter holds content (charter-container.ts): what's filed
-            under it shows below the charter's body, in the same views a
-            folder has. Collapsed by default — a charter is opened to be
-            read; the section remembers per charter once toggled. */}
-        {showCharterContents && selectedContentId && (
+        {/* A note holds content (containers.ts): what's filed under it
+            shows below its body, in the same views a folder has. Collapsed
+            by default — a note is opened to be read (D6); the section
+            remembers per note once toggled. */}
+        {showNoteContents && selectedContentId && (
           <div
             className={
-              charterContents.collapsed
+              noteContents.collapsed
                 ? "flex-none"
                 : "flex h-[45%] min-h-[220px] flex-none flex-col"
             }
@@ -3127,16 +3150,16 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
               paneId={paneId}
               title={noteTitle}
               viewMode={
-                (charterContentsView?.viewMode as FolderViewMode | undefined) ?? "list"
+                (noteContentsView?.viewMode as FolderViewMode | undefined) ?? "list"
               }
-              sortMode={charterContentsView?.sortMode ?? null}
-              viewPrefs={charterContentsView?.viewPrefs ?? EMPTY_VIEW_PREFS}
+              sortMode={noteContentsView?.sortMode ?? null}
+              viewPrefs={noteContentsView?.viewPrefs ?? EMPTY_VIEW_PREFS}
               includeReferencedContent={
-                charterContentsView?.includeReferencedContent ?? false
+                noteContentsView?.includeReferencedContent ?? false
               }
               section={{
-                collapsed: charterContents.collapsed,
-                onToggle: charterContents.toggle,
+                collapsed: noteContents.collapsed,
+                onToggle: noteContents.toggle,
               }}
             />
           </div>

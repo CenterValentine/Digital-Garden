@@ -34,13 +34,15 @@ import { useSettingsStore } from "@/state/settings-store";
 import { useSearchStore } from "@/state/search-store";
 import { useTreeStateStore } from "@/state/tree-state-store";
 import { useCharterIdsStore } from "@/state/charter-ids-store";
+import { useHolderIdsStore } from "@/state/holder-ids-store";
+import { DuplicateNestedDialog, type DuplicateNestedAsk } from "@/components/content/dialogs/DuplicateNestedDialog";
 import { useContentTreeVersionStore } from "@/state/content-tree-version-store";
 import { useWorkspaceStore } from "@/extensions/workplaces/state/workspace-store";
 import { useContextMenuStore } from "@/state/context-menu-store";
 import { usePageTemplateStore } from "@/state/page-template-store";
 import type { TreeNode, ContentType } from "@/lib/domain/content/types";
 import { findTreeNodeById } from "@/lib/domain/content/tree-drop-target";
-import { isCharterNote } from "@/lib/domain/content/charter-container";
+import { canHoldContent } from "@/lib/domain/content/containers";
 import { recordCreateDestination } from "@/state/create-destination-store";
 import { useTreeRevealStore } from "@/state/tree-reveal-store";
 import {
@@ -334,6 +336,12 @@ export function LeftSidebarContent({
     }, 300);
     return () => window.clearTimeout(timer);
   }, [treeData]);
+  // Which items hold content, for the main panel's Contents section
+  // (state/holder-ids-store.ts). Immediate, not debounced: the section
+  // should appear with the optimistic drop that gave a note its first child.
+  useEffect(() => {
+    if (treeData) useHolderIdsStore.getState().setFromTree(treeData);
+  }, [treeData]);
   // What shortcuts in a view-scoped tree mirror when their target folder is
   // outside the view (tree API `shortcutTargets`). Applied with the tree, by
   // the same guarded load, so the two can never disagree about freshness.
@@ -364,6 +372,7 @@ export function LeftSidebarContent({
   // content reveal skips it: the user is already looking at that row, and a
   // shortcut click must not drag the tree off to the target's real home.
   const treeOpenedIdRef = useRef<string | null>(null);
+  const [duplicateAsk, setDuplicateAsk] = useState<DuplicateNestedAsk | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<{
     ids: string[];
     title: string;
@@ -1386,13 +1395,13 @@ export function LeftSidebarContent({
     // dropped at root is meant to sit ungrouped, which is the "unassigned"
     // state the root drop deliberately produces.
     let relocated = movedNode as TreeNode;
-    // A database dropped into a charter comes out from behind its old
-    // table's reference chip (the move route makes it primary) — mirror
-    // that, or it would land in the charter's reference block.
+    // A database dropped into a note comes out from behind its old table's
+    // reference chip (the move route makes it primary) — mirror that, or it
+    // would land in the note's reference block.
     const target = newParentId ? findTreeNodeById(tree, newParentId) : null;
     if (
       target &&
-      isCharterNote(target) &&
+      canHoldContent(target) &&
       relocated.contentType === "data" &&
       relocated.role === "referenced"
     ) {
@@ -2993,7 +3002,10 @@ export function LeftSidebarContent({
       const node = nodesToDelete[0];
       const nestedCount = countNestedItems(node) - 1;
       if (nestedCount > 0) {
-        confirmMessage = `This folder contains ${nestedCount} nested item${nestedCount === 1 ? '' : 's'}.`;
+        // Any item can hold content now (notes too): name what goes with it
+        // and how it comes back (lib/features/trash/subtree.ts).
+        const kind = node.contentType === "folder" ? "folder" : node.contentType === "note" ? "note" : "item";
+        confirmMessage = `This ${kind} holds ${nestedCount} nested item${nestedCount === 1 ? '' : 's'}.`;
       } else {
         confirmMessage = "";
       }
@@ -3390,13 +3402,30 @@ ${workbenchWarning}`
   // Handler: Duplicate content node(s) (supports batch duplicate)
   const handleDuplicate = async (idsToDuplicate: string[]) => {
     if (idsToDuplicate.length === 0) return;
+    // A note (any non-folder) that holds content: ask whether to copy what's
+    // inside (owner D4, default no). A folder always copies its contents.
+    const countNested = (node: TreeNode): number =>
+      (node.children ?? []).reduce((sum, child) => sum + 1 + countNested(child), 0);
+    const holders = (treeData ? idsToDuplicate.map((id) => findTreeNodeById(treeData, id)) : [])
+      .filter((node): node is TreeNode => !!node && node.contentType !== "folder" && (node.children?.length ?? 0) > 0);
+    if (holders.length > 0) {
+      setDuplicateAsk({
+        ids: idsToDuplicate,
+        label: idsToDuplicate.length === 1 ? `“${holders[0].title}”` : `${idsToDuplicate.length} items`,
+        nestedCount: holders.reduce((sum, node) => sum + countNested(node), 0),
+      });
+      return;
+    }
+    await runDuplicate(idsToDuplicate, false);
+  };
 
+  const runDuplicate = async (idsToDuplicate: string[], includeNested: boolean) => {
     try {
       const response = await fetch("/api/content/content/duplicate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ ids: idsToDuplicate }),
+        body: JSON.stringify({ ids: idsToDuplicate, includeNested }),
       });
 
       const result = await response.json();
@@ -3451,6 +3480,7 @@ ${workbenchWarning}`
       }
 
       await response.json();
+      useContentTreeVersionStore.getState().bump();
 
       // Show success toast
       toast.success(`View changed to ${viewMode}`);
@@ -3894,6 +3924,16 @@ ${workbenchWarning}`
         /> */}
       </div>
 
+      <DuplicateNestedDialog
+        ask={duplicateAsk}
+        onCancel={() => setDuplicateAsk(null)}
+        onChoose={(includeNested) => {
+          const ask = duplicateAsk;
+          setDuplicateAsk(null);
+          if (ask) void runDuplicate(ask.ids, includeNested);
+        }}
+      />
+
       {/* Delete confirmation dialog */}
       <ConfirmDialog
         open={deleteConfirm !== null}
@@ -3903,11 +3943,11 @@ ${workbenchWarning}`
           deleteConfirm?.message
             ? `${deleteConfirm.message}\n\n${
                 deleteConfirm.hasChildren
-                  ? "This will move the selected item(s) and all nested content to trash."
+                  ? "This will move the selected item(s) and all nested content to trash. Restoring from the trash brings the nested content back too."
                   : "This will move the selected item(s) to trash."
               }`
             : deleteConfirm?.hasChildren
-            ? "This will move the selected item(s) and all nested content to trash."
+            ? "This will move the selected item(s) and all nested content to trash. Restoring from the trash brings the nested content back too."
             : "This will move the selected item(s) to trash."
         }
         confirmLabel="Delete"

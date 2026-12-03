@@ -73,6 +73,8 @@ import {
   wouldNestInItself,
   type DropRuleRow,
 } from "../lib/features/content/drop-rules";
+import { needsNestDwell, NEST_DWELL_MS } from "../lib/features/content/drop-rules";
+import { clearDropHover, noteDropEdge, takesDropInside } from "../lib/features/content/drop-edge";
 import { clearKeptSort, orderKeptLevel, showKeptSorts } from "../lib/features/content/kept-sort-display";
 import { patchTreeNodeTitle } from "../lib/domain/content/tree-patch";
 import { getSchema } from "@tiptap/core";
@@ -696,7 +698,7 @@ console.log("\nrows inside a shortcut: references reach the original, delete rem
   check("edits stay off a mirror row: add, import, charter, view, move, transcribe", () => {
     assert.equal((menu.match(/\(isSingleSelection \|\| !clickedId\) && !isMirrorRow/g) ?? []).length, 2);
     assert.ok(/clickedNode &&\s*!isMirrorRow &&\s*\(clickedNode\.contentType === "note"/.test(menu));
-    assert.ok(menu.includes("holdsContentHere && onSetFolderView && !isMirrorRow"));
+    assert.ok(menu.includes("offersContentsView && onSetFolderView && !isMirrorRow"));
     assert.ok(menu.includes("!isPeopleMount && !isMirrorRow"));
     assert.ok(/clickedId &&\s*!isMirrorRow &&\s*clickedNode\?\.contentType === "file"/.test(menu));
   });
@@ -730,9 +732,11 @@ console.log("\nwhat a row takes inside it, and drops beside it (drop-rules.ts)")
   const shortcutDrag = row(U(10), "shortcut");
   const promotedRow = row(U(11), "note", { promotedFromTableId: U(4) });
 
-  check("a note or file takes no primary content inside it (the middle-of-row bounce)", () => {
-    assert.equal(acceptsDropInto(note, [primaryNote]), false);
+  check("a file takes no primary content inside it (the middle-of-row bounce)", () => {
     assert.equal(acceptsDropInto(file, [primaryNote]), false);
+  });
+  check("every note takes anything, as a folder does (containers.ts, 2026-12-02)", () => {
+    assert.equal(acceptsDropInto(note, [primaryNote, folder, file, table, reference]), true);
   });
   check("a folder takes anything", () => assert.equal(acceptsDropInto(folder, [primaryNote, reference]), true));
   check("a note takes referenced items; a table its own rows and other tables; any content a shortcut", () => {
@@ -742,8 +746,8 @@ console.log("\nwhat a row takes inside it, and drops beside it (drop-rules.ts)")
     assert.equal(acceptsDropInto(table, [primaryNote]), false);
     assert.equal(acceptsDropInto(file, [shortcutDrag]), true);
   });
-  // Charters hold content like a folder (owner, 2026-12-02;
-  // lib/domain/content/charter-container.ts). Both key generations count.
+  // Charters held content first (#327); now every note does, so the flag no
+  // longer matters for nesting. Both key generations still read as charters.
   const charter = row(U(13), "note", { note: { charter: true } as DropRuleRow["note"] });
   const legacyCharter = row(U(14), "note", { note: { playbook: true } as DropRuleRow["note"] });
   const mirrorCharter = row(`smirror:${U(6)}/${U(15)}`, "note", {
@@ -755,20 +759,46 @@ console.log("\nwhat a row takes inside it, and drops beside it (drop-rules.ts)")
     assert.equal(acceptsDropInto(charter, [primaryNote, folder, file, table, reference]), true);
     assert.equal(acceptsDropInto(legacyCharter, [primaryNote]), true);
   });
-  check("a note whose flag is false (unmarked) is a plain note again", () => {
+  check("an unmarked note still holds content (the flag no longer gates nesting)", () => {
     const unmarked = row(U(16), "note", { note: { charter: false } as DropRuleRow["note"] });
-    assert.equal(acceptsDropInto(unmarked, [primaryNote]), false);
+    assert.equal(acceptsDropInto(unmarked, [primaryNote]), true);
     assert.equal(acceptsDropInto(unmarked, [reference]), true);
   });
   check("a charter seen inside a shortcut takes nothing (its row id names no content)", () => {
     assert.equal(acceptsDropInto(mirrorCharter, [primaryNote]), false);
   });
-  check("the move route accepts what the tree offers a charter", () => {
+  check("the move route accepts what the tree offers a note (the same table)", () => {
     const moveRoute = readFileSync("app/api/content/content/move/route.ts", "utf8");
-    assert.ok(moveRoute.includes("const isCharterNesting ="));
-    assert.ok(/!isCharterNesting &&\s*!isReferenceToNote/.test(moveRoute));
+    assert.ok(moveRoute.includes("const isHolderNesting ="));
+    assert.ok(/isHolderNesting =\s*canHoldContent\(/.test(moveRoute));
+    assert.ok(/!isHolderNesting &&\s*!isReferenceToNote/.test(moveRoute));
     // A table dropped in comes out from behind its old host's chip.
-    assert.ok(/if \(isCharterNesting\) \{[\s\S]{0,600}roleUpdate = "primary";/.test(moveRoute));
+    assert.ok(/if \(isHolderNesting\) \{[\s\S]{0,600}roleUpdate = "primary";/.test(moveRoute));
+  });
+  check("a note holding nothing yet nests only after the dwell (D2); a holding note or folder at once", () => {
+    const empty = { ...note, children: [] } as DropRuleRow & { children: [] };
+    const holding = { ...note, id: U(17), children: [{ ...primaryNote, children: [] }] } as unknown as DropRuleRow & { children: [] };
+    assert.equal(needsNestDwell(empty, [primaryNote]), true);
+    assert.equal(needsNestDwell(holding, [primaryNote]), false);
+    assert.equal(needsNestDwell({ ...folder, children: [] }, [primaryNote]), false);
+    // Referenced media filing onto a note is the reference grammar: immediate.
+    assert.equal(needsNestDwell(empty, [reference]), false);
+    clearDropHover();
+    const since = noteDropEdge(empty.id, "below");
+    assert.equal(takesDropInside(empty, [primaryNote], since + NEST_DWELL_MS - 1), false, "before the dwell: beside");
+    assert.equal(takesDropInside(empty, [primaryNote], since + NEST_DWELL_MS), true, "after the dwell: inside");
+    // Moving to another row restarts the clock.
+    noteDropEdge(U(99), "above");
+    assert.equal(takesDropInside(empty, [primaryNote], since + NEST_DWELL_MS * 10), false);
+    assert.equal(takesDropInside({ ...file, children: [] }, [primaryNote], since + NEST_DWELL_MS * 10), false, "a file never nests");
+    clearDropHover();
+  });
+  check("FileTree's release and disableDrop, and FileNode's preview, all ask takesDropInside", () => {
+    const tree = readFileSync("components/content/FileTree.tsx", "utf8");
+    assert.ok(tree.includes("takesDropInside(parentNode.data, drags)"));
+    assert.equal(/acceptsDropInto\(parentNode\.data/.test(tree), false, "FileTree must not decide inside/beside on its own");
+    const node = readFileSync("components/content/FileNode.tsx", "utf8");
+    assert.ok(node.includes("needsNestDwell(data, dragRows)") && node.includes("NEST_DWELL_MS"));
   });
   check("a folder-shortcut and a folder seen inside one forward; other projections take nothing", () => {
     assert.equal(acceptsDropInto(folderShortcut, [primaryNote]), true);
@@ -790,13 +820,13 @@ console.log("\nwhat a row takes inside it, and drops beside it (drop-rules.ts)")
     assert.equal(acceptsDropInto(folder, [windowRow]), false);
   });
   check("a drop between the rows of a list that can't take it is refused", () => {
-    assert.equal(dropRefused({ target: note, holder: folder, drags: [primaryNote], insideRow: false, holderWithinDrags: false }), true);
+    assert.equal(dropRefused({ target: file, holder: folder, drags: [primaryNote], insideRow: false, holderWithinDrags: false }), true);
   });
   check("over the middle of a row that can't take it: allowed beside it, if the row's list can", () => {
-    assert.equal(dropRefused({ target: note, holder: folder, drags: [primaryNote], insideRow: true, holderWithinDrags: false }), false);
-    assert.equal(dropRefused({ target: note, holder: null, drags: [primaryNote], insideRow: true, holderWithinDrags: false }), false);
-    assert.equal(dropRefused({ target: reference, holder: note, drags: [primaryNote], insideRow: true, holderWithinDrags: false }), true);
-    assert.equal(dropRefused({ target: note, holder: folder, drags: [primaryNote], insideRow: true, holderWithinDrags: true }), true);
+    assert.equal(dropRefused({ target: file, holder: folder, drags: [primaryNote], insideRow: true, holderWithinDrags: false }), false);
+    assert.equal(dropRefused({ target: file, holder: null, drags: [primaryNote], insideRow: true, holderWithinDrags: false }), false);
+    assert.equal(dropRefused({ target: reference, holder: table, drags: [primaryNote], insideRow: true, holderWithinDrags: false }), true);
+    assert.equal(dropRefused({ target: file, holder: folder, drags: [primaryNote], insideRow: true, holderWithinDrags: true }), true);
   });
   check("a row that takes the drag inside it, and the top level, always allow it", () => {
     assert.equal(dropRefused({ target: folder, holder: null, drags: [primaryNote], insideRow: true, holderWithinDrags: false }), false);
@@ -860,13 +890,14 @@ console.log("\ndrags that stick (source pins)");
     assert.ok(fn.includes("holderWithinDrags: holder !== null && dragNodes.some((dragNode) => isWithin(holder, dragNode)),"));
   });
   check("handleMove places that drop beside the row, on the half the pointer was in", () => {
-    assert.ok(/!acceptsDropInto\(parentNode\.data, drags\)\)\s*\{/.test(fileTree));
+    assert.ok(fileTree.includes("takesDropInside(parentNode.data, drags)"));
+    assert.ok(/!parentNode\.isRoot && !releasedInside\) \{/.test(fileTree));
     assert.ok(fileTree.includes("index = besideRowIndex(rowIndex, dropEdgeFor(row.id));"));
     assert.ok(/onMove\(\{\s*dragIds: realDragIds,\s*parentId,\s*index,\s*afterId,/.test(fileTree));
   });
   check("the row records the same half it draws its line on, and highlights only when it takes the drop", () => {
     assert.ok(fileNode.includes("const edge = dropEdgeAt(event.clientY, rect.top, rect.height);"));
-    assert.ok(fileNode.includes("noteDropEdge(data.id, edge);"));
+    assert.ok(fileNode.includes("const since = noteDropEdge(data.id, edge);"));
     assert.ok(fileNode.includes("if (takesDropInside) {"));
   });
   check("a row inside a shortcut prefetches and drags out as the original", () => {

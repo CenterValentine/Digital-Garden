@@ -108,6 +108,8 @@ export interface ContentDetailResponse {
     id: string;
     title: string;
   } | null;
+  /** Live children that aren't references — what this item holds. */
+  heldCount?: number;
 
   // Full payload data (one of these will be present)
   note?: {

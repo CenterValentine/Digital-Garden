@@ -7,6 +7,7 @@ import "server-only";
  * the same preview chat's `read_content` uses, plus a structured schema.
  */
 
+import { describeHeldContent } from "@/lib/domain/ai-context/holds-index";
 import type { JSONContent } from "@tiptap/core";
 import { prisma } from "@/lib/database/client";
 import { logger } from "@/lib/core/logger";
@@ -206,6 +207,11 @@ export async function read(
           if (links.rewritten > 0) structured.presignedLinks = links.rewritten;
           const fences = (body.match(FENCE) ?? []).length;
           if (fences > 0) body += `\n\n[${fences} \`\`\`dg-block fence${fences === 1 ? "" : "s"} above: blocks the serializer could not express as markdown. Leave them exactly as they are if you write this note back.]`;
+          // What the note holds (holds-index.ts): every note can hold content
+          // like a folder. Its children sit under it, so they're in the
+          // token's scope whenever the note is.
+          const held = await describeHeldContent(scope.userId, node.id);
+          if (held) body += `\n\n${held}`;
           break;
         }
         case "data": {

@@ -8,6 +8,7 @@ import "server-only";
  * same catalog and builder chat's `insert_block` uses.
  */
 
+import { holdingContentTypes, holdingTypesPhrase } from "@/lib/domain/content/containers";
 import crypto from "crypto";
 import type { JSONContent } from "@tiptap/core";
 import { prisma } from "@/lib/database/client";
@@ -33,6 +34,9 @@ import { internalError, ok, refuse, type McpToolResult } from "../results";
 export const UPLOAD_BASE64_MAX_BYTES = 2 * 1024 * 1024;
 const UPLOAD_URL_MAX_BYTES = 25 * 1024 * 1024;
 const UPLOAD_URL_TIMEOUT_MS = 30_000;
+
+/** Notes hold content too (containers.ts, 2026-12-02); the wording follows the table. */
+const PARENT_REFUSAL = `That parent is not reachable with this token, or can't hold content (it must be ${holdingTypesPhrase()}).`;
 
 async function ownedNode(scope: McpScope, id: string, types?: string[]) {
   if (!(await scope.nodeInScope(id))) return null;
@@ -60,8 +64,8 @@ async function resolveParentFolder(scope: McpScope, parentId: string | undefined
         "parentId is required: this token reaches more than one folder, and new items are never created at the garden root. Use garden_list_tree to pick the folder where the user keeps this kind of thing.",
     };
   }
-  const folder = await ownedNode(scope, candidate, ["folder"]);
-  if (!folder) return { refusal: "That parent folder is not reachable with this token, or is not a folder." };
+  const folder = await ownedNode(scope, candidate, holdingContentTypes());
+  if (!folder) return { refusal: PARENT_REFUSAL };
   return { id: folder.id };
 }
 
@@ -174,8 +178,8 @@ export async function writeCode(
 
 export async function createFolder(scope: McpScope, input: { parentId: string; title: string }): Promise<McpToolResult> {
   try {
-    const parent = await ownedNode(scope, input.parentId, ["folder"]);
-    if (!parent) return refuse("That parent folder is not reachable with this token, or is not a folder.");
+    const parent = await ownedNode(scope, input.parentId, holdingContentTypes());
+    if (!parent) return refuse(PARENT_REFUSAL);
     const result = await findOrCreateFolder(scope.userId, input.title.trim(), parent.id);
     return ok(`${result.created ? "Created" : "Found existing"} folder "${input.title.trim()}" (${result.contentNodeId}) in ${parent.title}.`, {
       id: result.contentNodeId,
@@ -229,8 +233,8 @@ export async function uploadFile(
   try {
     if (!input.base64 && !input.sourceUrl) return refuse("Give either base64 or sourceUrl.");
     if (input.base64 && input.sourceUrl) return refuse("Give base64 OR sourceUrl, not both.");
-    const parent = await ownedNode(scope, input.parentId, ["folder"]);
-    if (!parent) return refuse("That parent folder is not reachable with this token, or is not a folder.");
+    const parent = await ownedNode(scope, input.parentId, holdingContentTypes());
+    if (!parent) return refuse(PARENT_REFUSAL);
 
     let buffer: Buffer;
     let mimeType = input.mimeType;

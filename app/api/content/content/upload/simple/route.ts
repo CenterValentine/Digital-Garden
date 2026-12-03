@@ -7,6 +7,7 @@
  * Use this for testing until CORS is configured on R2 bucket
  */
 
+import { canHoldContent, holdingTypesPhrase } from "@/lib/domain/content/containers";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/database/client";
 import { requireAuth } from "@/lib/infrastructure/auth/middleware";
@@ -162,13 +163,15 @@ export async function POST(request: NextRequest) {
         // uploads nest attachments under the database node (owner decision:
         // File columns = external content brought in), and this folder-only
         // check was silently 400ing every one of them.
-        if (parent.contentType !== "folder" && parent.contentType !== "data") {
+        // Anything that holds content (containers.ts: a folder or a note),
+        // plus a database for its File cells.
+        if (!canHoldContent(parent) && parent.contentType !== "data") {
           return NextResponse.json(
             {
               success: false,
               error: {
                 code: "VALIDATION_ERROR",
-                message: "Parent must be a folder or a database",
+                message: `Parent must be ${holdingTypesPhrase()}, or a database`,
               },
             },
             { status: 400 }

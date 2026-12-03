@@ -3,8 +3,9 @@
  *
  * Open/closed state of the "Contents" section — the folder view (list,
  * gallery, kanban, dashboard, canvas) that sits UNDER an item's notes for
- * the two kinds of content that hold other content: folders and charters
- * (lib/domain/content/charter-container.ts).
+ * the two kinds of content that hold other content: folders and notes
+ * (lib/domain/content/containers.ts; charters first, every note since
+ * 2026-12-02).
  *
  * Per item, because the right answer differs by item: a project folder is
  * opened to see its contents, while a charter is opened to read the charter
@@ -17,7 +18,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-export type ContentsSectionKind = "folder" | "charter";
+export type ContentsSectionKind = "folder" | "note";
 
 interface ContentsSectionStore {
   /** Only items the user toggled. Absent = the kind's default. */
@@ -38,8 +39,8 @@ export function resolveContentsCollapsed(
 ): boolean {
   if (stored !== undefined) return stored;
   // Owner, 2026-12-02: folders open (you came to see what's in them),
-  // charters collapsed (you came to read the charter).
-  return kind === "charter";
+  // notes collapsed (you came to read the note) — charters included (D6).
+  return kind === "note";
 }
 
 export const useContentsSectionStore = create<ContentsSectionStore>()(

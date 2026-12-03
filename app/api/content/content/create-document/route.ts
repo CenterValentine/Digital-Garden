@@ -7,6 +7,7 @@
  * Similar to file upload but generates the file content programmatically
  */
 
+import { canHoldContent, holdingTypesPhrase } from "@/lib/domain/content/containers";
 import { NextRequest, NextResponse } from "next/server";
 import { after } from "next/server";
 import { markContextDirty } from "@/lib/domain/ai-context/context-dirty";
@@ -203,13 +204,14 @@ export async function POST(request: NextRequest) {
           );
         }
 
-        if (parent.contentType !== "folder") {
+        // Anything that holds content (containers.ts): a folder or a note.
+        if (!canHoldContent(parent)) {
           return NextResponse.json(
             {
               success: false,
               error: {
                 code: "VALIDATION_ERROR",
-                message: "Parent must be a folder",
+                message: `Parent must be ${holdingTypesPhrase()}`,
               },
             },
             { status: 400 }

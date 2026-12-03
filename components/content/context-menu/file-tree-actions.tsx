@@ -66,6 +66,7 @@ import {
   deleteTargetsOfRowIds,
 } from "@/lib/features/content/shortcut-mirror";
 import { supportsCustomIcon } from "@/lib/domain/content/file-extension-utils";
+import { canHoldContent } from "@/lib/domain/content/containers";
 import { useContentStore } from "@/state/content-store";
 import { usePageTemplateStore } from "@/state/page-template-store";
 import { useSettingsStore } from "@/state/settings-store";
@@ -227,11 +228,13 @@ export const fileTreeActionProvider: ContextMenuActionProvider = (ctx) => {
   const isSingleSelection = selectedIds.length === 1;
   const isMultiSelection = selectedIds.length > 1;
   const isFolder = clickedNode?.isFolder || false;
-  // A charter note holds content like a folder (charter-container.ts): the
-  // Add items create INSIDE it. Folder-only actions (view mode, etc.) still
-  // read `isFolder`.
-  const holdsContentHere =
-    isFolder || (clickedNode?.contentType === "note" && clickedNode?.isCharter === true);
+  // Every note holds content like a folder (containers.ts, 2026-12-02): the
+  // Add items create INSIDE it. Folder-only actions still read `isFolder`.
+  const holdsContentHere = isFolder || canHoldContent({ contentType: clickedNode?.contentType });
+  // The View section is about what an item holds: a folder always offers it,
+  // a note only once it holds something (otherwise every note's menu would
+  // grow view options for contents it doesn't have).
+  const offersContentsView = isFolder || (holdsContentHere && clickedNode?.hasPrimaryChildren === true);
   const isPeopleMount = clickedNode?.treeNodeKind === "peopleGroup" || clickedNode?.treeNodeKind === "person";
   /**
    * A mirrored row is a VIEW of content that lives elsewhere, addressed by a
@@ -265,7 +268,7 @@ export const fileTreeActionProvider: ContextMenuActionProvider = (ctx) => {
       // Empty space → root level
       targetId = null;
     } else if (holdsContentHere) {
-      // Folder or charter → create inside it (children)
+      // Folder or note → create inside it (children)
       targetId = clickedId;
     } else {
       // File → create as sibling (same parent)
@@ -518,7 +521,7 @@ export const fileTreeActionProvider: ContextMenuActionProvider = (ctx) => {
 
     // Import Skill — available wherever new content can be created (single
     // selection or empty space). Same target rule as the Add submenu:
-    // folder/charter → into it, file/note → sibling, empty → root.
+    // folder/note → into it, any other item → sibling, empty → root.
     if ((isSingleSelection || !clickedId) && !isMirrorRow) {
       const importTarget: string | null = !clickedId
         ? null
@@ -650,9 +653,9 @@ export const fileTreeActionProvider: ContextMenuActionProvider = (ctx) => {
     });
   }
 
-  // Section 2: Folder view mode (folders and charters, single selection).
+  // Section 2: Contents view mode (folders, and notes that hold content).
   // Stored on the item itself (its FolderPayload), so set from its own row.
-  if (isSingleSelection && clickedId && holdsContentHere && onSetFolderView && !isMirrorRow) {
+  if (isSingleSelection && clickedId && offersContentsView && onSetFolderView && !isMirrorRow) {
     sections.push({
       title: "View",
       actions: [

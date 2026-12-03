@@ -26,6 +26,7 @@
  * (retry naturally) and are logged, never thrown to callers.
  */
 
+import { canHoldContent } from "@/lib/domain/content/containers";
 import { generateObject } from "ai";
 import { z } from "zod/v4";
 import { prisma } from "@/lib/database/client";
@@ -912,7 +913,12 @@ async function collectScope(
       // FOLDER shields its entire subtree (no descent).
       if (childMode === ContextMode.OPT_OUT) continue;
       scope.push(toScopeNode(child, depth, childMode));
-      if (child.contentType === "folder") {
+      // Descend into anything that holds content (containers.ts): folders,
+      // and since 2026-12-02 notes, whose children were otherwise never
+      // reached by a folder's refresh. Not into databases — their children
+      // are their own attachments and promoted rows, and summarising those
+      // would spend the user's key on files they never asked about.
+      if (canHoldContent(child)) {
         resolvedByFolder.set(child.id, childMode);
         nextFrontier.push(child.id);
       }

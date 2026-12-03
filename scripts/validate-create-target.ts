@@ -15,11 +15,13 @@ const nodes: CreateTargetNode[] = [
   { id: "noteInA", contentType: "note", parentId: "folderA" },
   { id: "shortcutInA", contentType: "shortcut", parentId: "folderA" },
   { id: "rootNote", contentType: "note", parentId: null },
-  { id: "orphan", contentType: "note", parentId: "trashedFolder" },
+  { id: "fileInA", contentType: "file", parentId: "folderA" },
+  { id: "orphan", contentType: "file", parentId: "trashedFolder" },
   // view-scoped tree: top level items hang off the (hidden) view root
   { id: "viewFolder", contentType: "folder", parentId: "viewRoot" },
   { id: "viewNote", contentType: "note", parentId: "viewRoot" },
-  // A charter holds content like a folder (charter-container.ts).
+  { id: "viewFile", contentType: "file", parentId: "viewRoot" },
+  // Every note holds content (containers.ts, 2026-12-02); a charter is just a note here.
   { id: "charterInA", contentType: "note", parentId: "folderA", note: { charter: true } },
   { id: "noteInCharter", contentType: "note", parentId: "charterInA" },
 ];
@@ -37,19 +39,24 @@ function check(name: string, fn: () => void) {
 check("explicit folder wins over the selection", () => {
   assert.equal(resolve("folderA", ["rootNote"]), "folderA");
 });
-check("explicit non-folder / shortcut → sibling (its parent)", () => {
-  assert.equal(resolve("noteInA", []), "folderA");
+check("explicit item that can't hold content (file, shortcut) → sibling (its parent)", () => {
+  assert.equal(resolve("fileInA", []), "folderA");
   assert.equal(resolve("shortcutInA", []), "folderA");
 });
-check("selected folder → inside it; selected item → beside it", () => {
-  assert.equal(resolve(null, ["folderA"]), "folderA");
-  assert.equal(resolve(null, ["noteInA"]), "folderA");
-  assert.equal(resolve(null, ["rootNote"]), null);
+check("owner D1: a selected NOTE takes a + New inside it, like a folder", () => {
+  assert.equal(resolve("noteInA", []), "noteInA");
+  assert.equal(resolve(null, ["noteInA"]), "noteInA");
+  assert.equal(resolve(null, ["rootNote"]), "rootNote");
+  assert.equal(resolve(null, ["noteInCharter"]), "noteInCharter");
 });
-check("a charter is a container: explicit or selected → inside it; its child → beside the child", () => {
+check("selected folder → inside it; selected item that can't nest → its parent", () => {
+  assert.equal(resolve(null, ["folderA"]), "folderA");
+  assert.equal(resolve(null, ["fileInA"]), "folderA");
+  assert.equal(resolve(null, ["shortcutInA"]), "folderA");
+});
+check("a charter is a note: inside it", () => {
   assert.equal(resolve("charterInA", []), "charterInA");
   assert.equal(resolve(null, ["charterInA"]), "charterInA");
-  assert.equal(resolve(null, ["noteInCharter"]), "charterInA");
 });
 check("nothing / multiple / stale / virtual selection → top of tree", () => {
   assert.equal(resolve(null, []), null);
@@ -63,7 +70,8 @@ check("orphan of a trashed folder → top of tree, never the dead id", () => {
 });
 check("view scope: top level is tree-space null, server-space view root", () => {
   assert.equal(resolve(null, [], "viewRoot"), null);
-  assert.equal(resolve(null, ["viewNote"], "viewRoot"), null);
+  assert.equal(resolve(null, ["viewNote"], "viewRoot"), "viewNote");
+  assert.equal(resolve(null, ["viewFile"], "viewRoot"), null);
   assert.equal(resolve("viewRoot", [], "viewRoot"), null);
   assert.equal(resolve(null, ["viewFolder"], "viewRoot"), "viewFolder");
   assert.equal(toServerParent(null, "viewRoot"), "viewRoot");
