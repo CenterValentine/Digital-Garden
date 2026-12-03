@@ -601,9 +601,16 @@ console.log("\none order, one placement (source pins)");
     assert.ok(/index \+ i,\s*anchorFor\(i\),\s*\);/.test(move), "applyMoveToTree must receive the anchor");
     assert.ok(/finally \{[\s\S]*endTreeEdit\(\)/.test(move), "the move must end its edit in a finally");
   });
-  check("the inline create asks for the top — where its placeholder already is", () => {
-    assert.ok(source.includes('position: "top"'));
+  check("the inline create asks for where its placeholder already is — after its anchor, else the top", () => {
+    assert.ok(
+      source.includes('position: afterId ? { afterId } : "top"'),
+      "the create must send its anchor (or the top) — the placeholder sits there"
+    );
     assert.ok(createRoute.includes('position === "top"') && createRoute.includes("displayOrderForTop("));
+    assert.ok(
+      /placeExistingRow\(\{[\s\S]*afterId/.test(createRoute),
+      "the create route must place an anchored create after its anchor"
+    );
   });
   check("optimistic rows from outside the tree are inserted sorted, not on top", () => {
     assert.ok(source.includes("sortedInsertIndex(list, node)"));
