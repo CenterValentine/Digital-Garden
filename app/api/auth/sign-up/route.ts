@@ -13,6 +13,7 @@ import {
 import { prisma } from "@/lib/database/client";
 import { logger, withRouteTrace, withSpan } from "@/lib/core/logger";
 import { createPersonalTenantForUser } from "@/lib/domain/tenancy";
+import { runSignInEffects } from "@/lib/domain/account-mail";
 
 const ROUTE_PATH = "/api/auth/sign-up";
 
@@ -144,7 +145,7 @@ export async function POST(request: NextRequest) {
 
           const session = await createSession(user.id);
           span.attr("created", true).summary("user + session created");
-          return { exists: false as const, session };
+          return { exists: false as const, session, user };
         },
       );
 
@@ -160,6 +161,14 @@ export async function POST(request: NextRequest) {
           { status: 409 }
         );
       }
+
+      // First device (no alert) + verification email + owner "new user" alert.
+      await runSignInEffects({
+        user: { ...result.user, emailVerifiedAt: null },
+        isNewUser: true,
+        method: "password",
+        userAgent: request.headers.get("user-agent"),
+      });
 
       return NextResponse.json(
         {

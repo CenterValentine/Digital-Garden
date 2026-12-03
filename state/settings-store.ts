@@ -286,6 +286,10 @@ export const useSettingsStore = create<SettingsStore>()(
               ...state.notifications?.kinds,
               ...notifications.kinds,
             },
+            emailKinds: {
+              ...state.notifications?.emailKinds,
+              ...notifications.emailKinds,
+            },
           },
           hasPendingChanges: true,
         }));

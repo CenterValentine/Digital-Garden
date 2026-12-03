@@ -159,7 +159,7 @@ export async function findOrCreateOAuthUser(
   refreshToken?: string,
   expiresIn?: number,
   scope?: string
-): Promise<{ user: User; account: Account }> {
+): Promise<{ user: User; account: Account; isNewUser: boolean }> {
   // Check if account already exists
   const existingAccount = await prisma.account.findUnique({
     where: {
@@ -191,11 +191,13 @@ export async function findOrCreateOAuthUser(
       return {
         user: updatedAccount.user as User,
         account: updatedAccount as unknown as Account,
+        isNewUser: false,
       };
     }
     return {
       user: existingAccount.user as User,
       account: existingAccount as unknown as Account,
+      isNewUser: false,
     };
   }
 
@@ -203,15 +205,18 @@ export async function findOrCreateOAuthUser(
   let user = await prisma.user.findUnique({
     where: { email },
   });
+  const isNewUser = !user;
 
   if (!user) {
-    // Create new user
+    // Create new user. The provider verified the address before handing it
+    // to us (the Google callback rejects email_verified=false).
     user = await prisma.user.create({
       data: {
         email,
         username,
         role: "guest",
         passwordHash: null, // OAuth users don't have passwords
+        emailVerifiedAt: new Date(),
       },
     });
 
@@ -229,6 +234,13 @@ export async function findOrCreateOAuthUser(
         error: err,
       });
     }
+  } else if (!user.emailVerifiedAt) {
+    // An existing password account is linking this provider: the provider
+    // just verified the same address, so the account is verified too.
+    user = await prisma.user.update({
+      where: { id: user.id },
+      data: { emailVerifiedAt: new Date() },
+    });
   }
 
   // Create account link with tokens
@@ -247,6 +259,7 @@ export async function findOrCreateOAuthUser(
   return {
     user: user as User,
     account: account as Account,
+    isNewUser,
   };
 }
 

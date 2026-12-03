@@ -20,6 +20,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAuth } from "@/lib/infrastructure/auth/middleware";
 import { consumeRateLimit, RATE_LIMITS } from "@/lib/infrastructure/rate-limiting";
+import { notifyOwnersInBackground } from "@/lib/infrastructure/email";
 import { logger, withRouteTrace } from "@/lib/core/logger";
 import {
   FEEDBACK_KIND_ORDER,
@@ -169,6 +170,17 @@ export async function POST(req: NextRequest) {
     try {
       const created = await createGitHubIssue(issue);
       if (created.ok && created.number && created.url) {
+        // Owner alert (OUTBOUND-EMAIL-PLAN.md #20) — not for feedback an owner filed.
+        if (session.user.role !== "owner") {
+          notifyOwnersInBackground({
+            kind: "feedback_filed",
+            subject: `Feedback #${created.number}: ${issue.title}`.slice(0, 150),
+            heading: "New feedback was filed",
+            paragraphs: [`From: ${session.user.username} (${session.user.role})\nIssue: #${created.number} ${issue.title}`],
+            action: { label: "Open the issue", url: created.url },
+            triggeredByUserId: session.user.id,
+          });
+        }
         return NextResponse.json({
           success: true,
           data: { number: created.number, url: created.url, labels: issue.labels },

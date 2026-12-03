@@ -150,6 +150,15 @@ export default function SignInPage() {
             </div>
           </div>
 
+          <div className="flex justify-end text-sm">
+            <Link
+              href="/forgot-password"
+              className="font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300"
+            >
+              Forgot your password?
+            </Link>
+          </div>
+
           <div>
             <button
               type="submit"

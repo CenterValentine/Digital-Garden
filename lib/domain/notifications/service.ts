@@ -22,6 +22,8 @@ import type {
   UnreadSummary,
 } from "./types";
 
+import { queueNotificationEmail } from "./email-channel";
+
 export type NotificationsPrismaClient = PrismaClient | Prisma.TransactionClient;
 
 /** Retention windows enforced by runMaintenance (days). */
@@ -148,6 +150,9 @@ export async function publishEvent(
         collapseKey: recipient.collapseKey ?? null,
       },
     });
+    // A NEW unread row only — a coalesced one (above) was already emailed,
+    // so a DM streak sends one email until it's read.
+    queueNotificationEmail(event.id, recipient.userId, input.kind);
   }
 
   return { eventId: event.id };

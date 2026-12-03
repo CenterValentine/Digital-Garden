@@ -6,7 +6,8 @@
  * Owner role required.
  */
 
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
+import { sendRoleChangedEmail } from "@/lib/domain/account-mail";
 import { prisma } from "@/lib/database/client";
 import { requireRole } from "@/lib/infrastructure/auth/middleware";
 import { logAuditAction, handleApiError } from "@/lib/domain/admin/audit";
@@ -110,6 +111,15 @@ export async function PATCH(
         reason: body.reason || null,
       },
       request
+    );
+
+    after(() =>
+      sendRoleChangedEmail(
+        { id: updated.id, email: updated.email, username: updated.username },
+        oldRole,
+        updated.role,
+        session.user.id,
+      ),
     );
 
     const response: ChangeRoleResponse = {

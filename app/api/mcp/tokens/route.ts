@@ -4,7 +4,8 @@
  * never accepted here. Mirrors /api/workflows/tokens.
  */
 
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
+import { sendAppConnectedEmail } from "@/lib/domain/account-mail";
 import { withRouteTrace, logger } from "@/lib/core/logger";
 import { requireAuth } from "@/lib/infrastructure/auth/middleware";
 import { createMcpTokenRecord, listMcpTokens } from "@/lib/domain/mcp/tokens";
@@ -56,6 +57,8 @@ export async function POST(request: NextRequest) {
         dailyCallCap: cap(body.dailyCallCap),
         expiresAt,
       });
+      // Security notice (OUTBOUND-EMAIL-PLAN.md #4).
+      after(() => sendAppConnectedEmail(session.user, name?.trim() || "MCP token", "token"));
       return NextResponse.json({ success: true, data }, { status: 201 });
     } catch (error) {
       if (error instanceof Error && /capabilit|root/i.test(error.message)) {
