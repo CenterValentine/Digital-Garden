@@ -230,8 +230,12 @@ export interface CreateContentRequest {
    * whose placeholder row is at the top. Absent = the default displayOrder
    * (0), so other callers — imports, AI tools, the extension — keep the order
    * they had (a bulk import placed "top" would reverse itself).
+   *
+   * `{ afterId }` = right after that sibling (the row a "+" create was made
+   * beside — create-target.ts resolveCreateAnchor). Falls back to "top" when
+   * the sibling isn't in the list.
    */
-  position?: "top";
+  position?: "top" | { afterId: string };
   categoryId?: string | null;
   peopleGroupId?: string | null;
   personId?: string | null;

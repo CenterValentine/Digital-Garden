@@ -7,6 +7,8 @@
  * Similar to file upload but generates the file content programmatically
  */
 
+import { placeExistingRow } from "@/lib/domain/content/sibling-slot";
+import { isUuid } from "@/lib/domain/content/uuid";
 import { canHoldContent, holdingTypesPhrase } from "@/lib/domain/content/containers";
 import { NextRequest, NextResponse } from "next/server";
 import { after } from "next/server";
@@ -47,6 +49,7 @@ export async function POST(request: NextRequest) {
         peopleGroupId = null,
         personId = null,
         provider = null,
+        afterId = null,
       }: {
         fileName: string;
         fileType: "docx" | "xlsx" | "json";
@@ -54,6 +57,8 @@ export async function POST(request: NextRequest) {
         peopleGroupId?: string | null;
         personId?: string | null;
         provider?: "r2" | "s3" | "vercel" | null;
+        /** File right after this sibling (create-target.ts resolveCreateAnchor). */
+        afterId?: string | null;
       } = body;
 
       if (!fileName) {
@@ -370,6 +375,16 @@ export async function POST(request: NextRequest) {
           throw new Error("Failed to create content after retries");
         },
       );
+
+      // Made beside a row (an image, a file): right after it, not on top.
+      if (typeof afterId === "string" && isUuid(afterId)) {
+        await placeExistingRow({
+          ownerId: session.user.id,
+          rowId: content.id,
+          parentId: parentId || null,
+          placement: { afterId },
+        });
+      }
 
       // Folder Studio auto-context: a new child changes the parent's roll-up.
       after(() => markContextDirty([parentId || null]));

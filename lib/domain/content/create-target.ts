@@ -70,6 +70,36 @@ export function resolveCreateParent(input: ResolveCreateParentInput): string | n
   return holdsContent(node) ? node.id : toTreeSpace(node.parentId, input);
 }
 
+/**
+ * WHERE among its siblings a "+" create lands: right after the item it was
+ * made "beside" (owner, 2026-12-02: select an image, "+ New" → the new item
+ * appears next to the image, not at the top of its folder).
+ *
+ * The anchor is the candidate — the row a context-menu Add was opened on, or
+ * else the single selection — when that row can't hold content and so sent
+ * the create to its parent. Anything else (a folder or note that takes the
+ * create inside, no selection, a virtual or stale row, a row in another list)
+ * has no anchor: the new item goes first, as before.
+ *
+ * `resolvedParentId` is the tree-space parent `resolveCreateParent` chose.
+ */
+export function resolveCreateAnchor(input: {
+  candidateId: string | null | undefined;
+  resolvedParentId: string | null;
+  findNode: (id: string) => CreateTargetNode | null;
+  viewRootId: string | null;
+}): string | null {
+  const { candidateId, resolvedParentId, findNode, viewRootId } = input;
+  if (!candidateId || isVirtualParent(candidateId)) return null;
+  if (resolvedParentId && isVirtualParent(resolvedParentId)) return null;
+  const node = findNode(candidateId);
+  if (!node || holdsContent(node)) return null;
+  // The anchor must sit in the list the create lands in (tree space: the
+  // view root's children are the top level).
+  const nodeParent = !node.parentId || node.parentId === viewRootId ? null : node.parentId;
+  return nodeParent === resolvedParentId ? node.id : null;
+}
+
 /** Tree-space parent → the parentId a server write should use. */
 export function toServerParent(treeParentId: string | null, viewRootId: string | null): string | null {
   if (treeParentId && (treeParentId.startsWith("peopleGroup:") || treeParentId.startsWith("person:"))) {

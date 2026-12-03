@@ -67,6 +67,7 @@ import {
 } from "@/lib/features/content/shortcut-mirror";
 import { supportsCustomIcon } from "@/lib/domain/content/file-extension-utils";
 import { canHoldContent } from "@/lib/domain/content/containers";
+import { withCreateAnchorHint } from "@/lib/features/content/create-anchor-hint";
 import { useContentStore } from "@/state/content-store";
 import { usePageTemplateStore } from "@/state/page-template-store";
 import { useSettingsStore } from "@/state/settings-store";
@@ -297,6 +298,19 @@ export const fileTreeActionProvider: ContextMenuActionProvider = (ctx) => {
       onCreateHope: isPeopleMount ? undefined : onCreateHope,
       onCreateWorkflow: isPeopleMount ? undefined : onCreateWorkflow,
     };
+
+    // Add on a row that can't hold content creates in its parent; the new
+    // item should land right after the row (create-target.ts
+    // resolveCreateAnchor). Each Add hands the row along as a one-shot hint.
+    const anchorId = clickedId && !holdsContentHere ? clickedId : null;
+    if (anchorId) {
+      const record = callbacks as unknown as Record<string, unknown>;
+      for (const [key, value] of Object.entries(record)) {
+        if (typeof value === "function") {
+          record[key] = withCreateAnchorHint(anchorId, value as (...args: unknown[]) => unknown);
+        }
+      }
+    }
 
     const { categories: ptCategories, templates: ptTemplates } =
       usePageTemplateStore.getState();

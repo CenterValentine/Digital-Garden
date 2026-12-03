@@ -35,6 +35,7 @@ import { useSearchStore } from "@/state/search-store";
 import { useTreeStateStore } from "@/state/tree-state-store";
 import { useCharterIdsStore } from "@/state/charter-ids-store";
 import { useHolderIdsStore } from "@/state/holder-ids-store";
+import { takeCreateAnchorHint } from "@/lib/features/content/create-anchor-hint";
 import { DuplicateNestedDialog, type DuplicateNestedAsk } from "@/components/content/dialogs/DuplicateNestedDialog";
 import { useContentTreeVersionStore } from "@/state/content-tree-version-store";
 import { useWorkspaceStore } from "@/extensions/workplaces/state/workspace-store";
@@ -47,6 +48,7 @@ import { recordCreateDestination } from "@/state/create-destination-store";
 import { useTreeRevealStore } from "@/state/tree-reveal-store";
 import {
   registerCreateTargetResolver,
+  resolveCreateAnchor,
   resolveCreateParent,
   toServerParent,
   type TreeLevelTarget,
@@ -360,6 +362,8 @@ export function LeftSidebarContent({
     parentId: string | null;
     tempId: string; // Temporary ID for the placeholder node
     fromTemplateId?: string;
+    /** File the new row right after this sibling (create-target.ts resolveCreateAnchor). */
+    afterId?: string;
   } | null>(null);
   const [expandNodeId, setExpandNodeId] = useState<string | null>(null);
   // Reveal requests (toolbar "show in file tree", breadcrumb, and the tree
@@ -2345,7 +2349,7 @@ export function LeftSidebarContent({
       return;
     }
 
-    const { type, parentId, tempId, fromTemplateId } = creatingItem;
+    const { type, parentId, tempId, fromTemplateId, afterId } = creatingItem;
     const createTarget = treeData ? getCreateTarget(parentId, treeData) : {
       treeParentId: parentId,
       requestParentId: parentId,
@@ -2483,9 +2487,9 @@ export function LeftSidebarContent({
       const requestBody: Record<string, unknown> = {
         title: config.title,
         parentId: requestParentId,
-        // Where the placeholder row already is (insertTempNode puts it first),
-        // so the real row doesn't jump to its alphabetical spot on reconcile.
-        position: "top",
+        // Where the placeholder row already is (right after the anchor, else
+        // first), so the real row doesn't jump to another spot on reconcile.
+        position: afterId ? { afterId } : "top",
       };
       if (createTarget.peopleGroupId) {
         requestBody.peopleGroupId = createTarget.peopleGroupId;
@@ -2505,6 +2509,7 @@ export function LeftSidebarContent({
             fileName: config.title,
             fileType: config.fileType,
             parentId: requestParentId,
+            afterId: afterId ?? null,
           }),
         });
 
@@ -3626,6 +3631,10 @@ ${workbenchWarning}`
     requestedParentId: string | null,
     type: "folder" | "note" | "file" | "code" | "html" | "docx" | "xlsx" | "json" | "external" | "shortcut" | "chat" | "visualization" | "data" | "hope" | "workflow"
   ) => {
+    // First, synchronously: the row a context-menu Add was opened on (a
+    // one-shot hint; create-anchor-hint.ts). Taken before any branch so it
+    // never lingers.
+    const hintedAnchorId = takeCreateAnchorHint();
     // File upload requires special two-phase flow - open upload dialog
     if (type === "file") {
       // Scoped views default the upload destination to the view root.
@@ -3670,6 +3679,17 @@ ${workbenchWarning}`
     // else the top of the current tree. Tree space: server writes remap null
     // to the view root below.
     const parentId = resolveTreeParent(requestedParentId, treeData, scopedRootParentId);
+    // Land right after the row the create was made beside (an image, a file
+    // — create-target.ts resolveCreateAnchor), not at the top of the list.
+    const selectionNow = useTreeStateStore.getState().selectedIds.map(targetRowOfSelection);
+    const anchorId = resolveCreateAnchor({
+      candidateId:
+        hintedAnchorId ??
+        (requestedParentId == null && selectionNow.length === 1 ? selectionNow[0] : null),
+      resolvedParentId: parentId,
+      findNode: (id) => findTreeNodeById(treeData, id),
+      viewRootId: scopedRootParentId,
+    });
 
     const createTarget = getCreateTarget(parentId, treeData);
     if ((createTarget.peopleGroupId || createTarget.personId) && !["folder", "note"].includes(type)) {
@@ -3715,19 +3735,22 @@ ${workbenchWarning}`
       } : undefined,
     };
 
-    // Insert temporary node into tree data
+    // Insert temporary node into tree data: right after the anchor when
+    // there is one, else first — where the server will file it.
+    const placeIn = (list: TreeNode[]): TreeNode[] => {
+      const at = anchorId ? list.findIndex((node) => node.id === anchorId) : -1;
+      return at >= 0 ? [...list.slice(0, at + 1), tempNode, ...list.slice(at + 1)] : [tempNode, ...list];
+    };
     const insertTempNode = (nodes: TreeNode[]): TreeNode[] => {
       if (createTarget.treeParentId === null) {
-        // Insert at root level (at the beginning)
-        return [tempNode, ...nodes];
+        return placeIn(nodes);
       }
 
       return nodes.map((node) => {
         if (node.id === createTarget.treeParentId) {
-          // Found parent - insert temp node as first child
           return {
             ...node,
-            children: [tempNode, ...(node.children || [])],
+            children: placeIn(node.children || []),
           };
         }
         if (node.children) {
@@ -3754,6 +3777,7 @@ ${workbenchWarning}`
       type,
       parentId: createTarget.treeParentId,
       tempId,
+      afterId: anchorId ?? undefined,
     });
 
     // IMPORTANT: If creating inside a folder, we need to auto-expand it

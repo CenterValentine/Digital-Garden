@@ -4,7 +4,9 @@
  */
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
+  resolveCreateAnchor,
   resolveCreateParent,
   toServerParent,
   type CreateTargetNode,
@@ -82,6 +84,52 @@ check("people virtual + optimistic temp parents pass through", () => {
   assert.equal(resolve("peopleGroup:g1", []), "peopleGroup:g1");
   assert.equal(resolve("temp-123", []), "temp-123");
   assert.equal(toServerParent("person:p1", "viewRoot"), "person:p1");
+});
+
+const anchor = (candidateId: string | null, viewRootId: string | null = null) =>
+  resolveCreateAnchor({
+    candidateId,
+    resolvedParentId: resolveCreateParent({
+      explicitParentId: null,
+      selectedIds: candidateId ? [candidateId] : [],
+      findNode,
+      viewRootId,
+    }),
+    findNode,
+    viewRootId,
+  });
+check("made beside a row that can't nest → lands right after that row (owner, 2026-12-02)", () => {
+  assert.equal(anchor("fileInA"), "fileInA");
+  assert.equal(anchor("shortcutInA"), "shortcutInA");
+  assert.equal(anchor("viewFile", "viewRoot"), "viewFile");
+});
+check("no anchor when the create goes INSIDE, or there's no real row", () => {
+  assert.equal(anchor("noteInA"), null);
+  assert.equal(anchor("folderA"), null);
+  assert.equal(anchor(null), null);
+  assert.equal(anchor("gone"), null);
+  assert.equal(anchor("peopleGroup:g1"), null);
+});
+check("a row that holds content is never an anchor, even in the same list (a stray hint)", () => {
+  assert.equal(resolveCreateAnchor({ candidateId: "noteInA", resolvedParentId: "folderA", findNode, viewRootId: null }), null);
+  assert.equal(resolveCreateAnchor({ candidateId: "charterInA", resolvedParentId: "folderA", findNode, viewRootId: null }), null);
+});
+check("an anchor from another list than the one the create lands in is ignored", () => {
+  assert.equal(
+    resolveCreateAnchor({ candidateId: "fileInA", resolvedParentId: "viewFolder", findNode, viewRootId: null }),
+    null,
+  );
+});
+check("the tree, the menu and both create routes carry the anchor", () => {
+  const sidebar = readFileSync("components/content/content/LeftSidebarContent.tsx", "utf8");
+  const handleCreate = sidebar.slice(sidebar.indexOf("  const handleCreate = async ("));
+  assert.ok(/=> \{\s*\/\/ First, synchronously[\s\S]{0,200}const hintedAnchorId = takeCreateAnchorHint\(\);/.test(handleCreate),
+    "the hint must be taken before any branch or await");
+  assert.ok(sidebar.includes('position: afterId ? { afterId } : "top",'));
+  assert.ok(sidebar.includes("afterId: afterId ?? null,"));
+  assert.ok(readFileSync("components/content/context-menu/file-tree-actions.tsx", "utf8").includes("withCreateAnchorHint(anchorId,"));
+  assert.ok(readFileSync("app/api/content/content/route.ts", "utf8").includes("placement: { afterId },"));
+  assert.ok(readFileSync("app/api/content/content/create-document/route.ts", "utf8").includes("placement: { afterId },"));
 });
 
 console.log(`create-target:check passed (${checks} checks)`);
