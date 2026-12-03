@@ -1,0 +1,148 @@
+import FileProvider
+import UniformTypeIdentifiers
+
+/// A real garden item, read-only until Phase 1b exists: Finder greys out rename, move,
+/// delete and saving, so nothing can be "written" into a server that can't accept it yet.
+final class RemoteItem: NSObject, NSFileProviderItem, NSFileProviderItemDecorating {
+    private static let iso: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
+
+    private let item: FeedItem
+    private let name: String
+    private let isRoot: Bool
+    /// Bytes actually downloaded. Generated files (.dgnote, .csv, .webloc) have no size in
+    /// the feed until rendered, and a reported size of 0 makes macOS keep an EMPTY file.
+    private let downloadedSize: Int?
+
+    init(_ stored: SyncStore.Stored) {
+        item = stored.item
+        name = stored.finderName ?? stored.item.name
+        isRoot = false
+        downloadedSize = nil
+    }
+
+    init(_ stored: SyncStore.Stored, downloadedSize: Int) {
+        item = stored.item
+        name = stored.finderName ?? stored.item.name
+        isRoot = false
+        self.downloadedSize = downloadedSize
+    }
+
+    private init(root: Void) {
+        item = FeedItem(id: SyncStore.rootID, parentId: SyncStore.rootID, name: "Digital Garden (dev)", isFolder: true,
+                        contentType: "folder", contentVersion: "0", metadataVersion: "0", size: nil,
+                        modifiedAt: "1970-01-01T00:00:00.000Z", pairedNoteId: nil)
+        name = item.name
+        isRoot = true
+        downloadedSize = nil
+    }
+
+    static let root = RemoteItem(root: ())
+
+    static func identifier(_ id: String) -> NSFileProviderItemIdentifier {
+        id == SyncStore.rootID ? .rootContainer : NSFileProviderItemIdentifier(id)
+    }
+
+    var itemIdentifier: NSFileProviderItemIdentifier { isRoot ? .rootContainer : Self.identifier(item.id) }
+    var parentItemIdentifier: NSFileProviderItemIdentifier { isRoot ? .rootContainer : Self.identifier(item.parentId) }
+    var filename: String { name }
+
+    var contentType: UTType {
+        if item.isFolder { return .folder }
+        return UTType(filenameExtension: (name as NSString).pathExtension) ?? .data
+    }
+
+    var capabilities: NSFileProviderItemCapabilities {
+        item.isFolder ? [.allowsReading, .allowsContentEnumerating] : [.allowsReading]
+    }
+
+    var contentPolicy: NSFileProviderContentPolicy {
+        isRoot ? .downloadLazily : .inherited
+    }
+
+    var itemVersion: NSFileProviderItemVersion {
+        NSFileProviderItemVersion(contentVersion: Data(item.contentVersion.utf8),
+                                  metadataVersion: Data(item.metadataVersion.utf8))
+    }
+
+    /// A file MUST report a size, even before it's known (spike finding, 2026-12-03): with
+    /// `documentSize == nil` macOS keeps the downloaded file EMPTY (0 bytes) even though
+    /// fetchContents returned the bytes. With any value it stores the real bytes and corrects
+    /// the size itself — it does not truncate. Generated files (.dgnote, .csv, .webloc) have
+    /// no size until rendered, so 1 byte stands in until the first download. Folders: nil.
+    var documentSize: NSNumber? {
+        item.isFolder ? nil : NSNumber(value: downloadedSize ?? item.size ?? 1)
+    }
+    var contentModificationDate: Date? { Self.iso.date(from: item.modifiedAt) }
+    var creationDate: Date? { contentModificationDate }
+
+    var decorations: [NSFileProviderItemDecorationIdentifier]? {
+        item.pairedNoteId == nil ? nil : [GardenItem.contentsDecoration]
+    }
+
+    var userInfo: [AnyHashable: Any]? {
+        item.pairedNoteId.map { ["pairedNoteId": $0] }
+    }
+}
+
+/// Enumerates the real garden from this Mac's store, pulling the feed first.
+final class RemoteEnumerator: NSObject, NSFileProviderEnumerator {
+    private let container: NSFileProviderItemIdentifier
+    private let api: SyncAPI?
+
+    init(container: NSFileProviderItemIdentifier, api: SyncAPI?) {
+        self.container = container
+        self.api = api
+    }
+
+    func invalidate() {}
+
+    private var containerID: String {
+        container == .rootContainer ? SyncStore.rootID : container.rawValue
+    }
+
+    private func pull(force: Bool = false) throws {
+        guard let api else { throw SyncAPIError.notConfigured }
+        try SyncStore.shared.pull(api, force: force)
+    }
+
+    func enumerateItems(for observer: NSFileProviderEnumerationObserver, startingAt page: NSFileProviderPage) {
+        do {
+            try pull()
+            let entries = container == .workingSet ? SyncStore.shared.all() : SyncStore.shared.children(of: containerID)
+            Spike.log.debug("remote enumerateItems \(self.container.rawValue, privacy: .public) → \(entries.count)")
+            observer.didEnumerate(entries.map(RemoteItem.init))
+            observer.finishEnumerating(upTo: nil)
+        } catch let error as SyncAPIError {
+            observer.finishEnumeratingWithError(error.fileProviderError)
+        } catch {
+            observer.finishEnumeratingWithError(error)
+        }
+    }
+
+    func enumerateChanges(for observer: NSFileProviderChangeObserver, from anchor: NSFileProviderSyncAnchor) {
+        do {
+            try pull(force: true)
+            guard let changes = SyncStore.shared.changes(since: anchor) else {
+                observer.finishEnumeratingWithError(NSFileProviderError(.syncAnchorExpired))
+                return
+            }
+            let updated = container == .workingSet ? changes.updated : changes.updated.filter { $0.item.parentId == containerID }
+            Spike.log.debug("remote enumerateChanges → \(updated.count) updated, \(changes.deleted.count) deleted")
+            observer.didUpdate(updated.map(RemoteItem.init))
+            observer.didDeleteItems(withIdentifiers: changes.deleted.map(RemoteItem.identifier))
+            observer.finishEnumeratingChanges(upTo: SyncStore.shared.anchor, moreComing: false)
+        } catch let error as SyncAPIError {
+            observer.finishEnumeratingWithError(error.fileProviderError)
+        } catch {
+            observer.finishEnumeratingWithError(error)
+        }
+    }
+
+    func currentSyncAnchor(completionHandler: @escaping (NSFileProviderSyncAnchor?) -> Void) {
+        completionHandler(SyncStore.shared.anchor)
+    }
+}

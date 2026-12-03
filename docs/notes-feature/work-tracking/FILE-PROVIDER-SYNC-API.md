@@ -222,6 +222,10 @@ add an unregistered payload model, add a raw `UPDATE`, add a second client, remo
 - **Layout B in the feed:** a non-folder with visible children emits `<id>:contents`
   (paired, the note's name without extension); its children report it as their parent;
   a purge reports both ids. A token with ONE root makes that node the domain root (gap 13).
+- **Sizes (added 2026-12-03, read-first):** every generated file's `size` in the feed is
+  its exact rendered byte count, from the same renderer as the download and cached in Redis
+  per `<id>:<contentVersion>` (`lib/domain/sync/sizes.ts`). A placeholder size truncates a
+  first read on macOS (FILE-PROVIDER-PLAN "Read-first").
 - **Gate:** `pnpm sync:check` (in `build`, so in CI). It was mutation-tested 9/9 against a
   scratch mirror (`SYNC_CHECK_ROOT`): an unclassified model, a dropped trigger, removed
   parent bumps, ignored-column drift, the missing link migration, `REDIS_URL` removed, the

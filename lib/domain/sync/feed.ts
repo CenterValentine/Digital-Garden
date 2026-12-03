@@ -10,6 +10,7 @@ import "server-only";
  */
 
 import { prisma } from "@/lib/database/client";
+import { generatedSizes } from "./sizes";
 import {
   FINDER_KINDS,
   HOT_WINDOW_MS,
@@ -128,11 +129,11 @@ export async function readChangeFeed(scope: FeedScope, cursorSeq: string, nowMs:
         role: true,
         deletedAt: true,
         updatedAt: true,
-        notePayload: { select: { updatedAt: true } },
+        notePayload: { select: { updatedAt: true, tiptapJson: true } },
         filePayload: { select: { updatedAt: true, fileSize: true, fileExtension: true } },
-        htmlPayload: { select: { updatedAt: true } },
-        codePayload: { select: { updatedAt: true, language: true } },
-        externalPayload: { select: { updatedAt: true } },
+        htmlPayload: { select: { updatedAt: true, html: true } },
+        codePayload: { select: { updatedAt: true, language: true, code: true } },
+        externalPayload: { select: { updatedAt: true, url: true } },
       },
     }),
     scopedIds(scope),
@@ -167,6 +168,30 @@ export async function readChangeFeed(scope: FeedScope, cursorSeq: string, nowMs:
     const type = parentType.get(node.parentId);
     return type && holdsViaContents(type) ? contentsId(node.parentId) : node.parentId;
   };
+
+  // Exact sizes for generated files: a placeholder size truncates a first read (./sizes).
+  const contentDateOf = (node: (typeof nodes)[number]) =>
+    node.contentType === "data"
+      ? changedAtById.get(node.id)
+      : node.notePayload?.updatedAt ??
+        node.htmlPayload?.updatedAt ??
+        node.codePayload?.updatedAt ??
+        node.externalPayload?.updatedAt ??
+        null;
+  const sizes = await generatedSizes(
+    nodes
+      .filter((n) => n.contentType !== "folder" && n.contentType !== "file" && isFinderKind(n.contentType) && n.deletedAt === null)
+      .map((n) => ({
+        id: n.id,
+        ownerId: scope.ownerId,
+        contentType: n.contentType,
+        contentVersion: versionOf(contentDateOf(n)),
+        tiptapJson: n.notePayload?.tiptapJson,
+        html: n.htmlPayload?.html,
+        code: n.codePayload?.code,
+        url: n.externalPayload?.url,
+      })),
+  );
 
   const items: FeedItem[] = [];
   for (const node of nodes) {
@@ -206,7 +231,7 @@ export async function readChangeFeed(scope: FeedScope, cursorSeq: string, nowMs:
       contentType: kind,
       contentVersion: kind === "folder" ? "0" : versionOf(contentDate),
       metadataVersion: versionOf(node.updatedAt),
-      size: node.filePayload ? Number(node.filePayload.fileSize) : null,
+      size: node.filePayload ? Number(node.filePayload.fileSize) : (sizes.get(node.id) ?? null),
       modifiedAt: (contentDate ?? node.updatedAt).toISOString(),
     });
     if (holdsViaContents(kind)) {

@@ -84,6 +84,9 @@ targets:
                 LocalizedSubTitle: Move it somewhere outside this folder instead.
                 RecoveryOptions:
                   Continue: false
+        # The dev garden is served over plain HTTP on localhost; production is HTTPS.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
     entitlements:
       path: Provider/Provider.entitlements
       properties:

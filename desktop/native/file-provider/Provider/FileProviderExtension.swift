@@ -15,9 +15,16 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
 
     private let domain: NSFileProviderDomain
     private let server = FakeServer.shared
+    /// "Digital Garden (dev)" reads the real garden through the sync API; "Digital Garden"
+    /// stays on the fake server for the offline/conflict/layout-B experiments.
+    private let isReal: Bool
+    private lazy var api: SyncAPI? = SyncConfig.load().map(SyncAPI.init)
+    private static let readOnly = NSError(domain: NSCocoaErrorDomain, code: NSFeatureUnsupportedError,
+                                          userInfo: [NSLocalizedDescriptionKey: "The garden is read-only in Finder until Phase 1b."])
 
     required init(domain: NSFileProviderDomain) {
         self.domain = domain
+        self.isReal = Spike.isRealGarden(domain)
         super.init()
         Spike.log.info("extension init for domain \(domain.identifier.rawValue, privacy: .public)")
     }
@@ -34,6 +41,11 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
 
     func item(for identifier: NSFileProviderItemIdentifier, request: NSFileProviderRequest,
               completionHandler: @escaping (NSFileProviderItem?, Error?) -> Void) -> Progress {
+        if isReal {
+            let found = remoteItem(identifier)
+            completionHandler(found, found == nil ? NSFileProviderError(.noSuchItem) : nil)
+            return Progress()
+        }
         do {
             completionHandler(try finderItem(IDMap.serverID(identifier)), nil)
         } catch {
@@ -46,6 +58,10 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
                        request: NSFileProviderRequest,
                        completionHandler: @escaping (URL?, NSFileProviderItem?, Error?) -> Void) -> Progress {
         let progress = Progress(totalUnitCount: 1)
+        if isReal {
+            fetchRemoteContents(itemIdentifier, progress: progress, completionHandler: completionHandler)
+            return progress
+        }
         do {
             let rec = try server.record(IDMap.serverID(itemIdentifier))
             let tmpDir = (try? NSFileProviderManager(for: domain)?.temporaryDirectoryURL()) ?? FileManager.default.temporaryDirectory
@@ -63,7 +79,8 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
 
     func enumerator(for containerItemIdentifier: NSFileProviderItemIdentifier,
                     request: NSFileProviderRequest) throws -> NSFileProviderEnumerator {
-        GardenEnumerator(container: containerItemIdentifier)
+        if isReal { return RemoteEnumerator(container: containerItemIdentifier, api: api) }
+        return GardenEnumerator(container: containerItemIdentifier)
     }
 
     // MARK: - Writes
@@ -71,6 +88,10 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
     func createItem(basedOn itemTemplate: NSFileProviderItem, fields: NSFileProviderItemFields, contents url: URL?,
                     options: NSFileProviderCreateItemOptions = [], request: NSFileProviderRequest,
                     completionHandler: @escaping (NSFileProviderItem?, NSFileProviderItemFields, Bool, Error?) -> Void) -> Progress {
+        if isReal {
+            completionHandler(nil, [], false, Self.readOnly)
+            return Progress()
+        }
         let type: UTType? = itemTemplate.contentType
         let isFolder = type?.conforms(to: .folder) ?? false
         do {
@@ -94,6 +115,15 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
                     changedFields: NSFileProviderItemFields, contents newContents: URL?,
                     options: NSFileProviderModifyItemOptions = [], request: NSFileProviderRequest,
                     completionHandler: @escaping (NSFileProviderItem?, NSFileProviderItemFields, Bool, Error?) -> Void) -> Progress {
+        if isReal {
+            // Read-only: the capabilities stop renames, moves and saves. What still arrives is
+            // metadata macOS keeps for itself (last used date, tags); acknowledge it unchanged
+            // rather than error, which would leave a retrying error badge on the file.
+            let current = remoteItem(item.itemIdentifier)
+            Spike.log.info("remote modifyItem fields=\(changedFields.rawValue) → acknowledged read-only")
+            completionHandler(current, [], false, current == nil ? NSFileProviderError(.noSuchItem) : nil)
+            return Progress()
+        }
         let finderID = IDMap.serverID(item.itemIdentifier)
         do {
             if let noteId = Projection.noteID(ofContents: finderID) {
@@ -183,6 +213,10 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
     func deleteItem(identifier: NSFileProviderItemIdentifier, baseVersion version: NSFileProviderItemVersion,
                     options: NSFileProviderDeleteItemOptions = [], request: NSFileProviderRequest,
                     completionHandler: @escaping (Error?) -> Void) -> Progress {
+        if isReal {
+            completionHandler(Self.readOnly)
+            return Progress()
+        }
         do {
             // Gap 6: only a delete from Finder's trash (Empty Trash) is permanent. A delete
             // from anywhere else (dragging out of the domain, `rm`) becomes a trash, so it can
@@ -223,7 +257,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
     func performAction(identifier actionIdentifier: NSFileProviderExtensionActionIdentifier,
                        onItemsWithIdentifiers itemIdentifiers: [NSFileProviderItemIdentifier],
                        completionHandler: @escaping (Error?) -> Void) -> Progress {
-        guard actionIdentifier == Self.addContentsAction else {
+        guard !isReal, actionIdentifier == Self.addContentsAction else {
             completionHandler(NSError(domain: NSCocoaErrorDomain, code: NSFeatureUnsupportedError))
             return Progress()
         }
@@ -233,6 +267,46 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
         completionHandler(nil)
         signalWorkingSet()
         return Progress()
+    }
+
+    // MARK: - Real garden (sync API)
+
+    private func remoteItem(_ identifier: NSFileProviderItemIdentifier) -> RemoteItem? {
+        if identifier == .rootContainer { return .root }
+        if let api { try? SyncStore.shared.pull(api) }
+        return SyncStore.shared.stored(identifier.rawValue).map(RemoteItem.init)
+    }
+
+    private func fetchRemoteContents(_ identifier: NSFileProviderItemIdentifier, progress: Progress,
+                                     completionHandler: @escaping (URL?, NSFileProviderItem?, Error?) -> Void) {
+        guard let api else {
+            completionHandler(nil, nil, SyncAPIError.notConfigured.fileProviderError)
+            return
+        }
+        do {
+            let tmpDir = (try? NSFileProviderManager(for: domain)?.temporaryDirectoryURL()) ?? FileManager.default.temporaryDirectory
+            let dest = tmpDir.appendingPathComponent(UUID().uuidString)
+            let served = try api.download(id: identifier.rawValue, to: dest)
+            // The server may hand back a newer version than Finder asked for; re-read the
+            // feed so the item we return describes exactly the bytes we're returning.
+            if let served, served != SyncStore.shared.stored(identifier.rawValue)?.item.contentVersion {
+                try? SyncStore.shared.pull(api, force: true)
+            }
+            let bytes = (try? FileManager.default.attributesOfItem(atPath: dest.path)[.size] as? Int) ?? 0
+            guard let stored = SyncStore.shared.stored(identifier.rawValue) else {
+                completionHandler(nil, nil, NSFileProviderError(.noSuchItem))
+                return
+            }
+            let item = RemoteItem(stored, downloadedSize: bytes)
+            Spike.log.info("remote fetchContents \(item.filename, privacy: .public) v\(served ?? "?", privacy: .public) \(bytes) bytes")
+            progress.completedUnitCount = 1
+            completionHandler(dest, item, nil)
+        } catch let error as SyncAPIError {
+            Spike.log.info("remote fetchContents failed: \(String(describing: error), privacy: .public)")
+            completionHandler(nil, nil, error.fileProviderError)
+        } catch {
+            completionHandler(nil, nil, error)
+        }
     }
 
     // MARK: - Helpers

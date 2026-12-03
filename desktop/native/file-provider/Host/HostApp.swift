@@ -30,7 +30,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
             return args[i + 1]
         }
-        let scripted = ["--seed-register", "--remove", "--offline", "--remote-edit", "--touch-all", "--seed-contents"].contains { args.contains($0) }
+        let scripted = ["--seed-register", "--remove", "--offline", "--remote-edit", "--touch-all", "--seed-contents",
+                        "--register-dev", "--remove-dev", "--signal-dev"].contains { args.contains($0) }
         guard scripted else { return }
         NSApp.setActivationPolicy(.prohibited)
         NSApp.windows.forEach { $0.orderOut(nil) }
@@ -64,6 +65,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let rec = try? FakeServer.shared.remoteEdit(filename: name)
             Spike.log.info("remote edit \(name, privacy: .public) → v\(rec?.contentVersion ?? -1)")
             signal()
+        }
+        // The real garden (sync API). Reads LocalState/sync-config.json in the App Group.
+        if args.contains("--register-dev") {
+            done.enter()
+            NSFileProviderManager.add(Spike.devDomain) { error in
+                Spike.log.info("register-dev → \(error.map { String(describing: $0) } ?? "ok", privacy: .public)")
+                done.leave()
+            }
+        }
+        if args.contains("--remove-dev") {
+            // Removing the location forgets this Mac's copy of the garden too: a re-added
+            // location must start from a full listing, not from stale local metadata.
+            try? FileManager.default.removeItem(at: Spike.containerURL.appendingPathComponent("LocalState/sync-store.json"))
+            done.enter()
+            NSFileProviderManager.remove(Spike.devDomain) { error in
+                Spike.log.info("remove-dev → \(error.map { String(describing: $0) } ?? "ok", privacy: .public)")
+                done.leave()
+            }
+        }
+        if args.contains("--signal-dev"), let manager = NSFileProviderManager(for: Spike.devDomain) {
+            done.enter()
+            manager.signalEnumerator(for: .workingSet) { _ in done.leave() }
         }
         if args.contains("--seed-contents") {
             do { try FakeServer.shared.seedContents() } catch { Spike.log.error("seed-contents failed: \(String(describing: error), privacy: .public)") }

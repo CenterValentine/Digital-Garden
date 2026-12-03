@@ -74,6 +74,7 @@ Branch `feat/file-provider-spike` (unpushed). Plan: `FILE-PROVIDER-PLAN.md`; ser
 - ⚪ Production: `prisma migrate deploy` for both migrations after merge.
 
 ### Next
+- ✅ Read-first: extension on the real API ("Digital Garden (dev)"): browse + download read-only; exact sizes in the feed.
 - ⚪ 1b writes (create/upload/rename/move/trash ↔ Put Back, cycles, `:contents` translation, delete-rule setting).
 - ⚪ Separate bug PR: OnlyOffice save-back never uploads the edited bytes — filed as **#331**.
 

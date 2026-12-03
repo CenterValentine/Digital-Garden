@@ -290,6 +290,44 @@ Driven from the terminal; disk paths are under the CloudStorage folder.
   so they stay on this Mac only; the spike's duplicate carried a local Red tag). Decide
   later whether tags sync to the garden.
 
+### Read-first: the extension on the real API (2026-12-03)
+
+Owner choice: connect the extension to the 1a read API BEFORE building 1b writes. A second
+location, **"Digital Garden (dev)"** (domain `garden-dev`), reads the real garden through
+`/api/sync/*`; "Digital Garden" stays on the fake server for the offline, conflict and
+layout-B experiments. No second System Settings switch was needed: the toggle covers the
+extension, not each location.
+
+- **Extension side:** `Provider/SyncAPI.swift` (bearer client; drops `Authorization` on
+  the presigned-storage redirect, because S3/R2 reject two auth methods),
+  `Provider/SyncStore.swift` (this Mac's metadata, fed by the change feed; anchor is
+  `<epoch>:<generation>`; a 410 starts a new epoch → macOS re-enumerates),
+  `Provider/RemoteItem.swift` (read-only items). The token lives in an App Group JSON file:
+  **spike only**; Phase 3 uses a Keychain access group.
+- **Finder names** are assigned per folder on the Mac: compared case-insensitively and
+  Unicode-normalised, **stable** (a given name is kept while its title is unchanged), and a
+  `:contents` folder yields on a clash. Verified: duplicate titles → `Plan.dgnote` +
+  `Plan (2).dgnote` (the existing note kept its name); a root NOTE `Projects` with a child
+  beside a real `Projects/` folder → `Projects.dgnote` + `Projects (2)/`.
+- **Read-only holds:** renames and creates inside folders are refused ("Operation not
+  permitted"). **The root is the exception:** macOS lets a file be created there, and it
+  then sits "uploading" with our message ("read-only in Finder until Phase 1b"). 1b makes
+  the root writable anyway.
+- **FINDING: a file must report its EXACT size.** With `documentSize == nil`, macOS keeps
+  the downloaded file EMPTY. With a placeholder size, macOS treats that size as the file's
+  length until it applies the item the download returned, so a reader that sizes its read
+  from the file (plutil, many editors) sees a TRUNCATED document on first open. That's
+  data loss once Finder can save. Fix: the feed reports the exact byte size of every
+  generated file, rendered by the same function as the download (so the private-content
+  seam stays single) and cached in Redis per version (`lib/domain/sync/sizes.ts`).
+  Verified: feed size = served bytes 5/5; first reads by plutil and exact-size reads get
+  the whole file.
+- **Dev-server quirk:** the first download timed out (>30 s) while Next compiled the route
+  on its first hit; macOS retried in the background. Production doesn't compile on demand.
+- **Live changes:** an app write (Prisma, from a script) followed by `signalEnumerator`
+  reached Finder in one pull. Until the Phase 2 helper exists, the spike host sends that
+  nudge (`--signal-dev`).
+
 ### Phase 1 — Server sync API (web side; parallel with M1)
 
 **Design: [FILE-PROVIDER-SYNC-API.md](FILE-PROVIDER-SYNC-API.md)** (awaiting owner review).
