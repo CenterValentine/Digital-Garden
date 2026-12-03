@@ -1,5 +1,5 @@
 ---
-status: 1a BUILT 2026-12-02 on feat/file-provider-spike (unpushed). Decisions 1–6 + D9 approved. Migration 1 committed by owner (ab88736e); migration 2 (row links) + Hocuspocus REDIS_URL secret pending owner.
+status: 1a BUILT 2026-12-02 on feat/file-provider-spike (unpushed). Decisions 1–6 + D9 approved. Both migrations committed by owner (ab88736e, 9d692ff0); full build green. Pending owner: Hocuspocus REDIS_URL secret, prod migrate deploy after merge.
 owner: centervalentine
 extends: FILE-PROVIDER-PLAN.md (Phase 1)
 related:

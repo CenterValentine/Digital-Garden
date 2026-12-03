@@ -69,7 +69,7 @@ Branch `feat/file-provider-spike` (unpushed). Plan: `FILE-PROVIDER-PLAN.md`; ser
 - ✅ 1a read API: trigger cursor + purge log, Redis counter, `garden:sync`, change feed, downloads, `sync:check` gate, trigger smoke.
 
 ### Owner (pending)
-- ⚪ Commit migration 2 `20261202130000_content_sync_row_links` (handed over in chat).
+- ✅ Migration 2 `20261202130000_content_sync_row_links` committed (`9d692ff0`); 22/22 trigger cases, drift clean.
 - ⚪ Create Secret Manager secret `digital-garden-redis-url` before the next Hocuspocus deploy.
 - ⚪ Production: `prisma migrate deploy` for both migrations after merge.
 
