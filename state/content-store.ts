@@ -1456,12 +1456,12 @@ function isPersistableContentId(id: string | null | undefined): id is string {
  * Forget the signed-in account's workspace memory in THIS browser: the last
  * open note, tab preferences, cached tab titles, and in-memory tab payloads.
  *
- * Call on sign-out and on sign-up. Without it the next account to sign in here
+ * Part of forgetAccountBrowserState() (state/account-browser-state.ts). Without it the next account to sign in here
  * restores the previous account's last note — which the server refuses (403)
  * — and the previous account's note titles sit in localStorage for anyone at
  * this browser to read.
  */
-export function forgetAccountBrowserState(): void {
+export function forgetWorkspaceBrowserState(): void {
   if (typeof window === "undefined") return;
   try {
     localStorage.removeItem(LAST_SELECTED_KEY);

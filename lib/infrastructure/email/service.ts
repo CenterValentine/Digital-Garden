@@ -9,6 +9,7 @@
  * says what actually happened ("tools report real outcomes").
  */
 
+import { randomUUID } from "node:crypto";
 import { Resend } from "resend";
 import { logger } from "@/lib/core/logger";
 import { prisma } from "@/lib/database/client";
@@ -182,7 +183,15 @@ export async function sendEmail(message: EmailMessage): Promise<EmailSendOutcome
   }
 
   const { html, text } = await renderEmail(message.content);
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = {
+    // A unique id per message stops Gmail threading same-subject mail into
+    // one conversation. Threaded, Gmail folds every part a message shares
+    // with an earlier one behind "•••" — for a resent "Confirm your email"
+    // that is the whole body, button included. Every message we send stands
+    // alone (resets, alerts, notifications), so none should ever thread.
+    // Resend documents this header for exactly this purpose.
+    "X-Entity-Ref-ID": randomUUID(),
+  };
   if (message.content.unsubscribeUrl) {
     // RFC 8058 one-click unsubscribe (required by Gmail/Yahoo for bulk senders).
     headers["List-Unsubscribe"] = `<${message.content.unsubscribeUrl}>`;
@@ -198,7 +207,7 @@ export async function sendEmail(message: EmailMessage): Promise<EmailSendOutcome
         html,
         text,
         ...(message.replyTo ? { replyTo: message.replyTo } : {}),
-        ...(Object.keys(headers).length > 0 ? { headers } : {}),
+        headers,
         tags: [
           { name: "category", value: message.category },
           { name: "kind", value: message.kind.replace(/[^a-zA-Z0-9_-]/g, "_") },

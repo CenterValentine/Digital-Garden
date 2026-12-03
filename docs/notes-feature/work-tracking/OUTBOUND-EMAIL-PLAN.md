@@ -75,7 +75,7 @@ Settings → Account → Email (`components/settings/AccountEmailSection.tsx`) �
 
 ### Sign-out forgets the account's browser state
 
-`forgetAccountBrowserState()` (`state/content-store.ts`) clears the last-open note, tab preferences, cached tab titles and in-memory tab payloads on sign-out and sign-up. Before it, the next account in the same browser reopened the previous account's note (server 403 → "Access denied" console errors) and could read the previous account's note titles from localStorage. A 403 on a note now closes the tab like a 404 does.
+`forgetAccountBrowserState()` (`state/content-store.ts`) clears the last-open note, tab preferences, cached tab titles and in-memory tab payloads on sign-out and sign-up. Before it, the next account in the same browser reopened the previous account's note (server 403 → "Access denied" console errors) and could read the previous account's note titles from localStorage. A 403 on a note now closes the tab like a 404 does. The same call (`state/account-browser-state.ts`) also clears the cached settings, and periodic-note auto-create waits for this session's server copy (`syncedThisSession`, never persisted): a new account used to inherit the last account's "weekly notes on" and get "Periodic note auto-create failed — Weekly notes are disabled".
 
 ### Delivery webhook
 
@@ -84,6 +84,8 @@ Settings → Account → Email (`components/settings/AccountEmailSection.tsx`) �
 ### Templates
 
 React Email (`@react-email/components`) — one shared layout, each email a small component; Resend renders the plain-text part.
+
+Every send carries a unique `X-Entity-Ref-ID` header (Resend's documented fix) so Gmail never threads same-subject mail. Found in owner testing: a resent "Confirm your email" threaded with the first, and Gmail folded the shared body — button included — behind "•••".
 
 ## Schema (two migrations: `20261203120000_outbound_email`, `20261203180000_email_change`)
 

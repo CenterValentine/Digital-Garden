@@ -9,7 +9,7 @@ import type {
   SessionData,
 } from '@/lib/infrastructure/auth/types'
 import { navigateAfterAuth } from '../navigate-after-auth'
-import { forgetAccountBrowserState } from '@/state/content-store'
+import { forgetAccountBrowserState } from '@/state/account-browser-state'
 
 function safeRedirectPath(value: string | null): string {
   if (!value || !value.startsWith('/') || value.startsWith('//')) return '/content'
