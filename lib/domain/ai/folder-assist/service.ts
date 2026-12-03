@@ -133,14 +133,18 @@ async function resolveModel(userId: string) {
 
 // ── tree mutation ────────────────────────────────────────────────────────
 
-async function repath(id: string, isFolder: boolean): Promise<void> {
+/**
+ * Recompute a moved item's path and every path below it. Keyed on actual
+ * children, not on type: notes hold content too (2026-12-02), and a note's
+ * children kept stale paths when only folders were walked.
+ */
+async function repath(id: string): Promise<void> {
   await updateMaterializedPath(id);
-  if (!isFolder) return;
   const kids = await prisma.contentNode.findMany({
     where: { parentId: id, deletedAt: null },
-    select: { id: true, contentType: true },
+    select: { id: true },
   });
-  for (const k of kids) await repath(k.id, k.contentType === "folder");
+  for (const k of kids) await repath(k.id);
 }
 
 /** Label for a set of moved ids: the single file's name, else "N files". */
@@ -198,7 +202,7 @@ async function executeMove(
       });
     }, ORDER_TRANSACTION);
     afterId = id;
-    await repath(id, node.contentType === "folder");
+    await repath(id);
   }
   return { prevParents, prevOrders };
 }
@@ -602,7 +606,7 @@ export async function undoPlacement(args: {
           : {}),
       },
     });
-    await repath(fileId, node.contentType === "folder");
+    await repath(fileId);
   }
 
   // Remove a folder the assistant created, if it's now empty.

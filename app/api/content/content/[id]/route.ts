@@ -104,6 +104,7 @@ import type {
 } from "@/lib/domain/content/api-types";
 import type { StoredChatMessage } from "@/lib/domain/ai/types";
 import { softDeleteConversation } from "@/lib/features/conversations";
+import { trashDescendants } from "@/lib/features/trash";
 import { publishConversationEvent } from "@/lib/features/conversations/events";
 
 type Params = Promise<{ id: string }>;
@@ -1683,6 +1684,22 @@ export async function DELETE(
           ]);
         },
       );
+
+      // What it holds goes to the trash WITH it, at the same instant
+      // (lib/features/trash/subtree.ts). Leaving children live made them
+      // unreachable in the tree yet still found by search, MCP and AI reads,
+      // and blocked the nightly purge on the parent→child FK. Restore brings
+      // back exactly this instant's rows.
+      const trashedWith = await withSpan(
+        { layer: "content", name: "trash_descendants" },
+        { attrs: { content_id: id } },
+        async (span) => {
+          const ids = await trashDescendants(id, session.user.id, now);
+          span.attr("count", ids.length).summary(`${ids.length} descendants`);
+          return ids;
+        },
+      );
+      for (const childId of trashedWith) invalidateCachedContent(childId);
 
       // Drop the cache entry so the next GET observes the soft-delete
       // instead of returning a stale cached copy. The setCachedContent

@@ -116,7 +116,8 @@
     "workspace:pane-placement:smoke": "tsx scripts/workspace-pane-placement-smoke.ts",
     "workspace:cold-load:smoke": "tsx scripts/workspace-cold-load-smoke.ts",
     "workspace:ensure-main:smoke": "tsx --env-file=.env.local scripts/workspace-ensure-main-smoke.ts",
-    "data:summary-hash:check": "tsx scripts/validate-database-summary-hash.ts"
+    "data:summary-hash:check": "tsx scripts/validate-database-summary-hash.ts",
+    "trash:subtree:smoke": "tsx --require ./scripts/lib/stub-server-only.cjs scripts/trash-subtree-smoke.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

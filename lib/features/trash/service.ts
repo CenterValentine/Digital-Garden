@@ -15,6 +15,7 @@ import "server-only";
 import { prisma } from "@/lib/database/client";
 import { getUserStorageProvider } from "@/lib/infrastructure/storage";
 import { logger } from "@/lib/core/logger";
+import { hardDeleteSubtree, restoreDescendants, trashRoots } from "./subtree";
 
 /** Days a soft-deleted item is retained before the cron hard-deletes it. */
 export const TRASH_RETENTION_DAYS = 30;
@@ -31,6 +32,8 @@ export interface TrashItem {
   deletedAt: string;
   /** Whole days until auto-purge (0 = purges on the next cron run). */
   daysLeft: number;
+  /** Content only: how many items were trashed together with this one. */
+  containedCount?: number;
 }
 
 function daysLeft(deletedAt: Date): number {
@@ -48,10 +51,30 @@ export async function listTrash(userId: string): Promise<TrashItem[]> {
     }),
     prisma.contentNode.findMany({
       where: { ownerId: userId, deletedAt: { not: null } },
-      select: { id: true, title: true, contentType: true, deletedAt: true },
+      select: { id: true, parentId: true, title: true, contentType: true, deletedAt: true },
       orderBy: { deletedAt: "desc" },
     }),
   ]);
+
+  // Rows trashed WITH a parent are listed under it, not on their own: one
+  // entry per delete the user made, carrying how much went with it.
+  const byId = new Map(content.map((n) => [n.id, n]));
+  const roots = trashRoots(content, (parentId) => byId.get(parentId));
+  const rootIds = new Set(roots.map((n) => n.id));
+  const containedCount = new Map<string, number>();
+  for (const row of content) {
+    if (rootIds.has(row.id)) continue;
+    // Walk up through same-instant parents to the listed root.
+    let cursor = row;
+    for (let hop = 0; hop < 256 && !rootIds.has(cursor.id); hop++) {
+      const parent = cursor.parentId ? byId.get(cursor.parentId) : undefined;
+      if (!parent) break;
+      cursor = parent;
+    }
+    if (rootIds.has(cursor.id)) {
+      containedCount.set(cursor.id, (containedCount.get(cursor.id) ?? 0) + 1);
+    }
+  }
 
   const items: TrashItem[] = [
     ...chats.map((c) => ({
@@ -62,13 +85,14 @@ export async function listTrash(userId: string): Promise<TrashItem[]> {
       deletedAt: c.deletedAt!.toISOString(),
       daysLeft: daysLeft(c.deletedAt!),
     })),
-    ...content.map((n) => ({
+    ...roots.map((n) => ({
       kind: "content" as const,
       id: n.id,
       title: n.title,
       contentType: n.contentType,
       deletedAt: n.deletedAt!.toISOString(),
       daysLeft: daysLeft(n.deletedAt!),
+      containedCount: containedCount.get(n.id) ?? 0,
     })),
   ];
   items.sort((a, b) => b.deletedAt.localeCompare(a.deletedAt));
@@ -90,9 +114,12 @@ export async function restoreTrashItem(
   }
   const node = await prisma.contentNode.findFirst({
     where: { id, ownerId: userId, deletedAt: { not: null } },
-    select: { id: true, contentType: true },
+    select: { id: true, contentType: true, deletedAt: true },
   });
   if (!node) return false;
+  // What was trashed WITH this item (same instant) comes back with it —
+  // before the root, so the root never reappears with an empty inside.
+  if (node.deletedAt) await restoreDescendants(id, node.deletedAt);
   await prisma.$transaction([
     prisma.contentNode.update({
       where: { id },
@@ -130,19 +157,13 @@ export async function purgeTrashItem(
   }
   const node = await prisma.contentNode.findFirst({
     where: { id, ownerId: userId, deletedAt: { not: null } },
-    select: { id: true, contentType: true },
+    select: { id: true },
   });
   if (!node) return false;
-  if (node.contentType === "workflow") {
-    // Engine teardown must read the WorkflowPayload (n8n ids) BEFORE the row
-    // delete cascades it away: delete n8n workflow + credential, revoke the
-    // callback token, drop the WorkflowDefinition (cascades its runs).
-    const { teardownN8nFlowForContent } = await import(
-      "@/extensions/workflows/server/engines/n8n/teardown"
-    );
-    await teardownN8nFlowForContent(id, userId).catch(() => undefined);
-  }
-  await prisma.contentNode.delete({ where: { id } });
+  // The whole subtree, in one statement, blobs last (subtree.ts). The old
+  // single-row delete failed on the parent→child FK for anything holding
+  // content, and never removed a file's blob at all.
+  await hardDeleteSubtree(id);
   return true;
 }
 
@@ -174,72 +195,35 @@ export async function purgeExpiredTrash(): Promise<{
     }
   }
 
-  // Clean each expired file node's object-storage blob BEFORE the row delete.
-  // The deleteMany cascades FilePayload rows, but not the underlying R2/S3
-  // object — without this, purged generated media (and any uploaded file)
-  // leaks storage forever.
+  // Content: purge per SUBTREE (subtree.ts). The old single deleteMany
+  // failed on the parent→child FK whenever an expired parent still had a
+  // live child, so nothing was purged for anyone — and it deleted blobs
+  // BEFORE that failing delete, leaving restorable rows with no file behind
+  // them. Each expired root goes in its own statement with its own catch:
+  // one stuck subtree can no longer stall the rest.
   const expiredContentNodes = await prisma.contentNode.findMany({
     where: { deletedAt: { lt: cutoff } },
-    select: {
-      id: true,
-      ownerId: true,
-      contentType: true,
-      filePayload: { select: { storageKey: true } },
-    },
+    select: { id: true, parentId: true },
   });
-
-  // n8n Flows: tear down the engine side (n8n workflow + credential, callback
-  // token, WorkflowDefinition) BEFORE the row delete cascades the
-  // WorkflowPayload that holds the n8n ids — mirrors the blob cleanup below.
-  for (const node of expiredContentNodes) {
-    if (node.contentType !== "workflow") continue;
+  const expiredIds = new Set(expiredContentNodes.map((n) => n.id));
+  // A row whose parent is ALSO expired goes with that parent's subtree.
+  const expiredRoots = expiredContentNodes.filter(
+    (n) => !n.parentId || !expiredIds.has(n.parentId),
+  );
+  let purgedContent = 0;
+  for (const root of expiredRoots) {
     try {
-      const { teardownN8nFlowForContent } = await import(
-        "@/extensions/workflows/server/engines/n8n/teardown"
-      );
-      await teardownN8nFlowForContent(node.id, node.ownerId);
+      purgedContent += await hardDeleteSubtree(root.id);
     } catch (error) {
       logger.warn({
         layer: "route",
-        event: "trash.purge.workflow_teardown_failed",
-        summary: `failed n8n teardown for expired flow ${node.id}`,
+        event: "trash.purge.subtree_failed",
+        summary: `failed to purge subtree ${root.id}`,
         error,
       });
     }
   }
-  // Resolve each owner's provider once, then drop their blobs.
-  const keysByOwner = new Map<string, string[]>();
-  for (const node of expiredContentNodes) {
-    const key = node.filePayload?.storageKey;
-    if (!key) continue;
-    const list = keysByOwner.get(node.ownerId) ?? [];
-    list.push(key);
-    keysByOwner.set(node.ownerId, list);
-  }
-  for (const [ownerId, keys] of keysByOwner) {
-    let provider;
-    try {
-      provider = await getUserStorageProvider(ownerId);
-    } catch {
-      continue; // no storage configured — nothing to clean
-    }
-    for (const key of keys) {
-      try {
-        await provider.deleteFile(key);
-      } catch (error) {
-        logger.warn({
-          layer: "storage",
-          event: "trash.purge.content_blob_failed",
-          summary: `failed to delete content blob ${key}`,
-          error,
-        });
-      }
-    }
-  }
-
-  const expiredContent = await prisma.contentNode.deleteMany({
-    where: { deletedAt: { lt: cutoff } },
-  });
+  const expiredContent = { count: purgedContent };
 
   // Workbenches (folder-derived sub-workspaces) whose backing folder was just
   // hard-deleted. The FK is SetNull, so those rows survive the cascade with a

@@ -63,6 +63,11 @@ export async function POST(request: NextRequest) {
 
       const body = await request.json();
       const { ids } = body;
+      // A note (or any non-folder) that holds content: copy just the item
+      // (default) or the item with everything nested under it — the user
+      // chooses in the duplicate dialog (owner, 2026-12-02). A folder always
+      // copies what it holds; that is what duplicating a folder means.
+      const includeNested = body?.includeNested === true;
 
       if (!Array.isArray(ids) || ids.length === 0) {
         return NextResponse.json(
@@ -105,7 +110,7 @@ export async function POST(request: NextRequest) {
               continue;
             }
 
-            const duplicate = await duplicateNode(original, userId);
+            const duplicate = await duplicateNode(original, userId, null, true, includeNested);
             duplicatedNodes.push({
               originalId: id,
               newId: duplicate.id,
@@ -178,6 +183,9 @@ async function duplicateNode(
    *  duplicated folder keep their exact titles (their parent is new, so
    *  there is nothing to collide with). */
   rename = true,
+  /** Copy what a non-folder holds too. Below the top, everything nested
+   *  is copied: a deep copy stays deep. */
+  withNested = false,
 ): Promise<any> {
 /* eslint-enable @typescript-eslint/no-explicit-any */
   const newTitle = rename
@@ -335,9 +343,11 @@ async function duplicateNode(
     }
   }
 
-  if (original.contentType === "folder") {
+  if (original.contentType === "folder" || withNested) {
+    // Live children only: copying a folder used to copy what was in the
+    // trash under it as well, resurrecting deleted items in the copy.
     const children = await prisma.contentNode.findMany({
-      where: { parentId: original.id },
+      where: { parentId: original.id, deletedAt: null },
       include: {
         folderPayload: true,
         notePayload: true,
@@ -351,7 +361,7 @@ async function duplicateNode(
     });
 
     for (const child of children) {
-      await duplicateNode(child, userId, duplicate.id, false);
+      await duplicateNode(child, userId, duplicate.id, false, true);
     }
   }
 
