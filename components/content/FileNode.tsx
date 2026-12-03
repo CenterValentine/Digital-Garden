@@ -36,6 +36,7 @@ import {
   MessageCircle,
   User,
   Users,
+  Ban,
 } from "lucide-react";
 import { format } from "date-fns";
 import { useLongPress } from "@/components/common/useLongPress";
@@ -283,7 +284,15 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
   // one that can't shows a line on the half the pointer is in — where
   // FileTree will place the drop, beside this row.
   const [dropEdge, setDropEdge] = useState<DropEdge>("below");
-  const willReceiveDrop = node.state.willReceiveDrop;
+  const hoveredForDrop = node.state.willReceiveDrop;
+  // react-arborist marks the row under the pointer whether or not the drop
+  // is allowed; `tree.canDrop()` is its verdict (our disableDrop included —
+  // drop-rules / FileTree). A drop into the dragged item's own subtree, or
+  // anything else it refuses, must never preview a landing: the row shows
+  // that it won't go here instead (owner report, 2026-12-02: a note dragged
+  // onto its own child previewed a nest that then didn't happen).
+  const dropRefusedHere = hoveredForDrop && !tree.canDrop();
+  const willReceiveDrop = hoveredForDrop && !dropRefusedHere;
   const dragRows = tree.dragNodes.map((dragNode) => dragNode.data);
   const acceptsHere = willReceiveDrop && acceptsDropInto(data, dragRows);
   // A note that holds nothing yet nests only after the pointer rests on it
@@ -1110,6 +1119,14 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
         prefetchContent(contentIdOfRowId(node.id));
       }}
     >
+      {dropRefusedHere && (
+        <span
+          aria-hidden
+          className="dg-drop-refused pointer-events-none absolute inset-0 flex items-center justify-end rounded-md pr-2"
+        >
+          <Ban className="h-3.5 w-3.5 text-red-500 dark:text-red-400" />
+        </span>
+      )}
       {nestArming && (
         <span
           aria-hidden

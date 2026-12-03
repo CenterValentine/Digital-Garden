@@ -793,6 +793,12 @@ console.log("\nwhat a row takes inside it, and drops beside it (drop-rules.ts)")
     assert.equal(takesDropInside({ ...file, children: [] }, [primaryNote], since + NEST_DWELL_MS * 10), false, "a file never nests");
     clearDropHover();
   });
+  check("a refused drop (e.g. into the dragged item's own subtree) never previews a landing", () => {
+    const node = readFileSync("components/content/FileNode.tsx", "utf8");
+    assert.ok(node.includes("const dropRefusedHere = hoveredForDrop && !tree.canDrop();"));
+    assert.ok(node.includes("const willReceiveDrop = hoveredForDrop && !dropRefusedHere;"));
+    assert.ok(node.includes("dg-drop-refused"));
+  });
   check("FileTree's release and disableDrop, and FileNode's preview, all ask takesDropInside", () => {
     const tree = readFileSync("components/content/FileTree.tsx", "utf8");
     assert.ok(tree.includes("takesDropInside(parentNode.data, drags)"));
