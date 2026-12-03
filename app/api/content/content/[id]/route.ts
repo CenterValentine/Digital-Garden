@@ -104,6 +104,8 @@ import type {
 } from "@/lib/domain/content/api-types";
 import type { StoredChatMessage } from "@/lib/domain/ai/types";
 import { softDeleteConversation } from "@/lib/features/conversations";
+import { trashDescendants } from "@/lib/features/trash";
+import { supportsCustomIcon } from "@/lib/domain/content/document-icons";
 import { publishConversationEvent } from "@/lib/features/conversations/events";
 
 type Params = Promise<{ id: string }>;
@@ -122,6 +124,12 @@ function fetchContentRow(id: string) {
       // can render read-only and link back. Kept inline to avoid widening
       // CONTENT_WITH_PAYLOADS for every caller.
       ownedByNote: { select: { id: true, title: true } },
+      // How much this item holds (live, non-reference children): the main
+      // panel shows a note's Contents section only when it holds something,
+      // and needs this when the scoped tree doesn't show the note.
+      _count: {
+        select: { children: { where: { deletedAt: null, ownedByNoteId: null } } },
+      },
     },
   });
 }
@@ -255,7 +263,13 @@ export async function GET(
             // dominated by network (us-west-2) and serverless compute warm-up
             // rather than query execution; caching is the highest-leverage
             // intervention.
-            const cached = getCachedContent(id);
+            // `?fresh=1`: the client wrote to the tree within the cache's TTL
+            // through a route that can't clear this module's cache (moves,
+            // view changes — state/content-tree-version-store.ts). Skip the
+            // read; the fresh row still repopulates the entry below.
+            const wantsFresh = request.nextUrl.searchParams.get("fresh") === "1";
+            const cached = wantsFresh ? undefined : getCachedContent(id);
+            if (wantsFresh) span.attr("cache", "bypass");
             if (cached) {
               span
                 .attr("cache", "hit")
@@ -427,6 +441,7 @@ export async function GET(
         ownedByNote: content.ownedByNote
           ? { id: content.ownedByNote.id, title: content.ownedByNote.title }
           : null,
+        heldCount: content._count?.children ?? 0,
         // ContentRole also holds "system"; the banner cares only about the
         // primary/referenced pair, so anything else is simply not sent.
         role:
@@ -801,6 +816,24 @@ export async function PATCH(
           );
         }
         updateData.isPublished = isPublished;
+      }
+      // Documents always show their own type icon (document-icons.ts, owner
+      // D3b); clearing (null) is always allowed so a pre-rule icon can go.
+      if (
+        ((customIcon !== undefined && customIcon !== null) ||
+          (iconColor !== undefined && iconColor !== null)) &&
+        !supportsCustomIcon(existing)
+      ) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: {
+              code: "VALIDATION_ERROR",
+              message: `A ${existing.contentType} always shows its own type icon; custom icons are for folders, notes, databases, chats, bookmarks, workflows and goals.`,
+            },
+          },
+          { status: 400 }
+        );
       }
       if (customIcon !== undefined) {
         updateData.customIcon = customIcon;
@@ -1683,6 +1716,22 @@ export async function DELETE(
           ]);
         },
       );
+
+      // What it holds goes to the trash WITH it, at the same instant
+      // (lib/features/trash/subtree.ts). Leaving children live made them
+      // unreachable in the tree yet still found by search, MCP and AI reads,
+      // and blocked the nightly purge on the parent→child FK. Restore brings
+      // back exactly this instant's rows.
+      const trashedWith = await withSpan(
+        { layer: "content", name: "trash_descendants" },
+        { attrs: { content_id: id } },
+        async (span) => {
+          const ids = await trashDescendants(id, session.user.id, now);
+          span.attr("count", ids.length).summary(`${ids.length} descendants`);
+          return ids;
+        },
+      );
+      for (const childId of trashedWith) invalidateCachedContent(childId);
 
       // Drop the cache entry so the next GET observes the soft-delete
       // instead of returning a stale cached copy. The setCachedContent

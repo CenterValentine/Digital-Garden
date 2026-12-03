@@ -122,8 +122,8 @@ jobs:
         run: pnpm tree:smooth:check
 
       # Every "+" create resolves its parent with one rule — a folder or a
-      # charter takes it inside, anything else beside. Was runnable but wired
-      # nowhere until charters began holding content.
+      # note takes it inside (containers.ts), anything else beside. Was
+      # runnable but wired nowhere until charters began holding content.
       - name: Create target checks
         run: pnpm create-target:check
 

@@ -13,6 +13,7 @@
  * shape later without migration; `derivedText` is the prompt-assembly form.
  */
 
+import { canHoldContent } from "@/lib/domain/content/containers";
 import { generateObject } from "ai";
 import { z } from "zod/v4";
 import type { JSONContent } from "@tiptap/core";
@@ -469,7 +470,9 @@ export async function setContextMode(
         contextDirty: optedOut ? false : true,
       },
     });
-    if (!optedOut && node.contentType === "folder") {
+    // Anything that holds content re-marks its subtree (containers.ts):
+    // a note's children inherit its mode the way a folder's do.
+    if (!optedOut && canHoldContent(node)) {
       // Subtree re-evaluation mark (bounded like every chain walk). Rows
       // explicitly opted out keep their own shield.
       await tx.$executeRaw`

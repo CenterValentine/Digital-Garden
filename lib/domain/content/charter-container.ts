@@ -1,23 +1,16 @@
 /**
- * Which content HOLDS other content in the tree.
+ * The charter flag on a note.
  *
- * A folder always has. A charter note does too (owner, 2026-12-02): a
- * charter commissions work, and the work it commissions belongs under it —
- * the user's own structure, not a parallel list kept somewhere else
- * (PRODUCT-PRINCIPLES.md, principle 1). Its children are ordinary content:
- * stored with `parentId` = the charter, primary, free to drag in and out.
- * They are NOT references (no `ownedByNoteId`, no reference chip), which is
- * what keeps them movable — references deliberately resist moving.
+ * #327 made charter notes the first notes to hold content; since 2026-12-02
+ * EVERY note does, and which content holds content lives in one table,
+ * `containers.ts` (`HOLDING_POLICY`). The charter flag no longer gates
+ * nesting. It still drives the charter's icon and its AI semantics.
+ * `holdsContent` stays here as the name #327's callers import.
  *
- * Only the AFFORDANCE (drop inside, create inside) is gated on the charter
- * flag. Rendering is data-driven: a note that is unmarked keeps whatever it
- * already holds, shows it, and lets it be dragged out — nothing cascades when
- * the flag goes (tree nesting is organizational; see the
- * tree-nesting-is-organizational doctrine).
- *
- * Pure — no Prisma, no React — so the tree's drop rules, the context menu,
- * the main panel and the move route all read the same predicate.
+ * Pure — no Prisma, no React.
  */
+
+import { canHoldContent } from "./containers";
 
 export const CHARTER_FLAG_KEY = "charter";
 export const CHARTER_DESCRIPTION_KEY = "charterDescription";
@@ -39,16 +32,16 @@ export interface ContainerProbe {
   note?: unknown;
 }
 
-/** A note marked as a charter — it accepts content inside it. */
+/** A note marked as a charter. */
 export function isCharterNote(row: ContainerProbe): boolean {
   return row.contentType === "note" && isCharterMetadata(row.note);
 }
 
 /**
- * Content that new items can be created in and dropped into, the way a
- * folder takes them. (Shortcut-folders forward to their target before this
- * question is asked; see shortcut-mirror.ts.)
+ * Content that new items can be created in, pasted into and dropped into —
+ * `canHoldContent` (containers.ts). Shortcut-folders forward to their target
+ * before this question is asked (shortcut-mirror.ts).
  */
 export function holdsContent(row: ContainerProbe): boolean {
-  return row.contentType === "folder" || isCharterNote(row);
+  return canHoldContent(row);
 }

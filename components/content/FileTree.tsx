@@ -31,14 +31,13 @@ import {
   resolveDropForwardTarget,
 } from "@/lib/features/content/shortcut-mirror";
 import {
-  acceptsDropInto,
   besideRowIndex,
   dropRefused,
   isUndraggableRow,
   realIdOfRow,
   wouldNestInItself,
 } from "@/lib/features/content/drop-rules";
-import { dropEdgeFor } from "@/lib/features/content/drop-edge";
+import { clearDropHover, dropEdgeFor, takesDropInside } from "@/lib/features/content/drop-edge";
 import { showKeptSorts } from "@/lib/features/content/kept-sort-display";
 import { showInTextEdits, showWindowEdits } from "@/lib/features/content/in-text-media";
 import { useSettingsStore } from "@/state/settings-store";
@@ -420,12 +419,16 @@ export function FileTree({
         let parentNode = args.parentNode ?? null;
         let parentId = args.parentId;
         let index = args.index;
-        // Released over the middle of a row that can't take the drop (a note,
-        // a file): disableDrop only lets that through as "beside the row", so
-        // place it there — above or below, by the half the pointer was in,
-        // the same half the row drew its line on.
+        // Released over the middle of a row that doesn't take the drop inside
+        // (a file; a note that holds nothing yet, before the dwell arms it):
+        // disableDrop only lets that through as "beside the row", so place it
+        // there — above or below, by the half the pointer was in, the same
+        // half the row drew its line on (drop-edge.ts `takesDropInside`).
         const drags = (args.dragNodes ?? []).map((dragNode) => dragNode.data);
-        if (parentNode && !parentNode.isRoot && !acceptsDropInto(parentNode.data, drags)) {
+        const releasedInside =
+          parentNode && !parentNode.isRoot ? takesDropInside(parentNode.data, drags) : true;
+        clearDropHover();
+        if (parentNode && !parentNode.isRoot && !releasedInside) {
           const row = parentNode;
           const holder = row.parent && !row.parent.isRoot ? row.parent : null;
           const siblings = (holder ? holder.children : treeRef.current?.root?.children) ?? [];
@@ -564,7 +567,7 @@ export function FileTree({
     // the row takes it, otherwise beside it — in the row's own list.
     const destination = parentNode.isRoot
       ? null
-      : acceptsDropInto(parentNode.data, drags)
+      : takesDropInside(parentNode.data, drags)
         ? parentNode
         : holder;
     const destinationRealId = destination

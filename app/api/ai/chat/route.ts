@@ -319,6 +319,7 @@ import { CHARTER_SCHEMA_PREFLIGHT } from "@/lib/domain/ai/charters/schema-prefli
 import { collectColumnLinkIds, parseColumnAnchor } from "@/lib/domain/data/column-anchor";
 import { onlyUuids } from "@/lib/domain/content/uuid";
 import { describeLinkedColumns } from "@/lib/domain/data/server/column-links";
+import { describeHeldContent } from "@/lib/domain/ai-context/holds-index";
 import { resolveCharterLinks } from "@/lib/domain/ai/charters/references";
 import { buildCharterIngest } from "@/lib/domain/ai/charters/ingest";
 import { autoApprovedToolsFrom } from "@/lib/domain/ai/tools/approval-policy";
@@ -2351,6 +2352,13 @@ export async function POST(request: Request) {
             ),
           );
           if (mentionedColumns) sections.push(mentionedColumns);
+          // What each mentioned NOTE holds (holds-index.ts): every note can
+          // hold content like a folder, and its text alone doesn't say so.
+          for (const node of mentionedNodes) {
+            if (node.contentType !== "note" || folderSections.has(node.id) || dataSections.has(node.id)) continue;
+            const held = await describeHeldContent(session.user.id, node.id);
+            if (held) sections.push(`### ${node.title} — what it holds\n${held}`);
+          }
           mentionedContext = `\n\nThe user has referenced the following content:\n\n${sections.join("\n\n")}`;
         }
       }

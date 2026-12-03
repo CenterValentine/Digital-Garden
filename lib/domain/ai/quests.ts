@@ -26,6 +26,7 @@
  * ahead of the contentType switch, so no FileNode changes are needed.
  */
 
+import { canHoldContent } from "@/lib/domain/content/containers";
 import "server-only";
 import { prisma } from "@/lib/database/client";
 import type { Prisma } from "@/lib/database/generated/prisma";
@@ -608,13 +609,15 @@ export async function ensureMasterLedger(
     },
   });
   if (!note) return null;
-  // A FOLDER charter (its body lives in the folder "Notes" editor) IS the
-  // charter's folder. Storing beside it left "Career Hunt I" empty while its
-  // ledgers sat in the parent (prod, 2026-09-11). A note charter homes in
-  // its containing folder. Either way the master is ALSO referenced to the
-  // charter (ownedByNoteId), so the charter's reference chip shows it.
-  const questHomeFolderId =
-    note.contentType === "folder" ? note.id : note.parentId;
+  // A charter holds its own quest artifacts. A FOLDER charter always did
+  // (storing beside it left "Career Hunt I" empty while its ledgers sat in
+  // the parent, prod 2026-09-11); a NOTE charter does too since notes hold
+  // content (containers.ts; owner D7, 2026-12-02 — #327's own reason: the
+  // work a charter commissions belongs under it). The master is ALSO
+  // referenced to the charter (ownedByNoteId), so its chip shows it.
+  // Where a charter's OUTPUTS go is the user's call in the charter text
+  // (output-directives.ts); this is only the quest's own home.
+  const questHomeFolderId = canHoldContent(note) ? note.id : note.parentId;
   const meta =
     note.notePayload?.metadata && typeof note.notePayload.metadata === "object"
       ? (note.notePayload.metadata as Record<string, unknown>)
@@ -783,8 +786,7 @@ async function masterLedgerCharter(
   }
   return {
     contentId: charter.id,
-    questHomeFolderId:
-      charter.contentType === "folder" ? charter.id : charter.parentId,
+    questHomeFolderId: canHoldContent(charter) ? charter.id : charter.parentId,
   };
 }
 

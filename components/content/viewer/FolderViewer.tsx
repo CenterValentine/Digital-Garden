@@ -11,6 +11,7 @@
 
 "use client";
 
+import { useContentTreeVersionStore } from "@/state/content-tree-version-store";
 import { useState, useEffect, useCallback } from "react";
 import { ChevronRight, Folder } from "lucide-react";
 import { LayoutSwitcher } from "@/components/content/views/LayoutSwitcher";
@@ -87,6 +88,9 @@ export function FolderViewer({
         }
 
         await response.json();
+        // The detail cache can't see this route's write; let the next
+        // read of this item ask for a fresh copy.
+        useContentTreeVersionStore.getState().bump();
 
         // Update local state
         if (updates.viewMode) {
