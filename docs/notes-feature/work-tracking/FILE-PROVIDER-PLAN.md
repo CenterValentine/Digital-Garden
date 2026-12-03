@@ -274,9 +274,21 @@ Driven from the terminal; disk paths are under the CloudStorage folder.
   the tag on disk.
 - **Offline (16): pass.** A contents-folder rename made offline replayed on reconnect; the
   note followed in 1.1 s; no conflict copy.
-- **Still needs a Finder click (owner):** the "Add Contents Folder" menu item, real
-  **Put Back** from Finder's trash, the cycle **alert** on drag, and how the "Note contents"
-  label looks.
+- **Owner Finder checks (2026-12-02): all four pass.**
+  1. "Add Contents Folder" on `Empty.dgnote` showed an empty `Empty/`. A file moved into it
+     arrived with parent `…:contents` and was stored under the note, so gap 8's translation
+     is proven through Finder.
+  2. Put Back: the owner trashed and restored `Papers/` (a real folder holding a pair), and
+     the pair came back intact. Put Back of a *contents folder* itself uses the same path as
+     the disk-level test above; only Finder offering the menu item is unconfirmed.
+  3. Dragging `Launch.dgnote` onto `Launch/` showed the Info.plist alert, and nothing
+     reached the extension, which is correct.
+  4. The "Note contents" label shows beside the name in list view and under it in icon view.
+     **It matters:** Finder hides `.dgnote`, so the note and its folder both read "Empty",
+     and the label is what tells them apart.
+- **For Phase 2:** Finder tags on *real* items are also not synced today (`tagData` is nil,
+  so they stay on this Mac only; the spike's duplicate carried a local Red tag). Decide
+  later whether tags sync to the garden.
 
 ### Phase 1 — Server sync API (web side; parallel with M1)
 
