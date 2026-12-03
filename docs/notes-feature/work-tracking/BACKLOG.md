@@ -20,7 +20,7 @@ last_updated: 2026-12-02
 - ⚪ **Other types holding content** (a PDF with notes under it): flip its `HOLDING_POLICY` entry, then give its viewer a Contents section.
 - ⚪ **Finder (File Provider):** layout B (`Title.dgnote` + `Title/` via `<noteId>:contents`); the D1 trigger must also bump the old and new parent on any `parentId` change. Brief sent to the File Provider agent.
 
-## Outbound comms — email now, SMS and abuse alerts later (2026-12-02, branch `feat/email-test-send`, worktree `.claude/worktrees/email`)
+## Outbound comms — email now, SMS and abuse alerts later (2026-12-02, branch `feat/outbound-email`, worktree `.claude/worktrees/email`)
 
 Resend is the provider (owner's existing account, NOT the Vercel Marketplace install — it greys out the free plan for an existing Resend team). Sends from `notify.davidvalentine.org`; DG later moves to `thinketh.is` (reputation does not transfer — verify and ramp the new domain beside the old one first). `RESEND_API_KEY` is set on Production only: preview deployments SKIP sends on purpose.
 

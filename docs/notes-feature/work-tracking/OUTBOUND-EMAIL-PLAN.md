@@ -1,6 +1,6 @@
 ---
 status: built — owner smoke pending
-branch: feat/email-test-send
+branch: feat/outbound-email
 worktree: .claude/worktrees/email
 created: 2026-12-03
 ---

@@ -11,7 +11,7 @@ last_updated: 2026-10-20
 
 ## December 3, 2026 — DG sends email
 
-Branch `feat/email-test-send` (worktree `.claude/worktrees/email`, DB `dg_email`). Plan: [OUTBOUND-EMAIL-PLAN.md](OUTBOUND-EMAIL-PLAN.md). Migration `20261203120000_outbound_email`; no TipTap change → no Hocuspocus redeploy.
+Branch `feat/outbound-email` (worktree `.claude/worktrees/email`, DB `dg_email`). Plan: [OUTBOUND-EMAIL-PLAN.md](OUTBOUND-EMAIL-PLAN.md). Migration `20261203120000_outbound_email`; no TipTap change → no Hocuspocus redeploy.
 
 ### Shipped
 - ✅ Email seam (Resend): categories, suppression, delivery log, webhook, unsubscribe, React Email layout.
