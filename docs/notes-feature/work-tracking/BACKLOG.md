@@ -32,6 +32,14 @@ Resend is the provider (owner's existing account, NOT the Vercel Marketplace ins
 - ⚪ **SMS as a user-facing service.** Channel #2 behind the same seam. Owner expects exploitation: per-sender AND per-recipient limits, country allowlist, daily spend cap, OTP via a managed verify product (Twilio Verify), US 10DLC or toll-free verification. Caps are right here — platform-paid sends, unlike BYOK AI spend.
 - ⚪ **Freelance mockups via n8n** may reuse the Resend account, but each client sends from its OWN verified domain.
 
+## File Provider (garden in Finder) — after 1a
+
+- **1b writes**: create/upload (server-computed checksum), rename, move, trash ↔ Put Back, cycle rejection, `:contents` → note translation, delete rule for notes with children (as a setting). FILE-PROVIDER-PLAN gaps 1–2, 6–8, 11.
+- **Phase 2 extension on the real API**: HTTP client + Keychain token, local name mapping (case-insensitive, Unicode-normalised), backoff helper (SMAppService), custom actions (Keep Downloaded, Add Contents Folder), "Note contents" decoration, `.dgnote` block-level merge (must keep private blocks the download never had).
+- **D: APNs push** (needs the $99 program) — replaces the helper's timer; feed is already trigger-agnostic.
+- **Cross-database .csv freshness**: a linked row's title changing in another database does not bump this database (known 1a limit).
+- **Bug**: OnlyOffice save-back (`app/api/onlyoffice/callback/route.ts`) never stores the edited bytes; only fileSize changes.
+
 ## Charters hold content — follow-ups (2026-12-02, branch `feat/charter-nesting`, worktree `.claude/worktrees/charter-nesting`)
 
 - ✅ **Charters nest content like folders.** Drop into / create inside / paste into a charter note; children store plainly (`parentId` = charter, primary, no `ownedByNoteId`) so they drag in and out freely. One predicate, `lib/domain/content/charter-container.ts`, read by the drop rules, the create target, the context menu, the move route and the view route. A database dropped in comes out from behind its old host's chip.

@@ -13,6 +13,7 @@ import "server-only";
 import crypto from "crypto";
 import { prisma } from "@/lib/database/client";
 import type { McpToken } from "@/lib/database/generated/prisma";
+import { forgetSyncToken } from "@/lib/domain/sync/token-cache";
 import {
   MCP_TOKEN_PATTERN,
   MCP_TOKEN_PREFIX,
@@ -178,6 +179,9 @@ export async function revokeMcpToken(userId: string, tokenId: string): Promise<M
     where: { id: token.id },
     data: { revokedAt: new Date() },
   });
+  // Sync routes verify from a cache (lib/domain/sync/token-cache.ts); drop it so the
+  // revocation takes effect now, not when the entry expires.
+  await forgetSyncToken(token.tokenHash);
   return formatRecord(updated);
 }
 
@@ -185,5 +189,6 @@ export async function deleteMcpToken(userId: string, tokenId: string): Promise<{
   const token = await prisma.mcpToken.findFirst({ where: { id: tokenId, userId } });
   if (!token) throw new Error("MCP token not found");
   await prisma.mcpToken.delete({ where: { id: token.id } });
+  await forgetSyncToken(token.tokenHash);
   return { id: token.id };
 }

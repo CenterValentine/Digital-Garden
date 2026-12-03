@@ -1,5 +1,5 @@
 ---
-status: DESIGN — decisions 1–6 APPROVED by owner 2026-12-01; D9 (coverage gate + 24 h counter expiry) awaiting approval. No server code written yet.
+status: 1a BUILT 2026-12-02 on feat/file-provider-spike (unpushed). Decisions 1–6 + D9 approved. Migration 1 committed by owner (ab88736e); migration 2 (row links) + Hocuspocus REDIS_URL secret pending owner.
 owner: centervalentine
 extends: FILE-PROVIDER-PLAN.md (Phase 1)
 related:
@@ -164,7 +164,7 @@ because Finder requires unique names but the garden doesn't. Titles are cleaned 
 - **1b (writes):** create, upload (two-phase, **server-computed checksum**), rename, move,
   trash, each with `baseVersion`. The `.dgnote` block-level merge comes after.
 
-### D9. Coverage for future write sites (PROPOSED 2026-12-01, awaiting approval)
+### D9. Coverage for future write sites (APPROVED 2026-12-01; built as `pnpm sync:check`)
 
 Ordinary new write sites need **nothing**: triggers (D1) live in the database, and the
 counter bump (D3) lives in the one shared Prisma client. What's enforced are the four ways
@@ -181,7 +181,7 @@ around them:
    Instead, **`sync:changed` expires after 24 h**: the next check after expiry asks Postgres
    once. Finder is at most a day stale after an out-of-band write; cost ≈ $0.07/mo.
 
-**`pnpm sync:coverage:check`** enforces 1–3:
+**`pnpm sync:check`** enforces 1–3:
 - every model with a relation path to `ContentNode` appears in the registry;
 - every synced table has a `CREATE TRIGGER` in `prisma/migrations/**`;
 - every raw write to a synced table is allowlisted;
@@ -191,6 +191,46 @@ around them:
 It is added to `build` and to the CI gates list. It is **mutation-tested**: drop a trigger,
 add an unregistered payload model, add a raw `UPDATE`, add a second client, remove
 `REDIS_URL`. Each must fail the check.
+
+## 1a as built (2026-12-02): what changed from the design
+
+- **D1: the cursor lives in a side table, `ContentSyncState`, not a `ContentNode.syncSeq`
+  column.** A BigInt on ContentNode would break JSON serialisation of every API response
+  that returns whole nodes, and `{...existing}` copies would copy the cursor. The side
+  table also lets a parent bump (layout B gap 9) write without re-firing the ContentNode
+  trigger. Payload triggers fire **per statement**: a 50-row DataRow write bumps its
+  database once. Tests: `pnpm sync:triggers:smoke` (11 cursor + 8 membership + 3 row-link
+  cases, rolled back).
+- **D1: `DataRowLink` is synced** (found by `sync:check` on its first run). Relation cells
+  export as linked-row titles, and link writes never touch DataRow. Its trigger reaches the
+  database through `DataColumn.tableId` and does NOT skip cascades: deleting a row in
+  database B changes A's .csv. Second migration `20261202130000_content_sync_row_links`
+  (owner). **Known limit:** a linked row's *title* changing in another database is not
+  propagated; that .csv refreshes on its own database's next change.
+- **D3: scripts must still exit.** The first smoke found every script that wrote content
+  hung at exit once Redis was configured (the bump's connection held the event loop).
+  `syncRedis()` unrefs the socket, and an in-flight bump holds a timer of at most 2 s, so
+  a script's last write still reaches the counter.
+- **D3/D5: Redis keys carry a database fingerprint** (`sync:v1:<sha256(host/db)[:12]>`):
+  local dev shares the hosted Upstash instance, and a local write must never look like a
+  production change.
+- **D5: `lastUsedAt` is stamped only on a cache miss**, so for sync tokens it means "within
+  the last 10 minutes". Verified: ~20 polls → one stamp.
+- **D7: a downloaded `.dgnote` has private content and comment marks stripped** (registered
+  in `private:content:check`). **Phase 2's write-back merge must keep private blocks the
+  file never contained.**
+- **Layout B in the feed:** a non-folder with visible children emits `<id>:contents`
+  (paired, the note's name without extension); its children report it as their parent;
+  a purge reports both ids. A token with ONE root makes that node the domain root (gap 13).
+- **Gate:** `pnpm sync:check` (in `build`, so in CI). It was mutation-tested 9/9 against a
+  scratch mirror (`SYNC_CHECK_ROOT`): an unclassified model, a dropped trigger, removed
+  parent bumps, ignored-column drift, the missing link migration, `REDIS_URL` removed, the
+  hook unwired, a raw write, and a second client.
+- **End-to-end (local, :3016):** 401 without a token; the first page is correct, including
+  layout B; a quiet repeat poll returns `changed:false` without Postgres; an out-of-band SQL
+  edit stays invisible until the next app write moves the counter, and then both changes
+  arrive; downloads work (no private text leaks, .csv rows, .webloc); `:contents` → 400,
+  stale version → 409, unknown id → 404.
 
 ## Not in this design: OnlyOffice save-back is a data-loss bug
 

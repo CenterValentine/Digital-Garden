@@ -59,6 +59,24 @@ Branch `feat/note-nesting` (worktree `.claude/worktrees/note-nesting`). Plan + e
 1. `DATABASE_URL=… npx tsx scripts/trash-subtree-backfill.ts`: read the dry run. **It lists what the next nightly purge will permanently delete** (~463 trashed items plus everything under them); restore anything you want first, then `--apply`.
 2. `DATABASE_URL=… npx tsx scripts/backfill-folder-view-icons.ts` → `--apply`.
 
+## December 2, 2026 (night) — The garden in Finder (File Provider 0 → 1a)
+
+Branch `feat/file-provider-spike` (unpushed). Plan: `FILE-PROVIDER-PLAN.md`; server design: `FILE-PROVIDER-SYNC-API.md`.
+
+### Shipped (local)
+- ✅ Phase 0 spike: placeholders, eviction, CRUD, remote change, offline retry, keep-both conflicts, `.dgnote` UTI/Open With/Quick Look.
+- ✅ Layout B spike (notes that hold content): pair follow, clash rule, trash/drag-out recovery, cycles, tags, offline; owner Finder checks 4/4.
+- ✅ 1a read API: trigger cursor + purge log, Redis counter, `garden:sync`, change feed, downloads, `sync:check` gate, trigger smoke.
+
+### Owner (pending)
+- ⚪ Commit migration 2 `20261202130000_content_sync_row_links` (handed over in chat).
+- ⚪ Create Secret Manager secret `digital-garden-redis-url` before the next Hocuspocus deploy.
+- ⚪ Production: `prisma migrate deploy` for both migrations after merge.
+
+### Next
+- ⚪ 1b writes (create/upload/rename/move/trash ↔ Put Back, cycles, `:contents` translation, delete-rule setting).
+- ⚪ Separate bug PR: OnlyOffice save-back never uploads the edited bytes.
+
 ## December 2, 2026 — Charters hold content
 
 Branch `feat/charter-nesting` (worktree `.claude/worktrees/charter-nesting`). No migration, no TipTap change.
