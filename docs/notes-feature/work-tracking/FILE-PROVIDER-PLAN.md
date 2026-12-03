@@ -324,6 +324,16 @@ extension, not each location.
   the whole file.
 - **Dev-server quirk:** the first download timed out (>30 s) while Next compiled the route
   on its first hit; macOS retried in the background. Production doesn't compile on demand.
+- **Test garden:** `scripts/seed-finder-fixtures.ts` (local only, idempotent) builds 42 items
+  under "Finder fixtures": folders three deep, notes holding notes two levels deep,
+  databases (with quoting), bookmarks, code, HTML, daily notes, and edge cases (case and
+  NFC/NFD clashes, "/" and ":" in titles, a 100+ character title, an empty folder, a
+  private-only note, plus a referenced note and a trashed note that must NOT appear). All
+  verified in Finder 2026-12-03.
+- **Sidebar name (owner question):** macOS shows "⟨app⟩ - ⟨domain displayName⟩". Suggested:
+  `Digital Garden - <account or garden name>` now (the Google Drive pattern); later, one
+  location per workplace view root (`Digital Garden - Work`), which projects structure the
+  user already keeps (principle 1). To verify: whether an empty displayName drops the " - ".
 - **Live changes:** an app write (Prisma, from a script) followed by `signalEnumerator`
   reached Finder in one pull. Until the Phase 2 helper exists, the spike host sends that
   nudge (`--signal-dev`).

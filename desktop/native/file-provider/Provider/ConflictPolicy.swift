@@ -27,7 +27,7 @@ enum ConflictResolution: CustomStringConvertible {
 ///   - localBaseVersion: the server version this Mac's edit started from.
 ///   - server: the server's current record (`contentVersion`, `modifiedAt`, `size`).
 func resolveContentConflict(filename: String, localBaseVersion: Int, server: ServerRecord) -> ConflictResolution {
-    // TODO(owner): choose the policy. This decides what a user loses — or keeps — after an
-    // offline edit collides with a newer server version. Placeholder: always keep both.
+    // Owner decision (2026-12-03): always keep both. Nothing a user typed is ever lost to a
+    // collision; the conflict copy sits beside the item, and the user merges by hand.
     return .keepBoth
 }
