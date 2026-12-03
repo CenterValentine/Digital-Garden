@@ -10,6 +10,16 @@ last_updated: 2026-12-02
 
 ---
 
+## Live Demos — L2 onward (2026-12-03, plan `LIVE-DEMOS-PLAN.md`, branch `feat/live-demos`)
+
+- ⚪ **L2 getting code in:** dialog Upload (.zip / folder), Ask AI (chat targeted at the demo), From Claude Code; MCP `garden_sync_folder` + `garden_publish_demo` (`garden:demos` grant) and matching chat tools; source tracking + Check for updates.
+- ⚪ **L3 gateway:** `/api/demo-gateway/<slug>/<alias>`, SDK at `/_dg/sdk.js`, `db.read` (saved view + private-content seam) / `db.insert`, Firewall rules, limits, Demos overview, `demos:gateway:check`.
+- ⚪ **L4 secrets + outbound:** `env` content type (names-only egress gate), n8n, Resend email (shared send module), inbound webhooks, Stripe test mode.
+- ⚪ **L5 AI in demos** (budgets via `pricing.ts`; transcripts on `Conversation` + `demoId`/`expiresAt`, daily `demo-sweep` cron). **L6** fake logins, esbuild. **L7** split host project, export to GitHub.
+- ⚪ Settings page for Live Demos (read-only origin + verification status, defaults). L1 reads `LIVE_DEMOS_ORIGIN` / `LIVE_DEMOS_DISABLED` from env.
+- ⚪ Slug → release cache is per instance (15 s TTL); move to tag invalidation if publish-to-visible lag matters across instances.
+- ⚪ Release storage cleanup: releases are never deleted (rollback history). Add a retention rule (keep last N) and delete orphaned objects with the demo.
+
 ## Notes hold content — follow-ups (2026-12-02, branch `feat/note-nesting`; plan: work-tracking/NOTE-NESTING-PLAN.md)
 
 - ✅ Every note holds content; trash works on subtrees; document icons; folder custom icons (see CURRENT-SPRINT).

@@ -49,6 +49,9 @@ export const HOLDING_POLICY: Record<ContentType, HoldingPolicy> = {
   // A shortcut is a pointer; a folder-shortcut forwards drops to its target
   // before this question is asked (shortcut-mirror.ts).
   shortcut: "leaf",
+  // A Live Demo holds its site's files (and the resources its gateway may
+  // use) but stays a demo everywhere else: its viewer is the site preview.
+  demo: "holder",
 };
 
 /** The fields this module reads. */

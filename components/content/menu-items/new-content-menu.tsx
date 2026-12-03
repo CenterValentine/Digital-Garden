@@ -8,6 +8,7 @@
  * This ensures consistency and reduces maintenance burden.
  */
 
+import { CODE_SUBMENU_ID } from "@/lib/extensions/menu-slots";
 import {
   File,
   Folder,
@@ -361,13 +362,38 @@ export function getNewContentMenuItems(
 
   // ── Less-used / specialized formats ──
 
+  // Code — snippets, HTML, and extension entries that ask for this submenu
+  // (`parentMenuId: CODE_SUBMENU_ID`, e.g. Live Demo). Owner, 2026-12-03.
+  const codeChildren: NewContentMenuItem[] = [];
   if (callbacks.onCreateCode) {
-    items.push({
+    codeChildren.push({
       id: "new-code",
       label: "Code Snippet",
       icon: <Code className="h-4 w-4" />,
       onClick: () => callbacks.onCreateCode?.(normalizedParentId),
       disabled: !callbacks.onCreateCode,
+    });
+  }
+  if (callbacks.onCreateHtml) {
+    codeChildren.push({
+      id: "new-html",
+      label: "HTML Document",
+      icon: <FileCode className="h-4 w-4" />,
+      onClick: () => callbacks.onCreateHtml?.(normalizedParentId),
+      disabled: !callbacks.onCreateHtml,
+    });
+  }
+  for (const item of extensionItems) {
+    if (item.parentMenuId === CODE_SUBMENU_ID) {
+      codeChildren.push(toNewContentMenuItem(item, normalizedParentId));
+    }
+  }
+  if (codeChildren.length > 0) {
+    items.push({
+      id: CODE_SUBMENU_ID,
+      label: "Code",
+      icon: <Code className="h-4 w-4" />,
+      submenu: codeChildren,
     });
   }
 
@@ -399,15 +425,6 @@ export function getNewContentMenuItems(
     onClick: () => undefined,
     disabled: true,
   });
-  if (callbacks.onCreateHtml) {
-    documentChildren.push({
-      id: "new-html",
-      label: "HTML Document",
-      icon: <FileCode className="h-4 w-4" />,
-      onClick: () => callbacks.onCreateHtml?.(normalizedParentId),
-      disabled: !callbacks.onCreateHtml,
-    });
-  }
   if (callbacks.onCreateJson) {
     documentChildren.push({
       id: "new-json",
@@ -495,6 +512,7 @@ export function getNewContentMenuItems(
   // Extension contributions (e.g. Reader) — disabled extensions contribute
   // nothing, so no extension ids are checked here.
   for (const item of extensionItems) {
+    if (item.parentMenuId === CODE_SUBMENU_ID) continue; // placed in Code above
     items.push(toNewContentMenuItem(item, normalizedParentId));
   }
 

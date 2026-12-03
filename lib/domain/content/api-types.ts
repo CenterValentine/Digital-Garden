@@ -291,6 +291,14 @@ export interface CreateContentRequest {
    * than chaining, so a shortcut always points at real content.
    */
   shortcutTargetId?: string;
+
+  /** Live Demo fields, used with `contentType: "demo"` (extensions/live-demos/server/create.ts). */
+  demo?: {
+    slug?: string;
+    expiresAt?: string | null;
+    siteRootId?: string | null;
+    source?: Record<string, unknown>;
+  };
 }
 
 export interface UpdateContentRequest {

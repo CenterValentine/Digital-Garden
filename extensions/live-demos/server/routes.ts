@@ -1,0 +1,178 @@
+/**
+ * Owner-side Live Demo route handlers. `app/api/live-demos/**` files are thin
+ * wrappers around these (CLAUDE.md: extension areas are thin handlers).
+ */
+
+import { NextResponse } from "next/server";
+import { requireAuth } from "@/lib/infrastructure/auth/middleware";
+import { buildDemoSlug, checkDemoSlug, randomDemoSuffix } from "../lib/slug";
+import { isDemoSlugTaken } from "./create";
+import { getDemoOrigin } from "./config";
+import {
+  loadOwnedDemo,
+  mintDraftPreview,
+  planDemoSite,
+  preflightFromPlan,
+  publishDemo,
+  rollbackDemo,
+  setDemoExpiry,
+  setDemoPaused,
+  summarizeDemo,
+  unpublishDemo,
+} from "./service";
+
+type IdParams = { params: Promise<{ id: string }> };
+
+function errorResponse(status: number, code: string, message: string) {
+  return NextResponse.json({ success: false, error: { code, message } }, { status });
+}
+
+function handleError(error: unknown, fallback: string) {
+  const message = error instanceof Error ? error.message : fallback;
+  const isAuth = message === "Unauthorized" || message.toLowerCase().includes("auth");
+  return errorResponse(isAuth ? 401 : 500, isAuth ? "UNAUTHORIZED" : "INTERNAL_ERROR", isAuth ? message : fallback);
+}
+
+async function ownedDemoOr404(params: IdParams["params"]) {
+  const session = await requireAuth();
+  const { id } = await params;
+  const demo = await loadOwnedDemo(id, session.user.id);
+  return { session, demo };
+}
+
+/** GET /api/live-demos/[id] — status, releases, views. */
+export async function getDemo(_request: Request, { params }: IdParams) {
+  try {
+    const { demo } = await ownedDemoOr404(params);
+    if (!demo) return errorResponse(404, "NOT_FOUND", "Live Demo not found.");
+    return NextResponse.json({ success: true, data: await summarizeDemo(demo) });
+  } catch (error) {
+    return handleError(error, "Couldn't load the demo.");
+  }
+}
+
+/** PATCH /api/live-demos/[id] — { expiresAt?: string | null, paused?: boolean }. */
+export async function patchDemo(request: Request, { params }: IdParams) {
+  try {
+    const { demo } = await ownedDemoOr404(params);
+    if (!demo) return errorResponse(404, "NOT_FOUND", "Live Demo not found.");
+    const body = (await request.json().catch(() => ({}))) as { expiresAt?: string | null; paused?: boolean };
+    if (body.expiresAt !== undefined) {
+      const expiresAt = body.expiresAt === null ? null : new Date(body.expiresAt);
+      if (expiresAt && Number.isNaN(expiresAt.getTime())) {
+        return errorResponse(400, "VALIDATION_ERROR", "expiresAt is not a date.");
+      }
+      await setDemoExpiry(demo, expiresAt);
+      demo.expiresAt = expiresAt;
+    }
+    if (typeof body.paused === "boolean") {
+      await setDemoPaused(demo, body.paused);
+      demo.status = body.paused ? "paused" : demo.currentReleaseId ? "live" : "draft";
+    }
+    return NextResponse.json({ success: true, data: await summarizeDemo(demo) });
+  } catch (error) {
+    return handleError(error, "Couldn't update the demo.");
+  }
+}
+
+/**
+ * POST /api/live-demos/[id]/publish — `{ dryRun: true }` returns the preflight
+ * only. A blocked preflight answers 422 with the issues; nothing is written.
+ */
+export async function postPublish(request: Request, { params }: IdParams) {
+  try {
+    const { demo } = await ownedDemoOr404(params);
+    if (!demo) return errorResponse(404, "NOT_FOUND", "Live Demo not found.");
+    const body = (await request.json().catch(() => ({}))) as { dryRun?: boolean };
+    if (body.dryRun) {
+      const preflight = preflightFromPlan(await planDemoSite(demo));
+      return NextResponse.json({ success: true, data: { published: false, preflight } });
+    }
+    const outcome = await publishDemo(demo, "user");
+    if (!outcome.published) {
+      return NextResponse.json(
+        { success: false, error: { code: "PREFLIGHT_BLOCKED", message: "Fix the blocking issues before publishing." }, data: outcome },
+        { status: 422 },
+      );
+    }
+    return NextResponse.json({ success: true, data: outcome });
+  } catch (error) {
+    return handleError(error, "Couldn't publish the demo.");
+  }
+}
+
+/** DELETE /api/live-demos/[id]/publish — take it off its public address. */
+export async function deletePublish(_request: Request, { params }: IdParams) {
+  try {
+    const { demo } = await ownedDemoOr404(params);
+    if (!demo) return errorResponse(404, "NOT_FOUND", "Live Demo not found.");
+    await unpublishDemo(demo);
+    demo.status = "draft";
+    return NextResponse.json({ success: true, data: await summarizeDemo(demo) });
+  } catch (error) {
+    return handleError(error, "Couldn't unpublish the demo.");
+  }
+}
+
+/** POST /api/live-demos/[id]/preview — a 2-hour draft address for the owner (D4). */
+export async function postPreview(_request: Request, { params }: IdParams) {
+  try {
+    const { session, demo } = await ownedDemoOr404(params);
+    if (!demo) return errorResponse(404, "NOT_FOUND", "Live Demo not found.");
+    if (!getDemoOrigin()) {
+      return errorResponse(503, "NOT_CONFIGURED", "Set LIVE_DEMOS_ORIGIN to preview demos.");
+    }
+    const preview = await mintDraftPreview(demo, session.user.id);
+    return NextResponse.json({ success: true, data: { url: preview.url, expiresAt: preview.expiresAt.toISOString() } });
+  } catch (error) {
+    return handleError(error, "Couldn't start a preview.");
+  }
+}
+
+/** POST /api/live-demos/[id]/rollback — { releaseId }. */
+export async function postRollback(request: Request, { params }: IdParams) {
+  try {
+    const { demo } = await ownedDemoOr404(params);
+    if (!demo) return errorResponse(404, "NOT_FOUND", "Live Demo not found.");
+    const body = (await request.json().catch(() => ({}))) as { releaseId?: string };
+    if (!body.releaseId) return errorResponse(400, "VALIDATION_ERROR", "releaseId is required.");
+    const ok = await rollbackDemo(demo, body.releaseId);
+    if (!ok) return errorResponse(404, "NOT_FOUND", "That release isn't one of this demo's.");
+    const fresh = await loadOwnedDemo(demo.contentId, demo.ownerId);
+    return NextResponse.json({ success: true, data: fresh ? await summarizeDemo(fresh) : null });
+  } catch (error) {
+    return handleError(error, "Couldn't roll back.");
+  }
+}
+
+/**
+ * GET /api/live-demos/slug?name=…&slug=… — suggest or check an address.
+ * With `slug`: is it valid and free. With `name` only: a fresh suggestion.
+ */
+export async function getSlug(request: Request) {
+  try {
+    await requireAuth();
+    const url = new URL(request.url);
+    const origin = getDemoOrigin();
+    const requested = url.searchParams.get("slug");
+    if (requested !== null) {
+      const slug = requested.trim().toLowerCase();
+      const check = checkDemoSlug(slug);
+      const taken = check.valid ? await isDemoSlugTaken(slug) : false;
+      return NextResponse.json({
+        success: true,
+        data: { slug, valid: check.valid, available: check.valid && !taken, reason: taken ? "Another demo already uses this address." : check.reason ?? null, origin },
+      });
+    }
+    const name = url.searchParams.get("name") ?? "";
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const slug = buildDemoSlug(name, randomDemoSuffix());
+      if (!(await isDemoSlugTaken(slug))) {
+        return NextResponse.json({ success: true, data: { slug, valid: true, available: true, reason: null, origin } });
+      }
+    }
+    return errorResponse(409, "SLUG_TAKEN", "Couldn't find a free address; try a different name.");
+  } catch (error) {
+    return handleError(error, "Couldn't check the address.");
+  }
+}

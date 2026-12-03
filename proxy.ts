@@ -31,6 +31,11 @@ import { logger } from "@/lib/core/logger/emit";
 import { withTrace } from "@/lib/core/logger/context";
 import { normalizeHost, resolveTenantByHost } from "@/lib/domain/tenancy";
 import { validateSession } from "@/lib/infrastructure/auth/session";
+import {
+  classifyDemoHost,
+  demoHostRewritePath,
+  isDemoHostInternalPath,
+} from "@/extensions/live-demos/lib/host";
 
 /** Routes that require an active session */
 const PROTECTED_PREFIXES = ["/content", "/settings", "/admin"];
@@ -134,6 +139,21 @@ function nextWithInjectedHeaders(injected: Headers): NextResponse {
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname, searchParams } = request.nextUrl;
+
+  // Live Demos (LIVE-DEMOS-PLAN.md §3, trap 1) — MUST stay the first branch.
+  // Demos run AI-written scripts; the early returns below let /api, /_next and
+  // asset paths through, so any later placement would let a demo host reach
+  // DG. Every request on a demo host goes to the demo-host route; that route
+  // 404s on every other host. Pinned by `pnpm demos:host:check`.
+  const demoHost = classifyDemoHost(request.headers.get("host"), process.env.LIVE_DEMOS_ORIGIN);
+  if (demoHost.kind !== "none") {
+    const target = request.nextUrl.clone();
+    target.pathname = demoHostRewritePath(pathname);
+    return NextResponse.rewrite(target);
+  }
+  if (isDemoHostInternalPath(pathname)) {
+    return new NextResponse("Not found", { status: 404 });
+  }
 
   // Skip static assets and API routes — no tenant resolution, no auth check.
   // .well-known/workflow is the Workflow DevKit's internal queue transport;

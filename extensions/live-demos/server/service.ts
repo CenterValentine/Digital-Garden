@@ -1,0 +1,368 @@
+/**
+ * Live Demo publishing: tree → preflight → immutable release in storage.
+ *
+ * A release is a full copy of the site at one moment. The demo host serves
+ * ONLY from releases (drafts excepted), so editing a file never changes what a
+ * prospect sees until the next publish, and rollback is a pointer move.
+ */
+
+import { randomUUID, createHash } from "node:crypto";
+import type { Prisma } from "@/lib/database/generated/prisma";
+import { prisma } from "@/lib/database/client";
+import { collectSubtree } from "@/lib/features/trash/subtree";
+import { getUserStorageProvider } from "@/lib/infrastructure/storage";
+import type { StorageProvider } from "@/lib/infrastructure/storage";
+import { planDemoPaths, type DemoPathPlan, type DemoTreeNode } from "../lib/paths";
+import { preflightDemo, type DemoPreflightFile, type DemoPreflightResult } from "../lib/preflight";
+import { demoMimeType } from "../lib/mime";
+import { effectiveDemoStatus } from "../lib/servability";
+import { demoUrl } from "../lib/host";
+import { forgetDemoSlug } from "./cache";
+import { newDraftToken } from "../lib/token";
+import { demoOriginIsSecure, demoOriginPort, getDemoOrigin } from "./config";
+
+export const DRAFT_TOKEN_TTL_MS = 2 * 60 * 60 * 1000;
+
+export interface DemoManifestFile {
+  key: string;
+  contentType: string;
+  size: number;
+  sha256: string;
+}
+
+export interface DemoManifest {
+  files: Record<string, DemoManifestFile>;
+}
+
+export interface DemoRecord {
+  contentId: string;
+  ownerId: string;
+  title: string;
+  slug: string;
+  status: string;
+  expiresAt: Date | null;
+  siteRootId: string | null;
+  currentReleaseId: string | null;
+  publishedAt: Date | null;
+}
+
+/** The demo, if `userId` owns it and it isn't in the trash. */
+export async function loadOwnedDemo(contentId: string, userId: string): Promise<DemoRecord | null> {
+  const row = await prisma.demoPayload.findFirst({
+    where: { contentId, content: { ownerId: userId, deletedAt: null } },
+    select: {
+      contentId: true,
+      slug: true,
+      status: true,
+      expiresAt: true,
+      siteRootId: true,
+      currentReleaseId: true,
+      publishedAt: true,
+      content: { select: { ownerId: true, title: true } },
+    },
+  });
+  if (!row) return null;
+  return {
+    contentId: row.contentId,
+    ownerId: row.content.ownerId,
+    title: row.content.title,
+    slug: row.slug,
+    status: row.status,
+    expiresAt: row.expiresAt,
+    siteRootId: row.siteRootId,
+    currentReleaseId: row.currentReleaseId,
+    publishedAt: row.publishedAt,
+  };
+}
+
+/** Where a demo's site files live: a pointed folder, or the demo itself (§4.2). */
+export function resolveDemoSiteRoot(demo: { contentId: string; siteRootId: string | null }): string {
+  return demo.siteRootId ?? demo.contentId;
+}
+
+export interface DemoPlanWithContent {
+  plan: DemoPathPlan;
+  /** Text bodies of HTML and code entries, by node id. */
+  texts: Map<string, string>;
+  /** File entries: storage location and size, by node id. */
+  files: Map<string, { storageKey: string; storageProvider: string; size: number; mimeType: string }>;
+}
+
+/** Plan the site from the live tree, loading what preflight and publishing need. */
+export async function planDemoSite(demo: DemoRecord): Promise<DemoPlanWithContent> {
+  const rootId = resolveDemoSiteRoot(demo);
+  const subtree = await collectSubtree(rootId);
+  const ids = subtree.filter((row) => row.deletedAt === null && row.ownerId === demo.ownerId).map((row) => row.id);
+
+  const nodes = await prisma.contentNode.findMany({
+    where: { id: { in: ids }, deletedAt: null },
+    select: {
+      id: true,
+      parentId: true,
+      title: true,
+      contentType: true,
+      codePayload: { select: { language: true, code: true } },
+      htmlPayload: { select: { html: true } },
+      filePayload: {
+        select: { fileName: true, storageKey: true, storageProvider: true, fileSize: true, mimeType: true, uploadStatus: true },
+      },
+    },
+  });
+
+  const treeNodes: DemoTreeNode[] = nodes.map((node) => ({
+    id: node.id,
+    parentId: node.parentId,
+    title: node.title,
+    contentType: node.contentType,
+    codeLanguage: node.codePayload?.language ?? null,
+    fileName: node.filePayload?.fileName ?? null,
+  }));
+  const plan = planDemoPaths(rootId, treeNodes);
+
+  const texts = new Map<string, string>();
+  const files = new Map<string, { storageKey: string; storageProvider: string; size: number; mimeType: string }>();
+  for (const node of nodes) {
+    if (node.htmlPayload) texts.set(node.id, node.htmlPayload.html);
+    else if (node.codePayload) texts.set(node.id, node.codePayload.code);
+    else if (node.filePayload && node.filePayload.uploadStatus === "ready") {
+      files.set(node.id, {
+        storageKey: node.filePayload.storageKey,
+        storageProvider: node.filePayload.storageProvider,
+        size: Number(node.filePayload.fileSize),
+        mimeType: node.filePayload.mimeType,
+      });
+    }
+  }
+  return { plan, texts, files };
+}
+
+export function preflightFromPlan(site: DemoPlanWithContent): DemoPreflightResult {
+  const preflightFiles: DemoPreflightFile[] = site.plan.entries.map((entry) => {
+    const text = site.texts.get(entry.nodeId);
+    if (text !== undefined) return { path: entry.path, size: Buffer.byteLength(text, "utf8"), text };
+    return { path: entry.path, size: site.files.get(entry.nodeId)?.size ?? 0 };
+  });
+  const result = preflightDemo(site.plan, preflightFiles);
+  // An upload still in flight has no bytes to publish.
+  for (const entry of site.plan.entries) {
+    if (entry.kind === "file" && !site.files.has(entry.nodeId)) {
+      result.issues.push({
+        severity: "block",
+        code: "file-not-ready",
+        path: entry.path,
+        message: `${entry.path} hasn't finished uploading.`,
+      });
+      result.blocked = true;
+    }
+  }
+  return result;
+}
+
+async function readStream(stream: ReadableStream): Promise<Buffer> {
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value) chunks.push(value);
+  }
+  return Buffer.concat(chunks);
+}
+
+export interface PublishOutcome {
+  published: boolean;
+  releaseId?: string;
+  fileCount?: number;
+  totalBytes?: number;
+  preflight: DemoPreflightResult;
+  url?: string;
+}
+
+/**
+ * Publish the demo's current tree as a new release and make it live.
+ * Blocked preflight → nothing is written, and the result says why.
+ */
+export async function publishDemo(
+  demo: DemoRecord,
+  publishedBy: "user" | "ai",
+): Promise<PublishOutcome> {
+  const site = await planDemoSite(demo);
+  const preflight = preflightFromPlan(site);
+  if (preflight.blocked) return { published: false, preflight };
+
+  const releaseId = randomUUID();
+  const target = await getUserStorageProvider(demo.ownerId);
+  const sources = new Map<string, StorageProvider>();
+  const manifest: DemoManifest = { files: {} };
+  let totalBytes = 0;
+
+  for (const entry of site.plan.entries) {
+    let bytes: Buffer;
+    let fallbackType: string | null = null;
+    const text = site.texts.get(entry.nodeId);
+    if (text !== undefined) {
+      bytes = Buffer.from(text, "utf8");
+    } else {
+      const file = site.files.get(entry.nodeId);
+      if (!file) continue; // preflight blocked these; defensive only
+      let source = sources.get(file.storageProvider);
+      if (!source) {
+        source = await getUserStorageProvider(demo.ownerId, file.storageProvider as "r2" | "s3" | "vercel");
+        sources.set(file.storageProvider, source);
+      }
+      bytes = await readStream(await source.getFileStream(file.storageKey));
+      fallbackType = file.mimeType;
+    }
+    const key = `live-demos/${demo.contentId}/${releaseId}/${entry.path}`;
+    const contentType = demoMimeType(entry.path, fallbackType);
+    await target.uploadFile(key, bytes, contentType);
+    manifest.files[entry.path] = {
+      key,
+      contentType,
+      size: bytes.length,
+      sha256: createHash("sha256").update(bytes).digest("hex"),
+    };
+    totalBytes += bytes.length;
+  }
+
+  const fileCount = Object.keys(manifest.files).length;
+  const now = new Date();
+  await prisma.$transaction([
+    prisma.demoRelease.create({
+      data: {
+        id: releaseId,
+        demoId: demo.contentId,
+        manifest: manifest as unknown as Prisma.InputJsonValue,
+        fileCount,
+        totalBytes,
+        publishedBy,
+        preflight: { issues: preflight.issues } as unknown as Prisma.InputJsonValue,
+        publishedAt: now,
+      },
+    }),
+    prisma.demoPayload.update({
+      where: { contentId: demo.contentId },
+      data: { status: "live", currentReleaseId: releaseId, publishedAt: now },
+    }),
+  ]);
+  forgetDemoSlug(demo.slug);
+
+  return { published: true, releaseId, fileCount, totalBytes, preflight, url: liveDemoUrl(demo.slug) };
+}
+
+/** Take the demo off the public address. Releases are kept for republish/rollback. */
+export async function unpublishDemo(demo: DemoRecord): Promise<void> {
+  await prisma.demoPayload.update({ where: { contentId: demo.contentId }, data: { status: "draft" } });
+  forgetDemoSlug(demo.slug);
+}
+
+export async function setDemoPaused(demo: DemoRecord, paused: boolean): Promise<void> {
+  const status = paused ? "paused" : demo.currentReleaseId ? "live" : "draft";
+  await prisma.demoPayload.update({ where: { contentId: demo.contentId }, data: { status } });
+  forgetDemoSlug(demo.slug);
+}
+
+export async function setDemoExpiry(demo: DemoRecord, expiresAt: Date | null): Promise<void> {
+  await prisma.demoPayload.update({ where: { contentId: demo.contentId }, data: { expiresAt } });
+  forgetDemoSlug(demo.slug);
+}
+
+/** Point the live address at an earlier release of the same demo. */
+export async function rollbackDemo(demo: DemoRecord, releaseId: string): Promise<boolean> {
+  const release = await prisma.demoRelease.findFirst({
+    where: { id: releaseId, demoId: demo.contentId },
+    select: { id: true },
+  });
+  if (!release) return false;
+  await prisma.demoPayload.update({
+    where: { contentId: demo.contentId },
+    data: { currentReleaseId: release.id, status: demo.status === "paused" ? "paused" : "live" },
+  });
+  forgetDemoSlug(demo.slug);
+  return true;
+}
+
+/** Mint a draft-preview address for the demo's owner (D4, §4.5). */
+export async function mintDraftPreview(demo: DemoRecord, userId: string): Promise<{ url: string; expiresAt: Date }> {
+  const token = newDraftToken();
+  const expiresAt = new Date(Date.now() + DRAFT_TOKEN_TTL_MS);
+  await prisma.demoPreviewToken.create({ data: { token, demoId: demo.contentId, userId, expiresAt } });
+  return { url: liveDemoUrl(`draft-${token}`), expiresAt };
+}
+
+export function liveDemoUrl(label: string): string {
+  const origin = getDemoOrigin();
+  if (!origin) return "";
+  const secure = demoOriginIsSecure(origin);
+  return `${demoUrl(label, origin, secure)}${demoOriginPort()}`;
+}
+
+export interface DemoSummary {
+  contentId: string;
+  title: string;
+  slug: string;
+  status: string;
+  effectiveStatus: string;
+  expiresAt: string | null;
+  publishedAt: string | null;
+  siteRootId: string | null;
+  siteRootTitle: string | null;
+  currentReleaseId: string | null;
+  url: string;
+  originConfigured: boolean;
+  releases: Array<{ id: string; publishedAt: string; publishedBy: string; fileCount: number; totalBytes: number }>;
+  views: { total: number; visitors: number; last: string | null; last7Days: number };
+}
+
+export async function summarizeDemo(demo: DemoRecord): Promise<DemoSummary> {
+  const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const [releases, total, last7Days, last, visitors, siteRoot] = await Promise.all([
+    prisma.demoRelease.findMany({
+      where: { demoId: demo.contentId },
+      orderBy: { publishedAt: "desc" },
+      take: 20,
+      select: { id: true, publishedAt: true, publishedBy: true, fileCount: true, totalBytes: true },
+    }),
+    prisma.demoEvent.count({ where: { demoId: demo.contentId, kind: "view", draft: false } }),
+    prisma.demoEvent.count({ where: { demoId: demo.contentId, kind: "view", draft: false, at: { gte: weekAgo } } }),
+    prisma.demoEvent.findFirst({
+      where: { demoId: demo.contentId, kind: "view", draft: false },
+      orderBy: { at: "desc" },
+      select: { at: true },
+    }),
+    prisma.demoEvent.groupBy({
+      by: ["visitorId"],
+      where: { demoId: demo.contentId, kind: "view", draft: false, visitorId: { not: null } },
+    }),
+    demo.siteRootId
+      ? prisma.contentNode.findUnique({ where: { id: demo.siteRootId }, select: { title: true, deletedAt: true } })
+      : Promise.resolve(null),
+  ]);
+  return {
+    contentId: demo.contentId,
+    title: demo.title,
+    slug: demo.slug,
+    status: demo.status,
+    effectiveStatus: effectiveDemoStatus(demo, new Date()),
+    expiresAt: demo.expiresAt?.toISOString() ?? null,
+    publishedAt: demo.publishedAt?.toISOString() ?? null,
+    siteRootId: demo.siteRootId,
+    siteRootTitle: siteRoot && !siteRoot.deletedAt ? siteRoot.title : null,
+    currentReleaseId: demo.currentReleaseId,
+    url: liveDemoUrl(demo.slug),
+    originConfigured: Boolean(getDemoOrigin()),
+    releases: releases.map((release) => ({
+      id: release.id,
+      publishedAt: release.publishedAt.toISOString(),
+      publishedBy: release.publishedBy,
+      fileCount: release.fileCount,
+      totalBytes: release.totalBytes,
+    })),
+    views: {
+      total,
+      visitors: visitors.length,
+      last: last?.at.toISOString() ?? null,
+      last7Days,
+    },
+  };
+}

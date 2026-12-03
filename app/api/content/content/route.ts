@@ -1010,6 +1010,21 @@ export async function POST(request: NextRequest) {
           },
         },
       };
+    } else if (requestedContentType === "demo") {
+      // Live Demo (LIVE-DEMOS-PLAN.md §4): a holder whose children are the
+      // site. Validated in full before the node exists (see create.ts).
+      const { buildDemoPayloadCreate } = await import(
+        "@/extensions/live-demos/server/create"
+      );
+      const demo = await buildDemoPayloadCreate(session.user.id, body.demo);
+      if (demo.error || !demo.payload) {
+        return NextResponse.json(
+          { success: false, error: demo.error ?? { code: "VALIDATION_ERROR", message: "Invalid demo." } },
+          { status: demo.error?.code === "SLUG_TAKEN" ? 409 : demo.error?.code === "NOT_FOUND" ? 404 : 400 }
+        );
+      }
+      contentType = "demo";
+      payloadData = demo.payload as unknown as CreatePayloadData;
     } else if (shortcutTargetId !== undefined) {
       // A pointer at another ContentNode. The shortcut is its own row, so it
       // carries its own title, parent, order and icon — renaming or moving it
