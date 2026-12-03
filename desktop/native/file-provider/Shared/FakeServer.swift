@@ -14,6 +14,9 @@ struct ServerRecord: Codable, Equatable {
     var modifiedAt: Date
     var deleted: Bool
     var changedAt: Int
+    /// Soft-deleted because the user trashed its parent note's Finder-only `:contents`
+    /// folder (gap 6). Holds that note's id so Put Back can restore exactly these children.
+    var trashedVia: String? = nil
 }
 
 struct ServerState: Codable {
@@ -25,6 +28,8 @@ enum ServerError: Error {
     case unreachable
     case noSuchItem
     case filenameCollision
+    /// The move would make an item its own ancestor (gap 7).
+    case cycle
 }
 
 /// A stand-in server living in the App Group container, shared by the host app (which plays
@@ -142,11 +147,27 @@ final class FakeServer {
 
     // MARK: - Writes (client by default; the host passes asClient: false to act as "the cloud")
 
-    func create(parentId: String, filename: String, isFolder: Bool, contents: URL?, asClient: Bool = true) throws -> ServerRecord {
+    /// Server-side name normalisation, so the spike can see whether macOS adopts a name the
+    /// server returns that differs from the one Finder asked for (gap 1 VERIFY).
+    static func normalise(_ filename: String) -> String {
+        filename.replacingOccurrences(of: "#", with: "-")
+    }
+
+    /// Gap 9, as the real migration does it: a membership change bumps the parent too, so
+    /// a note's `:contents` folder appears or disappears in the change feed.
+    private func bumpParent(_ parentId: String?, _ state: inout ServerState) {
+        guard let parentId, parentId != Self.rootID, var parent = state.records[parentId] else { return }
+        parent.changedAt = state.generation
+        state.records[parentId] = parent
+    }
+
+    func create(parentId: String, filename requested: String, isFolder: Bool, contents: URL?, asClient: Bool = true) throws -> ServerRecord {
         try withState(asClient: asClient, mutate: true) { state in
-            let siblings = state.records.values.filter { $0.parentId == parentId && !$0.deleted }
+            let filename = Self.normalise(requested)
+            let siblings = state.records.values.filter { $0.parentId == parentId && !$0.deleted && $0.trashedVia == nil }
             if siblings.contains(where: { $0.filename == filename }) { throw ServerError.filenameCollision }
             state.generation += 1
+            defer { bumpParent(parentId, &state) }
             var rec = ServerRecord(
                 id: UUID().uuidString, parentId: parentId, filename: filename, isFolder: isFolder,
                 contentVersion: 1, metadataVersion: 1, size: 0, modifiedAt: Date(), deleted: false,
@@ -163,11 +184,17 @@ final class FakeServer {
     func update(id: String, filename: String? = nil, parentId: String? = nil, contents: URL? = nil, asClient: Bool = true) throws -> ServerRecord {
         try withState(asClient: asClient, mutate: true) { state in
             guard var rec = state.records[id], !rec.deleted else { throw ServerError.noSuchItem }
+            if let parentId, Self.isSelfOrDescendant(parentId, of: id, in: state) { throw ServerError.cycle }
             state.generation += 1
             if filename != nil || parentId != nil {
-                rec.filename = filename ?? rec.filename
+                let oldParent = rec.parentId
+                rec.filename = filename.map(Self.normalise) ?? rec.filename
                 rec.parentId = parentId ?? rec.parentId
                 rec.metadataVersion += 1
+                if rec.parentId != oldParent {
+                    bumpParent(oldParent, &state)
+                    bumpParent(rec.parentId, &state)
+                }
             }
             if let contents {
                 rec.contentVersion += 1
@@ -182,8 +209,9 @@ final class FakeServer {
 
     func delete(id: String, asClient: Bool = true) throws {
         try withState(asClient: asClient, mutate: true) { state in
-            guard state.records[id] != nil else { throw ServerError.noSuchItem }
+            guard let target = state.records[id] else { throw ServerError.noSuchItem }
             state.generation += 1
+            bumpParent(target.parentId, &state)
             var pending = [id]
             while let next = pending.popLast() {
                 guard var rec = state.records[next] else { continue }
@@ -192,6 +220,66 @@ final class FakeServer {
                 state.records[next] = rec
                 pending += state.records.values.filter { $0.parentId == next && !$0.deleted }.map(\.id)
             }
+        }
+    }
+
+    /// True when `candidate` is `id` itself or sits anywhere below it.
+    private static func isSelfOrDescendant(_ candidate: String, of id: String, in state: ServerState) -> Bool {
+        var cursor: String? = candidate
+        var hops = 0
+        while let current = cursor, current != rootID, hops < 10_000 {
+            if current == id { return true }
+            cursor = state.records[current]?.parentId
+            hops += 1
+        }
+        return false
+    }
+
+    // MARK: - Notes that hold content (layout B)
+
+    /// Trash a note's children (the user trashed its `:contents` folder). The note stays.
+    func trashChildren(ofNote noteId: String) throws -> Int {
+        try withState(asClient: true, mutate: true) { state in
+            state.generation += 1
+            var count = 0
+            for (id, var rec) in state.records where rec.parentId == noteId && !rec.deleted && rec.trashedVia == nil {
+                rec.trashedVia = noteId
+                rec.changedAt = state.generation
+                state.records[id] = rec
+                count += 1
+            }
+            bumpParent(noteId, &state)
+            return count
+        }
+    }
+
+    /// Put Back: restore exactly the children trashed through this note's `:contents`.
+    func restoreChildren(ofNote noteId: String) throws -> Int {
+        try withState(asClient: true, mutate: true) { state in
+            state.generation += 1
+            var count = 0
+            for (id, var rec) in state.records where rec.trashedVia == noteId && !rec.deleted {
+                rec.trashedVia = nil
+                rec.changedAt = state.generation
+                state.records[id] = rec
+                count += 1
+            }
+            bumpParent(noteId, &state)
+            return count
+        }
+    }
+
+    /// Every record still on the server (live or trashed via a note), for the Finder projection.
+    func allRecords() throws -> [ServerRecord] {
+        try withState(asClient: true, mutate: false) { state in
+            state.records.values.filter { $0.id != Self.rootID && !$0.deleted }
+        }
+    }
+
+    /// Ids deleted after `since`, including notes, so the projection can also retire their `:contents`.
+    func deletedSince(_ since: Int) throws -> [ServerRecord] {
+        try withState(asClient: true, mutate: false) { state in
+            state.records.values.filter { $0.deleted && $0.changedAt > since }
         }
     }
 
@@ -234,6 +322,34 @@ final class FakeServer {
         // 8 MB so eviction ("Remove Download") visibly changes disk usage.
         _ = try create(parentId: papers.id, filename: "large-sample.bin", isFolder: false,
                        contents: write("large-sample.bin", Data(count: 8 * 1024 * 1024)), asClient: false)
+    }
+
+    /// Layout-B fixtures: a note with two children, and a note whose folder name clashes
+    /// with a real folder (gap 3: only the contents folder takes "(2)").
+    func seedContents() throws {
+        let exists = try withState(asClient: false, mutate: false) { state in
+            state.records.values.contains { $0.filename == "Project.dgnote" && !$0.deleted }
+        }
+        guard !exists else { return }
+        let tmp = FileManager.default.temporaryDirectory
+        func file(_ name: String, _ text: String) -> URL {
+            let url = tmp.appendingPathComponent(name)
+            try? Data(text.utf8).write(to: url)
+            return url
+        }
+        let project = try create(parentId: Self.rootID, filename: "Project.dgnote", isFolder: false,
+                                 contents: file("Project.dgnote", "# Project\n\nThe note's own body.\n"), asClient: false)
+        _ = try create(parentId: project.id, filename: "Spec.txt", isFolder: false,
+                       contents: file("Spec.txt", "child one\n"), asClient: false)
+        _ = try create(parentId: project.id, filename: "Notes.txt", isFolder: false,
+                       contents: file("Notes.txt", "child two\n"), asClient: false)
+        _ = try create(parentId: Self.rootID, filename: "Archive", isFolder: true, contents: nil, asClient: false)
+        let archiveNote = try create(parentId: Self.rootID, filename: "Archive.dgnote", isFolder: false,
+                                     contents: file("Archive.dgnote", "# Archive note\n"), asClient: false)
+        _ = try create(parentId: archiveNote.id, filename: "Old.txt", isFolder: false,
+                       contents: file("Old.txt", "archived child\n"), asClient: false)
+        _ = try create(parentId: Self.rootID, filename: "Empty.dgnote", isFolder: false,
+                       contents: file("Empty.dgnote", "# A note with no children yet\n"), asClient: false)
     }
 
     /// Simulates an edit made elsewhere (another device, the web app) to the named top-level file.

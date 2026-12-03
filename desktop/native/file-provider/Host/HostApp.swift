@@ -30,7 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
             return args[i + 1]
         }
-        let scripted = ["--seed-register", "--remove", "--offline", "--remote-edit", "--touch-all"].contains { args.contains($0) }
+        let scripted = ["--seed-register", "--remove", "--offline", "--remote-edit", "--touch-all", "--seed-contents"].contains { args.contains($0) }
         guard scripted else { return }
         NSApp.setActivationPolicy(.prohibited)
         NSApp.windows.forEach { $0.orderOut(nil) }
@@ -63,6 +63,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let name = value(after: "--remote-edit") {
             let rec = try? FakeServer.shared.remoteEdit(filename: name)
             Spike.log.info("remote edit \(name, privacy: .public) → v\(rec?.contentVersion ?? -1)")
+            signal()
+        }
+        if args.contains("--seed-contents") {
+            do { try FakeServer.shared.seedContents() } catch { Spike.log.error("seed-contents failed: \(String(describing: error), privacy: .public)") }
+            Spike.log.info("seed-contents done")
             signal()
         }
         if args.contains("--touch-all") {

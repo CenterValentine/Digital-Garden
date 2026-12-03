@@ -22,6 +22,17 @@
 	<string>1</string>
 	<key>NSExtension</key>
 	<dict>
+		<key>NSExtensionFileProviderActions</key>
+		<array>
+			<dict>
+				<key>NSExtensionFileProviderActionActivationRule</key>
+				<string>SUBQUERY ( fileproviderItems, $fileproviderItem, $fileproviderItem.filename ENDSWITH[c] ".dgnote" ).@count == 1 AND fileproviderItems.@count == 1</string>
+				<key>NSExtensionFileProviderActionIdentifier</key>
+				<string>org.davidvalentine.garden.fpspike.add-contents</string>
+				<key>NSExtensionFileProviderActionName</key>
+				<string>Add Contents Folder</string>
+			</dict>
+		</array>
 		<key>NSExtensionFileProviderAllowsUserControlledEviction</key>
 		<true/>
 		<key>NSExtensionFileProviderDocumentGroup</key>
@@ -32,6 +43,36 @@
 		<string>com.apple.fileprovider-nonui</string>
 		<key>NSExtensionPrincipalClass</key>
 		<string>$(PRODUCT_MODULE_NAME).FileProviderExtension</string>
+		<key>NSFileProviderDecorations</key>
+		<array>
+			<dict>
+				<key>Category</key>
+				<string>Sharing</string>
+				<key>Identifier</key>
+				<string>$(PRODUCT_BUNDLE_IDENTIFIER).noteContents</string>
+				<key>Label</key>
+				<string>Note contents</string>
+			</dict>
+		</array>
+		<key>NSFileProviderUserInteractions</key>
+		<array>
+			<dict>
+				<key>ActivationRule</key>
+				<string>action == "Move" AND destinationItem.userInfo.pairedNoteId == sourceItem.itemIdentifier</string>
+				<key>Alert</key>
+				<dict>
+					<key>LocalizedSubTitle</key>
+					<string>Move it somewhere outside this folder instead.</string>
+					<key>LocalizedTitle</key>
+					<string>A note can't go inside its own contents.</string>
+					<key>RecoveryOptions</key>
+					<dict>
+						<key>Continue</key>
+						<false/>
+					</dict>
+				</dict>
+			</dict>
+		</array>
 	</dict>
 </dict>
 </plist>

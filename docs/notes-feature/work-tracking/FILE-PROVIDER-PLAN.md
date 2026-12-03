@@ -209,6 +209,75 @@ recurring meter is "did anything change?"**, which is the same trap as POLLING-D
 egress fees. 100 GB offloaded costs about $1.35/mo. File bytes move directly between the
 Mac and R2 and never pass through Vercel.
 
+### Notes that hold content: layout B (owner brief, 2026-12-02)
+
+Any note may hold children (main #327 generalises `holdsContent()`). In Finder, a note with
+≥1 child in scope shows as **two items**: `Title.dgnote` (the body, the same identifier and
+path as always) and a folder `Title/` that exists only in Finder, with the **server-sent**
+identifier `<noteId>:contents`. The two are **paired by identifier, never by name**. The
+`.dgnote` holds the body only, never a generated list of children.
+
+**Where the brief and this plan's decisions differ, the decisions below win (owner,
+2026-12-02).**
+
+| Gap | Resolution | Lands in |
+|---|---|---|
+| 1. Pair stays together on moves | Every write response returns every item it changed (the note + `:contents`). The extension applies them and calls `signalEnumerator(.workingSet)`. **VERIFY** whether macOS moves the file on disk when `modifyItem` returns a different parent or name | spike, 1b, Phase 2 |
+| 2. Rename either half | Renames the note; the other half follows. `Title/` never becomes a standalone folder | 1b |
+| 3. Name clashes | **PATH STABILITY WINS** (overrides the brief): gaining or losing a contents folder never renames the `.dgnote`. On a clash only the folder takes "(2)", and the gap-14 badge shows which note it belongs to. Names are compared **case-insensitively and Unicode-normalised** (APFS) | Phase 2 |
+| 4. First child from Finder | **(a) + (c), stored per Mac** (overrides the server option): an "Add Contents Folder" custom action creates an empty `:contents` locally. No schema | Phase 2 |
+| 5. Last child leaves | **Stays.** Any `:contents` this Mac has shown is recorded locally and kept, even when empty, until the note is deleted, so an open Finder window never jumps away | Phase 2 |
+| 6. Trash | Soft delete only, and Put Back works. Trashing `Title/` trashes its children and keeps the note; trashing `Title.dgnote` follows the garden's delete rule for notes with children, built **as a setting**. Dragging `Title/` out of the domain counts as a delete, so it is recoverable from the trash | 1b |
+| 7. Cycles | Server rejects; extension returns the item at its old parent (method per the gap-1 VERIFY) | 1b, spike |
+| 8. Synthetic ids | The extension translates `<id>:contents` → `<id>` before any request; the server returns 400 for any non-UUID id. Pinned by a test | 1b |
+| 9. Parent bumps | **DONE**, migration `20261202120000_content_sync_state` (`ab88736e`): membership changes bump the old and new parent; purges bump the surviving parent. Tests P1–P10 | — |
+| 10. Purges | The feed reports `<id>:contents` purged alongside every purged id | 1a |
+| 11. Racing moves | The halves share the note's metadataVersion, so the baseVersion conflict resolves to the server's location for both | 1b |
+| 12. Duplicates | Duplicating `Title/` → a plain folder of copies; duplicating `.dgnote` → a childless note. Nothing pairs by name | Phase 2 (verify) |
+| 13. Scope | A token root that is a note → the domain root maps to `<noteId>:contents`. Partly in-scope children: `:contents` counts in-scope children only | 1a |
+| 14. Badge | Spike an `NSFileProviderItemDecoration` on `:contents` | spike |
+| 15. Tags on `Title/` | Decline; never stored on a Finder-only item. **VERIFY** what macOS does with a declined tag | spike |
+| 16. Offline | The system replays queued moves and renames; the gap-1 follow step re-pairs. A folder has no content, so no conflict copy | Phase 2 (verify) |
+| 17. Other holder types | `:contents` doesn't depend on type (`Report.pdf` + `Report/`) | 1a |
+
+**Spike results (2026-12-02, fake server with a Finder projection layer: `Provider/Projection.swift`).**
+Driven from the terminal; disk paths are under the CloudStorage folder.
+
+- **Gap 1 VERIFY: YES, macOS adopts the server's answer on disk.** A rename the server
+  normalised (`Read#me.txt` → `Read-me.txt`) was renamed locally in 0.5 s. A move the
+  server refused (a cycle) was moved back by macOS within 0.3 s, once the extension
+  returned the item at its OLD parent with no error. **The `.allowsReparenting` fallback is
+  not needed.**
+- **Pair follow (1, 2): pass.** Moving `Project/` moved the note, and `Project.dgnote`
+  followed within 0.5 s. Renaming either half renamed the other within 0.5 s. Each write
+  returns the projected item, then calls `signalEnumerator(.workingSet)`.
+- **Clash (3): pass.** A real `Archive/` beside `Archive.dgnote` gave the contents folder
+  `Archive (2)/`; the note kept its name.
+- **First child (4a): pass (declared).** `fileproviderctl evaluate` offers "Add Contents
+  Folder" on a `.dgnote` only (NO on folders and other files). Finder click still to be
+  confirmed.
+- **Last child leaves (5): pass.** The empty folder stays: anything shown is sticky per Mac.
+- **Trash (6): pass at disk level.** Trashing `Roadmap/` trashes exactly its children and
+  keeps the note; moving it back restores exactly those. **Dragging `Roadmap/` out of the
+  domain** reaches the extension as `deleteItem`. The rule: a delete is permanent ONLY when
+  the item is already in Finder's trash (Empty Trash); a delete from anywhere else becomes a
+  trash, which was verified recoverable. **macOS coalesces quick reversals:** trash-and-back
+  within a second never reaches the extension at all.
+- **Cycle (7): pass**, server-side (see gap 1). The Finder alert rule is declared and needs
+  a Finder drag to confirm.
+- **Duplicates (12): pass.** `cp -R Roadmap/` → a plain folder with its own UUID; no pairing
+  and no label.
+- **Badge (14): pass.** A `Sharing` decoration with the text "Note contents" appears on the
+  contents folder only. No custom icon type was needed.
+- **Tags (15): solved by reporting an explicit EMPTY `tagData`.** Declining while reporting
+  none (nil) leaves the tag on this Mac only; an explicit empty list makes macOS **undo**
+  the tag on disk.
+- **Offline (16): pass.** A contents-folder rename made offline replayed on reconnect; the
+  note followed in 1.1 s; no conflict copy.
+- **Still needs a Finder click (owner):** the "Add Contents Folder" menu item, real
+  **Put Back** from Finder's trash, the cycle **alert** on drag, and how the "Note contents"
+  label looks.
+
 ### Phase 1 — Server sync API (web side; parallel with M1)
 
 **Design: [FILE-PROVIDER-SYNC-API.md](FILE-PROVIDER-SYNC-API.md)** (awaiting owner review).
