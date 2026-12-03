@@ -38,7 +38,7 @@ Resend is the provider (owner's existing account, NOT the Vercel Marketplace ins
 - **Phase 2 extension on the real API**: HTTP client + Keychain token, local name mapping (case-insensitive, Unicode-normalised), backoff helper (SMAppService), custom actions (Keep Downloaded, Add Contents Folder), "Note contents" decoration, `.dgnote` block-level merge (must keep private blocks the download never had).
 - **D: APNs push** (needs the $99 program) — replaces the helper's timer; feed is already trigger-agnostic.
 - **Cross-database .csv freshness**: a linked row's title changing in another database does not bump this database (known 1a limit).
-- **Bug**: OnlyOffice save-back (`app/api/onlyoffice/callback/route.ts`) never stores the edited bytes; only fileSize changes.
+- **Bug #331**: OnlyOffice save-back (`app/api/onlyoffice/callback/route.ts`) never stores the edited bytes; only fileSize changes. Separate fix PR.
 
 ## Charters hold content — follow-ups (2026-12-02, branch `feat/charter-nesting`, worktree `.claude/worktrees/charter-nesting`)
 

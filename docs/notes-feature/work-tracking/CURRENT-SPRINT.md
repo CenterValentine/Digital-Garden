@@ -75,7 +75,7 @@ Branch `feat/file-provider-spike` (unpushed). Plan: `FILE-PROVIDER-PLAN.md`; ser
 
 ### Next
 - ⚪ 1b writes (create/upload/rename/move/trash ↔ Put Back, cycles, `:contents` translation, delete-rule setting).
-- ⚪ Separate bug PR: OnlyOffice save-back never uploads the edited bytes.
+- ⚪ Separate bug PR: OnlyOffice save-back never uploads the edited bytes — filed as **#331**.
 
 ## December 2, 2026 — Charters hold content
 
