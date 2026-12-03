@@ -22,7 +22,7 @@ Branch `feat/outbound-email` (worktree `.claude/worktrees/email`, DB `dg_email`)
 ### Found
 - ⚠ All four Vercel crons 405 on GET and have never run in prod. Not changed here — enabling them starts the trash purge (run `scripts/trash-subtree-backfill.ts` dry run first).
 
-### Owner smoke (pending — verify `notify.davidvalentine.org` in Resend first)
+### Owner smoke (pending — domains verified 2026-12-03; set `EMAIL_FROM` to `hello@davidvalentine.org` first)
 See the checklist at the end of OUTBOUND-EMAIL-PLAN.md.
 
 ### Owner-run after deploy (prod)

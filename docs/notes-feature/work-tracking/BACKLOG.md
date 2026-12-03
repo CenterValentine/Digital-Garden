@@ -22,7 +22,7 @@ last_updated: 2026-12-02
 
 ## Outbound comms — email now, SMS and abuse alerts later (2026-12-02, branch `feat/outbound-email`, worktree `.claude/worktrees/email`)
 
-Resend is the provider (owner's existing account, NOT the Vercel Marketplace install — it greys out the free plan for an existing Resend team). Sends from `notify.davidvalentine.org`; DG later moves to `thinketh.is` (reputation does not transfer — verify and ramp the new domain beside the old one first). `RESEND_API_KEY` is set on Production only: preview deployments SKIP sends on purpose.
+Resend is the provider (owner's existing account, NOT the Vercel Marketplace install — it greys out the free plan for an existing Resend team). Sends from `hello@davidvalentine.org` (Resend verified the ROOT domains `davidvalentine.org` and `thinketh.is` on 2026-12-03 via Cloudflare auto-configure; the `notify.` subdomain is not verified and is rejected); DG later moves to `thinketh.is` (reputation does not transfer — verify and ramp the new domain beside the old one first). `RESEND_API_KEY` is set on Production only: preview deployments SKIP sends on purpose.
 
 - ⚪ **Failure classification, finer.** `classifySendError` (`lib/infrastructure/email/service.ts`) buckets by Resend code; the unverified-domain case of `validation_error` is already split out by message text (observed 2026-12-03). Revisit once real production failures show other ambiguous codes.
 - 🟡 **Delivery log, suppression, webhook** — now in `OUTBOUND-EMAIL-PLAN.md` phase 1 (`EmailDelivery`, `EmailSuppression`, `/api/email/webhook`).
