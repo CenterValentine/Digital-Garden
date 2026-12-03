@@ -185,6 +185,7 @@ export interface PublishOutcome {
 export async function publishDemo(
   demo: DemoRecord,
   publishedBy: "user" | "ai",
+  request?: Request,
 ): Promise<PublishOutcome> {
   const site = await planDemoSite(demo);
   const preflight = preflightFromPlan(site);
@@ -247,7 +248,7 @@ export async function publishDemo(
   ]);
   forgetDemoSlug(demo.slug);
 
-  return { published: true, releaseId, fileCount, totalBytes, preflight, url: liveDemoUrl(demo.slug) };
+  return { published: true, releaseId, fileCount, totalBytes, preflight, url: liveDemoUrl(demo.slug, request) };
 }
 
 /** Take the demo off the public address. Releases are kept for republish/rollback. */
@@ -283,18 +284,18 @@ export async function rollbackDemo(demo: DemoRecord, releaseId: string): Promise
 }
 
 /** Mint a draft-preview address for the demo's owner (D4, §4.5). */
-export async function mintDraftPreview(demo: DemoRecord, userId: string): Promise<{ url: string; expiresAt: Date }> {
+export async function mintDraftPreview(demo: DemoRecord, userId: string, request?: Request): Promise<{ url: string; expiresAt: Date }> {
   const token = newDraftToken();
   const expiresAt = new Date(Date.now() + DRAFT_TOKEN_TTL_MS);
   await prisma.demoPreviewToken.create({ data: { token, demoId: demo.contentId, userId, expiresAt } });
-  return { url: liveDemoUrl(`draft-${token}`), expiresAt };
+  return { url: liveDemoUrl(`draft-${token}`, request), expiresAt };
 }
 
-export function liveDemoUrl(label: string): string {
+export function liveDemoUrl(label: string, request?: Request): string {
   const origin = getDemoOrigin();
   if (!origin) return "";
   const secure = demoOriginIsSecure(origin);
-  return `${demoUrl(label, origin, secure)}${demoOriginPort()}`;
+  return `${demoUrl(label, origin, secure)}${demoOriginPort(request)}`;
 }
 
 export interface DemoSummary {
@@ -314,7 +315,7 @@ export interface DemoSummary {
   views: { total: number; visitors: number; last: string | null; last7Days: number };
 }
 
-export async function summarizeDemo(demo: DemoRecord): Promise<DemoSummary> {
+export async function summarizeDemo(demo: DemoRecord, request?: Request): Promise<DemoSummary> {
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const [releases, total, last7Days, last, visitors, siteRoot] = await Promise.all([
     prisma.demoRelease.findMany({
@@ -349,7 +350,7 @@ export async function summarizeDemo(demo: DemoRecord): Promise<DemoSummary> {
     siteRootId: demo.siteRootId,
     siteRootTitle: siteRoot && !siteRoot.deletedAt ? siteRoot.title : null,
     currentReleaseId: demo.currentReleaseId,
-    url: liveDemoUrl(demo.slug),
+    url: liveDemoUrl(demo.slug, request),
     originConfigured: Boolean(getDemoOrigin()),
     releases: releases.map((release) => ({
       id: release.id,

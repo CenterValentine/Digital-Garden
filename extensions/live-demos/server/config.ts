@@ -28,8 +28,13 @@ export function demoOriginIsSecure(origin: string = getDemoOrigin()): boolean {
   return !(origin === "localhost" || origin.endsWith(".localhost"));
 }
 
-/** The port local dev serves on, so `*.demos.localhost` links include it. */
-export function demoOriginPort(): string {
+/**
+ * The port local dev serves on, so `*.demos.localhost` links include it.
+ * Taken from the request's own Host when given: `pnpm dev -wt` serves on the
+ * first free port without setting PORT, so the env alone can name the wrong one.
+ */
+export function demoOriginPort(request?: Request): string {
   if (demoOriginIsSecure()) return "";
-  return `:${process.env.PORT || "3015"}`;
+  const fromHost = request?.headers.get("host")?.match(/:(\d+)$/)?.[1];
+  return `:${fromHost || process.env.PORT || "3015"}`;
 }

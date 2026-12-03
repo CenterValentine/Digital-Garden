@@ -41,11 +41,11 @@ async function ownedDemoOr404(params: IdParams["params"]) {
 }
 
 /** GET /api/live-demos/[id] — status, releases, views. */
-export async function getDemo(_request: Request, { params }: IdParams) {
+export async function getDemo(request: Request, { params }: IdParams) {
   try {
     const { demo } = await ownedDemoOr404(params);
     if (!demo) return errorResponse(404, "NOT_FOUND", "Live Demo not found.");
-    return NextResponse.json({ success: true, data: await summarizeDemo(demo) });
+    return NextResponse.json({ success: true, data: await summarizeDemo(demo, request) });
   } catch (error) {
     return handleError(error, "Couldn't load the demo.");
   }
@@ -69,7 +69,7 @@ export async function patchDemo(request: Request, { params }: IdParams) {
       await setDemoPaused(demo, body.paused);
       demo.status = body.paused ? "paused" : demo.currentReleaseId ? "live" : "draft";
     }
-    return NextResponse.json({ success: true, data: await summarizeDemo(demo) });
+    return NextResponse.json({ success: true, data: await summarizeDemo(demo, request) });
   } catch (error) {
     return handleError(error, "Couldn't update the demo.");
   }
@@ -88,7 +88,7 @@ export async function postPublish(request: Request, { params }: IdParams) {
       const preflight = preflightFromPlan(await planDemoSite(demo));
       return NextResponse.json({ success: true, data: { published: false, preflight } });
     }
-    const outcome = await publishDemo(demo, "user");
+    const outcome = await publishDemo(demo, "user", request);
     if (!outcome.published) {
       return NextResponse.json(
         { success: false, error: { code: "PREFLIGHT_BLOCKED", message: "Fix the blocking issues before publishing." }, data: outcome },
@@ -102,27 +102,27 @@ export async function postPublish(request: Request, { params }: IdParams) {
 }
 
 /** DELETE /api/live-demos/[id]/publish — take it off its public address. */
-export async function deletePublish(_request: Request, { params }: IdParams) {
+export async function deletePublish(request: Request, { params }: IdParams) {
   try {
     const { demo } = await ownedDemoOr404(params);
     if (!demo) return errorResponse(404, "NOT_FOUND", "Live Demo not found.");
     await unpublishDemo(demo);
     demo.status = "draft";
-    return NextResponse.json({ success: true, data: await summarizeDemo(demo) });
+    return NextResponse.json({ success: true, data: await summarizeDemo(demo, request) });
   } catch (error) {
     return handleError(error, "Couldn't unpublish the demo.");
   }
 }
 
 /** POST /api/live-demos/[id]/preview — a 2-hour draft address for the owner (D4). */
-export async function postPreview(_request: Request, { params }: IdParams) {
+export async function postPreview(request: Request, { params }: IdParams) {
   try {
     const { session, demo } = await ownedDemoOr404(params);
     if (!demo) return errorResponse(404, "NOT_FOUND", "Live Demo not found.");
     if (!getDemoOrigin()) {
       return errorResponse(503, "NOT_CONFIGURED", "Set LIVE_DEMOS_ORIGIN to preview demos.");
     }
-    const preview = await mintDraftPreview(demo, session.user.id);
+    const preview = await mintDraftPreview(demo, session.user.id, request);
     return NextResponse.json({ success: true, data: { url: preview.url, expiresAt: preview.expiresAt.toISOString() } });
   } catch (error) {
     return handleError(error, "Couldn't start a preview.");
@@ -139,7 +139,7 @@ export async function postRollback(request: Request, { params }: IdParams) {
     const ok = await rollbackDemo(demo, body.releaseId);
     if (!ok) return errorResponse(404, "NOT_FOUND", "That release isn't one of this demo's.");
     const fresh = await loadOwnedDemo(demo.contentId, demo.ownerId);
-    return NextResponse.json({ success: true, data: fresh ? await summarizeDemo(fresh) : null });
+    return NextResponse.json({ success: true, data: fresh ? await summarizeDemo(fresh, request) : null });
   } catch (error) {
     return handleError(error, "Couldn't roll back.");
   }
