@@ -183,6 +183,7 @@ model ContentNode {
   agenticMetadata              AgenticMetadata?
   studioSourceSelections       StudioSourceSelection[]
   studioGenerationRuns         StudioGenerationRun[]     @relation("StudioRunFolder")
+  syncState                    ContentSyncState?
 
   @@unique([ownerId, slug])
   @@index([ownerId, deletedAt])
@@ -431,6 +432,32 @@ model ContentHistory {
 
   @@unique([contentId, version])
   @@index([contentId, version(sort: Desc)])
+}
+
+/// File Provider sync position for one content node (FILE-PROVIDER-SYNC-API.md D1).
+/// Written ONLY by Postgres triggers (migration 20261202120000_content_sync_state):
+/// any Finder-relevant change to the node or its payload takes the next value of
+/// `content_sync_seq`. Application code never writes this table.
+model ContentSyncState {
+  contentId String      @id @db.Uuid
+  ownerId   String      @db.Uuid
+  syncSeq   BigInt
+  changedAt DateTime    @default(now()) @db.Timestamptz(6)
+  content   ContentNode @relation(fields: [contentId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, syncSeq])
+}
+
+/// Hard-deleted content, recorded by trigger so sync clients learn of purges (D2).
+/// No FK: the node is gone. Pruned after 90 days by the purge-trash cron.
+model ContentSyncPurge {
+  contentId String   @id @db.Uuid
+  ownerId   String   @db.Uuid
+  syncSeq   BigInt
+  purgedAt  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([ownerId, syncSeq])
+  @@index([purgedAt])
 }
 
 model ContentPath {
