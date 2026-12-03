@@ -16,8 +16,9 @@ import { prisma } from "@/lib/database/client";
 import { isValidEmail } from "@/lib/infrastructure/auth/types";
 import { appUrl, normalizeAddress, sendEmail, unsubscribeUrl } from "@/lib/infrastructure/email";
 import { publishEvent } from "@/lib/domain/notifications";
+import { consumeRateLimit } from "@/lib/infrastructure/rate-limiting";
 
-const PER_ADDRESS_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+const PER_ADDRESS_WINDOW_SECONDS = 7 * 24 * 60 * 60;
 const KIND = "connection_invite_external";
 
 export async function sendExternalInviteEmail(input: {
@@ -32,16 +33,15 @@ export async function sendExternalInviteEmail(input: {
   const inviter = await prisma.user.findUnique({ where: { id: input.inviterId }, select: { emailVerifiedAt: true } });
   if (!inviter?.emailVerifiedAt) return;
 
-  const recent = await prisma.emailDelivery.findFirst({
-    where: {
-      kind: KIND,
-      toAddress: address,
-      status: { in: ["sent", "delivered"] },
-      createdAt: { gt: new Date(Date.now() - PER_ADDRESS_WINDOW_MS) },
-    },
-    select: { id: true },
+  // Atomic claim: an upsert-increment, so two invites racing to the same
+  // address send once (a delivery-log lookup let both through — smoke, 2026-12-03).
+  const slot = await consumeRateLimit({
+    key: `invite-email:${address}`,
+    limit: 1,
+    windowSeconds: PER_ADDRESS_WINDOW_SECONDS,
+    quiet: true,
   });
-  if (recent) return;
+  if (!slot.ok) return;
 
   await sendEmail({
     to: address,

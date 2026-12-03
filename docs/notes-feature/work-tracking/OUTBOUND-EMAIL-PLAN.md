@@ -1,5 +1,5 @@
 ---
-status: in progress
+status: built — owner smoke pending
 branch: feat/email-test-send
 worktree: .claude/worktrees/email
 created: 2026-12-03

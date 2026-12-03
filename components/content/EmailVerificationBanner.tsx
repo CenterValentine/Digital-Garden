@@ -78,7 +78,8 @@ export function EmailVerificationBanner() {
     }
   };
 
-  const card = "fixed bottom-4 left-4 z-[90] max-w-sm rounded-lg border p-4 text-sm shadow-lg backdrop-blur";
+  // bottom-14 clears the IDE status bar (and Next's dev badge in development).
+  const card = "fixed bottom-14 left-4 z-[90] max-w-sm rounded-lg border p-4 text-sm shadow-lg backdrop-blur";
 
   if (linkResult === "verified") {
     return (

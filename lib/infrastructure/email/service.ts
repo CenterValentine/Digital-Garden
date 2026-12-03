@@ -50,11 +50,15 @@ const FAILURE_KIND_BY_CODE: Record<string, EmailFailureKind> = {
 };
 
 /**
- * First-pass defaults. Known imprecision (backlogged): Resend also returns
- * validation_error for an UNVERIFIED from-domain, which is a config problem;
- * telling the two apart needs the message text, not just the code.
+ * Resend returns validation_error both for a malformed message (rejected)
+ * and for an UNVERIFIED from-domain (our setup — config). Only the message
+ * text tells them apart, e.g. "The notify.example.org domain is not
+ * verified. Please, add and verify your domain…" (observed 2026-12-03).
  */
-export function classifySendError(code: string): EmailFailureKind {
+const UNVERIFIED_DOMAIN = /domain is not verified|verify your domain/i;
+
+export function classifySendError(code: string, message = ""): EmailFailureKind {
+  if (code === "validation_error" && UNVERIFIED_DOMAIN.test(message)) return "config";
   return FAILURE_KIND_BY_CODE[code] ?? "unknown";
 }
 
@@ -204,7 +208,7 @@ export async function sendEmail(message: EmailMessage): Promise<EmailSendOutcome
     );
 
     if (error) {
-      const failureKind = classifySendError(error.name);
+      const failureKind = classifySendError(error.name, error.message);
       logger.warn({
         layer: "external",
         event: "email_send:failed",

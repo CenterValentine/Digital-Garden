@@ -21,6 +21,12 @@ export interface ConsumeRateLimitOptions {
   /** Window length in seconds */
   windowSeconds: number;
   db?: RateLimitPrismaClient;
+  /**
+   * Don't raise the owner abuse alert when this counter trips. For counters
+   * that are throttles rather than abuse signals (e.g. "one invitation
+   * email per address per week" — two friends inviting the same person is normal).
+   */
+  quiet?: boolean;
 }
 
 export interface RateLimitResult {
@@ -69,7 +75,7 @@ export async function consumeRateLimit(
   const ok = counter.count <= limit;
   // Abuse alert #1 (OUTBOUND-EMAIL-PLAN.md): the FIRST over-limit hit in a
   // window tells the owners once; later hits in the same window stay quiet.
-  if (counter.count === limit + 1) {
+  if (counter.count === limit + 1 && !options.quiet) {
     alertOwnersOfTrip(key, limit, windowSeconds);
   }
   return {
