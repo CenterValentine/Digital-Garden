@@ -5,7 +5,7 @@
  * Cleans up after itself; touches no other rows (the nightly cron is NOT
  * run, because it would purge the developer's own expired trash).
  *
- *   DATABASE_URL=<local> npx tsx --require ./scripts/lib/stub-server-only.cjs scripts/trash-subtree-smoke.ts
+ *   DATABASE_URL=<local> npx tsx --import ./scripts/lib/stub-server-only.mjs scripts/trash-subtree-smoke.ts
  *
  * The preload makes the `server-only` import a no-op.
  * Refuses to run against anything but localhost.

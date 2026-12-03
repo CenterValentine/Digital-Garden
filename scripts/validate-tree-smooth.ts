@@ -890,7 +890,10 @@ console.log("\ndrags that stick (source pins)");
     assert.ok(fn.includes("holderWithinDrags: holder !== null && dragNodes.some((dragNode) => isWithin(holder, dragNode)),"));
   });
   check("handleMove places that drop beside the row, on the half the pointer was in", () => {
-    assert.ok(fileTree.includes("takesDropInside(parentNode.data, drags)"));
+    assert.ok(
+      /const releasedInside =\s*parentNode && !parentNode\.isRoot \? takesDropInside\(parentNode\.data, drags\) : true;/.test(fileTree),
+      "the release must place the drop exactly where takesDropInside says",
+    );
     assert.ok(/!parentNode\.isRoot && !releasedInside\) \{/.test(fileTree));
     assert.ok(fileTree.includes("index = besideRowIndex(rowIndex, dropEdgeFor(row.id));"));
     assert.ok(/onMove\(\{\s*dragIds: realDragIds,\s*parentId,\s*index,\s*afterId,/.test(fileTree));

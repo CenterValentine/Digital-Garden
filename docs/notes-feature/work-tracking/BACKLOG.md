@@ -10,6 +10,16 @@ last_updated: 2026-12-02
 
 ---
 
+## Notes hold content — follow-ups (2026-12-02, branch `feat/note-nesting`; plan: work-tracking/NOTE-NESTING-PLAN.md)
+
+- ✅ Every note holds content; trash works on subtrees; document icons; folder custom icons (see CURRENT-SPRINT).
+- ⚪ **Workflows inside a trashed folder or note keep running.** Only the trashed node itself is deactivated; the subtree is now soft-deleted with it, so its workflows should be paused too (and reactivated on restore).
+- ⚪ **A rename doesn't recompute descendants' `ContentPath`.** Pre-existing; folders too.
+- ⚪ **Studio's source picker offers only folder children.** Notes' children aren't offered as sources.
+- ⚪ **A note as a workplace view root.** Views scope to folders only.
+- ⚪ **Other types holding content** (a PDF with notes under it): flip its `HOLDING_POLICY` entry, then give its viewer a Contents section.
+- ⚪ **Finder (File Provider):** layout B (`Title.dgnote` + `Title/` via `<noteId>:contents`); the D1 trigger must also bump the old and new parent on any `parentId` change. Brief sent to the File Provider agent.
+
 ## Charters hold content — follow-ups (2026-12-02, branch `feat/charter-nesting`, worktree `.claude/worktrees/charter-nesting`)
 
 - ✅ **Charters nest content like folders.** Drop into / create inside / paste into a charter note; children store plainly (`parentId` = charter, primary, no `ownedByNoteId`) so they drag in and out freely. One predicate, `lib/domain/content/charter-container.ts`, read by the drop rules, the create target, the context menu, the move route and the view route. A database dropped in comes out from behind its old host's chip.
@@ -20,7 +30,7 @@ last_updated: 2026-12-02
 - ⚪ **Folder canvas/dashboard parity with the database ones** (seen building the database layouts, 2026-12-02): the folder canvas paints reactflow's white nodes and white zoom controls in dark mode and its edges are a stub (always empty — `ContentLink`s could fill them); the folder dashboard hard-codes a 1200 px width. The database versions (`DataCanvasView`, `DataDashboardView`) already solve all three — port, or share the renderers.
 - ✅ **Database View as — layout settings** (2026-12-02): driving column per layout (Group by / Cover / Lines from) and per-view card fields, in the View as panel.
 - ⚪ **Canvas edges cover relations within the table only** — cross-table relations have no node to land on.
-- ⚪ **Content GET serves a moved / re-viewed item stale for up to 30 s** (found smoking this branch; pre-existing, folders too). `lib/domain/content/content-cache.ts` is a module-level `Map`, and each route handler gets its OWN module instance (separate Turbopack chunks in dev, separate functions on Vercel) — so only the `[id]` route's own PATCH/DELETE can invalidate it; the move and folder-view routes can't (tried: calling `invalidateCachedContent` from them clears a different Map). Visible as: reopen a folder/charter within 30 s of changing its view → old view mode; re-read a moved item → old `parentId`. Fix options: pin the Map on `globalThis` (fixes one process — dev and a Node server — not cross-instance), or a version stamp the GET checks cheaply (`updatedAt` on `ContentNode` + `FolderPayload`).
+- ✅ (2026-12-02, `feat/note-nesting`: the client sends `?fresh=1` for 30 s after any tree change or view write, and the GET skips its cache) **Content GET serves a moved / re-viewed item stale for up to 30 s** (found smoking this branch; pre-existing, folders too). `lib/domain/content/content-cache.ts` is a module-level `Map`, and each route handler gets its OWN module instance (separate Turbopack chunks in dev, separate functions on Vercel) — so only the `[id]` route's own PATCH/DELETE can invalidate it; the move and folder-view routes can't (tried: calling `invalidateCachedContent` from them clears a different Map). Visible as: reopen a folder/charter within 30 s of changing its view → old view mode; re-read a moved item → old `parentId`. Fix options: pin the Map on `globalThis` (fixes one process — dev and a Node server — not cross-instance), or a version stamp the GET checks cheaply (`updatedAt` on `ContentNode` + `FolderPayload`).
 
 ## Convert a note to another content type (owner idea, 2026-12-02) — ⚪ not planned
 
