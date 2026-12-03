@@ -10,6 +10,7 @@
  */
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useCurrentUser } from "@/components/common/use-current-user";
 
 type LinkResult = "verified" | "invalid" | null;
@@ -120,7 +121,13 @@ export function EmailVerificationBanner() {
           >
             {sendState === "sending" ? "Sending…" : "Resend email"}
           </button>
-          {sendMessage && <span className="text-xs opacity-80">{sendMessage}</span>}
+          {sendMessage ? (
+            <span className="text-xs opacity-80">{sendMessage}</span>
+          ) : (
+            <Link href="/settings/account" className="text-xs underline opacity-80 hover:opacity-100">
+              Wrong address?
+            </Link>
+          )}
         </div>
       )}
     </div>

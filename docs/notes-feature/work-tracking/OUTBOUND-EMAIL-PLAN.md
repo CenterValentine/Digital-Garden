@@ -38,6 +38,8 @@ DG sends its first email. Resend is the provider (owner's existing account; see 
 - **Notification email defaults:** direct ones ON (mention, reply, DM, invite), the rest OFF.
 - **Owner alerts** go to every user with role `owner`; `OWNER_ALERT_EMAIL` is the fallback when no owner has a usable address or every owner send failed/skipped.
 - **First abuse alert:** any account's first over-limit hit in a window of the shared rate limiter (`consumeRateLimit`), which already guards invites, DMs, comments, feedback, AI notices and test sends.
+- **Verification is a sign-up step (owner, 2026-12-03, round 2).** A password sign-up lands on "Check your inbox" (resend, continue, auto-continues when the person returns after clicking the link). Continuing unconfirmed is allowed; the in-app card is the follow-up for people who skipped it.
+- **Changing email requires confirming the NEW address.** The account keeps its current address until the link sent to the new one is clicked; the current address (if confirmed) is told a change is pending. Chosen over "switch now, mark unverified" because that lets a typo strand account recovery and lets a borrowed session redirect it. Password accounts re-enter their password; confirming retires every outstanding link (a reset link mailed to the old address stops working).
 
 ## Design
 
@@ -67,6 +69,14 @@ A long-lived httpOnly `dg_device` cookie holds a random id; `UserDevice` stores 
 
 Request always answers the same way (no account enumeration), rate-limited per address and per IP. A Google-only account gets "you sign in with Google" instead of a link. Completing a reset revokes every session and marks the address verified (the user just proved they read it).
 
+### Email change
+
+Settings → Account → Email (`components/settings/AccountEmailSection.tsx`) → `/api/account/email` (GET state, POST request, DELETE cancel) → `lib/domain/account-mail/email-change.ts`. The pending address lives on the `email_change` `AuthToken` (`newEmail`, 24 h); a new request replaces it. The link (`GET /api/auth/email-change`) re-checks the address is still free, sets `email` + `emailVerifiedAt`, retires all of the user's unused tokens, attaches invitations waiting for the new address, and lands on `/settings/account?email_changed=1|invalid|taken`. Limited to 3 requests per user per hour.
+
+### Sign-out forgets the account's browser state
+
+`forgetAccountBrowserState()` (`state/content-store.ts`) clears the last-open note, tab preferences, cached tab titles and in-memory tab payloads on sign-out and sign-up. Before it, the next account in the same browser reopened the previous account's note (server 403 → "Access denied" console errors) and could read the previous account's note titles from localStorage. A 403 on a note now closes the tab like a 404 does.
+
 ### Delivery webhook
 
 `POST /api/email/webhook` (Svix-signed, `RESEND_WEBHOOK_SECRET`) moves `EmailDelivery.status` to delivered / bounced / complained and adds `EmailSuppression` rows for hard bounces and complaints. Unset secret → the route answers 503 and nothing else changes.
@@ -75,10 +85,10 @@ Request always answers the same way (no account enumeration), rate-limited per a
 
 React Email (`@react-email/components`) — one shared layout, each email a small component; Resend renders the plain-text part.
 
-## Schema (one migration)
+## Schema (two migrations: `20261203120000_outbound_email`, `20261203180000_email_change`)
 
 - `User.emailVerifiedAt DateTime?` — backfilled to `createdAt` for users with a Google `Account`.
-- `AuthToken` — userId, purpose (`email_verify` | `password_reset`), tokenHash (unique), expiresAt, usedAt.
+- `AuthToken` — userId, purpose (`email_verify` | `password_reset` | `email_change`), tokenHash (unique), newEmail? (email_change only), expiresAt, usedAt.
 - `EmailDelivery` — category, kind, toAddress, recipientUserId?, triggeredByUserId?, eventId?, status, failureKind?, providerCode?, providerMessageId (unique), timestamps; unique (eventId, toAddress).
 - `EmailSuppression` — address (unique), reason (`hard_bounce` | `complaint` | `unsubscribe`), createdAt.
 - `UserDevice` — userId, deviceHash, userAgent, firstSeenAt, lastSeenAt; unique (userId, deviceHash).
@@ -104,7 +114,8 @@ React Email (`@react-email/components`) — one shared layout, each email a smal
 Needs the sending domain verified in Resend first.
 
 - [ ] Admin → Email → Send test email → arrives in the inbox (not spam)
-- [ ] Sign up with a password → verification email → link verifies, banner disappears
+- [ ] Sign up with a password → "Check your inbox" screen → verification email → link verifies; coming back to the sign-up tab moves on by itself
+- [ ] Settings → Account → Change email (with current password) → link arrives at the new address, old address gets "change requested" → click it → settings shows the new address, confirmed
 - [ ] Forgot password → email → reset works, other sessions are signed out
 - [ ] Sign in from a second browser → "new sign-in" email; signing in again there → no second email
 - [ ] Connect an MCP client → "new app connected" email

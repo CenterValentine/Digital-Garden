@@ -2575,6 +2575,7 @@ model RateLimitCounter {
 enum AuthTokenPurpose {
   email_verify
   password_reset
+  email_change
 }
 
 // Single-use link tokens. Only the SHA-256 hash is stored — a database
@@ -2584,6 +2585,8 @@ model AuthToken {
   userId    String           @db.Uuid
   purpose   AuthTokenPurpose
   tokenHash String           @unique @db.Char(64)
+  /// email_change only: the address that becomes the account's email when the link is used.
+  newEmail  String?          @db.VarChar(255)
   expiresAt DateTime         @db.Timestamptz(6)
   usedAt    DateTime?        @db.Timestamptz(6)
   createdAt DateTime         @default(now()) @db.Timestamptz(6)

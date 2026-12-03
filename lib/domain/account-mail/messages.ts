@@ -43,6 +43,53 @@ export async function sendVerificationEmail(user: Recipient, triggeredByUserId?:
   });
 }
 
+// 2b ─ Confirm a NEW address (email change). Goes to the new address; the
+// account keeps its current email until this link is used.
+export async function sendEmailChangeConfirmation(user: Recipient, newEmail: string): Promise<EmailSendOutcome> {
+  const token = await issueAuthToken(user.id, "email_change", { newEmail });
+  return sendEmail({
+    to: newEmail,
+    subject: "Confirm your new email for Digital Garden",
+    category: "account",
+    kind: "email_change_confirm",
+    recipientUserId: user.id,
+    triggeredByUserId: user.id,
+    content: {
+      preview: "One click to make this your account's email.",
+      heading: "Confirm your new email",
+      paragraphs: [
+        greeting(user),
+        `You asked to change your Digital Garden email to ${newEmail}. Your account keeps its current address until you confirm.`,
+      ],
+      action: { label: "Use this address", url: appUrl(`/api/auth/email-change?token=${encodeURIComponent(token)}`) },
+      footnote: "This link expires in 24 hours. If you didn't ask for this, ignore this email — nothing changes.",
+    },
+  });
+}
+
+// 2c ─ Heads-up to the CURRENT address that a change was requested.
+export async function sendEmailChangeNotice(user: Recipient, newEmail: string): Promise<EmailSendOutcome> {
+  return sendEmail({
+    to: user.email,
+    subject: "Your Digital Garden email is being changed",
+    category: "account",
+    kind: "email_change_notice",
+    recipientUserId: user.id,
+    triggeredByUserId: user.id,
+    content: {
+      preview: `A change to ${newEmail} is waiting for confirmation.`,
+      heading: "Email change requested",
+      paragraphs: [
+        greeting(user),
+        `Someone signed in to your account asked to change its email to ${newEmail}. It only takes effect once that address confirms.`,
+        "You can cancel the change in Settings → Account.",
+      ],
+      action: { label: "Review account settings", url: appUrl("/settings/account") },
+      footnote: SECURITY_FOOTNOTE,
+    },
+  });
+}
+
 // 1 ─ Password reset
 export async function sendPasswordResetEmail(user: Recipient & { hasPassword: boolean }): Promise<EmailSendOutcome> {
   if (!user.hasPassword) {

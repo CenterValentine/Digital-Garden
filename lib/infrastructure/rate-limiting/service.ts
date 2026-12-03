@@ -53,6 +53,8 @@ export const RATE_LIMITS = {
   PASSWORD_RESET_PER_ADDRESS_HOUR: { limit: 3, windowSeconds: 3_600 },
   PASSWORD_RESET_PER_IP_HOUR: { limit: 10, windowSeconds: 3_600 },
   VERIFY_EMAIL_SENDS_PER_HOUR: { limit: 3, windowSeconds: 3_600 },
+  // Each request mails a stranger-supplied address, so it's capped like an invite.
+  EMAIL_CHANGE_REQUESTS_PER_HOUR: { limit: 3, windowSeconds: 3_600 },
 } as const;
 
 export async function consumeRateLimit(

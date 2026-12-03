@@ -8,4 +8,15 @@ export {
   sendAppConnectedEmail,
   sendRoleChangedEmail,
   sendAccountDeletedEmail,
+  sendEmailChangeConfirmation,
+  sendEmailChangeNotice,
 } from "./messages";
+export {
+  requestEmailChange,
+  confirmEmailChange,
+  cancelEmailChange,
+  readEmailAccountState,
+  type EmailAccountState,
+  type EmailChangeRequestOutcome,
+  type EmailChangeConfirmStatus,
+} from "./email-change";

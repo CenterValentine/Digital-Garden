@@ -8,6 +8,7 @@
  */
 
 import { create } from "zustand";
+import { clearTabPayloadCache } from "@/lib/domain/content/tab-payload-cache";
 import {
   fingerprintPlacement,
   isWorkspaceTraceEnabled,
@@ -1449,6 +1450,27 @@ function saveStoredTabTitles(tabs: Record<string, WorkspaceTabState>) {
  */
 function isPersistableContentId(id: string | null | undefined): id is string {
   return Boolean(id) && !id!.startsWith("temp-");
+}
+
+/**
+ * Forget the signed-in account's workspace memory in THIS browser: the last
+ * open note, tab preferences, cached tab titles, and in-memory tab payloads.
+ *
+ * Call on sign-out and on sign-up. Without it the next account to sign in here
+ * restores the previous account's last note — which the server refuses (403)
+ * — and the previous account's note titles sit in localStorage for anyone at
+ * this browser to read.
+ */
+export function forgetAccountBrowserState(): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.removeItem(LAST_SELECTED_KEY);
+    localStorage.removeItem(TAB_PREFERENCES_KEY);
+    localStorage.removeItem(TAB_TITLES_KEY);
+  } catch {
+    // Storage blocked: nothing persisted to forget.
+  }
+  clearTabPayloadCache();
 }
 
 function syncBrowserState(state: Pick<
