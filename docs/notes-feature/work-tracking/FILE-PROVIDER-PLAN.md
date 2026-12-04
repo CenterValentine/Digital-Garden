@@ -376,6 +376,18 @@ extension, not each location.
 - **Known gaps:** a Finder rename of a Google-Drive-backed file leaves the Drive copy's name
   (the Drive rename needs the browser cookie); a `:contents` folder trashed from Finder
   shows its children loose in the Trash, not inside the folder.
+- **Owner Finder smoke — 7/7 PASS (2026-12-03):** rename, move, refused cycle (snaps back),
+  the "This note holds other content" alert (Continue trashes note + contents), Put Back,
+  Empty Trash (permanent; not in the web Trash), web-trashed content leaves Finder without
+  entering its Trash. Observations:
+  - **The web app's tree doesn't see Finder's changes until refreshed** — it has no
+    outside-change signal (Finder is the first purely external writer). Candidate fix: the
+    tree checks the same Redis change counter on focus / while visible (D3, ~free).
+  - **Finder → garden needs no nudge; garden → Finder does** until the Phase 2 helper polls
+    (`--signal-dev` in the spike). Relaunching Finder doesn't pull.
+  - **Put Back stacks the note and its `:contents` folder on one icon position** in icon view:
+    the folder returns via the server's answer and Finder places it where the note sits. No
+    File Provider API sets icon positions; View → Clean Up fixes it. Cosmetic.
 - **Next in 1b:** create (folder, `.dgnote` → note, files ≤ 4 MB inline / presigned above),
   then `.dgnote` content saves → keep-both conflict copy.
 
