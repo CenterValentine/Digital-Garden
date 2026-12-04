@@ -58,6 +58,10 @@ struct WriteReply: Codable {
     var item: FeedItem?
     var items: [FeedItem]
     var deletions: [String]
+    /// Saves only: the garden's bytes now differ from what this Mac saved — download again.
+    var refetch: Bool?
+    /// Saves only: the save was kept as a copy beside the item (a conflict).
+    var conflictCopyId: String?
 }
 
 enum SyncAPIError: Error {
@@ -70,6 +74,8 @@ enum SyncAPIError: Error {
     /// 400/403/409: the server refused the change (a cycle, a bad destination). Finder gets
     /// the server's item back, so macOS puts the file back where it was.
     case rejected(Int, String?)
+    /// 413: over the inline upload limit (4 MB) — the presigned path is the next 1b step.
+    case tooLarge
     case http(Int)
 }
 
@@ -109,6 +115,32 @@ final class SyncAPI: NSObject, URLSessionTaskDelegate {
         return try JSONDecoder().decode(WriteReply.self, from: data)
     }
 
+    /// Finder created a folder or a file (≤ 4 MB inline). `.dgnote` becomes a note server-side.
+    func create(parentId: String, name: String, isFolder: Bool, contents: URL?, mimeType: String?) throws -> WriteReply {
+        var parts = URLComponents(url: config.baseURL.appendingPathComponent("api/sync/items"), resolvingAgainstBaseURL: false)!
+        parts.queryItems = [URLQueryItem(name: "parentId", value: parentId), URLQueryItem(name: "name", value: name),
+                            URLQueryItem(name: "kind", value: isFolder ? "folder" : "file")]
+        var request = URLRequest(url: parts.url!)
+        request.httpMethod = "POST"
+        if let contents { request.httpBody = try Data(contentsOf: contents) }
+        if let mimeType { request.setValue(mimeType, forHTTPHeaderField: "X-File-Type") }
+        let (data, _) = try send(request)
+        return try JSONDecoder().decode(WriteReply.self, from: data)
+    }
+
+    /// Finder saved new contents, started from `baseVersion` (merge / keep-both server-side).
+    func save(id: String, baseVersion: String, contents: URL, mimeType: String?) throws -> WriteReply {
+        var parts = URLComponents(url: config.baseURL.appendingPathComponent("api/sync/items").appendingPathComponent(id).appendingPathComponent("content"),
+                                  resolvingAgainstBaseURL: false)!
+        parts.queryItems = [URLQueryItem(name: "baseVersion", value: baseVersion)]
+        var request = URLRequest(url: parts.url!)
+        request.httpMethod = "PUT"
+        request.httpBody = try Data(contentsOf: contents)
+        if let mimeType { request.setValue(mimeType, forHTTPHeaderField: "X-File-Type") }
+        let (data, _) = try send(request)
+        return try JSONDecoder().decode(WriteReply.self, from: data)
+    }
+
     /// Permanent delete — the server only purges what Finder itself trashed (D10).
     func delete(id: String) throws -> WriteReply {
         var request = URLRequest(url: itemURL(id))
@@ -140,6 +172,7 @@ final class SyncAPI: NSObject, URLSessionTaskDelegate {
         case 401: throw SyncAPIError.unauthorized
         case 404: throw SyncAPIError.notFound
         case 410: throw SyncAPIError.cursorExpired
+        case 413: throw SyncAPIError.tooLarge
         case 400, 403, 409:
             let message = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["message"] as? String
             throw SyncAPIError.rejected(http.statusCode, message)
@@ -166,7 +199,9 @@ extension SyncAPIError {
         case .unreachable: return NSFileProviderError(.serverUnreachable)
         case .cursorExpired: return NSFileProviderError(.syncAnchorExpired)
         case .notFound: return NSFileProviderError(.noSuchItem)
+        case .rejected(_, let message) where message == "excluded": return NSFileProviderError(.excludedFromSync)
         case .rejected: return NSFileProviderError(.cannotSynchronize)
+        case .tooLarge: return NSFileProviderError(.cannotSynchronize)
         case .http: return NSFileProviderError(.serverUnreachable)
         }
     }

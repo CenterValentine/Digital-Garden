@@ -1,9 +1,8 @@
 import FileProvider
 import UniformTypeIdentifiers
 
-/// A real garden item. Phase 1b: rename, move, trash and delete reach the server
-/// (FILE-PROVIDER-SYNC-API D10); creating and saving stay off until their endpoints exist,
-/// so Finder never accepts a write the server can't take.
+/// A real garden item: rename, move, trash, delete, create and save all reach the server
+/// (FILE-PROVIDER-SYNC-API D10). Files over 4 MB wait for the presigned upload path.
 final class RemoteItem: NSObject, NSFileProviderItem, NSFileProviderItemDecorating {
     private static let iso: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
@@ -77,7 +76,11 @@ final class RemoteItem: NSObject, NSFileProviderItem, NSFileProviderItemDecorati
         // A folder needs "adding sub-items" for macOS to make it writable on disk (rwx):
         // without it, renaming or moving anything INSIDE fails with EACCES. It also lets
         // Finder create there — createItem answers that (1b create).
-        if item.isFolder { caps.formUnion([.allowsContentEnumerating, .allowsAddingSubItems]) }
+        if item.isFolder {
+            caps.formUnion([.allowsContentEnumerating, .allowsAddingSubItems])
+        } else {
+            caps.insert(.allowsWriting) // saves reach the garden (merge / keep both)
+        }
         return caps
     }
 

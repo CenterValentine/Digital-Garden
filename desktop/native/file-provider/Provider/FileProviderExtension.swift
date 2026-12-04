@@ -19,10 +19,6 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
     /// stays on the fake server for the offline/conflict/layout-B experiments.
     private let isReal: Bool
     private lazy var api: SyncAPI? = SyncConfig.load().map(SyncAPI.init)
-    /// Creating and saving reach the server in a later 1b step; until then they're refused.
-    private static let readOnly = NSError(domain: NSCocoaErrorDomain, code: NSFeatureUnsupportedError,
-                                          userInfo: [NSLocalizedDescriptionKey: "Creating and saving in Finder arrive later in Phase 1b."])
-
     required init(domain: NSFileProviderDomain) {
         self.domain = domain
         self.isReal = Spike.isRealGarden(domain)
@@ -90,7 +86,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
                     options: NSFileProviderCreateItemOptions = [], request: NSFileProviderRequest,
                     completionHandler: @escaping (NSFileProviderItem?, NSFileProviderItemFields, Bool, Error?) -> Void) -> Progress {
         if isReal {
-            completionHandler(nil, [], false, Self.readOnly)
+            createRemoteItem(itemTemplate, fields: fields, contents: url, completionHandler: completionHandler)
             return Progress()
         }
         let type: UTType? = itemTemplate.contentType
@@ -117,7 +113,8 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
                     options: NSFileProviderModifyItemOptions = [], request: NSFileProviderRequest,
                     completionHandler: @escaping (NSFileProviderItem?, NSFileProviderItemFields, Bool, Error?) -> Void) -> Progress {
         if isReal {
-            modifyRemoteItem(item, baseVersion: version, changedFields: changedFields, completionHandler: completionHandler)
+            modifyRemoteItem(item, baseVersion: version, changedFields: changedFields, newContents: newContents,
+                             completionHandler: completionHandler)
             return Progress()
         }
         let finderID = IDMap.serverID(item.itemIdentifier)
@@ -277,11 +274,17 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
     /// applies the web app's own rules and answers with every item it changed; Finder gets
     /// the server's item back — so a refused move (a cycle) puts the file back where it was.
     private func modifyRemoteItem(_ item: NSFileProviderItem, baseVersion version: NSFileProviderItemVersion,
-                                  changedFields: NSFileProviderItemFields,
+                                  changedFields: NSFileProviderItemFields, newContents: URL?,
                                   completionHandler: @escaping (NSFileProviderItem?, NSFileProviderItemFields, Bool, Error?) -> Void) {
         let id = RemoteItem.serverID(item.itemIdentifier)
         guard let current = SyncStore.shared.stored(id) else {
             completionHandler(nil, [], false, NSFileProviderError(.noSuchItem))
+            return
+        }
+        // A content save first (it names the version it started from), then any metadata.
+        if changedFields.contains(.contents), let newContents, !current.item.isFolder {
+            saveRemoteContents(id: id, current: current, baseVersion: version, contents: newContents,
+                               completionHandler: completionHandler)
             return
         }
         var change = ItemChange()
@@ -318,6 +321,64 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
             completionHandler(result, [], false, nil)
         } catch let error as SyncAPIError {
             Spike.log.info("remote modifyItem \(id, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+            completionHandler(nil, [], false, error.fileProviderError)
+        } catch {
+            completionHandler(nil, [], false, error)
+        }
+    }
+
+    /// Finder created a folder or a file here. `.dgnote` becomes a note; Finder's own dotfiles
+    /// stay on this Mac (excludedFromSync). The server's item replaces the template — its id
+    /// is the garden's.
+    private func createRemoteItem(_ template: NSFileProviderItem, fields: NSFileProviderItemFields, contents: URL?,
+                                  completionHandler: @escaping (NSFileProviderItem?, NSFileProviderItemFields, Bool, Error?) -> Void) {
+        guard let api else {
+            completionHandler(nil, [], false, SyncAPIError.notConfigured.fileProviderError)
+            return
+        }
+        let type: UTType? = template.contentType
+        let isFolder = type?.conforms(to: .folder) ?? false
+        let parent = RemoteItem.serverID(template.parentItemIdentifier)
+        let mime = type?.preferredMIMEType
+        do {
+            let reply = try api.create(parentId: parent, name: template.filename, isFolder: isFolder,
+                                       contents: isFolder || !fields.contains(.contents) ? nil : contents, mimeType: mime)
+            SyncStore.shared.apply(reply)
+            guard let created = reply.item, let stored = SyncStore.shared.stored(created.id) else {
+                completionHandler(nil, [], false, NSFileProviderError(.cannotSynchronize))
+                return
+            }
+            Spike.log.info("remote createItem \(template.filename, privacy: .public) in \(parent, privacy: .public) → \(created.id, privacy: .public)")
+            completionHandler(RemoteItem(stored), [], false, nil)
+            signalWorkingSet() // a note's first child makes its contents folder appear
+        } catch let error as SyncAPIError {
+            Spike.log.info("remote createItem \(template.filename, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+            completionHandler(nil, [], false, error.fileProviderError)
+        } catch {
+            completionHandler(nil, [], false, error)
+        }
+    }
+
+    /// A save from an app on this Mac. The garden merges a `.dgnote` block by block and keeps
+    /// both copies on any conflict (owner decision 2026-12-03); when what it holds now differs
+    /// from these bytes, macOS downloads its version again.
+    private func saveRemoteContents(id: String, current: SyncStore.Stored, baseVersion: NSFileProviderItemVersion, contents: URL,
+                                    completionHandler: @escaping (NSFileProviderItem?, NSFileProviderItemFields, Bool, Error?) -> Void) {
+        guard let api else {
+            completionHandler(nil, [], false, SyncAPIError.notConfigured.fileProviderError)
+            return
+        }
+        let base = String(decoding: baseVersion.contentVersion, as: UTF8.self)
+        let mime = UTType(filenameExtension: ((current.finderName ?? current.item.name) as NSString).pathExtension)?.preferredMIMEType
+        do {
+            let reply = try api.save(id: id, baseVersion: base, contents: contents, mimeType: mime)
+            SyncStore.shared.apply(reply)
+            let result = SyncStore.shared.stored(id).map(RemoteItem.init) ?? RemoteItem(current)
+            Spike.log.info("remote save \(result.filename, privacy: .public) from v\(base, privacy: .public) → refetch=\(reply.refetch == true) copy=\(reply.conflictCopyId ?? "-", privacy: .public)")
+            completionHandler(result, [], reply.refetch == true, nil)
+            signalWorkingSet() // a conflict copy appears beside it
+        } catch let error as SyncAPIError {
+            Spike.log.info("remote save \(id, privacy: .public) failed: \(String(describing: error), privacy: .public)")
             completionHandler(nil, [], false, error.fileProviderError)
         } catch {
             completionHandler(nil, [], false, error)
