@@ -1,26 +1,32 @@
 import "server-only";
 
 /**
- * The Finder change feed's Postgres side (FILE-PROVIDER-SYNC-API.md D1, D2, D6; layout B).
+ * The Finder change feed's Postgres side (FILE-PROVIDER-SYNC-API.md D1, D2, D6, D10; layout B).
  *
  * Reads the trigger-maintained ContentSyncState / ContentSyncPurge in sync-position order,
  * then projects each changed node into what Finder shows: a file or folder, plus — for any
  * non-folder that has visible children — the Finder-only `<id>:contents` folder its children
- * report as their parent. Pure rules live in ./feed-logic so `pnpm sync:check` can test them.
+ * report as their parent. Content Finder itself trashed is reported in Finder's Trash (D10).
+ * Pure rules live in ./feed-logic so `pnpm sync:check` can test them.
+ *
+ * `projectNodes` is shared with the write API: a write answers with every item it changed,
+ * in exactly the shape the feed would have sent.
  */
 
 import { prisma } from "@/lib/database/client";
 import { generatedSizes } from "./sizes";
 import {
   FINDER_KINDS,
+  FINDER_TRASH_ID,
   HOT_WINDOW_MS,
+  TRASHED_VIA_FINDER,
   contentsFolderName,
   contentsId,
   finderName,
+  finderPlacement,
   holdsViaContents,
   isFinderKind,
   isUuid,
-  isVisibleInFinder,
   versionOf,
 } from "./feed-logic";
 
@@ -60,6 +66,11 @@ export interface FeedScope {
   rootIds: string[];
 }
 
+export interface Projection {
+  items: FeedItem[];
+  deletions: string[];
+}
+
 /** Every node under the token's roots (inclusive), or null for "the whole garden". */
 async function scopedIds(scope: FeedScope): Promise<Set<string> | null> {
   if (scope.rootIds.length === 0) return null;
@@ -78,49 +89,52 @@ export function validRootIds(rootIds: readonly string[]): string[] {
   return rootIds.filter(isUuid);
 }
 
-export async function readChangeFeed(scope: FeedScope, cursorSeq: string, nowMs: number): Promise<FeedPage> {
-  const seq = BigInt(cursorSeq);
-  const hotSince = new Date(nowMs - HOT_WINDOW_MS);
+/**
+ * For each trashed id: the top of what was trashed with it (walk up while the parent was
+ * trashed at the same instant), and whether Finder trashed that top (D10).
+ */
+async function trashOrigins(ids: string[]): Promise<Map<string, { rootId: string; viaFinder: boolean }>> {
+  const origins = new Map<string, { rootId: string; viaFinder: boolean }>();
+  if (ids.length === 0) return origins;
+  const rows = await prisma.$queryRaw<Array<{ start: string; root: string }>>`
+    WITH RECURSIVE up AS (
+      SELECT n.id AS start, n.id, n."parentId", n."deletedAt", 0 AS depth
+      FROM "ContentNode" n
+      WHERE n.id = ANY(${ids}::uuid[]) AND n."deletedAt" IS NOT NULL
+      UNION ALL
+      SELECT up.start, p.id, p."parentId", p."deletedAt", up.depth + 1
+      FROM "ContentNode" p JOIN up ON p.id = up."parentId"
+      WHERE p."deletedAt" = up."deletedAt" AND up.depth < 100
+    )
+    SELECT DISTINCT ON (start) start::text AS start, id::text AS root
+    FROM up ORDER BY start, depth DESC`;
+  const roots = [...new Set(rows.map((r) => r.root))];
+  const bins = roots.length
+    ? await prisma.trashBin.findMany({ where: { contentId: { in: roots } }, select: { contentId: true, contentSnapshot: true } })
+    : [];
+  const via = new Map(
+    bins.map((b) => [b.contentId, (b.contentSnapshot as { via?: unknown } | null)?.via === TRASHED_VIA_FINDER]),
+  );
+  for (const row of rows) origins.set(row.start, { rootId: row.root, viaFinder: via.get(row.root) === true });
+  return origins;
+}
 
-  const [states, purges, latest] = await Promise.all([
-    // Rows past the cursor, plus anything changed in the hot window: a transaction that
-    // took its sequence number before the cursor's but committed after it (D1 late commits).
-    prisma.contentSyncState.findMany({
-      where: { ownerId: scope.ownerId, OR: [{ syncSeq: { gt: seq } }, { changedAt: { gte: hotSince } }] },
-      orderBy: { syncSeq: "asc" },
-      take: FEED_PAGE_SIZE + 1,
-      select: { contentId: true, syncSeq: true, changedAt: true },
-    }),
-    prisma.contentSyncPurge.findMany({
-      where: { ownerId: scope.ownerId, syncSeq: { gt: seq } },
-      orderBy: { syncSeq: "asc" },
-      take: FEED_PAGE_SIZE + 1,
-      select: { contentId: true, syncSeq: true },
-    }),
-    prisma.contentSyncState.findFirst({
-      where: { ownerId: scope.ownerId },
-      orderBy: { syncSeq: "desc" },
-      select: { changedAt: true },
-    }),
-  ]);
-
-  // One ordered page across both sources.
-  const merged = [
-    ...states.map((s) => ({ id: s.contentId, seq: s.syncSeq, purged: false, changedAt: s.changedAt })),
-    ...purges.map((p) => ({ id: p.contentId, seq: p.syncSeq, purged: true, changedAt: null as Date | null })),
-  ].sort((a, b) => (a.seq < b.seq ? -1 : a.seq > b.seq ? 1 : 0));
-  const page = merged.slice(0, FEED_PAGE_SIZE);
-  const hasMore = merged.length > FEED_PAGE_SIZE;
-  const nextSeq = page.reduce((max, entry) => (entry.seq > max ? entry.seq : max), seq);
-
+/**
+ * What Finder shows for these nodes now. `changedAt` supplies a database's content version
+ * (its rows don't touch its payload); missing entries are read from ContentSyncState.
+ */
+export async function projectNodes(
+  scope: FeedScope,
+  nodeIds: string[],
+  changedAt?: Map<string, Date | null>,
+): Promise<Projection> {
   const deletions: string[] = [];
-  for (const entry of page.filter((e) => e.purged)) deletions.push(entry.id, contentsId(entry.id));
+  const ids = [...new Set(nodeIds.filter(isUuid))];
+  if (ids.length === 0) return { items: [], deletions };
 
-  const changedAtById = new Map(page.filter((e) => !e.purged).map((e) => [e.id, e.changedAt]));
-  const nodeIds = [...changedAtById.keys()];
-  const [nodes, inScope] = await Promise.all([
+  const [nodes, inScope, stateRows] = await Promise.all([
     prisma.contentNode.findMany({
-      where: { id: { in: nodeIds }, ownerId: scope.ownerId },
+      where: { id: { in: ids }, ownerId: scope.ownerId },
       select: {
         id: true,
         parentId: true,
@@ -137,31 +151,47 @@ export async function readChangeFeed(scope: FeedScope, cursorSeq: string, nowMs:
       },
     }),
     scopedIds(scope),
+    changedAt && ids.every((id) => changedAt.has(id))
+      ? Promise.resolve([])
+      : prisma.contentSyncState.findMany({ where: { contentId: { in: ids } }, select: { contentId: true, changedAt: true } }),
   ]);
+  const changedAtById = new Map<string, Date | null>(stateRows.map((r) => [r.contentId, r.changedAt]));
+  if (changedAt) for (const [id, at] of changedAt) changedAtById.set(id, at);
 
   const found = new Set(nodes.map((n) => n.id));
-  for (const id of nodeIds) if (!found.has(id)) deletions.push(id, contentsId(id));
+  for (const id of ids) if (!found.has(id)) deletions.push(id, contentsId(id));
 
-  // Parent types decide whether a child reports `<parent>:contents` (layout B).
+  // Parent types decide whether a child reports `<parent>:contents` (layout B); trashed
+  // nodes need to know whether Finder trashed them, and which of them top their trash.
   const parentIds = [...new Set(nodes.map((n) => n.parentId).filter((p): p is string => p !== null))];
-  const [parents, childCounts] = await Promise.all([
+  const trashedIds = nodes.filter((n) => n.deletedAt !== null).map((n) => n.id);
+  const [parents, children, origins] = await Promise.all([
     parentIds.length
       ? prisma.contentNode.findMany({ where: { id: { in: parentIds } }, select: { id: true, contentType: true } })
       : Promise.resolve([]),
-    nodeIds.length
-      ? prisma.contentNode.groupBy({
-          by: ["parentId"],
-          where: { parentId: { in: nodeIds }, deletedAt: null, role: "primary", contentType: { in: [...FINDER_KINDS] } },
-          _count: { _all: true },
-        })
-      : Promise.resolve([]),
+    prisma.contentNode.findMany({
+      where: { parentId: { in: ids }, role: "primary", contentType: { in: [...FINDER_KINDS] } },
+      select: { parentId: true, deletedAt: true },
+    }),
+    trashOrigins(trashedIds),
   ]);
   const parentType = new Map(parents.map((p) => [p.id, p.contentType as string]));
-  const visibleChildren = new Map(childCounts.map((c) => [c.parentId, c._count._all]));
   const singleRoot = scope.rootIds.length === 1 ? scope.rootIds[0] : null;
   const roots = new Set(scope.rootIds);
 
+  // A holder shows `:contents` when it has children in the same state as itself: live
+  // children for a live note, children trashed with it for a note in Finder's Trash.
+  const deletedAtOf = new Map(nodes.map((n) => [n.id, n.deletedAt?.getTime() ?? null]));
+  const visibleChildren = new Map<string, number>();
+  for (const child of children) {
+    if (!child.parentId) continue;
+    if ((child.deletedAt?.getTime() ?? null) !== deletedAtOf.get(child.parentId)) continue;
+    visibleChildren.set(child.parentId, (visibleChildren.get(child.parentId) ?? 0) + 1);
+  }
+
   const finderParent = (node: { id: string; parentId: string | null }): string => {
+    const origin = origins.get(node.id);
+    if (origin && origin.rootId === node.id) return FINDER_TRASH_ID; // tops its trash
     if (node.parentId === null) return FINDER_ROOT_ID;
     if (singleRoot && node.parentId === singleRoot) return FINDER_ROOT_ID;
     if (!singleRoot && roots.has(node.id)) return FINDER_ROOT_ID;
@@ -178,9 +208,23 @@ export async function readChangeFeed(scope: FeedScope, cursorSeq: string, nowMs:
         node.codePayload?.updatedAt ??
         node.externalPayload?.updatedAt ??
         null;
+
+  const placements = new Map(
+    nodes.map((node) => [
+      node.id,
+      finderPlacement({
+        contentType: node.contentType,
+        role: node.role,
+        deletedAt: node.deletedAt,
+        inScope: inScope === null || inScope.has(node.id),
+        trashedViaFinder: origins.get(node.id)?.viaFinder === true,
+      }),
+    ]),
+  );
+
   const sizes = await generatedSizes(
     nodes
-      .filter((n) => n.contentType !== "folder" && n.contentType !== "file" && isFinderKind(n.contentType) && n.deletedAt === null)
+      .filter((n) => n.contentType !== "folder" && n.contentType !== "file" && placements.get(n.id) !== "gone")
       .map((n) => ({
         id: n.id,
         ownerId: scope.ownerId,
@@ -196,13 +240,7 @@ export async function readChangeFeed(scope: FeedScope, cursorSeq: string, nowMs:
   const items: FeedItem[] = [];
   for (const node of nodes) {
     if (singleRoot && node.id === singleRoot) continue; // the domain root itself (gap 13)
-    const visible = isVisibleInFinder({
-      contentType: node.contentType,
-      role: node.role,
-      deletedAt: node.deletedAt,
-      inScope: inScope === null || inScope.has(node.id),
-    });
-    if (!visible || !isFinderKind(node.contentType)) {
+    if (placements.get(node.id) === "gone" || !isFinderKind(node.contentType)) {
       deletions.push(node.id, contentsId(node.id));
       continue;
     }
@@ -255,9 +293,53 @@ export async function readChangeFeed(scope: FeedScope, cursorSeq: string, nowMs:
     }
   }
 
+  return { items, deletions: [...new Set(deletions)] };
+}
+
+export async function readChangeFeed(scope: FeedScope, cursorSeq: string, nowMs: number): Promise<FeedPage> {
+  const seq = BigInt(cursorSeq);
+  const hotSince = new Date(nowMs - HOT_WINDOW_MS);
+
+  const [states, purges, latest] = await Promise.all([
+    // Rows past the cursor, plus anything changed in the hot window: a transaction that
+    // took its sequence number before the cursor's but committed after it (D1 late commits).
+    prisma.contentSyncState.findMany({
+      where: { ownerId: scope.ownerId, OR: [{ syncSeq: { gt: seq } }, { changedAt: { gte: hotSince } }] },
+      orderBy: { syncSeq: "asc" },
+      take: FEED_PAGE_SIZE + 1,
+      select: { contentId: true, syncSeq: true, changedAt: true },
+    }),
+    prisma.contentSyncPurge.findMany({
+      where: { ownerId: scope.ownerId, syncSeq: { gt: seq } },
+      orderBy: { syncSeq: "asc" },
+      take: FEED_PAGE_SIZE + 1,
+      select: { contentId: true, syncSeq: true },
+    }),
+    prisma.contentSyncState.findFirst({
+      where: { ownerId: scope.ownerId },
+      orderBy: { syncSeq: "desc" },
+      select: { changedAt: true },
+    }),
+  ]);
+
+  // One ordered page across both sources.
+  const merged = [
+    ...states.map((s) => ({ id: s.contentId, seq: s.syncSeq, purged: false, changedAt: s.changedAt })),
+    ...purges.map((p) => ({ id: p.contentId, seq: p.syncSeq, purged: true, changedAt: null as Date | null })),
+  ].sort((a, b) => (a.seq < b.seq ? -1 : a.seq > b.seq ? 1 : 0));
+  const page = merged.slice(0, FEED_PAGE_SIZE);
+  const hasMore = merged.length > FEED_PAGE_SIZE;
+  const nextSeq = page.reduce((max, entry) => (entry.seq > max ? entry.seq : max), seq);
+
+  const deletions: string[] = [];
+  for (const entry of page.filter((e) => e.purged)) deletions.push(entry.id, contentsId(entry.id));
+
+  const changedAtById = new Map(page.filter((e) => !e.purged).map((e) => [e.id, e.changedAt]));
+  const projection = await projectNodes(scope, [...changedAtById.keys()], changedAtById);
+
   return {
-    items,
-    deletions: [...new Set(deletions)],
+    items: projection.items,
+    deletions: [...new Set([...deletions, ...projection.deletions])],
     nextSeq: nextSeq.toString(),
     hasMore,
     lastChangedAtMs: latest ? latest.changedAt.getTime() : null,

@@ -32,7 +32,17 @@ export interface TrashContentOutcome {
   };
 }
 
-export async function trashContent(input: { userId: string; id: string }): Promise<TrashContentOutcome> {
+export async function trashContent(input: {
+  userId: string;
+  id: string;
+  /** One instant for several trashes that Put Back must restore together. Default: now. */
+  at?: Date;
+  /**
+   * Which surface trashed it, kept on the trash entry's snapshot. The Finder sync API passes
+   * "finder": only Finder-trashed content appears in Finder's Trash (FILE-PROVIDER-SYNC-API D10).
+   */
+  via?: string;
+}): Promise<TrashContentOutcome> {
   const { userId, id } = input;
 
   const existing = await withSpan(
@@ -63,13 +73,14 @@ export async function trashContent(input: { userId: string; id: string }): Promi
   if (existing.ownerId !== userId) return { error: { code: "FORBIDDEN", message: "Access denied", status: 403 } };
 
   // Soft delete (move to trash)
-  const now = new Date();
+  const now = input.at ?? new Date();
   const scheduledDeletion = new Date(now.getTime() + TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000);
   const contentSnapshot = {
     title: existing.title,
     slug: existing.slug,
     parentId: existing.parentId,
     hasChildren: existing.children.length > 0,
+    ...(input.via ? { via: input.via } : {}),
   };
 
   await withSpan(

@@ -120,7 +120,8 @@
     "workspace:ensure-main:smoke": "tsx --env-file=.env.local scripts/workspace-ensure-main-smoke.ts",
     "data:summary-hash:check": "tsx scripts/validate-database-summary-hash.ts",
     "trash:subtree:smoke": "tsx --import ./scripts/lib/stub-server-only.mjs scripts/trash-subtree-smoke.ts",
-    "containers:check": "tsx scripts/validate-containers.ts"
+    "containers:check": "tsx scripts/validate-containers.ts",
+    "sync:writes:smoke": "node --env-file=.env.local --import tsx --import ./scripts/lib/stub-server-only.mjs scripts/sync-writes-smoke.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
