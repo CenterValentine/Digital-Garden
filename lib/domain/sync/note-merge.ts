@@ -49,9 +49,10 @@ export interface NoteMergeInput {
   /** The markdown the Mac saved. */
   edited: string;
   /**
-   * The markdown the Mac's edit started from, or null when unknown. Null is safe only when
-   * the note hasn't changed since that download (the caller checks the version): the
-   * current rendering then IS the base.
+   * The markdown the Mac's edit started from. Null means "the current note is the base" —
+   * only for callers that KNOW nothing changed since the download (tests). Production always
+   * passes the real download (lib/domain/sync/save.ts): a live document can be ahead of
+   * every stored copy.
    */
   base: string | null;
 }
@@ -95,21 +96,71 @@ const overlaps = (x: Hunk, y: Hunk) =>
   (x.oLength === 0 && x.oStart > y.oStart && x.oStart < y.oStart + y.oLength) ||
   (y.oLength === 0 && y.oStart > x.oStart && y.oStart < x.oStart + x.oLength);
 
+/**
+ * List types merged ITEM by item: two Macs (or a Mac and the web app) editing different
+ * bullets of one list is the everyday case, and must not look like one collision.
+ */
+const LIST_TYPES = new Set(["bulletList", "orderedList", "taskList"]);
+
+/** One merge unit: a top-level block, or one item of a top-level list. */
+interface Unit {
+  node: JSONContent;
+  /** For a list item: the list it belongs to (its attrs are kept when regrouping). */
+  list?: JSONContent;
+}
+
+const withoutContent = (node: JSONContent): JSONContent => {
+  const { content: _content, ...rest } = node;
+  return rest;
+};
+
+function toUnits(blocks: readonly JSONContent[]): Unit[] {
+  return blocks.flatMap((block) =>
+    block.type && LIST_TYPES.has(block.type) && (block.content?.length ?? 0) > 0
+      ? (block.content ?? []).map((item) => ({ node: item, list: withoutContent(block) }))
+      : [{ node: block }],
+  );
+}
+
+/** Units back into blocks: consecutive items of one list type regroup under its list. */
+function fromUnits(units: readonly Unit[]): JSONContent[] {
+  const blocks: JSONContent[] = [];
+  const regrouped = new WeakSet<JSONContent>(); // lists built here, still open for items
+  for (const unit of units) {
+    const last = blocks[blocks.length - 1];
+    if (unit.list) {
+      if (last && regrouped.has(last) && last.type === unit.list.type) {
+        last.content = [...(last.content ?? []), unit.node];
+      } else {
+        const list = { ...unit.list, content: [unit.node] };
+        regrouped.add(list);
+        blocks.push(list);
+      }
+    } else {
+      blocks.push(unit.node);
+    }
+  }
+  return blocks;
+}
+
+const asDoc = (unit: Unit): JSONContent => ({ type: "doc", content: [unit.list ? { ...unit.list, content: [unit.node] } : unit.node] });
+
 export function mergeFinderNote(input: NoteMergeInput, codec: NoteCodec): NoteMergeResult {
-  const renderBlock = (node: JSONContent): string => codec.render({ type: "doc", content: [node] }).trim();
-  const parseBlocks = (markdown: string): JSONContent[] =>
-    markdown.trim() ? (codec.parse(markdown).content ?? []).filter((node) => renderBlock(node) !== "") : [];
-  const nodes = input.current.content ?? [];
-  // a: the visible blocks of the note now, with where each sits in the document.
+  const keyOf = (unit: Unit): string => codec.render(asDoc(unit)).trim();
+  const parseUnits = (markdown: string): Unit[] =>
+    markdown.trim() ? toUnits(codec.parse(markdown).content ?? []).filter((unit) => keyOf(unit) !== "") : [];
+
+  const units = toUnits(input.current.content ?? []);
+  // a: the visible units of the note now, with where each sits.
   const visible: Array<{ index: number; key: string }> = [];
-  nodes.forEach((node, index) => {
-    const key = renderBlock(node);
+  units.forEach((unit, index) => {
+    const key = keyOf(unit);
     if (key !== "") visible.push({ index, key });
   });
   const a = visible.map((v) => v.key);
-  const editedNodes = parseBlocks(input.edited);
-  const b = editedNodes.map(renderBlock);
-  const o = input.base === null ? a : parseBlocks(input.base).map(renderBlock);
+  const editedUnits = parseUnits(input.edited);
+  const b = editedUnits.map(keyOf);
+  const o = input.base === null ? a : parseUnits(input.base).map(keyOf);
 
   const ha = hunks(o, a, "a");
   const hb = hunks(o, b, "b").filter((h) => {
@@ -123,7 +174,7 @@ export function mergeFinderNote(input: NoteMergeInput, codec: NoteCodec): NoteMe
     if (ha.some((y) => overlaps(x, y))) return { changed: false, conflict: "the note changed in the same place since this Mac's copy" };
   }
 
-  // The Mac may only remove what it could see: a block whose private text it never had
+  // The Mac may only remove what it could see: a unit whose private text it never had
   // is not the Mac's to delete or rewrite.
   const aIndexOf = (oIndex: number): number => {
     let delta = 0;
@@ -134,27 +185,29 @@ export function mergeFinderNote(input: NoteMergeInput, codec: NoteCodec): NoteMe
   };
   for (const h of hb) {
     for (let k = 0; k < h.oLength; k++) {
-      const node = nodes[visible[aIndexOf(h.oStart + k)].index];
-      if (hasPrivateContent(node)) return { changed: false, conflict: "this Mac changed a block that holds private content" };
+      const unit = units[visible[aIndexOf(h.oStart + k)].index];
+      if (hasPrivateContent(asDoc(unit).content?.[0] ?? unit.node)) {
+        return { changed: false, conflict: "this Mac changed a block that holds private content" };
+      }
     }
   }
 
-  // Walk o, emitting current nodes for untouched and server-changed spans and parsed nodes
-  // for the Mac's changes. Invisible blocks ride along after the visible block they followed.
-  const trailing = new Map<number, JSONContent[]>(); // a-position → invisible nodes after it (-1 = start)
+  // Walk o, emitting current units for untouched and server-changed spans and parsed units
+  // for the Mac's changes. Invisible units ride along after the visible unit they followed.
+  const trailing = new Map<number, Unit[]>(); // a-position → invisible units after it (-1 = start)
   let lastVisible = -1;
-  nodes.forEach((node, index) => {
+  units.forEach((unit, index) => {
     const pos = visible.findIndex((v) => v.index === index);
     if (pos >= 0) {
       lastVisible = pos;
     } else {
-      trailing.set(lastVisible, [...(trailing.get(lastVisible) ?? []), node]);
+      trailing.set(lastVisible, [...(trailing.get(lastVisible) ?? []), unit]);
     }
   });
 
-  const out: JSONContent[] = [...(trailing.get(-1) ?? [])];
+  const out: Unit[] = [...(trailing.get(-1) ?? [])];
   const emitA = (pos: number, keep: boolean) => {
-    if (keep) out.push(nodes[visible[pos].index]);
+    if (keep) out.push(units[visible[pos].index]);
     out.push(...(trailing.get(pos) ?? []));
   };
   const all = [...ha, ...hb].sort((x, y) => x.oStart - y.oStart || x.oLength - y.oLength);
@@ -163,18 +216,19 @@ export function mergeFinderNote(input: NoteMergeInput, codec: NoteCodec): NoteMe
   for (const h of all) {
     for (; oPos < h.oStart; oPos++, aPos++) emitA(aPos, true);
     if (h.side === "a") {
-      // The server's own change since the base: its current blocks stay as they are.
+      // The server's own change since the base: its current units stay as they are.
       for (let k = 0; k < h.length; k++) emitA(aPos + k, true);
       aPos += h.length;
     } else {
-      // The Mac's change: its blocks replace the base span, which a still holds unchanged.
+      // The Mac's change: its units replace the base span, which a still holds unchanged.
       for (let k = 0; k < h.oLength; k++) emitA(aPos + k, false);
       aPos += h.oLength;
-      out.push(...editedNodes.slice(h.start, h.start + h.length));
+      out.push(...editedUnits.slice(h.start, h.start + h.length));
     }
     oPos = h.oStart + h.oLength;
   }
   for (; aPos < visible.length; aPos++) emitA(aPos, true);
 
-  return { merged: { ...input.current, content: out.length > 0 ? out : [{ type: "paragraph" }] }, changed: true };
+  const content = fromUnits(out);
+  return { merged: { ...input.current, content: content.length > 0 ? content : [{ type: "paragraph" }] }, changed: true };
 }

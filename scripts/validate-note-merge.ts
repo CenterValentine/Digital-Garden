@@ -13,23 +13,13 @@
  * Run: pnpm sync:merge:check
  */
 
-import { generateHTML, generateJSON } from "@tiptap/html/server";
 import type { JSONContent } from "@tiptap/core";
-import { getCollaborationServerExtensions } from "@/lib/domain/collaboration/extensions";
-import { markdownToTiptapRich, tiptapToMarkdownRich, type HtmlBridge } from "@/lib/domain/content/markdown-serialize";
-import { stripPrivateContent } from "@/lib/domain/content/private-content";
-import { stripCommentMarks } from "@/lib/domain/content/comments";
-import { mergeFinderNote as merge, type NoteCodec, type NoteMergeInput } from "@/lib/domain/sync/note-merge";
+import { mergeFinderNote as merge, type NoteMergeInput } from "@/lib/domain/sync/note-merge";
+import { nodeNoteCodec } from "@/lib/domain/sync/note-merge-node-codec";
 
-// The same serializer core as production (render.ts: strip private → strip comments →
-// markdown), with the Node-safe HTML bridge the markdown gates use under tsx.
-const ext = getCollaborationServerExtensions();
-const bridge: HtmlBridge = {
-  toHtml: (j, e) => generateHTML(j, e),
-  toJson: (h, e) => generateJSON(h, e) as JSONContent,
-};
-const renderNoteForFinder = (doc: JSONContent) => tiptapToMarkdownRich(stripCommentMarks(stripPrivateContent(doc)), ext, bridge);
-const codec: NoteCodec = { render: renderNoteForFinder, parse: (md) => markdownToTiptapRich(md, ext, bridge) };
+// The codec the collaboration server merges with (same serializer core as the download).
+const codec = nodeNoteCodec();
+const renderNoteForFinder = (doc: JSONContent) => codec.render(doc);
 const mergeFinderNote = (input: NoteMergeInput) => merge(input, codec);
 
 let failures = 0;
@@ -104,6 +94,21 @@ check(Boolean(r.conflict), "both sides changing the same block is a CONFLICT");
 
 r = mergeFinderNote({ current: serverEdited, edited: edit("First paragraph.", "First paragraph, edited in the web app."), base: rendered });
 check(r.changed === false && !r.conflict, "the same change on both sides is no change");
+
+// Lists merge ITEM by item: different bullets of one list are different places.
+const li = (id: string, t: string): JSONContent => ({ type: "listItem", attrs: { blockId: id }, content: [p(`${id}-p`, text(t))] });
+const list = doc(h("h", "Sleep"), { type: "bulletList", attrs: { blockId: "L" }, content: [li("i1", "Mon 7h"), li("i2", "Tue 6h"), li("i3", "Wed 8h")] });
+const listMd = renderNoteForFinder(list);
+const listServer = doc(h("h", "Sleep"), { type: "bulletList", attrs: { blockId: "L" }, content: [li("i1", "Mon 7h"), li("i2", "Tue 6h 50m"), li("i3", "Wed 8h")] });
+r = mergeFinderNote({ current: listServer, edited: listMd.replace("Wed 8h", "Wed 8h 05m"), base: listMd });
+const mergedList = r.merged?.content?.[1];
+check(r.changed && !r.conflict && mergedList?.type === "bulletList" && mergedList.content?.length === 3, "lists: edits to DIFFERENT bullets of one list merge into one list");
+check((mergedList?.attrs as { blockId?: string })?.blockId === "L" && (mergedList?.content?.[0]?.attrs as { blockId?: string })?.blockId === "i1" && (mergedList?.content?.[1]?.attrs as { blockId?: string })?.blockId === "i2", "lists: …the list and its untouched items keep their nodes");
+check(renderNoteForFinder(r.merged ?? doc()).includes("Tue 6h 50m") && renderNoteForFinder(r.merged ?? doc()).includes("Wed 8h 05m"), "lists: …both edits present");
+r = mergeFinderNote({ current: listServer, edited: listMd.replace("Tue 6h", "Tue 7h"), base: listMd });
+check(Boolean(r.conflict), "lists: the SAME bullet changed on both sides is a conflict");
+r = mergeFinderNote({ current: list, edited: listMd.replace("Wed 8h", "Wed 8h\n    \n-   Thu 7h"), base: null });
+check(r.merged?.content?.length === 2 && r.merged.content[1]?.content?.length === 4, "lists: a new bullet joins its list, not a new list");
 
 r = mergeFinderNote({ current: note, edited: "", base: null });
 check(r.changed && (r.merged?.content ?? []).some((n) => n.type === "privateBlock"), "emptying the file deletes what the Mac saw — never the private block");

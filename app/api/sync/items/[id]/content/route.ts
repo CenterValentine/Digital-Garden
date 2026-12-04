@@ -9,9 +9,13 @@
  */
 
 import { NextResponse, type NextRequest } from "next/server";
+import { withRouteTrace } from "@/lib/core/logger";
+import { INLINE_UPLOAD_MAX_BYTES } from "@/lib/domain/sync/create";
+import { saveFromFinder } from "@/lib/domain/sync/save";
 import { verifySyncBearer } from "@/lib/domain/sync/auth";
 import { isUuid } from "@/lib/domain/sync/feed-logic";
 import { validRootIds } from "@/lib/domain/sync/feed";
+import { rememberNoteBase } from "@/lib/domain/sync/note-base";
 import { isInSyncScope, renderForFinder } from "@/lib/domain/sync/render";
 
 export const dynamic = "force-dynamic";
@@ -40,8 +44,49 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (rendered.kind === "redirect") {
     return NextResponse.redirect(rendered.url, { status: 302, headers });
   }
+  // A note's download is the base of the Mac's next save (three-way merge, note-base.ts).
+  if (rendered.contentType.startsWith("text/markdown")) await rememberNoteBase(id, rendered.version, rendered.body);
   return new NextResponse(rendered.body, {
     status: 200,
     headers: { ...headers, "Content-Type": rendered.contentType },
+  });
+}
+
+/**
+ * PUT /api/sync/items/:id/content?baseVersion=<contentVersion> — Finder saved this item.
+ *
+ * Raw bytes (≤ 4 MB) with the Mac's type in `X-File-Type`. A `.dgnote` merges block by block
+ * into its note; other kinds replace when unchanged underneath — otherwise, and for any
+ * conflict, both copies are kept (lib/domain/sync/save.ts). `refetch` tells the extension
+ * the garden's bytes now differ from what it saved.
+ */
+export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  return withRouteTrace(request, { route: "/api/sync/items/[id]/content" }, async () => {
+    const principal = await verifySyncBearer(request.headers.get("authorization"));
+    if (!principal) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+    const { id } = await params;
+    if (!isUuid(id)) return NextResponse.json({ error: "not-a-content-id" }, { status: 400 });
+    if (Number(request.headers.get("content-length") ?? 0) > INLINE_UPLOAD_MAX_BYTES) {
+      return NextResponse.json({ error: "BAD_REQUEST", message: "too-large-for-inline-upload" }, { status: 413 });
+    }
+    const outcome = await saveFromFinder(
+      { ownerId: principal.userId, rootIds: validRootIds(principal.rootIds) },
+      {
+        id,
+        baseVersion: request.nextUrl.searchParams.get("baseVersion"),
+        bytes: Buffer.from(await request.arrayBuffer()),
+        mimeType: request.headers.get("x-file-type") ?? undefined,
+      },
+    );
+    if (outcome.error) {
+      return NextResponse.json({ error: outcome.error.code, message: outcome.error.message }, { status: outcome.error.status });
+    }
+    return NextResponse.json({
+      item: outcome.item ?? null,
+      items: outcome.items ?? [],
+      deletions: outcome.deletions ?? [],
+      refetch: outcome.refetch === true,
+      conflictCopyId: outcome.conflictCopyId ?? null,
+    });
   });
 }

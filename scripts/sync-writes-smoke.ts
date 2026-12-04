@@ -35,6 +35,7 @@ interface Item {
   id: string;
   parentId: string;
   name: string;
+  size: number | null;
 }
 interface WriteReply {
   item: Item | null;
@@ -180,6 +181,114 @@ async function main() {
     await call("DELETE", id); // → purge
   }
   check((await prisma.contentNode.count({ where: { id: { in: made } } })) === 0, "create: cleaned up");
+
+  // ── Saves (1b + Phase 2 merge) ──
+  // The version comes from the garden's own answer: a file's answer is a redirect to
+  // storage, whose response carries no garden headers (the extension reads it the same way).
+  const download = async (id: string) => {
+    const res = await fetch(`${base}/api/sync/items/${id}/content`, { headers: { authorization: `Bearer ${token}` }, redirect: "manual" });
+    const version = res.headers.get("x-content-version") ?? "";
+    const location = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
+    const body = location ? await (await fetch(location)).text() : await res.text();
+    return { body, version };
+  };
+  const save = async (id: string, baseVersion: string, body: string, type = "text/markdown") => {
+    const res = await fetch(`${base}/api/sync/items/${id}/content?baseVersion=${encodeURIComponent(baseVersion)}`, {
+      method: "PUT",
+      headers: { authorization: `Bearer ${token}`, "x-file-type": type },
+      body,
+    });
+    return { status: res.status, reply: (await res.json()) as WriteReply & { refetch: boolean; conflictCopyId: string | null } };
+  };
+  /** A live (collaborative) note persists a few seconds after the write; wait for it. */
+  const settle = async (id: string, has: string) => {
+    for (let i = 0; i < 30; i++) {
+      const d = await download(id);
+      if (d.body.includes(has)) return d;
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+    return download(id);
+  };
+  const copies: string[] = [];
+
+  const sleep = await by("Sleep log");
+  const original = await download(sleep.id);
+  const blockIdsBefore = JSON.stringify(
+    ((await prisma.notePayload.findUniqueOrThrow({ where: { contentId: sleep.id } })).tiptapJson as { content?: Array<{ attrs?: { blockId?: string } }> }).content?.map((n) => n.attrs?.blockId),
+  );
+  let s = await save(sleep.id, original.version, original.body.replace("Tue — 6h 45m", "Tue — 6h 50m"));
+  check(s.status === 200 && !s.reply.conflictCopyId, "save: a .dgnote edit merges into the note");
+  const v2 = await settle(sleep.id, "6h 50m");
+  check(v2.body.includes("Tue — 6h 50m") && v2.body.includes("Mon — 7h 10m"), "save: …the garden holds the edit and the rest of the note");
+
+  // Two Macs, same download, different lines → both land (three-way merge from the remembered base).
+  s = await save(sleep.id, original.version, original.body.replace("Wed — 8h 02m", "Wed — 8h 05m"));
+  check(s.status === 200 && !s.reply.conflictCopyId, "save: a second Mac's edit to a DIFFERENT line from the same download merges");
+  const v3 = await settle(sleep.id, "8h 05m");
+  check(v3.body.includes("6h 50m") && v3.body.includes("8h 05m"), "save: …and both edits are in the note");
+
+  // A third Mac, same download, the SAME line differently → keep both.
+  s = await save(sleep.id, original.version, original.body.replace("Tue — 6h 45m", "Tue — 9h 00m"));
+  check(s.status === 200 && Boolean(s.reply.conflictCopyId) && s.reply.refetch, "save: the same line changed differently → kept as a copy beside the note, file reverts");
+  if (s.reply.conflictCopyId) copies.push(s.reply.conflictCopyId);
+  const copy = s.reply.conflictCopyId ? await prisma.contentNode.findUnique({ where: { id: s.reply.conflictCopyId }, select: { title: true, parentId: true } }) : null;
+  check(copy?.title === "Sleep log (conflict from this Mac)" && copy.parentId === sleep.parentId, "save: …named '(conflict from this Mac)', in the same folder");
+  check((await download(sleep.id)).body.includes("6h 50m"), "save: …and the note itself is untouched");
+
+  // Restore the fixture through the same path.
+  const now = await download(sleep.id);
+  await save(sleep.id, now.version, original.body);
+  const restored = await settle(sleep.id, "6h 45m");
+  check(restored.body === original.body, "save: restoring the original text through Finder round-trips exactly");
+  const blockIdsAfter = JSON.stringify(
+    ((await prisma.notePayload.findUniqueOrThrow({ where: { contentId: sleep.id } })).tiptapJson as { content?: Array<{ attrs?: { blockId?: string } }> }).content?.map((n) => n.attrs?.blockId),
+  );
+  check(blockIdsAfter === blockIdsBefore, `save: top-level block ids survive the whole round trip (${blockIdsBefore})`);
+
+  // A note with a private block and no live document (payload path).
+  const secret = await prisma.contentNode.create({
+    data: {
+      ownerId: user.id, title: "Smoke private", slug: `sync-writes-smoke-private-${Date.now()}`, contentType: "note", parentId: taxes.id,
+      notePayload: { create: { tiptapJson: { type: "doc", content: [
+        { type: "paragraph", content: [{ type: "text", text: "Visible line." }] },
+        { type: "privateBlock", content: [{ type: "paragraph", content: [{ type: "text", text: "Never leaves the garden." }] }] },
+        { type: "paragraph", content: [{ type: "text", text: "Last line." }] },
+      ] } } },
+    },
+  });
+  copies.push(secret.id);
+  const sp = await download(secret.id);
+  check(!sp.body.includes("Never leaves"), "save: the private block isn't in the downloaded file");
+  s = await save(secret.id, sp.version, sp.body.replace("Last line.", "Last line, edited."));
+  const kept = (await prisma.notePayload.findUniqueOrThrow({ where: { contentId: secret.id } })).tiptapJson as { content: Array<{ type: string }> };
+  check(s.status === 200 && kept.content.map((n) => n.type).join(",") === "paragraph,privateBlock,paragraph", "save: the private block the file never had is still in the note, in place");
+  check(JSON.stringify(kept).includes("Last line, edited.") && JSON.stringify(kept).includes("Never leaves the garden."), "save: …with the edit applied and the private text intact");
+
+  // Files: replace when unchanged underneath; otherwise keep both.
+  c = await create(`parentId=${taxes.id}&kind=file&name=${encodeURIComponent("smoke.txt")}`, "version one", "text/plain");
+  const fileId = c.reply.item?.id ?? "";
+  copies.push(fileId);
+  const f1 = await download(fileId);
+  s = await save(fileId, f1.version, "version two", "text/plain");
+  check(s.status === 200 && !s.reply.conflictCopyId && (await download(fileId)).body === "version two", "save: a file overwrites in place when unchanged underneath");
+  s = await save(fileId, f1.version, "stale edit", "text/plain");
+  check(Boolean(s.reply.conflictCopyId) && (await download(fileId)).body === "version two", "save: a file saved from a stale version is kept as a copy");
+  if (s.reply.conflictCopyId) copies.push(s.reply.conflictCopyId);
+
+  // A database is never rewritten from a CSV.
+  const budget = await by("Budget 2027");
+  const csv = await download(budget.id);
+  s = await save(budget.id, csv.version, csv.body.replace("600", "650"), "text/csv");
+  check(Boolean(s.reply.conflictCopyId) && s.reply.refetch, "save: an edited .csv is kept as a copy; the database is untouched");
+  if (s.reply.conflictCopyId) copies.push(s.reply.conflictCopyId);
+  check((await download(budget.id)).body === csv.body, "save: …the database's CSV is unchanged");
+
+  for (const id of copies) {
+    if (!id) continue;
+    await call("DELETE", id);
+    await call("DELETE", id);
+  }
+  check((await prisma.contentNode.count({ where: { id: { in: copies.filter(Boolean) } } })) === 0, "save: copies and scratch items cleaned up");
 
   // Leave the fixture exactly as seeded (renames mint fresh slugs).
   await prisma.contentNode.update({ where: { id: receipts.id }, data: { slug: receipts.slug } });

@@ -18,9 +18,12 @@ import {
 import {
   applyNoteEdit,
   NoteEditRefused,
+  readNoteDocument,
   type NoteEditMode,
   type NoteEditOutcome,
 } from "../../lib/domain/collaboration/note-edit-ops";
+import { mergeFinderNote } from "../../lib/domain/sync/note-merge";
+import { nodeNoteCodec } from "../../lib/domain/sync/note-merge-node-codec";
 import {
   getCollaborationDocumentName,
   verifyCollaborationToken,
@@ -232,6 +235,12 @@ interface InternalApplyBody {
   destructiveApproved?: boolean;
   /** Verified against the row's owner — a second boundary behind the secret. */
   expectedOwnerId?: string;
+  /**
+   * A Finder `.dgnote` save (FILE-PROVIDER Phase 2). When present, `content` is ignored:
+   * the merge runs HERE, against the live document inside its transaction, so an edit an
+   * open editor made seconds ago (not yet persisted) can never be undone by it.
+   */
+  finderMerge?: { edited: string; base: string | null };
 }
 
 /**
@@ -266,7 +275,17 @@ function parseInternalApplyBody(raw: unknown): InternalApplyBody {
     destructiveApproved: body.destructiveApproved === true,
     expectedOwnerId:
       typeof body.expectedOwnerId === "string" ? body.expectedOwnerId : undefined,
+    finderMerge: parseFinderMerge(body.finderMerge),
   };
+}
+
+function parseFinderMerge(raw: unknown): InternalApplyBody["finderMerge"] {
+  if (raw === undefined) return undefined;
+  const merge = raw as Record<string, unknown> | null;
+  if (!merge || typeof merge.edited !== "string" || (merge.base !== null && typeof merge.base !== "string")) {
+    throw new BadApplyRequest("finderMerge needs edited (string) and base (string or null)");
+  }
+  return { edited: merge.edited, base: merge.base as string | null };
 }
 
 async function handleInternalApplyRequest(data: onRequestPayload) {
@@ -324,18 +343,28 @@ async function handleInternalApplyRequest(data: onRequestPayload) {
         try {
           const outcomes: NoteEditOutcome[] = [];
           await connection.transact((document) => {
+            let content = body.content;
+            if (body.finderMerge) {
+              const merge = mergeFinderNote(
+                { current: readNoteDocument(document), ...body.finderMerge },
+                nodeNoteCodec()
+              );
+              if (merge.conflict) throw new NoteEditRefused("finder-conflict", merge.conflict);
+              if (!merge.changed || !merge.merged) return; // nothing to write
+              content = merge.merged;
+            }
             outcomes.push(
               applyNoteEdit(document, {
                 mode: body.mode,
-                content: body.content,
+                content,
                 destructiveApproved: body.destructiveApproved,
               })
             );
           });
           const outcome = outcomes[0];
-          if (!outcome) throw new Error("edit produced no outcome");
+          if (!outcome && !body.finderMerge) throw new Error("edit produced no outcome");
           status = 200;
-          payload = { ok: true, ...outcome };
+          payload = outcome ? { ok: true, ...outcome } : { ok: true, unchanged: true };
         } finally {
           // Never let teardown mask the result — and never let it throw out of
           // this handler.
