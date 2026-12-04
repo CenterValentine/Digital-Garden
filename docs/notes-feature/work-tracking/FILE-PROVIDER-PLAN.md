@@ -340,6 +340,13 @@ extension, not each location.
 - **Live changes:** an app write (Prisma, from a script) followed by `signalEnumerator`
   reached Finder in one pull. Until the Phase 2 helper exists, the spike host sends that
   nudge (`--signal-dev`).
+- **Owner read-only smoke — 15/15 PASS (2026-12-03).** Browsing, naming (case/NFC clashes,
+  sanitised titles, hidden + trashed absent), downloads (note, private-only note empty, CSV
+  quoting, `.webloc`, code, HTML), Remove Download, and a web-app edit reaching Finder after
+  `--signal-dev` (needs `pnpm dev:collab` — notes save through the Y.Doc). Refusals are
+  **up front**, not after the fact: read-only items make Finder hide Rename / Move to Trash
+  and ignore drops (nothing reached the server). The root is the exception — macOS ignores
+  its capabilities — which 1b's writable root resolves.
 
 ### Phase 1 — Server sync API (web side; parallel with M1)
 

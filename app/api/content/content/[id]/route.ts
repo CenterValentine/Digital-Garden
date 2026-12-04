@@ -106,7 +106,7 @@ import type { StoredChatMessage } from "@/lib/domain/ai/types";
 import { softDeleteConversation } from "@/lib/features/conversations";
 import { trashDescendants } from "@/lib/features/trash";
 import { supportsCustomIcon } from "@/lib/domain/content/document-icons";
-import { publishConversationEvent } from "@/lib/features/conversations/events";
+import { mirrorRenamedTitle, titleProblem } from "@/lib/domain/content/rename-content";
 
 type Params = Promise<{ id: string }>;
 
@@ -764,25 +764,15 @@ export async function PATCH(
       const updateData: Record<string, unknown> = {};
 
       if (title !== undefined) {
-        if (!title || title.trim().length === 0) {
+        // The same title rules every rename surface uses (rename-content.ts).
+        const problem = titleProblem(title);
+        if (problem) {
           return NextResponse.json(
             {
               success: false,
               error: {
                 code: "VALIDATION_ERROR",
-                message: "Title cannot be empty",
-              },
-            },
-            { status: 400 }
-          );
-        }
-        if (title.length > 255) {
-          return NextResponse.json(
-            {
-              success: false,
-              error: {
-                code: "VALIDATION_ERROR",
-                message: "Title must be 255 characters or less",
+                message: problem,
               },
             },
             { status: 400 }
@@ -1419,72 +1409,17 @@ export async function PATCH(
         }
       }
 
-      // Chat-content title cascade. A chat lives in TWO tables: ContentNode
-      // (what the file tree / tab read) and Conversation (what ChatViewer
-      // reads via useConversationBinding). Renaming from the file tree only
-      // touched ContentNode.title, leaving the conversation header showing
-      // the stale name. Mirror the title to the backing Conversation when
-      // it really changed, then publish `conversation.updated` so any open
-      // ChatViewer instance refreshes via SSE. Best-effort: a sync failure
-      // does not undo the successful content update.
-      // Two-way title sync for promoted rows (owner report, 2026-08-28):
-      // a page rename from ANY surface — tree, tab, the AI's rename tool —
-      // flows back into the row's primary cell, mirroring the cell→node
-      // direction writeCells already handles. Best-effort, same stance as
-      // the Conversation mirror below; the grid's poller picks the cell
-      // change up within one tick.
+      // A rename reaches the copies other tables keep of the title — a
+      // promoted row's primary cell, a chat's backing Conversation. Shared
+      // with the Finder sync API (rename-content.ts). Best-effort: a mirror
+      // failure never undoes the successful content update.
       if (title !== undefined && title !== existing.title) {
-        try {
-          const { syncNodeTitleToRow } = await import(
-            "@/lib/domain/data/server/promotion"
-          );
-          await syncNodeTitleToRow(id, updated.title);
-        } catch (error) {
-          logger.warn({
-            layer: "route",
-            event: "content.rename.row_sync_failed",
-            summary: `failed to mirror title into promoted row cell for ${id}`,
-            attrs: { content_id: id },
-            error,
-          });
-        }
-      }
-
-      if (
-        title !== undefined &&
-        title !== existing.title &&
-        existing.contentType === "chat"
-      ) {
-        try {
-          const backing = await prisma.conversation.findFirst({
-            where: {
-              archivedToContentNodeId: id,
-              ownerId: userId,
-              deletedAt: null,
-            },
-            select: { id: true },
-          });
-          if (backing) {
-            await prisma.conversation.update({
-              where: { id: backing.id },
-              data: { title: updated.title },
-            });
-            publishConversationEvent(userId, {
-              type: "conversation.updated",
-              conversationId: backing.id,
-              title: updated.title,
-              at: new Date().toISOString(),
-            });
-          }
-        } catch (error) {
-          logger.warn({
-            layer: "route",
-            event: "content.rename.conversation_sync_failed",
-            summary: `failed to mirror title to backing Conversation for ${id}`,
-            attrs: { content_id: id },
-            error,
-          });
-        }
+        await mirrorRenamedTitle({
+          id,
+          userId,
+          contentType: existing.contentType,
+          title: updated.title,
+        });
       }
 
       // Folder Studio auto-context: flag this node + its ancestor chain for
