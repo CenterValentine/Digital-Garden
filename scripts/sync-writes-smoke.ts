@@ -147,6 +147,40 @@ async function main() {
   await prisma.trashBin.deleteMany({ where: { contentId: webTrashed.id } });
   await prisma.contentNode.delete({ where: { id: webTrashed.id } });
 
+  // ── Create ──
+  const create = async (query: string, body?: string, type?: string) => {
+    const res = await fetch(`${base}/api/sync/items?${query}`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, ...(type ? { "x-file-type": type } : {}) },
+      body,
+    });
+    return { status: res.status, reply: (await res.json()) as WriteReply };
+  };
+  const made: string[] = [];
+  let c = await create(`parentId=${taxes.id}&kind=folder&name=${encodeURIComponent("Smoke folder")}`);
+  check(c.status === 200 && c.reply.item?.name === "Smoke folder" && c.reply.item.parentId === taxes.id, "create: a folder");
+  if (c.reply.item) made.push(c.reply.item.id);
+  c = await create(`parentId=${taxes.id}&kind=file&name=${encodeURIComponent("Smoke note.dgnote")}`, "# Hello\n\nFrom Finder.");
+  check(c.status === 200 && c.reply.item?.name === "Smoke note.dgnote", "create: a .dgnote becomes a note");
+  if (c.reply.item) {
+    made.push(c.reply.item.id);
+    const note = await prisma.contentNode.findUniqueOrThrow({ where: { id: c.reply.item.id }, select: { title: true, contentType: true } });
+    check(note.title === "Smoke note" && note.contentType === "note", "create: …titled without .dgnote");
+  }
+  c = await create(`parentId=${visitsContents}&kind=file&name=${encodeURIComponent("scan.txt")}`, "hello from Finder", "text/plain");
+  check(c.status === 200 && c.reply.item?.parentId === visitsContents && c.reply.item.size === 17, "create: a file inside a note's :contents (stored under the note)");
+  if (c.reply.item) made.push(c.reply.item.id);
+  c = await create(`parentId=${taxes.id}&kind=file&name=.DS_Store`, "x");
+  check(c.status === 400 && c.reply.message === "excluded", "create: Finder housekeeping files are excluded");
+  c = await create(`parentId=${receipts.id}&kind=folder&name=x`);
+  check(c.status === 200 && c.reply.item?.parentId === `${receipts.id}:contents`, "create: inside a note → the note holds it (layout B)");
+  if (c.reply.item) made.push(c.reply.item.id);
+  for (const id of made) {
+    await call("DELETE", id); // → trash
+    await call("DELETE", id); // → purge
+  }
+  check((await prisma.contentNode.count({ where: { id: { in: made } } })) === 0, "create: cleaned up");
+
   // Leave the fixture exactly as seeded (renames mint fresh slugs).
   await prisma.contentNode.update({ where: { id: receipts.id }, data: { slug: receipts.slug } });
   await prisma.contentNode.update({ where: { id: visits.id }, data: { slug: visits.slug } });

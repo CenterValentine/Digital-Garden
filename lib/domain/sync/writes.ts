@@ -57,7 +57,7 @@ const fail = (code: WriteError["code"], message: string, status: WriteError["sta
   error: { code, message, status },
 });
 
-async function inScope(scope: FeedScope, id: string): Promise<boolean> {
+export async function inScope(scope: FeedScope, id: string): Promise<boolean> {
   if (scope.rootIds.length === 0) return true;
   const rows = await prisma.$queryRaw<Array<{ hit: boolean }>>`
     WITH RECURSIVE up AS (
@@ -73,7 +73,7 @@ async function inScope(scope: FeedScope, id: string): Promise<boolean> {
  * A Finder parent id → the parent to store. `undefined` = not a valid destination.
  * The domain root is the garden's root, or the token's single root (gap 13).
  */
-function storedParent(scope: FeedScope, finderParentId: string): string | null | undefined {
+export function storedParent(scope: FeedScope, finderParentId: string): string | null | undefined {
   if (finderParentId === FINDER_ROOT_ID) {
     if (scope.rootIds.length === 0) return null;
     if (scope.rootIds.length === 1) return scope.rootIds[0];
@@ -99,7 +99,7 @@ async function finderChildren(ownerId: string, holderId: string, trashedAt: Date
 }
 
 /** Every successful write ends here: tell the web app's tree, then answer Finder. */
-async function answer(scope: FeedScope, requestedId: string, touched: Iterable<string | null | undefined>): Promise<WriteOutcome> {
+export async function answer(scope: FeedScope, requestedId: string, touched: Iterable<string | null | undefined>): Promise<WriteOutcome> {
   await bumpTreeSignal(scope.ownerId);
   const ids = [...new Set([...touched].filter((id): id is string => typeof id === "string" && isUuid(id)))];
   const projection = await projectNodes(scope, ids);
