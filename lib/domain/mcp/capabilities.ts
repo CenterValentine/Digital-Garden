@@ -21,6 +21,9 @@ export const MCP_CAPABILITIES = [
   // token that may add columns cannot rename or delete one.
   "garden:rename-delete-columns",
   "garden:report-issues",
+  // The Mac app's Finder location (FILE-PROVIDER-SYNC-API.md D5). Read-only in Phase 1a;
+  // verified from a Redis cache so Finder's polls never wake the database.
+  "garden:sync",
 ] as const;
 
 export type McpCapability = (typeof MCP_CAPABILITIES)[number];

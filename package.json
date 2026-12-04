@@ -15,7 +15,7 @@
     "start:collab": "tsx server/hocuspocus/bootstrap.ts",
     "typecheck": "tsc --noEmit",
     "ci:gates": "tsx scripts/run-build-gates.ts",
-    "build": "prisma generate && pnpm build:tokens && pnpm ocr:assets && tsc --noEmit && pnpm collab:schema:check && pnpm note-edit:check && pnpm collab:lineage:check && pnpm markdown:blocks:check && pnpm private:content:check && pnpm comments:check && pnpm resume:page:check && pnpm blockid:hygiene:check && pnpm handles:check && pnpm reference-block:check && pnpm shortcut-mirror:check && pnpm containers:check && pnpm right-sidebar:default:check && pnpm extensions:check && pnpm polling:check && pnpm tts:chunking:check && pnpm conflict-banner:check && pnpm note-save:check && pnpm mcp:prep:check && pnpm mcp:surface:check && pnpm mcp:oauth:check && pnpm remote-write:wake:check && pnpm contrast:check && pnpm charters:check && pnpm output-targets:check && pnpm prompt-cache:check && pnpm ai:diagnostics:check && pnpm model-routing:check && pnpm ai:pricing:check && pnpm inspector:check && pnpm ai:drift:check && pnpm context:diet:check && pnpm view-screen:check && pnpm proposal:shape:check && pnpm run-harness:check && pnpm ai:matrix:check && pnpm research:check && pnpm research:matrix:check && pnpm data:read:check && pnpm data:delete-policy:check && pnpm column:adds:check && pnpm data:view-layouts:check && pnpm column:changes:check && pnpm data:summary-hash:check && pnpm docx:templates:check && pnpm google:multipart:check && pnpm feedback:check && pnpm pr-checklist:check && pnpm ocr:blocks:check && pnpm lint && pnpm workspace:pane-placement:smoke && pnpm workspace:cold-load:smoke && next build --turbopack",
+    "build": "prisma generate && pnpm build:tokens && pnpm ocr:assets && tsc --noEmit && pnpm collab:schema:check && pnpm note-edit:check && pnpm collab:lineage:check && pnpm markdown:blocks:check && pnpm private:content:check && pnpm sync:check && pnpm sync:merge:check && pnpm comments:check && pnpm resume:page:check && pnpm blockid:hygiene:check && pnpm handles:check && pnpm reference-block:check && pnpm shortcut-mirror:check && pnpm containers:check && pnpm right-sidebar:default:check && pnpm extensions:check && pnpm polling:check && pnpm tts:chunking:check && pnpm conflict-banner:check && pnpm note-save:check && pnpm mcp:prep:check && pnpm mcp:surface:check && pnpm mcp:oauth:check && pnpm remote-write:wake:check && pnpm contrast:check && pnpm charters:check && pnpm output-targets:check && pnpm prompt-cache:check && pnpm ai:diagnostics:check && pnpm model-routing:check && pnpm ai:pricing:check && pnpm inspector:check && pnpm ai:drift:check && pnpm context:diet:check && pnpm view-screen:check && pnpm proposal:shape:check && pnpm run-harness:check && pnpm ai:matrix:check && pnpm research:check && pnpm research:matrix:check && pnpm data:read:check && pnpm data:delete-policy:check && pnpm column:adds:check && pnpm data:view-layouts:check && pnpm column:changes:check && pnpm data:summary-hash:check && pnpm docx:templates:check && pnpm google:multipart:check && pnpm feedback:check && pnpm pr-checklist:check && pnpm ocr:blocks:check && pnpm lint && pnpm workspace:pane-placement:smoke && pnpm workspace:cold-load:smoke && next build --turbopack",
     "vercel-build": "prisma generate && pnpm build:tokens && pnpm ocr:assets && NODE_OPTIONS='--max-old-space-size=5120' next build --turbopack",
     "start": "next start",
     "lint": "eslint --max-warnings 151",
@@ -85,6 +85,8 @@
     "markdown:smoke": "tsx scripts/markdown-roundtrip-smoke.ts",
     "markdown:blocks:check": "tsx scripts/validate-markdown-block-safety.ts",
     "resume:page:check": "tsx scripts/seed-resume-page.ts --verify",
+    "sync:check": "tsx scripts/validate-sync.ts",
+    "sync:triggers:smoke": "tsx scripts/sync-triggers-smoke.ts",
     "private:content:check": "tsx scripts/validate-private-content.ts && tsx scripts/validate-private-content-editor.ts",
     "comments:check": "tsx scripts/validate-comments.ts",
     "blockid:hygiene:check": "tsx scripts/validate-block-id-hygiene.ts",
@@ -118,7 +120,9 @@
     "workspace:ensure-main:smoke": "tsx --env-file=.env.local scripts/workspace-ensure-main-smoke.ts",
     "data:summary-hash:check": "tsx scripts/validate-database-summary-hash.ts",
     "trash:subtree:smoke": "tsx --import ./scripts/lib/stub-server-only.mjs scripts/trash-subtree-smoke.ts",
-    "containers:check": "tsx scripts/validate-containers.ts"
+    "containers:check": "tsx scripts/validate-containers.ts",
+    "sync:writes:smoke": "node --env-file=.env.local --import tsx --import ./scripts/lib/stub-server-only.mjs scripts/sync-writes-smoke.ts",
+    "sync:merge:check": "tsx scripts/validate-note-merge.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -250,6 +254,7 @@
     "next": "16.0.10",
     "next-pwa": "^5.6.0",
     "next-themes": "^0.4.6",
+    "node-diff3": "4.0.0",
     "node-ical": "^0.26.0",
     "pdf2json": "^4.0.2",
     "pdfjs-dist": "^5.4.530",

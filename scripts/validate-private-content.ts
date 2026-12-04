@@ -112,6 +112,9 @@ const SEAMS: Array<[string, RegExp]> = [
   // reads through the garden's MCP server renders through this one function.
   // Registered before the server exists, so the gate knows the seam first.
   ["lib/domain/mcp/read.ts", /stripPrivateContent\(/],
+  // The Finder seam (FILE-PROVIDER-SYNC-API.md D7): a note downloaded into Finder as a
+  // .dgnote renders through this one function, like the MCP reader.
+  ["lib/domain/sync/render.ts", /stripPrivateContent\(/],
 ];
 for (const [file, pattern] of SEAMS) {
   const source = readFileSync(resolve(process.cwd(), file), "utf8");

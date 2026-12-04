@@ -59,6 +59,43 @@ Branch `feat/note-nesting` (worktree `.claude/worktrees/note-nesting`). Plan + e
 1. `DATABASE_URL=… npx tsx scripts/trash-subtree-backfill.ts`: read the dry run. **It lists what the next nightly purge will permanently delete** (~463 trashed items plus everything under them); restore anything you want first, then `--apply`.
 2. `DATABASE_URL=… npx tsx scripts/backfill-folder-view-icons.ts` → `--apply`.
 
+## December 4, 2026 — The garden in Finder, writable (File Provider 1b + Phase 2)
+
+Branch `feat/file-provider-spike` (unpushed). Details: `FILE-PROVIDER-PLAN.md` (1b finished, Phase 2 built).
+
+### Shipped (local)
+- ✅ Shared move / rename / trash / store-file services; the web routes and Finder use the same rules.
+- ✅ Finder writes: rename, move, trash ↔ Put Back, delete, create, saves, large files (presigned); owner smoke 7/7 on the first set.
+- ✅ Three-way block-level `.dgnote` merge (live-document-safe), keep-both on conflict; `sync:merge:check`.
+- ✅ Helper (adaptive poll, Redis-only peek), web tree self-refresh, Keep Downloaded.
+- 🟡 Keychain token — code in; blocked on Xcode account re-sign-in.
+
+- ✅ Owner smoke: read-only 15/15, writes 7/7, combined writes + Phase 2 PASS (2026-12-04).
+
+### Owner (pending)
+- ⚪ After merge, in order: Secret Manager `digital-garden-redis-url` → Hocuspocus redeploy (the Finder merge runs there) → prod `prisma migrate deploy` (`20261202120000_content_sync_state`, `20261202130000_content_sync_row_links`).
+- ⚪ Xcode → Settings → Accounts: sign the team account in again (Keychain entitlement needs a fresh profile).
+- ⚪ Decide: tag sync between Finder and the garden.
+
+## December 2, 2026 (night) — The garden in Finder (File Provider 0 → 1a)
+
+Branch `feat/file-provider-spike` (unpushed). Plan: `FILE-PROVIDER-PLAN.md`; server design: `FILE-PROVIDER-SYNC-API.md`.
+
+### Shipped (local)
+- ✅ Phase 0 spike: placeholders, eviction, CRUD, remote change, offline retry, keep-both conflicts, `.dgnote` UTI/Open With/Quick Look.
+- ✅ Layout B spike (notes that hold content): pair follow, clash rule, trash/drag-out recovery, cycles, tags, offline; owner Finder checks 4/4.
+- ✅ 1a read API: trigger cursor + purge log, Redis counter, `garden:sync`, change feed, downloads, `sync:check` gate, trigger smoke.
+
+### Owner (pending)
+- ✅ Migration 2 `20261202130000_content_sync_row_links` committed (`9d692ff0`); 22/22 trigger cases, drift clean.
+- ⚪ Create Secret Manager secret `digital-garden-redis-url` before the next Hocuspocus deploy.
+- ⚪ Production: `prisma migrate deploy` for both migrations after merge.
+
+### Next
+- ✅ Read-first: extension on the real API ("Digital Garden (dev)"): browse + download read-only; exact sizes in the feed.
+- ⚪ 1b writes (create/upload/rename/move/trash ↔ Put Back, cycles, `:contents` translation, delete-rule setting).
+- ⚪ Separate bug PR: OnlyOffice save-back never uploads the edited bytes — filed as **#331**.
+
 ## December 2, 2026 — Charters hold content
 
 Branch `feat/charter-nesting` (worktree `.claude/worktrees/charter-nesting`). No migration, no TipTap change.

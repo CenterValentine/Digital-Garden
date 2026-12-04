@@ -20,6 +20,7 @@ export const MCP_CAP_LABELS: Record<McpCapability, { label: string; hint: string
   "garden:write-schema": { label: "Change columns", hint: "Add columns, edit column descriptions, add select options and reorder columns, when you ask. Databases you own only." },
   "garden:rename-delete-columns": { label: "Rename & delete columns", hint: "Rename or delete columns when you ask, in databases you own. Deleted columns keep their values and restore from the database's side panel. Protected columns are never touched." },
   "garden:report-issues": { label: "File issues", hint: "Report bugs and feature requests to the public repository." },
+  "garden:sync": { label: "Sync to Finder", hint: "Lets the Digital Garden Mac app list and download your garden in Finder. Read-only for now." },
 };
 
 interface TreeNode {

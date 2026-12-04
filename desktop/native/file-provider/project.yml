@@ -1,0 +1,134 @@
+# XcodeGen spec for the File Provider spike (Phase 0 of FILE-PROVIDER-PLAN.md).
+# Generate with `xcodegen` in this directory; the .xcodeproj is gitignored.
+name: GardenFileProviderSpike
+options:
+  bundleIdPrefix: org.davidvalentine.garden
+  deploymentTarget:
+    macOS: "15.0"
+settings:
+  base:
+    DEVELOPMENT_TEAM: NL5KNKV4FU # free Personal Team — the spike's first question
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0" # Swift 6 strict concurrency fights FileProvider's callback API; revisit in Phase 2
+    MACOSX_DEPLOYMENT_TARGET: "15.0"
+    ENABLE_HARDENED_RUNTIME: YES
+targets:
+  GardenSpike:
+    type: application
+    platform: macOS
+    sources:
+      - path: Host
+        excludes: [LaunchAgents]
+      - path: Shared
+      # The Phase 2 helper's login agent (SMAppService.agent): it must sit in the bundle at
+      # Contents/Library/LaunchAgents.
+      - path: Host/LaunchAgents/org.davidvalentine.garden.fpspike.poller.plist
+        buildPhase:
+          copyFiles:
+            destination: wrapper
+            subpath: Contents/Library/LaunchAgents
+    info:
+      path: Host/Info.plist
+      properties:
+        CFBundleDisplayName: Garden FP Spike
+        LSApplicationCategoryType: public.app-category.productivity
+        # Garden-exclusive note type that still reads as Markdown everywhere else.
+        # In Phase 3 these move to Electron's Info.plist (electron-builder extendInfo).
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: org.davidvalentine.garden.note
+            UTTypeDescription: Digital Garden Note
+            UTTypeConformsTo: [net.daringfireball.markdown, public.plain-text]
+            UTTypeTagSpecification:
+              public.filename-extension: [dgnote]
+        # The helper polls the dev garden over plain HTTP on localhost; production is HTTPS.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Digital Garden Note
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Owner
+            LSItemContentTypes: [org.davidvalentine.garden.note]
+    entitlements:
+      path: Host/Host.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true # the helper's "anything changed?" poll
+        com.apple.security.application-groups:
+          - NL5KNKV4FU.org.davidvalentine.garden.fpspike
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.davidvalentine.garden.fpspike
+    dependencies:
+      - target: GardenProvider
+        embed: true
+        codeSign: false # Apple's sample embeds the extension "without signing" — it is signed as its own target
+  GardenProvider:
+    type: app-extension
+    platform: macOS
+    sources: [Provider, Shared]
+    info:
+      path: Provider/Info.plist
+      properties:
+        CFBundleDisplayName: Digital Garden
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.fileprovider-nonui
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).FileProviderExtension
+          NSExtensionFileProviderDocumentGroup: NL5KNKV4FU.org.davidvalentine.garden.fpspike
+          NSExtensionFileProviderSupportsEnumeration: true
+          NSExtensionFileProviderAllowsUserControlledEviction: true
+          # Layout B gap 4(a): give a childless note somewhere to drop its first child.
+          NSExtensionFileProviderActions:
+            - NSExtensionFileProviderActionIdentifier: org.davidvalentine.garden.fpspike.add-contents
+              NSExtensionFileProviderActionName: Add Contents Folder
+              NSExtensionFileProviderActionActivationRule: >-
+                SUBQUERY ( fileproviderItems, $fileproviderItem,
+                $fileproviderItem.filename ENDSWITH[c] ".dgnote" ).@count == 1
+                AND fileproviderItems.@count == 1
+            # Phase 2: Finder's own "Keep Downloaded" is never offered to third-party
+            # providers (spike finding 2026-12-01), so it's ours. Pins are per Mac, never in
+            # the server feed; `userInfo.pinned` drives which of the pair shows.
+            - NSExtensionFileProviderActionIdentifier: org.davidvalentine.garden.fpspike.keep-downloaded
+              NSExtensionFileProviderActionName: Keep Downloaded
+              NSExtensionFileProviderActionActivationRule: >-
+                SUBQUERY ( fileproviderItems, $item, $item.userInfo.pinned != YES ).@count > 0
+            - NSExtensionFileProviderActionIdentifier: org.davidvalentine.garden.fpspike.allow-removal
+              NSExtensionFileProviderActionName: Stop Keeping Downloaded
+              NSExtensionFileProviderActionActivationRule: >-
+                SUBQUERY ( fileproviderItems, $item, $item.userInfo.pinned == YES ).@count == fileproviderItems.@count
+          # Layout B gap 14: label a contents folder as belonging to its note.
+          NSFileProviderDecorations:
+            - Identifier: $(PRODUCT_BUNDLE_IDENTIFIER).noteContents
+              Category: Sharing
+              Label: Note contents
+          # Layout B gap 7: refuse, in Finder, a note dropped into its own contents folder.
+          NSFileProviderUserInteractions:
+            - ActivationRule: >-
+                action == "Move" AND destinationItem.userInfo.pairedNoteId == sourceItem.itemIdentifier
+              Alert:
+                LocalizedTitle: A note can't go inside its own contents.
+                LocalizedSubTitle: Move it somewhere outside this folder instead.
+                RecoveryOptions:
+                  Continue: false
+            # Owner decision 2026-12-03 ("ask each time"): trashing a note that holds other
+            # content asks first. Continue trashes the note and everything inside it, together;
+            # Put Back restores all of it. `holdsContents` is set on RemoteItem.userInfo.
+            - ActivationRule: >-
+                action == "Trash" AND sourceItem.userInfo.holdsContents == YES
+              Alert:
+                LocalizedTitle: This note holds other content.
+                LocalizedSubTitle: Moving it to the Trash moves everything inside it too. Put Back restores all of it.
+                RecoveryOptions:
+                  Continue: true
+        # The dev garden is served over plain HTTP on localhost; production is HTTPS.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    entitlements:
+      path: Provider/Provider.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.security.application-groups:
+          - NL5KNKV4FU.org.davidvalentine.garden.fpspike
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.davidvalentine.garden.fpspike.provider

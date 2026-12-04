@@ -62,10 +62,14 @@ check("tree: drop rules, create target, paste", () => {
   assert.ok(read("lib/domain/content/create-target.ts").includes("holdsContent(node)"));
   assert.ok(read("components/content/FileNode.tsx").includes("isFolder: holdsContent(data)"));
 });
-check("move route nests under any holder", () => {
-  const move = read("app/api/content/content/move/route.ts");
+check("move rules nest under any holder (one service: tree drag + Finder)", () => {
+  // The rules live in the shared move service; the route only calls it.
+  const move = read("lib/domain/content/move-content.ts");
   assert.ok(/isHolderNesting =\s*canHoldContent\(/.test(move));
   assert.equal(move.includes("isCharterNote("), false);
+  const route = read("app/api/content/content/move/route.ts");
+  assert.ok(route.includes("moveContent("), "the move route must delegate to moveContent");
+  assert.equal(route.includes("canHoldContent("), false, "no second copy of the rules in the route");
 });
 check("create-document and simple upload accept any holder", () => {
   assert.ok(read("app/api/content/content/create-document/route.ts").includes("!canHoldContent(parent)"));
@@ -105,8 +109,9 @@ check("every note-read seam calls describeHeldContent", () => {
 });
 
 console.log("\nsubtree trash (lib/features/trash/subtree.ts)");
-check("delete stamps the subtree with the item's instant", () => {
-  assert.ok(read("app/api/content/content/[id]/route.ts").includes("trashDescendants(id, session.user.id, now)"));
+check("delete stamps the subtree with the item's instant (one service: web Delete + Finder)", () => {
+  assert.ok(read("lib/domain/content/trash-content.ts").includes("trashDescendants(id, userId, now)"));
+  assert.ok(read("app/api/content/content/[id]/route.ts").includes("trashContent({"), "the content DELETE must delegate to trashContent");
 });
 check("restore and purge work on subtrees; the cron purges per root", () => {
   const service = read("lib/features/trash/service.ts");

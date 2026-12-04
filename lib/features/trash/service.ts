@@ -225,6 +225,13 @@ export async function purgeExpiredTrash(): Promise<{
   }
   const expiredContent = { count: purgedContent };
 
+  // Finder sync's purge log keeps 90 days (FILE-PROVIDER-SYNC-API.md D2): a sync cursor
+  // older than 85 days is refused (410) and the Mac re-enumerates, so nothing older is
+  // ever read.
+  await prisma.contentSyncPurge.deleteMany({
+    where: { purgedAt: { lt: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000) } },
+  });
+
   // Workbenches (folder-derived sub-workspaces) whose backing folder was just
   // hard-deleted. The FK is SetNull, so those rows survive the cascade with a
   // null viewRootContentId — and a workbench without a folder is dead by
