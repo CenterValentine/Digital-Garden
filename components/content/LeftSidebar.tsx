@@ -27,6 +27,7 @@ import { useExtensionLeftSidebarPanel } from "@/lib/extensions/client-registry";
 import { useWorkspaceStore } from "@/extensions/workplaces/state/workspace-store";
 import { clientLogger } from "@/lib/core/logger/client";
 import { DataRailPanel } from "./data/DataRailPanel";
+import { useOutsideTreeChanges } from "@/lib/features/content/use-outside-tree-changes";
 
 export function LeftSidebar() {
   const { mode } = useLeftPanelCollapseStore();
@@ -113,6 +114,9 @@ export function LeftSidebar() {
     }
     checkGoogleAuth();
   }, []);
+
+  // Changes made outside this browser (Finder) arrive as the same quiet refresh.
+  useOutsideTreeChanges();
 
   // Listen for cross-component tree refresh events (e.g. from ChatPanel save)
   useEffect(() => {

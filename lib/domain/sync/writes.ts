@@ -17,6 +17,7 @@ import { trashContent } from "@/lib/domain/content/trash-content";
 import { purgeTrashItem, restoreTrashItem } from "@/lib/features/trash";
 import { logger } from "@/lib/core/logger";
 import { FINDER_ROOT_ID, projectNodes, type FeedItem, type FeedScope } from "./feed";
+import { bumpTreeSignal } from "./tree-signal";
 import {
   FINDER_KINDS,
   FINDER_TRASH_ID,
@@ -97,7 +98,9 @@ async function finderChildren(ownerId: string, holderId: string, trashedAt: Date
   });
 }
 
+/** Every successful write ends here: tell the web app's tree, then answer Finder. */
 async function answer(scope: FeedScope, requestedId: string, touched: Iterable<string | null | undefined>): Promise<WriteOutcome> {
+  await bumpTreeSignal(scope.ownerId);
   const ids = [...new Set([...touched].filter((id): id is string => typeof id === "string" && isUuid(id)))];
   const projection = await projectNodes(scope, ids);
   return {
