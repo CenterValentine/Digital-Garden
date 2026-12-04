@@ -27,7 +27,7 @@ export function useOutsideTreeChanges(): void {
     let seen: string | null | undefined = undefined;
 
     const check = async () => {
-      const res = await fetch("/api/sync/tree-signal", { cache: "no-store" });
+      const res = await fetch("/api/content/tree-signal", { cache: "no-store" });
       if (!res.ok) return;
       const { signal } = (await res.json()) as { signal: string | null };
       if (seen !== undefined && signal !== seen) {

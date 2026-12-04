@@ -1,5 +1,5 @@
 /**
- * GET /api/sync/tree-signal — has this user's tree changed from outside the browser?
+ * GET /api/content/tree-signal — has this user's tree changed from outside the browser?
  *
  * Read by the web file tree (lib/features/content/use-outside-tree-changes.ts) while the
  * user is active. Answers from one Redis GET (lib/domain/sync/tree-signal.ts), never
