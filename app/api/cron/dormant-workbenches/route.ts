@@ -20,6 +20,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { runCronJob } from "@/lib/infrastructure/email";
 import { sweepDormantWorkbenches } from "@/extensions/workplaces/server/service";
 import { logger } from "@/lib/core/logger";
 import { withRouteTrace } from "@/lib/core/logger/route-trace";
@@ -40,14 +41,16 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
       }
 
-      const result = await sweepDormantWorkbenches(new Date());
-      logger.info({
-        layer: "route",
-        event: "cron_dormant_workbenches:swept",
-        summary: `stamped ${result.stamped}, cleared ${result.cleared}, deleted ${result.deleted}`,
-        attrs: result,
+      return runCronJob("dormant-workbenches", async () => {
+        const result = await sweepDormantWorkbenches(new Date());
+        logger.info({
+          layer: "route",
+          event: "cron_dormant_workbenches:swept",
+          summary: `stamped ${result.stamped}, cleared ${result.cleared}, deleted ${result.deleted}`,
+          attrs: result,
+        });
+        return NextResponse.json({ success: true, data: result });
       });
-      return NextResponse.json({ success: true, data: result });
     }
   );
 }

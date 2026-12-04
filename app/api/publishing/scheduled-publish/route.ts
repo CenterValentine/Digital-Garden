@@ -8,6 +8,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { runCronJob } from "@/lib/infrastructure/email";
 import { prisma } from "@/lib/database/client";
 import { logger } from "@/lib/core/logger";
 import { withRouteTrace } from "@/lib/core/logger/route-trace";
@@ -43,7 +44,7 @@ export async function POST(req: NextRequest) {
 
       const traceId = getActiveTrace()?.trace_id ?? "no-trace";
 
-      return withSpan(
+      return runCronJob("scheduled-publish", () => withSpan(
         { layer: "content", name: "publishing:scheduled_publish_batch" },
         {
           summary: "scheduled-publish cron batch",
@@ -158,7 +159,7 @@ export async function POST(req: NextRequest) {
 
           return NextResponse.json({ published, failed, total: due.length });
         },
-      );
+      ));
     },
   );
 }

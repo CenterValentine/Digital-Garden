@@ -74,6 +74,22 @@ export default function UsersPage() {
     }
   };
 
+  const handleResendVerification = async (user: AdminUserListItem) => {
+    try {
+      const response = await fetch(`/api/admin/users/${user.id}/verification-email`, { method: "POST" });
+      const result = await response.json();
+      if (!result.success) {
+        toast.error(result.error?.message || "Could not resend the email");
+        return;
+      }
+      const status: string = result.data.outcome.status;
+      if (status === "sent") toast.success(`Verification email sent to ${user.email}`);
+      else toast.warning(result.data.outcome.reason || `Not sent (${status})`);
+    } catch {
+      toast.error("Could not resend the email");
+    }
+  };
+
   const handleDeleteUser = async (userId: string) => {
     try {
       const response = await fetch(`/api/admin/users/${userId}`, {
@@ -162,6 +178,11 @@ export default function UsersPage() {
                     <div className="font-medium">{user.username}</div>
                     <div className="text-sm text-muted-foreground">
                       {user.email}
+                      {!user.emailVerifiedAt && (
+                        <span className="ml-2 inline-flex px-1.5 py-0.5 rounded text-[11px] font-medium bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                          unverified
+                        </span>
+                      )}
                     </div>
                   </div>
                 </td>
@@ -182,6 +203,15 @@ export default function UsersPage() {
                     : "Never"}
                 </td>
                 <td className="px-6 py-4 text-right space-x-2">
+                  {!user.emailVerifiedAt && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleResendVerification(user)}
+                    >
+                      Resend verification
+                    </Button>
+                  )}
                   <Button
                     variant="ghost"
                     size="sm"

@@ -7,6 +7,7 @@ import NavBarLogo from "../logo/NavBarLogo";
 import { Button } from "@/components/client/ui/button/Button";
 import type { SessionData } from "@/lib/infrastructure/auth/types";
 import { publishSignedOut } from "@/lib/infrastructure/auth/client-session-events";
+import { forgetAccountBrowserState } from "@/state/account-browser-state";
 import { clientLogger } from "@/lib/core/logger/client";
 
 export default function NavBar() {
@@ -33,6 +34,7 @@ export default function NavBar() {
     try {
       await fetch("/api/auth/sign-out", { method: "POST" });
       setSession(null);
+      forgetAccountBrowserState();
       publishSignedOut("manual");
       router.push("/");
       router.refresh();

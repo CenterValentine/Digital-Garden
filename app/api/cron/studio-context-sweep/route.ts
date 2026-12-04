@@ -8,6 +8,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { runCronJob } from "@/lib/infrastructure/email";
 import { runContextSweep } from "@/lib/domain/ai-context/context-refresh";
 import { runRowDigestSweep } from "@/lib/domain/data/server/digests";
 import { logger } from "@/lib/core/logger";
@@ -29,10 +30,12 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
       }
 
-      const result = await runContextSweep();
-      // AI row digests ride the same nightly drain (AI-BULK-ROW-READING-PLAN §5.3).
-      const digests = await runRowDigestSweep();
-      return NextResponse.json({ success: true, data: { ...result, digests } });
+      return runCronJob("studio-context-sweep", async () => {
+        const result = await runContextSweep();
+        // AI row digests ride the same nightly drain (AI-BULK-ROW-READING-PLAN §5.3).
+        const digests = await runRowDigestSweep();
+        return NextResponse.json({ success: true, data: { ...result, digests } });
+      });
     }
   );
 }

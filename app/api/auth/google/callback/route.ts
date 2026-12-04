@@ -8,6 +8,7 @@ import {
 import { createSession } from '@/lib/infrastructure/auth/session'
 import { extractUsername } from '@/lib/infrastructure/auth/types'
 import { logger, withRouteTrace, withSpan } from '@/lib/core/logger'
+import { runSignInEffects } from '@/lib/domain/account-mail'
 
 const ROUTE_PATH = '/api/auth/google/callback'
 
@@ -53,7 +54,7 @@ export async function GET(request: NextRequest) {
 
       // Token exchange + verification + user-or-create wrapped in one span.
       // Code, idToken, accessToken, refreshToken are never logged in attrs.
-      const { user } = await withSpan(
+      const { user, isNewUser } = await withSpan(
         { layer: 'auth', name: 'oauth_google_callback' },
         { summary: 'token exchange + user resolve' },
         async (span) => {
@@ -86,6 +87,12 @@ export async function GET(request: NextRequest) {
       )
 
       await createSession(user.id)
+      await runSignInEffects({
+        user,
+        isNewUser,
+        method: 'google',
+        userAgent: request.headers.get('user-agent'),
+      })
 
       const redirectTo = safeRedirectPath(storedRedirect || searchParams.get('redirect'))
 

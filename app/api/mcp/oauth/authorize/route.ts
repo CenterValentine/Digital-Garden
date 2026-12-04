@@ -7,8 +7,9 @@
  * authorization code or an error — and the page navigates there.
  */
 
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import OAuth2Server from "@node-oauth/oauth2-server";
+import { sendAppConnectedEmail } from "@/lib/domain/account-mail";
 import { getPublicOrigin } from "mcp-handler";
 import { withRouteTrace, logger } from "@/lib/core/logger";
 import { getSession } from "@/lib/infrastructure/auth/session";
@@ -88,6 +89,12 @@ export async function POST(request: NextRequest) {
       summary: "owner approved an MCP OAuth client",
       attrs: { client_id: check.client?.clientId, capabilities: parsed.grant.capabilities.join(","), roots: parsed.grant.rootIds.length },
     });
+    // Security notice (OUTBOUND-EMAIL-PLAN.md #4) — only when a code was
+    // actually issued, not when the client's redirect carries an error.
+    if (new URL(location).searchParams.has("code")) {
+      const appName = check.client?.clientName || "An MCP client";
+      after(() => sendAppConnectedEmail(session.user, appName, "oauth"));
+    }
     return go(location);
   });
 }

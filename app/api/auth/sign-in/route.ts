@@ -10,6 +10,7 @@ import {
 
 import { prisma } from "@/lib/database/client";
 import { logger, withRouteTrace, withSpan } from "@/lib/core/logger";
+import { runSignInEffects } from "@/lib/domain/account-mail";
 
 const ROUTE_PATH = "/api/auth/sign-in";
 
@@ -73,7 +74,7 @@ export async function POST(request: NextRequest) {
 
           const sess = await createSession(user.id);
           span.attr("ok", true).summary("session created");
-          return { failed: false as const, session: sess };
+          return { failed: false as const, session: sess, user };
         },
       );
 
@@ -89,6 +90,13 @@ export async function POST(request: NextRequest) {
           { status: 401 }
         );
       }
+
+      await runSignInEffects({
+        user: session.user,
+        isNewUser: false,
+        method: "password",
+        userAgent: request.headers.get("user-agent"),
+      });
 
       return NextResponse.json(
         {

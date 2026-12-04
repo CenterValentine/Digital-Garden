@@ -17,6 +17,14 @@ import {
   useSaveTracker,
 } from "@/components/settings/ui";
 import { useSettingsStore } from "@/state/settings-store";
+import {
+  EMAIL_KIND_DEFAULTS,
+  EMAIL_KIND_LABELS,
+  emailKindEnabled,
+  type EmailableKind,
+} from "@/lib/domain/notifications/email-kinds";
+
+const EMAILABLE_KINDS = Object.keys(EMAIL_KIND_DEFAULTS) as EmailableKind[];
 
 const KIND_OPTIONS: Array<{
   kind: string;
@@ -53,6 +61,7 @@ export function NotificationPreferences() {
   );
 
   const activity = useSaveTracker();
+  const email = useSaveTracker();
   const ai = useSaveTracker();
 
   const kinds = notifications?.kinds ?? {};
@@ -80,6 +89,34 @@ export function NotificationPreferences() {
                 onCheckedChange={(next) =>
                   void activity.track(
                     setNotificationsSettings({ kinds: { [option.kind]: next } }),
+                  )
+                }
+              />
+            </SettingRow>
+          );
+        })}
+      </SettingSection>
+
+      <SettingSection
+        title="Email"
+        description="Which notifications also arrive by email. Emails go only to a confirmed address, and every one has an unsubscribe link."
+        action={<SavedIndicator status={email.status} error={email.error} />}
+      >
+        {EMAILABLE_KINDS.map((kind) => {
+          const id = `notif-email-${kind}`;
+          return (
+            <SettingRow
+              key={kind}
+              label={EMAIL_KIND_LABELS[kind].label}
+              description={EMAIL_KIND_LABELS[kind].description}
+              htmlFor={id}
+            >
+              <Switch
+                id={id}
+                checked={emailKindEnabled(notifications?.emailKinds, kind)}
+                onCheckedChange={(next) =>
+                  void email.track(
+                    setNotificationsSettings({ emailKinds: { [kind]: next } }),
                   )
                 }
               />

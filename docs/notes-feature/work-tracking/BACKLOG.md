@@ -20,6 +20,18 @@ last_updated: 2026-12-02
 - ⚪ **Other types holding content** (a PDF with notes under it): flip its `HOLDING_POLICY` entry, then give its viewer a Contents section.
 - ⚪ **Finder (File Provider):** layout B (`Title.dgnote` + `Title/` via `<noteId>:contents`); the D1 trigger must also bump the old and new parent on any `parentId` change. Brief sent to the File Provider agent.
 
+## Outbound comms — email now, SMS and abuse alerts later (2026-12-02, branch `feat/outbound-email`, worktree `.claude/worktrees/email`)
+
+Resend is the provider (owner's existing account, NOT the Vercel Marketplace install — it greys out the free plan for an existing Resend team). Sends from `notify.thinketh.is` (owner, 2026-12-03 — DG is moving to thinketh.is). Resend verified the ROOT domains `thinketh.is` and `davidvalentine.org` on 2026-12-03 (Cloudflare auto-configure); a subdomain needs its own verification, so `notify.thinketh.is` must be added in Resend — until then `hello@thinketh.is` works. DG later moves to `thinketh.is` (reputation does not transfer — verify and ramp the new domain beside the old one first). `RESEND_API_KEY` is set on Production only: preview deployments SKIP sends on purpose.
+
+- ⚪ **Failure classification, finer.** `classifySendError` (`lib/infrastructure/email/service.ts`) buckets by Resend code; the unverified-domain case of `validation_error` is already split out by message text (observed 2026-12-03). Revisit once real production failures show other ambiguous codes.
+- 🟡 **Delivery log, suppression, webhook** — now in `OUTBOUND-EMAIL-PLAN.md` phase 1 (`EmailDelivery`, `EmailSuppression`, `/api/email/webhook`).
+- ⚪ **Abuse alerts to admins — the rest.** The first one (any account's first over-limit hit) ships in `OUTBOUND-EMAIL-PLAN.md`. Still to do, as DB queries over `EmailDelivery`: **bounces and spam complaints from email ONE account triggered** (owner, 2026-12-03 — needs the Resend delivery webhook live and real traffic), rejected-failure spikes from one account, and any accumulation of failures → email the owner. Owner direction: "any sort of culmination of errors could result in an email being sent".
+- ⚪ **Read-only until verified.** Unverified password accounts can sign in and look but not create or edit. Owner wants it as a security feature ONCE missed verification email is proven rare (watch `EmailDelivery` for verify sends that never deliver). Today they only lose outbound email.
+- ⚪ **More emails, picked but not now** (owner, 2026-12-03): workflow waiting for approval (`workflow.gate`), workflow/Studio run finished, scheduled post live/failed (no posting infrastructure yet), daily/weekly digest of unread notifications, flashcards due today. Rejected: trash-purge warning.
+- ⚪ **SMS as a user-facing service.** Channel #2 behind the same seam. Owner expects exploitation: per-sender AND per-recipient limits, country allowlist, daily spend cap, OTP via a managed verify product (Twilio Verify), US 10DLC or toll-free verification. Caps are right here — platform-paid sends, unlike BYOK AI spend.
+- ⚪ **Freelance mockups via n8n** may reuse the Resend account, but each client sends from its OWN verified domain.
+
 ## Charters hold content — follow-ups (2026-12-02, branch `feat/charter-nesting`, worktree `.claude/worktrees/charter-nesting`)
 
 - ✅ **Charters nest content like folders.** Drop into / create inside / paste into a charter note; children store plainly (`parentId` = charter, primary, no `ownedByNoteId`) so they drag in and out freely. One predicate, `lib/domain/content/charter-container.ts`, read by the drop rules, the create target, the context menu, the move route and the view route. A database dropped in comes out from behind its old host's chip.
