@@ -141,6 +141,56 @@ final class SyncAPI: NSObject, URLSessionTaskDelegate {
         return try JSONDecoder().decode(WriteReply.self, from: data)
     }
 
+    /// Inline bodies stop here; larger files take the presigned path (a function takes 4.5 MB).
+    static let inlineLimit = 4 * 1024 * 1024
+
+    private struct BeginUpload: Decodable {
+        var url: String
+        var method: String
+        var headers: [String: String]
+        var token: String
+    }
+
+    /// A large create or save: begin (the server checks where it's going) → PUT the file
+    /// straight to storage, streamed from disk → complete (the server checksums it itself).
+    func uploadLarge(op: String, target: String, name: String?, baseVersion: String?, file: URL, mimeType: String?) throws -> WriteReply {
+        let size = (try FileManager.default.attributesOfItem(atPath: file.path)[.size] as? NSNumber)?.intValue ?? 0
+        var begin = URLRequest(url: config.baseURL.appendingPathComponent("api/sync/uploads"))
+        begin.httpMethod = "POST"
+        begin.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        var body: [String: Any] = ["op": op, "target": target, "size": size]
+        if let name { body["name"] = name }
+        if let baseVersion { body["baseVersion"] = baseVersion }
+        if let mimeType { body["mimeType"] = mimeType }
+        begin.httpBody = try JSONSerialization.data(withJSONObject: body)
+        let started = try JSONDecoder().decode(BeginUpload.self, from: try send(begin).0)
+
+        // The presigned URL carries its own signature: no Authorization header, and every
+        // header the server signed (Content-Type, SSE) exactly as given.
+        guard let putURL = URL(string: started.url) else { throw SyncAPIError.http(0) }
+        var put = URLRequest(url: putURL)
+        put.httpMethod = started.method
+        put.timeoutInterval = 600
+        for (header, value) in started.headers { put.setValue(value, forHTTPHeaderField: header) }
+        let done = DispatchSemaphore(value: 0)
+        var result: (URLResponse?, Error?)
+        URLSession.shared.uploadTask(with: put, fromFile: file) { _, response, error in
+            result = (response, error)
+            done.signal()
+        }.resume()
+        done.wait()
+        if let error = result.1 { throw SyncAPIError.unreachable(error) }
+        guard let status = (result.0 as? HTTPURLResponse)?.statusCode, (200..<300).contains(status) else {
+            throw SyncAPIError.http((result.0 as? HTTPURLResponse)?.statusCode ?? 0)
+        }
+
+        var complete = URLRequest(url: config.baseURL.appendingPathComponent("api/sync/uploads/complete"))
+        complete.httpMethod = "POST"
+        complete.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        complete.httpBody = try JSONSerialization.data(withJSONObject: ["token": started.token])
+        return try JSONDecoder().decode(WriteReply.self, from: try send(complete).0)
+    }
+
     /// Permanent delete — the server only purges what Finder itself trashed (D10).
     func delete(id: String) throws -> WriteReply {
         var request = URLRequest(url: itemURL(id))

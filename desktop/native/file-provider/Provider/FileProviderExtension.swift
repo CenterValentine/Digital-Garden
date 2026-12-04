@@ -284,7 +284,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
         // A content save first (it names the version it started from), then any metadata.
         if changedFields.contains(.contents), let newContents, !current.item.isFolder {
             saveRemoteContents(id: id, current: current, baseVersion: version, contents: newContents,
-                               completionHandler: completionHandler)
+                               declaredSize: item.documentSize, completionHandler: completionHandler)
             return
         }
         var change = ItemChange()
@@ -341,8 +341,10 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
         let parent = RemoteItem.serverID(template.parentItemIdentifier)
         let mime = type?.preferredMIMEType
         do {
-            let reply = try api.create(parentId: parent, name: template.filename, isFolder: isFolder,
-                                       contents: isFolder || !fields.contains(.contents) ? nil : contents, mimeType: mime)
+            let body = isFolder || !fields.contains(.contents) ? nil : contents
+            let reply = try Self.isLarge(body, declared: template.documentSize)
+                ? api.uploadLarge(op: "create", target: parent, name: template.filename, baseVersion: nil, file: body!, mimeType: mime)
+                : api.create(parentId: parent, name: template.filename, isFolder: isFolder, contents: body, mimeType: mime)
             SyncStore.shared.apply(reply)
             guard let created = reply.item, let stored = SyncStore.shared.stored(created.id) else {
                 completionHandler(nil, [], false, NSFileProviderError(.cannotSynchronize))
@@ -363,7 +365,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
     /// both copies on any conflict (owner decision 2026-12-03); when what it holds now differs
     /// from these bytes, macOS downloads its version again.
     private func saveRemoteContents(id: String, current: SyncStore.Stored, baseVersion: NSFileProviderItemVersion, contents: URL,
-                                    completionHandler: @escaping (NSFileProviderItem?, NSFileProviderItemFields, Bool, Error?) -> Void) {
+                                    declaredSize: NSNumber??, completionHandler: @escaping (NSFileProviderItem?, NSFileProviderItemFields, Bool, Error?) -> Void) {
         guard let api else {
             completionHandler(nil, [], false, SyncAPIError.notConfigured.fileProviderError)
             return
@@ -371,7 +373,9 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
         let base = String(decoding: baseVersion.contentVersion, as: UTF8.self)
         let mime = UTType(filenameExtension: ((current.finderName ?? current.item.name) as NSString).pathExtension)?.preferredMIMEType
         do {
-            let reply = try api.save(id: id, baseVersion: base, contents: contents, mimeType: mime)
+            let reply = try Self.isLarge(contents, declared: declaredSize)
+                ? api.uploadLarge(op: "save", target: id, name: nil, baseVersion: base, file: contents, mimeType: mime)
+                : api.save(id: id, baseVersion: base, contents: contents, mimeType: mime)
             SyncStore.shared.apply(reply)
             let result = SyncStore.shared.stored(id).map(RemoteItem.init) ?? RemoteItem(current)
             Spike.log.info("remote save \(result.filename, privacy: .public) from v\(base, privacy: .public) → refetch=\(reply.refetch == true) copy=\(reply.conflictCopyId ?? "-", privacy: .public)")
@@ -442,6 +446,17 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
     }
 
     // MARK: - Helpers
+
+    /// Over the inline limit → the presigned path (SyncAPI.uploadLarge). The size comes from
+    /// the item macOS describes (`documentSize`), falling back to the staged file's own
+    /// resource values — `attributesOfItem` can't read the staged copy from the extension.
+    private static func isLarge(_ file: URL?, declared: NSNumber?? = nil) -> Bool {
+        guard let file else { return false }
+        if let declared = declared ?? nil { return declared.intValue > SyncAPI.inlineLimit }
+        let size = (try? file.resourceValues(forKeys: [.fileSizeKey, .totalFileSizeKey]))
+            .flatMap { $0.totalFileSize ?? $0.fileSize } ?? 0
+        return size > SyncAPI.inlineLimit
+    }
 
     private func conflictCopyName(_ filename: String) -> String {
         let ns = filename as NSString
