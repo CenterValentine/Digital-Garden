@@ -406,7 +406,7 @@ extension, not each location.
     "… (conflict from this Mac)" beside the item; the Mac's file reverts.
   - **The web tree refreshes itself** after Finder changes (per-user Redis signal, checked
     every 30 s while active and on return to the tab).
-  - `pnpm sync:writes:smoke` — 62 checks over HTTP, cleanup in `finally`.
+  - `pnpm sync:writes:smoke` — 60 checks over HTTP, cleanup in `finally`.
 
 ### Phase 2 — Real sync
 
