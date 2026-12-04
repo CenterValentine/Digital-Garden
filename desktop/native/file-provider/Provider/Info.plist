@@ -77,6 +77,22 @@
 					</dict>
 				</dict>
 			</dict>
+			<dict>
+				<key>ActivationRule</key>
+				<string>action == "Trash" AND sourceItem.userInfo.holdsContents == YES</string>
+				<key>Alert</key>
+				<dict>
+					<key>LocalizedSubTitle</key>
+					<string>Moving it to the Trash moves everything inside it too. Put Back restores all of it.</string>
+					<key>LocalizedTitle</key>
+					<string>This note holds other content.</string>
+					<key>RecoveryOptions</key>
+					<dict>
+						<key>Continue</key>
+						<true/>
+					</dict>
+				</dict>
+			</dict>
 		</array>
 	</dict>
 </dict>

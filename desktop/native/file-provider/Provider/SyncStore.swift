@@ -14,6 +14,8 @@ import Foundation
 final class SyncStore {
     static let shared = SyncStore()
     static let rootID = "root"
+    /// Finder's Trash as the server names it (D10): only what Finder itself trashed.
+    static let trashID = "trash"
 
     struct Stored: Codable {
         var item: FeedItem
@@ -63,21 +65,7 @@ final class SyncStore {
                     state.token = response.token ?? state.token
                     state.quietForMs = response.quietForMs
                     guard response.changed else { break }
-                    for item in response.items ?? [] {
-                        let old = state.items[item.id]
-                        if old?.item == item { continue } // the feed's hot-window overlap repeats items
-                        state.generation += 1
-                        touchedParents.insert(item.parentId)
-                        if let old { touchedParents.insert(old.item.parentId) }
-                        state.items[item.id] = Stored(item: item, generation: state.generation,
-                                                      finderName: old?.finderName, assignedFrom: old?.assignedFrom)
-                    }
-                    for id in response.deletions ?? [] {
-                        guard let old = state.items.removeValue(forKey: id) else { continue }
-                        state.generation += 1
-                        state.tombstones[id] = state.generation
-                        touchedParents.insert(old.item.parentId)
-                    }
+                    touchedParents.formUnion(merge(items: response.items ?? [], deletions: response.deletions ?? []))
                     if let cursor = response.cursor { state.cursor = cursor }
                     if response.hasMore != true { break }
                 }
@@ -92,6 +80,39 @@ final class SyncStore {
             save()
             Spike.log.debug("sync: pulled \(pages) page(s) → \(self.state.items.count) items, gen \(self.state.generation), quiet \(Int((self.state.quietForMs ?? 0) / 1000))s")
         }
+    }
+
+    /// Applies a write's answer — every item it changed — exactly as a feed page would be.
+    /// The feed repeats these later; identical items are skipped, so nothing moves twice.
+    func apply(_ reply: WriteReply) {
+        queue.sync {
+            let touched = merge(items: reply.items, deletions: reply.deletions)
+            assignNames(in: touched)
+            save()
+        }
+    }
+
+    /// Folds items and deletions into the store; returns the folders whose names to re-check.
+    /// Call on `queue`.
+    private func merge(items: [FeedItem], deletions: [String]) -> Set<String> {
+        var touchedParents = Set<String>()
+        for item in items {
+            let old = state.items[item.id]
+            if old?.item == item { continue } // the feed's hot-window overlap repeats items
+            state.generation += 1
+            touchedParents.insert(item.parentId)
+            if let old { touchedParents.insert(old.item.parentId) }
+            state.tombstones.removeValue(forKey: item.id) // back from a deletion (Put Back)
+            state.items[item.id] = Stored(item: item, generation: state.generation,
+                                          finderName: old?.finderName, assignedFrom: old?.assignedFrom)
+        }
+        for id in deletions {
+            guard let old = state.items.removeValue(forKey: id) else { continue }
+            state.generation += 1
+            state.tombstones[id] = state.generation
+            touchedParents.insert(old.item.parentId)
+        }
+        return touchedParents
     }
 
     private func save() {

@@ -43,6 +43,23 @@ struct FeedResponse: Codable {
     var quietForMs: Double?
 }
 
+/// A Finder change, as `PATCH /api/sync/items/:id` takes it (lib/domain/sync/writes.ts ItemChange).
+struct ItemChange: Encodable {
+    var name: String?
+    var parentId: String?
+    var trashed: Bool?
+    var baseMetadataVersion: String?
+
+    var isEmpty: Bool { name == nil && parentId == nil && trashed == nil }
+}
+
+/// Every item a write changed, in feed shape — applied to the store at once (gap 1).
+struct WriteReply: Codable {
+    var item: FeedItem?
+    var items: [FeedItem]
+    var deletions: [String]
+}
+
 enum SyncAPIError: Error {
     case notConfigured
     case unreachable(Error?)
@@ -50,6 +67,9 @@ enum SyncAPIError: Error {
     /// 410: the cursor predates the purge log — the extension must re-enumerate from scratch.
     case cursorExpired
     case notFound
+    /// 400/403/409: the server refused the change (a cycle, a bad destination). Finder gets
+    /// the server's item back, so macOS puts the file back where it was.
+    case rejected(Int, String?)
     case http(Int)
 }
 
@@ -79,6 +99,29 @@ final class SyncAPI: NSObject, URLSessionTaskDelegate {
         return response.value(forHTTPHeaderField: "X-Content-Version")
     }
 
+    /// Rename, move, trash or put back (FILE-PROVIDER-SYNC-API D10).
+    func patch(id: String, change: ItemChange) throws -> WriteReply {
+        var request = URLRequest(url: itemURL(id))
+        request.httpMethod = "PATCH"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(change)
+        let (data, _) = try send(request)
+        return try JSONDecoder().decode(WriteReply.self, from: data)
+    }
+
+    /// Permanent delete — the server only purges what Finder itself trashed (D10).
+    func delete(id: String) throws -> WriteReply {
+        var request = URLRequest(url: itemURL(id))
+        request.httpMethod = "DELETE"
+        let (data, _) = try send(request)
+        return try JSONDecoder().decode(WriteReply.self, from: data)
+    }
+
+    /// One path segment per id; a `:contents` id keeps its colon (the route decodes it).
+    private func itemURL(_ id: String) -> URL {
+        config.baseURL.appendingPathComponent("api/sync/items").appendingPathComponent(id)
+    }
+
     private func send(_ base: URLRequest) throws -> (Data, HTTPURLResponse) {
         var request = base
         request.setValue("Bearer \(config.token)", forHTTPHeaderField: "Authorization")
@@ -97,6 +140,9 @@ final class SyncAPI: NSObject, URLSessionTaskDelegate {
         case 401: throw SyncAPIError.unauthorized
         case 404: throw SyncAPIError.notFound
         case 410: throw SyncAPIError.cursorExpired
+        case 400, 403, 409:
+            let message = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["message"] as? String
+            throw SyncAPIError.rejected(http.statusCode, message)
         default: throw SyncAPIError.http(http.statusCode)
         }
     }
@@ -120,6 +166,7 @@ extension SyncAPIError {
         case .unreachable: return NSFileProviderError(.serverUnreachable)
         case .cursorExpired: return NSFileProviderError(.syncAnchorExpired)
         case .notFound: return NSFileProviderError(.noSuchItem)
+        case .rejected: return NSFileProviderError(.cannotSynchronize)
         case .http: return NSFileProviderError(.serverUnreachable)
         }
     }

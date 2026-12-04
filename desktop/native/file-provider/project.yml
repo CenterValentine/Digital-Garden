@@ -84,6 +84,16 @@ targets:
                 LocalizedSubTitle: Move it somewhere outside this folder instead.
                 RecoveryOptions:
                   Continue: false
+            # Owner decision 2026-12-03 ("ask each time"): trashing a note that holds other
+            # content asks first. Continue trashes the note and everything inside it, together;
+            # Put Back restores all of it. `holdsContents` is set on RemoteItem.userInfo.
+            - ActivationRule: >-
+                action == "Trash" AND sourceItem.userInfo.holdsContents == YES
+              Alert:
+                LocalizedTitle: This note holds other content.
+                LocalizedSubTitle: Moving it to the Trash moves everything inside it too. Put Back restores all of it.
+                RecoveryOptions:
+                  Continue: true
         # The dev garden is served over plain HTTP on localhost; production is HTTPS.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true

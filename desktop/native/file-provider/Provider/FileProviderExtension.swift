@@ -19,8 +19,9 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
     /// stays on the fake server for the offline/conflict/layout-B experiments.
     private let isReal: Bool
     private lazy var api: SyncAPI? = SyncConfig.load().map(SyncAPI.init)
+    /// Creating and saving reach the server in a later 1b step; until then they're refused.
     private static let readOnly = NSError(domain: NSCocoaErrorDomain, code: NSFeatureUnsupportedError,
-                                          userInfo: [NSLocalizedDescriptionKey: "The garden is read-only in Finder until Phase 1b."])
+                                          userInfo: [NSLocalizedDescriptionKey: "Creating and saving in Finder arrive later in Phase 1b."])
 
     required init(domain: NSFileProviderDomain) {
         self.domain = domain
@@ -116,12 +117,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
                     options: NSFileProviderModifyItemOptions = [], request: NSFileProviderRequest,
                     completionHandler: @escaping (NSFileProviderItem?, NSFileProviderItemFields, Bool, Error?) -> Void) -> Progress {
         if isReal {
-            // Read-only: the capabilities stop renames, moves and saves. What still arrives is
-            // metadata macOS keeps for itself (last used date, tags); acknowledge it unchanged
-            // rather than error, which would leave a retrying error badge on the file.
-            let current = remoteItem(item.itemIdentifier)
-            Spike.log.info("remote modifyItem fields=\(changedFields.rawValue) → acknowledged read-only")
-            completionHandler(current, [], false, current == nil ? NSFileProviderError(.noSuchItem) : nil)
+            modifyRemoteItem(item, baseVersion: version, changedFields: changedFields, completionHandler: completionHandler)
             return Progress()
         }
         let finderID = IDMap.serverID(item.itemIdentifier)
@@ -214,7 +210,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
                     options: NSFileProviderDeleteItemOptions = [], request: NSFileProviderRequest,
                     completionHandler: @escaping (Error?) -> Void) -> Progress {
         if isReal {
-            completionHandler(Self.readOnly)
+            deleteRemoteItem(identifier, completionHandler: completionHandler)
             return Progress()
         }
         do {
@@ -274,7 +270,82 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
     private func remoteItem(_ identifier: NSFileProviderItemIdentifier) -> RemoteItem? {
         if identifier == .rootContainer { return .root }
         if let api { try? SyncStore.shared.pull(api) }
-        return SyncStore.shared.stored(identifier.rawValue).map(RemoteItem.init)
+        return SyncStore.shared.stored(RemoteItem.serverID(identifier)).map(RemoteItem.init)
+    }
+
+    /// Rename, move, Move to Trash and Put Back (FILE-PROVIDER-SYNC-API D10). The server
+    /// applies the web app's own rules and answers with every item it changed; Finder gets
+    /// the server's item back — so a refused move (a cycle) puts the file back where it was.
+    private func modifyRemoteItem(_ item: NSFileProviderItem, baseVersion version: NSFileProviderItemVersion,
+                                  changedFields: NSFileProviderItemFields,
+                                  completionHandler: @escaping (NSFileProviderItem?, NSFileProviderItemFields, Bool, Error?) -> Void) {
+        let id = RemoteItem.serverID(item.itemIdentifier)
+        guard let current = SyncStore.shared.stored(id) else {
+            completionHandler(nil, [], false, NSFileProviderError(.noSuchItem))
+            return
+        }
+        var change = ItemChange()
+        if changedFields.contains(.filename), item.filename != (current.finderName ?? current.item.name) {
+            change.name = item.filename
+        }
+        if changedFields.contains(.parentItemIdentifier), RemoteItem.serverID(item.parentItemIdentifier) != current.item.parentId {
+            if item.parentItemIdentifier == .trashContainer {
+                change.trashed = true
+            } else {
+                if current.item.parentId == SyncStore.trashID { change.trashed = false } // Put Back
+                change.parentId = RemoteItem.serverID(item.parentItemIdentifier)
+            }
+        }
+        // Content edits stay off until the merge (Phase 2); tags and dates are this Mac's own.
+        guard !change.isEmpty, let api else {
+            Spike.log.info("remote modifyItem \(id, privacy: .public) fields=\(changedFields.rawValue) → nothing for the server")
+            completionHandler(RemoteItem(current), [], false, api == nil && !change.isEmpty ? SyncAPIError.notConfigured.fileProviderError : nil)
+            return
+        }
+        change.baseMetadataVersion = String(decoding: version.metadataVersion, as: UTF8.self)
+        do {
+            let reply = try api.patch(id: id, change: change)
+            SyncStore.shared.apply(reply)
+            let result = SyncStore.shared.stored(id).map(RemoteItem.init) ?? RemoteItem(current)
+            Spike.log.info("remote modifyItem \(id, privacy: .public) name=\(change.name ?? "-", privacy: .public) parent=\(change.parentId ?? "-", privacy: .public) trashed=\(change.trashed.map(String.init) ?? "-", privacy: .public) → \(result.filename, privacy: .public) in \(result.parentItemIdentifier.rawValue, privacy: .public), \(reply.items.count) items changed")
+            completionHandler(result, [], false, nil)
+            signalWorkingSet() // the pair's other half, old and new parents
+        } catch SyncAPIError.rejected(let status, let message) {
+            // Refused (a cycle, a bad destination): answer with where the server still has it.
+            try? SyncStore.shared.pull(api, force: true)
+            let result = SyncStore.shared.stored(id).map(RemoteItem.init) ?? RemoteItem(current)
+            Spike.log.info("remote modifyItem \(id, privacy: .public) REFUSED \(status): \(message ?? "", privacy: .public) → back to \(result.parentItemIdentifier.rawValue, privacy: .public)")
+            completionHandler(result, [], false, nil)
+        } catch let error as SyncAPIError {
+            Spike.log.info("remote modifyItem \(id, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+            completionHandler(nil, [], false, error.fileProviderError)
+        } catch {
+            completionHandler(nil, [], false, error)
+        }
+    }
+
+    /// Permanent delete. The server purges only what Finder itself trashed; a live item is
+    /// trashed instead and comes back into Finder's Trash on the next change (D10).
+    private func deleteRemoteItem(_ identifier: NSFileProviderItemIdentifier, completionHandler: @escaping (Error?) -> Void) {
+        guard let api else {
+            completionHandler(SyncAPIError.notConfigured.fileProviderError)
+            return
+        }
+        let id = RemoteItem.serverID(identifier)
+        do {
+            let reply = try api.delete(id: id)
+            SyncStore.shared.apply(reply)
+            Spike.log.info("remote deleteItem \(id, privacy: .public) → \(reply.deletions.count) deletions, \(reply.items.count) items")
+            completionHandler(nil)
+            signalWorkingSet()
+        } catch SyncAPIError.notFound {
+            completionHandler(nil) // already gone — deleting is idempotent
+        } catch let error as SyncAPIError {
+            Spike.log.info("remote deleteItem \(id, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+            completionHandler(error.fileProviderError)
+        } catch {
+            completionHandler(error)
+        }
     }
 
     private func fetchRemoteContents(_ identifier: NSFileProviderItemIdentifier, progress: Progress,

@@ -1,8 +1,9 @@
 import FileProvider
 import UniformTypeIdentifiers
 
-/// A real garden item, read-only until Phase 1b exists: Finder greys out rename, move,
-/// delete and saving, so nothing can be "written" into a server that can't accept it yet.
+/// A real garden item. Phase 1b: rename, move, trash and delete reach the server
+/// (FILE-PROVIDER-SYNC-API D10); creating and saving stay off until their endpoints exist,
+/// so Finder never accepts a write the server can't take.
 final class RemoteItem: NSObject, NSFileProviderItem, NSFileProviderItemDecorating {
     private static let iso: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
@@ -16,19 +17,20 @@ final class RemoteItem: NSObject, NSFileProviderItem, NSFileProviderItemDecorati
     /// Bytes actually downloaded. Generated files (.dgnote, .csv, .webloc) have no size in
     /// the feed until rendered, and a reported size of 0 makes macOS keep an EMPTY file.
     private let downloadedSize: Int?
+    /// A note that holds other content (its `:contents` folder exists). The Trash alert
+    /// keys on it: trashing such a note asks first (owner, 2026-12-03 — "ask each time").
+    private let holdsContents: Bool
 
-    init(_ stored: SyncStore.Stored) {
-        item = stored.item
-        name = stored.finderName ?? stored.item.name
-        isRoot = false
-        downloadedSize = nil
+    convenience init(_ stored: SyncStore.Stored) {
+        self.init(stored, downloadedSize: nil)
     }
 
-    init(_ stored: SyncStore.Stored, downloadedSize: Int) {
+    init(_ stored: SyncStore.Stored, downloadedSize: Int?) {
         item = stored.item
         name = stored.finderName ?? stored.item.name
         isRoot = false
         self.downloadedSize = downloadedSize
+        holdsContents = !stored.item.isFolder && SyncStore.shared.stored("\(stored.item.id):contents") != nil
     }
 
     private init(root: Void) {
@@ -38,12 +40,26 @@ final class RemoteItem: NSObject, NSFileProviderItem, NSFileProviderItemDecorati
         name = item.name
         isRoot = true
         downloadedSize = nil
+        holdsContents = false
     }
 
     static let root = RemoteItem(root: ())
 
     static func identifier(_ id: String) -> NSFileProviderItemIdentifier {
-        id == SyncStore.rootID ? .rootContainer : NSFileProviderItemIdentifier(id)
+        switch id {
+        case SyncStore.rootID: return .rootContainer
+        case SyncStore.trashID: return .trashContainer
+        default: return NSFileProviderItemIdentifier(id)
+        }
+    }
+
+    /// The server's name for a Finder container id.
+    static func serverID(_ identifier: NSFileProviderItemIdentifier) -> String {
+        switch identifier {
+        case .rootContainer: return SyncStore.rootID
+        case .trashContainer: return SyncStore.trashID
+        default: return identifier.rawValue
+        }
     }
 
     var itemIdentifier: NSFileProviderItemIdentifier { isRoot ? .rootContainer : Self.identifier(item.id) }
@@ -56,7 +72,13 @@ final class RemoteItem: NSObject, NSFileProviderItem, NSFileProviderItemDecorati
     }
 
     var capabilities: NSFileProviderItemCapabilities {
-        item.isFolder ? [.allowsReading, .allowsContentEnumerating] : [.allowsReading]
+        var caps: NSFileProviderItemCapabilities = [.allowsReading, .allowsRenaming, .allowsReparenting,
+                                                    .allowsTrashing, .allowsDeleting]
+        // A folder needs "adding sub-items" for macOS to make it writable on disk (rwx):
+        // without it, renaming or moving anything INSIDE fails with EACCES. It also lets
+        // Finder create there — createItem answers that (1b create).
+        if item.isFolder { caps.formUnion([.allowsContentEnumerating, .allowsAddingSubItems]) }
+        return caps
     }
 
     var contentPolicy: NSFileProviderContentPolicy {
@@ -84,7 +106,8 @@ final class RemoteItem: NSObject, NSFileProviderItem, NSFileProviderItemDecorati
     }
 
     var userInfo: [AnyHashable: Any]? {
-        item.pairedNoteId.map { ["pairedNoteId": $0] }
+        if let paired = item.pairedNoteId { return ["pairedNoteId": paired] }
+        return holdsContents ? ["holdsContents": true] : nil
     }
 }
 
@@ -100,9 +123,7 @@ final class RemoteEnumerator: NSObject, NSFileProviderEnumerator {
 
     func invalidate() {}
 
-    private var containerID: String {
-        container == .rootContainer ? SyncStore.rootID : container.rawValue
-    }
+    private var containerID: String { RemoteItem.serverID(container) }
 
     private func pull(force: Bool = false) throws {
         guard let api else { throw SyncAPIError.notConfigured }
