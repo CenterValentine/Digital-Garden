@@ -205,3 +205,62 @@ export function weblocBody(url: string): string {
 export function versionOf(date: Date | null | undefined): string {
   return date ? String(date.getTime()) : "0";
 }
+
+// ─── Writes (D10) ────────────────────────────────────────────────────────────
+
+/** Finder's Trash as the extension knows it (maps to `.trashContainer`). */
+export const FINDER_TRASH_ID = "trash";
+
+/** Recorded on the trash entry's snapshot when Finder trashed the item (D10). */
+export const TRASHED_VIA_FINDER = "finder";
+
+export type FinderPlacement = "live" | "trash" | "gone";
+
+/**
+ * Where a node belongs in Finder: live in its folder, in Finder's Trash, or nowhere.
+ * Only content Finder itself trashed sits in Finder's Trash — emptying the Mac's Trash
+ * deletes permanently, so web-trashed content must stay out of its reach (D10).
+ */
+export function finderPlacement(node: VisibilityInput & { trashedViaFinder?: boolean }): FinderPlacement {
+  if (!node.inScope || node.role !== "primary" || !isFinderKind(node.contentType)) return "gone";
+  if (node.deletedAt === null) return "live";
+  return node.trashedViaFinder ? "trash" : "gone";
+}
+
+const nfc = (s: string) => s.normalize("NFC");
+
+function splitExtension(name: string): { stem: string; ext: string } {
+  const dot = name.lastIndexOf(".");
+  return dot > 0 ? { stem: name.slice(0, dot), ext: name.slice(dot) } : { stem: name, ext: "" };
+}
+
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * The title a Finder rename asks for, or null when the new name doesn't change the title.
+ *
+ * - A name equal to what Finder already shows — or that plus the extension's own " (n)"
+ *   uniqueness suffix — is not a rename: moving `Q3- plan - review.dgnote` must never
+ *   rewrite the stored title `Q3: plan / review`.
+ * - The kind's own extension is stripped, unless the current title carried it itself
+ *   (`build.sh`, `Report.pdf` as a title stay whole).
+ * - `:` is how a typed `/` reaches the disk, so it becomes `/` again.
+ * - `contentsFolder`: the name is a `:contents` folder's, which renames its note.
+ */
+export function titleForRename(name: string, current: NameInput, opts: { contentsFolder?: boolean } = {}): string | null {
+  const ownName = finderName(current);
+  const shown = nfc(opts.contentsFolder ? contentsFolderName(ownName) : ownName);
+  const asked = nfc(name);
+  if (asked === shown) return null;
+
+  const { stem, ext } = opts.contentsFolder ? { stem: shown, ext: "" } : splitExtension(shown);
+  if (new RegExp(`^${escapeRegExp(stem)} \\(\\d+\\)${escapeRegExp(ext)}$`).test(asked)) return null;
+
+  let title = asked;
+  const titleCarriesExt = ext !== "" && sanitizeFinderName(current.title).toLowerCase().endsWith(ext.toLowerCase());
+  if (ext !== "" && !titleCarriesExt && title.toLowerCase().endsWith(ext.toLowerCase())) {
+    title = title.slice(0, -ext.length);
+  }
+  title = title.replace(/:/g, "/").trim();
+  return title === nfc(current.title) ? null : title;
+}

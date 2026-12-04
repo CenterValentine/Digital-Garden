@@ -36,10 +36,12 @@ import {
   decodeCursor,
   encodeCursor,
   finderName,
+  finderPlacement,
   isCursorExpired,
   isVisibleInFinder,
   noteIdOfContents,
   storableParentId,
+  titleForRename,
 } from "../lib/domain/sync/feed-logic";
 
 // SYNC_CHECK_ROOT lets the mutation test run this gate against a scratch mirror of the
@@ -237,6 +239,23 @@ check(!isVisibleInFinder({ ...visible, role: "referenced" }), "visibility: refer
 check(!isVisibleInFinder({ ...visible, deletedAt: new Date() }), "visibility: trashed content is a deletion");
 check(!isVisibleInFinder({ ...visible, contentType: "hope" }), "visibility: stub types stay out of Finder");
 check(!isVisibleInFinder({ ...visible, inScope: false }), "visibility: out-of-scope content is a deletion");
+
+const plan = { title: "Q3: plan / review", contentType: "note" as const };
+check(titleForRename("Q3- plan - review.dgnote", plan) === null, "rename: the name Finder shows must NOT rewrite the stored title");
+check(titleForRename("Q3- plan - review (2).dgnote", plan) === null, "rename: the extension's (n) suffix is not a rename");
+check(titleForRename("Budget.dgnote", plan) === "Budget", "rename: a note's .dgnote is stripped");
+check(titleForRename("Q4:Q1.dgnote", plan) === "Q4/Q1", "rename: ':' on disk is a typed '/'");
+check(titleForRename("Plan.md", plan) === "Plan.md", "rename: a foreign extension stays in the title");
+check(titleForRename("deploy.sh", { title: "build.sh", contentType: "code", language: "shell" }) === "deploy.sh", "rename: a title that carried its extension keeps one");
+check(titleForRename("feed.ts", { title: "feed-logic", contentType: "code", language: "typescript" }) === "feed", "rename: an added code extension is stripped");
+check(titleForRename("Doctor visits", { title: "Doctor visits", contentType: "note" }, { contentsFolder: true }) === null, "rename: an unchanged :contents name is not a rename");
+check(titleForRename("Clinic", { title: "Doctor visits", contentType: "note" }, { contentsFolder: true }) === "Clinic", "rename: renaming :contents renames its note (gap 2)");
+check(titleForRename("Résumé.dgnote", { title: "Résumé", contentType: "note" }) === null, "rename: an NFD spelling of the same name is not a rename");
+
+check(finderPlacement({ ...visible, deletedAt: new Date(), trashedViaFinder: true }) === "trash", "trash: Finder-trashed content sits in Finder's Trash");
+check(finderPlacement({ ...visible, deletedAt: new Date() }) === "gone", "trash: web-trashed content must stay OUT of Finder's Trash (D10)");
+check(finderPlacement({ ...visible, role: "referenced", deletedAt: new Date(), trashedViaFinder: true }) === "gone", "trash: hidden content stays hidden in the trash too");
+check(finderPlacement(visible) === "live", "trash: live content is live");
 
 check(isSyncRelevantWrite("NotePayload", "update", { data: { tiptapJson: {} } }), "counter: payload writes bump");
 check(!isSyncRelevantWrite("NotePayload", "findMany", {}), "counter: reads never bump");
