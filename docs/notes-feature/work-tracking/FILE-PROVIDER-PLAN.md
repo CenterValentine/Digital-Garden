@@ -330,10 +330,13 @@ extension, not each location.
   NFC/NFD clashes, "/" and ":" in titles, a 100+ character title, an empty folder, a
   private-only note, plus a referenced note and a trashed note that must NOT appear). All
   verified in Finder 2026-12-03.
-- **Sidebar name (owner question):** macOS shows "⟨app⟩ - ⟨domain displayName⟩". Suggested:
-  `Digital Garden - <account or garden name>` now (the Google Drive pattern); later, one
-  location per workplace view root (`Digital Garden - Work`), which projects structure the
-  user already keeps (principle 1). To verify: whether an empty displayName drops the " - ".
+- **Sidebar name — OWNER DECISION 2026-12-03: "My Garden".** The production domain's
+  `displayName` is `My Garden` (the `garden-dev` / "Digital Garden (dev)" names are spike
+  only). macOS composes the label as "⟨app⟩ - ⟨domain displayName⟩", so **VERIFY in Phase 3**
+  that the sidebar reads "My Garden" and not "Digital Garden - My Garden"; if it composes,
+  decide then between accepting it and naming the bundle so the label still reads as
+  intended. Later, per-workplace locations would follow the same voice (e.g. "My Garden ·
+  Work") — not decided.
 - **Live changes:** an app write (Prisma, from a script) followed by `signalEnumerator`
   reached Finder in one pull. Until the Phase 2 helper exists, the spike host sends that
   nudge (`--signal-dev`).
