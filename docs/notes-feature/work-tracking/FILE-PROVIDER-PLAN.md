@@ -362,6 +362,23 @@ extension, not each location.
 - A bearer credential: a `sync` capability on `McpToken` for now, M1's device session later.
 - Fix: the OnlyOffice save-back must update `checksum`.
 
+**1b progress (2026-12-03).**
+- **Shared rules, extracted:** `lib/domain/content/move-content.ts`, `rename-content.ts`,
+  `trash-content.ts` — the web routes and Finder call the same code.
+- **Built + verified:** `PATCH`/`DELETE /api/sync/items/:id` (D10) — rename, move, trash ↔ Put
+  Back, permanent delete only from Finder's Trash, `:contents` acting on its note. Finder's
+  Trash holds only what Finder trashed (`via: "finder"` on the trash entry snapshot).
+  `pnpm sync:writes:smoke` (30 checks over HTTP). The dev location renames, moves, trashes
+  and puts back from the terminal (system APIs = Finder's paths).
+- **Trap:** a folder must report `.allowsAddingSubItems` or macOS mounts it `r-x`, and every
+  rename/move INSIDE it fails with EACCES — even with the file itself renameable. Capability
+  changes only reach Finder when the item is re-reported (re-register the location in dev).
+- **Known gaps:** a Finder rename of a Google-Drive-backed file leaves the Drive copy's name
+  (the Drive rename needs the browser cookie); a `:contents` folder trashed from Finder
+  shows its children loose in the Trash, not inside the folder.
+- **Next in 1b:** create (folder, `.dgnote` → note, files ≤ 4 MB inline / presigned above),
+  then `.dgnote` content saves → keep-both conflict copy.
+
 ### Phase 2 — Real sync
 
 The extension talks to Phase 1. Files are read-write. Notes are read-write through the
