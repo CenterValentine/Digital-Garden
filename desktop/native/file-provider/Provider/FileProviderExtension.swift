@@ -12,6 +12,10 @@ import UniformTypeIdentifiers
 final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, NSFileProviderCustomAction {
     static let addContentsAction = NSFileProviderExtensionActionIdentifier(
         rawValue: "org.davidvalentine.garden.fpspike.add-contents")
+    static let keepDownloadedAction = NSFileProviderExtensionActionIdentifier(
+        rawValue: "org.davidvalentine.garden.fpspike.keep-downloaded")
+    static let allowRemovalAction = NSFileProviderExtensionActionIdentifier(
+        rawValue: "org.davidvalentine.garden.fpspike.allow-removal")
 
     private let domain: NSFileProviderDomain
     private let server = FakeServer.shared
@@ -250,6 +254,16 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
     func performAction(identifier actionIdentifier: NSFileProviderExtensionActionIdentifier,
                        onItemsWithIdentifiers itemIdentifiers: [NSFileProviderItemIdentifier],
                        completionHandler: @escaping (Error?) -> Void) -> Progress {
+        if isReal, actionIdentifier == Self.keepDownloadedAction || actionIdentifier == Self.allowRemovalAction {
+            let ids = itemIdentifiers.map(RemoteItem.serverID)
+            let pin = actionIdentifier == Self.keepDownloadedAction
+            Pins.shared.set(ids, pinned: pin)
+            SyncStore.shared.touch(ids) // re-report them with the new content policy
+            Spike.log.info("performAction \(pin ? "keep-downloaded" : "allow-removal", privacy: .public) on \(ids.count) item(s)")
+            completionHandler(nil)
+            signalWorkingSet()
+            return Progress()
+        }
         guard !isReal, actionIdentifier == Self.addContentsAction else {
             completionHandler(NSError(domain: NSCocoaErrorDomain, code: NSFeatureUnsupportedError))
             return Progress()

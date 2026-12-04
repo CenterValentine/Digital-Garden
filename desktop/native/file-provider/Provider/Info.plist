@@ -37,6 +37,22 @@
 				<key>NSExtensionFileProviderActionName</key>
 				<string>Add Contents Folder</string>
 			</dict>
+			<dict>
+				<key>NSExtensionFileProviderActionActivationRule</key>
+				<string>SUBQUERY ( fileproviderItems, $item, $item.userInfo.pinned != YES ).@count &gt; 0</string>
+				<key>NSExtensionFileProviderActionIdentifier</key>
+				<string>org.davidvalentine.garden.fpspike.keep-downloaded</string>
+				<key>NSExtensionFileProviderActionName</key>
+				<string>Keep Downloaded</string>
+			</dict>
+			<dict>
+				<key>NSExtensionFileProviderActionActivationRule</key>
+				<string>SUBQUERY ( fileproviderItems, $item, $item.userInfo.pinned == YES ).@count == fileproviderItems.@count</string>
+				<key>NSExtensionFileProviderActionIdentifier</key>
+				<string>org.davidvalentine.garden.fpspike.allow-removal</string>
+				<key>NSExtensionFileProviderActionName</key>
+				<string>Stop Keeping Downloaded</string>
+			</dict>
 		</array>
 		<key>NSExtensionFileProviderAllowsUserControlledEviction</key>
 		<true/>

@@ -174,6 +174,18 @@ final class SyncStore {
         }
     }
 
+    /// Re-report these items to macOS (a per-Mac property changed, e.g. a pin): bump their
+    /// generations so the next enumerateChanges includes them.
+    func touch(_ ids: [String]) {
+        queue.sync {
+            for id in ids where state.items[id] != nil {
+                state.generation += 1
+                state.items[id]?.generation = state.generation
+            }
+            save()
+        }
+    }
+
     // MARK: - Reads
 
     var anchor: NSFileProviderSyncAnchor {

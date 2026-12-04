@@ -84,6 +84,17 @@ targets:
                 SUBQUERY ( fileproviderItems, $fileproviderItem,
                 $fileproviderItem.filename ENDSWITH[c] ".dgnote" ).@count == 1
                 AND fileproviderItems.@count == 1
+            # Phase 2: Finder's own "Keep Downloaded" is never offered to third-party
+            # providers (spike finding 2026-12-01), so it's ours. Pins are per Mac, never in
+            # the server feed; `userInfo.pinned` drives which of the pair shows.
+            - NSExtensionFileProviderActionIdentifier: org.davidvalentine.garden.fpspike.keep-downloaded
+              NSExtensionFileProviderActionName: Keep Downloaded
+              NSExtensionFileProviderActionActivationRule: >-
+                SUBQUERY ( fileproviderItems, $item, $item.userInfo.pinned != YES ).@count > 0
+            - NSExtensionFileProviderActionIdentifier: org.davidvalentine.garden.fpspike.allow-removal
+              NSExtensionFileProviderActionName: Stop Keeping Downloaded
+              NSExtensionFileProviderActionActivationRule: >-
+                SUBQUERY ( fileproviderItems, $item, $item.userInfo.pinned == YES ).@count == fileproviderItems.@count
           # Layout B gap 14: label a contents folder as belonging to its note.
           NSFileProviderDecorations:
             - Identifier: $(PRODUCT_BUNDLE_IDENTIFIER).noteContents

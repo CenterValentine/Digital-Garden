@@ -19,6 +19,8 @@ final class RemoteItem: NSObject, NSFileProviderItem, NSFileProviderItemDecorati
     /// A note that holds other content (its `:contents` folder exists). The Trash alert
     /// keys on it: trashing such a note asks first (owner, 2026-12-03 — "ask each time").
     private let holdsContents: Bool
+    /// "Keep Downloaded" on this Mac (Pins).
+    private let pinned: Bool
 
     convenience init(_ stored: SyncStore.Stored) {
         self.init(stored, downloadedSize: nil)
@@ -30,6 +32,7 @@ final class RemoteItem: NSObject, NSFileProviderItem, NSFileProviderItemDecorati
         isRoot = false
         self.downloadedSize = downloadedSize
         holdsContents = !stored.item.isFolder && SyncStore.shared.stored("\(stored.item.id):contents") != nil
+        pinned = Pins.shared.contains(stored.item.id)
     }
 
     private init(root: Void) {
@@ -40,6 +43,7 @@ final class RemoteItem: NSObject, NSFileProviderItem, NSFileProviderItemDecorati
         isRoot = true
         downloadedSize = nil
         holdsContents = false
+        pinned = false
     }
 
     static let root = RemoteItem(root: ())
@@ -85,7 +89,8 @@ final class RemoteItem: NSObject, NSFileProviderItem, NSFileProviderItemDecorati
     }
 
     var contentPolicy: NSFileProviderContentPolicy {
-        isRoot ? .downloadLazily : .inherited
+        if isRoot { return .downloadLazily }
+        return pinned ? .downloadEagerlyAndKeepDownloaded : .inherited
     }
 
     var itemVersion: NSFileProviderItemVersion {
@@ -109,8 +114,10 @@ final class RemoteItem: NSObject, NSFileProviderItem, NSFileProviderItemDecorati
     }
 
     var userInfo: [AnyHashable: Any]? {
-        if let paired = item.pairedNoteId { return ["pairedNoteId": paired] }
-        return holdsContents ? ["holdsContents": true] : nil
+        var info: [AnyHashable: Any] = ["pinned": pinned]
+        if let paired = item.pairedNoteId { info["pairedNoteId"] = paired }
+        if holdsContents { info["holdsContents"] = true }
+        return info
     }
 }
 
