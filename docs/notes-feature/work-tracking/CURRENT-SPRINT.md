@@ -59,6 +59,23 @@ Branch `feat/note-nesting` (worktree `.claude/worktrees/note-nesting`). Plan + e
 1. `DATABASE_URL=… npx tsx scripts/trash-subtree-backfill.ts`: read the dry run. **It lists what the next nightly purge will permanently delete** (~463 trashed items plus everything under them); restore anything you want first, then `--apply`.
 2. `DATABASE_URL=… npx tsx scripts/backfill-folder-view-icons.ts` → `--apply`.
 
+## December 4, 2026 — The garden in Finder, writable (File Provider 1b + Phase 2)
+
+Branch `feat/file-provider-spike` (unpushed). Details: `FILE-PROVIDER-PLAN.md` (1b finished, Phase 2 built).
+
+### Shipped (local)
+- ✅ Shared move / rename / trash / store-file services; the web routes and Finder use the same rules.
+- ✅ Finder writes: rename, move, trash ↔ Put Back, delete, create, saves, large files (presigned); owner smoke 7/7 on the first set.
+- ✅ Three-way block-level `.dgnote` merge (live-document-safe), keep-both on conflict; `sync:merge:check`.
+- ✅ Helper (adaptive poll, Redis-only peek), web tree self-refresh, Keep Downloaded.
+- 🟡 Keychain token — code in; blocked on Xcode account re-sign-in.
+
+### Owner (pending)
+- ⚪ Combined Finder smoke (writes + Phase 2).
+- ⚪ Xcode → Settings → Accounts: sign the team account in again (Keychain entitlement needs a fresh profile).
+- ⚪ Hocuspocus redeploy after merge (Finder merge runs there) + the `digital-garden-redis-url` secret.
+- ⚪ Decide: tag sync between Finder and the garden.
+
 ## December 2, 2026 (night) — The garden in Finder (File Provider 0 → 1a)
 
 Branch `feat/file-provider-spike` (unpushed). Plan: `FILE-PROVIDER-PLAN.md`; server design: `FILE-PROVIDER-SYNC-API.md`.

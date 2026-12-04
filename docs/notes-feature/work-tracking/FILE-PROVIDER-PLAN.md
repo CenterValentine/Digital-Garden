@@ -388,13 +388,51 @@ extension, not each location.
   - **Put Back stacks the note and its `:contents` folder on one icon position** in icon view:
     the folder returns via the server's answer and Finder places it where the note sits. No
     File Provider API sets icon positions; View → Clean Up fixes it. Cosmetic.
-- **Next in 1b:** create (folder, `.dgnote` → note, files ≤ 4 MB inline / presigned above),
-  then `.dgnote` content saves → keep-both conflict copy.
+- **1b finished (2026-12-04)** — owner asked to go straight on into Phase 2 and test it
+  all together:
+  - **Create** (`POST /api/sync/items`): folder; `.dgnote` → note; files ≤ 4 MB inline
+    via the shared `store-file` service (the MCP upload uses it too); Finder dotfiles →
+    `excludedFromSync`, kept on the Mac.
+  - **Large files** (`/api/sync/uploads` + `/complete`): presigned PUT straight to storage,
+    an HMAC-signed token instead of a pending row, server-computed checksum. **Found:** R2
+    and S3 presigned uploads had NEVER worked — they sign the SSE header but didn't hand it
+    to the uploader (403); fixed in both providers.
+  - **Saves** (`PUT /api/sync/items/:id/content?baseVersion=`): files/code/HTML replace
+    when unchanged underneath (files keep their garden title — `keepTitle`), `.webloc` takes
+    its URL, `.csv` never rewrites a database (kept as a copy). Any conflict keeps both:
+    "… (conflict from this Mac)" beside the item; the Mac's file reverts.
+  - **The web tree refreshes itself** after Finder changes (per-user Redis signal, checked
+    every 30 s while active and on return to the tab).
+  - `pnpm sync:writes:smoke` — 62 checks over HTTP, cleanup in `finally`.
 
 ### Phase 2 — Real sync
 
 The extension talks to Phase 1. Files are read-write. Notes are read-write through the
 block-level merge (owner decision above). Reconnect signals the enumerator (finding 4).
+
+**Built (2026-12-04):**
+- **Block-level `.dgnote` merge** (`lib/domain/sync/note-merge.ts`): three-way diff3 by
+  top-level block — lists item by item — over the Finder rendering (LCS from `node-diff3`).
+  Untouched blocks keep their ORIGINAL node (ids, comments, private inline text); private
+  blocks the file never had stay put; the Mac can't change a block holding private text;
+  overlapping changes → keep both. The base is always what the Mac downloaded (remembered
+  per version at download). **For a note with a live document the merge runs INSIDE the
+  collaboration server's transaction** (`finderMerge` on `/internal/apply`) — merging
+  against the payload would undo an open editor's last seconds of typing. Pinned by
+  `pnpm sync:merge:check` (22 checks, mutation-tested) — needs a Hocuspocus redeploy.
+- **The helper** (host `--poll`, login agent via `SMAppService.agent`): asks
+  `/api/sync/changes?peek=1` (Redis only — never Postgres or the cursor) with the
+  extension's last token; only while the Mac is in use; wake/unlock/network return check at
+  once; cadence 60 s → 2 → 5 → 15 min on garden-wide quiet, back to 60 s on a change or
+  local Finder activity. Verified: a web rename reached Finder in ~55 s untouched.
+- **Keep Downloaded / Stop Keeping Downloaded** custom actions; pins per Mac.
+- **Keychain token** — code in, **BLOCKED**: macOS needs a `keychain-access-groups`
+  entitlement (the App Group alone gives -34018), which needs a new provisioning profile,
+  and the team's Apple account login in Xcode was rejected. Re-sign-in (Xcode → Settings →
+  Accounts), re-add the entitlement, run `--store-token`. Until then the file token works.
+- **Spike build trap:** after the failed profile fetch, builds need
+  `CODE_SIGN_ALLOW_ENTITLEMENTS_MODIFICATION=YES` (cached profiles were dropped).
+- **Still open:** tag sync (owner decision); D (APNs push) "near future".
 
 ### Phase 3 — Into Electron (after M1 lands)
 
