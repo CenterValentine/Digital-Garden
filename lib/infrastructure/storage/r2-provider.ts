@@ -73,8 +73,13 @@ export class R2StorageProvider implements StorageProvider {
     return {
       url,
       method: 'PUT',
+      // Every header the signature covers must be sent. The SDK keeps the SSE header in the
+      // signed headers (it is never hoisted into the query string), so an uploader that
+      // only sends Content-Type gets 403 SignatureDoesNotMatch. Found 2026-12-04 by the
+      // first real caller of this path (Finder large-file uploads, lib/domain/sync/uploads.ts).
       headers: {
         'Content-Type': mimeType,
+        'x-amz-server-side-encryption': 'AES256',
       },
       expiresAt: new Date(Date.now() + expiresIn * 1000),
     };

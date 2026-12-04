@@ -30,12 +30,43 @@ export interface StoredFile {
 }
 
 export async function storeNewFile(input: StoreFileInput): Promise<StoredFile> {
-  const { userId, parentId, fileName, mimeType, buffer } = input;
-  const checksum = crypto.createHash("sha256").update(buffer).digest("hex");
-  const fileExtension = fileName.includes(".") ? fileName.split(".").pop() || "" : "";
-  const storageKey = `uploads/${userId}/${Date.now()}-${crypto.randomBytes(8).toString("hex")}${fileExtension ? `.${fileExtension}` : ""}`;
+  const { userId, fileName, mimeType, buffer } = input;
+  const storageKey = newStorageKey(userId, fileName);
   const storage = await getUserStorageProvider(userId);
   await storage.uploadFile(storageKey, buffer, mimeType);
+  return recordStoredFile({
+    userId,
+    parentId: input.parentId,
+    fileName,
+    mimeType,
+    storageKey,
+    size: buffer.length,
+    checksum: crypto.createHash("sha256").update(buffer).digest("hex"),
+  });
+}
+
+/** A fresh, unguessable key for new bytes. */
+export function newStorageKey(userId: string, fileName: string): string {
+  const fileExtension = fileName.includes(".") ? fileName.split(".").pop() || "" : "";
+  return `uploads/${userId}/${Date.now()}-${crypto.randomBytes(8).toString("hex")}${fileExtension ? `.${fileExtension}` : ""}`;
+}
+
+/**
+ * The node for bytes ALREADY in storage (a presigned upload — Finder's large files): the
+ * caller verified the object and computed its checksum.
+ */
+export async function recordStoredFile(input: {
+  userId: string;
+  parentId: string | null;
+  fileName: string;
+  mimeType: string;
+  storageKey: string;
+  size: number;
+  checksum: string;
+}): Promise<StoredFile> {
+  const { userId, parentId, fileName, mimeType, storageKey } = input;
+  const fileExtension = fileName.includes(".") ? fileName.split(".").pop() || "" : "";
+  const storage = await getUserStorageProvider(userId);
 
   let searchText = "";
   try {
@@ -61,8 +92,8 @@ export async function storeNewFile(input: StoreFileInput): Promise<StoredFile> {
             fileName,
             fileExtension,
             mimeType,
-            fileSize: BigInt(buffer.length),
-            checksum,
+            fileSize: BigInt(input.size),
+            checksum: input.checksum,
             storageProvider: "r2",
             storageKey,
             searchText,
@@ -76,5 +107,5 @@ export async function storeNewFile(input: StoreFileInput): Promise<StoredFile> {
       select: { id: true },
     });
   }, ORDER_TRANSACTION);
-  return { id: created.id, bytes: buffer.length, extractedChars: searchText.length };
+  return { id: created.id, bytes: input.size, extractedChars: searchText.length };
 }

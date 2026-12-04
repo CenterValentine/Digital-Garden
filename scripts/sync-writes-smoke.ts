@@ -72,6 +72,11 @@ async function main() {
     ["Receipts", "Taxes", "Health", "Areas", "Doctor visits"].map(by),
   );
   const visitsContents = `${visits.id}:contents`;
+  // Everything this run creates is purged, and renamed fixtures get their slugs back, even
+  // when a check throws halfway: a half-run must never leave the next run unable to start.
+  const made: string[] = [];
+  const copies: string[] = [];
+  try {
 
   // ── Auth and ids ──
   const anon = await fetch(`${base}/api/sync/items/${receipts.id}`, { method: "PATCH", body: "{}" });
@@ -157,7 +162,6 @@ async function main() {
     });
     return { status: res.status, reply: (await res.json()) as WriteReply };
   };
-  const made: string[] = [];
   let c = await create(`parentId=${taxes.id}&kind=folder&name=${encodeURIComponent("Smoke folder")}`);
   check(c.status === 200 && c.reply.item?.name === "Smoke folder" && c.reply.item.parentId === taxes.id, "create: a folder");
   if (c.reply.item) made.push(c.reply.item.id);
@@ -209,7 +213,6 @@ async function main() {
     }
     return download(id);
   };
-  const copies: string[] = [];
 
   const sleep = await by("Sleep log");
   const original = await download(sleep.id);
@@ -283,6 +286,36 @@ async function main() {
   if (s.reply.conflictCopyId) copies.push(s.reply.conflictCopyId);
   check((await download(budget.id)).body === csv.body, "save: …the database's CSV is unchanged");
 
+  // ── Large files: presigned upload (begin → PUT to storage → complete) ──
+  const auth = { authorization: `Bearer ${token}`, "content-type": "application/json" };
+  const upload = async (begin: Record<string, unknown>, bytes: Buffer, declared = bytes.length) => {
+    const b = await fetch(`${base}/api/sync/uploads`, { method: "POST", headers: auth, body: JSON.stringify({ ...begin, size: declared }) });
+    const started = (await b.json()) as { url?: string; method?: string; headers?: Record<string, string>; token?: string };
+    if (!started.url || !started.token) return { status: b.status, reply: null as unknown as WriteReply & { refetch: boolean; conflictCopyId: string | null }, token: "" };
+    const put = await fetch(started.url, { method: started.method ?? "PUT", headers: started.headers, body: new Uint8Array(bytes) });
+    if (!put.ok) throw new Error(`storage PUT failed: ${put.status}`);
+    const done = await fetch(`${base}/api/sync/uploads/complete`, { method: "POST", headers: auth, body: JSON.stringify({ token: started.token }) });
+    return { status: done.status, reply: (await done.json()) as WriteReply & { refetch: boolean; conflictCopyId: string | null }, token: started.token };
+  };
+  const big = Buffer.alloc(5 * 1024 * 1024, 7);
+  let u = await upload({ op: "create", target: taxes.id, name: "big.bin", mimeType: "application/octet-stream" }, big);
+  check(u.status === 200 && u.reply.item?.name === "big.bin" && u.reply.item.size === big.length, "upload: a 5 MB file arrives through the presigned path");
+  const bigId = u.reply.item?.id ?? "";
+  copies.push(bigId);
+  const bigPayload = await prisma.filePayload.findUnique({ where: { contentId: bigId }, select: { checksum: true } });
+  check(bigPayload?.checksum === (await import("node:crypto")).createHash("sha256").update(big).digest("hex"), "upload: …with the checksum the SERVER computed from storage");
+  const tampered = u.token.replace(/^./, (c) => (c === "e" ? "f" : "e"));
+  const t = await fetch(`${base}/api/sync/uploads/complete`, { method: "POST", headers: auth, body: JSON.stringify({ token: tampered }) });
+  check(t.status === 403, "upload: a tampered token is refused");
+  const bigVersion = (await download(bigId)).version;
+  u = await upload({ op: "save", target: bigId, baseVersion: bigVersion, mimeType: "application/octet-stream" }, Buffer.alloc(5 * 1024 * 1024 + 1, 8));
+  check(u.status === 200 && !u.reply.conflictCopyId && u.reply.item?.size === 5 * 1024 * 1024 + 1, "upload: a large save overwrites in place when unchanged underneath");
+  u = await upload({ op: "save", target: bigId, baseVersion: bigVersion, mimeType: "application/octet-stream" }, Buffer.alloc(5 * 1024 * 1024, 9));
+  check(Boolean(u.reply.conflictCopyId), "upload: a large save from a stale version is kept as a copy");
+  if (u.reply.conflictCopyId) copies.push(u.reply.conflictCopyId);
+  u = await upload({ op: "create", target: taxes.id, name: "liar.bin" }, Buffer.alloc(5 * 1024 * 1024, 1), 6 * 1024 * 1024);
+  check(u.status === 400, "upload: a size that doesn't match what arrived is refused");
+
   for (const id of copies) {
     if (!id) continue;
     await call("DELETE", id);
@@ -290,9 +323,16 @@ async function main() {
   }
   check((await prisma.contentNode.count({ where: { id: { in: copies.filter(Boolean) } } })) === 0, "save: copies and scratch items cleaned up");
 
-  // Leave the fixture exactly as seeded (renames mint fresh slugs).
-  await prisma.contentNode.update({ where: { id: receipts.id }, data: { slug: receipts.slug } });
-  await prisma.contentNode.update({ where: { id: visits.id }, data: { slug: visits.slug } });
+  } finally {
+    for (const id of [...made, ...copies]) {
+      if (!id) continue;
+      await call("DELETE", id).catch(() => undefined); // → trash
+      await call("DELETE", id).catch(() => undefined); // → purge
+    }
+    // Leave the fixture exactly as seeded (renames mint fresh slugs).
+    await prisma.contentNode.update({ where: { id: receipts.id }, data: { slug: receipts.slug } });
+    await prisma.contentNode.update({ where: { id: visits.id }, data: { slug: visits.slug } });
+  }
 
   await prisma.$disconnect();
   if (failures > 0) {

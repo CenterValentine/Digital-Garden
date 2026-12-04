@@ -156,6 +156,7 @@ export async function saveFromFinder(scope: FeedScope, request: SaveRequest): Pr
         buffer: request.bytes,
         fileName: node.filePayload.fileName,
         mimeType: request.mimeType || node.filePayload.mimeType,
+        keepTitle: true, // new bytes, same name — a garden title the user chose stays
       });
       if (result.error) return keepBoth(result.error);
       const outcome = await answer(scope, node.id, [node.id]);
