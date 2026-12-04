@@ -8,5 +8,7 @@
 	<array>
 		<string>NL5KNKV4FU.org.davidvalentine.garden.fpspike</string>
 	</array>
+	<key>com.apple.security.network.client</key>
+	<true/>
 </dict>
 </plist>

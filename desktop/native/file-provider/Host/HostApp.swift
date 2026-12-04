@@ -1,5 +1,6 @@
 import AppKit
 import FileProvider
+import ServiceManagement
 import SwiftUI
 
 /// Spike host: registers the File Provider domain and plays "the cloud" for the fake server.
@@ -26,12 +27,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// A scripted launch does its work and quits, so terminal checks never leave windows behind.
     func applicationDidFinishLaunching(_ notification: Notification) {
         let args = ProcessInfo.processInfo.arguments
+        // Phase 2 helper: headless, runs until stopped (the login agent keeps it alive).
+        if args.contains("--poll") {
+            NSApp.setActivationPolicy(.prohibited)
+            NSApp.windows.forEach { $0.orderOut(nil) }
+            Poller.shared.start()
+            return
+        }
         func value(after flag: String) -> String? {
             guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
             return args[i + 1]
         }
         let scripted = ["--seed-register", "--remove", "--offline", "--remote-edit", "--touch-all", "--seed-contents",
-                        "--register-dev", "--remove-dev", "--signal-dev"].contains { args.contains($0) }
+                        "--register-dev", "--remove-dev", "--signal-dev", "--install-poller", "--remove-poller"].contains { args.contains($0) }
         guard scripted else { return }
         NSApp.setActivationPolicy(.prohibited)
         NSApp.windows.forEach { $0.orderOut(nil) }
@@ -83,6 +91,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 Spike.log.info("remove-dev → \(error.map { String(describing: $0) } ?? "ok", privacy: .public)")
                 done.leave()
             }
+        }
+        // The helper as a login agent (Phase 2). macOS may ask the user to allow it in System
+        // Settings → General → Login Items & Extensions; status says so.
+        let poller = SMAppService.agent(plistName: "org.davidvalentine.garden.fpspike.poller.plist")
+        if args.contains("--install-poller") {
+            do { try poller.register() } catch { Spike.log.error("install-poller failed: \(String(describing: error), privacy: .public)") }
+            Spike.log.info("install-poller → status \(poller.status.rawValue)")
+        }
+        if args.contains("--remove-poller") {
+            do { try poller.unregister() } catch { Spike.log.error("remove-poller failed: \(String(describing: error), privacy: .public)") }
+            Spike.log.info("remove-poller → status \(poller.status.rawValue)")
         }
         if args.contains("--signal-dev"), let manager = NSFileProviderManager(for: Spike.devDomain) {
             done.enter()

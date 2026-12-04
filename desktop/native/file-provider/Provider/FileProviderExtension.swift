@@ -276,6 +276,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
     private func modifyRemoteItem(_ item: NSFileProviderItem, baseVersion version: NSFileProviderItemVersion,
                                   changedFields: NSFileProviderItemFields, newContents: URL?,
                                   completionHandler: @escaping (NSFileProviderItem?, NSFileProviderItemFields, Bool, Error?) -> Void) {
+        LocalActivity.stamp() // the helper checks at its fastest while the garden's in use here
         let id = RemoteItem.serverID(item.itemIdentifier)
         guard let current = SyncStore.shared.stored(id) else {
             completionHandler(nil, [], false, NSFileProviderError(.noSuchItem))
@@ -332,6 +333,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
     /// is the garden's.
     private func createRemoteItem(_ template: NSFileProviderItem, fields: NSFileProviderItemFields, contents: URL?,
                                   completionHandler: @escaping (NSFileProviderItem?, NSFileProviderItemFields, Bool, Error?) -> Void) {
+        LocalActivity.stamp() // the helper checks at its fastest while the garden's in use here
         guard let api else {
             completionHandler(nil, [], false, SyncAPIError.notConfigured.fileProviderError)
             return
@@ -392,6 +394,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
     /// Permanent delete. The server purges only what Finder itself trashed; a live item is
     /// trashed instead and comes back into Finder's Trash on the next change (D10).
     private func deleteRemoteItem(_ identifier: NSFileProviderItemIdentifier, completionHandler: @escaping (Error?) -> Void) {
+        LocalActivity.stamp() // the helper checks at its fastest while the garden's in use here
         guard let api else {
             completionHandler(SyncAPIError.notConfigured.fileProviderError)
             return
@@ -415,6 +418,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
 
     private func fetchRemoteContents(_ identifier: NSFileProviderItemIdentifier, progress: Progress,
                                      completionHandler: @escaping (URL?, NSFileProviderItem?, Error?) -> Void) {
+        LocalActivity.stamp() // the helper checks at its fastest while the garden's in use here
         guard let api else {
             completionHandler(nil, nil, SyncAPIError.notConfigured.fileProviderError)
             return

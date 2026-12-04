@@ -16,7 +16,17 @@ targets:
   GardenSpike:
     type: application
     platform: macOS
-    sources: [Host, Shared]
+    sources:
+      - path: Host
+        excludes: [LaunchAgents]
+      - path: Shared
+      # The Phase 2 helper's login agent (SMAppService.agent): it must sit in the bundle at
+      # Contents/Library/LaunchAgents.
+      - path: Host/LaunchAgents/org.davidvalentine.garden.fpspike.poller.plist
+        buildPhase:
+          copyFiles:
+            destination: wrapper
+            subpath: Contents/Library/LaunchAgents
     info:
       path: Host/Info.plist
       properties:
@@ -30,6 +40,9 @@ targets:
             UTTypeConformsTo: [net.daringfireball.markdown, public.plain-text]
             UTTypeTagSpecification:
               public.filename-extension: [dgnote]
+        # The helper polls the dev garden over plain HTTP on localhost; production is HTTPS.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
         CFBundleDocumentTypes:
           - CFBundleTypeName: Digital Garden Note
             CFBundleTypeRole: Editor
@@ -39,6 +52,7 @@ targets:
       path: Host/Host.entitlements
       properties:
         com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true # the helper's "anything changed?" poll
         com.apple.security.application-groups:
           - NL5KNKV4FU.org.davidvalentine.garden.fpspike
     settings:

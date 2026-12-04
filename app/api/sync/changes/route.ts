@@ -1,10 +1,17 @@
 /**
  * GET /api/sync/changes?cursor=<seq.issuedAt>&seen=<counter token>
+ * GET /api/sync/changes?seen=<counter token>&peek=1
  *
  * The Finder change feed (FILE-PROVIDER-SYNC-API.md D4). Bearer: an MCP token with
  * `garden:sync`. When the "anything changed?" counter says nothing moved since `seen` and
  * we're outside the hot window, the answer comes from Redis alone and Postgres stays
  * asleep. An empty cursor pages through everything (the first enumeration).
+ *
+ * `peek=1` is the Phase 2 helper's question — "should the extension look?" — answered from
+ * the counter ALONE: `{ changed, token, quietForMs }`, never a page, never Postgres, and the
+ * extension's cursor untouched. `changed` is true when the counter moved past `seen`, when
+ * we're inside the hot window, or when there's no counter to ask (the extension's own pull
+ * then reads Postgres once and re-seeds it).
  */
 
 import { NextResponse, type NextRequest } from "next/server";
@@ -26,6 +33,10 @@ export async function GET(request: NextRequest) {
   if (!principal) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const now = Date.now();
+  if (request.nextUrl.searchParams.get("peek") === "1") {
+    const decision = decideFeed(await readSyncCounter(), request.nextUrl.searchParams.get("seen"), now);
+    return NextResponse.json({ changed: decision.queryDb, token: decision.token, quietForMs: decision.quietForMs });
+  }
   const rawCursor = request.nextUrl.searchParams.get("cursor");
   const seen = request.nextUrl.searchParams.get("seen");
   const cursor = decodeCursor(rawCursor, now);
