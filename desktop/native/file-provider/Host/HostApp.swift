@@ -39,7 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return args[i + 1]
         }
         let scripted = ["--seed-register", "--remove", "--offline", "--remote-edit", "--touch-all", "--seed-contents",
-                        "--register-dev", "--remove-dev", "--signal-dev", "--install-poller", "--remove-poller"].contains { args.contains($0) }
+                        "--register-dev", "--remove-dev", "--signal-dev", "--install-poller", "--remove-poller", "--store-token"].contains { args.contains($0) }
         guard scripted else { return }
         NSApp.setActivationPolicy(.prohibited)
         NSApp.windows.forEach { $0.orderOut(nil) }
@@ -102,6 +102,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if args.contains("--remove-poller") {
             do { try poller.unregister() } catch { Spike.log.error("remove-poller failed: \(String(describing: error), privacy: .public)") }
             Spike.log.info("remove-poller → status \(poller.status.rawValue)")
+        }
+        if args.contains("--store-token") {
+            Spike.log.info("store-token → keychain status \(SyncConfig.moveTokenToKeychain())")
         }
         if args.contains("--signal-dev"), let manager = NSFileProviderManager(for: Spike.devDomain) {
             done.enter()
