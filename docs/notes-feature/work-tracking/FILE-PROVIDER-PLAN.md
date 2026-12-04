@@ -1,6 +1,9 @@
 ---
 title: File Provider Plan — the garden as a Finder location
 status: >
+  Phases 0–2 DONE 2026-12-04 — Finder reads and writes the garden (owner smoke: read-only
+  15/15, writes 7/7, combined writes + Phase 2 PASS). Left: Keychain token (blocked on Xcode
+  re-sign-in), tag sync decision, CSV write-back, Phase 3 (Electron), D (APNs push).
   Phase 0 (signing + loading spike) PASSED 2026-11-21 on the free Personal Team; Finder
   Remove Download confirmed. Keep Downloaded moved to Phase 2 as a custom action.
   Branch feat/file-provider-spike.
@@ -432,6 +435,7 @@ block-level merge (owner decision above). Reconnect signals the enumerator (find
   Accounts), re-add the entitlement, run `--store-token`. Until then the file token works.
 - **Spike build trap:** after the failed profile fetch, builds need
   `CODE_SIGN_ALLOW_ENTITLEMENTS_MODIFICATION=YES` (cached profiles were dropped).
+- **Owner smoke — combined writes + Phase 2: PASS (2026-12-04).**
 - **Still open:** tag sync (owner decision); D (APNs push) "near future".
 
 ### Phase 3 — Into Electron (after M1 lands)

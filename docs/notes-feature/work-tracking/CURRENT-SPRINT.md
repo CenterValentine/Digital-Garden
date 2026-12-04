@@ -70,10 +70,11 @@ Branch `feat/file-provider-spike` (unpushed). Details: `FILE-PROVIDER-PLAN.md` (
 - ✅ Helper (adaptive poll, Redis-only peek), web tree self-refresh, Keep Downloaded.
 - 🟡 Keychain token — code in; blocked on Xcode account re-sign-in.
 
+- ✅ Owner smoke: read-only 15/15, writes 7/7, combined writes + Phase 2 PASS (2026-12-04).
+
 ### Owner (pending)
-- ⚪ Combined Finder smoke (writes + Phase 2).
+- ⚪ After merge, in order: Secret Manager `digital-garden-redis-url` → Hocuspocus redeploy (the Finder merge runs there) → prod `prisma migrate deploy` (`20261202120000_content_sync_state`, `20261202130000_content_sync_row_links`).
 - ⚪ Xcode → Settings → Accounts: sign the team account in again (Keychain entitlement needs a fresh profile).
-- ⚪ Hocuspocus redeploy after merge (Finder merge runs there) + the `digital-garden-redis-url` secret.
 - ⚪ Decide: tag sync between Finder and the garden.
 
 ## December 2, 2026 (night) — The garden in Finder (File Provider 0 → 1a)

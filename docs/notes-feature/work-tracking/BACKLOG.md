@@ -18,7 +18,7 @@ last_updated: 2026-12-02
 - ⚪ **Studio's source picker offers only folder children.** Notes' children aren't offered as sources.
 - ⚪ **A note as a workplace view root.** Views scope to folders only.
 - ⚪ **Other types holding content** (a PDF with notes under it): flip its `HOLDING_POLICY` entry, then give its viewer a Contents section.
-- ⚪ **Finder (File Provider):** layout B (`Title.dgnote` + `Title/` via `<noteId>:contents`); the D1 trigger must also bump the old and new parent on any `parentId` change. Brief sent to the File Provider agent.
+- ✅ **Finder (File Provider):** layout B (`Title.dgnote` + `Title/` via `<noteId>:contents`); the D1 trigger bumps the old and new parent on any `parentId` change. Shipped on `feat/file-provider-spike`.
 
 ## Outbound comms — email now, SMS and abuse alerts later (2026-12-02, branch `feat/outbound-email`, worktree `.claude/worktrees/email`)
 
@@ -32,11 +32,15 @@ Resend is the provider (owner's existing account, NOT the Vercel Marketplace ins
 - ⚪ **SMS as a user-facing service.** Channel #2 behind the same seam. Owner expects exploitation: per-sender AND per-recipient limits, country allowlist, daily spend cap, OTP via a managed verify product (Twilio Verify), US 10DLC or toll-free verification. Caps are right here — platform-paid sends, unlike BYOK AI spend.
 - ⚪ **Freelance mockups via n8n** may reuse the Resend account, but each client sends from its OWN verified domain.
 
-## File Provider (garden in Finder) — after 1a
+## File Provider (garden in Finder) — after Phase 2
 
-- **1b writes**: create/upload (server-computed checksum), rename, move, trash ↔ Put Back, cycle rejection, `:contents` → note translation, delete rule for notes with children (as a setting). FILE-PROVIDER-PLAN gaps 1–2, 6–8, 11.
-- **Phase 2 extension on the real API**: HTTP client + Keychain token, local name mapping (case-insensitive, Unicode-normalised), backoff helper (SMAppService), custom actions (Keep Downloaded, Add Contents Folder), "Note contents" decoration, `.dgnote` block-level merge (must keep private blocks the download never had).
-- **D: APNs push** (needs the $99 program) — replaces the helper's timer; feed is already trigger-agnostic.
+1b writes and Phase 2 sync shipped on `feat/file-provider-spike` (owner smoke passed 2026-12-04). Left:
+
+- 🟡 **Keychain token**: code in; blocked on the owner signing the team account back in to Xcode (the `keychain-access-groups` entitlement needs a fresh profile). The file token works until then.
+- ⚪ **Tag sync** (owner decision): mirror Finder tags ↔ garden tags, or leave them per Mac.
+- ⚪ **CSV write-back**: a save to a database's `.csv` is a conflict copy today; row/column merge undesigned.
+- ⚪ **Phase 3 — into Electron** (after M1): bundle the `.appex`, register the domain, "My Garden" label check (macOS may show "⟨app⟩ - My Garden"), first-run onboarding that opens the File Providers settings pane, `open-file` → note.
+- ⚪ **D: APNs push** (needs the $99 program) — replaces the helper's timer; feed is already trigger-agnostic.
 - **Cross-database .csv freshness**: a linked row's title changing in another database does not bump this database (known 1a limit).
 - **Bug #331**: OnlyOffice save-back (`app/api/onlyoffice/callback/route.ts`) never stores the edited bytes; only fileSize changes. Separate fix PR.
 
