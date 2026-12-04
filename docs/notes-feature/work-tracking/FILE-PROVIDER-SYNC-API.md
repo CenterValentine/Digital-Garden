@@ -192,6 +192,51 @@ It is added to `build` and to the CI gates list. It is **mutation-tested**: drop
 add an unregistered payload model, add a raw `UPDATE`, add a second client, remove
 `REDIS_URL`. Each must fail the check.
 
+### D10. Writes (1b, designed 2026-12-03)
+
+**One rule set per action, shared with the web app.** Finder never gets its own copy of a
+rule: moves go through `lib/domain/content/move-content.ts`, renames through
+`rename-content.ts`, trash through `trash-content.ts`, Put Back and permanent delete through
+`lib/features/trash` — the same code the tree's drag, rename and Delete use (extracted from
+their routes in 1b).
+
+**`PATCH /api/sync/items/:id`** — `{ name?, parentId?, trashed?, baseMetadataVersion? }`,
+applied in the order trash → move → rename. The response carries **every item the write
+changed** (the item, its `:contents` half, old and new parents) in feed shape, so the
+extension applies all of them at once (gap 1).
+
+- **Ids.** `parentId` is a Finder id: `root`, a UUID, or `<uuid>:contents` (stored as the note,
+  gap 8). A cycle is refused by the move service (400 → `.cannotSynchronize`, which Finder
+  shows as the "can't be moved" alert and macOS moves the item back).
+- **Names → titles, server-side and pure** (`titleForRename` in `feed-logic.ts`, tested by
+  `sync:check`): the kind's own extension is stripped; `:` (Finder's on-disk form of a typed
+  `/`) becomes `/`. A name equal to the item's current Finder name — or to it plus the
+  extension's own " (n)" uniqueness suffix — changes **nothing**, so moving
+  `Q3- plan - review.dgnote` never rewrites the stored title `Q3: plan / review`.
+- **Metadata conflicts: last writer wins.** A rename or move is an intent, not an edit of
+  someone else's text; a refusal would only make Finder snap the user's rename back.
+  `baseMetadataVersion` is accepted and logged, not enforced. (Content conflicts are
+  different: keep both — owner, 2026-12-03.)
+- **`:contents` folders act on their note.** Rename or move one → renames or moves the note
+  (the pair stays together). Trash one → trashes the note's children at ONE instant, note
+  stays; Put Back → restores exactly that instant's children.
+
+**Trash ↔ Finder's Trash (owner-facing rule).** `trashed: true` moves the item to the garden's
+trash exactly as Delete does in the web app (what it holds goes with it). The trash entry
+records `via: "finder"` in its existing `contentSnapshot` JSON — no schema change. **Only
+items trashed from Finder appear in Finder's Trash**: emptying the Mac's Trash permanently
+deletes what it holds, so content trashed in the web app must never be within its reach.
+Web-trashed items simply leave Finder; Put Back for them is the web app's Trash.
+
+**`DELETE /api/sync/items/:id`** — permanent delete, **only from the trash**
+(`purgeTrashItem`). A live item is trashed instead (the fake-server rule, verified in the
+spike): Finder's "Delete Immediately" on a live item can't skip the 30-day net.
+
+**Still to design in 1b:** `POST /api/sync/items` (create folder; `.dgnote` → note via
+`createNoteFromMarkdown`; small file ≤ 4 MB inline, larger via the presigned two-phase upload
+with a server-verified checksum); `.dgnote` content writes refused → keep-both conflict copy
+until the Phase 2 merge.
+
 ## 1a as built (2026-12-02): what changed from the design
 
 - **D1: the cursor lives in a side table, `ContentSyncState`, not a `ContentNode.syncSeq`
