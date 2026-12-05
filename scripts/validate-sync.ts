@@ -29,6 +29,7 @@ import {
 } from "../lib/domain/sync/synced-models";
 import {
   CURSOR_MAX_AGE_MS,
+  FEED_TIME_BUDGET_MS,
   HOT_WINDOW_MS,
   contentsFolderName,
   contentsId,
@@ -40,6 +41,7 @@ import {
   isCursorExpired,
   isVisibleInFinder,
   noteIdOfContents,
+  shouldEndPage,
   storableParentId,
   titleForRename,
 } from "../lib/domain/sync/feed-logic";
@@ -256,6 +258,13 @@ check(finderPlacement({ ...visible, deletedAt: new Date(), trashedViaFinder: tru
 check(finderPlacement({ ...visible, deletedAt: new Date() }) === "gone", "trash: web-trashed content must stay OUT of Finder's Trash (D10)");
 check(finderPlacement({ ...visible, role: "referenced", deletedAt: new Date(), trashedViaFinder: true }) === "gone", "trash: hidden content stays hidden in the trash too");
 check(finderPlacement(visible) === "live", "trash: live content is live");
+
+const pageAt = { covered: 25, total: 500, elapsedMs: 0, budgetMs: FEED_TIME_BUDGET_MS, cursorAdvanced: true };
+check(!shouldEndPage(pageAt), "page: a page inside its budget keeps going");
+check(shouldEndPage({ ...pageAt, elapsedMs: FEED_TIME_BUDGET_MS }), "page: a page past its budget ends early (first sync converges)");
+check(!shouldEndPage({ ...pageAt, elapsedMs: FEED_TIME_BUDGET_MS, cursorAdvanced: false }), "page: never end before the cursor moves (hot-window rows would loop forever)");
+check(shouldEndPage({ ...pageAt, covered: 500, cursorAdvanced: false }), "page: a fully covered page ends");
+check(FEED_TIME_BUDGET_MS <= 30_000, "page: the budget stays inside the extension's /changes timeout");
 
 check(isSyncRelevantWrite("NotePayload", "update", { data: { tiptapJson: {} } }), "counter: payload writes bump");
 check(!isSyncRelevantWrite("NotePayload", "findMany", {}), "counter: reads never bump");

@@ -72,6 +72,35 @@ export function decideFeed(counter: SyncCounter | null, seenToken: string | null
   return { queryDb: false, token, quietForMs, reason: "unchanged" };
 }
 
+// ─── Page budget ─────────────────────────────────────────────────────────────
+
+/**
+ * A page is projected in chunks, and stops early once it has used its time budget. Found on
+ * the first production sync (2026-12-05): a first page renders up to 500 notes and exports
+ * every database for exact sizes. That took minutes, the extension gave up at 30 s, and the
+ * sizes were cached only at the end, so every retry started over and Finder stayed empty.
+ * Chunks cache as they finish, so even a cut-off request leaves progress behind.
+ */
+export const FEED_CHUNK_SIZE = 25;
+/** Well inside the extension's timeout for /changes, and Vercel's function limit. */
+export const FEED_TIME_BUDGET_MS = 20_000;
+
+/**
+ * Whether to end the page after a chunk. Never before the cursor has moved: the page also
+ * re-sends hot-window rows from BELOW the cursor (late commits), and a page that covered
+ * only those would return the same cursor, so the extension would ask for it forever.
+ */
+export function shouldEndPage(state: {
+  covered: number;
+  total: number;
+  elapsedMs: number;
+  budgetMs: number;
+  cursorAdvanced: boolean;
+}): boolean {
+  if (state.covered >= state.total) return true;
+  return state.cursorAdvanced && state.elapsedMs >= state.budgetMs;
+}
+
 // ─── Ids (layout B gap 8) ────────────────────────────────────────────────────
 
 export const CONTENTS_SUFFIX = ":contents";

@@ -22,6 +22,7 @@ import { weblocBody } from "./feed-logic";
 import { renderNoteForFinder } from "./render";
 
 const SIZE_TTL_SECONDS = 30 * 24 * 60 * 60;
+const MEASURE_CONCURRENCY = 4;
 
 export interface SizeRequest {
   id: string;
@@ -72,17 +73,27 @@ export async function generatedSizes(requests: SizeRequest[]): Promise<Map<strin
   }
 
   const fresh: Array<[string, number]> = [];
+  const misses: number[] = [];
   for (const [i, req] of requests.entries()) {
     const hit = cached[i];
-    if (hit !== null && hit !== undefined && /^\d+$/.test(hit)) {
-      sizes.set(req.id, Number(hit));
-      continue;
-    }
-    const size = await measure(req);
-    if (size === null) continue;
-    sizes.set(req.id, size);
-    fresh.push([keys[i], size]);
+    if (hit !== null && hit !== undefined && /^\d+$/.test(hit)) sizes.set(req.id, Number(hit));
+    else misses.push(i);
   }
+
+  // A few at once: a database's CSV export waits on Postgres, so overlapping them pays even
+  // though rendering a note is CPU work. The caller keeps each call small (FEED_CHUNK_SIZE),
+  // so the cache write below lands often.
+  let next = 0;
+  const worker = async () => {
+    while (next < misses.length) {
+      const i = misses[next++];
+      const size = await measure(requests[i]);
+      if (size === null) continue;
+      sizes.set(requests[i].id, size);
+      fresh.push([keys[i], size]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(MEASURE_CONCURRENCY, misses.length) }, worker));
 
   if (redis && fresh.length > 0) {
     try {

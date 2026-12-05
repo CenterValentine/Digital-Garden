@@ -16,6 +16,8 @@ import "server-only";
 import { prisma } from "@/lib/database/client";
 import { generatedSizes } from "./sizes";
 import {
+  FEED_CHUNK_SIZE,
+  FEED_TIME_BUDGET_MS,
   FINDER_KINDS,
   FINDER_TRASH_ID,
   HOT_WINDOW_MS,
@@ -27,6 +29,7 @@ import {
   holdsViaContents,
   isFinderKind,
   isUuid,
+  shouldEndPage,
   versionOf,
 } from "./feed-logic";
 
@@ -296,7 +299,12 @@ export async function projectNodes(
   return { items, deletions: [...new Set(deletions)] };
 }
 
-export async function readChangeFeed(scope: FeedScope, cursorSeq: string, nowMs: number): Promise<FeedPage> {
+export async function readChangeFeed(
+  scope: FeedScope,
+  cursorSeq: string,
+  nowMs: number,
+  budgetMs: number = FEED_TIME_BUDGET_MS,
+): Promise<FeedPage> {
   const seq = BigInt(cursorSeq);
   const hotSince = new Date(nowMs - HOT_WINDOW_MS);
 
@@ -328,20 +336,40 @@ export async function readChangeFeed(scope: FeedScope, cursorSeq: string, nowMs:
     ...purges.map((p) => ({ id: p.contentId, seq: p.syncSeq, purged: true, changedAt: null as Date | null })),
   ].sort((a, b) => (a.seq < b.seq ? -1 : a.seq > b.seq ? 1 : 0));
   const page = merged.slice(0, FEED_PAGE_SIZE);
-  const hasMore = merged.length > FEED_PAGE_SIZE;
-  const nextSeq = page.reduce((max, entry) => (entry.seq > max ? entry.seq : max), seq);
 
+  // Projected in chunks under a time budget (feed-logic shouldEndPage): each chunk's sizes
+  // are cached as it finishes, and a page that runs long ends early with hasMore.
+  const startedAtMs = Date.now();
+  const items: FeedItem[] = [];
   const deletions: string[] = [];
-  for (const entry of page.filter((e) => e.purged)) deletions.push(entry.id, contentsId(entry.id));
-
-  const changedAtById = new Map(page.filter((e) => !e.purged).map((e) => [e.id, e.changedAt]));
-  const projection = await projectNodes(scope, [...changedAtById.keys()], changedAtById);
+  let nextSeq = seq;
+  let covered = 0;
+  while (covered < page.length) {
+    const chunk = page.slice(covered, covered + FEED_CHUNK_SIZE);
+    for (const entry of chunk) {
+      if (entry.purged) deletions.push(entry.id, contentsId(entry.id));
+      if (entry.seq > nextSeq) nextSeq = entry.seq;
+    }
+    const changedAtById = new Map(chunk.filter((e) => !e.purged).map((e) => [e.id, e.changedAt]));
+    const projection = await projectNodes(scope, [...changedAtById.keys()], changedAtById);
+    items.push(...projection.items);
+    deletions.push(...projection.deletions);
+    covered += chunk.length;
+    const end = shouldEndPage({
+      covered,
+      total: page.length,
+      elapsedMs: Date.now() - startedAtMs,
+      budgetMs,
+      cursorAdvanced: nextSeq > seq,
+    });
+    if (end) break;
+  }
 
   return {
-    items: projection.items,
-    deletions: [...new Set([...deletions, ...projection.deletions])],
+    items,
+    deletions: [...new Set(deletions)],
     nextSeq: nextSeq.toString(),
-    hasMore,
+    hasMore: merged.length > FEED_PAGE_SIZE || covered < page.length,
     lastChangedAtMs: latest ? latest.changedAt.getTime() : null,
   };
 }
