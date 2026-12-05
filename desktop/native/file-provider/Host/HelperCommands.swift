@@ -14,11 +14,12 @@ import ServiceManagement
 ///     garden-fp --resolve <path>                  Finder path → garden content id
 ///     garden-fp --configure <url>  < token        server + token (token on stdin, never argv)
 ///     garden-fp --install-poller | --remove-poller
+///     garden-fp --status                          registered? switched on? configured? poller?
 ///
 /// `--poll` (the login agent) and the fake-server controls still run inside the app.
 enum HelperCommands {
     static let names = ["--register-domain", "--remove-domain", "--signal", "--resolve", "--configure",
-                        "--install-poller", "--remove-poller"]
+                        "--install-poller", "--remove-poller", "--status"]
 
     /// Returns an exit code when a helper command ran, nil to start the app normally.
     static func run(_ args: [String]) -> Int32? {
@@ -35,7 +36,8 @@ enum HelperCommands {
         case "--resolve": result = operand.map(resolve) ?? failure("usage: --resolve <path>")
         case "--configure": result = operand.map(configure) ?? failure("usage: --configure <url> < token")
         case "--install-poller": result = poller(install: true)
-        default: result = poller(install: false)
+        case "--remove-poller": result = poller(install: false)
+        default: result = status()
         }
         let data = (try? JSONSerialization.data(withJSONObject: result, options: [.sortedKeys, .withoutEscapingSlashes])) ?? Data("{\"ok\":false}".utf8)
         FileHandle.standardOutput.write(data + Data("\n".utf8))
@@ -127,6 +129,34 @@ enum HelperCommands {
         } catch {
             return failure(error)
         }
+    }
+
+    /// What the Desktop app's first run needs to know. A new location is OFF until the user
+    /// switches it on (System Settings → General → Login Items & Extensions → File Providers);
+    /// `userEnabled:false` is the cue to send them there. `poller` is SMAppService.Status
+    /// (0 notRegistered, 1 enabled, 2 requiresApproval, 3 notFound).
+    private static func status() -> [String: Any] {
+        var domains: [NSFileProviderDomain] = []
+        let error = wait { done in
+            NSFileProviderManager.getDomainsWithCompletionHandler { found, error in
+                domains = found
+                done(error)
+            }
+        }
+        if let error { return failure(error) }
+        var reply: [String: Any] = [
+            "ok": true,
+            "configured": SyncConfig.load() != nil,
+            "poller": SMAppService.agent(plistName: "is.thinketh.garden.poller.plist").status.rawValue,
+        ]
+        if let garden = domains.first(where: { $0.identifier == Garden.domainIdentifier }) {
+            reply["registered"] = true
+            reply["displayName"] = garden.displayName
+            reply["userEnabled"] = garden.userEnabled
+        } else {
+            reply["registered"] = false
+        }
+        return reply
     }
 
     // MARK: - Plumbing

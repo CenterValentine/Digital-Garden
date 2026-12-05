@@ -54,6 +54,7 @@ H="/Applications/Garden FP Spike.app/Contents/MacOS/GardenSpike"
 "$H" --install-poller
 "$H" --remove-poller
 "$H" --remove-domain
+"$H" --status
 ```
 
 - `--configure <url>` writes the server and token to the App Group with mode 0600. The token
@@ -66,6 +67,9 @@ H="/Applications/Garden FP Spike.app/Contents/MacOS/GardenSpike"
 - `--install-poller` starts the login agent that checks for changes in the background.
   `--remove-poller` stops it.
 - `--remove-domain` removes the location and forgets this Mac's copy.
+- `--status` returns `registered`, `displayName`, `userEnabled`, `configured` and `poller`. A new
+  location is off until the user switches it on in System Settings, and `userEnabled:false` is
+  the cue to send them there.
 
 The host is **not sandboxed**, so `--resolve` can read any path Finder hands it. The extension
 is sandboxed.
