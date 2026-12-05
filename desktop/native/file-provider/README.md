@@ -19,17 +19,37 @@ Signing uses Apple Development on the free Personal Team, with no provisioning p
 team-prefixed App Group doesn't need one. The sync token is stored in the App Group, not the
 Keychain.
 
-Until M1's packaged Electron app exists, the host builds as a standalone app,
-`/Applications/Garden FP Spike.app`. In Phase 3, Electron bundles this binary and execs it.
+The Desktop app bundles this binary as `Contents/MacOS/garden-fp` and execs it, and embeds
+the extension (`desktop/build/after-pack.cjs` on the M1 branch).
+
+**Two build configurations, two identities:**
+
+| | Bundle ID | App Group | Use |
+|---|---|---|---|
+| **Release** | `is.thinketh.garden` (+ `.FileProvider`) | `NL5KNKV4FU.is.thinketh.garden` | what the Desktop app embeds (`DG_FP_PRODUCTS=…/build/Build/Products/Release`) |
+| **Debug** | `is.thinketh.garden.dev` (+ `.FileProvider`) | `NL5KNKV4FU.is.thinketh.garden.dev` | a standalone dev host for trying the extension alone |
+
+Both have `CFBundleVersion` 0. A build product that macOS registers, by running it or by
+Spotlight, can otherwise outrank the packaged Desktop app for its bundle ID. Then
+fileproviderd answers the real app with `-2004` ("a newer version is already installed") or
+`-2003` ("an older version is in use"). **Don't run the Release product directly.** If it
+was registered anyway, unregister it with `lsregister -u <app>`, where lsregister lives in
+`/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/`.
+Debug builds aren't embeddable, because Xcode splits them into a stub plus `*.debug.dylib`.
+
+The host declares no document types. The Desktop app owns `.dgnote`, `.dgchat` and
+`.dgworkflow`. The dev host's login agent still uses the production label, so don't install
+it on a Mac where the Desktop app's agent runs.
 
 ## Build and install
 
 ```bash
 cd desktop/native/file-provider
 xcodegen
+xcodebuild -project GardenFileProviderSpike.xcodeproj -scheme GardenSpike -configuration Release -derivedDataPath build -allowProvisioningUpdates build
+# standalone dev host only:
 xcodebuild -project GardenFileProviderSpike.xcodeproj -scheme GardenSpike -configuration Debug -derivedDataPath build -allowProvisioningUpdates build
-rm -rf "/Applications/Garden FP Spike.app"
-cp -R "build/Build/Products/Debug/GardenSpike.app" "/Applications/Garden FP Spike.app"
+cp -R "build/Build/Products/Debug/GardenSpike.app" "/Applications/Garden Dev Host.app"
 ```
 
 Run it from `/Applications`. Hidden folders such as `.claude/` trip sandbox denials for
@@ -46,7 +66,7 @@ These are what the Desktop app runs. Each prints one JSON object to stdout and e
 success or 1 on failure (`{"ok":false,"error":"…"}`). Logs never go to stdout.
 
 ```bash
-H="/Applications/Garden FP Spike.app/Contents/MacOS/GardenSpike"
+H="/Applications/Digital Garden.app/Contents/MacOS/garden-fp"
 "$H" --configure https://garden.example < token-file
 "$H" --register-domain "My Garden"
 "$H" --resolve ~/Library/CloudStorage/…/Notes/Plan.dgnote
@@ -80,9 +100,9 @@ A separate domain, "Garden (fake server)", is backed by a fake server in the App
 it to try Finder behaviour without a garden:
 
 ```bash
-open -n -a "/Applications/Garden FP Spike.app" --args --seed-register      # or --remove
-open -n -a "/Applications/Garden FP Spike.app" --args --offline on         # or off (signals on reconnect)
-open -n -a "/Applications/Garden FP Spike.app" --args --remote-edit Readme.txt
+open -n -a "/Applications/Garden Dev Host.app" --args --seed-register      # or --remove
+open -n -a "/Applications/Garden Dev Host.app" --args --offline on         # or off (signals on reconnect)
+open -n -a "/Applications/Garden Dev Host.app" --args --remote-edit Readme.txt
 ```
 
 The host window has the same controls.

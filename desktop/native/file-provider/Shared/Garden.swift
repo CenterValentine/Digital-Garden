@@ -9,8 +9,11 @@ import os
 /// share the App Group below. Until M1's packaged app exists, the Swift host plays the app.
 enum Garden {
     /// Team-prefixed (macOS-style) App Group: needs the team's signature, but no provisioning
-    /// profile. It also holds the sync token (decision D6, no Keychain group).
-    static let appGroup = "NL5KNKV4FU.is.thinketh.garden"
+    /// profile. It also holds the sync token (decision D6, no Keychain group). Read from
+    /// Info.plist (`GardenAppGroup`, set per build configuration) so the Debug dev host
+    /// (`NL5KNKV4FU.is.thinketh.garden.dev`) never shares state with the Desktop app.
+    static let appGroup = Bundle.main.object(forInfoDictionaryKey: "GardenAppGroup") as? String
+        ?? "NL5KNKV4FU.is.thinketh.garden"
 
     /// The garden itself, read and written through the sync API (FILE-PROVIDER-SYNC-API.md).
     /// The identifier never changes once a Mac has it; the name is the caller's
