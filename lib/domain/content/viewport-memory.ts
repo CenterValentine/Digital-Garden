@@ -204,6 +204,34 @@ export function resolveRestoreOffset(
 }
 
 /**
+ * Did this scroll event come from the content collapsing under the reader,
+ * rather than from the reader?
+ *
+ * When a container's content is torn down and rebuilt in place, the browser
+ * clamps `scrollTop` to the new, smaller maximum and fires a real scroll
+ * event. The case that makes this routine is TipTap recreating the note
+ * editor when the collaboration provider sleeps or wakes (#319). Recording
+ * that event would overwrite the reader's position with the clamp, and the
+ * restore that follows would faithfully restore the top.
+ *
+ * A reader cannot scroll past the end, so the signature is "pinned at the
+ * container's maximum, which is now below the remembered offset". A genuine
+ * scroll up records normally (it isn't pinned at the max), so the remembered
+ * offset can only be held, never invented. If the content really did get
+ * shorter, `resolveRestoreOffset` already handles the stale offset on restore.
+ */
+export function isCollapseClamp(
+  saved: number | undefined,
+  scrollTop: number,
+  scrollHeight: number,
+  clientHeight: number
+): boolean {
+  if (saved === undefined || saved <= 0) return false;
+  const maxScroll = Math.max(0, scrollHeight - clientHeight);
+  return maxScroll < saved && scrollTop >= maxScroll - 1;
+}
+
+/**
  * Find the element that actually scrolls inside `root`.
  *
  * Needed because a content type's real scroller is usually NOT the wrapper we

@@ -18,6 +18,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { useContentAnchorStore } from "@/state/content-anchor-store";
 import {
   findScrollableElement,
+  isCollapseClamp,
   readViewport,
   recordViewport,
   resolveRestoreOffset,
@@ -46,9 +47,20 @@ const MAX_RESTORE_FRAMES = 20;
 export function useViewportMemory(
   contentId: string | null | undefined,
   region: ViewportRegion,
-  options: { enabled?: boolean } = {}
+  options: {
+    enabled?: boolean;
+    /**
+     * Re-run the restore when this identity changes, even though `contentId`
+     * did not. For content rebuilt in place for the SAME document: pass the
+     * TipTap editor instance, which is recreated when the collaboration
+     * provider sleeps or wakes (#319). Leave unset where only `contentId`
+     * changes bring new content.
+     */
+    restoreKey?: unknown;
+  } = {}
 ) {
   const enabled = options.enabled ?? true;
+  const restoreKey = options.restoreKey;
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   // While a restore is pending we must not RECORD. On the warm-switch path a
@@ -63,6 +75,18 @@ export function useViewportMemory(
       if (suppressRef.current || !enabled) return;
       const target = event.target;
       if (!(target instanceof HTMLElement)) return;
+      // Content collapsed under the reader (an in-place rebuild): the browser's
+      // clamp is not a position worth remembering. See `isCollapseClamp`.
+      if (
+        isCollapseClamp(
+          readViewport(contentId, region),
+          target.scrollTop,
+          target.scrollHeight,
+          target.clientHeight
+        )
+      ) {
+        return;
+      }
       recordViewport(contentId, region, target.scrollTop);
     },
     [contentId, region, enabled]
@@ -132,7 +156,8 @@ export function useViewportMemory(
       // leaves the previous one's offset in place — a zero-check would read
       // that as "the reader already moved" and strand them at an offset that
       // belongs to different content. Every run of this effect means content
-      // just (re)arrived, so the remembered offset — or the top — is always the
+      // just (re)arrived (a new `contentId`, or a `restoreKey` rebuild of the
+      // same one), so the remembered offset — or the top — is always the
       // right answer.
       scroller.scrollTop = offset ?? 0;
       suppressRef.current = false;
@@ -144,7 +169,9 @@ export function useViewportMemory(
       cancelAnimationFrame(raf);
       suppressRef.current = false;
     };
-  }, [contentId, region, enabled]);
+    // `restoreKey` is read only as a trigger: a new identity means the content
+    // was rebuilt in place and needs the remembered offset again (#319).
+  }, [contentId, region, enabled, restoreKey]);
 
   return rootRef;
 }
