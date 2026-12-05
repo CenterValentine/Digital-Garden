@@ -6,7 +6,7 @@
 	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>NL5KNKV4FU.org.davidvalentine.garden.fpspike</string>
+		<string>NL5KNKV4FU.is.thinketh.garden</string>
 	</array>
 	<key>com.apple.security.network.client</key>
 	<true/>

@@ -105,7 +105,7 @@ final class StickyContents {
     private var stored: Stored
 
     private init() {
-        let dir = Spike.containerURL.appendingPathComponent("LocalState", isDirectory: true)
+        let dir = Garden.containerURL.appendingPathComponent("LocalState", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         url = dir.appendingPathComponent("sticky-contents.json")
         stored = (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(Stored.self, from: $0) } ?? Stored()

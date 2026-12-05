@@ -17,7 +17,7 @@
 			<string>Owner</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>org.davidvalentine.garden.note</string>
+				<string>is.thinketh.garden.note</string>
 			</array>
 		</dict>
 	</array>
@@ -53,7 +53,7 @@
 			<key>UTTypeDescription</key>
 			<string>Digital Garden Note</string>
 			<key>UTTypeIdentifier</key>
-			<string>org.davidvalentine.garden.note</string>
+			<string>is.thinketh.garden.note</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>

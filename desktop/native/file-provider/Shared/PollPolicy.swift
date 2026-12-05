@@ -29,7 +29,7 @@ enum PollPolicy {
 /// "The user did something with the garden in Finder" — stamped by the extension, read by
 /// the helper. One timestamp file in the App Group; losing a stamp only delays a reset.
 enum LocalActivity {
-    private static var url: URL { Spike.containerURL.appendingPathComponent("LocalState/last-local-activity") }
+    private static var url: URL { Garden.containerURL.appendingPathComponent("LocalState/last-local-activity") }
 
     static func stamp(_ now: Date = Date()) {
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)

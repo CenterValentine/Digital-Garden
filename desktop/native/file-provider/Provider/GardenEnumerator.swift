@@ -33,7 +33,7 @@ final class GardenEnumerator: NSObject, NSFileProviderEnumerator {
     func enumerateItems(for observer: NSFileProviderEnumerationObserver, startingAt page: NSFileProviderPage) {
         do {
             let entries = try Self.currentEntries(server).values.filter(belongsHere)
-            Spike.log.debug("enumerateItems \(self.container.rawValue, privacy: .public) → \(entries.count)")
+            Garden.log.debug("enumerateItems \(self.container.rawValue, privacy: .public) → \(entries.count)")
             observer.didEnumerate(entries.map(GardenItem.init))
             observer.finishEnumerating(upTo: nil)
         } catch {
@@ -56,7 +56,7 @@ final class GardenEnumerator: NSObject, NSFileProviderEnumerator {
             // (here) or the folder is trashed (an update, its parent becomes the trash).
             let deletedIDs = gone.map(\.id) + gone.filter(Projection.isNote).map { Projection.contentsID($0.id) }
             StickyContents.shared.remove(gone.map(\.id))
-            Spike.log.debug("enumerateChanges since \(since.server):\(since.sticky) → \(updated.count) updated, \(deletedIDs.count) deleted")
+            Garden.log.debug("enumerateChanges since \(since.server):\(since.sticky) → \(updated.count) updated, \(deletedIDs.count) deleted")
             observer.didUpdate(updated.map(GardenItem.init))
             observer.didDeleteItems(withIdentifiers: deletedIDs.map(IDMap.itemID))
             observer.finishEnumeratingChanges(

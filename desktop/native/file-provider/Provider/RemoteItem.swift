@@ -144,7 +144,7 @@ final class RemoteEnumerator: NSObject, NSFileProviderEnumerator {
         do {
             try pull()
             let entries = container == .workingSet ? SyncStore.shared.all() : SyncStore.shared.children(of: containerID)
-            Spike.log.debug("remote enumerateItems \(self.container.rawValue, privacy: .public) → \(entries.count)")
+            Garden.log.debug("remote enumerateItems \(self.container.rawValue, privacy: .public) → \(entries.count)")
             observer.didEnumerate(entries.map(RemoteItem.init))
             observer.finishEnumerating(upTo: nil)
         } catch let error as SyncAPIError {
@@ -162,7 +162,7 @@ final class RemoteEnumerator: NSObject, NSFileProviderEnumerator {
                 return
             }
             let updated = container == .workingSet ? changes.updated : changes.updated.filter { $0.item.parentId == containerID }
-            Spike.log.debug("remote enumerateChanges → \(updated.count) updated, \(changes.deleted.count) deleted")
+            Garden.log.debug("remote enumerateChanges → \(updated.count) updated, \(changes.deleted.count) deleted")
             observer.didUpdate(updated.map(RemoteItem.init))
             observer.didDeleteItems(withIdentifiers: changes.deleted.map(RemoteItem.identifier))
             observer.finishEnumeratingChanges(upTo: SyncStore.shared.anchor, moreComing: false)
