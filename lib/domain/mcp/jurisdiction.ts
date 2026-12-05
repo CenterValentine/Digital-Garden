@@ -22,6 +22,7 @@ import { canRead, canWrite, resolveDataTableAccess } from "@/lib/domain/data/ser
 import { relationReachableTableIds, resolveDatabaseRef } from "@/lib/domain/data/server/resolve";
 import { loadTable } from "@/lib/domain/data/server/queries";
 import type { DataTable } from "@/lib/domain/data";
+import { isCharterMetadata } from "@/lib/domain/ai/charters/registry";
 import type { McpPrincipal } from "./auth";
 
 interface NodeLite {
@@ -37,6 +38,7 @@ export class McpScope {
   private nodes: Map<string, NodeLite> | null = null;
   private subtree: Set<string> | null = null;
   private tables: Set<string> | null = null;
+  private ledgers: Set<string> | null = null;
 
   constructor(principal: McpPrincipal) {
     this.userId = principal.userId;
@@ -95,7 +97,32 @@ export class McpScope {
     if (!map.has(nodeId)) return false; // not the owner's, or deleted
     if (this.wholeGarden) return true;
     const ids = await this.subtreeIds();
-    return ids !== null && ids.has(nodeId);
+    if (ids !== null && ids.has(nodeId)) return true;
+    return (await this.charterLedgerIds()).has(nodeId);
+  }
+
+  /**
+   * D3 (MCP-CHARTERS-AND-SCHEMA-PLAN, owner default "yes"): a charter in
+   * reach brings its OWN ledgers — the tables referenced to it
+   * (`ownedByNoteId`: its master ledger and quest ledgers) — wherever they
+   * are stored. Deliberately NOT fed into the relation walk: a quest
+   * ledger links to the user's output tables, and reaching a charter must
+   * not silently reach those.
+   */
+  private async charterLedgerIds(): Promise<Set<string>> {
+    if (this.ledgers) return this.ledgers;
+    const ids = (await this.subtreeIds()) ?? new Set<string>();
+    const owned = await prisma.contentNode.findMany({
+      where: { ownerId: this.userId, contentType: "data", deletedAt: null, ownedByNoteId: { in: [...ids] } },
+      select: { id: true, ownedByNoteId: true },
+    });
+    const owners = [...new Set(owned.map((o) => o.ownedByNoteId).filter((id): id is string => !!id))];
+    const charters = owners.length
+      ? await prisma.notePayload.findMany({ where: { contentId: { in: owners } }, select: { contentId: true, metadata: true } })
+      : [];
+    const charterIds = new Set(charters.filter((c) => isCharterMetadata(c.metadata)).map((c) => c.contentId));
+    this.ledgers = new Set(owned.filter((o) => o.ownedByNoteId && charterIds.has(o.ownedByNoteId)).map((o) => o.id));
+    return this.ledgers;
   }
 
   /** Databases in scope: under a root, or relation-reachable from one that is. */
@@ -106,7 +133,7 @@ export class McpScope {
     const ids = (await this.subtreeIds()) ?? new Set<string>();
     const rootTables = [...ids].filter((id) => map.get(id)?.contentType === "data");
     const reach = rootTables.length > 0 ? await relationReachableTableIds(rootTables) : new Set<string>();
-    this.tables = new Set([...rootTables, ...reach]);
+    this.tables = new Set([...rootTables, ...reach, ...(await this.charterLedgerIds())]);
     return this.tables;
   }
 

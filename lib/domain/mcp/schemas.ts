@@ -13,6 +13,7 @@
  */
 
 import { z } from "zod";
+import { proposedColumn, proposedOption } from "@/lib/domain/data/column-adds";
 
 const CONTENT_TYPES = [
   "note",
@@ -42,9 +43,9 @@ export const searchInput = z.object({
     .string()
     .describe("Text to match against titles and indexed content. Empty = list the most recently updated items of `types`."),
   types: z
-    .array(z.enum(CONTENT_TYPES))
+    .array(z.enum([...CONTENT_TYPES, "charter"]))
     .optional()
-    .describe('Restrict to these content types ("data" = a database). Default: note, folder, data.'),
+    .describe('Restrict to these content types ("data" = a database; "charter" = the user\'s procedures, which are notes or folders). Default: note, folder, data — charters among them are marked CHARTER.'),
   tags: z.array(z.string()).optional().describe("Tag slugs the item must carry ALL of."),
   limit: z.number().int().min(1).max(50).optional().describe("Maximum hits. Default 10, max 50."),
 });
@@ -57,14 +58,14 @@ export const listTreeInput = z.object({
   depth: z.number().int().min(1).max(3).optional().describe("Levels to descend. Default 1, max 3."),
 });
 
-export const READ_PARTS = ["body", "tags", "backlinks", "outline", "profile", "context", "images"] as const;
+export const READ_PARTS = ["body", "tags", "backlinks", "outline", "profile", "context", "images", "charter", "source"] as const;
 
 export const readInput = z.object({
   id,
   parts: z
     .array(z.enum(READ_PARTS))
     .optional()
-    .describe('What to include. Default ["body", "tags", "context"]. Add "backlinks" (what links here), "outline" (blocks with their ids and types), "profile" (databases only: value distributions over up to 5,000 rows), "images" (the note\'s images as image content you can see directly, up to 6). Omit "body" for a cheap metadata read.'),
+    .describe('What to include. Default ["body", "tags", "context"]. Add "backlinks" (what links here), "outline" (blocks with their ids and types), "profile" (databases only: value distributions over up to 5,000 rows), "images" (the note\'s images as image content you can see directly, up to 6). Omit "body" for a cheap metadata read. A CHARTER (the user\'s procedure for a recurring task) reads by default as its compiled procedure — follow it; "source" gives its raw note instead, for editing; "charter" asks for the compiled procedure explicitly.'),
   backlinkTypes: z
     .array(z.enum([...CONTENT_TYPES, "conversation"]))
     .optional()
@@ -162,13 +163,114 @@ export const deleteRowsInput = z.object({
   reason: z.string().min(1).max(280).describe("Why these rows go, in the user's words. Shown when the user is asked to confirm."),
 });
 
+/**
+ * garden_change_columns (MCP-CHARTERS-AND-SCHEMA-PLAN §B4). Flat: one list
+ * per kind of change, every list optional — "omitted means unchanged".
+ * Shapes only; limits a model can trip over (description length, option
+ * counts, after-XOR-before) are judged in execute and refused with a reason,
+ * never at parse time.
+ */
+const columnRef = z.string().describe("A column's id (preferred: it survives a rename) or its exact name");
+
+export const changeColumnsInput = z.object({
+  database,
+  mode: z
+    .enum(["plan", "apply"])
+    .optional()
+    .describe('"plan" (default) writes nothing: it returns each change as will_apply / already_present / unchanged / refused, plus the schema fingerprint. "apply" writes and requires expectSchema.'),
+  expectSchema: z
+    .string()
+    .optional()
+    .describe("Required for apply: the schema fingerprint (sch_…) from your plan call or garden_read. If the schema changed since, nothing is written and a fresh plan comes back."),
+  add: z
+    .array(proposedColumn)
+    .optional()
+    .describe("Columns the database should have, max 30. Each needs a description: what goes in it and where its values come from. Names the table already has are reported as already_present, never duplicated. New columns go at the end unless a move places them."),
+  describe: z
+    .array(
+      z.object({
+        column: columnRef,
+        description: z.string().describe(`The new description, max 280 characters; it overwrites the old one. "" clears it.`),
+      })
+    )
+    .optional()
+    .describe("Overwrite existing columns' descriptions. Columns not named keep theirs."),
+  options: z
+    .array(
+      z.object({
+        column: columnRef,
+        add: z.array(proposedOption).describe("Options to add (label; color intent; status group), max 50. Labels the column already has are reported, not re-added."),
+      })
+    )
+    .optional()
+    .describe("Add options to existing select, multiSelect or status columns. Existing options are kept."),
+  move: z
+    .array(
+      z.object({
+        column: columnRef,
+        after: columnRef.optional(),
+        before: columnRef.optional(),
+      })
+    )
+    .optional()
+    .describe("Place a column after OR before another (exactly one of the two), applied in order. ONLY when the user asked for that placement; columns not named keep their positions."),
+});
+
+/**
+ * garden_rename_columns / garden_delete_columns — ISOLATED from
+ * garden_change_columns on purpose (owner directive 2026-12-01): a model
+ * can never reach a rename or a delete through ordinary column writing, and
+ * each call carries the user's own request.
+ */
+const userRequest = z
+  .string()
+  .describe("REQUIRED: what the user asked for, in their words (e.g. \"rename Stage to Pipeline\"). These tools run only on the user's clear request, never on your own judgement.");
+const restructureMode = z
+  .enum(["plan", "apply"])
+  .optional()
+  .describe('"plan" (default) writes nothing and returns each change plus the schema fingerprint; "apply" writes and requires expectSchema.');
+const restructureExpect = z
+  .string()
+  .optional()
+  .describe("Required for apply: the schema fingerprint (sch_…) from your plan call. If the columns changed since, nothing is written and a fresh plan comes back.");
+
+export const renameColumnsInput = z.object({
+  database,
+  renames: z
+    .array(z.object({ column: columnRef, to: z.string().describe("The new name.") }))
+    .describe("The columns to rename, each to a name the table does not already use; max 10."),
+  userRequest,
+  mode: restructureMode,
+  expectSchema: restructureExpect,
+});
+
+export const deleteColumnsInput = z.object({
+  database,
+  columns: z.array(columnRef).describe("The columns to delete (soft delete: values are kept and the user can restore them); max 10."),
+  userRequest,
+  mode: restructureMode,
+  expectSchema: restructureExpect,
+});
+
+/** garden_record_sitting (MCP-CHARTERS-AND-SCHEMA-PLAN §A4). One call at the END of a run. */
+export const recordSittingInput = z.object({
+  charter: z.string().describe("The charter's id, or its exact title (garden_search with types [\"charter\"] lists them)."),
+  quest: z
+    .string()
+    .describe("The quest's label — the ongoing matter this run worked on (e.g. \"Job hunt 2026\"). CONTINUE an existing quest: a refusal or garden_read of the master ledger lists them. One matter is one quest, never one per item."),
+  items: z.number().describe("How many items this run processed (0 is fine). Added to the quest's total on the server."),
+  objective: z.string().optional().describe("For a NEW quest only: what each sitting works toward."),
+  tokens: z.number().optional().describe("Approximate model tokens this run used, if you know them. Added on the server."),
+  costUsd: z.number().optional().describe("Estimated USD this run cost, if you know it. Added on the server."),
+});
+
 export const writeNoteInput = z.object({
   id: z.string().optional().describe("The item to write to: a note (its body), or a database, folder, file or chat (its notes panel). Omit to CREATE a new note."),
   title: z.string().optional().describe("Title for a new note (required when id is omitted)."),
   parentId: z
     .string()
     .optional()
-    .describe("Folder for a new note. Required unless the token has exactly one root folder. Never the garden root — use garden_list_tree to choose where the user keeps this kind of thing."),
+    .describe("Folder or note to hold the new note (a note can hold content, like a folder). Required unless the token has exactly one root folder. Never the garden root — use garden_list_tree to choose where the user keeps this kind of thing."),
   content: z.string().describe("Markdown. Leave any ```dg-block fences you read exactly as they were — they are blocks the serializer could not express as markdown."),
   mode: z
     .enum(["append", "replace"])
@@ -182,7 +284,7 @@ export const writeNoteInput = z.object({
 
 export const writeCodeInput = z.object({
   id: z.string().optional().describe("The code node to overwrite. Omit to create one."),
-  parentId: z.string().optional().describe("Folder for a new code node (required when id is omitted)."),
+  parentId: z.string().optional().describe("Folder or note to hold a new code node (required when id is omitted)."),
   title: z.string().optional().describe("Title for a new code node (required when id is omitted)."),
   language: z.string().optional().describe("Language id, e.g. typescript, python, sql (new nodes)."),
   code: z.string().describe("The full source text."),
@@ -190,7 +292,7 @@ export const writeCodeInput = z.object({
 });
 
 export const uploadFileInput = z.object({
-  parentId: z.string().describe("Folder to upload into."),
+  parentId: z.string().describe("Folder or note to upload into."),
   filename: z.string().min(1).max(255).describe("File name with extension."),
   mimeType: z.string().describe("MIME type, e.g. image/png, application/pdf, text/csv."),
   base64: z.string().optional().describe("The bytes, base64-encoded. Max 2 MB decoded. Use sourceUrl for anything you did not generate yourself."),
@@ -199,7 +301,7 @@ export const uploadFileInput = z.object({
 });
 
 export const createFolderInput = z.object({
-  parentId: z.string().describe("Parent folder."),
+  parentId: z.string().describe("Parent: a folder or a note (a note can hold content, like a folder)."),
   title: z.string().min(1).max(255).describe("Folder title. An existing folder with this title is returned instead of duplicated."),
 });
 

@@ -2,8 +2,16 @@
 
 /**
  * Right-click menu for a database column — on its header or on any of its
- * cells (owner, 2026-10-09):
+ * cells (owner, 2026-10-09), and the header's ⌄ button (owner, 2026-12-01):
  *
+ *   Edit column… → the column's details panel (name, description, type
+ *     settings, protection) — the same one double-click opens, now
+ *     discoverable without knowing the gesture (owner, 2026-12-01).
+ *   Sort ascending / descending / Remove sort → THIS column becomes the
+ *     view's first sort (other sorts are kept behind it, up to three).
+ *   Filter by this column… → the view's Filter panel, with a new condition
+ *     on this column ready to fill in. Same view settings as the Sort and
+ *     Filter bar, so both ways in always agree.
  *   Insert column left / right → the same add-column form as the header
  *     row's "+" (AddColumnPanel), opened on the clicked column, landing beside it.
  *   Hide column / Hide N columns → in THIS VIEW only (columnPrefs.hidden);
@@ -18,7 +26,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeftToLine, ArrowRightToLine, Eye, EyeOff, Trash2 } from "lucide-react";
+import { ArrowDownNarrowWide, ArrowLeftToLine, ArrowRightToLine, ArrowUpNarrowWide, Eye, EyeOff, ListFilter, Pencil, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/core/utils";
 import { calculateMenuPosition, type CalculatedPosition } from "@/lib/core/menu-positioning";
 
@@ -28,8 +36,28 @@ export interface ColumnContextMenuState {
   y: number;
 }
 
+/** The Sort / Filter section for the menu's column; absent = the section is not shown. */
+export interface ColumnViewActions {
+  /** This column's current sort in the view, if any. */
+  direction: "asc" | "desc" | null;
+  /** Type-aware hints, e.g. "A → Z". */
+  hints: { asc: string; desc: string };
+  /** Why sorting is unavailable (type, locked view), or null. */
+  sortBlockedReason: string | null;
+  /** Why filtering is unavailable, or null. */
+  filterBlockedReason: string | null;
+  /** The view already filters on this column. */
+  filtered: boolean;
+  onSort: (direction: "asc" | "desc" | null) => void;
+  onFilter: () => void;
+}
+
 interface DataColumnContextMenuProps {
   menu: ColumnContextMenuState;
+  /** Sort / filter on this column (views only; not for query tables). */
+  viewActions?: ColumnViewActions | null;
+  /** Open the column's details panel — what double-click opens. Absent = not offered. */
+  onEdit?: () => void;
   /** How many columns Delete acts on (≥1). */
   deleteCount: number;
   /** Delete is unavailable (e.g. a locked system column is in the set). */
@@ -62,6 +90,8 @@ export function DataColumnContextMenu({
   hiddenCount,
   onShowHidden,
   viewName,
+  viewActions,
+  onEdit,
   onClose,
 }: DataColumnContextMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -125,6 +155,64 @@ export function DataColumnContextMenu({
       style={pos ? { left: pos.x, top: pos.y } : { left: 0, top: 0, visibility: "hidden" }}
       onContextMenu={(e) => e.preventDefault()}
     >
+      {onEdit && (
+        <>
+          <button type="button" role="menuitem" className={itemClass} onClick={onEdit} title="Name, description, type settings and protection">
+            <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
+            Edit column…
+            <span className="ml-auto pl-3 text-[10px] text-muted-foreground">double-click</span>
+          </button>
+          <div className="my-1 h-px bg-border" />
+        </>
+      )}
+      {viewActions && (
+        <>
+          <button
+            type="button"
+            role="menuitemradio"
+            aria-checked={viewActions.direction === "asc"}
+            className={cn(itemClass, viewActions.direction === "asc" && "font-medium text-primary")}
+            disabled={Boolean(viewActions.sortBlockedReason)}
+            title={viewActions.sortBlockedReason ?? "Sort the view by this column first"}
+            onClick={() => viewActions.onSort("asc")}
+          >
+            <ArrowUpNarrowWide className="h-3.5 w-3.5 text-muted-foreground" />
+            Sort ascending
+            <span className="ml-auto pl-3 text-[10px] text-muted-foreground">{viewActions.hints.asc}</span>
+          </button>
+          <button
+            type="button"
+            role="menuitemradio"
+            aria-checked={viewActions.direction === "desc"}
+            className={cn(itemClass, viewActions.direction === "desc" && "font-medium text-primary")}
+            disabled={Boolean(viewActions.sortBlockedReason)}
+            title={viewActions.sortBlockedReason ?? "Sort the view by this column first"}
+            onClick={() => viewActions.onSort("desc")}
+          >
+            <ArrowDownNarrowWide className="h-3.5 w-3.5 text-muted-foreground" />
+            Sort descending
+            <span className="ml-auto pl-3 text-[10px] text-muted-foreground">{viewActions.hints.desc}</span>
+          </button>
+          {viewActions.direction && !viewActions.sortBlockedReason && (
+            <button type="button" role="menuitem" className={itemClass} onClick={() => viewActions.onSort(null)}>
+              <X className="h-3.5 w-3.5 text-muted-foreground" />
+              Remove sort
+            </button>
+          )}
+          <button
+            type="button"
+            role="menuitem"
+            className={cn(itemClass, viewActions.filtered && "font-medium text-primary")}
+            disabled={Boolean(viewActions.filterBlockedReason)}
+            title={viewActions.filterBlockedReason ?? (viewActions.filtered ? "Add another condition on this column" : "Show only rows that match a condition on this column")}
+            onClick={viewActions.onFilter}
+          >
+            <ListFilter className="h-3.5 w-3.5 text-muted-foreground" />
+            Filter by this column…
+          </button>
+          <div className="my-1 h-px bg-border" />
+        </>
+      )}
       <button type="button" role="menuitem" className={itemClass} onClick={() => onInsert("left")}>
         <ArrowLeftToLine className="h-3.5 w-3.5 text-muted-foreground" />
         Insert column left

@@ -8,7 +8,7 @@ import "server-only";
  * same catalog and builder chat's `insert_block` uses.
  */
 
-import crypto from "crypto";
+import { holdingContentTypes, holdingTypesPhrase } from "@/lib/domain/content/containers";
 import type { JSONContent } from "@tiptap/core";
 import { prisma } from "@/lib/database/client";
 import type { Prisma } from "@/lib/database/generated/prisma";
@@ -19,20 +19,22 @@ import { markdownToTiptapResult } from "@/lib/domain/content/markdown";
 import { extractSearchTextFromCode } from "@/lib/domain/content/search-text";
 import { generateUniqueSlug } from "@/lib/domain/content/slug";
 import { validateExternalUrl } from "@/lib/domain/content/external-validation";
-import { ORDER_TRANSACTION, claimSiblingSlot } from "@/lib/domain/content/sibling-slot";
 import { NoteEditRefused, writeNoteContent } from "@/lib/domain/content/write-note-content";
 import { linkifyWikiRefsInTiptap } from "@/lib/domain/editor/wiki-link-refs";
 import { sanitizeTipTapJsonWithExtensions } from "@/lib/domain/editor/unsupported-content";
 import { getBlockDefinition } from "@/lib/domain/blocks/registry";
 import { buildBlockNode, findBlocksInDoc, getInsertBlockCatalog } from "@/lib/domain/ai/tools/editor-tools";
 import { findOrCreateFolder } from "@/lib/domain/ai/documents";
-import { getUserStorageProvider } from "@/lib/infrastructure/storage";
+import { storeNewFile } from "@/lib/domain/content/store-file";
 import type { McpScope } from "../jurisdiction";
 import { internalError, ok, refuse, type McpToolResult } from "../results";
 
 export const UPLOAD_BASE64_MAX_BYTES = 2 * 1024 * 1024;
 const UPLOAD_URL_MAX_BYTES = 25 * 1024 * 1024;
 const UPLOAD_URL_TIMEOUT_MS = 30_000;
+
+/** Notes hold content too (containers.ts, 2026-12-02); the wording follows the table. */
+const PARENT_REFUSAL = `That parent is not reachable with this token, or can't hold content (it must be ${holdingTypesPhrase()}).`;
 
 async function ownedNode(scope: McpScope, id: string, types?: string[]) {
   if (!(await scope.nodeInScope(id))) return null;
@@ -60,8 +62,8 @@ async function resolveParentFolder(scope: McpScope, parentId: string | undefined
         "parentId is required: this token reaches more than one folder, and new items are never created at the garden root. Use garden_list_tree to pick the folder where the user keeps this kind of thing.",
     };
   }
-  const folder = await ownedNode(scope, candidate, ["folder"]);
-  if (!folder) return { refusal: "That parent folder is not reachable with this token, or is not a folder." };
+  const folder = await ownedNode(scope, candidate, holdingContentTypes());
+  if (!folder) return { refusal: PARENT_REFUSAL };
   return { id: folder.id };
 }
 
@@ -174,8 +176,8 @@ export async function writeCode(
 
 export async function createFolder(scope: McpScope, input: { parentId: string; title: string }): Promise<McpToolResult> {
   try {
-    const parent = await ownedNode(scope, input.parentId, ["folder"]);
-    if (!parent) return refuse("That parent folder is not reachable with this token, or is not a folder.");
+    const parent = await ownedNode(scope, input.parentId, holdingContentTypes());
+    if (!parent) return refuse(PARENT_REFUSAL);
     const result = await findOrCreateFolder(scope.userId, input.title.trim(), parent.id);
     return ok(`${result.created ? "Created" : "Found existing"} folder "${input.title.trim()}" (${result.contentNodeId}) in ${parent.title}.`, {
       id: result.contentNodeId,
@@ -229,8 +231,8 @@ export async function uploadFile(
   try {
     if (!input.base64 && !input.sourceUrl) return refuse("Give either base64 or sourceUrl.");
     if (input.base64 && input.sourceUrl) return refuse("Give base64 OR sourceUrl, not both.");
-    const parent = await ownedNode(scope, input.parentId, ["folder"]);
-    if (!parent) return refuse("That parent folder is not reachable with this token, or is not a folder.");
+    const parent = await ownedNode(scope, input.parentId, holdingContentTypes());
+    if (!parent) return refuse(PARENT_REFUSAL);
 
     let buffer: Buffer;
     let mimeType = input.mimeType;
@@ -255,55 +257,14 @@ export async function uploadFile(
       return ok(`Overwrote file "${target.title}" (${target.id}) with ${buffer.length} bytes; every reference follows.`, { id: target.id, overwritten: true, bytes: buffer.length });
     }
 
-    const checksum = crypto.createHash("sha256").update(buffer).digest("hex");
-    const fileExtension = input.filename.split(".").pop() || "";
-    const storageKey = `uploads/${scope.userId}/${Date.now()}-${crypto.randomBytes(8).toString("hex")}.${fileExtension}`;
-    const storage = await getUserStorageProvider(scope.userId);
-    await storage.uploadFile(storageKey, buffer, mimeType);
-    let searchText = "";
-    try {
-      const { DocumentExtractor } = await import("@/lib/infrastructure/media/document-extractor");
-      searchText = await new DocumentExtractor(storage, false).extractText(storageKey, mimeType);
-    } catch {
-      // extraction is best-effort
-    }
-    const slug = await generateUniqueSlug(input.filename, scope.userId);
-    const created = await prisma.$transaction(async (tx) => {
-      const displayOrder = await claimSiblingSlot(tx, { ownerId: scope.userId, parentId: parent.id, placement: "bottom" });
-      return tx.contentNode.create({
-        data: {
-          ownerId: scope.userId,
-          title: input.filename,
-          slug,
-          contentType: "file",
-          parentId: parent.id,
-          displayOrder,
-          filePayload: {
-            create: {
-              fileName: input.filename,
-              fileExtension,
-              mimeType,
-              fileSize: BigInt(buffer.length),
-              checksum,
-              storageProvider: "r2",
-              storageKey,
-              searchText,
-              uploadStatus: "ready",
-              uploadedAt: new Date(),
-              isProcessed: false,
-              processingStatus: "none",
-            },
-          },
-        },
-        select: { id: true },
-      });
-    }, ORDER_TRANSACTION);
-    return ok(`Uploaded "${input.filename}" (${created.id}, ${buffer.length} bytes, ${mimeType}) into ${parent.title}.${searchText ? ` ${searchText.length} chars of text extracted for search.` : ""}`, {
-      id: created.id,
+    // One store path for every server-side uploader (store-file.ts) — Finder uses it too.
+    const stored = await storeNewFile({ userId: scope.userId, parentId: parent.id, fileName: input.filename, mimeType, buffer });
+    return ok(`Uploaded "${input.filename}" (${stored.id}, ${buffer.length} bytes, ${mimeType}) into ${parent.title}.${stored.extractedChars > 0 ? ` ${stored.extractedChars} chars of text extracted for search.` : ""}`, {
+      id: stored.id,
       parentId: parent.id,
       bytes: buffer.length,
       mimeType,
-      extractedChars: searchText.length,
+      extractedChars: stored.extractedChars,
     });
   } catch (error) {
     logger.warn({ layer: "ai", event: "mcp:upload_file_caught", summary: "garden_upload_file failed", error });

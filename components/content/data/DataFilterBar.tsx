@@ -14,7 +14,7 @@
  * pagination stays correct.
  */
 
-import { useCallback, useState } from "react";
+import { useCallback, useImperativeHandle, useState } from "react";
 import { ArrowUpDown, ListFilter, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/core/utils";
 import {
@@ -69,7 +69,7 @@ function toConditions(filters: FilterNode | null | undefined): FilterCondition[]
 }
 
 /** Types a sort can order meaningfully. multiSelect and files have no single value. */
-const SORTABLE_TYPES: ReadonlySet<string> = new Set([
+export const SORTABLE_TYPES: ReadonlySet<string> = new Set([
   "text",
   "longText",
   "number",
@@ -82,21 +82,69 @@ const SORTABLE_TYPES: ReadonlySet<string> = new Set([
   "phone",
 ]);
 
+/**
+ * What a sort means for a column's type, in the words a header menu shows
+ * next to "Sort ascending / descending" — "A → Z" reads faster than the
+ * direction's name.
+ */
+export function sortDirectionHints(type: string): { asc: string; desc: string } {
+  switch (type) {
+    case "number":
+      return { asc: "1 → 9", desc: "9 → 1" };
+    case "date":
+      return { asc: "Old → New", desc: "New → Old" };
+    case "checkbox":
+      return { asc: "☐ → ☑", desc: "☑ → ☐" };
+    case "select":
+    case "status":
+      return { asc: "Option order", desc: "Reversed" };
+    default:
+      return { asc: "A → Z", desc: "Z → A" };
+  }
+}
+
+/** Opened from outside the bar — a column header's "Filter by this column…". */
+export interface DataFilterBarHandle {
+  /** Open the filter panel with a new condition on this column, ready to fill in. */
+  openFilterFor: (columnId: string) => void;
+}
+
 interface DataFilterBarProps {
   view: DataView;
   columns: DataColumn[];
   canWrite: boolean;
   onSave: (filters: FilterNode) => Promise<void>;
   onSaveSorts: (sorts: DataSort[]) => Promise<void>;
+  /** Lets the grid open the panel preset to a column (header menus). */
+  handleRef?: React.Ref<DataFilterBarHandle>;
 }
 
-export function DataFilterBar({ view, columns, canWrite, onSave, onSaveSorts }: DataFilterBarProps) {
+export function DataFilterBar({ view, columns, canWrite, onSave, onSaveSorts, handleRef }: DataFilterBarProps) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<FilterCondition[] | null>(null);
   const active = toConditions(view.filters);
   const locked = view.access === "locked";
 
   const conditions = draft ?? active;
+
+  // The header menus' entry point: the SAME panel and the SAME draft as the
+  // Filter button, with a new condition on the chosen column appended — so
+  // both ways in edit one list and save through one Apply.
+  useImperativeHandle(
+    handleRef,
+    () => ({
+      openFilterFor: (columnId: string) => {
+        const column = columns.find((c) => c.id === columnId);
+        if (!column || operatorsForType(column.type).length === 0) return;
+        setDraft((cur) => [
+          ...(cur ?? toConditions(view.filters)),
+          { columnId, operator: operatorsForType(column.type)[0] },
+        ]);
+        setOpen(true);
+      },
+    }),
+    [columns, view.filters]
+  );
 
   const close = useCallback(() => {
     setOpen(false);

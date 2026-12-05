@@ -11,3 +11,5 @@ export {
 } from "./service";
 
 export type { TrashItem, TrashItemKind } from "./service";
+
+export { trashDescendants, collectSubtree, hardDeleteSubtree } from "./subtree";

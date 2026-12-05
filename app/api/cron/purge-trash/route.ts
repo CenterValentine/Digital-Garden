@@ -7,6 +7,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { runCronJob } from "@/lib/infrastructure/email";
 import { purgeExpiredTrash } from "@/lib/features/trash";
 import { logger } from "@/lib/core/logger";
 import { withRouteTrace } from "@/lib/core/logger/route-trace";
@@ -24,7 +25,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const result = await purgeExpiredTrash();
-    return NextResponse.json({ success: true, data: result });
+    return runCronJob("purge-trash", async () => {
+      const result = await purgeExpiredTrash();
+      return NextResponse.json({ success: true, data: result });
+    });
   });
 }

@@ -99,6 +99,19 @@ export async function GET(request: NextRequest, { params }: { params: Params }) 
       const { id } = await params;
       const level = await resolveDataTableAccess(id, session.user.id);
       if (!canRead(level)) return notFound();
+      // `?deleted=1` — the soft-deleted columns, newest first: what the
+      // side panel's "Deleted columns" lists for restore. A column an
+      // assistant deleted has no toast Undo in the user's tab, so this is
+      // its way back (owner directive 2026-12-01: MCPs may delete columns).
+      if (request.nextUrl.searchParams.get("deleted") === "1") {
+        const deleted = await prisma.dataColumn.findMany({
+          where: { tableId: id, deletedAt: { not: null } },
+          orderBy: { deletedAt: "desc" },
+          take: 50,
+          select: { id: true, name: true, type: true, deletedAt: true },
+        });
+        return NextResponse.json({ success: true, data: { columns: deleted } });
+      }
       const columns = await prisma.dataColumn.findMany({
         where: { tableId: id, deletedAt: null },
         orderBy: { position: "asc" },

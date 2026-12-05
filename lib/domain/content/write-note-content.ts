@@ -132,7 +132,7 @@ const APPLY_TIMEOUT_MS = 8000;
  * it is the same host the browser opens its websocket to. ws→http because the client
  * var is a websocket URL.
  */
-function internalApplyUrl(): string | null {
+export function internalApplyUrl(): string | null {
   if (!process.env.COLLABORATION_WRITE_SECRET) return null;
   const base = process.env.NEXT_PUBLIC_HOCUSPOCUS_URL;
   if (!base) return null;

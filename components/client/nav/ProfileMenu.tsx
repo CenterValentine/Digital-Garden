@@ -17,6 +17,7 @@ import {
 import type { SessionData } from "@/lib/infrastructure/auth/types";
 import { getSurfaceStyles } from "@/lib/design/system";
 import { publishSignedOut } from "@/lib/infrastructure/auth/client-session-events";
+import { forgetAccountBrowserState } from "@/state/account-browser-state";
 import { clientLogger } from "@/lib/core/logger/client";
 import { useThemePreference, type ThemePreference } from "@/lib/features/theme";
 import { useSettingsStore } from "@/state/settings-store";
@@ -87,6 +88,7 @@ export default function ProfileMenu() {
 
       // Clear local session state
       setSession(null);
+      forgetAccountBrowserState();
       publishSignedOut("manual");
 
       // Close the menu

@@ -141,8 +141,26 @@ export const FORM_ELIGIBLE_COLUMN_TYPES: readonly DataColumnType[] =
 
 // ── Select options ───────────────────────────────────────────────────────
 
-/** Grouping for `status` columns — what makes a board's columns ordered. */
-export type StatusGroup = "todo" | "active" | "done";
+/**
+ * Grouping for `status` columns — what makes a board's columns ordered.
+ *
+ * ONE list. Every schema that accepts a group (AI tool enums, proposal
+ * parsers, the linked-schema guard, the grid's picker) derives from it; the
+ * union used to be hand-copied in seven places.
+ *
+ * `canceled` is the second way to close (owner, 2026-12-01): `done` means
+ * finished, `canceled` means closed without finishing — rejected, dropped,
+ * won't-do. Folding those into `done` would make "how much got done"
+ * dishonest, and leaving them in `todo` would make them look open. Both are
+ * terminal; they differ in outcome (the Linear/GitHub "completed" vs
+ * "not planned" split).
+ */
+export const STATUS_GROUPS = ["todo", "active", "done", "canceled"] as const;
+export type StatusGroup = (typeof STATUS_GROUPS)[number];
+
+export function isStatusGroup(value: unknown): value is StatusGroup {
+  return typeof value === "string" && (STATUS_GROUPS as readonly string[]).includes(value);
+}
 
 export interface SelectOption {
   /** Stable opaque id. The cell stores THIS, never the label (plan D3). */
@@ -164,6 +182,14 @@ export const FREEFORM_OPTION_CAP = 200;
 /** Rollup aggregations (plan Phase 4). All computed at read time (D6). */
 export const ROLLUP_FNS = ["count", "sum", "min", "max", "join"] as const;
 export type RollupFn = (typeof ROLLUP_FNS)[number];
+
+/**
+ * Prefix marking a relation target that is another table in the SAME
+ * proposal (`$new:<Title>`). Lives here, not in the server-only
+ * `linked-schema.ts`, so the pure column planner (`column-adds.ts`) can
+ * recognise it; `linked-schema.ts` re-exports it.
+ */
+export const NEW_TABLE_REF_PREFIX = "$new:";
 
 // ── Column config ────────────────────────────────────────────────────────
 
@@ -210,6 +236,15 @@ export interface DataColumnConfig {
    */
   system?: boolean;
   /**
+   * The USER protected this column from AI changes (owner directive
+   * 2026-12-01): no assistant, in chat or over MCP, may rename, delete,
+   * move, re-describe or change the options of it. Its cells stay writable —
+   * protection is about the schema, not the data. Set only from the grid
+   * (the column editor's switch); every AI planner refuses it
+   * (`column-protection.ts`), and no AI write path sets or clears it.
+   */
+  protected?: boolean;
+  /**
    * `checkbox` — how the cell renders. Default native checkbox; the icon
    * variants toggle on click like the checkbox does; "text" renders
    * true/false as words. DISPLAY-ONLY — cells store booleans in every
@@ -228,6 +263,25 @@ export interface DataColumnConfig {
   /** `checkbox` — new rows start checked (stamped in createRows, so every
    * creation path — grid, board, forms, AI inserts — agrees). */
   defaultChecked?: boolean;
+  /**
+   * The value new rows start with, for every type in
+   * DEFAULTABLE_COLUMN_TYPES except checkbox (which keeps `defaultChecked`,
+   * already in production data). Owner, 2026-12-02: any value type may
+   * start populated. Stored ENCODED — exactly what a cell would hold:
+   * option id(s) for status/select/multiSelect, ISO for dates, a number
+   * for numbers.
+   *
+   * Stamped in createRows (resolveColumnDefault) and re-encoded there, so a
+   * default the column has since outgrown — a removed option, a lowered
+   * character limit — is skipped or trimmed, never written as a bad cell.
+   */
+  defaultValue?: CellValue;
+  /**
+   * `date` — new rows start at the moment of creation instead of a fixed
+   * value: the creator's local day for a date-only column, the instant for
+   * one with time. Wins over `defaultValue`.
+   */
+  defaultToday?: boolean;
   /**
    * `multiSelect` — the vocabulary GROWS as the user types instead of being
    * fixed up front. A label with no matching option mints one on write.
@@ -311,6 +365,12 @@ export interface DataColumnConfig {
    * links API refuses direct writes through them.
    */
   isBacklink?: boolean;
+  /**
+   * `status` · `select` — where the Kanban's "No <column>" lane sits among
+   * the options: after this option id; null = first; absent = last
+   * (board-lanes.ts).
+   */
+  noValueAfter?: string | null;
 }
 
 export interface DataColumn {
@@ -501,9 +561,37 @@ export const DATA_VIEW_MODES = [
   "list",
   "split",
   "form",
+  "dashboard",
+  "canvas",
 ] as const;
 
 export type DataViewMode = (typeof DATA_VIEW_MODES)[number];
+
+/**
+ * Modes with a renderer — what the views route accepts. One list, read by
+ * the route, the view menu's Layout picker and the "View as" button, so a
+ * new renderer is added once (the column is a VarChar: never a migration).
+ */
+export const IMPLEMENTED_DATA_VIEW_MODES: readonly DataViewMode[] = [
+  "grid",
+  "board",
+  "list",
+  "form",
+  "gallery",
+  "split",
+  "dashboard",
+  "canvas",
+];
+
+/** One tile of a dashboard view, in react-grid-layout units (12 columns). */
+export interface DashboardTile {
+  /** The row id. */
+  i: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 
 /** Airtable's three-state model (plan O14). */
 export type DataViewAccess = "collaborative" | "personal" | "locked";
@@ -577,6 +665,18 @@ export interface DataViewConfig {
   cardSize?: "small" | "medium" | "large";
   /** `grid` — affects row height only, never stored data. */
   rowHeight?: "short" | "medium" | "tall";
+  /** `dashboard` — where each row's tile sits. Rows without one are placed
+   * after the saved tiles. */
+  dashboardLayout?: DashboardTile[];
+  /** `canvas` — where each row's node sits, by row id. */
+  canvasPositions?: Record<string, { x: number; y: number }>;
+  /** `board` — lanes hidden in this view: option ids, or NO_VALUE_LANE. */
+  hiddenGroups?: string[];
+  /** `board` · `gallery` · `dashboard` — the fields a card shows, in order
+   * (column ids). Absent = automatic (planCardFields). */
+  cardFields?: string[];
+  /** `canvas` — relation columns drawn as lines. Absent = all of them. */
+  canvasRelationColumnIds?: string[];
 }
 
 export interface DataView {
@@ -622,6 +722,26 @@ export const DEFAULT_CONTENT_QUERY: ContentQuery = {
 
 import type { DataAiPolicy } from "./ai-policy";
 
+/**
+ * A system table minted by the charter/quest machinery (lib/domain/ai/quests.ts),
+ * stamped into `DataPayload.source` at creation.
+ *
+ * Before this existed the only marker was the D6 icon plus charter ownership,
+ * which the machinery could infer but no AI read ever stated — so a model
+ * looking at a master ledger saw an ordinary table and treated its rows as
+ * ordinary rows. The digest now names it, which is what lets `insert_rows`
+ * and friends be told the table is special (owner follow-up, 2026-09-12).
+ *
+ * `source` is a Json column, so this cost no migration (plan D11 doctrine:
+ * config specialization over new enum members / schema changes).
+ */
+export interface LedgerMarker {
+  /** master = one row per quest; quest = one row per item of one quest. */
+  kind: "master" | "quest";
+  /** The charter this ledger serves. */
+  charterId: string;
+}
+
 export interface DataTable {
   contentId: string;
   title: string;
@@ -639,6 +759,8 @@ export interface DataTable {
    * tolerantly from the stored bag, so always present and always valid.
    */
   aiPolicy: DataAiPolicy;
+  /** Present when this table is a charter/quest ledger (see LedgerMarker). */
+  ledger?: LedgerMarker;
   columns: DataColumn[];
   views: DataView[];
 }

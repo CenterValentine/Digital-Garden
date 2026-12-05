@@ -183,6 +183,7 @@ model ContentNode {
   agenticMetadata              AgenticMetadata?
   studioSourceSelections       StudioSourceSelection[]
   studioGenerationRuns         StudioGenerationRun[]     @relation("StudioRunFolder")
+  syncState                    ContentSyncState?
 
   @@unique([ownerId, slug])
   @@index([ownerId, deletedAt])
@@ -433,6 +434,32 @@ model ContentHistory {
   @@index([contentId, version(sort: Desc)])
 }
 
+/// File Provider sync position for one content node (FILE-PROVIDER-SYNC-API.md D1).
+/// Written ONLY by Postgres triggers (migration 20261202120000_content_sync_state):
+/// any Finder-relevant change to the node or its payload takes the next value of
+/// `content_sync_seq`. Application code never writes this table.
+model ContentSyncState {
+  contentId String      @id @db.Uuid
+  ownerId   String      @db.Uuid
+  syncSeq   BigInt
+  changedAt DateTime    @default(now()) @db.Timestamptz(6)
+  content   ContentNode @relation(fields: [contentId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, syncSeq])
+}
+
+/// Hard-deleted content, recorded by trigger so sync clients learn of purges (D2).
+/// No FK: the node is gone. Pruned after 90 days by the purge-trash cron.
+model ContentSyncPurge {
+  contentId String   @id @db.Uuid
+  ownerId   String   @db.Uuid
+  syncSeq   BigInt
+  purgedAt  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([ownerId, syncSeq])
+  @@index([purgedAt])
+}
+
 model ContentPath {
   contentId    String      @id @db.Uuid
   path         String      @db.VarChar(2048)
@@ -512,6 +539,10 @@ model User {
   passwordHash            String?                  @db.Char(60)
   email                   String                   @unique @db.VarChar(255)
   role                    UserRole                 @default(guest)
+  // Set when the user proves they read this address (verification link,
+  // completed password reset, or a provider that verified it — Google).
+  // Null = unverified: the account triggers no outbound email.
+  emailVerifiedAt         DateTime?                @db.Timestamptz(6)
   canClaimCustomHosts     Boolean                  @default(false)
   createdAt               DateTime                 @default(now()) @db.Timestamptz(6)
   updatedAt               DateTime                 @updatedAt @db.Timestamptz(6)
@@ -534,6 +565,8 @@ model User {
   conversations           Conversation[]
   chatContexts            ChatContext[]
   sessions                Session[]
+  authTokens              AuthToken[]
+  devices                 UserDevice[]
   storageConfigs          StorageProviderConfig[]
   tags                    Tag[]
   trashedContent          TrashBin[]
@@ -570,6 +603,7 @@ model User {
   series                   Series[]
   serviceTokens            ServiceToken[]
   mcpTokens                McpToken[]
+  mcpOAuthCodes            McpOAuthCode[]
   browserExtensionTokens   BrowserExtensionToken[]
   browserExtensionInstalls BrowserExtensionInstall[]
   bookmarkSyncConnections  BookmarkSyncConnection[]
@@ -941,6 +975,42 @@ model McpToken {
 
   @@index([userId, revokedAt])
   @@index([tokenPrefix])
+}
+
+/// A hosted MCP client (claude.ai, ChatGPT, `codex mcp login`) that registered
+/// itself through dynamic client registration (RFC 7591) at
+/// /api/mcp/oauth/register. Public clients only: PKCE stands in for a secret.
+model McpOAuthClient {
+  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// The `client_id` handed back at registration (`dgmcpc_` + 32 hex).
+  clientId     String         @unique @db.VarChar(64)
+  clientName   String         @db.VarChar(200)
+  /// Exact-match allow-list for `redirect_uri` on /oauth/authorize.
+  redirectUris String[]
+  lastUsedAt   DateTime?      @db.Timestamptz(6)
+  createdAt    DateTime       @default(now()) @db.Timestamptz(6)
+  codes        McpOAuthCode[]
+}
+
+/// A single-use authorization code between consent and the token exchange.
+/// `grant` carries what the owner ticked on the consent screen (roots, chats,
+/// expiry) so the exchange mints exactly that `McpToken`.
+model McpOAuthCode {
+  id                  String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  codeHash            String         @unique @db.Char(64)
+  clientId            String         @db.VarChar(64)
+  userId              String         @db.Uuid
+  redirectUri         String
+  codeChallenge       String         @db.VarChar(128)
+  codeChallengeMethod String         @db.VarChar(8)
+  scope               String[]
+  grant               Json
+  expiresAt           DateTime       @db.Timestamptz(6)
+  createdAt           DateTime       @default(now()) @db.Timestamptz(6)
+  client              McpOAuthClient @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  user                User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
 }
 
 model BrowserExtensionToken {
@@ -2523,6 +2593,107 @@ model RateLimitCounter {
   count       Int      @default(0)
 
   @@id([key, windowStart])
+}
+
+// ============================================================
+// Outbound email (OUTBOUND-EMAIL-PLAN.md)
+// ============================================================
+
+enum AuthTokenPurpose {
+  email_verify
+  password_reset
+  email_change
+}
+
+// Single-use link tokens. Only the SHA-256 hash is stored — a database
+// read never yields a working link.
+model AuthToken {
+  id        String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String           @db.Uuid
+  purpose   AuthTokenPurpose
+  tokenHash String           @unique @db.Char(64)
+  /// email_change only: the address that becomes the account's email when the link is used.
+  newEmail  String?          @db.VarChar(255)
+  expiresAt DateTime         @db.Timestamptz(6)
+  usedAt    DateTime?        @db.Timestamptz(6)
+  createdAt DateTime         @default(now()) @db.Timestamptz(6)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+}
+
+// Browsers a user has signed in from, keyed by the hash of the long-lived
+// dg_device cookie. An unknown device on sign-in → "new sign-in" email.
+model UserDevice {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String   @db.Uuid
+  deviceHash  String   @db.Char(64)
+  userAgent   String?  @db.VarChar(512)
+  firstSeenAt DateTime @default(now()) @db.Timestamptz(6)
+  lastSeenAt  DateTime @default(now()) @db.Timestamptz(6)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, deviceHash])
+}
+
+enum EmailCategory {
+  account
+  notification
+  invite
+  owner_alert
+  test
+}
+
+enum EmailDeliveryStatus {
+  skipped
+  failed
+  sent
+  delivered
+  bounced
+  complained
+}
+
+// One row per send attempt, skips included. The abuse-alert queries read
+// this table. User ids are plain columns (no FK) so the log outlives a
+// deleted account, like ActivityEvent.
+model EmailDelivery {
+  id                String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  category          EmailCategory
+  // Which email: notification kind ("comment.mention") or a fixed name ("password_reset").
+  kind              String              @db.VarChar(100)
+  toAddress         String              @db.VarChar(255)
+  recipientUserId   String?             @db.Uuid
+  triggeredByUserId String?             @db.Uuid
+  // Notification emails only — with toAddress, makes a re-dispatch a no-op.
+  eventId           String?             @db.Uuid
+  status            EmailDeliveryStatus
+  failureKind       String?             @db.VarChar(20)
+  providerCode      String?             @db.VarChar(60)
+  reason            String?             @db.VarChar(500)
+  providerMessageId String?             @unique @db.VarChar(100)
+  createdAt         DateTime            @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime            @updatedAt @db.Timestamptz(6)
+
+  @@unique([eventId, toAddress])
+  @@index([triggeredByUserId, createdAt])
+  @@index([toAddress, createdAt])
+  @@index([category, kind, createdAt])
+  @@index([status, createdAt])
+}
+
+enum EmailSuppressionReason {
+  hard_bounce
+  complaint
+  unsubscribe
+}
+
+// Addresses DG must not mail. hard_bounce blocks everything; complaint and
+// unsubscribe block all but account mail (resets, security notices).
+model EmailSuppression {
+  address   String                 @id @db.VarChar(255)
+  reason    EmailSuppressionReason
+  createdAt DateTime               @default(now()) @db.Timestamptz(6)
 }
 
 // ============================================================

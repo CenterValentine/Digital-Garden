@@ -12,7 +12,8 @@
  */
 
 import { createHash } from "node:crypto";
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
+import { sendExternalInviteEmail } from "./invite-email";
 import { prisma } from "@/lib/database/client";
 import type { Prisma, PrismaClient } from "@/lib/database/generated/prisma";
 import { AUDIT_ACTIONS } from "@/lib/domain/admin/api-types";
@@ -183,6 +184,20 @@ export async function sendInvite(
     { identifierHash: identifierHash(identifier) },
     request,
   );
+
+  // No account has this identifier: if it's an email address, invite them
+  // to sign up (guards live in sendExternalInviteEmail). After the response,
+  // and the sender's reply stays identical either way.
+  if (target === null) {
+    after(() =>
+      sendExternalInviteEmail({
+        inviterId: userId,
+        inviterUsername: inviter.username,
+        identifier,
+        message: trimmedMessage,
+      }),
+    );
+  }
 
   return { status: "sent" };
 }

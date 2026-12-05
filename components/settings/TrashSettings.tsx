@@ -28,6 +28,8 @@ interface TrashItem {
   contentType: string | null;
   deletedAt: string;
   daysLeft: number;
+  /** Items trashed together with this one (restored / purged with it). */
+  containedCount?: number;
 }
 
 export function TrashSettings() {
@@ -133,6 +135,9 @@ export function TrashSettings() {
                 </div>
                 <div className="text-xs text-muted-foreground">
                   {item.kind === "chat" ? "Chat" : item.contentType ?? "Document"}
+                  {item.containedCount
+                    ? ` · with ${item.containedCount} item${item.containedCount === 1 ? "" : "s"} inside`
+                    : null}
                   {" · "}
                   {item.daysLeft === 0
                     ? "purges soon"

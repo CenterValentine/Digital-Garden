@@ -8,12 +8,8 @@ import "server-only";
  * compiled form, private content stripped by the charter renderer.
  */
 
-import type { JSONContent } from "@tiptap/core";
-import { prisma } from "@/lib/database/client";
 import { listCharters } from "@/lib/domain/ai/charters/registry";
-import { parseCharter } from "@/lib/domain/ai/charters/parse";
-import { renderCharterSection } from "@/lib/domain/ai/charters/render";
-import { getServerExtensions } from "@/lib/domain/editor/extensions-server";
+import { compileCharterForMcp } from "./charters";
 import type { McpScope } from "./jurisdiction";
 
 export interface CharterPrompt {
@@ -33,25 +29,12 @@ export async function listCharterPrompts(scope: McpScope): Promise<CharterPrompt
   return out;
 }
 
-/** The compiled charter: standing rules, then every phase in order. */
+/**
+ * The compiled charter — the same text `garden_read` returns by default
+ * (./charters.ts): banner, standing rules, phases, manifest, preflight.
+ */
 export async function renderCharter(scope: McpScope, charterId: string): Promise<string | null> {
-  if (!(await scope.nodeInScope(charterId))) return null;
-  const node = await prisma.contentNode.findFirst({
-    where: { id: charterId, ownerId: scope.userId, deletedAt: null },
-    select: { title: true, notePayload: { select: { tiptapJson: true } } },
-  });
-  const json = node?.notePayload?.tiptapJson as JSONContent | undefined;
-  if (!node || !json) return null;
-  const parsed = parseCharter(json);
-  const ext = getServerExtensions();
-  const parts: string[] = [`# Charter: ${node.title}`];
-  const standing = renderCharterSection(parsed.standingRules.content, ext);
-  if (standing.trim()) parts.push(`## Standing rules\n${standing}`);
-  parsed.phases.forEach((phase, i) => {
-    const body = renderCharterSection(phase.content, ext);
-    parts.push(`## Phase ${i + 1}: ${phase.title}\n${body}`);
-  });
-  return parts.join("\n\n");
+  return (await compileCharterForMcp(scope, charterId))?.text ?? null;
 }
 
 export const REPORT_ISSUE_PROMPT = `You are working in a Digital Garden through its MCP server. Something misbehaved: a tool returned an unexpected error twice with the same inputs, or a result contradicted what you had just read. File it with garden_report_issue:

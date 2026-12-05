@@ -18,21 +18,33 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { Check, Lock, Plus, Trash2, X } from "lucide-react";
+import { Check, GripVertical, Lock, Plus, ShieldCheck, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/core/utils";
 import { PanelPortal } from "./PanelPortal";
+import { useListReorder } from "@/components/content/views/use-list-reorder";
 import { ToggleSwitch } from "./ToggleSwitch";
+import { FieldInput } from "./DataRowFields";
 import {
+  DEFAULTABLE_COLUMN_TYPES,
+  encodeCell,
   formatNumberCell,
   generateColumnKey,
+  isEncodeError,
   IMPLEMENTED_COLUMN_TYPES,
   ROLLUP_FNS,
+  STATUS_GROUP_LABEL,
+  STATUS_GROUPS,
+  type CellValue,
   type DataColumn,
   type DataColumnConfig,
   type DataColumnType,
   type RollupFn,
   type SelectOption,
   type StatusGroup,
+  moveEntry,
+  NO_VALUE_ENTRY,
+  splitNoValueEntry,
+  withNoValueEntry,
 } from "@/lib/domain/data";
 
 export const TYPE_LABEL: Partial<Record<DataColumnType, string>> = {
@@ -589,6 +601,34 @@ interface ColumnEditFormProps {
   autoFocus?: boolean;
 }
 
+/**
+ * Events inside the header-menu popover stop at the popover.
+ *
+ * It renders through a portal, but React bubbles synthetic events along the
+ * COMPONENT tree — so every press, drag and click in here also reached the
+ * column header it is mounted in: a press started the header's press-and-
+ * hold (holding an option's drag grip re-toggled the menu shut — owner
+ * report, 2026-12-02), a drag started the header's column reorder, a drop
+ * could MOVE THE COLUMN, a click selected it, a right-click opened its
+ * context menu over the editor. Stopped in the bubble phase, after every
+ * handler inside has run; the native capture listeners (PanelPortal's
+ * click-away) are unaffected.
+ */
+const stopAtPopover = (e: React.SyntheticEvent) => e.stopPropagation();
+const POPOVER_BOUNDARY = {
+  onClick: stopAtPopover,
+  onDoubleClick: stopAtPopover,
+  onContextMenu: stopAtPopover,
+  onPointerDown: stopAtPopover,
+  onPointerMove: stopAtPopover,
+  onPointerUp: stopAtPopover,
+  onPointerLeave: stopAtPopover,
+  onDragStart: stopAtPopover,
+  onDragOver: stopAtPopover,
+  onDrop: stopAtPopover,
+  onDragEnd: stopAtPopover,
+} as const;
+
 /** The header-menu popover: PanelPortal chrome around the shared form. */
 export function ColumnMenu({
   column,
@@ -598,6 +638,7 @@ export function ColumnMenu({
 }: ColumnEditFormProps) {
   return (
     <PanelPortal open onDismiss={onClose}>
+      <div {...POPOVER_BOUNDARY}>
       <div className="mb-2 flex items-center justify-between">
         <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
           {columnTypeLabel(column)}
@@ -616,6 +657,7 @@ export function ColumnMenu({
         onDelete={onDelete}
         onClose={onClose}
       />
+      </div>
     </PanelPortal>
   );
 }
@@ -626,6 +668,14 @@ export function ColumnMenu({
  * popover above and the context rail (DataSchemaRail), so the two editing
  * surfaces cannot drift.
  */
+/** `config` with the user's protection switch applied (absent when off). */
+function withProtection(config: DataColumnConfig, protect: boolean): DataColumnConfig {
+  const next: DataColumnConfig = { ...config };
+  if (protect) next.protected = true;
+  else delete next.protected;
+  return next;
+}
+
 export function ColumnEditForm({
   column,
   onSave,
@@ -641,6 +691,11 @@ export function ColumnEditForm({
   // form mirrors that so a Save never trips the lock — only the description
   // (and, via drag, the position) is sent for these.
   const locked = column.config?.system === true;
+  // Protection from AI changes (DataColumnConfig.protected, owner directive
+  // 2026-12-01): the user's switch. Every AI planner refuses a protected
+  // column; the user's own edits here are unaffected. System columns are
+  // already locked, so the switch is not offered for them.
+  const [protect, setProtect] = useState(column.config?.protected === true);
 
   // Options editor (select / multiSelect / status). Cells store option IDS
   // (plan D3), so editing a label here renames it everywhere at once, and
@@ -655,6 +710,81 @@ export function ColumnEditForm({
   );
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkText, setBulkText] = useState("");
+  // Option ORDER is meaningful: it is the Kanban's column order (and, for a
+  // status column, the order within each status group) and the order of
+  // every option picker. Reordered here by drag or Alt+↑/↓; saved with Save.
+  // A Kanban-groupable column also lists a "No <column>" placeholder among
+  // its options: where it sits is where the board's no-value lane sits
+  // (board-lanes.ts). Not for a list column — it can't group a board.
+  const lanesInEditor = column.type === "status" || column.type === "select";
+  const [noValueAfter, setNoValueAfter] = useState<string | null | undefined>(
+    () => column.config.noValueAfter
+  );
+  const entryIds = lanesInEditor
+    ? withNoValueEntry(options.map((o) => o.id), noValueAfter)
+    : options.map((o) => o.id);
+  /** Re-split a reordered combined list into option order + placeholder. */
+  const applyEntries = (next: string[]) => {
+    const { optionIds, noValueAfter: after } = lanesInEditor
+      ? splitNoValueEntry(next)
+      : { optionIds: next, noValueAfter };
+    setNoValueAfter(after);
+    setOptions((cur) =>
+      optionIds
+        .map((id) => cur.find((o) => o.id === id))
+        .filter((o): o is SelectOption => Boolean(o))
+    );
+  };
+  const moveOption = (from: number, to: number) => applyEntries(moveEntry(entryIds, from, to));
+  // Drop by pointer height over the whole list (+ the Add row below it), so
+  // releasing just past the first or last row still lands (use-list-reorder).
+  const optionReorder = useListReorder({ count: entryIds.length, onMove: moveOption });
+  // Removing the option the placeholder follows re-anchors it to whatever
+  // now precedes it, rather than letting it jump to the end.
+  const removeOption = (id: string) => applyEntries(entryIds.filter((x) => x !== id));
+  const updateOption = (id: string, patch: Partial<SelectOption>) =>
+    setOptions((cur) => cur.map((x) => (x.id === id ? { ...x, ...patch } : x)));
+
+  // The option(s) new rows start with — one for status/select, any number
+  // for a list. Derived against the LIVE option list (in option order), so
+  // removing a default option in this editor drops it from the default
+  // immediately instead of leaving the picker pointing at nothing.
+  const isMultiDefault = column.type === "multiSelect";
+  const [defaultIds, setDefaultIds] = useState<string[]>(() => {
+    const v = isSelectLike ? column.config.defaultValue : undefined;
+    return Array.isArray(v) ? v : typeof v === "string" ? [v] : [];
+  });
+  const labelledOptions = options.filter((o) => o.label.trim());
+  const effectiveDefaultIds = labelledOptions
+    .filter((o) => defaultIds.includes(o.id))
+    .map((o) => o.id)
+    .slice(0, isMultiDefault ? undefined : 1);
+  const toggleDefault = (id: string) =>
+    setDefaultIds((cur) =>
+      cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]
+    );
+
+  // Every other value type: the default is edited with the SAME field the
+  // row panel uses for that type (FieldInput), bound to a draft instead of
+  // a cell — so a number default gets a number input, a date a date picker,
+  // and none of that UI is written twice. Option types keep their own
+  // picker above (it shows the live option list); checkbox keeps
+  // "New rows start checked".
+  const isValueDefault =
+    DEFAULTABLE_COLUMN_TYPES.includes(column.type) && !isSelectLike && column.type !== "checkbox";
+  const [defaultDraft, setDefaultDraft] = useState<CellValue | undefined>(() =>
+    isValueDefault ? column.config.defaultValue : undefined
+  );
+  const [dateDefaultMode, setDateDefaultMode] = useState<"none" | "today" | "fixed">(() =>
+    column.config.defaultToday
+      ? "today"
+      : column.config.defaultValue !== undefined
+        ? "fixed"
+        : "none"
+  );
+  const [defaultError, setDefaultError] = useState<string | null>(null);
+  // Bumped to remount the (uncontrolled) field after Clear.
+  const [defaultFieldKey, setDefaultFieldKey] = useState(0);
 
   // Number formatting (display-only — cells keep raw numbers; precision
   // additionally rounds future edits at encode time, as it always has).
@@ -774,16 +904,56 @@ export function ColumnEditForm({
       const cleaned = options
         .map((o) => ({ ...o, label: o.label.trim() }))
         .filter((o) => o.label);
+      // The type-specific config this save sends (if any), then protection
+      // layered on top — so a protection change alone still saves, and a
+      // type edit never drops the flag.
+      const selectConfig: DataColumnConfig = { ...column.config, options: cleaned };
+      // Where the board's "No <column>" lane sits; absent = last (default).
+      delete selectConfig.noValueAfter;
+      if (lanesInEditor && noValueAfter !== undefined) selectConfig.noValueAfter = noValueAfter;
+      delete selectConfig.defaultValue;
+      if (effectiveDefaultIds.length > 0) {
+        selectConfig.defaultValue = isMultiDefault ? effectiveDefaultIds : effectiveDefaultIds[0];
+      }
+      let typeConfig: DataColumnConfig | undefined = locked
+        ? undefined
+        : isSelectLike
+          ? selectConfig
+          : isNumber
+            ? buildNumberConfig()
+            : isTextLike
+              ? buildTextConfig()
+              : isDate
+                ? buildDateConfig()
+                : isCheckbox
+                  ? buildCheckboxConfig()
+                  : undefined;
+      if (!locked && isValueDefault) {
+        // Encoded against the config being saved (a new precision or
+        // character limit applies to the default too), and refused with the
+        // encoder's own words rather than saved as a value no cell would take.
+        const next: DataColumnConfig = { ...(typeConfig ?? column.config) };
+        delete next.defaultValue;
+        delete next.defaultToday;
+        if (isDate && dateDefaultMode === "today") {
+          next.defaultToday = true;
+        } else if ((!isDate || dateDefaultMode === "fixed") && defaultDraft !== undefined) {
+          const encoded = encodeCell({ ...column, config: next }, defaultDraft);
+          if (isEncodeError(encoded)) {
+            setDefaultError(encoded.error);
+            return;
+          }
+          if (encoded.value !== undefined) next.defaultValue = encoded.value;
+        }
+        typeConfig = next;
+      }
+      const protectChanged = protect !== (column.config?.protected === true);
+      const base = typeConfig ?? (protectChanged && !locked ? { ...column.config } : undefined);
+      const config = base ? withProtection(base, protect) : undefined;
       await onSave({
         name: trimmed,
         description: description.trim() || null,
-        ...(!locked && isSelectLike
-          ? { config: { ...column.config, options: cleaned } }
-          : {}),
-        ...(!locked && isNumber ? { config: buildNumberConfig() } : {}),
-        ...(!locked && isTextLike ? { config: buildTextConfig() } : {}),
-        ...(!locked && isDate ? { config: buildDateConfig() } : {}),
-        ...(!locked && isCheckbox ? { config: buildCheckboxConfig() } : {}),
+        ...(config ? { config } : {}),
       });
       onClose();
     } finally {
@@ -793,7 +963,15 @@ export function ColumnEditForm({
     name,
     description,
     options,
+    lanesInEditor,
+    noValueAfter,
+    column,
     isSelectLike,
+    effectiveDefaultIds,
+    isMultiDefault,
+    isValueDefault,
+    defaultDraft,
+    dateDefaultMode,
     isNumber,
     buildNumberConfig,
     isTextLike,
@@ -802,8 +980,8 @@ export function ColumnEditForm({
     buildDateConfig,
     isCheckbox,
     buildCheckboxConfig,
-    column.config,
     locked,
+    protect,
     busy,
     onSave,
     onClose,
@@ -1025,58 +1203,186 @@ export function ColumnEditForm({
         </>
       )}
 
+      {isValueDefault && !locked && (
+        <>
+          <label className="mb-1 mt-3 block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+            New rows start as
+          </label>
+          {isDate && (
+            <select
+              value={dateDefaultMode}
+              onChange={(e) => {
+                setDateDefaultMode(e.target.value as "none" | "today" | "fixed");
+                setDefaultError(null);
+              }}
+              className={cn(fieldClass, dateDefaultMode === "fixed" && "mb-1.5")}
+            >
+              <option value="none">No default</option>
+              <option value="today">
+                {includeTime ? "Now — when the row is created" : "Today — the day the row is created"}
+              </option>
+              <option value="fixed">{includeTime ? "A fixed date and time" : "A fixed date"}</option>
+            </select>
+          )}
+          {(!isDate || dateDefaultMode === "fixed") && (
+            <div className="flex items-start gap-1">
+              <div className="min-w-0 flex-1">
+                <FieldInput
+                  // Remount when the input's shape changes (time on/off) or
+                  // after Clear — the text inputs are uncontrolled.
+                  key={`${defaultFieldKey}:${includeTime}`}
+                  column={{
+                    ...column,
+                    config: isNumber
+                      ? buildNumberConfig()
+                      : isTextLike
+                        ? buildTextConfig()
+                        : isDate
+                          ? buildDateConfig()
+                          : column.config,
+                  }}
+                  value={defaultDraft}
+                  editable
+                  onCommit={(v) => {
+                    setDefaultDraft(
+                      v === undefined || v === null || v === "" ? undefined : (v as CellValue)
+                    );
+                    setDefaultError(null);
+                  }}
+                />
+              </div>
+              {defaultDraft !== undefined && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDefaultDraft(undefined);
+                    setDefaultError(null);
+                    setDefaultFieldKey((k) => k + 1);
+                  }}
+                  aria-label="Clear the default"
+                  title="Clear the default"
+                  className="mt-1 shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+          )}
+          {defaultError ? (
+            <p role="alert" className="mt-1 text-[10px] leading-snug text-destructive">
+              {defaultError}
+            </p>
+          ) : (
+            <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
+              {isDate && dateDefaultMode === "today"
+                ? "The adding device's date. "
+                : !isDate && defaultDraft === undefined
+                  ? "Blank. "
+                  : ""}
+              New rows only.
+            </p>
+          )}
+        </>
+      )}
+
       {isSelectLike && !locked && (
         <>
+          <div {...optionReorder.listProps}>
           <label className="mb-1 mt-3 block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
             Options
           </label>
           <div className="flex max-h-44 flex-col gap-1 overflow-y-auto">
-            {options.map((o, i) => (
-              <div key={o.id} className="flex items-center gap-1">
+            {entryIds.map((entryId, i) => {
+              const o = options.find((x) => x.id === entryId);
+              const isPlaceholder = entryId === NO_VALUE_ENTRY;
+              if (!o && !isPlaceholder) return null;
+              const label = isPlaceholder ? `No ${column.name || "value"}` : o!.label;
+              const onMoveKey = (e: React.KeyboardEvent) => {
+                // Keyboard reorder. Rows are keyed by entry id, so the
+                // focused element moves with its row.
+                if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+                e.preventDefault();
+                moveOption(i, e.key === "ArrowUp" ? i - 1 : i + 1);
+              };
+              return (
+              <div
+                key={entryId}
+                {...optionReorder.rowProps(i)}
+                className={cn(
+                  "flex items-center gap-1 rounded",
+                  optionReorder.dragIndex === i && "opacity-40",
+                  // Where it will land: a line above this row, or below the last.
+                  optionReorder.lineBefore(i) && "shadow-[inset_0_2px_0_0_var(--primary)]",
+                  optionReorder.lineAfterLast &&
+                    i === entryIds.length - 1 &&
+                    "shadow-[inset_0_-2px_0_0_var(--primary)]"
+                )}
+              >
+                <span
+                  {...optionReorder.gripProps(i, entryId)}
+                  title="Drag to reorder (or Alt+↑/↓)"
+                  aria-hidden="true"
+                  className="shrink-0 cursor-grab rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground active:cursor-grabbing"
+                >
+                  <GripVertical className="h-3 w-3" />
+                </span>
+                {isPlaceholder ? (
+                  // Not an option: the board's lane for rows with no value.
+                  // Focusable so it can be moved from the keyboard too.
+                  <div
+                    tabIndex={0}
+                    onKeyDown={onMoveKey}
+                    title="Rows with no value — where their Kanban column goes"
+                    aria-label={`${label}: the Kanban column for rows with no value, position ${i + 1} of ${entryIds.length}. Alt+Up or Alt+Down moves it.`}
+                    className={cn(
+                      fieldClass,
+                      "border-dashed bg-transparent italic text-muted-foreground"
+                    )}
+                  >
+                    {label}
+                  </div>
+                ) : (
                 <input
-                  value={o.label}
-                  onChange={(e) =>
-                    setOptions((cur) =>
-                      cur.map((x, j) =>
-                        j === i ? { ...x, label: e.target.value } : x
-                      )
-                    )
-                  }
+                  value={o!.label}
+                  onChange={(e) => updateOption(o!.id, { label: e.target.value })}
+                  onKeyDown={onMoveKey}
+                  aria-label={`Option ${i + 1} of ${entryIds.length}${label ? `: ${label}` : ""}. Alt+Up or Alt+Down moves it.`}
                   placeholder="Option label"
                   className={fieldClass}
                 />
-                {column.type === "status" && (
+                )}
+                {column.type === "status" && !isPlaceholder && (
                   <select
-                    value={o.group ?? "todo"}
+                    value={o!.group ?? "todo"}
                     onChange={(e) =>
-                      setOptions((cur) =>
-                        cur.map((x, j) =>
-                          j === i
-                            ? { ...x, group: e.target.value as StatusGroup }
-                            : x
-                        )
-                      )
+                      updateOption(o!.id, { group: e.target.value as StatusGroup })
                     }
-                    title="Board group"
+                    title="Board group — Canceled closes without finishing"
                     className={cn(fieldClass, "w-24 shrink-0")}
                   >
-                    <option value="todo">To do</option>
-                    <option value="active">Active</option>
-                    <option value="done">Done</option>
+                    {STATUS_GROUPS.map((g) => (
+                      <option key={g} value={g}>
+                        {STATUS_GROUP_LABEL[g]}
+                      </option>
+                    ))}
                   </select>
                 )}
+                {isPlaceholder ? (
+                  // Keeps the row the same width as the option rows.
+                  <span aria-hidden="true" className="w-5 shrink-0" />
+                ) : (
                 <button
                   type="button"
-                  onClick={() =>
-                    setOptions((cur) => cur.filter((_, j) => j !== i))
-                  }
-                  aria-label={`Remove option ${o.label || i + 1}`}
+                  onClick={() => removeOption(o!.id)}
+                  aria-label={`Remove option ${o!.label || i + 1}`}
                   className="shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive"
                 >
                   <X className="h-3 w-3" />
                 </button>
+                )}
               </div>
-            ))}
+              );
+            })}
             {options.length === 0 && (
               <p className="text-[10px] italic text-muted-foreground">
                 No options yet — cells stay empty until some exist.
@@ -1111,6 +1417,7 @@ export function ColumnEditForm({
               Bulk add…
             </button>
           </div>
+          </div>
           {bulkOpen && (
             <div className="mt-1.5">
               <textarea
@@ -1144,10 +1451,91 @@ export function ColumnEditForm({
             </div>
           )}
           <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
-            Remember to Save. Renaming an option renames it everywhere;
-            removing one blanks it in cells without erasing their data.
+            {column.type === "status"
+              ? "Order sets Kanban columns within each group. Removing one keeps cell data."
+              : "Order sets Kanban columns. Removing one keeps cell data."}
           </p>
+
+          {labelledOptions.length > 0 && (
+            <>
+              <label className="mb-1 mt-3 block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                {isMultiDefault ? "New rows start with" : "New rows start as"}
+              </label>
+              {isMultiDefault ? (
+                <div
+                  role="group"
+                  aria-label="Options new rows start with"
+                  className="flex max-h-28 flex-wrap gap-1 overflow-y-auto"
+                >
+                  {labelledOptions.map((o) => {
+                    const on = effectiveDefaultIds.includes(o.id);
+                    return (
+                      <button
+                        key={o.id}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => toggleDefault(o.id)}
+                        className={cn(
+                          "flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px]",
+                          on
+                            ? "border-primary/60 bg-primary/15 text-foreground"
+                            : "border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+                        )}
+                      >
+                        {on && <Check className="h-3 w-3" />}
+                        {o.label.trim()}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <select
+                  value={effectiveDefaultIds[0] ?? ""}
+                  onChange={(e) => setDefaultIds(e.target.value ? [e.target.value] : [])}
+                  className={fieldClass}
+                >
+                  <option value="">No default</option>
+                  {labelledOptions.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.label.trim()}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
+                {isMultiDefault
+                  ? effectiveDefaultIds.length === 0
+                    ? "None chosen. "
+                    : `${effectiveDefaultIds.length} chosen. `
+                  : ""}
+                New rows only.
+              </p>
+            </>
+          )}
         </>
+      )}
+
+      {!locked && (
+        <label
+          className="mt-3 flex cursor-pointer items-start gap-2 rounded-md border border-border/60 px-2 py-1.5"
+          title="Assistants (in chat or connected apps) can't rename, delete, move, re-describe or change the options of this column. Its cells stay writable, and you can still change it yourself."
+        >
+          <input
+            type="checkbox"
+            checked={protect}
+            onChange={(e) => setProtect(e.target.checked)}
+            className="mt-0.5 h-3.5 w-3.5 accent-current"
+          />
+          <span className="min-w-0">
+            <span className="flex items-center gap-1 text-[11px] font-medium text-foreground/90">
+              <ShieldCheck className="h-3 w-3" />
+              Protect from AI changes
+            </span>
+            <span className="block text-[10px] leading-snug text-muted-foreground">
+              Assistants can&apos;t rename, delete, move or edit this column. Cells stay writable.
+            </span>
+          </span>
+        </label>
       )}
 
       <div className="mt-3 flex items-center justify-between">

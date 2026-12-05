@@ -7,7 +7,8 @@
  * Owner role required.
  */
 
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
+import { sendAccountDeletedEmail } from "@/lib/domain/account-mail";
 import { prisma } from "@/lib/database/client";
 import { requireRole } from "@/lib/infrastructure/auth/middleware";
 import {
@@ -82,6 +83,7 @@ export async function GET(
       username: user.username,
       email: user.email,
       role: user.role,
+      emailVerifiedAt: user.emailVerifiedAt,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
       contentCount: user._count.contentNodes,
@@ -185,6 +187,14 @@ export async function DELETE(
         contentDeleted: contentCount,
       },
       request
+    );
+
+    // Address captured above, before the delete.
+    after(() =>
+      sendAccountDeletedEmail(
+        { id: user.id, email: user.email, username: user.username },
+        session.user.id,
+      ),
     );
 
     return NextResponse.json({

@@ -121,6 +121,12 @@ jobs:
       - name: Smooth tree checks
         run: pnpm tree:smooth:check
 
+      # Every "+" create resolves its parent with one rule — a folder or a
+      # note takes it inside (containers.ts), anything else beside. Was
+      # runnable but wired nowhere until charters began holding content.
+      - name: Create target checks
+        run: pnpm create-target:check
+
       # One REST save of a note at a time, per NOTE: an overlapping save used
       # to carry a stale X-Body-Hash and 409 against the user's own write.
       - name: Note save coordinator checks

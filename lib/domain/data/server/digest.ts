@@ -20,7 +20,11 @@
  */
 
 import { prisma } from "@/lib/database/client";
-import { loadRowPage, loadTable } from "@/lib/domain/data/server/queries";
+import {
+  loadRowPage,
+  loadTable,
+  parseLedgerMarker,
+} from "@/lib/domain/data/server/queries";
 import {
   columnProfile,
   formatRows,
@@ -29,15 +33,16 @@ import {
 } from "@/lib/domain/data/read-format";
 import type { DataColumn, DataRow } from "@/lib/domain/data";
 import { coverageLine, digestCoverageForRows } from "@/lib/domain/data/server/digest-read";
-import type { DataColumnConfig, SelectOption } from "@/lib/domain/data";
+import { bucketRowCount } from "@/lib/domain/data/schema-semantics";
+import {
+  describeColumnDefault,
+  type DataColumnConfig,
+  type DataColumnType,
+  type SelectOption,
+} from "@/lib/domain/data";
 
-function bucketRowCount(n: number): string {
-  if (n === 0) return "empty";
-  if (n <= 10) return "about 10 rows";
-  if (n <= 100) return "tens of rows";
-  if (n <= 1000) return "hundreds of rows";
-  return "thousands of rows";
-}
+// bucketRowCount lives in schema-semantics.ts: the stored summary's staleness
+// hash must bucket exactly as the digest does.
 
 /** Option vocab, capped (Phase 6 token contract): 50 labels, then a count. */
 const OPTION_CAP = 50;
@@ -194,6 +199,8 @@ export async function buildDataSchemaDigest(
       description: true,
       rowCount: true,
       rowDigests: true,
+      // Carries the charter/quest ledger marker (see LedgerMarker).
+      source: true,
       content: { select: { title: true } },
       columns: {
         where: { deletedAt: null },
@@ -224,6 +231,18 @@ export async function buildDataSchemaDigest(
     `# ${payload.content.title} (database, ${payload.mode}) [id: ${nodeId}]`,
   ];
   if (payload.description) lines.push(payload.description);
+  // A charter/quest ledger says so in every AI read of it. Without this the
+  // machinery knew the table was special and the model never did — it saw an
+  // ordinary table and treated the rows as ordinary rows (owner follow-up,
+  // 2026-09-12). The sentence is what `insert_rows` and friends act on.
+  const ledger = parseLedgerMarker(payload.source);
+  if (ledger) {
+    lines.push(
+      ledger.kind === "master"
+        ? "SYSTEM TABLE — this charter's MASTER LEDGER: one row per QUEST (an ongoing matter), maintained by the quest machinery. Naming a row here creates that quest and mints its quest ledger. Its system columns are locked (no rename, retype, option edit or delete); cells and rows are not."
+        : "SYSTEM TABLE — a QUEST LEDGER: one row per item of one quest, written by the run harness each sitting. Its system columns are locked (no rename, retype, option edit or delete); cells and rows are not."
+    );
+  }
   lines.push(`Size: ${bucketRowCount(payload.rowCount)}`);
 
   const graph = await resolveGraphNames(payload.columns);
@@ -269,8 +288,17 @@ export async function buildDataSchemaDigest(
         : column.type === "contentLink"
           ? " [references to existing app content — notes, folders, any node]"
           : describeGraph(column, config, graph);
+    // A column default changes what an insert writes: a cell the model
+    // leaves out is NOT empty. Schema-level wording ("the day it is
+    // created", never a resolved date) keeps the digest hash deterministic.
+    const start = describeColumnDefault({
+      name: column.name,
+      type: column.type as DataColumnType,
+      config,
+    });
+    const startClause = start ? ` — new rows start as ${start}` : "";
     lines.push(
-      `- ${column.name} (${column.type})${intent}${desc}${describeOptions(config.options)}${profileFor(column.id)}`
+      `- ${column.name} (${column.type})${intent}${desc}${describeOptions(config.options)}${startClause}${profileFor(column.id)}`
     );
   }
 

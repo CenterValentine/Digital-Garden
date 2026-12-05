@@ -9,7 +9,7 @@
  * point of having descriptions at all.
  */
 
-import { Info, Lock } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Info, ListFilter, Lock, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/core/utils";
 import { usePressHold } from "./use-press-hold";
 import type { DataColumn, DataColumnType } from "@/lib/domain/data";
@@ -35,6 +35,52 @@ export const TYPE_GLYPH: Partial<Record<DataColumnType, string>> = {
   rollup: "Σ",
   lookup: "⌕",
 };
+
+const currencySymbolCache = new Map<string, string>();
+
+/**
+ * The currency's own mark ($, €, kr, R$) — or ¤, the generic currency sign,
+ * when the narrow symbol is the bare code (CHF) and would not fit the glyph
+ * slot. Intl does the lookup, so every ISO code the format picker offers
+ * gets its real symbol without a table to keep in sync.
+ */
+function currencyGlyph(code: string | undefined): string {
+  const key = code || "USD";
+  const hit = currencySymbolCache.get(key);
+  if (hit) return hit;
+  let symbol = "¤";
+  try {
+    const part = new Intl.NumberFormat("en", {
+      style: "currency",
+      currency: key,
+      currencyDisplay: "narrowSymbol",
+    })
+      .formatToParts(0)
+      .find((p) => p.type === "currency")?.value;
+    if (part && part.length <= 2) symbol = part;
+  } catch {
+    // Unknown code (config is a Json bag) — keep the generic sign.
+  }
+  currencySymbolCache.set(key, symbol);
+  return symbol;
+}
+
+/**
+ * The mark a column shows beside its name — the header, the schema rail and
+ * the hidden-columns list all read THIS, so a config specialization (a
+ * backlink, an Images column, a currency or percent number) reads the same
+ * everywhere.
+ */
+export function columnGlyph(column: Pick<DataColumn, "type" | "config">): string {
+  const config = column.config;
+  if (config?.isBacklink) return "⇠";
+  if (column.type === "file" && config?.imageOnly) return "▣";
+  if (column.type === "number") {
+    if (config?.numberFormat === "currency") return currencyGlyph(config.currencyCode);
+    if (config?.numberFormat === "percent") return "%";
+  }
+  return TYPE_GLYPH[column.type] ?? "·";
+}
 
 export const DEFAULT_COLUMN_WIDTH = 180;
 
@@ -68,6 +114,18 @@ interface DataColumnHeaderProps {
   allChecked?: boolean;
   /** At least one row checked — drives the indeterminate (dash) state. */
   someChecked?: boolean;
+  /**
+   * The ⌄ button (owner, 2026-12-01): opens the column menu — sort, filter,
+   * insert, hide, delete — anchored under the button. The plain click stays
+   * "select the column", so spreadsheet selection is untouched.
+   */
+  onOpenActions?: (anchor: { x: number; y: number }, columnId: string) => void;
+  /** This column's sort in the view, shown as an arrow beside the name. */
+  sortDirection?: "asc" | "desc" | null;
+  /** 1-based position among the view's sorts — shown only when there are several. */
+  sortOrder?: number | null;
+  /** The view filters on this column. */
+  filtered?: boolean;
   /** Rendered by the parent so the popover is not clipped by this cell. */
   children?: React.ReactNode;
 }
@@ -90,13 +148,13 @@ export function DataColumnHeader({
   onBulkToggle,
   allChecked = false,
   someChecked = false,
+  onOpenActions,
+  sortDirection = null,
+  sortOrder = null,
+  filtered = false,
   children,
 }: DataColumnHeaderProps) {
-  const glyph = column.config?.isBacklink
-    ? "⇠"
-    : column.type === "file" && column.config?.imageOnly
-      ? "▣"
-      : (TYPE_GLYPH[column.type] ?? "·");
+  const glyph = columnGlyph(column);
 
   const canOpen = editable && !!onOpenMenu;
   const hold = usePressHold<string>((columnId) => onOpenMenu?.(columnId));
@@ -104,7 +162,7 @@ export function DataColumnHeader({
   return (
     <div
       className={cn(
-        "relative flex shrink-0 select-none items-center gap-2 border-r border-border/60 px-3 py-2",
+        "group/header relative flex shrink-0 select-none items-center gap-2 border-r border-border/60 px-3 py-2",
         "text-xs font-medium text-muted-foreground",
         onSelectColumn && "cursor-pointer hover:bg-muted/60",
         menuOpen && "bg-muted/60",
@@ -186,6 +244,26 @@ export function DataColumnHeader({
       <span className="truncate text-foreground/80" title={column.name}>
         {column.name}
       </span>
+      {/* The view's sort and filter, where they act — not only in the bar. */}
+      {sortDirection && (
+        <span
+          className="flex shrink-0 items-center text-primary"
+          title={`Sorted ${sortDirection === "asc" ? "ascending" : "descending"}${sortOrder ? ` (sort ${sortOrder})` : ""}`}
+          aria-label={`${column.name}: sorted ${sortDirection === "asc" ? "ascending" : "descending"}`}
+        >
+          {sortDirection === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
+          {sortOrder && <span className="font-mono text-[9px] leading-none">{sortOrder}</span>}
+        </span>
+      )}
+      {filtered && (
+        <span
+          className="shrink-0 text-primary"
+          title="The view filters on this column"
+          aria-label={`${column.name}: filtered`}
+        >
+          <ListFilter className="h-3 w-3" />
+        </span>
+      )}
       {/* Only on columns that HAVE a description — showing it always would
           train people to ignore it, defeating the point (plan D9). */}
       {column.description && (
@@ -206,7 +284,45 @@ export function DataColumnHeader({
           <Lock className="h-3 w-3" />
         </span>
       )}
+      {column.config?.protected === true && column.config?.system !== true && (
+        <span
+          className="shrink-0 text-muted-foreground/70"
+          title="Protected from AI changes — assistants can't rename, delete, move or edit this column"
+          aria-label={`${column.name}: protected from AI changes`}
+        >
+          <ShieldCheck className="h-3 w-3" />
+        </span>
+      )}
       {column.isPrimary && <span className="sr-only">(primary column)</span>}
+      {onOpenActions && (
+        // Hover-revealed; always visible on touch (no hover) and when focused
+        // by keyboard. Its own press never selects, drags or press-holds
+        // the header.
+        <button
+          type="button"
+          aria-label={`${column.name}: edit, sort, filter and more`}
+          title="Edit, sort, filter and more"
+          draggable
+          onDragStart={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+          onPointerDown={(e) => e.stopPropagation()}
+          onDoubleClick={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            const r = e.currentTarget.getBoundingClientRect();
+            onOpenActions({ x: r.left, y: r.bottom }, column.id);
+          }}
+          className={cn(
+            "shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground",
+            "opacity-0 group-hover/header:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100",
+            !column.description && "ml-auto"
+          )}
+        >
+          <ChevronDown className="h-3 w-3" />
+        </button>
+      )}
       {children}
       {/* Resize grip. The header cell is itself `draggable` for reorder, so
           the grip is ALSO draggable with a cancelled dragstart — a draggable

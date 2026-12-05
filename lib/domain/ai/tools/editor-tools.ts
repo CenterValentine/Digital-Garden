@@ -40,6 +40,7 @@ import type { JSONContent } from "@tiptap/core";
 import { stripPrivateContent } from "@/lib/domain/content/private-content";
 import { columnIdsInText } from "@/lib/domain/data/column-anchor";
 import { describeLinkedColumns } from "@/lib/domain/data/server/column-links";
+import { describeHeldContent } from "@/lib/domain/ai-context/holds-index";
 import { getContentWriteReceiptEnvelope } from "@/lib/domain/ai/content-write-receipts.server";
 import type { ToolExecuteContext } from "./types";
 import type { Extensions } from "@tiptap/core";
@@ -353,11 +354,14 @@ export function createEditorTools(ctx: ToolExecuteContext) {
         const chunks = chunkDocument(tiptapJson);
         const chunk = getChunk(chunks, 0);
 
+        // What the note holds (holds-index.ts) — once, with the first chunk.
+        const held = await describeHeldContent(ctx.userId, node.id);
         return [
           `Document: "${node.title}"`,
           `Words: ~${(payload.searchText || "").split(/\s+/).filter(Boolean).length}`,
           "",
           await withLinkedColumns(formatChunkOutput(chunk)),
+          ...(held ? ["", held] : []),
         ].join("\n");
       },
     }),

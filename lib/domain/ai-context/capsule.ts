@@ -101,6 +101,45 @@ export async function assembleFolderCapsule(
   const resolvedMode = await resolveContextMode(folderId);
   if (resolvedMode === ContextMode.OPT_OUT) return null;
 
+  const rows = await assembleChildRows(folderId, resolvedMode);
+
+  const folderSections = (await getStoredAiSections([folderId])).get(folderId);
+  const guidance = await getGuidanceText(folderId);
+
+  const staleChildren = rows.filter((r) => r.coverage === "stale").length;
+  const uncoveredChildren = rows.filter((r) => r.coverage === "none").length;
+
+  const capsule: FolderCapsule = {
+    folderId,
+    title: folder.title,
+    resolvedMode,
+    generatedAt: folder.agenticMetadata?.generatedAt?.toISOString() ?? null,
+    model: folder.agenticMetadata?.model ?? null,
+    staleChildren,
+    uncoveredChildren,
+    purpose: guidance,
+    summary: folderSections?.summary ?? "",
+    structure: folderSections?.structure ?? "",
+    signals: folderSections?.signals ?? "",
+    children: rows,
+    text: "",
+  };
+  capsule.text = renderCapsuleText(capsule);
+  return capsule;
+}
+
+
+/**
+ * The child index of any item that holds content — a folder's capsule, and
+ * since 2026-12-02 a note's "Holds:" index (holds-index.ts). STRUCTURE is
+ * live (ids, titles, types); SEMANTICS (one-liners, coverage) come from the
+ * cached rows. Explicitly opted-out children are left out.
+ */
+export async function assembleChildRows(
+  parentId: string,
+  resolvedMode: ContextMode,
+): Promise<CapsuleChildRow[]> {
+  const folderId = parentId;
   // STRUCTURE — live from ContentNode (plan D3).
   const children = await prisma.contentNode.findMany({
     where: { parentId: folderId, deletedAt: null },
@@ -129,7 +168,7 @@ export async function assembleFolderCapsule(
   // SEMANTICS — cached rows the engine heals. Bulk-read for summary fallback.
   const stored = await getStoredAiSections(visible.map((c) => c.id));
 
-  const rows: CapsuleChildRow[] = visible.map((child) => {
+  return visible.map((child) => {
     const am = child.agenticMetadata;
     const covered = !!am?.generatedAt;
     const sections = stored.get(child.id);
@@ -148,30 +187,6 @@ export async function assembleFolderCapsule(
       mode: resolveChildMode(am, resolvedMode),
     };
   });
-
-  const folderSections = (await getStoredAiSections([folderId])).get(folderId);
-  const guidance = await getGuidanceText(folderId);
-
-  const staleChildren = rows.filter((r) => r.coverage === "stale").length;
-  const uncoveredChildren = rows.filter((r) => r.coverage === "none").length;
-
-  const capsule: FolderCapsule = {
-    folderId,
-    title: folder.title,
-    resolvedMode,
-    generatedAt: folder.agenticMetadata?.generatedAt?.toISOString() ?? null,
-    model: folder.agenticMetadata?.model ?? null,
-    staleChildren,
-    uncoveredChildren,
-    purpose: guidance,
-    summary: folderSections?.summary ?? "",
-    structure: folderSections?.structure ?? "",
-    signals: folderSections?.signals ?? "",
-    children: rows,
-    text: "",
-  };
-  capsule.text = renderCapsuleText(capsule);
-  return capsule;
 }
 
 function renderCapsuleText(c: FolderCapsule): string {

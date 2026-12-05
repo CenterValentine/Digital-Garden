@@ -73,8 +73,11 @@ export class S3StorageProvider implements StorageProvider {
     return {
       url,
       method: 'PUT',
+      // Every signed header must be sent; the SDK never hoists the SSE header into the
+      // query string (same fix as r2-provider.ts, 2026-12-04).
       headers: {
         'Content-Type': mimeType,
+        'x-amz-server-side-encryption': 'AES256',
       },
       expiresAt: new Date(Date.now() + expiresIn * 1000),
     };

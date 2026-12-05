@@ -25,6 +25,11 @@ export function PeriodicNotesShellController() {
   const hasPendingSettingsChanges = useSettingsStore(
     (state) => state.hasPendingChanges
   );
+  // Auto-create ACTS on settings, so it waits for this session's server copy.
+  // The localStorage cache can be another account's (same browser) or stale
+  // (changed on another device) — acting on it asked the server for notes
+  // the account has turned off ("Weekly notes are disabled").
+  const settingsSynced = useSettingsStore((state) => state.syncedThisSession);
   const settings = useMemo(
     () => getPeriodicNotesSettings({ periodicNotes }),
     [periodicNotes]
@@ -33,7 +38,7 @@ export function PeriodicNotesShellController() {
   const lastFailureKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (isSyncingSettings || hasPendingSettingsChanges) return;
+    if (!settingsSynced || isSyncingSettings || hasPendingSettingsChanges) return;
 
     let timeoutId: number | null = null;
     let retryTimeoutId: number | null = null;
@@ -100,7 +105,7 @@ export function PeriodicNotesShellController() {
       if (timeoutId) window.clearTimeout(timeoutId);
       if (retryTimeoutId) window.clearTimeout(retryTimeoutId);
     };
-  }, [hasPendingSettingsChanges, isSyncingSettings, settings]);
+  }, [hasPendingSettingsChanges, isSyncingSettings, settings, settingsSynced]);
 
   return null;
 }
@@ -125,6 +130,11 @@ async function maybeResolvePeriodicNote(
       }),
     });
     const result = await response.json();
+    // The server's settings say this kind is off: our view was out of date,
+    // not a failure. Skip quietly; the next settings sync corrects the view.
+    if (result.error?.code === "DISABLED") {
+      return { requested: false, ok: true, created: false };
+    }
     if (!response.ok || !result.success) {
       console.warn(
         "[PeriodicNotesShellController] Auto-create resolve failed:",

@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleDisplayName</key>
+	<string>Digital Garden</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>XPC!</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>GardenAppGroup</key>
+	<string>$(GARDEN_APP_GROUP)</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSExtension</key>
+	<dict>
+		<key>NSExtensionFileProviderActions</key>
+		<array>
+			<dict>
+				<key>NSExtensionFileProviderActionActivationRule</key>
+				<string>SUBQUERY ( fileproviderItems, $fileproviderItem, $fileproviderItem.filename ENDSWITH[c] ".dgnote" ).@count == 1 AND fileproviderItems.@count == 1</string>
+				<key>NSExtensionFileProviderActionIdentifier</key>
+				<string>is.thinketh.garden.add-contents</string>
+				<key>NSExtensionFileProviderActionName</key>
+				<string>Add Contents Folder</string>
+			</dict>
+			<dict>
+				<key>NSExtensionFileProviderActionActivationRule</key>
+				<string>SUBQUERY ( fileproviderItems, $item, $item.userInfo.pinned != YES ).@count &gt; 0</string>
+				<key>NSExtensionFileProviderActionIdentifier</key>
+				<string>is.thinketh.garden.keep-downloaded</string>
+				<key>NSExtensionFileProviderActionName</key>
+				<string>Keep Downloaded</string>
+			</dict>
+			<dict>
+				<key>NSExtensionFileProviderActionActivationRule</key>
+				<string>SUBQUERY ( fileproviderItems, $item, $item.userInfo.pinned == YES ).@count == fileproviderItems.@count</string>
+				<key>NSExtensionFileProviderActionIdentifier</key>
+				<string>is.thinketh.garden.allow-removal</string>
+				<key>NSExtensionFileProviderActionName</key>
+				<string>Stop Keeping Downloaded</string>
+			</dict>
+		</array>
+		<key>NSExtensionFileProviderAllowsUserControlledEviction</key>
+		<true/>
+		<key>NSExtensionFileProviderDocumentGroup</key>
+		<string>$(GARDEN_APP_GROUP)</string>
+		<key>NSExtensionFileProviderSupportsEnumeration</key>
+		<true/>
+		<key>NSExtensionPointIdentifier</key>
+		<string>com.apple.fileprovider-nonui</string>
+		<key>NSExtensionPrincipalClass</key>
+		<string>$(PRODUCT_MODULE_NAME).FileProviderExtension</string>
+		<key>NSFileProviderDecorations</key>
+		<array>
+			<dict>
+				<key>Category</key>
+				<string>Sharing</string>
+				<key>Identifier</key>
+				<string>$(PRODUCT_BUNDLE_IDENTIFIER).noteContents</string>
+				<key>Label</key>
+				<string>Note contents</string>
+			</dict>
+		</array>
+		<key>NSFileProviderUserInteractions</key>
+		<array>
+			<dict>
+				<key>ActivationRule</key>
+				<string>action == "Move" AND destinationItem.userInfo.pairedNoteId == sourceItem.itemIdentifier</string>
+				<key>Alert</key>
+				<dict>
+					<key>LocalizedSubTitle</key>
+					<string>Move it somewhere outside this folder instead.</string>
+					<key>LocalizedTitle</key>
+					<string>A note can't go inside its own contents.</string>
+					<key>RecoveryOptions</key>
+					<dict>
+						<key>Continue</key>
+						<false/>
+					</dict>
+				</dict>
+			</dict>
+			<dict>
+				<key>ActivationRule</key>
+				<string>action == "Trash" AND sourceItem.userInfo.holdsContents == YES</string>
+				<key>Alert</key>
+				<dict>
+					<key>LocalizedSubTitle</key>
+					<string>Moving it to the Trash moves everything inside it too. Put Back restores all of it.</string>
+					<key>LocalizedTitle</key>
+					<string>This note holds other content.</string>
+					<key>RecoveryOptions</key>
+					<dict>
+						<key>Continue</key>
+						<true/>
+					</dict>
+				</dict>
+			</dict>
+		</array>
+	</dict>
+</dict>
+</plist>

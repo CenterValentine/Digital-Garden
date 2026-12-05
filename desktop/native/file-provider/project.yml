@@ -1,0 +1,148 @@
+# XcodeGen spec for the File Provider spike (Phase 0 of FILE-PROVIDER-PLAN.md).
+# Generate with `xcodegen` in this directory; the .xcodeproj is gitignored.
+name: GardenFileProviderSpike
+options:
+  bundleIdPrefix: is.thinketh
+  deploymentTarget:
+    macOS: "15.0"
+settings:
+  base:
+    DEVELOPMENT_TEAM: NL5KNKV4FU # free Personal Team — the spike's first question
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0" # Swift 6 strict concurrency fights FileProvider's callback API; revisit in Phase 2
+    MACOSX_DEPLOYMENT_TARGET: "15.0"
+    ENABLE_HARDENED_RUNTIME: YES
+    # Never outranks a packaged Desktop app: LaunchServices prefers the higher CFBundleVersion
+    # for one bundle ID, and the Desktop app stamps a timestamp.
+    CURRENT_PROJECT_VERSION: "0"
+  configs:
+    # Debug = the standalone dev host, under its OWN identity, so a build that macOS registers
+    # never competes with the Desktop app for is.thinketh.garden (2026-12-05: Debug products
+    # won the bundle ID and fileproviderd reported -2003/-2004 to the packaged app).
+    Debug:
+      GARDEN_BUNDLE_ID: is.thinketh.garden.dev
+      GARDEN_APP_GROUP: NL5KNKV4FU.is.thinketh.garden.dev
+      GARDEN_HOST_NAME: Garden Dev Host
+    # Release = what the Desktop app embeds (desktop/build/after-pack.cjs, DG_FP_PRODUCTS).
+    Release:
+      GARDEN_BUNDLE_ID: is.thinketh.garden
+      GARDEN_APP_GROUP: NL5KNKV4FU.is.thinketh.garden
+      GARDEN_HOST_NAME: Garden FP Host
+targets:
+  GardenSpike:
+    type: application
+    platform: macOS
+    sources:
+      - path: Host
+        excludes: [LaunchAgents]
+      - path: Shared
+      # The Phase 2 helper's login agent (SMAppService.agent): it must sit in the bundle at
+      # Contents/Library/LaunchAgents.
+      - path: Host/LaunchAgents/is.thinketh.garden.poller.plist
+        buildPhase:
+          copyFiles:
+            destination: wrapper
+            subpath: Contents/Library/LaunchAgents
+    info:
+      path: Host/Info.plist
+      properties:
+        CFBundleDisplayName: $(GARDEN_HOST_NAME)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.productivity
+        GardenAppGroup: $(GARDEN_APP_GROUP)
+        # No document types here: the Desktop app's Info.plist owns .dgnote / .dgchat /
+        # .dgworkflow (is.thinketh.garden.note / .chat / .workflow, decision D7). A host that
+        # also claimed them would compete with it for Finder's double-click.
+        # The helper polls the dev garden over plain HTTP on localhost; production is HTTPS.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    entitlements:
+      path: Host/Host.entitlements
+      properties:
+        # NOT sandboxed (2026-12-04): `--resolve <path>` must read any path Finder hands the
+        # Desktop app, and a sandboxed host gets NSCocoaError 257, even for paths inside a
+        # File Provider location. The Electron app (DMG, not the Mac App Store) is unsandboxed too, and the
+        # team-prefixed App Group still works without the sandbox. The extension stays sandboxed.
+        com.apple.security.app-sandbox: false
+        com.apple.security.network.client: true # the helper's "anything changed?" poll
+        com.apple.security.application-groups:
+          - $(GARDEN_APP_GROUP)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(GARDEN_BUNDLE_ID)
+    dependencies:
+      - target: GardenProvider
+        embed: true
+        codeSign: false # Apple's sample embeds the extension "without signing" — it is signed as its own target
+  GardenProvider:
+    type: app-extension
+    platform: macOS
+    sources: [Provider, Shared]
+    info:
+      path: Provider/Info.plist
+      properties:
+        CFBundleDisplayName: Digital Garden
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        GardenAppGroup: $(GARDEN_APP_GROUP)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.fileprovider-nonui
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).FileProviderExtension
+          NSExtensionFileProviderDocumentGroup: $(GARDEN_APP_GROUP)
+          NSExtensionFileProviderSupportsEnumeration: true
+          NSExtensionFileProviderAllowsUserControlledEviction: true
+          # Layout B gap 4(a): give a childless note somewhere to drop its first child.
+          NSExtensionFileProviderActions:
+            - NSExtensionFileProviderActionIdentifier: is.thinketh.garden.add-contents
+              NSExtensionFileProviderActionName: Add Contents Folder
+              NSExtensionFileProviderActionActivationRule: >-
+                SUBQUERY ( fileproviderItems, $fileproviderItem,
+                $fileproviderItem.filename ENDSWITH[c] ".dgnote" ).@count == 1
+                AND fileproviderItems.@count == 1
+            # Phase 2: Finder's own "Keep Downloaded" is never offered to third-party
+            # providers (spike finding 2026-12-01), so it's ours. Pins are per Mac, never in
+            # the server feed; `userInfo.pinned` drives which of the pair shows.
+            - NSExtensionFileProviderActionIdentifier: is.thinketh.garden.keep-downloaded
+              NSExtensionFileProviderActionName: Keep Downloaded
+              NSExtensionFileProviderActionActivationRule: >-
+                SUBQUERY ( fileproviderItems, $item, $item.userInfo.pinned != YES ).@count > 0
+            - NSExtensionFileProviderActionIdentifier: is.thinketh.garden.allow-removal
+              NSExtensionFileProviderActionName: Stop Keeping Downloaded
+              NSExtensionFileProviderActionActivationRule: >-
+                SUBQUERY ( fileproviderItems, $item, $item.userInfo.pinned == YES ).@count == fileproviderItems.@count
+          # Layout B gap 14: label a contents folder as belonging to its note.
+          NSFileProviderDecorations:
+            - Identifier: $(PRODUCT_BUNDLE_IDENTIFIER).noteContents
+              Category: Sharing
+              Label: Note contents
+          # Layout B gap 7: refuse, in Finder, a note dropped into its own contents folder.
+          NSFileProviderUserInteractions:
+            - ActivationRule: >-
+                action == "Move" AND destinationItem.userInfo.pairedNoteId == sourceItem.itemIdentifier
+              Alert:
+                LocalizedTitle: A note can't go inside its own contents.
+                LocalizedSubTitle: Move it somewhere outside this folder instead.
+                RecoveryOptions:
+                  Continue: false
+            # Owner decision 2026-12-03 ("ask each time"): trashing a note that holds other
+            # content asks first. Continue trashes the note and everything inside it, together;
+            # Put Back restores all of it. `holdsContents` is set on RemoteItem.userInfo.
+            - ActivationRule: >-
+                action == "Trash" AND sourceItem.userInfo.holdsContents == YES
+              Alert:
+                LocalizedTitle: This note holds other content.
+                LocalizedSubTitle: Moving it to the Trash moves everything inside it too. Put Back restores all of it.
+                RecoveryOptions:
+                  Continue: true
+        # The dev garden is served over plain HTTP on localhost; production is HTTPS.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    entitlements:
+      path: Provider/Provider.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.security.application-groups:
+          - $(GARDEN_APP_GROUP)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(GARDEN_BUNDLE_ID).FileProvider

@@ -8536,3 +8536,42 @@ html[data-theme="dark"] .personal-home::before { opacity: 1; }
   transition: opacity .5s;
 }
 html[data-theme="dark"] .personal-home::after { opacity: .5; }
+
+/* File tree: a note that holds nothing yet fills while the pointer rests on
+   it during a drag; when the fill completes, a drop nests inside it
+   (FileNode.tsx, drop-rules.ts NEST_DWELL_MS). Duration is set inline from
+   the same constant. */
+@keyframes dg-nest-arm {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.dg-nest-arming {
+  animation-name: dg-nest-arm;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Still tell the user it's arming, without motion. */
+  .dg-nest-arming { animation: none; transform: none; opacity: 0.6; }
+}
+
+/* File tree: the row under the pointer refuses this drop (e.g. a note dragged
+   onto its own child). A brief shake + a "no" badge, never a landing hint
+   (FileNode.tsx `dropRefusedHere`). */
+@keyframes dg-drop-refused-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-2px); }
+  75% { transform: translateX(2px); }
+}
+.dg-drop-refused {
+  background: rgb(239 68 68 / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(239 68 68 / 0.45);
+  animation: dg-drop-refused-shake 180ms ease-in-out 2;
+}
+.dark .dg-drop-refused {
+  background: rgb(248 113 113 / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(248 113 113 / 0.5);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dg-drop-refused { animation: none; }
+}

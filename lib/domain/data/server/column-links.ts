@@ -31,6 +31,27 @@ export interface ColumnNameRef {
 export const MISSING_COLUMN_RULE =
   "Do not substitute another column or invent one: stop and offer to create it (propose_database_columns) — unless the user says it exists under another name, then use that one.";
 
+/**
+ * The same rule for an MCP client (MCP-CHARTERS-AND-SCHEMA-PLAN §A3): there
+ * may be no user present, so "stop and offer" becomes "ask if someone is
+ * there, otherwise record it and end" — and the tool to add it is MCP's.
+ */
+export const MISSING_COLUMN_RULE_MCP =
+  "Do not substitute another column or invent one. If the user is present, tell them and, if they ask, add it with garden_change_columns; if no one is present, record what is missing and end the run — unless the user says it exists under another name, then use that one.";
+
+/**
+ * Who reads the block. The facts are the same; the tool names are the
+ * reader's own (chat: query_database; MCP: garden_query_rows).
+ */
+export interface DescribeColumnsOptions {
+  surface?: "chat" | "mcp";
+  /**
+   * Databases this reader may reach; null or absent = all of the user's.
+   * Columns elsewhere are counted, never described (an MCP token's reach).
+   */
+  reachableDatabaseIds?: ReadonlySet<string> | null;
+}
+
 /** Enough for a link-heavy note; a model that needs more reads the schema. */
 const MAX_DESCRIBED_COLUMNS = 25;
 
@@ -109,27 +130,34 @@ export async function describeLinkedColumns(
   userId: string,
   columnIds: readonly string[],
   byName: readonly ColumnNameRef[] = [],
+  options: DescribeColumnsOptions = {},
 ): Promise<string> {
   try {
-    const columns = await loadColumns(userId, columnIds, byName);
+    const mcp = options.surface === "mcp";
+    const rule = mcp ? MISSING_COLUMN_RULE_MCP : MISSING_COLUMN_RULE;
+    const loaded = await loadColumns(userId, columnIds, byName);
+    const reach = options.reachableDatabaseIds ?? null;
+    const columns = reach ? loaded.filter((column) => reach.has(column.databaseId)) : loaded;
+    const outOfReach = loaded.length - columns.length;
     // A link that names a column which is not there is a FINDING, not
     // noise: the reader (often a charter run) is about to rely on it. Say
     // so, and say what to do — stop and offer, never substitute
     // (DATABASE-COLUMN-LINKS, owner rule 2026-10-09).
-    const foundIds = new Set(columns.map((column) => column.id.toLowerCase()));
+    // Found includes columns out of reach: they exist, they are just not ours to describe.
+    const foundIds = new Set(loaded.map((column) => column.id.toLowerCase()));
     const missingIds = onlyUuids(columnIds).filter((id) => !foundIds.has(id.toLowerCase()));
     const missingNames = byName.filter(
       (ref) =>
-        !columns.some(
+        !loaded.some(
           (column) =>
             column.databaseId === ref.databaseId &&
             column.name.toLowerCase() === ref.name.trim().toLowerCase(),
         ),
     );
-    if (columns.length === 0 && missingIds.length === 0 && missingNames.length === 0) return "";
+    if (columns.length === 0 && missingIds.length === 0 && missingNames.length === 0 && outOfReach === 0) return "";
     const lines = columns.map(
       (column) =>
-        `- [[${column.databaseTitle}#${column.name}]] — column "${column.name}" (${column.type}) in database "${column.databaseTitle}" (query_database databaseId: ${column.databaseId}). ` +
+        `- [[${column.databaseTitle}#${column.name}]] — column "${column.name}" (${column.type}) in database "${column.databaseTitle}" (${mcp ? `garden_query_rows database: ${column.databaseId}` : `query_database databaseId: ${column.databaseId}`}). ` +
         (column.description
           ? `Description: ${column.description}`
           : "No description written for this column."),
@@ -137,12 +165,17 @@ export async function describeLinkedColumns(
     for (const ref of missingNames) {
       const table = ref.databaseTitle ? `"${ref.databaseTitle}"` : `databaseId ${ref.databaseId}`;
       lines.push(
-        `- [[${ref.databaseTitle ?? "Database"}#${ref.name.trim()}]] — NO column named "${ref.name.trim()}" exists in ${table}. ${MISSING_COLUMN_RULE}`,
+        `- [[${ref.databaseTitle ?? "Database"}#${ref.name.trim()}]] — NO column named "${ref.name.trim()}" exists in ${table}. ${rule}`,
       );
     }
     if (missingIds.length > 0) {
       lines.push(
-        `- ${missingIds.length} linked column${missingIds.length === 1 ? " no longer exists" : "s no longer exist"} (deleted, or in a database you cannot read). ${MISSING_COLUMN_RULE}`,
+        `- ${missingIds.length} linked column${missingIds.length === 1 ? " no longer exists" : "s no longer exist"} (deleted, or in a database you cannot read). ${rule}`,
+      );
+    }
+    if (outOfReach > 0) {
+      lines.push(
+        `- ${outOfReach} linked column${outOfReach === 1 ? " is" : "s are"} in a database outside this token's reach — not described here.`,
       );
     }
     return (

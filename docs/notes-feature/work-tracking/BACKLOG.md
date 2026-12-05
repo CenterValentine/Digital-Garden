@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-10-31
+last_updated: 2026-12-05
 ---
 
 # Sprint Backlog
@@ -9,6 +9,90 @@ last_updated: 2026-10-31
 **Sprint Execution Protocol**: Before commencing any sprint, always ask the user for input before planning and executing — there may be additions or modifications.
 
 ---
+
+## Notes hold content — follow-ups (2026-12-02, branch `feat/note-nesting`; plan: work-tracking/NOTE-NESTING-PLAN.md)
+
+- ✅ Every note holds content; trash works on subtrees; document icons; folder custom icons (see CURRENT-SPRINT).
+- ⚪ **Workflows inside a trashed folder or note keep running.** Only the trashed node itself is deactivated; the subtree is now soft-deleted with it, so its workflows should be paused too (and reactivated on restore).
+- ⚪ **A rename doesn't recompute descendants' `ContentPath`.** Pre-existing; folders too.
+- ⚪ **Studio's source picker offers only folder children.** Notes' children aren't offered as sources.
+- ⚪ **A note as a workplace view root.** Views scope to folders only.
+- ⚪ **Other types holding content** (a PDF with notes under it): flip its `HOLDING_POLICY` entry, then give its viewer a Contents section.
+- ✅ **Finder (File Provider):** layout B (`Title.dgnote` + `Title/` via `<noteId>:contents`); the D1 trigger bumps the old and new parent on any `parentId` change. Shipped on `feat/file-provider-spike`.
+
+## Outbound comms — email now, SMS and abuse alerts later (2026-12-02, branch `feat/outbound-email`, worktree `.claude/worktrees/email`)
+
+Resend is the provider (owner's existing account, NOT the Vercel Marketplace install — it greys out the free plan for an existing Resend team). Sends from `notify.thinketh.is` (owner, 2026-12-03 — DG is moving to thinketh.is). Resend verified the ROOT domains `thinketh.is` and `davidvalentine.org` on 2026-12-03 (Cloudflare auto-configure); a subdomain needs its own verification, so `notify.thinketh.is` must be added in Resend — until then `hello@thinketh.is` works. DG later moves to `thinketh.is` (reputation does not transfer — verify and ramp the new domain beside the old one first). `RESEND_API_KEY` is set on Production only: preview deployments SKIP sends on purpose.
+
+- ⚪ **Failure classification, finer.** `classifySendError` (`lib/infrastructure/email/service.ts`) buckets by Resend code; the unverified-domain case of `validation_error` is already split out by message text (observed 2026-12-03). Revisit once real production failures show other ambiguous codes.
+- 🟡 **Delivery log, suppression, webhook** — now in `OUTBOUND-EMAIL-PLAN.md` phase 1 (`EmailDelivery`, `EmailSuppression`, `/api/email/webhook`).
+- ⚪ **Abuse alerts to admins — the rest.** The first one (any account's first over-limit hit) ships in `OUTBOUND-EMAIL-PLAN.md`. Still to do, as DB queries over `EmailDelivery`: **bounces and spam complaints from email ONE account triggered** (owner, 2026-12-03 — needs the Resend delivery webhook live and real traffic), rejected-failure spikes from one account, and any accumulation of failures → email the owner. Owner direction: "any sort of culmination of errors could result in an email being sent".
+- ⚪ **Read-only until verified.** Unverified password accounts can sign in and look but not create or edit. Owner wants it as a security feature ONCE missed verification email is proven rare (watch `EmailDelivery` for verify sends that never deliver). Today they only lose outbound email.
+- ⚪ **More emails, picked but not now** (owner, 2026-12-03): workflow waiting for approval (`workflow.gate`), workflow/Studio run finished, scheduled post live/failed (no posting infrastructure yet), daily/weekly digest of unread notifications, flashcards due today. Rejected: trash-purge warning.
+- ⚪ **SMS as a user-facing service.** Channel #2 behind the same seam. Owner expects exploitation: per-sender AND per-recipient limits, country allowlist, daily spend cap, OTP via a managed verify product (Twilio Verify), US 10DLC or toll-free verification. Caps are right here — platform-paid sends, unlike BYOK AI spend.
+- ⚪ **Freelance mockups via n8n** may reuse the Resend account, but each client sends from its OWN verified domain.
+
+## File Provider (garden in Finder) — after Phase 2
+
+1b writes and Phase 2 sync merged as #334 (owner smoke passed 2026-12-04). Left:
+
+- ✅ **Token storage** (decision D6, 2026-12-05): the App Group file, no Keychain group (a profile would lapse weekly on the free team).
+- ⚪ **Tag sync** (owner decision): mirror Finder tags ↔ garden tags, or leave them per Mac.
+- ⚪ **CSV write-back**: a save to a database's `.csv` is a conflict copy today; row/column merge undesigned.
+- 🟡 **Phase 3 — into Electron** (on #336 with M1): helper commands + embedding built; owner smoke pending. Was: bundle the `.appex`, register the domain, "My Garden" label check (macOS may show "⟨app⟩ - My Garden"), first-run onboarding that opens the File Providers settings pane, `open-file` → note.
+- ⚪ **D: APNs push** (needs the $99 program) — replaces the helper's timer; feed is already trigger-agnostic.
+- **Cross-database .csv freshness**: a linked row's title changing in another database does not bump this database (known 1a limit).
+- **Bug #331**: OnlyOffice save-back (`app/api/onlyoffice/callback/route.ts`) never stores the edited bytes; only fileSize changes. Separate fix PR.
+
+## Charters hold content — follow-ups (2026-12-02, branch `feat/charter-nesting`, worktree `.claude/worktrees/charter-nesting`)
+
+- ✅ **Charters nest content like folders.** Drop into / create inside / paste into a charter note; children store plainly (`parentId` = charter, primary, no `ownedByNoteId`) so they drag in and out freely. One predicate, `lib/domain/content/charter-container.ts`, read by the drop rules, the create target, the context menu, the move route and the view route. A database dropped in comes out from behind its old host's chip.
+- ✅ **Contents section.** Folders and charters show the folder view (list/gallery/kanban/dashboard/canvas) as a collapsible "Contents" section under their notes/body. Folders default open, charters default collapsed; per-item memory (`state/contents-section-store.ts`). A charter's view settings live in its own `FolderPayload` row — no schema change.
+- ⚪ **Folder view work** — owner flagged more folder-view changes after this lands.
+- ⚪ **Contents count in the section header** — needs the child count without a second fetch (the tree already knows it).
+- ⚪ **Resizable Contents section** on a charter (fixed at 45% of the pane today).
+- ⚪ **Folder canvas/dashboard parity with the database ones** (seen building the database layouts, 2026-12-02): the folder canvas paints reactflow's white nodes and white zoom controls in dark mode and its edges are a stub (always empty — `ContentLink`s could fill them); the folder dashboard hard-codes a 1200 px width. The database versions (`DataCanvasView`, `DataDashboardView`) already solve all three — port, or share the renderers.
+- ✅ **Database View as — layout settings** (2026-12-02): driving column per layout (Group by / Cover / Lines from) and per-view card fields, in the View as panel.
+- ⚪ **Canvas edges cover relations within the table only** — cross-table relations have no node to land on.
+- ✅ (2026-12-02, `feat/note-nesting`: the client sends `?fresh=1` for 30 s after any tree change or view write, and the GET skips its cache) **Content GET serves a moved / re-viewed item stale for up to 30 s** (found smoking this branch; pre-existing, folders too). `lib/domain/content/content-cache.ts` is a module-level `Map`, and each route handler gets its OWN module instance (separate Turbopack chunks in dev, separate functions on Vercel) — so only the `[id]` route's own PATCH/DELETE can invalidate it; the move and folder-view routes can't (tried: calling `invalidateCachedContent` from them clears a different Map). Visible as: reopen a folder/charter within 30 s of changing its view → old view mode; re-read a moved item → old `parentId`. Fix options: pin the Map on `globalThis` (fixes one process — dev and a Node server — not cross-instance), or a version stamp the GET checks cheaply (`updatedAt` on `ContentNode` + `FolderPayload`).
+
+## Convert a note to another content type (owner idea, 2026-12-02) — ⚪ not planned
+
+From the file tree, convert a note into any other content type (and back). Owner's premise: every other content type is "a note with an additional special payload".
+
+**How far the schema already agrees:** every item already HAS notes — non-note content keeps a `NotePayload` as its notes panel (`ExpandableEditor`). So note → X is: keep the `NotePayload` (it becomes X's notes), create X's payload with defaults, flip `contentType`. Nothing is lost going that way.
+
+**Open questions before planning:**
+- **X → note loses X's payload** (a file's bytes, a table's rows, a chat's messages). Keep it dormant on the node so converting back restores it, or refuse/trash with undo? The "silent correctness feels like a bug" rule says the user must be told either way.
+- **Which types are sensible targets from a note?** Folder (→ the note's body becomes the folder's notes — overlaps with charters holding content), database (→ "unrefined → structured", principle 2: rows from the note's repeated blocks rather than an empty table), code/HTML (body → source). File/external need input the note doesn't have (bytes, a URL).
+- **Collaboration:** a note's body lives in a Y.Doc; converting must write through it, never reseed (CONTENT-LOAD-CASCADE §9.4). A folder's notes are REST-only today.
+- **Inbound links** keep working (ids don't change), but wiki-link anchors that assumed a note (`[[Title#heading]]`) need a defined fallback.
+- **"Left-hand click"** — read as the left sidebar (file tree) context menu; confirm.
+
+## Column defaults — the rest of the types (2026-12-02, from PR #325 `feat/status-defaults-and-number-icons`)
+
+Every simple value type has a default (PR #325): one `config.defaultValue` + `defaultToday`, resolved by `resolveColumnDefault` in `createRows`. The owner chose "simple types now"; these were deferred:
+
+- ⚪ **Person defaults** — incl. a dynamic "whoever creates the row". The column editor's chip needs a hydrated name (`hydratePersonRefs` in `lib/domain/data/server/queries.ts` could hydrate a synthetic defaults row). "Me" only maps cleanly for `personSource: "user"`; the default `"person"` source needs the creator's People record, which may not exist.
+- ⚪ **Note-link and file defaults** — same hydration need (`hydrateContentRefs`). A file default would link one node into every new row.
+- ⚪ **Relation defaults** (e.g. "link new rows to Inbox") — relations live in `DataRowLink`, not `DataRow.data`, so `createRows` would also write links (and their symmetric halves).
+- ⚪ **A stored user timezone.** "Today" uses the creating browser's day; AI and MCP rows fall back to UTC because no user timezone is stored anywhere.
+
+---
+
+## MCP — charters and schema editing (2026-11-24, plan `MCP-CHARTERS-AND-SCHEMA-PLAN.md`, branch `feat/mcp-charters-schema`, worktree `.claude/worktrees/mcp-charters`)
+
+- ✅ **Step 2 — one column-add planner.** `planColumnAdds` (`lib/domain/data/column-adds.ts`, pure) is the only judge of which columns may be added; chat's `propose_database_columns` calls it. New gate `column:adds:check` (in `build` ⇒ `ci:gates`; mutation-tested 8 ways); `ai:drift:check` gate6 follows the schema to its new file.
+- ✅ **Step 3 (add half) — `garden_change_columns`** (2026-12-01). add (description required) / describe / options / move; plan → apply against the schema fingerprint; result re-read from the database. Owner only, behind the new **`garden:write-schema`** grant (D1 as recommended). Adds, descriptions, options and moves apply at once with an inbox notice (D2 as recommended). Describe/option/move judgements in `lib/domain/data/column-edits.ts`, shared with chat's option proposals. `mcp:columns:smoke` 23/23.
+- ✅ **Step 4 — charters unmissable over MCP** (2026-12-01). Default `garden_read` = compiled charter opening with a CHARTER banner, in both channels; raw note via `parts: ["source"]`; search/tree flag `CHARTER ·`, `types: ["charter"]`; links resolved once (`lib/domain/ai/charters/references.ts`, chat now uses it too) and phrased per surface; MCP preflight (record and end when no user is present). `mcp:charters:smoke` 24/24.
+- ✅ **Step 5 — `garden_record_sitting`** (2026-12-01). One call; counters added server-side under compare-and-set; Qualified derived; a new master or quest needs Write files. D3 as recommended: a charter in reach brings its own ledgers (kept out of the relation walk).
+- ✅ **Found on the way — `writeCells` lost concurrent updates** (2026-12-01). It wrote the whole row document back and checked `expect` against an unlocked read; rows are now locked (`FOR UPDATE`, id order) first. Affects every cell write: grid, chat, MCP `expect`.
+- ✅ **Rename / delete over MCP — ISOLATED** (owner 2026-12-01). PR #306 merged INTO this branch for its `planColumnChanges`. `garden_rename_columns` / `garden_delete_columns` are separate tools behind their own grant `garden:rename-delete-columns`, each requiring the user's request in their words; `garden_change_columns` has no path to either. Deletes are soft; the side panel lists **Deleted columns** with Restore. No `aiPolicy.schema` — per-column protection replaced it.
+- ✅ **Column protection** (owner 2026-12-01). "Protect from AI changes" (`config.protected`) in the column editor; every AI planner refuses rename / delete / move / describe / options on it; cells stay writable; shield in header and panel.
+- ✅ **New-quest race** (owner: last, after everything else). `ensureQuest` runs under a transaction-scoped advisory lock per (master, label); the charters smoke's three-way race fails without it, passes with it.
+- ⚪ **Option renames over MCP** (`options[].rename`) — not built; rides the rename tool if wanted.
+- ⚪ **Rename-impact report** — list notes/charters whose hand-typed `[[Table#Old]]` links a rename breaks (today the result and notice only warn).
+- ⚪ **D4 — column authorship** (`DataColumn.draftedBy`, a migration). Not needed yet.
 
 ## Garden home — follow-ups (2026-10-31, from `feat/garden-home-polish`)
 
@@ -70,7 +154,10 @@ Root cause is structural, not neglect: a new gate needs **two** registrations �
 ## MCP server — prep PR and follow-ups (2026-10-12, from `MCP-DATABASE-REACH-PLAN.md`)
 ## MCP server — follow-ups (2026-10-13, from `feat/mcp-server`)
 
-- ⚪ **M3 — OAuth for hosted clients** (claude.ai, ChatGPT, Gemini CLI with OAuth): the garden as its own authorization server. Note the 2026-07-28 spec the handler now serves deprecates dynamic client registration for **client-ID metadata documents** (CIMD); plan §8.1 needs that revision before building. `protectedResourceHandler` + `/.well-known/oauth-protected-resource` come with it.
+- 🟡 **M3 — OAuth for hosted clients** (claude.ai, ChatGPT, Gemini CLI with OAuth): BUILT on `feat/mcp-oauth-discovery` (2026-11-21) — discovery, DCR, consent, PKCE token endpoint; prod migration + production smoke pending. Follow-ups:
+  - ⚪ **CIMD** (client-ID metadata documents, the 2026-07-28 spec's preferred registration): needs a hardened fetch of a client-supplied HTTPS URL (no private IPs, size + time caps) before `client_id_metadata_document_supported` is advertised. DCR covers every current client meanwhile.
+  - ⚪ **OAuth clients list** on Settings → MCP (the plan §6 table row): registered clients with their tokens, revoke per client. Issued tokens already appear in the token list tagged `oauth`.
+  - ⚪ **Sweep stale `McpOAuthClient` rows** (registered, never used) in the notifications maintenance cron.
 - ⚪ **M4 — MCP client in chat** (external servers, namespacing, approval gates; MCP-PLAN §4).
 - ⚪ Image OCR over MCP: `readImageTextForModel` is client-only; wire the server-side engine so `garden_read` on an image returns recognised text for text-only models (vision models already get the pixels as an `image` block), and page PDFs through `createPDFProcessor`.
 - ⚪ Presigned links in MCP reads are 15-minute storage URLs; a long-lived public link would need the public-file-link machinery from #227 (opt-in per file), not a longer presign.

@@ -11,6 +11,7 @@ import "server-only";
  */
 
 import { prisma } from "@/lib/database/client";
+import { isCharterMetadata } from "@/lib/domain/ai/charters/registry";
 import type { McpScope } from "./jurisdiction";
 
 export interface TreeEntry {
@@ -21,6 +22,8 @@ export interface TreeEntry {
   depth: number;
   childCount: number;
   updatedAt: string;
+  /** A note or folder flagged as a charter — the user's procedure (plan §A1). */
+  charter?: boolean;
 }
 
 export async function listTree(
@@ -48,7 +51,7 @@ export async function listTree(
   if (frontier.length > 0) {
     const rows = await prisma.contentNode.findMany({
       where: { id: { in: frontier }, ownerId: scope.userId, deletedAt: null },
-      select: { id: true, title: true, contentType: true, parentId: true, updatedAt: true, _count: { select: { children: true } } },
+      select: { id: true, title: true, contentType: true, parentId: true, updatedAt: true, _count: { select: { children: true } }, notePayload: { select: { metadata: true } } },
     });
     for (const r of rows) {
       roots.push({
@@ -59,6 +62,7 @@ export async function listTree(
         depth: 0,
         childCount: r._count.children,
         updatedAt: r.updatedAt.toISOString(),
+        ...(isCharterMetadata(r.notePayload?.metadata) ? { charter: true } : {}),
       });
     }
   }
@@ -74,7 +78,7 @@ export async function listTree(
           ? { parentId: null }
           : { parentId: { in: parents.filter((p): p is string => p !== null) } }),
       },
-      select: { id: true, title: true, contentType: true, parentId: true, updatedAt: true, _count: { select: { children: true } } },
+      select: { id: true, title: true, contentType: true, parentId: true, updatedAt: true, _count: { select: { children: true } }, notePayload: { select: { metadata: true } } },
       orderBy: [{ displayOrder: "asc" }, { title: "asc" }],
       take: 500,
     });
@@ -89,6 +93,7 @@ export async function listTree(
         depth: level,
         childCount: r._count.children,
         updatedAt: r.updatedAt.toISOString(),
+        ...(isCharterMetadata(r.notePayload?.metadata) ? { charter: true } : {}),
       });
       if (r.contentType === "folder") next.push(r.id);
     }
@@ -99,11 +104,16 @@ export async function listTree(
 
 export function renderTree(roots: TreeEntry[], entries: TreeEntry[]): string {
   const lines: string[] = [];
-  for (const r of roots) lines.push(`${r.type === "folder" ? "📁" : "•"} ${r.title} (${r.type}, ${r.id})`);
+  const label = (e: TreeEntry) => `${e.charter ? "CHARTER · " : ""}${e.title}`;
+  for (const r of roots) lines.push(`${r.type === "folder" ? "📁" : "•"} ${label(r)} (${r.type}, ${r.id})`);
   for (const e of entries) {
     const pad = "  ".repeat(e.depth);
     const kids = e.type === "folder" && e.childCount > 0 ? ` · ${e.childCount} item${e.childCount === 1 ? "" : "s"}` : "";
-    lines.push(`${pad}${e.type === "folder" ? "📁" : "•"} ${e.title} (${e.type}, ${e.id})${kids}`);
+    lines.push(`${pad}${e.type === "folder" ? "📁" : "•"} ${label(e)} (${e.type}, ${e.id})${kids}`);
   }
-  return lines.length > 0 ? lines.join("\n") : "Nothing here.";
+  if (lines.length === 0) return "Nothing here.";
+  const hint = [...roots, ...entries].some((e) => e.charter)
+    ? "\n\nItems marked CHARTER are the user's operating procedures: garden_read one to get it compiled, then follow it."
+    : "";
+  return lines.join("\n") + hint;
 }

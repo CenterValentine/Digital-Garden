@@ -51,8 +51,11 @@ import {
   keyForMove,
   pushOp,
   generateColumnKey,
+  localDateKey,
   optionMatchKey,
   titleCaseLabel,
+  isFilterGroup,
+  operatorsForType,
   redo as redoStack,
   undo as undoStack,
   type CellEdit,
@@ -63,6 +66,10 @@ import {
   type DataTable,
   type ContentRef,
   type DataView,
+  type DataViewConfig,
+  type DataLayoutKind,
+  decideOpenAs,
+  type FilterNode,
   type RowData,
   type RowPageCursor,
   type UndoExecutor,
@@ -86,15 +93,17 @@ import {
 } from "./events";
 import { overwriteFileViaUpload, uploadFilesToTable } from "./file-upload";
 import { AddColumnButton, AddColumnPanel, ColumnMenu } from "./DataColumnMenu";
-import { DataColumnContextMenu, type ColumnContextMenuState } from "./DataColumnContextMenu";
+import { DataColumnContextMenu, type ColumnContextMenuState, type ColumnViewActions } from "./DataColumnContextMenu";
 import { HiddenColumnsButton } from "./HiddenColumnsButton";
 import { DataViewBar, type ViewPatch } from "./DataViewBar";
 import { CHECKED_GROUP, DataBoardView } from "./DataBoardView";
 import { DataListView } from "./DataListView";
 import { DataFormView } from "./DataFormView";
 import { DataGalleryView } from "./DataGalleryView";
+import { DataDashboardView } from "./DataDashboardView";
+import { DataCanvasView } from "./DataCanvasView";
 import { DataRowPeek } from "./DataRowPeek";
-import { DataFilterBar } from "./DataFilterBar";
+import { DataFilterBar, SORTABLE_TYPES, sortDirectionHints, type DataFilterBarHandle } from "./DataFilterBar";
 import { DataQueryBar } from "./DataQueryBar";
 import { useContentStore } from "@/state/content-store";
 
@@ -184,12 +193,34 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
   const [notice, setNotice] = useState<
     string | { text: string; action?: { label: string; run: () => void } } | null
   >(null);
+  /**
+   * Notices clear themselves (owner, 2026-12-02): a banner that stays until
+   * dismissed outlives its relevance and buries the next one. Ones carrying
+   * an action (Undo) get longer to be acted on, and the clock holds while
+   * the pointer or focus is on the banner — reading it, or reaching for its
+   * button, never races the timer. Paused-ness is keyed to the notice it
+   * was set for, so a banner that unmounts under the pointer (no
+   * mouseleave) cannot leave the NEXT notice paused forever.
+   */
+  const [noticePausedFor, setNoticePausedFor] = useState<typeof notice>(null);
+  const noticePaused = notice !== null && noticePausedFor === notice;
+  useEffect(() => {
+    if (!notice || noticePaused) return;
+    const ms = typeof notice !== "string" && notice.action ? 12_000 : 7_000;
+    const timer = window.setTimeout(
+      () => setNotice((current) => (current === notice ? null : current)),
+      ms
+    );
+    return () => window.clearTimeout(timer);
+  }, [notice, noticePaused]);
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
   const [scrollTop, setScrollTop] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(600);
   const [openColumnId, setOpenColumnId] = useState<string | null>(null);
   /** Right-click menu on a column (header or any cell). */
   const [columnMenu, setColumnMenu] = useState<ColumnContextMenuState | null>(null);
+  /** The filter bar's handle — the header menus open its panel preset to a column. */
+  const filterBarRef = useRef<DataFilterBarHandle>(null);
   /** "Insert column left/right": the add form, open on that column's header. */
   const [insertAt, setInsertAt] = useState<{
     columnId: string;
@@ -328,6 +359,20 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
   useEffect(() => {
     viewRef.current = state.view;
   }, [state.view]);
+
+  /**
+   * The newest table definition, ahead of React. `load()` writes it the
+   * moment fresh JSON lands — BEFORE the re-render — so a commit that
+   * follows an awaited schema change validates against the new schema.
+   * Without it, "+ New option" in a cell (create the option, then apply it)
+   * committed through a callback still closed over the pre-create table:
+   * the client encoder rejected the brand-new option id as "not an option"
+   * even though the option had just been saved (owner report, 2026-12-02).
+   */
+  const latestTableRef = useRef<DataTable | null>(null);
+  useEffect(() => {
+    latestTableRef.current = state.table;
+  }, [state.table]);
 
   /** Every live column — filters, sorts, the peek and the other views. */
   const allColumns = useMemo(
@@ -588,6 +633,7 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
       if (!res.ok || !json.success) {
         throw new Error(json?.error?.message ?? "Failed to load database");
       }
+      latestTableRef.current = json.data.table;
       setState({
         table: json.data.table,
         view: json.data.view,
@@ -929,7 +975,9 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
     async (rowId: string, columnKey: string, value: unknown) => {
       const row = state.rows.find((r) => r.id === rowId);
       if (!row) return;
-      const column = state.table?.columns.find((c) => c.key === columnKey);
+      const column = (latestTableRef.current ?? state.table)?.columns.find(
+        (c) => c.key === columnKey
+      );
 
       // Encode client-side with the SAME pure encoder the server runs
       // (cells.ts is client-safe by design): the optimistic cell shows the
@@ -1102,7 +1150,7 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ count: 1 }),
+      body: JSON.stringify({ count: 1, localDate: localDateKey() }),
     });
     const json = await res.json();
     if (!res.ok || !json.success) {
@@ -1199,7 +1247,7 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ count: 1 }),
+        body: JSON.stringify({ count: 1, localDate: localDateKey() }),
       });
       const json = await res.json();
       if (!res.ok || !json.success || !json.data.rowIds?.[0]) {
@@ -1425,6 +1473,82 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
     [contentId, load, state.view]
   );
 
+  /**
+   * Save an arrangement (dashboard tiles, canvas positions) WITHOUT a
+   * reload: updateView refetches the whole table, which after every drag
+   * would flicker and could undo the move. The config is applied locally
+   * first and written behind it; a failure says so.
+   */
+  const saveViewConfig = useCallback(
+    async (config: DataViewConfig) => {
+      const viewId = state.view?.id;
+      if (!viewId) return;
+      // Both copies: the rendered view AND its entry in the tab list — the
+      // View as panel reads the tab list, and a stale copy there made its
+      // checkboxes snap back until the next reload.
+      setState((s) =>
+        s.view && s.view.id === viewId
+          ? {
+              ...s,
+              view: { ...s.view, config },
+              table: s.table
+                ? {
+                    ...s.table,
+                    views: s.table.views.map((v) => (v.id === viewId ? { ...v, config } : v)),
+                  }
+                : s.table,
+            }
+          : s
+      );
+      const res = await fetch(`/api/content/data/${contentId}/views`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ viewId, config }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        setNotice(json?.error?.message ?? "Could not save the arrangement");
+      }
+    },
+    [contentId, state.view?.id]
+  );
+
+  /**
+   * "View as" (view-layouts.ts): open the saved view with this layout, or
+   * create it the first time. The view on screen is never re-laid-out.
+   */
+  const openAs = useCallback(
+    async (kind: DataLayoutKind) => {
+      if (!state.table) return;
+      const decision = decideOpenAs({
+        kind,
+        views: state.table.views,
+        activeViewId: state.view?.id ?? null,
+        canWrite: state.canWrite,
+      });
+      if (decision.switchTo) {
+        switchView(decision.switchTo);
+        return;
+      }
+      if (!decision.create) return;
+      const res = await fetch(`/api/content/data/${contentId}/views`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(decision.create),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        setNotice(json?.error?.message ?? "Could not open that layout");
+        return;
+      }
+      setSelectedRows(new Set());
+      await load(json.data.viewId);
+    },
+    [contentId, load, state.table, state.view?.id, state.canWrite, switchView]
+  );
+
   const deleteView = useCallback(
     async (viewId: string) => {
       const res = await fetch(`/api/content/data/${contentId}/views`, {
@@ -1455,7 +1579,7 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ count: 1 }),
+        body: JSON.stringify({ count: 1, localDate: localDateKey() }),
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
@@ -1528,9 +1652,15 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
    * columns PATCH as the menu, so the rail hears about it too.
    */
   const createOption = useCallback(
-    async (column: DataColumn, label: string) => {
+    async (passed: DataColumn, label: string) => {
       const raw = label.trim().slice(0, 120);
       if (!raw) return null;
+      // Build on the LATEST definition, not the caller's snapshot: a list
+      // paste mints several options back to back, and each PATCH replaces
+      // the whole options array — from a stale snapshot, the second mint
+      // would erase the first.
+      const column =
+        latestTableRef.current?.columns.find((c) => c.id === passed.id) ?? passed;
       // Title Case normalises on the way in; otherwise a free-form column
       // preserves case, so `how` beside `How` is a second option rather
       // than a silent reuse that retitles what the user typed.
@@ -1830,6 +1960,135 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
     },
     [canEditData, selectedColumnIds, selectColumn]
   );
+
+  /** The header's ⌄ button: the same menu, anchored under the button. */
+  const openColumnActions = useCallback(
+    (anchor: { x: number; y: number }, columnId: string) => {
+      if (!canEditData) return;
+      if (!selectedColumnIds.includes(columnId)) selectColumn(columnId);
+      setOpenColumnId(null);
+      setColumnMenu({ columnId, x: anchor.x, y: anchor.y });
+    },
+    [canEditData, selectedColumnIds, selectColumn]
+  );
+
+  /**
+   * Sort the view by ONE column from its header menu (owner, 2026-12-01):
+   * it becomes the first sort; the view's other sorts stay behind it (up to
+   * three, the Sort panel's cap). null removes this column's sort. Same
+   * view setting as the Sort panel, so the two always agree.
+   */
+  /**
+   * The view a header action writes to. A table starts with NO saved view
+   * (sorts and filters live on views), so a header sort or filter on such a
+   * table creates the first view rather than sending the user off to "Add
+   * view" first — the convenient route and the sound route are one route.
+   */
+  const ensureViewId = useCallback(async (): Promise<string | null> => {
+    if (state.view) return state.view.id;
+    const res = await fetch(`/api/content/data/${contentId}/views`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.success) {
+      setNotice(json?.error?.message ?? "Could not create a view to sort or filter");
+      return null;
+    }
+    return json.data.viewId as string;
+  }, [contentId, state.view]);
+
+  const sortByColumn = useCallback(
+    async (columnId: string, direction: "asc" | "desc" | null) => {
+      const viewId = await ensureViewId();
+      if (!viewId) return;
+      const rest = (state.view?.sorts ?? []).filter((s) => s.columnId !== columnId);
+      const next = direction ? [{ columnId, direction }, ...rest].slice(0, 3) : rest;
+      const res = await fetch(`/api/content/data/${contentId}/views`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ viewId, sorts: next }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) setNotice(json?.error?.message ?? "Could not sort the view");
+      await load(viewId);
+    },
+    [ensureViewId, state.view, contentId, load]
+  );
+
+  /**
+   * "Filter by this column…" on a table with no view yet: the filter bar
+   * mounts only once the new view loads, so the column waits here and the
+   * effect below opens the panel when the bar exists. A ref, not state —
+   * nothing renders from it.
+   */
+  const pendingFilterColumnRef = useRef<string | null>(null);
+  useEffect(() => {
+    const columnId = pendingFilterColumnRef.current;
+    if (!columnId || !state.view || !filterBarRef.current) return;
+    pendingFilterColumnRef.current = null;
+    filterBarRef.current.openFilterFor(columnId);
+  }, [state.view]);
+
+  const filterByColumn = useCallback(
+    async (columnId: string) => {
+      if (state.view) {
+        filterBarRef.current?.openFilterFor(columnId);
+        return;
+      }
+      const viewId = await ensureViewId();
+      if (!viewId) return;
+      pendingFilterColumnRef.current = columnId;
+      await load(viewId);
+    },
+    [state.view, ensureViewId, load]
+  );
+
+  /** Column ids the view filters on (flat AND list — what the Filter panel edits). */
+  const filteredColumnIds = useMemo(() => {
+    const filters = state.view?.filters as FilterNode | null | undefined;
+    if (!filters || !isFilterGroup(filters)) return new Set<string>();
+    return new Set(
+      filters.children.flatMap((c) => (isFilterGroup(c) ? [] : [c.columnId]))
+    );
+  }, [state.view?.filters]);
+
+  /** The menu's Sort / Filter section for its column (views only, not query tables). */
+  const menuViewActions = useMemo((): ColumnViewActions | null => {
+    if (!columnMenu || isQuery) return null;
+    const column = allColumns.find((c) => c.id === columnMenu.columnId);
+    if (!column) return null;
+    // No view yet: the action creates the first one (ensureViewId).
+    const locked = state.view?.access === "locked";
+    const sorts = state.view?.sorts ?? [];
+    const mine = sorts.find((s) => s.columnId === column.id) ?? null;
+    return {
+      direction: mine?.direction ?? null,
+      hints: sortDirectionHints(column.type),
+      sortBlockedReason: locked
+        ? "This view is locked — its sorts cannot change"
+        : !SORTABLE_TYPES.has(column.type)
+          ? `A ${column.type} column has no single value to sort by`
+          : null,
+      filterBlockedReason: locked
+        ? "This view is locked — its filters cannot change"
+        : operatorsForType(column.type).length === 0
+          ? `A ${column.type} column can't be filtered`
+          : null,
+      filtered: filteredColumnIds.has(column.id),
+      onSort: (direction) => {
+        setColumnMenu(null);
+        void sortByColumn(column.id, direction);
+      },
+      onFilter: () => {
+        setColumnMenu(null);
+        void filterByColumn(column.id);
+      },
+    };
+  }, [columnMenu, state.view, isQuery, allColumns, filteredColumnIds, sortByColumn, filterByColumn]);
 
   /** What the menu's Delete acts on: the selection, or the clicked column. */
   const menuDeleteIds = useMemo(() => {
@@ -2347,6 +2606,28 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
     [state.rows]
   );
 
+  // Select-all covers the LOADED rows — the ones the user can see and act
+  // on. When more remain unloaded, the header checkbox says so in its label
+  // and the toolbar's "Delete N" states the exact count, so nothing beyond
+  // what is on screen is ever acted on silently.
+  const allLoadedSelected =
+    state.rows.length > 0 && state.rows.every((r) => selectedRows.has(r.id));
+  const someSelected = selectedRows.size > 0 && !allLoadedSelected;
+  const toggleAllRows = useCallback(() => {
+    // A fresh range anchor: ⇧-click after select-all starts from scratch.
+    lastToggledRowRef.current = null;
+    setSelectedRows((prev) =>
+      state.rows.length > 0 && state.rows.every((r) => prev.has(r.id))
+        ? new Set()
+        : new Set(state.rows.map((r) => r.id))
+    );
+  }, [state.rows]);
+  const selectAllLabel = allLoadedSelected
+    ? "Clear selection"
+    : state.total > state.rows.length
+      ? `Select all ${state.rows.length} loaded rows (${state.total} in total)`
+      : "Select all rows";
+
   // ── Render ─────────────────────────────────────────────────────────────
 
   if (state.loading) {
@@ -2528,6 +2809,10 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
         onCreate={createView}
         onUpdate={updateView}
         onDelete={deleteView}
+        // A query table's rows are notes found by a search — they have no
+        // saved arrangement to keep, so it keeps the plain view menu.
+        onOpenAs={isQuery ? undefined : openAs}
+        onSaveConfig={saveViewConfig}
       />
 
       {state.view && !isQuery && (
@@ -2537,6 +2822,7 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
           canWrite={state.canWrite}
           onSave={(filters) => updateView(state.view!.id, { filters })}
           onSaveSorts={(sorts) => updateView(state.view!.id, { sorts })}
+          handleRef={filterBarRef}
         />
       )}
 
@@ -2565,6 +2851,14 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
       {notice && (
         <div
           role="status"
+          onMouseEnter={() => setNoticePausedFor(notice)}
+          onMouseLeave={() => setNoticePausedFor(null)}
+          onFocus={() => setNoticePausedFor(notice)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              setNoticePausedFor(null);
+            }
+          }}
           // Amber, the repo's most neutral yellow (the template-warning
           // family) — a save that didn't land deserves warning weight, not
           // the muted grey that reads as a status line.
@@ -2601,6 +2895,8 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
               onCommitCell={commitCell}
               onAddRowInGroup={addRowInGroup}
               onOpenRow={openRow}
+              onSaveConfig={saveViewConfig}
+              canArrange={state.canWrite && state.view.access !== "locked"}
             />
           </div>
           {loadMoreFooter}
@@ -2631,6 +2927,32 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
             view={state.view}
             onOpenRow={openRow}
           />
+          {loadMoreFooter}
+        </div>
+      ) : state.view?.mode === "dashboard" ? (
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <DataDashboardView
+            rows={state.rows}
+            columns={allColumns}
+            view={state.view}
+            canArrange={state.canWrite && state.view.access !== "locked"}
+            onOpenRow={openRow}
+            onSaveConfig={saveViewConfig}
+          />
+          {loadMoreFooter}
+        </div>
+      ) : state.view?.mode === "canvas" ? (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1">
+            <DataCanvasView
+              rows={state.rows}
+              columns={allColumns}
+              view={state.view}
+              canArrange={state.canWrite && state.view.access !== "locked"}
+              onOpenRow={openRow}
+              onSaveConfig={saveViewConfig}
+            />
+          </div>
           {loadMoreFooter}
         </div>
       ) : state.view?.mode === "split" ? (
@@ -2691,7 +3013,25 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
       >
         <div className="min-w-max">
           <div className="sticky top-0 z-10 flex border-b border-border bg-muted/60 backdrop-blur">
-            <div className="w-9 shrink-0 border-r border-border/60" />
+            {/* Select-all sits at the top of the row-number gutter, above the
+                rows' own checkboxes. Indeterminate while only some are
+                checked; set through a callback ref (a DOM property, not an
+                attribute). */}
+            <div className="flex w-9 shrink-0 items-center justify-center border-r border-border/60">
+              {state.rows.length > 0 && (
+                <input
+                  type="checkbox"
+                  checked={allLoadedSelected}
+                  ref={(el) => {
+                    if (el) el.indeterminate = someSelected;
+                  }}
+                  onChange={toggleAllRows}
+                  aria-label={selectAllLabel}
+                  title={selectAllLabel}
+                  className="h-3.5 w-3.5 accent-current"
+                />
+              )}
+            </div>
             <div className="w-6 shrink-0" />
             {columns.map((column) => {
               // Checkbox header toggle: absent counts as unchecked, the
@@ -2734,6 +3074,14 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
                 }
                 allChecked={allChecked}
                 someChecked={someChecked}
+                onOpenActions={canEditData ? openColumnActions : undefined}
+                sortDirection={state.view?.sorts?.find((s) => s.columnId === column.id)?.direction ?? null}
+                sortOrder={
+                  (state.view?.sorts?.length ?? 0) > 1
+                    ? (state.view?.sorts?.findIndex((s) => s.columnId === column.id) ?? -1) + 1 || null
+                    : null
+                }
+                filtered={filteredColumnIds.has(column.id)}
               >
                 {openColumnId === column.id && (
                   <ColumnMenu
@@ -2808,7 +3156,7 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
                 right: 0,
               }}
             >
-              {visibleRows.map((row) => (
+              {visibleRows.map((row, i) => (
                 <DataGridRow
                   key={row.id}
                   row={row}
@@ -2818,7 +3166,9 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
                   onUploadFiles={canEditData ? uploadIntoFileCell : undefined}
                   imageVersion={imageVersion}
                   height={ROW_HEIGHT}
+                  rowNumber={firstVisible + i + 1}
                   selected={selectedRows.has(row.id)}
+                  selectionActive={selectedRows.size > 0}
                   editable={canEditData}
                   editColumnKey={
                     editTarget?.rowId === row.id ? editTarget.columnKey : null
@@ -2887,6 +3237,13 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
           hiddenCount={hiddenColumns.length}
           onShowHidden={() => void setColumnsHidden(hiddenColumns.map((c) => c.id), false)}
           viewName={state.view?.name}
+          viewActions={menuViewActions}
+          onEdit={() => {
+            // The same panel double-click opens (DataColumnHeader → ColumnMenu).
+            const columnId = columnMenu.columnId;
+            setColumnMenu(null);
+            setOpenColumnId(columnId);
+          }}
         />
       )}
 

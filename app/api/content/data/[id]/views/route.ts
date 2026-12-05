@@ -29,19 +29,21 @@ import {
 import {
   COLUMN_WIDTH_MAX,
   COLUMN_WIDTH_MIN,
+  IMPLEMENTED_DATA_VIEW_MODES,
   keyAtEnd,
   validateFilter,
   type ColumnPref,
   type DataColumnConfig,
   type DataViewConfig,
+  type DataViewMode,
   type DataSort,
   type FilterNode,
 } from "@/lib/domain/data";
 import { Prisma } from "@/lib/database/generated/prisma";
 
-/** Modes with a renderer today. The enum-free VarChar means adding one
- * later is a UI change, never a migration (plan D11). */
-const IMPLEMENTED_VIEW_MODES = ["grid", "board", "list", "form", "gallery", "split"] as const;
+/** Modes with a renderer today — one shared list (types.ts). The enum-free
+ * VarChar means adding one later is a UI change, never a migration (plan D11). */
+const IMPLEMENTED_VIEW_MODES = IMPLEMENTED_DATA_VIEW_MODES;
 
 const ROUTE_PATH = "/api/content/data/[id]/views";
 
@@ -86,7 +88,15 @@ export async function POST(request: NextRequest, { params }: { params: Params })
       const gate = await authorize(id);
       if ("error" in gate) return gate.error;
 
-      const body = (await request.json()) as { name?: string };
+      const body = (await request.json()) as { name?: string; mode?: string };
+      // "View as" creates a view already in the layout asked for (one write,
+      // not create-then-patch); omitted = grid, as before.
+      const mode = body.mode ?? "grid";
+      if (!IMPLEMENTED_VIEW_MODES.includes(mode as DataViewMode)) {
+        return badRequest(
+          `That view mode is not built yet. Available: ${IMPLEMENTED_VIEW_MODES.join(", ")}`
+        );
+      }
 
       const last = await prisma.dataView.findFirst({
         where: { tableId: id },
@@ -100,7 +110,7 @@ export async function POST(request: NextRequest, { params }: { params: Params })
           tableId: id,
           ownerId: gate.session.user.id,
           name: body.name?.trim().slice(0, 255) || `View ${count + 1}`,
-          mode: "grid",
+          mode,
           access: "collaborative",
           filters: { op: "and", children: [] },
           sorts: [],
@@ -161,9 +171,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Params }
       }
       if (
         body.mode !== undefined &&
-        !IMPLEMENTED_VIEW_MODES.includes(
-          body.mode as (typeof IMPLEMENTED_VIEW_MODES)[number]
-        )
+        !IMPLEMENTED_VIEW_MODES.includes(body.mode as DataViewMode)
       ) {
         return badRequest(
           `That view mode is not built yet. Available: ${IMPLEMENTED_VIEW_MODES.join(", ")}`

@@ -11,6 +11,8 @@ import { useEffect, useState } from "react";
 export interface CurrentUser {
   id: string;
   username: string;
+  /** False until the user confirms their address (password sign-ups). */
+  emailVerified: boolean;
 }
 
 let cached: CurrentUser | null | undefined;
@@ -21,9 +23,11 @@ export function fetchCurrentUser(): Promise<CurrentUser | null> {
   if (inflight) return inflight;
   inflight = fetch("/api/auth/session", { credentials: "include" })
     .then((response) => response.json())
-    .then((json: { success?: boolean; data?: { user?: { id?: string; username?: string } } }) => {
+    .then((json: { success?: boolean; data?: { user?: { id?: string; username?: string; emailVerifiedAt?: string | null } } }) => {
       const user = json?.success ? json.data?.user : null;
-      cached = user?.id ? { id: user.id, username: user.username ?? "" } : null;
+      cached = user?.id
+        ? { id: user.id, username: user.username ?? "", emailVerified: !!user.emailVerifiedAt }
+        : null;
       return cached;
     })
     .catch(() => {

@@ -16,9 +16,18 @@ import type {
   DataColumn,
   DataView,
   DataViewAccess,
+  DataViewConfig,
   DataViewMode,
 } from "@/lib/domain/data";
 import { PanelPortal } from "./PanelPortal";
+import { LayoutSwitcher } from "@/components/content/views/LayoutSwitcher";
+import { DataLayoutSettings } from "./DataLayoutSettings";
+import {
+  DATA_LAYOUT_OPTIONS,
+  decideOpenAs,
+  layoutOfMode,
+  type DataLayoutKind,
+} from "@/lib/domain/data/view-layouts";
 
 const ACCESS_LABEL: Record<DataViewAccess, { label: string; hint: string }> = {
   collaborative: {
@@ -43,6 +52,8 @@ const MODE_LABEL: Partial<Record<DataViewMode, string>> = {
   form: "Form",
   gallery: "Gallery",
   split: "Split",
+  dashboard: "Dashboard",
+  canvas: "Canvas",
 };
 
 const fieldClass = cn(
@@ -74,6 +85,13 @@ interface DataViewBarProps {
   onCreate: () => Promise<void>;
   onUpdate: (viewId: string, patch: ViewPatch) => Promise<void>;
   onDelete: (viewId: string) => Promise<void>;
+  /**
+   * "View as" — open the saved view with this layout, creating it the first
+   * time (view-layouts.ts). Omitted = no switcher (query tables).
+   */
+  onOpenAs?: (kind: DataLayoutKind) => void;
+  /** Saves view config in place (no reload) — the View as panel's settings. */
+  onSaveConfig?: (config: DataViewConfig) => void;
 }
 
 export function DataViewBar({
@@ -86,8 +104,17 @@ export function DataViewBar({
   onCreate,
   onUpdate,
   onDelete,
+  onOpenAs,
+  onSaveConfig,
 }: DataViewBarProps) {
   const [menuViewId, setMenuViewId] = useState<string | null>(null);
+  const activeView = views.find((v) => v.id === activeViewId) ?? null;
+  // Layouts this viewer can't reach: no such view yet, and no write access.
+  const refusedLayouts: Partial<Record<DataLayoutKind, string>> = {};
+  for (const kind of DATA_LAYOUT_OPTIONS) {
+    const decision = decideOpenAs({ kind, views, activeViewId, canWrite });
+    if (decision.refused) refusedLayouts[kind] = decision.refused;
+  }
   const [renamingViewId, setRenamingViewId] = useState<string | null>(null);
 
   const commitRename = useCallback(
@@ -101,7 +128,17 @@ export function DataViewBar({
   );
 
   return (
-    <div className="flex items-center gap-0.5 overflow-x-auto border-b border-border px-2">
+    // Two parts: the tabs scroll sideways; the layout switcher sits OUTSIDE
+    // that scroller so its popover is never clipped by overflow-x-auto.
+    //
+    // The scroller: overflow-x-auto silently makes overflow-y auto too, and
+    // each tab's `-mb-px` (its underline sits ON the bar's border) is 1px of
+    // vertical overflow — a scrollbar appeared beside the switcher (owner,
+    // 2026-12-02). pb-px gives the overhang room inside the scroller;
+    // -mb-px pulls the scroller down the same 1px so the underline still
+    // lands on the border; overflow-y-hidden pins the axis off.
+    <div className="flex items-center border-b border-border px-2">
+    <div className="-mb-px flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto overflow-y-hidden pb-px">
       {views.map((view) => {
         const active = view.id === activeViewId;
         if (renamingViewId === view.id) {
@@ -201,6 +238,28 @@ export function DataViewBar({
         >
           <Plus className="h-3.5 w-3.5" />
         </button>
+      )}
+    </div>
+      {onOpenAs && (
+        <LayoutSwitcher
+          collapsible
+          className="ml-1 shrink-0"
+          options={DATA_LAYOUT_OPTIONS}
+          active={layoutOfMode(activeView ? activeView.mode : null)}
+          disabled={refusedLayouts}
+          onPick={onOpenAs}
+          settings={
+            activeView && onSaveConfig ? (
+              <DataLayoutSettings
+                view={activeView}
+                columns={columns}
+                canEdit={canWrite && activeView.access !== "locked"}
+                onUpdate={onUpdate}
+                onSaveConfig={onSaveConfig}
+              />
+            ) : undefined
+          }
+        />
       )}
     </div>
   );

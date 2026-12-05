@@ -66,6 +66,8 @@ import {
   deleteTargetsOfRowIds,
 } from "@/lib/features/content/shortcut-mirror";
 import { supportsCustomIcon } from "@/lib/domain/content/file-extension-utils";
+import { canHoldContent } from "@/lib/domain/content/containers";
+import { withCreateAnchorHint } from "@/lib/features/content/create-anchor-hint";
 import { useContentStore } from "@/state/content-store";
 import { usePageTemplateStore } from "@/state/page-template-store";
 import { useSettingsStore } from "@/state/settings-store";
@@ -227,6 +229,13 @@ export const fileTreeActionProvider: ContextMenuActionProvider = (ctx) => {
   const isSingleSelection = selectedIds.length === 1;
   const isMultiSelection = selectedIds.length > 1;
   const isFolder = clickedNode?.isFolder || false;
+  // Every note holds content like a folder (containers.ts, 2026-12-02): the
+  // Add items create INSIDE it. Folder-only actions still read `isFolder`.
+  const holdsContentHere = isFolder || canHoldContent({ contentType: clickedNode?.contentType });
+  // The View section is about what an item holds: a folder always offers it,
+  // a note only once it holds something (otherwise every note's menu would
+  // grow view options for contents it doesn't have).
+  const offersContentsView = isFolder || (holdsContentHere && clickedNode?.hasPrimaryChildren === true);
   const isPeopleMount = clickedNode?.treeNodeKind === "peopleGroup" || clickedNode?.treeNodeKind === "person";
   /**
    * A mirrored row is a VIEW of content that lives elsewhere, addressed by a
@@ -259,8 +268,8 @@ export const fileTreeActionProvider: ContextMenuActionProvider = (ctx) => {
     if (!clickedId) {
       // Empty space → root level
       targetId = null;
-    } else if (isFolder) {
-      // Folder → create inside it (children)
+    } else if (holdsContentHere) {
+      // Folder or note → create inside it (children)
       targetId = clickedId;
     } else {
       // File → create as sibling (same parent)
@@ -289,6 +298,19 @@ export const fileTreeActionProvider: ContextMenuActionProvider = (ctx) => {
       onCreateHope: isPeopleMount ? undefined : onCreateHope,
       onCreateWorkflow: isPeopleMount ? undefined : onCreateWorkflow,
     };
+
+    // Add on a row that can't hold content creates in its parent; the new
+    // item should land right after the row (create-target.ts
+    // resolveCreateAnchor). Each Add hands the row along as a one-shot hint.
+    const anchorId = clickedId && !holdsContentHere ? clickedId : null;
+    if (anchorId) {
+      const record = callbacks as unknown as Record<string, unknown>;
+      for (const [key, value] of Object.entries(record)) {
+        if (typeof value === "function") {
+          record[key] = withCreateAnchorHint(anchorId, value as (...args: unknown[]) => unknown);
+        }
+      }
+    }
 
     const { categories: ptCategories, templates: ptTemplates } =
       usePageTemplateStore.getState();
@@ -513,11 +535,11 @@ export const fileTreeActionProvider: ContextMenuActionProvider = (ctx) => {
 
     // Import Skill — available wherever new content can be created (single
     // selection or empty space). Same target rule as the Add submenu:
-    // folder → into it, file/note → sibling, empty → root.
+    // folder/note → into it, any other item → sibling, empty → root.
     if ((isSingleSelection || !clickedId) && !isMirrorRow) {
       const importTarget: string | null = !clickedId
         ? null
-        : isFolder
+        : holdsContentHere
           ? clickedId
           : clickedNode?.parentId ?? null;
       playbookActions.push({
@@ -645,9 +667,9 @@ export const fileTreeActionProvider: ContextMenuActionProvider = (ctx) => {
     });
   }
 
-  // Section 2: Folder view mode (folder only, single selection). Stored on the
-  // folder itself, so set from its own row.
-  if (isSingleSelection && clickedId && isFolder && onSetFolderView && !isMirrorRow) {
+  // Section 2: Contents view mode (folders, and notes that hold content).
+  // Stored on the item itself (its FolderPayload), so set from its own row.
+  if (isSingleSelection && clickedId && offersContentsView && onSetFolderView && !isMirrorRow) {
     sections.push({
       title: "View",
       actions: [

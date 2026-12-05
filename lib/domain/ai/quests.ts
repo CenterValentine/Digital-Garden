@@ -26,6 +26,7 @@
  * ahead of the contentType switch, so no FileNode changes are needed.
  */
 
+import { canHoldContent } from "@/lib/domain/content/containers";
 import "server-only";
 import { prisma } from "@/lib/database/client";
 import type { Prisma } from "@/lib/database/generated/prisma";
@@ -39,6 +40,7 @@ import {
 } from "@/lib/domain/data/server/mutations";
 import { keyAtEnd } from "@/lib/domain/data/ordering";
 import { generateUniqueSlug } from "@/lib/domain/content";
+import { parseLedgerMarker } from "@/lib/domain/data/server/queries";
 import type { DataColumn } from "@/lib/domain/data";
 
 /**
@@ -512,6 +514,13 @@ async function createSystemTable(input: {
   parentId: string | null;
   ownedByNoteId?: string;
   icon: string;
+  /**
+   * Stamped into `DataPayload.source` so every AI read of this table says
+   * what it is (the digest prints it). Until this existed the only marker
+   * was the D6 icon plus charter ownership — enough for this module to
+   * infer, invisible to the model.
+   */
+  ledger?: { kind: "master" | "quest"; charterId: string };
   columns: Array<{
     name: string;
     type: string;
@@ -544,7 +553,9 @@ async function createSystemTable(input: {
       dataPayload: {
         create: {
           mode: "inline",
-          source: {} as unknown as Prisma.InputJsonValue,
+          source: (input.ledger
+            ? { ledger: input.ledger }
+            : {}) as unknown as Prisma.InputJsonValue,
           searchText: input.title.toLowerCase(),
         },
       },
@@ -598,13 +609,15 @@ export async function ensureMasterLedger(
     },
   });
   if (!note) return null;
-  // A FOLDER charter (its body lives in the folder "Notes" editor) IS the
-  // charter's folder. Storing beside it left "Career Hunt I" empty while its
-  // ledgers sat in the parent (prod, 2026-09-11). A note charter homes in
-  // its containing folder. Either way the master is ALSO referenced to the
-  // charter (ownedByNoteId), so the charter's reference chip shows it.
-  const questHomeFolderId =
-    note.contentType === "folder" ? note.id : note.parentId;
+  // A charter holds its own quest artifacts. A FOLDER charter always did
+  // (storing beside it left "Career Hunt I" empty while its ledgers sat in
+  // the parent, prod 2026-09-11); a NOTE charter does too since notes hold
+  // content (containers.ts; owner D7, 2026-12-02 — #327's own reason: the
+  // work a charter commissions belongs under it). The master is ALSO
+  // referenced to the charter (ownedByNoteId), so its chip shows it.
+  // Where a charter's OUTPUTS go is the user's call in the charter text
+  // (output-directives.ts); this is only the quest's own home.
+  const questHomeFolderId = canHoldContent(note) ? note.id : note.parentId;
   const meta =
     note.notePayload?.metadata && typeof note.notePayload.metadata === "object"
       ? (note.notePayload.metadata as Record<string, unknown>)
@@ -674,6 +687,7 @@ export async function ensureMasterLedger(
     parentId: questHomeFolderId,
     ownedByNoteId: charter.contentId,
     icon: "lucide:LibraryBig",
+    ledger: { kind: "master", charterId: charter.contentId },
     columns: MASTER_COLUMNS.map((c) => ({ ...c, system: true })),
   });
   await prisma.notePayload.update({
@@ -701,9 +715,17 @@ export async function ensureMasterLedger(
 
 // ── Hard rule: a quest row never exists without its ledger ───────────────
 
-/** Is this table a charter's master ledger? A cheap gate for the row and
- *  cell hooks: one PK lookup on the table (D6 icon + charter ownership are
- *  the marker), one on its charter (the stamp confirms it). */
+/**
+ * Is this table a charter's master ledger? A cheap gate for the row and cell
+ * hooks: one PK lookup on the table, one on its charter (the stamp confirms
+ * it).
+ *
+ * Two markers, in order. The stamped one (`DataPayload.source.ledger`) is
+ * authoritative and is what every AI read now names. The older heuristic —
+ * D6 icon plus charter ownership — remains the fallback for ledgers minted
+ * before the stamp existed, and finding one that way BACKFILLS the stamp, so
+ * a ledger upgrades itself the first time anything touches it.
+ */
 async function masterLedgerCharter(
   userId: string,
   tableId: string,
@@ -713,13 +735,24 @@ async function masterLedgerCharter(
       id: tableId,
       ownerId: userId,
       contentType: "data",
-      customIcon: "lucide:LibraryBig",
       deletedAt: null,
       ownedByNoteId: { not: null },
+      OR: [
+        { customIcon: "lucide:LibraryBig" },
+        { dataPayload: { source: { path: ["ledger", "kind"], equals: "master" } } },
+      ],
     },
-    select: { ownedByNoteId: true },
+    select: {
+      ownedByNoteId: true,
+      dataPayload: { select: { source: true } },
+    },
   });
   if (!table?.ownedByNoteId) return null;
+  const stamped = parseLedgerMarker(table.dataPayload?.source);
+  // A stamp that says "quest" is a definite NO — the icon query can only
+  // have matched a stale icon, and acting on it would mint quests inside an
+  // item ledger.
+  if (stamped && stamped.kind !== "master") return null;
   const charter = await prisma.contentNode.findFirst({
     where: { id: table.ownedByNoteId, ownerId: userId, deletedAt: null },
     select: {
@@ -732,10 +765,28 @@ async function masterLedgerCharter(
   if (!charter) return null;
   const meta = (charter.notePayload?.metadata ?? {}) as Record<string, unknown>;
   if (meta[MASTER_LEDGER_META_KEY] !== tableId) return null;
+  // Confirmed a master by the old heuristic — stamp it so the next read (and
+  // every AI read of the table) sees the marker instead of re-deriving it.
+  if (!stamped) {
+    const existingSource =
+      table.dataPayload?.source && typeof table.dataPayload.source === "object"
+        ? (table.dataPayload.source as Record<string, unknown>)
+        : {};
+    await prisma.dataPayload
+      .update({
+        where: { contentId: tableId },
+        data: {
+          source: {
+            ...existingSource,
+            ledger: { kind: "master", charterId: charter.id },
+          } as unknown as Prisma.InputJsonValue,
+        },
+      })
+      .catch(() => null);
+  }
   return {
     contentId: charter.id,
-    questHomeFolderId:
-      charter.contentType === "folder" ? charter.id : charter.parentId,
+    questHomeFolderId: canHoldContent(charter) ? charter.id : charter.parentId,
   };
 }
 
@@ -802,6 +853,7 @@ export async function ensureLedgersForMasterRows(
         parentId: charter.questHomeFolderId,
         ownedByNoteId: charter.contentId,
         icon: "lucide:Map",
+        ledger: { kind: "quest", charterId: charter.contentId },
         columns: QUEST_LEDGER_COLUMNS.map((c) => ({ ...c, system: true })),
       }));
     await ensureQuestRelation(ledgerId, tableId);
@@ -830,7 +882,33 @@ export async function ensureLedgersForMasterRows(
 
 // ── Continue-or-create a quest (D9) ───────────────────────────────────────
 
-export async function ensureQuest(input: {
+type EnsureQuestInput = Parameters<typeof ensureQuestUnlocked>[0];
+
+/**
+ * Continue-or-create, SERIALISED per (master ledger, label) (MCP-CHARTERS-
+ * AND-SCHEMA-PLAN, owner 2026-12-01). The continue path scans the master for
+ * the label and the create path mints a ledger table + master row across
+ * several transactions, so two runs starting the same NEW quest at the same
+ * moment both missed it and each minted a ledger. A transaction-scoped
+ * advisory lock on the pair makes the second caller wait, re-scan, find the
+ * first's quest and continue it. Different quests (or masters) never wait
+ * on each other. The lock is released when the holding transaction ends,
+ * so a crashed caller cannot leave it held.
+ */
+export async function ensureQuest(input: EnsureQuestInput): ReturnType<typeof ensureQuestUnlocked> {
+  const key = `quest:${input.masterId}:${input.questLabel.trim().slice(0, 120).toLowerCase()}`;
+  return prisma.$transaction(
+    async (tx) => {
+      await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${key})::bigint)`;
+      return ensureQuestUnlocked(input);
+    },
+    // Creating a quest mints a table: the transaction (and so the lock) may
+    // be held for a while; a waiter's wait counts against its own timeout.
+    { timeout: 60_000, maxWait: 30_000 },
+  );
+}
+
+async function ensureQuestUnlocked(input: {
   userId: string;
   charterTitle: string;
   /** The charter this quest belongs to — its ledger is referenced to it. */
@@ -883,6 +961,7 @@ export async function ensureQuest(input: {
       // reference chip is the one place every quest artifact is found.
       ownedByNoteId: input.charterId,
       icon: "lucide:Map",
+      ledger: { kind: "quest", charterId: input.charterId },
       columns: [
         ...QUEST_LEDGER_COLUMNS.map((c) => ({ ...c, system: true })),
         ...sculpted,
@@ -950,36 +1029,54 @@ export async function ensureQuest(input: {
       input.outputTableId && !priorOutputs.includes(input.outputTableId)
         ? [...priorOutputs, input.outputTableId]
         : null;
-    const sittings =
-      typeof d[masterCols["Sittings"]] === "number"
-        ? (d[masterCols["Sittings"]] as number)
-        : 0;
-    const objectiveBlank =
-      typeof d[masterCols["Objective"]] !== "string" ||
-      !(d[masterCols["Objective"]] as string).trim();
-    const writes: CellWrite[] = [
-      { rowId: existing.id, columnKey: masterCols["Sittings"], value: sittings + 1 },
-      { rowId: existing.id, columnKey: masterCols["Last sitting"], value: today },
-      { rowId: existing.id, columnKey: masterCols["Status"], value: "opt-active" },
-      ...(healed
-        ? [
-            { rowId: existing.id, columnKey: ledgerLinkKey, value: [ledgerId] },
-            ...(typeof d[masterCols["Started"]] === "string"
-              ? []
-              : [{ rowId: existing.id, columnKey: masterCols["Started"], value: today }]),
-            ...(objectiveBlank
-              ? [{ rowId: existing.id, columnKey: masterCols["Objective"], value: input.objective.slice(0, 2000) }]
-              : []),
-          ]
-        : []),
-      ...(input.questLogId
-        ? [{ rowId: existing.id, columnKey: masterCols["Quest log"], value: [input.questLogId] }]
-        : []),
-      ...(outputs
-        ? [{ rowId: existing.id, columnKey: masterCols["Output table"], value: outputs }]
-        : []),
-    ] as CellWrite[];
-    const stamped = await writeCells(masterId, await liveColumns(masterId), writes);
+    // Sittings is ADDED under compare-and-set: two runs continuing the same
+    // quest at once must count two sittings (MCP-CHARTERS-AND-SCHEMA-PLAN
+    // §A4). A stale read re-reads the row and adds again.
+    let current = d;
+    let stamped: Awaited<ReturnType<typeof writeCells>> = { ok: false, results: [] };
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const sittingsCell = current[masterCols["Sittings"]];
+      const sittings = typeof sittingsCell === "number" ? sittingsCell : 0;
+      const objectiveBlank =
+        typeof d[masterCols["Objective"]] !== "string" ||
+        !(d[masterCols["Objective"]] as string).trim();
+      const writes: CellWrite[] = [
+        {
+          rowId: existing.id,
+          columnKey: masterCols["Sittings"],
+          value: sittings + 1,
+          expect: sittingsCell as CellWrite["expect"],
+          hasExpectation: true,
+        },
+        { rowId: existing.id, columnKey: masterCols["Last sitting"], value: today },
+        { rowId: existing.id, columnKey: masterCols["Status"], value: "opt-active" },
+        ...(healed
+          ? [
+              { rowId: existing.id, columnKey: ledgerLinkKey, value: [ledgerId] },
+              ...(typeof d[masterCols["Started"]] === "string"
+                ? []
+                : [{ rowId: existing.id, columnKey: masterCols["Started"], value: today }]),
+              ...(objectiveBlank
+                ? [{ rowId: existing.id, columnKey: masterCols["Objective"], value: input.objective.slice(0, 2000) }]
+                : []),
+            ]
+          : []),
+        ...(input.questLogId
+          ? [{ rowId: existing.id, columnKey: masterCols["Quest log"], value: [input.questLogId] }]
+          : []),
+        ...(outputs
+          ? [{ rowId: existing.id, columnKey: masterCols["Output table"], value: outputs }]
+          : []),
+      ] as CellWrite[];
+      stamped = await writeCells(masterId, await liveColumns(masterId), writes);
+      if (stamped.ok || !stamped.results.some((r) => r.status === "stale")) break;
+      const fresh = await prisma.dataRow.findFirst({
+        where: { id: existing.id, tableId: masterId, deletedAt: null },
+        select: { data: true },
+      });
+      if (!fresh) break;
+      current = (fresh.data ?? {}) as Record<string, unknown>;
+    }
     if (!stamped.ok) {
       // A refused stamp means the master no longer matches this module (a
       // column the machinery needs is gone or retyped). Say so loudly rather
@@ -1225,18 +1322,11 @@ export async function setQuestLog(input: {
 
 export async function closeSitting(input: {
   userId: string;
-  quest: QuestInfo;
+  quest: Pick<QuestInfo, "masterId" | "questRowId" | "questLedgerId" | "masterCols" | "ledgerCols">;
   totals: { items: number; qualified?: number; tokens?: number; costUsd?: number };
-}): Promise<void> {
+}): Promise<boolean> {
   const { quest, totals } = input;
-  const row = await prisma.dataRow.findFirst({
-    where: { id: quest.questRowId, tableId: quest.masterId, deletedAt: null },
-    select: { id: true, data: true },
-  });
-  if (!row) return;
-  const d = (row.data ?? {}) as Record<string, unknown>;
   const cols = quest.masterCols;
-  const num = (key: string) => (typeof d[key] === "number" ? (d[key] as number) : 0);
   // Qualified is DERIVED from ledger rows, never model-asserted arithmetic
   // (checkable-reconciliation doctrine, §3.6): the count of unique items
   // currently marked qualified in the quest ledger. A model-passed total
@@ -1252,25 +1342,37 @@ export async function closeSitting(input: {
         },
       })
     : null;
-  const writes: CellWrite[] = [
-    { rowId: row.id, columnKey: cols["Items"], value: num(cols["Items"]) + totals.items },
-    ...(derivedQualified !== null
-      ? [{ rowId: row.id, columnKey: cols["Qualified"], value: derivedQualified }]
-      : typeof totals.qualified === "number"
-        ? [{ rowId: row.id, columnKey: cols["Qualified"], value: num(cols["Qualified"]) + totals.qualified }]
+  const columns = await liveColumns(quest.masterId);
+
+  // Counters are ADDED under compare-and-set: each write carries the value
+  // it was computed from, so two runs closing the same quest at once (an
+  // MCP routine and an in-app run) cannot lose one another's increment —
+  // the loser re-reads and adds again (MCP-CHARTERS-AND-SCHEMA-PLAN §A4).
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const row = await prisma.dataRow.findFirst({
+      where: { id: quest.questRowId, tableId: quest.masterId, deletedAt: null },
+      select: { id: true, data: true },
+    });
+    if (!row) return false;
+    const d = (row.data ?? {}) as Record<string, unknown>;
+    const num = (key: string) => (typeof d[key] === "number" ? (d[key] as number) : 0);
+    const add = (key: string | undefined, value: number): CellWrite[] =>
+      key ? [{ rowId: row.id, columnKey: key, value, expect: d[key] as CellWrite["expect"], hasExpectation: true }] : [];
+    const writes: CellWrite[] = [
+      ...add(cols["Items"], num(cols["Items"]) + totals.items),
+      ...(derivedQualified !== null && cols["Qualified"]
+        ? [{ rowId: row.id, columnKey: cols["Qualified"], value: derivedQualified }]
+        : typeof totals.qualified === "number"
+          ? add(cols["Qualified"], num(cols["Qualified"]) + totals.qualified)
+          : []),
+      ...(typeof totals.tokens === "number" ? add(cols["Tokens"], num(cols["Tokens"]) + totals.tokens) : []),
+      ...(typeof totals.costUsd === "number"
+        ? add(cols["Est. cost"], Math.round((num(cols["Est. cost"]) + totals.costUsd) * 1000) / 1000)
         : []),
-    ...(typeof totals.tokens === "number"
-      ? [{ rowId: row.id, columnKey: cols["Tokens"], value: num(cols["Tokens"]) + totals.tokens }]
-      : []),
-    ...(typeof totals.costUsd === "number"
-      ? [
-          {
-            rowId: row.id,
-            columnKey: cols["Est. cost"],
-            value: Math.round((num(cols["Est. cost"]) + totals.costUsd) * 1000) / 1000,
-          },
-        ]
-      : []),
-  ] as CellWrite[];
-  await writeCells(quest.masterId, await liveColumns(quest.masterId), writes);
+    ];
+    const result = await writeCells(quest.masterId, columns, writes);
+    if (result.ok) return true;
+    if (!result.results.some((r) => r.status === "stale")) return false;
+  }
+  return false;
 }
