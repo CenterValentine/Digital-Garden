@@ -23,6 +23,32 @@ const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
  * @returns Session data
  */
 export async function createSession(userId: string): Promise<SessionData> {
+  const { token, data } = await createSessionRecord(userId);
+  const { expiresAt } = data;
+
+  // Set HTTP-only cookie
+  const cookieStore = await cookies();
+  cookieStore.set(SESSION_COOKIE_NAME, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    expires: expiresAt,
+    path: "/",
+  });
+
+  return data;
+}
+
+/**
+ * Create a session row WITHOUT setting a cookie on the current response — for
+ * a caller that delivers the token itself. The desktop app's link exchange
+ * (`/api/auth/desktop/exchange`) is called by the Electron main process, which
+ * writes the cookie into its own `persist:garden` session; a Set-Cookie on that
+ * response would land nowhere useful. Same lifetime and renewal as any session.
+ */
+export async function createSessionRecord(
+  userId: string
+): Promise<{ token: string; data: SessionData }> {
   const token = uuidv4();
   const expiresAt = new Date(Date.now() + SESSION_DURATION_MS);
 
@@ -45,20 +71,13 @@ export async function createSession(userId: string): Promise<SessionData> {
     },
   });
 
-  // Set HTTP-only cookie
-  const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE_NAME, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    expires: expiresAt,
-    path: "/",
-  });
-
   return {
-    user: session.user as Omit<User, "passwordHash">,
-    sessionId: session.id,
-    expiresAt: session.expiresAt,
+    token,
+    data: {
+      user: session.user as Omit<User, "passwordHash">,
+      sessionId: session.id,
+      expiresAt: session.expiresAt,
+    },
   };
 }
 

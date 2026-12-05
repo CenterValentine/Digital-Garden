@@ -55,6 +55,12 @@ export const RATE_LIMITS = {
   VERIFY_EMAIL_SENDS_PER_HOUR: { limit: 3, windowSeconds: 3_600 },
   // Each request mails a stranger-supplied address, so it's capped like an invite.
   EMAIL_CHANGE_REQUESTS_PER_HOUR: { limit: 3, windowSeconds: 3_600 },
+  // "Link this Mac" (desktop browser sign-in). Each link mints a web session and
+  // a sync token, so repeated links from one account are worth an alert.
+  DESKTOP_LINKS_PER_HOUR: { limit: 10, windowSeconds: 3_600 },
+  // Code redemption is unauthenticated (the code IS the credential, 256-bit and
+  // PKCE-bound), so it's capped per IP against blind guessing.
+  DESKTOP_EXCHANGES_PER_IP_HOUR: { limit: 30, windowSeconds: 3_600 },
 } as const;
 
 export async function consumeRateLimit(
