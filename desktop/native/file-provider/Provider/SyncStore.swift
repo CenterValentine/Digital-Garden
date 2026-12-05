@@ -36,7 +36,7 @@ final class SyncStore {
         var quietForMs: Double?
     }
 
-    private let queue = DispatchQueue(label: "org.davidvalentine.garden.fpspike.syncstore")
+    private let queue = DispatchQueue(label: "is.thinketh.garden.syncstore")
     private let url: URL
     private var state: State
     private var lastPullAt = Date.distantPast
@@ -44,7 +44,7 @@ final class SyncStore {
     private let pullThrottle: TimeInterval = 2
 
     private init() {
-        let dir = Spike.containerURL.appendingPathComponent("LocalState", isDirectory: true)
+        let dir = Garden.containerURL.appendingPathComponent("LocalState", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         url = dir.appendingPathComponent("sync-store.json")
         state = (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(State.self, from: $0) } ?? State()
@@ -70,7 +70,7 @@ final class SyncStore {
                     if response.hasMore != true { break }
                 }
             } catch SyncAPIError.cursorExpired {
-                Spike.log.info("sync: cursor expired → resetting this Mac's store (macOS will re-enumerate)")
+                Garden.log.info("sync: cursor expired → resetting this Mac's store (macOS will re-enumerate)")
                 state = State()
                 save()
                 throw SyncAPIError.cursorExpired
@@ -78,7 +78,7 @@ final class SyncStore {
             lastPullAt = Date()
             assignNames(in: touchedParents)
             save()
-            Spike.log.debug("sync: pulled \(pages) page(s) → \(self.state.items.count) items, gen \(self.state.generation), quiet \(Int((self.state.quietForMs ?? 0) / 1000))s")
+            Garden.log.debug("sync: pulled \(pages) page(s) → \(self.state.items.count) items, gen \(self.state.generation), quiet \(Int((self.state.quietForMs ?? 0) / 1000))s")
         }
     }
 
@@ -119,7 +119,7 @@ final class SyncStore {
         do {
             try JSONEncoder().encode(state).write(to: url, options: .atomic)
         } catch {
-            Spike.log.error("sync store save failed: \(error.localizedDescription, privacy: .public)")
+            Garden.log.error("sync store save failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 

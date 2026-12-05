@@ -1,11 +1,18 @@
 import AppKit
 import FileProvider
-import ServiceManagement
 import SwiftUI
 
-/// Spike host: registers the File Provider domain and plays "the cloud" for the fake server.
-/// In Phase 3 the registration moves into Electron (via a native addon) and this app goes away.
+/// Helper commands (HelperCommands) run and exit before any UI; everything else starts the app.
 @main
+enum Entry {
+    static func main() {
+        if let code = HelperCommands.run(CommandLine.arguments) { exit(code) }
+        HostApp.main()
+    }
+}
+
+/// The host: the poller's login agent (`--poll`) and a control panel for the fake server.
+/// In Phase 3 Electron is the app and execs this binary for HelperCommands (decision D8).
 struct HostApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
@@ -22,7 +29,7 @@ struct HostApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let opened = OpenedFiles()
 
-    /// Scriptable spike controls so checks can run from a terminal:
+    /// Scriptable fake-server controls so checks can run from a terminal:
     /// `open -n -a "Garden FP Spike" --args --seed-register | --remove | --offline on|off | --remote-edit <name>`
     /// A scripted launch does its work and quits, so terminal checks never leave windows behind.
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -38,30 +45,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
             return args[i + 1]
         }
-        let scripted = ["--seed-register", "--remove", "--offline", "--remote-edit", "--touch-all", "--seed-contents",
-                        "--register-dev", "--remove-dev", "--signal-dev", "--install-poller", "--remove-poller", "--store-token"].contains { args.contains($0) }
+        let scripted = ["--seed-register", "--remove", "--offline", "--remote-edit", "--touch-all", "--seed-contents"].contains { args.contains($0) }
         guard scripted else { return }
         NSApp.setActivationPolicy(.prohibited)
         NSApp.windows.forEach { $0.orderOut(nil) }
 
         let done = DispatchGroup()
         if args.contains("--seed-register") {
-            do { try FakeServer.shared.seedIfEmpty() } catch { Spike.log.error("seed failed: \(String(describing: error), privacy: .public)") }
+            do { try FakeServer.shared.seedIfEmpty() } catch { Garden.log.error("seed failed: \(String(describing: error), privacy: .public)") }
             done.enter()
-            NSFileProviderManager.add(Spike.domain) { error in
-                Spike.log.info("register → \(error.map { String(describing: $0) } ?? "ok", privacy: .public)")
+            NSFileProviderManager.add(Garden.fakeDomain) { error in
+                Garden.log.info("register → \(error.map { String(describing: $0) } ?? "ok", privacy: .public)")
                 done.leave()
             }
         }
         if args.contains("--remove") {
             done.enter()
-            NSFileProviderManager.remove(Spike.domain) { error in
-                Spike.log.info("remove → \(error.map { String(describing: $0) } ?? "ok", privacy: .public)")
+            NSFileProviderManager.remove(Garden.fakeDomain) { error in
+                Garden.log.info("remove → \(error.map { String(describing: $0) } ?? "ok", privacy: .public)")
                 done.leave()
             }
         }
         func signal() {
-            guard let manager = NSFileProviderManager(for: Spike.domain) else { return }
+            guard let manager = NSFileProviderManager(for: Garden.fakeDomain) else { return }
             done.enter()
             manager.signalEnumerator(for: .workingSet) { _ in done.leave() }
         }
@@ -71,62 +77,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if let name = value(after: "--remote-edit") {
             let rec = try? FakeServer.shared.remoteEdit(filename: name)
-            Spike.log.info("remote edit \(name, privacy: .public) → v\(rec?.contentVersion ?? -1)")
+            Garden.log.info("remote edit \(name, privacy: .public) → v\(rec?.contentVersion ?? -1)")
             signal()
         }
-        // The real garden (sync API). Reads LocalState/sync-config.json in the App Group.
-        if args.contains("--register-dev") {
-            done.enter()
-            NSFileProviderManager.add(Spike.devDomain) { error in
-                Spike.log.info("register-dev → \(error.map { String(describing: $0) } ?? "ok", privacy: .public)")
-                done.leave()
-            }
-        }
-        if args.contains("--remove-dev") {
-            // Removing the location forgets this Mac's copy of the garden too: a re-added
-            // location must start from a full listing, not from stale local metadata.
-            try? FileManager.default.removeItem(at: Spike.containerURL.appendingPathComponent("LocalState/sync-store.json"))
-            done.enter()
-            NSFileProviderManager.remove(Spike.devDomain) { error in
-                Spike.log.info("remove-dev → \(error.map { String(describing: $0) } ?? "ok", privacy: .public)")
-                done.leave()
-            }
-        }
-        // The helper as a login agent (Phase 2). macOS may ask the user to allow it in System
-        // Settings → General → Login Items & Extensions; status says so.
-        let poller = SMAppService.agent(plistName: "org.davidvalentine.garden.fpspike.poller.plist")
-        if args.contains("--install-poller") {
-            do { try poller.register() } catch { Spike.log.error("install-poller failed: \(String(describing: error), privacy: .public)") }
-            Spike.log.info("install-poller → status \(poller.status.rawValue)")
-        }
-        if args.contains("--remove-poller") {
-            do { try poller.unregister() } catch { Spike.log.error("remove-poller failed: \(String(describing: error), privacy: .public)") }
-            Spike.log.info("remove-poller → status \(poller.status.rawValue)")
-        }
-        if args.contains("--store-token") {
-            Spike.log.info("store-token → keychain status \(SyncConfig.moveTokenToKeychain())")
-        }
-        if args.contains("--signal-dev"), let manager = NSFileProviderManager(for: Spike.devDomain) {
-            done.enter()
-            manager.signalEnumerator(for: .workingSet) { _ in done.leave() }
-        }
         if args.contains("--seed-contents") {
-            do { try FakeServer.shared.seedContents() } catch { Spike.log.error("seed-contents failed: \(String(describing: error), privacy: .public)") }
-            Spike.log.info("seed-contents done")
+            do { try FakeServer.shared.seedContents() } catch { Garden.log.error("seed-contents failed: \(String(describing: error), privacy: .public)") }
+            Garden.log.info("seed-contents done")
             signal()
         }
         if args.contains("--touch-all") {
             let n = (try? FakeServer.shared.touchAll()) ?? -1
-            Spike.log.info("touch-all → \(n) items")
+            Garden.log.info("touch-all → \(n) items")
             signal()
         }
         done.notify(queue: .main) { NSApp.terminate(nil) }
     }
 
+    /// Stands in for Electron's `open-file`: the path, then what `--resolve` makes of it.
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls {
-            Spike.log.info("host asked to open \(url.path, privacy: .public)")
+            Garden.log.info("host asked to open \(url.path, privacy: .public)")
             opened.paths.insert(url.path, at: 0)
+            NSFileProviderManager.getIdentifierForUserVisibleFile(at: url) { item, domain, error in
+                let answer = item.map { "→ \(domain?.rawValue ?? "?") / \($0.rawValue)" } ?? "→ \(error?.localizedDescription ?? "not resolved")"
+                DispatchQueue.main.async { self.opened.paths.insert(answer, at: 1) }
+            }
         }
     }
 }
@@ -142,7 +117,7 @@ struct ControlPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Digital Garden — File Provider spike").font(.headline)
+            Text("Garden — File Provider host (fake server)").font(.headline)
 
             GroupBox("Domain") {
                 HStack {
@@ -189,16 +164,16 @@ struct ControlPanel: View {
             status = "Seed failed: \(error)"
             return
         }
-        NSFileProviderManager.add(Spike.domain) { error in
+        NSFileProviderManager.add(Garden.fakeDomain) { error in
             DispatchQueue.main.async {
                 status = error.map { "Register failed: \($0.localizedDescription)" }
-                    ?? "Registered. Look for “Digital Garden” under Locations in Finder."
+                    ?? "Registered. Look for “\(Garden.fakeDomain.displayName)” under Locations in Finder."
             }
         }
     }
 
     private func removeDomain() {
-        NSFileProviderManager.remove(Spike.domain) { error in
+        NSFileProviderManager.remove(Garden.fakeDomain) { error in
             DispatchQueue.main.async {
                 status = error.map { "Remove failed: \($0.localizedDescription)" } ?? "Domain removed."
             }
@@ -228,7 +203,7 @@ struct ControlPanel: View {
     }
 
     private func signal() {
-        guard let manager = NSFileProviderManager(for: Spike.domain) else {
+        guard let manager = NSFileProviderManager(for: Garden.fakeDomain) else {
             status = "No manager — is the domain registered?"
             return
         }

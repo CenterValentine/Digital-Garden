@@ -1,6 +1,9 @@
 import { BrowserWindow, app, session, shell } from "electron";
 import { SESSION_PARTITION, getAppOrigin, isAppOrigin } from "../shared/config";
 import { announceReadyOnLoad, registerBridge } from "./bridge";
+import { isDeepLink, openDeepLink, registerOpenHandlers, startRouting } from "./deep-links";
+import { refreshFinderOnLaunch } from "./finder";
+import { installAppMenu } from "./menu";
 import { classifyNavigation } from "./navigation";
 import { appWebPreferences, createMainWindow } from "./windows";
 
@@ -39,6 +42,12 @@ function hardenWebContents(): void {
     contents.on("will-attach-webview", (event) => event.preventDefault());
 
     contents.on("will-navigate", (event, url) => {
+      // A digitalgarden:// link inside the app routes like one from outside it.
+      if (isDeepLink(url)) {
+        event.preventDefault();
+        openDeepLink(url);
+        return;
+      }
       const target = classifyNavigation(url, getAppOrigin(), "navigate");
       if (target === "stay") return;
       event.preventDefault();
@@ -46,6 +55,10 @@ function hardenWebContents(): void {
     });
 
     contents.setWindowOpenHandler(({ url }) => {
+      if (isDeepLink(url)) {
+        openDeepLink(url);
+        return { action: "deny" };
+      }
       const target = classifyNavigation(url, getAppOrigin(), "window-open");
       if (target === "app-window") {
         return { action: "allow", overrideBrowserWindowOptions: { webPreferences: appWebPreferences() } };
@@ -73,12 +86,22 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on("second-instance", showMainWindow);
+  // Before `ready`: macOS delivers the URL/file that launched the app early.
+  registerOpenHandlers();
 
   app.whenReady().then(() => {
     hardenSession();
     hardenWebContents();
     registerBridge();
+    installAppMenu((url) => void createMainWindow({ url, rememberState: false }));
     showMainWindow();
+    // Keep "My Garden" present and named in Finder if this Mac is linked (no-op in dev).
+    void refreshFinderOnLaunch().catch((e: unknown) => console.warn("[finder] launch refresh:", e));
+    // A deep link with every window closed (macOS keeps the app running) reopens one.
+    startRouting(() => {
+      showMainWindow();
+      return mainWindow;
+    });
 
     // macOS: clicking the Dock icon with no windows open reopens the app.
     app.on("activate", () => {

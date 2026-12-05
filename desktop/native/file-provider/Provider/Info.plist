@@ -19,7 +19,9 @@
 	<key>CFBundleShortVersionString</key>
 	<string>1.0</string>
 	<key>CFBundleVersion</key>
-	<string>1</string>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>GardenAppGroup</key>
+	<string>$(GARDEN_APP_GROUP)</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
@@ -33,7 +35,7 @@
 				<key>NSExtensionFileProviderActionActivationRule</key>
 				<string>SUBQUERY ( fileproviderItems, $fileproviderItem, $fileproviderItem.filename ENDSWITH[c] ".dgnote" ).@count == 1 AND fileproviderItems.@count == 1</string>
 				<key>NSExtensionFileProviderActionIdentifier</key>
-				<string>org.davidvalentine.garden.fpspike.add-contents</string>
+				<string>is.thinketh.garden.add-contents</string>
 				<key>NSExtensionFileProviderActionName</key>
 				<string>Add Contents Folder</string>
 			</dict>
@@ -41,7 +43,7 @@
 				<key>NSExtensionFileProviderActionActivationRule</key>
 				<string>SUBQUERY ( fileproviderItems, $item, $item.userInfo.pinned != YES ).@count &gt; 0</string>
 				<key>NSExtensionFileProviderActionIdentifier</key>
-				<string>org.davidvalentine.garden.fpspike.keep-downloaded</string>
+				<string>is.thinketh.garden.keep-downloaded</string>
 				<key>NSExtensionFileProviderActionName</key>
 				<string>Keep Downloaded</string>
 			</dict>
@@ -49,7 +51,7 @@
 				<key>NSExtensionFileProviderActionActivationRule</key>
 				<string>SUBQUERY ( fileproviderItems, $item, $item.userInfo.pinned == YES ).@count == fileproviderItems.@count</string>
 				<key>NSExtensionFileProviderActionIdentifier</key>
-				<string>org.davidvalentine.garden.fpspike.allow-removal</string>
+				<string>is.thinketh.garden.allow-removal</string>
 				<key>NSExtensionFileProviderActionName</key>
 				<string>Stop Keeping Downloaded</string>
 			</dict>
@@ -57,7 +59,7 @@
 		<key>NSExtensionFileProviderAllowsUserControlledEviction</key>
 		<true/>
 		<key>NSExtensionFileProviderDocumentGroup</key>
-		<string>NL5KNKV4FU.org.davidvalentine.garden.fpspike</string>
+		<string>$(GARDEN_APP_GROUP)</string>
 		<key>NSExtensionFileProviderSupportsEnumeration</key>
 		<true/>
 		<key>NSExtensionPointIdentifier</key>

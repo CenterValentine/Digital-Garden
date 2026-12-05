@@ -2,8 +2,10 @@
 title: File Provider Plan — the garden as a Finder location
 status: >
   Phases 0–2 DONE 2026-12-04 — Finder reads and writes the garden (owner smoke: read-only
-  15/15, writes 7/7, combined writes + Phase 2 PASS). Left: Keychain token (blocked on Xcode
-  re-sign-in), tag sync decision, CSV write-back, Phase 3 (Electron), D (APNs push).
+  15/15, writes 7/7, combined writes + Phase 2 PASS), merged as #334 and live in production.
+  Phase 3 decisions taken 2026-12-04 (IDs is.thinketh.garden, token in the App Group, Electron
+  execs the Swift helper); helper commands built. Left: install + smoke the renamed build,
+  the "My Garden" label check, tag sync decision, CSV write-back, D (APNs push).
   Phase 0 (signing + loading spike) PASSED 2026-11-21 on the free Personal Team; Finder
   Remove Download confirmed. Keep Downloaded moved to Phase 2 as a custom action.
   Branch feat/file-provider-spike.
@@ -429,10 +431,10 @@ block-level merge (owner decision above). Reconnect signals the enumerator (find
   once; cadence 60 s → 2 → 5 → 15 min on garden-wide quiet, back to 60 s on a change or
   local Finder activity. Verified: a web rename reached Finder in ~55 s untouched.
 - **Keep Downloaded / Stop Keeping Downloaded** custom actions; pins per Mac.
-- **Keychain token** — code in, **BLOCKED**: macOS needs a `keychain-access-groups`
-  entitlement (the App Group alone gives -34018), which needs a new provisioning profile,
-  and the team's Apple account login in Xcode was rejected. Re-sign-in (Xcode → Settings →
-  Accounts), re-add the entitlement, run `--store-token`. Until then the file token works.
+- **Keychain token** — tried, then **dropped (decision D6, 2026-12-04)**: macOS needs a
+  `keychain-access-groups` entitlement (the App Group alone gives -34018), which needs a
+  provisioning profile, and on the free team that profile lapses about weekly. The token
+  stays in the App Group file (`--configure`); the Keychain code was removed.
 - **Spike build trap:** after the failed profile fetch, builds need
   `CODE_SIGN_ALLOW_ENTITLEMENTS_MODIFICATION=YES` (cached profiles were dropped).
 - **Owner smoke — combined writes + Phase 2: PASS (2026-12-04).**
@@ -440,11 +442,48 @@ block-level merge (owner decision above). Reconnect signals the enumerator (find
 
 ### Phase 3 — Into Electron (after M1 lands)
 
-The `.appex` goes into Electron's bundle via `electron-builder`. Electron registers the
-domain, shares the token through a Keychain access group, and handles the `open-file` → note
-route.
+**Owner decisions 2026-12-04** (recorded as DESKTOP-APP-PLAN D6–D8):
+
+- **D6 — token in the App Group, no Keychain group.** The token sits in the team-prefixed
+  App Group container (`LocalState/sync-config.json`, mode 0600). That container needs the
+  team's signature but no provisioning profile, so nothing lapses weekly on the free team.
+  Both targets are signed Apple Development under NL5KNKV4FU, never ad-hoc (ad-hoc can't hold
+  an App Group). **Re-check after 2026-12-11** that a profile-less build still loads after
+  a week.
+- **D7 — IDs.** App `is.thinketh.garden`, extension `is.thinketh.garden.FileProvider`, App
+  Group `NL5KNKV4FU.is.thinketh.garden`. Document types `is.thinketh.garden.note` (`.dgnote`,
+  conforms to Markdown + plain text), `.chat` (`.dgchat`) and `.workflow` (`.dgworkflow`),
+  rank Owner. Electron's Info.plist declares them; M1 owns that. The URL scheme stays
+  `digitalgarden://` for now.
+- **D8 — Electron execs the Swift helper; no Node native addon.** The host binary ships in
+  the app bundle (e.g. `Contents/MacOS/garden-fp`, plus its LaunchAgent plist), and the
+  `.appex` goes in `Contents/PlugIns` through an electron-builder afterPack hook with
+  per-target entitlements (M1).
+
+**Helper commands (built 2026-12-04)** — each prints one JSON object and exits 0/1. Full
+list: `desktop/native/file-provider/README.md`.
+
+| Command | Desktop app uses it for |
+|---|---|
+| `--configure <url>` (token on stdin) | after sign-in: hand over the server and device token |
+| `--register-domain "My Garden"` | first run / every launch (idempotent; also renames) |
+| `--resolve <path>` | `open-file` → `{kind, contentId}` → the same route as `digitalgarden://` |
+| `--install-poller` / `--remove-poller` | the background change check (login agent) |
+| `--signal`, `--remove-domain` | pull now; sign-out |
+
+- **The helper is unsandboxed** (found while building `--resolve`): a sandboxed host gets
+  NSCocoaError 257 reading the path, even inside a File Provider location. Unsandboxed, it
+  resolves any path. The domain check matters: `~/Documents` resolves too, because iCloud
+  Drive is a File Provider domain. The App Group still works without the sandbox. The
+  extension stays sandboxed.
+- **Still to verify on the renamed build:** the extension loads under the new IDs (a new
+  bundle ID is a new app, so the System Settings toggle has to be switched on again),
+  `--resolve` on a real item, and whether the sidebar reads "My Garden" or "⟨app⟩ - My
+  Garden".
+- **First-run onboarding** must open the File Providers pane (Phase 0 trap: a new domain is
+  disabled until the user switches it on).
 
 ## Open decisions
 
 1. CSV write-back semantics (see above).
-2. Final bundle ID, picked in M1. The `.appex` ID must be a child of it.
+2. Tag sync.

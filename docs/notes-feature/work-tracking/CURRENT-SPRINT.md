@@ -4,7 +4,7 @@ epoch: 12 (Main Panel Tabs + Split Workspace)
 duration: multi-session
 branch: epoch-12/sprint-55-wire-blocks
 status: complete
-last_updated: 2026-10-20
+last_updated: 2026-12-05
 ---
 
 # Current Sprint Addendum
@@ -59,23 +59,36 @@ Branch `feat/note-nesting` (worktree `.claude/worktrees/note-nesting`). Plan + e
 1. `DATABASE_URL=… npx tsx scripts/trash-subtree-backfill.ts`: read the dry run. **It lists what the next nightly purge will permanently delete** (~463 trashed items plus everything under them); restore anything you want first, then `--apply`.
 2. `DATABASE_URL=… npx tsx scripts/backfill-folder-view-icons.ts` → `--apply`.
 
+## December 5, 2026 — The Finder helper for the Desktop app (on #336)
+
+Three commits on `feat/desktop-m1` (PR #336, Desktop M1). Details: `FILE-PROVIDER-PLAN.md` Phase 3.
+
+### Shipped (on the PR)
+- ✅ Shipping IDs `is.thinketh.garden` / `.FileProvider` / App Group `NL5KNKV4FU.is.thinketh.garden`; token in the App Group (Keychain code removed).
+- ✅ Helper commands Electron execs: `--configure`, `--register-domain`, `--resolve`, `--status`, `--signal`, `--remove-domain`, pollers.
+- ✅ Debug builds = `is.thinketh.garden.dev` dev host; Release (embedded) = shipping IDs at version 0.
+
+### Owner (pending)
+- ⚪ #336 smoke: install to /Applications, sign in, switch My Garden on in System Settings, note the sidebar label, open a `.dgnote`, Remove My Garden.
+- ⚪ After 2026-12-11: confirm a build with no provisioning profile still loads after a week.
+- ⚪ Decide: tag sync between Finder and the garden.
+
 ## December 4, 2026 — The garden in Finder, writable (File Provider 1b + Phase 2)
 
-Branch `feat/file-provider-spike` (unpushed). Details: `FILE-PROVIDER-PLAN.md` (1b finished, Phase 2 built).
+Merged as PR #334. Details: `FILE-PROVIDER-PLAN.md` (1b finished, Phase 2 built).
 
 ### Shipped (local)
 - ✅ Shared move / rename / trash / store-file services; the web routes and Finder use the same rules.
 - ✅ Finder writes: rename, move, trash ↔ Put Back, delete, create, saves, large files (presigned); owner smoke 7/7 on the first set.
 - ✅ Three-way block-level `.dgnote` merge (live-document-safe), keep-both on conflict; `sync:merge:check`.
 - ✅ Helper (adaptive poll, Redis-only peek), web tree self-refresh, Keep Downloaded.
-- 🟡 Keychain token — code in; blocked on Xcode account re-sign-in.
+- ✅ Keychain token — dropped 2026-12-05 (decision D6): the token stays in the App Group file.
 
 - ✅ Owner smoke: read-only 15/15, writes 7/7, combined writes + Phase 2 PASS (2026-12-04).
 
 ### Owner (pending)
-- ⚪ After merge, in order: Secret Manager `digital-garden-redis-url` → Hocuspocus redeploy (the Finder merge runs there) → prod `prisma migrate deploy` (`20261202120000_content_sync_state`, `20261202130000_content_sync_row_links`).
-- ⚪ Xcode → Settings → Accounts: sign the team account in again (Keychain entitlement needs a fresh profile).
-- ⚪ Decide: tag sync between Finder and the garden.
+- ✅ After merge (2026-12-04): Secret Manager `digital-garden-redis-url` → Hocuspocus redeploy (revision 00016-czf) → prod `prisma migrate deploy` (both sync migrations; 1981 sync rows, 47 triggers).
+- ✅ Xcode re-sign-in no longer needed (Keychain dropped).
 
 ## December 2, 2026 (night) — The garden in Finder (File Provider 0 → 1a)
 
@@ -88,8 +101,8 @@ Branch `feat/file-provider-spike` (unpushed). Plan: `FILE-PROVIDER-PLAN.md`; ser
 
 ### Owner (pending)
 - ✅ Migration 2 `20261202130000_content_sync_row_links` committed (`9d692ff0`); 22/22 trigger cases, drift clean.
-- ⚪ Create Secret Manager secret `digital-garden-redis-url` before the next Hocuspocus deploy.
-- ⚪ Production: `prisma migrate deploy` for both migrations after merge.
+- ✅ Secret Manager secret `digital-garden-redis-url` created (2026-12-04).
+- ✅ Production `prisma migrate deploy` for both migrations (2026-12-04).
 
 ### Next
 - ✅ Read-first: extension on the real API ("Digital Garden (dev)"): browse + download read-only; exact sizes in the feed.

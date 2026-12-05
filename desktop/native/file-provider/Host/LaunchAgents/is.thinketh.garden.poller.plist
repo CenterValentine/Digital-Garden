@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>Label</key>
-	<string>org.davidvalentine.garden.fpspike.poller</string>
+	<string>is.thinketh.garden.poller</string>
 	<key>BundleProgram</key>
 	<string>Contents/MacOS/GardenSpike</string>
 	<key>ProgramArguments</key>
@@ -19,7 +19,7 @@
 	<string>Background</string>
 	<key>AssociatedBundleIdentifiers</key>
 	<array>
-		<string>org.davidvalentine.garden.fpspike</string>
+		<string>is.thinketh.garden</string>
 	</array>
 </dict>
 </plist>

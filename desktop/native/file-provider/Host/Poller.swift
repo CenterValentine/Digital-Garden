@@ -45,7 +45,7 @@ final class Poller {
             }
         }
         path.start(queue: .main)
-        Spike.log.info("poller started")
+        Garden.log.info("poller started")
         checkNow(reason: "start")
     }
 
@@ -80,7 +80,7 @@ final class Poller {
 
     func checkNow(reason: String) {
         guard let config = SyncConfig.load() else {
-            Spike.log.error("poller: no sync config")
+            Garden.log.error("poller: no sync config")
             schedule(after: PollPolicy.slowest)
             return
         }
@@ -97,17 +97,17 @@ final class Poller {
                 let status = (response as? HTTPURLResponse)?.statusCode ?? 0
                 let answer = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
                 guard error == nil, status == 200, let answer else {
-                    Spike.log.info("poller[\(reason, privacy: .public)]: unreachable (\(status)) → retry in \(Int(PollPolicy.fastest))s")
+                    Garden.log.info("poller[\(reason, privacy: .public)]: unreachable (\(status)) → retry in \(Int(PollPolicy.fastest))s")
                     self.schedule(after: PollPolicy.fastest)
                     return
                 }
                 let changed = answer["changed"] as? Bool ?? true
                 let quiet = answer["quietForMs"] as? Double
                 if changed {
-                    NSFileProviderManager(for: Spike.devDomain)?.signalEnumerator(for: .workingSet) { _ in }
+                    NSFileProviderManager(for: Garden.domain())?.signalEnumerator(for: .workingSet) { _ in }
                 }
                 self.interval = PollPolicy.interval(quietForMs: quiet, changed: changed, localActivityAgo: activityAgo, lastInterval: self.interval)
-                Spike.log.info("poller[\(reason, privacy: .public)]: changed=\(changed) quiet=\(Int((quiet ?? 0) / 1000))s → next in \(Int(self.interval))s")
+                Garden.log.info("poller[\(reason, privacy: .public)]: changed=\(changed) quiet=\(Int((quiet ?? 0) / 1000))s → next in \(Int(self.interval))s")
                 self.schedule(after: self.interval)
             }
         }.resume()
@@ -115,7 +115,7 @@ final class Poller {
 
     /// The extension's last counter token — "what it has already seen".
     private static func seenToken() -> String? {
-        let url = Spike.containerURL.appendingPathComponent("LocalState/sync-store.json")
+        let url = Garden.containerURL.appendingPathComponent("LocalState/sync-store.json")
         guard let data = try? Data(contentsOf: url),
               let state = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
         return state["token"] as? String

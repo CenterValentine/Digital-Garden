@@ -120,7 +120,8 @@ export interface CreateMcpTokenInput {
   readTokenCap?: number | null;
   dailyCallCap?: number | null;
   expiresAt?: string | null;
-  issuedVia?: "pat" | "oauth";
+  /** "desktop": minted by "Link this Mac" for Finder sync (lib/domain/desktop/link.ts). */
+  issuedVia?: "pat" | "oauth" | "desktop";
   /**
    * OAuth only: the value the token endpoint already generated (the library
    * asks for it before saving). Must match the PAT shape; never user input.

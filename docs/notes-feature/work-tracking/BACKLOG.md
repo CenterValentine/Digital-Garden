@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-12-02
+last_updated: 2026-12-05
 ---
 
 # Sprint Backlog
@@ -34,12 +34,12 @@ Resend is the provider (owner's existing account, NOT the Vercel Marketplace ins
 
 ## File Provider (garden in Finder) — after Phase 2
 
-1b writes and Phase 2 sync shipped on `feat/file-provider-spike` (owner smoke passed 2026-12-04). Left:
+1b writes and Phase 2 sync merged as #334 (owner smoke passed 2026-12-04). Left:
 
-- 🟡 **Keychain token**: code in; blocked on the owner signing the team account back in to Xcode (the `keychain-access-groups` entitlement needs a fresh profile). The file token works until then.
+- ✅ **Token storage** (decision D6, 2026-12-05): the App Group file, no Keychain group (a profile would lapse weekly on the free team).
 - ⚪ **Tag sync** (owner decision): mirror Finder tags ↔ garden tags, or leave them per Mac.
 - ⚪ **CSV write-back**: a save to a database's `.csv` is a conflict copy today; row/column merge undesigned.
-- ⚪ **Phase 3 — into Electron** (after M1): bundle the `.appex`, register the domain, "My Garden" label check (macOS may show "⟨app⟩ - My Garden"), first-run onboarding that opens the File Providers settings pane, `open-file` → note.
+- 🟡 **Phase 3 — into Electron** (on #336 with M1): helper commands + embedding built; owner smoke pending. Was: bundle the `.appex`, register the domain, "My Garden" label check (macOS may show "⟨app⟩ - My Garden"), first-run onboarding that opens the File Providers settings pane, `open-file` → note.
 - ⚪ **D: APNs push** (needs the $99 program) — replaces the helper's timer; feed is already trigger-agnostic.
 - **Cross-database .csv freshness**: a linked row's title changing in another database does not bump this database (known 1a limit).
 - **Bug #331**: OnlyOffice save-back (`app/api/onlyoffice/callback/route.ts`) never stores the edited bytes; only fileSize changes. Separate fix PR.

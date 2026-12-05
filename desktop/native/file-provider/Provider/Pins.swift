@@ -8,8 +8,8 @@ import Foundation
 final class Pins {
     static let shared = Pins()
 
-    private let queue = DispatchQueue(label: "org.davidvalentine.garden.fpspike.pins")
-    private let url = Spike.containerURL.appendingPathComponent("LocalState/pins.json")
+    private let queue = DispatchQueue(label: "is.thinketh.garden.pins")
+    private let url = Garden.containerURL.appendingPathComponent("LocalState/pins.json")
     private var ids: Set<String>
 
     private init() {

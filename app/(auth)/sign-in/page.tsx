@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { SignInInput, ApiResponse, SessionData } from '@/lib/infrastructure/auth/types'
 import { navigateAfterAuth } from '../navigate-after-auth'
+import { DesktopBrowserSignIn } from '@/components/auth/DesktopBrowserSignIn'
 
 function safeRedirectPath(value: string | null): string {
   if (!value || !value.startsWith('/') || value.startsWith('//')) return '/content'
@@ -83,6 +84,7 @@ export default function SignInPage() {
             </Link>
           </p>
         </div>
+        <DesktopBrowserSignIn />
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
           {error && (
             <div

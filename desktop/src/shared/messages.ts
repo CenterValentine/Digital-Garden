@@ -20,16 +20,20 @@ export const IPC_CHANNELS = {
  * "am I desktop?" (D4), so a capability added to mobile later lights up there
  * with no web-side change.
  */
-export type NativeCapability = "open-external-url" | "window-title";
+export type NativeCapability = "open-external-url" | "window-title" | "browser-sign-in";
 
 export const DESKTOP_CAPABILITIES: readonly NativeCapability[] = [
   "open-external-url",
   "window-title",
+  // "Link this Mac": sign in through the default browser (main/auth-handoff.ts).
+  "browser-sign-in",
 ];
 
+// Keep in sync with lib/native-shell/client.ts (WebToNativeMessage).
 export type WebToNativeMessage =
   | { type: "web:open-external-url"; url: string }
-  | { type: "web:set-title"; title: string };
+  | { type: "web:set-title"; title: string }
+  | { type: "web:start-browser-sign-in" };
 
 export type NativeToWebMessage =
   | {
@@ -59,6 +63,8 @@ export function parseWebToNativeMessage(data: unknown): WebToNativeMessage | nul
       return typeof record.title === "string"
         ? { type: "web:set-title", title: record.title.slice(0, 200) }
         : null;
+    case "web:start-browser-sign-in":
+      return { type: "web:start-browser-sign-in" };
     default:
       return null;
   }

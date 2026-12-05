@@ -11,11 +11,11 @@ import UniformTypeIdentifiers
 /// follows (FILE-PROVIDER-PLAN gaps 1, 2, 6, 7, 8).
 final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, NSFileProviderCustomAction {
     static let addContentsAction = NSFileProviderExtensionActionIdentifier(
-        rawValue: "org.davidvalentine.garden.fpspike.add-contents")
+        rawValue: "is.thinketh.garden.add-contents")
     static let keepDownloadedAction = NSFileProviderExtensionActionIdentifier(
-        rawValue: "org.davidvalentine.garden.fpspike.keep-downloaded")
+        rawValue: "is.thinketh.garden.keep-downloaded")
     static let allowRemovalAction = NSFileProviderExtensionActionIdentifier(
-        rawValue: "org.davidvalentine.garden.fpspike.allow-removal")
+        rawValue: "is.thinketh.garden.allow-removal")
 
     private let domain: NSFileProviderDomain
     private let server = FakeServer.shared
@@ -25,9 +25,9 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
     private lazy var api: SyncAPI? = SyncConfig.load().map(SyncAPI.init)
     required init(domain: NSFileProviderDomain) {
         self.domain = domain
-        self.isReal = Spike.isRealGarden(domain)
+        self.isReal = Garden.isRealGarden(domain)
         super.init()
-        Spike.log.info("extension init for domain \(domain.identifier.rawValue, privacy: .public)")
+        Garden.log.info("extension init for domain \(domain.identifier.rawValue, privacy: .public)")
     }
 
     func invalidate() {}
@@ -68,11 +68,11 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
             let tmpDir = (try? NSFileProviderManager(for: domain)?.temporaryDirectoryURL()) ?? FileManager.default.temporaryDirectory
             let dest = tmpDir.appendingPathComponent(UUID().uuidString)
             try FileManager.default.copyItem(at: server.blobURL(rec.id, rec.contentVersion), to: dest)
-            Spike.log.info("fetchContents \(rec.filename, privacy: .public) v\(rec.contentVersion)")
+            Garden.log.info("fetchContents \(rec.filename, privacy: .public) v\(rec.contentVersion)")
             progress.completedUnitCount = 1
             completionHandler(dest, try finderItem(rec.id), nil)
         } catch {
-            Spike.log.info("fetchContents failed: \(String(describing: error), privacy: .public)")
+            Garden.log.info("fetchContents failed: \(String(describing: error), privacy: .public)")
             completionHandler(nil, nil, ErrorMap.fileProvider(error))
         }
         return progress
@@ -102,11 +102,11 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
                 isFolder: isFolder,
                 contents: fields.contains(.contents) ? url : nil
             )
-            Spike.log.info("createItem \(itemTemplate.filename, privacy: .public) → \(rec.filename, privacy: .public) under \(itemTemplate.parentItemIdentifier.rawValue, privacy: .public)")
+            Garden.log.info("createItem \(itemTemplate.filename, privacy: .public) → \(rec.filename, privacy: .public) under \(itemTemplate.parentItemIdentifier.rawValue, privacy: .public)")
             completionHandler(try finderItem(rec.id), [], false, nil)
             signalWorkingSet() // a first child makes its note's contents folder appear
         } catch {
-            Spike.log.info("createItem failed: \(String(describing: error), privacy: .public)")
+            Garden.log.info("createItem failed: \(String(describing: error), privacy: .public)")
             completionHandler(nil, [], false, ErrorMap.fileProvider(error))
         }
         return Progress()
@@ -126,7 +126,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
             if let noteId = Projection.noteID(ofContents: finderID) {
                 try modifyContentsFolder(noteId: noteId, item: item, changedFields: changedFields)
                 let result = try finderItem(finderID)
-                Spike.log.info("modifyItem contents of \(noteId, privacy: .public) fields=\(changedFields.rawValue) asked parent=\(item.parentItemIdentifier.rawValue, privacy: .public) name=\(item.filename, privacy: .public) → parent=\(result.parentItemIdentifier.rawValue, privacy: .public) name=\(result.filename, privacy: .public)")
+                Garden.log.info("modifyItem contents of \(noteId, privacy: .public) fields=\(changedFields.rawValue) asked parent=\(item.parentItemIdentifier.rawValue, privacy: .public) name=\(item.filename, privacy: .public) → parent=\(result.parentItemIdentifier.rawValue, privacy: .public) name=\(result.filename, privacy: .public)")
                 completionHandler(result, [], false, nil)
                 signalWorkingSet()
                 return Progress()
@@ -142,7 +142,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
                let base = VersionCoding.decode(version.contentVersion),
                base != current.contentVersion {
                 let resolution = resolveContentConflict(filename: current.filename, localBaseVersion: base, server: current)
-                Spike.log.info("conflict on \(current.filename, privacy: .public): base v\(base) vs server v\(current.contentVersion) → \(String(describing: resolution), privacy: .public)")
+                Garden.log.info("conflict on \(current.filename, privacy: .public): base v\(base) vs server v\(current.contentVersion) → \(String(describing: resolution), privacy: .public)")
                 if resolution == .keepBoth {
                     _ = try server.create(parentId: current.parentId, filename: conflictCopyName(current.filename),
                                           isFolder: false, contents: local)
@@ -160,15 +160,15 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
                 } catch ServerError.cycle {
                     // Gap 7 + gap 1 VERIFY: refuse by returning the item where the server
                     // still has it, not an error. Does macOS move it back on disk?
-                    Spike.log.info("modifyItem \(current.filename, privacy: .public) REFUSED (cycle) → returning old parent")
+                    Garden.log.info("modifyItem \(current.filename, privacy: .public) REFUSED (cycle) → returning old parent")
                 }
             }
             let result = try finderItem(finderID)
-            Spike.log.info("modifyItem \(current.filename, privacy: .public) fields=\(changedFields.rawValue) asked parent=\(item.parentItemIdentifier.rawValue, privacy: .public) name=\(item.filename, privacy: .public) → parent=\(result.parentItemIdentifier.rawValue, privacy: .public) name=\(result.filename, privacy: .public) v\(current.contentVersion)/m\(current.metadataVersion)")
+            Garden.log.info("modifyItem \(current.filename, privacy: .public) fields=\(changedFields.rawValue) asked parent=\(item.parentItemIdentifier.rawValue, privacy: .public) name=\(item.filename, privacy: .public) → parent=\(result.parentItemIdentifier.rawValue, privacy: .public) name=\(result.filename, privacy: .public) v\(current.contentVersion)/m\(current.metadataVersion)")
             completionHandler(result, [], mustRefetch, nil)
             if createdConflictCopy || newName != nil || newParent != nil { signalWorkingSet() }
         } catch {
-            Spike.log.info("modifyItem failed: \(String(describing: error), privacy: .public)")
+            Garden.log.info("modifyItem failed: \(String(describing: error), privacy: .public)")
             completionHandler(nil, [], false, ErrorMap.fileProvider(error))
         }
         return Progress()
@@ -184,19 +184,19 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
             if target == .trashContainer {
                 let n = try server.trashChildren(ofNote: noteId)
                 StickyContents.shared.remove([noteId])
-                Spike.log.info("trash contents of \(note.filename, privacy: .public): \(n) children trashed, note kept")
+                Garden.log.info("trash contents of \(note.filename, privacy: .public): \(n) children trashed, note kept")
             } else {
                 if currentParent == Projection.trashID {
                     let n = try server.restoreChildren(ofNote: noteId)
                     StickyContents.shared.insert([noteId])
-                    Spike.log.info("put back contents of \(note.filename, privacy: .public): \(n) children restored")
+                    Garden.log.info("put back contents of \(note.filename, privacy: .public): \(n) children restored")
                 }
                 let destination = IDMap.serverParentID(target)
                 if destination != note.parentId {
                     do {
                         _ = try server.update(id: noteId, parentId: destination)
                     } catch ServerError.cycle {
-                        Spike.log.info("move contents of \(note.filename, privacy: .public) REFUSED (cycle)")
+                        Garden.log.info("move contents of \(note.filename, privacy: .public) REFUSED (cycle)")
                     }
                 }
             }
@@ -224,18 +224,18 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
                 if inTrash {
                     let children = try server.allRecords().filter { $0.trashedVia == noteId }
                     for child in children { try server.delete(id: child.id) }
-                    Spike.log.info("deleteItem contents of \(noteId, privacy: .public) FROM TRASH: \(children.count) children deleted for good, note kept")
+                    Garden.log.info("deleteItem contents of \(noteId, privacy: .public) FROM TRASH: \(children.count) children deleted for good, note kept")
                 } else {
                     let n = try server.trashChildren(ofNote: noteId)
-                    Spike.log.info("deleteItem contents of \(noteId, privacy: .public) OUTSIDE trash: \(n) children TRASHED (recoverable), note kept")
+                    Garden.log.info("deleteItem contents of \(noteId, privacy: .public) OUTSIDE trash: \(n) children TRASHED (recoverable), note kept")
                 }
                 StickyContents.shared.remove([noteId])
             } else if inTrash {
                 try server.delete(id: id)
-                Spike.log.info("deleteItem \(id, privacy: .public) FROM TRASH: deleted for good")
+                Garden.log.info("deleteItem \(id, privacy: .public) FROM TRASH: deleted for good")
             } else {
                 _ = try server.update(id: id, parentId: Projection.trashID)
-                Spike.log.info("deleteItem \(id, privacy: .public) OUTSIDE trash: TRASHED (recoverable)")
+                Garden.log.info("deleteItem \(id, privacy: .public) OUTSIDE trash: TRASHED (recoverable)")
             }
             completionHandler(nil)
             signalWorkingSet()
@@ -259,7 +259,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
             let pin = actionIdentifier == Self.keepDownloadedAction
             Pins.shared.set(ids, pinned: pin)
             SyncStore.shared.touch(ids) // re-report them with the new content policy
-            Spike.log.info("performAction \(pin ? "keep-downloaded" : "allow-removal", privacy: .public) on \(ids.count) item(s)")
+            Garden.log.info("performAction \(pin ? "keep-downloaded" : "allow-removal", privacy: .public) on \(ids.count) item(s)")
             completionHandler(nil)
             signalWorkingSet()
             return Progress()
@@ -270,7 +270,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
         }
         let notes = itemIdentifiers.map(IDMap.serverID)
         StickyContents.shared.insert(notes)
-        Spike.log.info("performAction add-contents on \(notes.count) note(s)")
+        Garden.log.info("performAction add-contents on \(notes.count) note(s)")
         completionHandler(nil)
         signalWorkingSet()
         return Progress()
@@ -316,7 +316,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
         }
         // Content edits stay off until the merge (Phase 2); tags and dates are this Mac's own.
         guard !change.isEmpty, let api else {
-            Spike.log.info("remote modifyItem \(id, privacy: .public) fields=\(changedFields.rawValue) → nothing for the server")
+            Garden.log.info("remote modifyItem \(id, privacy: .public) fields=\(changedFields.rawValue) → nothing for the server")
             completionHandler(RemoteItem(current), [], false, api == nil && !change.isEmpty ? SyncAPIError.notConfigured.fileProviderError : nil)
             return
         }
@@ -325,17 +325,17 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
             let reply = try api.patch(id: id, change: change)
             SyncStore.shared.apply(reply)
             let result = SyncStore.shared.stored(id).map(RemoteItem.init) ?? RemoteItem(current)
-            Spike.log.info("remote modifyItem \(id, privacy: .public) name=\(change.name ?? "-", privacy: .public) parent=\(change.parentId ?? "-", privacy: .public) trashed=\(change.trashed.map(String.init) ?? "-", privacy: .public) → \(result.filename, privacy: .public) in \(result.parentItemIdentifier.rawValue, privacy: .public), \(reply.items.count) items changed")
+            Garden.log.info("remote modifyItem \(id, privacy: .public) name=\(change.name ?? "-", privacy: .public) parent=\(change.parentId ?? "-", privacy: .public) trashed=\(change.trashed.map(String.init) ?? "-", privacy: .public) → \(result.filename, privacy: .public) in \(result.parentItemIdentifier.rawValue, privacy: .public), \(reply.items.count) items changed")
             completionHandler(result, [], false, nil)
             signalWorkingSet() // the pair's other half, old and new parents
         } catch SyncAPIError.rejected(let status, let message) {
             // Refused (a cycle, a bad destination): answer with where the server still has it.
             try? SyncStore.shared.pull(api, force: true)
             let result = SyncStore.shared.stored(id).map(RemoteItem.init) ?? RemoteItem(current)
-            Spike.log.info("remote modifyItem \(id, privacy: .public) REFUSED \(status): \(message ?? "", privacy: .public) → back to \(result.parentItemIdentifier.rawValue, privacy: .public)")
+            Garden.log.info("remote modifyItem \(id, privacy: .public) REFUSED \(status): \(message ?? "", privacy: .public) → back to \(result.parentItemIdentifier.rawValue, privacy: .public)")
             completionHandler(result, [], false, nil)
         } catch let error as SyncAPIError {
-            Spike.log.info("remote modifyItem \(id, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+            Garden.log.info("remote modifyItem \(id, privacy: .public) failed: \(String(describing: error), privacy: .public)")
             completionHandler(nil, [], false, error.fileProviderError)
         } catch {
             completionHandler(nil, [], false, error)
@@ -366,11 +366,11 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
                 completionHandler(nil, [], false, NSFileProviderError(.cannotSynchronize))
                 return
             }
-            Spike.log.info("remote createItem \(template.filename, privacy: .public) in \(parent, privacy: .public) → \(created.id, privacy: .public)")
+            Garden.log.info("remote createItem \(template.filename, privacy: .public) in \(parent, privacy: .public) → \(created.id, privacy: .public)")
             completionHandler(RemoteItem(stored), [], false, nil)
             signalWorkingSet() // a note's first child makes its contents folder appear
         } catch let error as SyncAPIError {
-            Spike.log.info("remote createItem \(template.filename, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+            Garden.log.info("remote createItem \(template.filename, privacy: .public) failed: \(String(describing: error), privacy: .public)")
             completionHandler(nil, [], false, error.fileProviderError)
         } catch {
             completionHandler(nil, [], false, error)
@@ -394,11 +394,11 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
                 : api.save(id: id, baseVersion: base, contents: contents, mimeType: mime)
             SyncStore.shared.apply(reply)
             let result = SyncStore.shared.stored(id).map(RemoteItem.init) ?? RemoteItem(current)
-            Spike.log.info("remote save \(result.filename, privacy: .public) from v\(base, privacy: .public) → refetch=\(reply.refetch == true) copy=\(reply.conflictCopyId ?? "-", privacy: .public)")
+            Garden.log.info("remote save \(result.filename, privacy: .public) from v\(base, privacy: .public) → refetch=\(reply.refetch == true) copy=\(reply.conflictCopyId ?? "-", privacy: .public)")
             completionHandler(result, [], reply.refetch == true, nil)
             signalWorkingSet() // a conflict copy appears beside it
         } catch let error as SyncAPIError {
-            Spike.log.info("remote save \(id, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+            Garden.log.info("remote save \(id, privacy: .public) failed: \(String(describing: error), privacy: .public)")
             completionHandler(nil, [], false, error.fileProviderError)
         } catch {
             completionHandler(nil, [], false, error)
@@ -417,13 +417,13 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
         do {
             let reply = try api.delete(id: id)
             SyncStore.shared.apply(reply)
-            Spike.log.info("remote deleteItem \(id, privacy: .public) → \(reply.deletions.count) deletions, \(reply.items.count) items")
+            Garden.log.info("remote deleteItem \(id, privacy: .public) → \(reply.deletions.count) deletions, \(reply.items.count) items")
             completionHandler(nil)
             signalWorkingSet()
         } catch SyncAPIError.notFound {
             completionHandler(nil) // already gone — deleting is idempotent
         } catch let error as SyncAPIError {
-            Spike.log.info("remote deleteItem \(id, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+            Garden.log.info("remote deleteItem \(id, privacy: .public) failed: \(String(describing: error), privacy: .public)")
             completionHandler(error.fileProviderError)
         } catch {
             completionHandler(error)
@@ -452,11 +452,11 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
                 return
             }
             let item = RemoteItem(stored, downloadedSize: bytes)
-            Spike.log.info("remote fetchContents \(item.filename, privacy: .public) v\(served ?? "?", privacy: .public) \(bytes) bytes")
+            Garden.log.info("remote fetchContents \(item.filename, privacy: .public) v\(served ?? "?", privacy: .public) \(bytes) bytes")
             progress.completedUnitCount = 1
             completionHandler(dest, item, nil)
         } catch let error as SyncAPIError {
-            Spike.log.info("remote fetchContents failed: \(String(describing: error), privacy: .public)")
+            Garden.log.info("remote fetchContents failed: \(String(describing: error), privacy: .public)")
             completionHandler(nil, nil, error.fileProviderError)
         } catch {
             completionHandler(nil, nil, error)
@@ -485,7 +485,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, 
 
     private func signalWorkingSet() {
         NSFileProviderManager(for: domain)?.signalEnumerator(for: .workingSet) { error in
-            if let error { Spike.log.error("signal failed: \(error.localizedDescription, privacy: .public)") }
+            if let error { Garden.log.error("signal failed: \(error.localizedDescription, privacy: .public)") }
         }
     }
 }

@@ -48,7 +48,7 @@ final class FakeServer {
     private let lockPath: String
 
     private init() {
-        dir = Spike.containerURL.appendingPathComponent("FakeServer", isDirectory: true)
+        dir = Garden.containerURL.appendingPathComponent("FakeServer", isDirectory: true)
         stateURL = dir.appendingPathComponent("state.json")
         blobsDir = dir.appendingPathComponent("blobs", isDirectory: true)
         offlineFlag = dir.appendingPathComponent("OFFLINE")
@@ -66,7 +66,7 @@ final class FakeServer {
         } else {
             try? FileManager.default.removeItem(at: offlineFlag)
         }
-        Spike.log.info("server offline=\(offline)")
+        Garden.log.info("server offline=\(offline)")
     }
 
     // MARK: - State access (cross-process: host app + extension)
@@ -100,7 +100,7 @@ final class FakeServer {
         do {
             try JSONEncoder().encode(state).write(to: stateURL, options: .atomic)
         } catch {
-            Spike.log.error("server save failed: \(error.localizedDescription)")
+            Garden.log.error("server save failed: \(error.localizedDescription)")
         }
     }
 

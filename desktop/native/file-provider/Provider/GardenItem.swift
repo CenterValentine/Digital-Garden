@@ -27,7 +27,7 @@ enum VersionCoding {
 
 final class GardenItem: NSObject, NSFileProviderItem, NSFileProviderItemDecorating {
     static let contentsDecoration = NSFileProviderItemDecorationIdentifier(
-        rawValue: "org.davidvalentine.garden.fpspike.provider.noteContents")
+        rawValue: "is.thinketh.garden.FileProvider.noteContents")
 
     let record: ServerRecord
     /// Set only on a note's Finder-only `:contents` folder.
