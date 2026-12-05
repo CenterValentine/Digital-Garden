@@ -95,7 +95,11 @@ exports.default = async function afterPack(context) {
         "--sign", identity, "--entitlements", entitlements, ...extra, target,
       ]);
     sign(appex, appexEntitlements);
-    sign(helper, path.join(__dirname, "garden-fp.entitlements.plist"), ["--identifier", "is.thinketh.garden.fp"]);
+    // If NSFileProviderManager rejects calls from the nested helper, the File
+    // Provider session's first remedy is signing it as the app itself:
+    // DG_FP_HELPER_IDENTIFIER=is.thinketh.garden.
+    const helperIdentifier = process.env.DG_FP_HELPER_IDENTIFIER || "is.thinketh.garden.fp";
+    sign(helper, path.join(__dirname, "garden-fp.entitlements.plist"), ["--identifier", helperIdentifier]);
     console.log(`  • File Provider: embedded ${APPEX} + ${HELPER} (signed as "${identity}")`);
   } finally {
     fs.rmSync(scratch, { recursive: true, force: true });

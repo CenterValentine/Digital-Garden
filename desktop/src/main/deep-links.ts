@@ -13,10 +13,8 @@
  */
 
 import { BrowserWindow, app, dialog } from "electron";
-import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
 import { noteUrl } from "../shared/config";
+import { runHelper } from "./finder";
 
 export const URL_SCHEME = "digitalgarden";
 
@@ -48,6 +46,15 @@ export function startRouting(windowProvider: () => BrowserWindow | null): void {
   if (!app.isDefaultProtocolClient(URL_SCHEME)) app.setAsDefaultProtocolClient(URL_SCHEME);
   ready = true;
   for (const request of queue.splice(0)) void route(request);
+}
+
+export function isDeepLink(url: string): boolean {
+  return url.startsWith(`${URL_SCHEME}:`);
+}
+
+/** Route a digitalgarden:// URL clicked inside the app (navigation or window.open). */
+export function openDeepLink(url: string): void {
+  enqueue({ kind: "url", url });
 }
 
 function enqueue(request: OpenRequest): void {
@@ -99,21 +106,7 @@ async function route(request: OpenRequest): Promise<void> {
 
 /** `garden-fp --resolve <path>` → contentId, via the helper's one-line JSON contract. */
 async function resolveFile(path: string): Promise<string | null> {
-  const helper = process.env.DG_GARDEN_FP?.trim() || join(dirname(process.execPath), "garden-fp");
-  if (process.platform !== "darwin" || !existsSync(helper)) return null;
-  try {
-    const stdout = await new Promise<string>((resolve, reject) => {
-      const child = spawn(helper, ["--resolve", path], { stdio: ["ignore", "pipe", "ignore"] });
-      let out = "";
-      child.stdout.on("data", (chunk: Buffer) => (out += chunk.toString("utf8")));
-      child.once("error", reject);
-      child.once("close", () => resolve(out));
-    });
-    const result = JSON.parse(stdout) as { ok?: boolean; contentId?: string };
-    return result.ok && typeof result.contentId === "string" && UUID.test(result.contentId)
-      ? result.contentId.toLowerCase()
-      : null;
-  } catch {
-    return null;
-  }
+  const result = await runHelper(["--resolve", path]);
+  const contentId = result?.ok ? result.contentId : undefined;
+  return typeof contentId === "string" && UUID.test(contentId) ? contentId.toLowerCase() : null;
 }

@@ -10,8 +10,8 @@
     "build": "electron-vite build",
     "start": "env -u ELECTRON_RUN_AS_NODE electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "package": "electron-vite build && electron-builder --mac dir",
-    "dist": "electron-vite build && electron-builder --mac dmg"
+    "package": "electron-vite build && electron-builder --mac dir -c.buildVersion=$(date -u +%Y%m%d%H%M)",
+    "dist": "electron-vite build && electron-builder --mac dmg -c.buildVersion=$(date -u +%Y%m%d%H%M)"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

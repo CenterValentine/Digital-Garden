@@ -9,8 +9,10 @@ reimplemented natively.**
 Plan, decisions, and milestones:
 [`docs/notes-feature/work-tracking/DESKTOP-APP-PLAN.md`](../docs/notes-feature/work-tracking/DESKTOP-APP-PLAN.md).
 
-> Status: **M0 spike.** The window loads the app with the full security posture,
-> and the bridge exposes `window.dgNative` to the app origin only.
+> Status: **M1.** Browser sign-in ("Link this Mac"), signed packaging
+> (`is.thinketh.garden`), Electron fuses, deep links + Finder file opens, the
+> native menu, window state, and the File Provider host lifecycle. Owner smoke of
+> the installed app is pending (see the PR checklist).
 
 ---
 
@@ -27,7 +29,14 @@ desktop/
     main/windows.ts       # window creation, webPreferences, load-failure page
     main/navigation.ts    # in-app vs system browser vs new window policy
     main/bridge.ts        # IPC handler (authoritative sender-origin check)
+    main/auth-handoff.ts  # "Link this Mac": loopback listener + PKCE + session/token install
+    main/deep-links.ts    # digitalgarden:// + Finder open-file → one router
+    main/finder.ts        # File Provider lifecycle via garden-fp (configure/register/status/unlink)
+    main/menu.ts          # native menu (standard roles + app items)
+    main/window-state.ts  # remembered size/position (off-screen safe)
     preload/index.ts      # contextBridge → window.dgNative (origin-gated)
+  electron-builder.yml    # signing, entitlements, Info.plist (D6–D8), fuses
+  build/                  # entitlements + after-pack.cjs (embeds the File Provider pieces)
 ```
 
 ## Why it's isolated from the main repo
@@ -58,6 +67,48 @@ npm run build        # → out/main, out/preload
 > undefined). The npm scripts clear it with `env -u`. If you invoke `electron`
 > directly, do the same.
 
+## Package (signed .app)
+
+```bash
+npm run package      # → dist/mac-arm64/Digital Garden.app  (no DMG)
+npm run dist         # → also a DMG
+
+# With the Finder (File Provider) extension embedded: point at a RELEASE build
+# of desktop/native/file-provider (a Debug build is refused: its executable is
+# split into a stub + *.debug.dylib).
+DG_FP_PRODUCTS=<…>/build/Build/Products/Release npm run package
+```
+
+- **Signing (D6):** Apple Development, team `NL5KNKV4FU`, no provisioning
+  profile, hardened runtime, not notarized. App Group
+  `NL5KNKV4FU.is.thinketh.garden` (team-prefixed works without a profile).
+- **Identity (D7):** bundle ID `is.thinketh.garden`; the extension is
+  `is.thinketh.garden.FileProvider`. `CFBundleVersion` is a UTC timestamp
+  (`YYYYMMDDHHmm`), so every build outranks older copies, including Xcode
+  build products registered under the same bundle ID.
+- **Document types (D8):** `.dgnote` (conforms to Markdown + plain text),
+  `.dgchat`, `.dgworkflow`, owned by the app; `digitalgarden://` URL scheme.
+- **Electron fuses:** run-as-node, `NODE_OPTIONS` and `--inspect` are off;
+  cookie encryption and asar integrity are on. Without them any local process
+  could run code *as this app* (its mic grant, its App Group).
+- `build/after-pack.cjs` embeds the extension, the helper (`garden-fp`) and
+  the poller LaunchAgent, and signs them with their own entitlements before
+  the app is signed. Install into `/Applications` for Finder to work: hidden
+  folders like `.claude/` trip the extension's sandbox.
+
+## Sign-in ("Link this Mac")
+
+Passkeys can't complete inside Electron, so the app signs in through your
+default browser: **Sign in with your browser** on the sign-in page, or
+*Digital Garden → Sign In with Browser…*. The browser opens `/desktop/link`,
+you confirm, and the browser returns to a one-shot listener on
+`127.0.0.1:<port>`. The app redeems the code with its PKCE verifier and gets a
+web session (cookie) plus a `garden:sync` token for Finder (listed in
+Settings → MCP). Server side: `lib/domain/desktop/link.ts`.
+
+Dev test hook: `DG_DESKTOP_NO_BROWSER=1 npm run dev` logs the link URL instead
+of opening a browser (ignored in packaged builds).
+
 Session data (cookies, IndexedDB, Y.js note cache) lives in the
 `persist:garden` partition under
 `~/Library/Application Support/digital-garden-desktop/`, and survives relaunches.
@@ -73,6 +124,17 @@ Session data (cookies, IndexedDB, Y.js note cache) lives in the
 - Off-origin navigation goes to the system browser. `accounts.google.com`
   stays in-window so the session cookie lands in the shell's jar (mobile's
   lesson). The `window.open` policy is an open TODO in `main/navigation.ts`.
+
+## Gates
+
+From the repo root (both run in `pnpm build`):
+- `pnpm desktop:link:check`: loopback-only redirect, S256 PKCE (RFC 7636 test
+  vector), input shapes.
+- `pnpm native-shell:contract:check`: the `web:*` messages in
+  `lib/native-shell/client.ts` and `src/shared/messages.ts` match, each has a
+  parser case, and every capability the web checks for is advertised.
+
+From `desktop/`: `npm run typecheck`, `npm run build`.
 
 ## M0 risk checks
 

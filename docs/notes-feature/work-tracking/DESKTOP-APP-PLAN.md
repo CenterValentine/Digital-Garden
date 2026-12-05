@@ -321,6 +321,39 @@ browser vs new window). It's the same judgment call as mobile's
 
 **Exit:** owner uses the desktop app instead of the browser tab for a week.
 
+**M1 delivered (2026-12-05), and what moved to M2:**
+- ✅ **Browser sign-in, "Link this Mac".** Loopback redirect (RFC 8252 §7.3)
+  rather than a custom scheme: macOS only delivers a scheme the app's
+  Info.plist declares, which the dev binary doesn't. PKCE S256; a single-use
+  code in Redis (GETDEL), DB-namespaced. The exchange returns a web session +
+  a `garden:sync` McpToken (`issuedVia: "desktop"`, whole garden, no expiry;
+  owner TODO in `desktopDeviceGrant()`). Verified end to end locally: server
+  script + driven Electron.
+- ✅ **Signed packaging (D6–D8).** Electron fuses added after an inherited
+  `ELECTRON_RUN_AS_NODE` turned the packaged app into plain Node.
+  `CFBundleVersion` is a UTC timestamp so the app outranks any other copy of
+  the bundle ID (the File Provider session's Xcode products did, causing
+  -2004/-2003; they now use `is.thinketh.garden.dev` for Debug and version 0
+  for Release).
+- ✅ Deep links + `open-file` through one router, in-app `digitalgarden://`
+  links included; native menu (standard roles + Sign In with Browser, New
+  Window, Open in Browser, Remove My Garden from Finder); window state; the
+  File Provider host lifecycle (`main/finder.ts`).
+- ✅ `lib/native-shell/` (desktop transport + capability checks) and
+  `native-shell:contract:check` (mutation-tested on /tmp copies; caught its
+  own union-parsing bug).
+- → **M2: menu items that drive web actions.** The web app has no central
+  command registry (per-component keydown listeners), so `native:command`
+  needs that registry first. The ⌘W ↔ close-tab (#223) question goes with it.
+  ⌘W currently closes the window.
+- → **M2: `hiddenInset` title bar + drag region** (needs web header CSS).
+- → **M2: fold `lib/mobile-bridge/` into `lib/native-shell/`** (mobile
+  transport).
+- → **Owner:** `decideWindowOpen()` (navigation.ts TODO);
+  `desktopDeviceGrant()` reach/lifetime (lib/domain/desktop/link.ts TODO);
+  the installed-app smoke (PR checklist), which includes the first real
+  `--register-domain` from the nested helper.
+
 ### M2 — Native perks I
 
 Global capture hotkey + capture window (posts to the existing capture API;

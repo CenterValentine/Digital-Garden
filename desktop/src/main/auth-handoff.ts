@@ -19,13 +19,11 @@
  */
 
 import { BrowserWindow, app, net, session, shell } from "electron";
-import { spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { existsSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { hostname } from "node:os";
-import { dirname, join } from "node:path";
 import { SESSION_PARTITION, getAppOrigin, getAppUrl } from "../shared/config";
+import { setUpFinderAfterSignIn } from "./finder";
 
 /** How long the browser has to come back before the listener gives up. */
 const CALLBACK_TIMEOUT_MS = 10 * 60 * 1000;
@@ -134,13 +132,14 @@ async function handleCallback(
   try {
     const result = await redeem(code, attempt.verifier);
     await installSession(result.session);
-    // Finder sync is a bonus on top of signing in, so a helper failure must not
-    // fail the sign-in. The minted token stays listed (and revocable) in
-    // Settings → MCP; the next successful link writes a fresh one.
-    await configureFinderSync(result.syncToken).catch((error: unknown) =>
-      console.warn("[auth-handoff] Finder sync not configured:", error),
-    );
     reloadAppWindows();
+    // Finder is a bonus on top of signing in: run it after answering the browser
+    // (it may show a System Settings prompt), and never fail the sign-in over it.
+    // The minted token stays listed (and revocable) in Settings → MCP; the next
+    // successful link writes a fresh one.
+    void setUpFinderAfterSignIn(result.syncToken).catch((error: unknown) =>
+      console.warn("[auth-handoff] Finder sync not set up:", error),
+    );
     return page(200, "You're signed in", "Digital Garden is signed in. You can close this tab and go back to the app.");
   } catch (error) {
     console.error("[auth-handoff] sign-in failed:", error);
@@ -175,33 +174,6 @@ async function installSession(sessionResult: ExchangeResult["session"]): Promise
     sameSite: "lax",
     expirationDate: Math.floor(new Date(sessionResult.expiresAt).getTime() / 1000),
   });
-}
-
-/**
- * Hand the sync token to the File Provider helper (FILE-PROVIDER-PLAN; exec
- * contract from the File Provider session, 2026-12-04): `garden-fp --configure
- * <url>` reads the token from STDIN and writes the App Group config (mode 0600).
- * Packaged builds ship it at Contents/MacOS/garden-fp. In dev, set DG_GARDEN_FP
- * to a built helper, or Finder sync is skipped (the window still signs in).
- */
-async function configureFinderSync(syncToken: string): Promise<void> {
-  const helper = process.env.DG_GARDEN_FP?.trim() || join(dirname(process.execPath), "garden-fp");
-  if (process.platform !== "darwin" || !existsSync(helper)) {
-    console.warn(`[auth-handoff] garden-fp not found at ${helper}; Finder sync not configured.`);
-    return;
-  }
-  const output = await new Promise<string>((resolve, reject) => {
-    const child = spawn(helper, ["--configure", getAppOrigin()], { stdio: ["pipe", "pipe", "inherit"] });
-    let stdout = "";
-    child.stdout.on("data", (chunk: Buffer) => (stdout += chunk.toString("utf8")));
-    child.once("error", reject);
-    child.once("close", (status) =>
-      status === 0 ? resolve(stdout) : reject(new Error(`garden-fp --configure exited ${status}: ${stdout.trim()}`)),
-    );
-    child.stdin.end(syncToken);
-  });
-  const result = JSON.parse(output) as { ok?: boolean; error?: string };
-  if (!result.ok) throw new Error(`garden-fp --configure: ${result.error ?? "failed"}`);
 }
 
 function reloadAppWindows(): void {

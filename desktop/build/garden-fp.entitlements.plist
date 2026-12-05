@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- garden-fp, the File Provider helper Electron execs (Contents/MacOS/garden-fp).
-     MUST NOT be sandboxed: sandboxed, `--resolve` fails with NSCocoaError 257 on
-     every path (File Provider session finding, 2026-12-04). -->
+     MUST NOT be sandboxed: sandboxed, its resolve command fails with NSCocoaError
+     257 on every path (File Provider session finding, 2026-12-04).
+     No double hyphens in this comment: they are illegal in XML comments, and
+     codesign's entitlement parser rejects the file. -->
 <plist version="1.0">
 <dict>
   <key>com.apple.security.app-sandbox</key>
