@@ -74,7 +74,9 @@ final class SyncAPI: NSObject, URLSessionTaskDelegate {
     func changes(cursor: String, seen: String?) throws -> FeedResponse {
         var parts = URLComponents(url: config.baseURL.appendingPathComponent("api/sync/changes"), resolvingAgainstBaseURL: false)!
         parts.queryItems = [URLQueryItem(name: "cursor", value: cursor)] + (seen.map { [URLQueryItem(name: "seen", value: $0)] } ?? [])
-        let (data, _) = try send(URLRequest(url: parts.url!))
+        // A first listing renders sizes server-side; the server ends a page at ~20 s, so this
+        // allows a slow function plus a cold start.
+        let (data, _) = try send(URLRequest(url: parts.url!), timeout: 120)
         return try JSONDecoder().decode(FeedResponse.self, from: data)
     }
 
@@ -186,10 +188,10 @@ final class SyncAPI: NSObject, URLSessionTaskDelegate {
         config.baseURL.appendingPathComponent("api/sync/items").appendingPathComponent(id)
     }
 
-    private func send(_ base: URLRequest) throws -> (Data, HTTPURLResponse) {
+    private func send(_ base: URLRequest, timeout: TimeInterval = 30) throws -> (Data, HTTPURLResponse) {
         var request = base
         request.setValue("Bearer \(config.token)", forHTTPHeaderField: "Authorization")
-        request.timeoutInterval = 30
+        request.timeoutInterval = timeout
         let done = DispatchSemaphore(value: 0)
         var result: (Data?, URLResponse?, Error?)
         session.dataTask(with: request) { data, response, error in
@@ -197,8 +199,19 @@ final class SyncAPI: NSObject, URLSessionTaskDelegate {
             done.signal()
         }.resume()
         done.wait()
-        if let error = result.2 { throw SyncAPIError.unreachable(error) }
+        // Every failure is logged: macOS reports most of them to Finder as "can't connect"
+        // (-1004), which hides whether it was a timeout, a 5xx or a refused token.
+        let path = request.url?.path ?? "?"
+        let method = request.httpMethod ?? "GET"
+        if let error = result.2 {
+            let ns = error as NSError
+            Garden.log.error("sync \(method, privacy: .public) \(path, privacy: .public) failed: \(ns.domain, privacy: .public) \(ns.code)")
+            throw SyncAPIError.unreachable(error)
+        }
         guard let http = result.1 as? HTTPURLResponse, let data = result.0 else { throw SyncAPIError.unreachable(nil) }
+        if !(200..<300).contains(http.statusCode) {
+            Garden.log.error("sync \(method, privacy: .public) \(path, privacy: .public) → HTTP \(http.statusCode)")
+        }
         switch http.statusCode {
         case 200..<300: return (data, http)
         case 401: throw SyncAPIError.unauthorized
