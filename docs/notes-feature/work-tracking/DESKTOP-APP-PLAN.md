@@ -5,7 +5,10 @@ status: >
   desktop/ scaffolded (electron-vite, Electron 45): loads prod /content with the
   full security posture; bridge origin-gated. All risk checks pass except
   in-window passkeys → system-browser auth handoff is REQUIRED in M1. Web bug
-  #319 (scroll jump on collab sleep/wake) surfaced. NEXT: M1.
+  #319 (scroll jump on collab sleep/wake) surfaced; mitigation PR #335.
+  M1 decisions D6–D8 resolved 2026-12-04 (signing + token store, bundle ID
+  is.thinketh.garden, document types), shaped by the File Provider work
+  (FILE-PROVIDER-PLAN.md, #334), which supersedes M4's vault mirror. NEXT: M1.
   Open: D-OFFLINE-SHELL (how the app shell loads with no network), D-MCP-HOME
   (does the desktop host the local MCP transport), D-OLLAMA (local model reach).
 owner: centervalentine
@@ -20,6 +23,7 @@ related:
   - lib/infrastructure/auth/session.ts        # httpOnly `session_token` cookie the shell must obtain
   - extensions/browser-bookmarks/browser-extension/  # trusted-device token + plantEmbedCookie pattern (auth handoff)
   - docs/notes-feature/work-tracking/AGENTIC-BROWSING-PLAN.md  # D1 there bounds what desktop may do (see Non-goals)
+  - docs/notes-feature/work-tracking/FILE-PROVIDER-PLAN.md     # garden as a Finder location; desktop/native/file-provider/ (D6–D8)
 ---
 
 # Desktop App Plan
@@ -76,10 +80,51 @@ land.
   `native-shell:contract:check` gate (in the spirit of `shortcut-mirror:check`)
   fails the build when the copies drift.
 
-- **D5 — macOS, owner-only, first.** Ad-hoc signed builds, no notarization, no
-  auto-update until M5. Windows, Linux, and distribution to others are deferred,
-  but nothing in M0–M4 may make them harder (no macOS-only APIs without a
-  `process.platform` guard and a no-op fallback).
+- **D5 — macOS, owner-only, first.** No notarization and no auto-update until
+  M5. (Signing was "ad-hoc" here; **D6 replaces that** — the File Provider
+  extension needs a team ID.) Windows, Linux, and distribution to others are
+  deferred, but nothing in M0–M4 may make them harder (no macOS-only APIs
+  without a `process.platform` guard and a no-op fallback).
+
+## M1 decisions (resolved 2026-12-04 with owner)
+
+Shaped by the File Provider extension ([FILE-PROVIDER-PLAN.md](FILE-PROVIDER-PLAN.md),
+merged in #334), which needs to share a credential and an identity with the
+Electron app.
+
+- **D6 — Apple Development signing, team `NL5KNKV4FU`, no provisioning
+  profile; the device token lives in the App Group container.** The browser
+  sign-in handoff (§Auth) yields a device-scoped, revocable **bearer token** as
+  well as the `persist:garden` cookie. The token is written to the
+  team-prefixed App Group container (`NL5KNKV4FU.is.thinketh.garden`), where the
+  sandboxed `.appex` reads it. Why not the Keychain: a shared
+  `keychain-access-groups` entitlement needs a provisioning profile, and
+  free-team profiles expire after ~7 days (weekly re-signing). The App Group
+  form works with no profile; this was verified on the installed File Provider
+  spike (2026-12-04). *Accepted cost:* a protected file instead of an encrypted
+  Keychain item. *Unverified:* that a profile-less build still launches after
+  7 days — re-check a week after the first M1 build. Revisit (move to the
+  Keychain) when a paid Developer ID arrives (M5). Ad-hoc signing is out:
+  App Groups need a team ID. The app must run from `/Applications` (hidden
+  directories like `.claude/` trip sandbox denials for the extension).
+
+- **D7 — Bundle ID `is.thinketh.garden`.** Reverse-DNS of `thinketh.is`, the
+  domain DG is moving to (owner-controlled; `thinketh.com`/`.org` are not).
+  Derived identifiers: the Finder extension is `is.thinketh.garden.FileProvider`;
+  the App Group is `NL5KNKV4FU.is.thinketh.garden`. The display name is
+  separate and can change freely; the bundle ID can't without macOS treating
+  the app as new (permissions, file associations, the Finder domain, and the
+  token's container all reset). The URL scheme stays `digitalgarden://` for now.
+
+- **D8 — The app owns three document types** (`CFBundleDocumentTypes` +
+  exported UTIs via electron-builder `extendInfo`, `LSHandlerRank` Owner):
+  `.dgnote` (conforms to `net.daringfireball.markdown` + `public.plain-text`, so
+  Markdown editors still appear under Open With), `.dgchat`, `.dgworkflow`.
+  `app.on("open-file")` routes through the **same router as `digitalgarden://`
+  deep links**. The path → content id resolution comes from the File Provider
+  helper (`garden-fp --resolve <path>`, via
+  `NSFileProviderManager.getIdentifierForUserVisibleFile`). `open-file` can fire
+  before `ready`, so it's queued.
 
 ---
 
@@ -193,7 +238,7 @@ effort:
 | OS notifications for AI runs, workflows, reminders, with deep-link back | Works when the tab isn't open | M2 |
 | Drag files *out* to Finder (`webContents.startDrag`) | Browsers can only drag in | M2 |
 | Progressive offline (see M3) | Owns the network + cache layer | M3 |
-| Vault mirror: garden → Markdown folder on disk (Spotlight-searchable, Time Machine-backed, greppable by agents) | File system | M4 |
+| ~~Vault mirror~~ → **the garden as a Finder location** (File Provider extension: read-write, Spotlight, Open With) | File system | [FILE-PROVIDER-PLAN](FILE-PROVIDER-PLAN.md); M1 hosts it (D6–D8) |
 | Local MCP transport for Claude Code / Claude Desktop (D-MCP-HOME) | Local process, stdio | M4 |
 | Local model reach (Ollama on `localhost`) (D-OLLAMA) | Vercel can't reach your localhost | M4 (spike) |
 | Signed, notarized, auto-updating builds; Windows | Distribution | M5 |
@@ -259,8 +304,20 @@ browser vs new window). It's the same judgment call as mobile's
 - `lib/native-shell/` generalization (D4) + `native-shell:contract:check`
 - Native menu wired to web command ids. The web shortcut registry yields
   conflicting accelerators to the shell when `nativeShell.has("menu")`.
-- Deep links (`digitalgarden://open/…`), `hiddenInset` title bar + drag region
-- `electron-builder` DMG, ad-hoc signed, built from a `pnpm desktop:build` script
+- Deep links (`digitalgarden://open/…`) and `open-file` (D8) through one
+  router; `hiddenInset` title bar + drag region
+- Auth handoff also issues the **device bearer token**, written to the App
+  Group container (D6)
+- `electron-builder` DMG, **Apple Development signed (D6)**, bundle ID
+  `is.thinketh.garden` (D7), built from a `pnpm desktop:build` script:
+  - `extendInfo`: `CFBundleDocumentTypes` + exported UTIs (D8)
+  - room for `Contents/PlugIns/*.appex` via an `afterPack` hook, with
+    **per-target entitlements** (app non-sandboxed + App Group; `.appex`
+    sandboxed + App Group)
+  - bundle the File Provider's Swift helper (`Contents/MacOS/garden-fp`) and
+    its LaunchAgent plist (`Contents/Library/LaunchAgents/`). Electron only
+    execs it (`--resolve`, `--register-domain "My Garden"`, `--store-token`,
+    `--install-poller`); **no Node native addon**
 
 **Exit:** owner uses the desktop app instead of the browser tab for a week.
 
@@ -303,10 +360,11 @@ no lost edits.
 
 ### M4 — Local integrations
 
-- **Vault mirror (one-way first).** Main process writes the garden to a chosen
-  folder as Markdown via the existing export converters, with `.meta.json`
-  sidecars. Two-way sync is **blocked** on the known gap: no import consumer
-  exists for sidecars, so round-trips lose tags and links.
+- ~~**Vault mirror (one-way first).**~~ **Superseded (owner, 2026-12-04)** by
+  the File Provider extension for the Finder use case:
+  [FILE-PROVIDER-PLAN.md](FILE-PROVIDER-PLAN.md) (read-write sync, merged in
+  #334; code in `desktop/native/file-provider/`). Don't build a separate
+  folder mirror. M1 hosts the extension (D6–D8).
 - **D-MCP-HOME.** MCP interoperability is planned server-side (`mcp:prep`,
   `mcp:surface` gates exist). Desktop should be *a transport* for that server's
   tool surface (stdio ↔ authenticated HTTP using the device session), never a
