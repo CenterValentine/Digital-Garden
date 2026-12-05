@@ -1,6 +1,7 @@
 import { BrowserWindow, app, session, shell } from "electron";
 import { SESSION_PARTITION, getAppOrigin, isAppOrigin } from "../shared/config";
 import { announceReadyOnLoad, registerBridge } from "./bridge";
+import { registerOpenHandlers, startRouting } from "./deep-links";
 import { classifyNavigation } from "./navigation";
 import { appWebPreferences, createMainWindow } from "./windows";
 
@@ -73,12 +74,19 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on("second-instance", showMainWindow);
+  // Before `ready`: macOS delivers the URL/file that launched the app early.
+  registerOpenHandlers();
 
   app.whenReady().then(() => {
     hardenSession();
     hardenWebContents();
     registerBridge();
     showMainWindow();
+    // A deep link with every window closed (macOS keeps the app running) reopens one.
+    startRouting(() => {
+      showMainWindow();
+      return mainWindow;
+    });
 
     // macOS: clicking the Dock icon with no windows open reopens the app.
     app.on("activate", () => {

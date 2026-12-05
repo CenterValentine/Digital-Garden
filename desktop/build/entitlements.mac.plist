@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Digital Garden.app — NOT sandboxed, hardened runtime (DESKTOP-APP-PLAN D6). -->
+<plist version="1.0">
+<dict>
+  <!-- V8 needs JIT under the hardened runtime. -->
+  <key>com.apple.security.cs.allow-jit</key>
+  <true/>
+  <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+  <true/>
+  <!-- Microphone for speech-to-text; the hardened runtime blocks it otherwise. -->
+  <key>com.apple.security.device.audio-input</key>
+  <true/>
+  <!-- Shared with the File Provider extension and garden-fp. Team-prefixed form:
+       accepted with no provisioning profile (verified on the spike, 2026-12-04). -->
+  <key>com.apple.security.application-groups</key>
+  <array>
+    <string>NL5KNKV4FU.is.thinketh.garden</string>
+  </array>
+</dict>
+</plist>
