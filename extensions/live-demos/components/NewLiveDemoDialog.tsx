@@ -250,12 +250,9 @@ function NewLiveDemoForm({ parentId, closeDialog }: { parentId: string | null; c
                 <TooltipContent
                   side="bottom"
                   align="start"
-                  className="max-w-xs border border-border bg-popover px-3 py-2 leading-relaxed text-popover-foreground shadow-md"
+                  className="max-w-[16rem] border border-border bg-popover px-3 py-2 leading-relaxed text-popover-foreground shadow-md"
                 >
-                  A demo runs code that you or an AI wrote. Browsers let code act with the sign-in of the site it runs
-                  on, so on your garden&apos;s address that code could read your notes or change them as you. On its own
-                  domain{origin ? ` (${origin})` : ""} it can&apos;t see your sign-in, your notes or anything else in your
-                  garden. Prospects get a working site, and your garden stays out of its reach.
+                  For security. Demo code runs on its own domain, so it can&apos;t reach your garden or your sign-in.
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
