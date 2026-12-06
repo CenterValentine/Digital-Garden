@@ -13,8 +13,19 @@
  * /sign-in?from=/content and returns to the workspace after sign-in.
  */
 
+import { app } from "electron";
+
 /** This repo's `pnpm dev` binds 3015, not the generic 3000. */
-export const DEFAULT_APP_URL = "http://localhost:3015/content";
+export const DEFAULT_DEV_APP_URL = "http://localhost:3015/content";
+/** A packaged app is launched from Finder with no env: it opens production. */
+export const DEFAULT_PACKAGED_APP_URL = "https://davidvalentine.org/content";
+
+/** `/content?content=<id>` opens that note in the workspace. */
+export function noteUrl(contentId: string): string {
+  const url = new URL("/content", getAppOrigin());
+  url.searchParams.set("content", contentId);
+  return url.toString();
+}
 
 /**
  * Persistent session partition. Cookies (the httpOnly `session_token`),
@@ -26,7 +37,8 @@ export const SESSION_PARTITION = "persist:garden";
 
 export function getAppUrl(): string {
   const fromEnv = process.env.DG_DESKTOP_URL?.trim();
-  return fromEnv && fromEnv.length > 0 ? fromEnv : DEFAULT_APP_URL;
+  if (fromEnv && fromEnv.length > 0) return fromEnv;
+  return app.isPackaged ? DEFAULT_PACKAGED_APP_URL : DEFAULT_DEV_APP_URL;
 }
 
 export function getAppOrigin(): string {

@@ -4,10 +4,30 @@ epoch: 12 (Main Panel Tabs + Split Workspace)
 duration: multi-session
 branch: epoch-12/sprint-55-wire-blocks
 status: complete
-last_updated: 2026-10-20
+last_updated: 2026-12-05
 ---
 
 # Current Sprint Addendum
+
+## December 3, 2026 — DG sends email
+
+Branch `feat/outbound-email` (worktree `.claude/worktrees/email`, DB `dg_email`). Plan: [OUTBOUND-EMAIL-PLAN.md](OUTBOUND-EMAIL-PLAN.md). Migration `20261203120000_outbound_email`; no TipTap change → no Hocuspocus redeploy.
+
+### Shipped
+- ✅ Email seam (Resend): categories, suppression, delivery log, webhook, unsubscribe, React Email layout.
+- ✅ Account mail 1–5: verify, password reset (new — none existed), new-device sign-in, app connected, role changed / deleted; admin test send + resend verification.
+- ✅ Owner alerts 18–21: new user, failed job, feedback (not owners'), first rate-limit trip.
+- ✅ Notification emails 7–10, 13 via `publishEvent`; invitations to non-users (6) + attach on verification.
+
+### Found
+- ⚠ All four Vercel crons 405 on GET and have never run in prod. Not changed here — enabling them starts the trash purge (run `scripts/trash-subtree-backfill.ts` dry run first).
+
+### Owner smoke (pending — domains verified 2026-12-03; add `notify.thinketh.is` in Resend and set `EMAIL_FROM` to it first)
+See the checklist at the end of OUTBOUND-EMAIL-PLAN.md.
+
+### Owner-run after deploy (prod)
+- `npx prisma migrate deploy` (adds 4 tables, 4 enums, `User.emailVerifiedAt`; backfills Google users as verified).
+- Resend → Webhooks → `https://www.davidvalentine.org/api/email/webhook` (email.delivered, email.bounced, email.complained) → `RESEND_WEBHOOK_SECRET` on Production.
 
 ## December 3, 2026 — Live Demos L1 (branch `feat/live-demos`)
 
@@ -62,6 +82,56 @@ Branch `feat/note-nesting` (worktree `.claude/worktrees/note-nesting`). Plan + e
 ### Owner-run after deploy (prod)
 1. `DATABASE_URL=… npx tsx scripts/trash-subtree-backfill.ts`: read the dry run. **It lists what the next nightly purge will permanently delete** (~463 trashed items plus everything under them); restore anything you want first, then `--apply`.
 2. `DATABASE_URL=… npx tsx scripts/backfill-folder-view-icons.ts` → `--apply`.
+
+## December 5, 2026 — The Finder helper for the Desktop app (on #336)
+
+Three commits on `feat/desktop-m1` (PR #336, Desktop M1). Details: `FILE-PROVIDER-PLAN.md` Phase 3.
+
+### Shipped (on the PR)
+- ✅ Shipping IDs `is.thinketh.garden` / `.FileProvider` / App Group `NL5KNKV4FU.is.thinketh.garden`; token in the App Group (Keychain code removed).
+- ✅ Helper commands Electron execs: `--configure`, `--register-domain`, `--resolve`, `--status`, `--signal`, `--remove-domain`, pollers.
+- ✅ Debug builds = `is.thinketh.garden.dev` dev host; Release (embedded) = shipping IDs at version 0.
+
+### Owner (pending)
+- ⚪ #336 smoke: install to /Applications, sign in, switch My Garden on in System Settings, note the sidebar label, open a `.dgnote`, Remove My Garden.
+- ⚪ After 2026-12-11: confirm a build with no provisioning profile still loads after a week.
+- ⚪ Decide: tag sync between Finder and the garden.
+
+## December 4, 2026 — The garden in Finder, writable (File Provider 1b + Phase 2)
+
+Merged as PR #334. Details: `FILE-PROVIDER-PLAN.md` (1b finished, Phase 2 built).
+
+### Shipped (local)
+- ✅ Shared move / rename / trash / store-file services; the web routes and Finder use the same rules.
+- ✅ Finder writes: rename, move, trash ↔ Put Back, delete, create, saves, large files (presigned); owner smoke 7/7 on the first set.
+- ✅ Three-way block-level `.dgnote` merge (live-document-safe), keep-both on conflict; `sync:merge:check`.
+- ✅ Helper (adaptive poll, Redis-only peek), web tree self-refresh, Keep Downloaded.
+- ✅ Keychain token — dropped 2026-12-05 (decision D6): the token stays in the App Group file.
+
+- ✅ Owner smoke: read-only 15/15, writes 7/7, combined writes + Phase 2 PASS (2026-12-04).
+
+### Owner (pending)
+- ✅ After merge (2026-12-04): Secret Manager `digital-garden-redis-url` → Hocuspocus redeploy (revision 00016-czf) → prod `prisma migrate deploy` (both sync migrations; 1981 sync rows, 47 triggers).
+- ✅ Xcode re-sign-in no longer needed (Keychain dropped).
+
+## December 2, 2026 (night) — The garden in Finder (File Provider 0 → 1a)
+
+Branch `feat/file-provider-spike` (unpushed). Plan: `FILE-PROVIDER-PLAN.md`; server design: `FILE-PROVIDER-SYNC-API.md`.
+
+### Shipped (local)
+- ✅ Phase 0 spike: placeholders, eviction, CRUD, remote change, offline retry, keep-both conflicts, `.dgnote` UTI/Open With/Quick Look.
+- ✅ Layout B spike (notes that hold content): pair follow, clash rule, trash/drag-out recovery, cycles, tags, offline; owner Finder checks 4/4.
+- ✅ 1a read API: trigger cursor + purge log, Redis counter, `garden:sync`, change feed, downloads, `sync:check` gate, trigger smoke.
+
+### Owner (pending)
+- ✅ Migration 2 `20261202130000_content_sync_row_links` committed (`9d692ff0`); 22/22 trigger cases, drift clean.
+- ✅ Secret Manager secret `digital-garden-redis-url` created (2026-12-04).
+- ✅ Production `prisma migrate deploy` for both migrations (2026-12-04).
+
+### Next
+- ✅ Read-first: extension on the real API ("Digital Garden (dev)"): browse + download read-only; exact sizes in the feed.
+- ⚪ 1b writes (create/upload/rename/move/trash ↔ Put Back, cycles, `:contents` translation, delete-rule setting).
+- ⚪ Separate bug PR: OnlyOffice save-back never uploads the edited bytes — filed as **#331**.
 
 ## December 2, 2026 — Charters hold content
 

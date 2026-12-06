@@ -8,6 +8,7 @@ import { PrismaClient, Prisma } from "@/lib/database/generated/prisma";
 import { Pool } from "pg";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { logger } from "@/lib/core/logger";
+import { isSyncRelevantWrite } from "@/lib/domain/sync/synced-models";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
@@ -167,7 +168,40 @@ function createPrismaClient(): PrismaClient {
   return attachLogBridge(client);
 }
 
-export const prisma = globalForPrisma.prisma ?? createPrismaClient();
+// ----------------------------------------------------------------------
+// Finder sync: every synced write bumps the "anything changed?" counter
+// (FILE-PROVIDER-SYNC-API.md D3). The synced-model list is the registry in
+// lib/domain/sync/synced-models.ts, the same list `pnpm sync:check` proves has
+// Postgres triggers. Hocuspocus imports this module, so collab saves bump too.
+//
+// The counter module loads lazily: this file is imported everywhere, and the
+// Redis client should only load in a process that actually writes content.
+//
+// The cast back to PrismaClient is truthful: a query extension adds no methods
+// and changes no model types. It keeps the hundreds of call sites (and helpers
+// typed `PrismaClient`) unchanged.
+// ----------------------------------------------------------------------
+
+function withSyncChangeCounter(client: PrismaClient): PrismaClient {
+  return client.$extends({
+    name: "sync-change-counter",
+    query: {
+      $allModels: {
+        async $allOperations({ model, operation, args, query }) {
+          const result = await query(args);
+          if (isSyncRelevantWrite(model, operation, args)) {
+            void import("@/lib/domain/sync/change-counter")
+              .then((counter) => counter.noteSyncWrite())
+              .catch(() => undefined);
+          }
+          return result;
+        },
+      },
+    },
+  }) as unknown as PrismaClient;
+}
+
+export const prisma = globalForPrisma.prisma ?? withSyncChangeCounter(createPrismaClient());
 
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;

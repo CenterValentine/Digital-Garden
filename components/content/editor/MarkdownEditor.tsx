@@ -28,6 +28,13 @@ import { TableBubbleMenu } from "./TableBubbleMenu";
 import { ImageBubbleMenu } from "./ImageBubbleMenu";
 import { extractOutline, type OutlineHeading } from "@/lib/domain/content/outline-extractor";
 import { useViewportMemory } from "@/lib/domain/content/use-viewport-memory";
+import {
+  MAX_CARET_RESTORE_FRAMES,
+  boundCollaborationDocument,
+  captureRecreationCaret,
+  resolveRecreationCaret,
+  type RecreationCaret,
+} from "@/lib/domain/editor/recreation-caret";
 import { computeHeadingIds } from "@/lib/domain/content/heading-ids";
 import { expandFoldsContaining } from "@/lib/domain/editor/extensions/heading-fold";
 import { markdownPasteToTiptap } from "@/lib/domain/content/markdown";
@@ -1161,9 +1168,71 @@ export function MarkdownEditor({
   // Keyed on the outer wrapper rather than `editorScrollRef` so the hook's
   // scroller lookup stays in one place, and so `editorScrollRef` keeps its
   // single existing job (positioning remote collaborator cursor labels).
+  //
+  // `restoreKey: editor`: the editor is recreated IN PLACE for the same note
+  // when the collaboration provider sleeps or wakes (`editorMode` dep). The
+  // DOM rebuild collapses the scroller to 0, so the remembered offset has to
+  // be restored on that rebuild too, not only on a new `contentId` (#319).
   const viewportRef = useViewportMemory(contentId, "note", {
     enabled: !compact,
+    restoreKey: editor,
   });
+
+  // Caret half of #319: keep selection + focus through the same in-place
+  // recreation. Snapshot on the old instance's `destroy` (emitted before its
+  // view unmounts, so selection and focus are still readable); restore into
+  // the next instance only if it is bound to the same Y.Doc
+  // (lib/domain/editor/recreation-caret.ts has the identity rule). Restore
+  // waits for the Y.Doc content to render (y-prosemirror replaces the
+  // document a tick after creation) so the selection isn't wiped by that
+  // first render.
+  const recreationCaretRef = useRef<RecreationCaret | null>(null);
+  useEffect(() => {
+    if (!editor) return;
+    const ydoc = boundCollaborationDocument(editor);
+
+    // Read, not consumed: StrictMode's mount → cleanup → mount would otherwise
+    // spend the snapshot on the run whose restore the cleanup cancels. It can't
+    // go stale — every recreation is preceded by a `destroy` that overwrites it
+    // (with null when the editor wasn't focused).
+    const restore = resolveRecreationCaret(recreationCaretRef.current, ydoc);
+
+    let raf = 0;
+    if (restore) {
+      let frame = 0;
+      const attempt = () => {
+        if (editor.isDestroyed) return;
+        const contentArrived = editor.state.doc.content.size >= restore.to;
+        if (!contentArrived && frame < MAX_CARET_RESTORE_FRAMES) {
+          frame += 1;
+          raf = requestAnimationFrame(attempt);
+          return;
+        }
+        // The reader already clicked back in: their new caret wins.
+        if (editor.isFocused) return;
+        // setTextSelection clamps to the document; no scrollIntoView, and
+        // view.focus() focuses with preventScroll, so this never fights the
+        // viewport restore.
+        editor.commands.setTextSelection(restore);
+        editor.view.focus();
+      };
+      raf = requestAnimationFrame(attempt);
+    }
+
+    const capture = () => {
+      recreationCaretRef.current = captureRecreationCaret(
+        ydoc,
+        editor.state.selection,
+        editor.isFocused
+      );
+    };
+    editor.on("destroy", capture);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      editor.off("destroy", capture);
+    };
+  }, [editor]);
 
   // Initial stats update when editor is created
   useEffect(() => {

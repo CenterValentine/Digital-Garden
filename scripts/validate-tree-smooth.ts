@@ -570,7 +570,8 @@ console.log("\none order, one placement (source pins)");
 {
   const read = (rel: string) => readFileSync(join(__dirname, "..", rel), "utf8");
   const treeRoute = read("app/api/content/content/tree/route.ts");
-  const moveRoute = read("app/api/content/content/move/route.ts");
+  // The move rules live in the shared service (tree drag + Finder); the route parses the request.
+  const moveRoute = read("app/api/content/content/move/route.ts") + read("lib/domain/content/move-content.ts");
   const extension = read("lib/domain/browser-extension/service.ts");
   const fileTree = read("components/content/FileTree.tsx");
   const createRoute = read("app/api/content/content/route.ts");
@@ -775,7 +776,7 @@ console.log("\nwhat a row takes inside it, and drops beside it (drop-rules.ts)")
     assert.equal(acceptsDropInto(mirrorCharter, [primaryNote]), false);
   });
   check("the move route accepts what the tree offers a note (the same table)", () => {
-    const moveRoute = readFileSync("app/api/content/content/move/route.ts", "utf8");
+    const moveRoute = readFileSync("lib/domain/content/move-content.ts", "utf8");
     assert.ok(moveRoute.includes("const isHolderNesting ="));
     assert.ok(/isHolderNesting =\s*canHoldContent\(/.test(moveRoute));
     assert.ok(/!isHolderNesting &&\s*!isReferenceToNote/.test(moveRoute));
@@ -886,7 +887,7 @@ console.log("\ndrags that stick (source pins)");
   const read = (rel: string) => readFileSync(join(__dirname, "..", rel), "utf8");
   const fileTree = read("components/content/FileTree.tsx");
   const fileNode = read("components/content/FileNode.tsx");
-  const route = read("app/api/content/content/move/route.ts");
+  const route = read("app/api/content/content/move/route.ts") + read("lib/domain/content/move-content.ts");
   const paste = read("lib/features/content/tree-clipboard.ts");
   const moveToFolder = read("lib/features/content/move.ts");
 
@@ -1181,7 +1182,7 @@ console.log("\nthe sort menu: one level, a folder keeps it (source pins)");
 {
   const read3 = (rel: string) => readFileSync(join(__dirname, "..", rel), "utf8");
   const route = read3("app/api/content/content/reorder/route.ts");
-  const move = read3("app/api/content/content/move/route.ts");
+  const move = read3("app/api/content/content/move/route.ts") + read3("lib/domain/content/move-content.ts");
   const treeRoute = read3("app/api/content/content/tree/route.ts");
   const menu = read3("components/content/headers/FileTreeSortMenu.tsx");
   const header = read3("components/content/headers/LeftSidebarHeader.tsx");
@@ -1320,7 +1321,7 @@ console.log("\nthe real-id check and the lock timeouts are wired (source pins)")
   });
   check("every transaction holding the order lock gets the generous timeout", () => {
     const files = [
-      "app/api/content/content/move/route.ts",
+      "lib/domain/content/move-content.ts",
       "app/api/content/content/reorder/route.ts",
       "app/api/content/content/upload/simple/route.ts",
       "app/api/content/content/upload/initiate/route.ts",
@@ -1359,7 +1360,7 @@ console.log("\nthe in-text signal: kept fresh, sent to the tree, shown, enforced
   const collab = read5("lib/domain/collaboration/documents.ts");
   const treeRoute = read5("app/api/content/content/tree/route.ts");
   const fileNode = read5("components/content/FileNode.tsx");
-  const move = read5("app/api/content/content/move/route.ts");
+  const move = read5("app/api/content/content/move/route.ts") + read5("lib/domain/content/move-content.ts");
   const sidebar = read5("components/content/content/LeftSidebarContent.tsx");
   const backfill = read5("scripts/backfill-media-links.ts");
   check("live collaborative saves refresh media links — links only, never trashing", () => {
@@ -1382,7 +1383,7 @@ console.log("\nthe in-text signal: kept fresh, sent to the tree, shown, enforced
   check("filing in-text content under another note is refused — before the move, and by the route", () => {
     assert.ok(sidebar.includes("const holder = inTextElsewhere(node, parentId);"));
     assert.ok(sidebar.includes('toast.warning("Unable to move referenced content", {'));
-    assert.ok(move.includes('code: "STILL_EMBEDDED",'));
+    assert.ok(move.includes('"STILL_EMBEDDED",'));
     assert.ok(move.includes("sourceId: { not: ownerNoteUpdate },"));
   });
   check("the backfill reports by default and never trashes", () => {

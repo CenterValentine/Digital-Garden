@@ -9,7 +9,6 @@ import "server-only";
  */
 
 import { holdingContentTypes, holdingTypesPhrase } from "@/lib/domain/content/containers";
-import crypto from "crypto";
 import type { JSONContent } from "@tiptap/core";
 import { prisma } from "@/lib/database/client";
 import type { Prisma } from "@/lib/database/generated/prisma";
@@ -20,14 +19,13 @@ import { markdownToTiptapResult } from "@/lib/domain/content/markdown";
 import { extractSearchTextFromCode } from "@/lib/domain/content/search-text";
 import { generateUniqueSlug } from "@/lib/domain/content/slug";
 import { validateExternalUrl } from "@/lib/domain/content/external-validation";
-import { ORDER_TRANSACTION, claimSiblingSlot } from "@/lib/domain/content/sibling-slot";
 import { NoteEditRefused, writeNoteContent } from "@/lib/domain/content/write-note-content";
 import { linkifyWikiRefsInTiptap } from "@/lib/domain/editor/wiki-link-refs";
 import { sanitizeTipTapJsonWithExtensions } from "@/lib/domain/editor/unsupported-content";
 import { getBlockDefinition } from "@/lib/domain/blocks/registry";
 import { buildBlockNode, findBlocksInDoc, getInsertBlockCatalog } from "@/lib/domain/ai/tools/editor-tools";
 import { findOrCreateFolder } from "@/lib/domain/ai/documents";
-import { getUserStorageProvider } from "@/lib/infrastructure/storage";
+import { storeNewFile } from "@/lib/domain/content/store-file";
 import type { McpScope } from "../jurisdiction";
 import { internalError, ok, refuse, type McpToolResult } from "../results";
 
@@ -259,55 +257,14 @@ export async function uploadFile(
       return ok(`Overwrote file "${target.title}" (${target.id}) with ${buffer.length} bytes; every reference follows.`, { id: target.id, overwritten: true, bytes: buffer.length });
     }
 
-    const checksum = crypto.createHash("sha256").update(buffer).digest("hex");
-    const fileExtension = input.filename.split(".").pop() || "";
-    const storageKey = `uploads/${scope.userId}/${Date.now()}-${crypto.randomBytes(8).toString("hex")}.${fileExtension}`;
-    const storage = await getUserStorageProvider(scope.userId);
-    await storage.uploadFile(storageKey, buffer, mimeType);
-    let searchText = "";
-    try {
-      const { DocumentExtractor } = await import("@/lib/infrastructure/media/document-extractor");
-      searchText = await new DocumentExtractor(storage, false).extractText(storageKey, mimeType);
-    } catch {
-      // extraction is best-effort
-    }
-    const slug = await generateUniqueSlug(input.filename, scope.userId);
-    const created = await prisma.$transaction(async (tx) => {
-      const displayOrder = await claimSiblingSlot(tx, { ownerId: scope.userId, parentId: parent.id, placement: "bottom" });
-      return tx.contentNode.create({
-        data: {
-          ownerId: scope.userId,
-          title: input.filename,
-          slug,
-          contentType: "file",
-          parentId: parent.id,
-          displayOrder,
-          filePayload: {
-            create: {
-              fileName: input.filename,
-              fileExtension,
-              mimeType,
-              fileSize: BigInt(buffer.length),
-              checksum,
-              storageProvider: "r2",
-              storageKey,
-              searchText,
-              uploadStatus: "ready",
-              uploadedAt: new Date(),
-              isProcessed: false,
-              processingStatus: "none",
-            },
-          },
-        },
-        select: { id: true },
-      });
-    }, ORDER_TRANSACTION);
-    return ok(`Uploaded "${input.filename}" (${created.id}, ${buffer.length} bytes, ${mimeType}) into ${parent.title}.${searchText ? ` ${searchText.length} chars of text extracted for search.` : ""}`, {
-      id: created.id,
+    // One store path for every server-side uploader (store-file.ts) — Finder uses it too.
+    const stored = await storeNewFile({ userId: scope.userId, parentId: parent.id, fileName: input.filename, mimeType, buffer });
+    return ok(`Uploaded "${input.filename}" (${stored.id}, ${buffer.length} bytes, ${mimeType}) into ${parent.title}.${stored.extractedChars > 0 ? ` ${stored.extractedChars} chars of text extracted for search.` : ""}`, {
+      id: stored.id,
       parentId: parent.id,
       bytes: buffer.length,
       mimeType,
-      extractedChars: searchText.length,
+      extractedChars: stored.extractedChars,
     });
   } catch (error) {
     logger.warn({ layer: "ai", event: "mcp:upload_file_caught", summary: "garden_upload_file failed", error });

@@ -1,6 +1,7 @@
 import { BrowserWindow, nativeTheme } from "electron";
 import { join } from "node:path";
 import { SESSION_PARTITION, getAppOrigin, getAppUrl } from "../shared/config";
+import { loadWindowState, trackWindowState } from "./window-state";
 
 /**
  * webPreferences shared by every window that hosts app content.
@@ -22,10 +23,17 @@ export function appWebPreferences(): Electron.WebPreferences {
   };
 }
 
-export function createMainWindow(): BrowserWindow {
+/**
+ * An app window. The main window remembers its size/position (window-state.ts);
+ * extra windows (File → New Window) open at the default size and don't overwrite it.
+ */
+export function createMainWindow(options: { url?: string; rememberState?: boolean } = {}): BrowserWindow {
+  const rememberState = options.rememberState ?? true;
+  const saved = rememberState ? loadWindowState() : null;
   const win = new BrowserWindow({
     width: 1440,
     height: 920,
+    ...(saved?.bounds ?? {}),
     minWidth: 880,
     minHeight: 560,
     show: false,
@@ -33,6 +41,8 @@ export function createMainWindow(): BrowserWindow {
     backgroundColor: nativeTheme.shouldUseDarkColors ? "#0f1115" : "#ffffff",
     webPreferences: appWebPreferences(),
   });
+  if (saved?.maximized) win.maximize();
+  if (rememberState) trackWindowState(win);
 
   win.once("ready-to-show", () => win.show());
 
@@ -43,7 +53,7 @@ export function createMainWindow(): BrowserWindow {
     win.show();
   });
 
-  void win.loadURL(getAppUrl());
+  void win.loadURL(options.url ?? getAppUrl());
   return win;
 }
 

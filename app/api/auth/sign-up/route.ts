@@ -13,8 +13,12 @@ import {
 import { prisma } from "@/lib/database/client";
 import { logger, withRouteTrace, withSpan } from "@/lib/core/logger";
 import { createPersonalTenantForUser } from "@/lib/domain/tenancy";
+import { runSignInEffects } from "@/lib/domain/account-mail";
+import { readEmailConfig } from "@/lib/infrastructure/email";
 
 const ROUTE_PATH = "/api/auth/sign-up";
+
+type SignUpVerificationEmail = "sent" | "unavailable";
 
 export async function POST(request: NextRequest) {
   return withRouteTrace(request, { route: ROUTE_PATH }, async () => {
@@ -144,7 +148,7 @@ export async function POST(request: NextRequest) {
 
           const session = await createSession(user.id);
           span.attr("created", true).summary("user + session created");
-          return { exists: false as const, session };
+          return { exists: false as const, session, user };
         },
       );
 
@@ -161,11 +165,22 @@ export async function POST(request: NextRequest) {
         );
       }
 
+      // First device (no alert) + verification email + owner "new user" alert.
+      await runSignInEffects({
+        user: { ...result.user, emailVerifiedAt: null },
+        isNewUser: true,
+        method: "password",
+        userAgent: request.headers.get("user-agent"),
+      });
+
+      // Tells the sign-up page whether to show "check your inbox": an
+      // environment without email (Vercel Preview) sent nothing to check.
+      const verificationEmail: SignUpVerificationEmail = readEmailConfig().configured ? "sent" : "unavailable";
       return NextResponse.json(
         {
           success: true,
-          data: result.session,
-        } as ApiResponse<SessionData>,
+          data: { ...result.session, verificationEmail },
+        } as ApiResponse<SessionData & { verificationEmail: SignUpVerificationEmail }>,
         { status: 201 }
       );
     } catch (error) {

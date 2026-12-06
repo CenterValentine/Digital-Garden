@@ -26,23 +26,20 @@ import { prisma } from "@/lib/database/client";
 import { logger } from "@/lib/core/logger";
 import { getUserStorageProvider } from "@/lib/infrastructure/storage";
 
-export async function overwriteFileNode(
-  ownerId: string,
-  contentId: string,
-  input: {
-    buffer: Buffer;
-    fileName: string;
-    mimeType: string;
-    /** Optional pre-computed search text (e.g. from a TipTap source). */
-    searchText?: string;
-  }
-): Promise<{
+export interface OverwriteResult {
   contentNodeId?: string;
   fileName?: string;
   storageKey?: string;
   storageProvider?: string;
   error?: string;
-}> {
+}
+
+interface Overwritable {
+  id: string;
+  provider: "r2" | "s3" | "vercel";
+}
+
+async function loadOverwritable(ownerId: string, contentId: string, mimeType: string): Promise<{ node?: Overwritable; error?: string }> {
   const node = await prisma.contentNode.findFirst({
     where: { id: contentId, ownerId, contentType: "file", deletedAt: null },
     select: {
@@ -55,23 +52,69 @@ export async function overwriteFileNode(
   if (!node?.filePayload) {
     return { error: "That file was not found." };
   }
-  if (
-    node.filePayload.mimeType.startsWith("image/") &&
-    !input.mimeType.startsWith("image/")
-  ) {
+  if (node.filePayload.mimeType.startsWith("image/") && !mimeType.startsWith("image/")) {
     return {
       error:
         "This file is an image and may be referenced as one — overwrite it with another image, or upload a new file instead.",
     };
   }
+  return { node: { id: node.id, provider: node.filePayload.storageProvider as Overwritable["provider"] } };
+}
 
-  const provider = node.filePayload.storageProvider as "r2" | "s3" | "vercel";
-  const storage = await getUserStorageProvider(ownerId, provider);
+export async function overwriteFileNode(
+  ownerId: string,
+  contentId: string,
+  input: {
+    buffer: Buffer;
+    fileName: string;
+    mimeType: string;
+    /** Optional pre-computed search text (e.g. from a TipTap source). */
+    searchText?: string;
+    /**
+     * Keep the node's title (Finder saves): the bytes change, the name the user gave it
+     * in the garden doesn't. Default: the title follows the new file's name.
+     */
+    keepTitle?: boolean;
+  }
+): Promise<OverwriteResult> {
+  const loaded = await loadOverwritable(ownerId, contentId, input.mimeType);
+  if (!loaded.node) return { error: loaded.error };
+
+  const storage = await getUserStorageProvider(ownerId, loaded.node.provider);
   const fileExtension = input.fileName.split(".").pop() || "";
   const storageKey = `uploads/${ownerId}/overwrite-${Date.now()}-${randomBytes(8).toString("hex")}.${fileExtension}`;
   await storage.uploadFile(storageKey, input.buffer, input.mimeType);
 
-  const checksum = createHash("sha256").update(input.buffer).digest("hex");
+  return pointFileNode(loaded.node, {
+    storageKey,
+    size: input.buffer.length,
+    checksum: createHash("sha256").update(input.buffer).digest("hex"),
+    fileName: input.fileName,
+    mimeType: input.mimeType,
+    searchText: input.searchText,
+    keepTitle: input.keepTitle,
+  });
+}
+
+/**
+ * The same overwrite for bytes ALREADY in storage under a fresh key (a presigned upload —
+ * Finder's large files). The caller verified the object and computed its checksum.
+ */
+export async function overwriteFileNodeFromStorage(
+  ownerId: string,
+  contentId: string,
+  input: { storageKey: string; size: number; checksum: string; fileName: string; mimeType: string; keepTitle?: boolean },
+): Promise<OverwriteResult> {
+  const loaded = await loadOverwritable(ownerId, contentId, input.mimeType);
+  if (!loaded.node) return { error: loaded.error };
+  return pointFileNode(loaded.node, input);
+}
+
+async function pointFileNode(
+  node: Overwritable,
+  input: { storageKey: string; size: number; checksum: string; fileName: string; mimeType: string; searchText?: string; keepTitle?: boolean },
+): Promise<OverwriteResult> {
+  const fileExtension = input.fileName.split(".").pop() || "";
   await prisma.$transaction([
     prisma.filePayload.update({
       where: { contentId: node.id },
@@ -79,9 +122,9 @@ export async function overwriteFileNode(
         fileName: input.fileName,
         fileExtension,
         mimeType: input.mimeType,
-        fileSize: BigInt(input.buffer.length),
-        checksum,
-        storageKey,
+        fileSize: BigInt(input.size),
+        checksum: input.checksum,
+        storageKey: input.storageKey,
         uploadStatus: "ready",
         uploadedAt: new Date(),
         ...(input.searchText !== undefined
@@ -97,24 +140,29 @@ export async function overwriteFileNode(
       },
     }),
     // The node keeps its id and slug; the title follows the new file so
-    // the tree never shows an old name over new bytes.
-    prisma.contentNode.update({
-      where: { id: node.id },
-      data: { title: input.fileName.slice(0, 255) },
-    }),
+    // the tree never shows an old name over new bytes — unless the caller
+    // keeps it (a Finder save writes new bytes under the same name).
+    ...(input.keepTitle
+      ? []
+      : [
+          prisma.contentNode.update({
+            where: { id: node.id },
+            data: { title: input.fileName.slice(0, 255) },
+          }),
+        ]),
   ]);
 
   logger.info({
     layer: "content",
     event: "content:file_overwritten",
-    summary: `file ${node.id} overwritten (${input.buffer.length} bytes)`,
-    attrs: { contentId: node.id, bytes: input.buffer.length, provider },
+    summary: `file ${node.id} overwritten (${input.size} bytes)`,
+    attrs: { contentId: node.id, bytes: input.size, provider: node.provider },
   });
 
   return {
     contentNodeId: node.id,
     fileName: input.fileName,
-    storageKey,
-    storageProvider: provider,
+    storageKey: input.storageKey,
+    storageProvider: node.provider,
   };
 }

@@ -1076,6 +1076,21 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
             return;
           }
 
+          // Not this account's note — typically a tab remembered from another
+          // account in this browser, or a link to someone else's private note.
+          // Same recovery as a 404: close the tab instead of an error screen.
+          if (response.status === 403) {
+            clientLogger.warn({
+              layer: "ui",
+              event: "content_selection:forbidden_cleared",
+              summary: "no access to content (403), closing the tab",
+              attrs: { content_id: selectedContentId },
+            });
+            toast.error("You don't have access to that note.");
+            closeContentTabs([selectedContentId]);
+            return;
+          }
+
           result = await response.json();
 
           if (!response.ok || !result.success) {

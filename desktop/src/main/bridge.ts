@@ -1,5 +1,6 @@
 import { BrowserWindow, app, ipcMain, shell, type WebContents } from "electron";
 import { isAppOrigin } from "../shared/config";
+import { startBrowserSignIn } from "./auth-handoff";
 import {
   DESKTOP_CAPABILITIES,
   IPC_CHANNELS,
@@ -28,6 +29,12 @@ export function registerBridge(): void {
       }
       case "web:set-title": {
         BrowserWindow.fromWebContents(event.sender)?.setTitle(message.title);
+        return;
+      }
+      case "web:start-browser-sign-in": {
+        startBrowserSignIn().catch((error: unknown) =>
+          console.error("[bridge] browser sign-in failed to start:", error),
+        );
         return;
       }
     }

@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-12-02
+last_updated: 2026-12-05
 ---
 
 # Sprint Backlog
@@ -28,7 +28,31 @@ last_updated: 2026-12-02
 - ⚪ **Studio's source picker offers only folder children.** Notes' children aren't offered as sources.
 - ⚪ **A note as a workplace view root.** Views scope to folders only.
 - ⚪ **Other types holding content** (a PDF with notes under it): flip its `HOLDING_POLICY` entry, then give its viewer a Contents section.
-- ⚪ **Finder (File Provider):** layout B (`Title.dgnote` + `Title/` via `<noteId>:contents`); the D1 trigger must also bump the old and new parent on any `parentId` change. Brief sent to the File Provider agent.
+- ✅ **Finder (File Provider):** layout B (`Title.dgnote` + `Title/` via `<noteId>:contents`); the D1 trigger bumps the old and new parent on any `parentId` change. Shipped on `feat/file-provider-spike`.
+
+## Outbound comms — email now, SMS and abuse alerts later (2026-12-02, branch `feat/outbound-email`, worktree `.claude/worktrees/email`)
+
+Resend is the provider (owner's existing account, NOT the Vercel Marketplace install — it greys out the free plan for an existing Resend team). Sends from `notify.thinketh.is` (owner, 2026-12-03 — DG is moving to thinketh.is). Resend verified the ROOT domains `thinketh.is` and `davidvalentine.org` on 2026-12-03 (Cloudflare auto-configure); a subdomain needs its own verification, so `notify.thinketh.is` must be added in Resend — until then `hello@thinketh.is` works. DG later moves to `thinketh.is` (reputation does not transfer — verify and ramp the new domain beside the old one first). `RESEND_API_KEY` is set on Production only: preview deployments SKIP sends on purpose.
+
+- ⚪ **Failure classification, finer.** `classifySendError` (`lib/infrastructure/email/service.ts`) buckets by Resend code; the unverified-domain case of `validation_error` is already split out by message text (observed 2026-12-03). Revisit once real production failures show other ambiguous codes.
+- 🟡 **Delivery log, suppression, webhook** — now in `OUTBOUND-EMAIL-PLAN.md` phase 1 (`EmailDelivery`, `EmailSuppression`, `/api/email/webhook`).
+- ⚪ **Abuse alerts to admins — the rest.** The first one (any account's first over-limit hit) ships in `OUTBOUND-EMAIL-PLAN.md`. Still to do, as DB queries over `EmailDelivery`: **bounces and spam complaints from email ONE account triggered** (owner, 2026-12-03 — needs the Resend delivery webhook live and real traffic), rejected-failure spikes from one account, and any accumulation of failures → email the owner. Owner direction: "any sort of culmination of errors could result in an email being sent".
+- ⚪ **Read-only until verified.** Unverified password accounts can sign in and look but not create or edit. Owner wants it as a security feature ONCE missed verification email is proven rare (watch `EmailDelivery` for verify sends that never deliver). Today they only lose outbound email.
+- ⚪ **More emails, picked but not now** (owner, 2026-12-03): workflow waiting for approval (`workflow.gate`), workflow/Studio run finished, scheduled post live/failed (no posting infrastructure yet), daily/weekly digest of unread notifications, flashcards due today. Rejected: trash-purge warning.
+- ⚪ **SMS as a user-facing service.** Channel #2 behind the same seam. Owner expects exploitation: per-sender AND per-recipient limits, country allowlist, daily spend cap, OTP via a managed verify product (Twilio Verify), US 10DLC or toll-free verification. Caps are right here — platform-paid sends, unlike BYOK AI spend.
+- ⚪ **Freelance mockups via n8n** may reuse the Resend account, but each client sends from its OWN verified domain.
+
+## File Provider (garden in Finder) — after Phase 2
+
+1b writes and Phase 2 sync merged as #334 (owner smoke passed 2026-12-04). Left:
+
+- ✅ **Token storage** (decision D6, 2026-12-05): the App Group file, no Keychain group (a profile would lapse weekly on the free team).
+- ⚪ **Tag sync** (owner decision): mirror Finder tags ↔ garden tags, or leave them per Mac.
+- ⚪ **CSV write-back**: a save to a database's `.csv` is a conflict copy today; row/column merge undesigned.
+- 🟡 **Phase 3 — into Electron** (on #336 with M1): helper commands + embedding built; owner smoke pending. Was: bundle the `.appex`, register the domain, "My Garden" label check (macOS may show "⟨app⟩ - My Garden"), first-run onboarding that opens the File Providers settings pane, `open-file` → note.
+- ⚪ **D: APNs push** (needs the $99 program) — replaces the helper's timer; feed is already trigger-agnostic.
+- **Cross-database .csv freshness**: a linked row's title changing in another database does not bump this database (known 1a limit).
+- **Bug #331**: OnlyOffice save-back (`app/api/onlyoffice/callback/route.ts`) never stores the edited bytes; only fileSize changes. Separate fix PR.
 
 ## Charters hold content — follow-ups (2026-12-02, branch `feat/charter-nesting`, worktree `.claude/worktrees/charter-nesting`)
 

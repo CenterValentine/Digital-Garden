@@ -50,7 +50,10 @@ steps:
       # cut every browser off from collaboration.
       - --allow-unauthenticated
       - --set-env-vars=NODE_ENV=production
-      - --update-secrets=DATABASE_URL=DATABASE_URL:latest,COLLABORATION_TOKEN_SECRET=digital-garden-collaboration-token-secret:2,COLLABORATION_WRITE_SECRET=digital-garden-collaboration-write-secret:1
+      # REDIS_URL: collaborative saves bump the Finder sync counter
+      # (FILE-PROVIDER-SYNC-API.md D3). The secret must exist before this deploys;
+      # `pnpm sync:check` fails if this entry is removed.
+      - --update-secrets=DATABASE_URL=DATABASE_URL:latest,COLLABORATION_TOKEN_SECRET=digital-garden-collaboration-token-secret:2,COLLABORATION_WRITE_SECRET=digital-garden-collaboration-write-secret:1,REDIS_URL=digital-garden-redis-url:latest
 
 
 images:
