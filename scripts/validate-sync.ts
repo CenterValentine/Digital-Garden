@@ -39,6 +39,7 @@ import {
   finderName,
   finderPlacement,
   isCursorExpired,
+  mayAnswerUnchanged,
   isVisibleInFinder,
   noteIdOfContents,
   shouldEndPage,
@@ -216,6 +217,15 @@ const cursor = { seq: "9007199254740993", issuedAtMs: now };
 check(decodeCursor(encodeCursor(cursor), now)?.seq === cursor.seq, "cursor: round-trip loses a BIGINT sequence");
 check(decodeCursor("", now)?.seq === "0", "cursor: empty means from the beginning");
 check(decodeCursor("12", now) === null && decodeCursor("x.1", now) === null, "cursor: malformed cursors must be rejected");
+check(decodeCursor(encodeCursor({ ...cursor, caughtUp: true }), now)?.caughtUp === true, "cursor: the caught-up mark must round-trip");
+check(decodeCursor(encodeCursor(cursor), now)?.caughtUp === false, "cursor: a mid-walk cursor must not read as caught up");
+check(decodeCursor("225.1764960000", now)?.caughtUp === false, "cursor: a cursor issued before the mark must not read as caught up");
+check(decodeCursor("225.1764960000.x", now) === null, "cursor: an unknown suffix is malformed");
+const quiet = decideFeed(fresh, "1700.41", now);
+check(!mayAnswerUnchanged({ seq: "225", issuedAtMs: now, caughtUp: false }, quiet), "quiet: a client mid-walk must keep reading, however quiet the garden (stuck at seq 225)");
+check(!mayAnswerUnchanged({ seq: "0", issuedAtMs: now, caughtUp: false }, quiet), "quiet: a first enumeration always reads");
+check(mayAnswerUnchanged({ seq: "1996", issuedAtMs: now, caughtUp: true }, quiet), "quiet: a caught-up client on a quiet garden skips Postgres");
+check(!mayAnswerUnchanged({ seq: "1996", issuedAtMs: now, caughtUp: true }, decideFeed(fresh, "1700.40", now)), "quiet: a moved counter always reads");
 check(
   isCursorExpired({ seq: "5", issuedAtMs: now - CURSOR_MAX_AGE_MS - 1 }, now) && !isCursorExpired({ seq: "0", issuedAtMs: 0 }, now),
   "cursor: expiry must apply to old cursors, never to a first enumeration",

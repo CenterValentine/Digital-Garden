@@ -23,6 +23,7 @@ import {
   decodeCursor,
   encodeCursor,
   isCursorExpired,
+  mayAnswerUnchanged,
 } from "@/lib/domain/sync/feed-logic";
 import { readChangeFeed, validRootIds } from "@/lib/domain/sync/feed";
 
@@ -48,7 +49,7 @@ export async function GET(request: NextRequest) {
 
   const counter = await readSyncCounter();
   const decision = decideFeed(counter, seen, now);
-  if (!decision.queryDb && cursor.seq !== "0") {
+  if (mayAnswerUnchanged(cursor, decision)) {
     return NextResponse.json({
       changed: false,
       cursor: rawCursor,
@@ -77,7 +78,7 @@ export async function GET(request: NextRequest) {
     changed: true,
     items: page.items,
     deletions: page.deletions,
-    cursor: encodeCursor({ seq: page.nextSeq, issuedAtMs: now }),
+    cursor: encodeCursor({ seq: page.nextSeq, issuedAtMs: now, caughtUp: !page.hasMore }),
     hasMore: page.hasMore,
     token,
     quietForMs,

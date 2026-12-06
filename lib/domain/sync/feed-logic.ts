@@ -16,18 +16,37 @@ export interface SyncCursor {
   /** Decimal string: syncSeq is a Postgres BIGINT. */
   seq: string;
   issuedAtMs: number;
+  /**
+   * True only on a cursor issued by a page that reached the end of the feed (`hasMore`
+   * false), written as a `.c` suffix. Only such a cursor may take the "nothing changed"
+   * shortcut. See `mayAnswerUnchanged`.
+   */
+  caughtUp?: boolean;
 }
 
 export function encodeCursor(cursor: SyncCursor): string {
-  return `${cursor.seq}.${Math.floor(cursor.issuedAtMs / 1000)}`;
+  return `${cursor.seq}.${Math.floor(cursor.issuedAtMs / 1000)}${cursor.caughtUp ? ".c" : ""}`;
 }
 
 /** Null for anything malformed; the empty string means "from the beginning". */
 export function decodeCursor(raw: string | null | undefined, nowMs: number): SyncCursor | null {
-  if (raw === null || raw === undefined || raw === "") return { seq: "0", issuedAtMs: nowMs };
-  const match = /^(\d{1,19})\.(\d{1,12})$/.exec(raw);
+  if (raw === null || raw === undefined || raw === "") return { seq: "0", issuedAtMs: nowMs, caughtUp: false };
+  const match = /^(\d{1,19})\.(\d{1,12})(\.c)?$/.exec(raw);
   if (!match) return null;
-  return { seq: match[1], issuedAtMs: Number(match[2]) * 1000 };
+  return { seq: match[1], issuedAtMs: Number(match[2]) * 1000, caughtUp: match[3] === ".c" };
+}
+
+/**
+ * May the feed answer "nothing changed" without reading Postgres? Only when the counter
+ * hasn't moved AND this client already reached the end of the feed. The counter says
+ * whether the garden changed, not whether this client has seen all of it. Found on the
+ * first production sync (2026-12-05): page 1 handed back a token, page 2 sent it as
+ * `seen`, the garden was quiet, so page 2 answered "nothing changed" and the walk stopped
+ * at seq 225 of 1996, leaving every top-level folder undelivered. A cursor issued before
+ * the `.c` mark existed carries no mark, so it gets one real read and then a marked cursor.
+ */
+export function mayAnswerUnchanged(cursor: SyncCursor, decision: FeedDecision): boolean {
+  return !decision.queryDb && cursor.caughtUp === true;
 }
 
 export function isCursorExpired(cursor: SyncCursor, nowMs: number): boolean {
@@ -82,8 +101,12 @@ export function decideFeed(counter: SyncCounter | null, seenToken: string | null
  * Chunks cache as they finish, so even a cut-off request leaves progress behind.
  */
 export const FEED_CHUNK_SIZE = 25;
-/** Well inside the extension's timeout for /changes, and Vercel's function limit. */
-export const FEED_TIME_BUDGET_MS = 20_000;
+/**
+ * A page can run one chunk past its budget, so budget + one cold chunk must stay inside the
+ * 30 s timeout of extensions built before 2026-12-05. At 20 s, a cold first page reached
+ * that limit in production; 8 s leaves room for a slow chunk.
+ */
+export const FEED_TIME_BUDGET_MS = 8_000;
 
 /**
  * Whether to end the page after a chunk. Never before the cursor has moved: the page also
