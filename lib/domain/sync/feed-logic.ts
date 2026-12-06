@@ -156,7 +156,9 @@ export function storableParentId(id: string): string | null {
 // ─── What Finder shows (D6) ──────────────────────────────────────────────────
 
 /** Content types that have a Finder shape in 1a. Stubs stay out until they have one. */
-export const FINDER_KINDS = ["folder", "note", "file", "external", "data", "html", "code"] as const;
+// `demo` (a Live Demo) shows as a plain folder holding its site's files
+// (LIVE-DEMOS-PLAN §14.4); its publish state stays in DG.
+export const FINDER_KINDS = ["folder", "note", "file", "external", "data", "html", "code", "demo"] as const;
 export type FinderKind = (typeof FINDER_KINDS)[number];
 
 export function isFinderKind(contentType: string): contentType is FinderKind {
@@ -165,7 +167,12 @@ export function isFinderKind(contentType: string): contentType is FinderKind {
 
 /** Layout B: only folders hold children directly; any other type holds them via `:contents`. */
 export function holdsViaContents(contentType: string): boolean {
-  return contentType !== "folder";
+  return !showsAsFolder(contentType);
+}
+
+/** Kinds Finder shows as a folder that holds its children directly. */
+export function showsAsFolder(contentType: string): boolean {
+  return contentType === "folder" || contentType === "demo";
 }
 
 export interface VisibilityInput {
@@ -213,6 +220,7 @@ export function finderName(input: NameInput): string {
   const stem = sanitizeFinderName(input.title);
   switch (input.contentType) {
     case "folder":
+    case "demo":
       return stem;
     case "note":
       return withExtension(stem, "dgnote");

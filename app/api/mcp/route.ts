@@ -12,6 +12,7 @@
  */
 
 import { createMcpHandler, withMcpAuth } from "mcp-handler";
+import { withRouteTrace } from "@/lib/core/logger";
 import { verifyMcpBearer } from "@/lib/domain/mcp/auth";
 import { PROTECTED_RESOURCE_METADATA_PATH } from "@/lib/domain/mcp/oauth/discovery";
 import { createGardenMcpServer, SERVER_INFO, SERVER_INSTRUCTIONS } from "@/lib/domain/mcp/server";
@@ -30,4 +31,11 @@ const authed = withMcpAuth(handler, verifyMcpBearer, {
   resourceMetadataPath: PROTECTED_RESOURCE_METADATA_PATH,
 });
 
-export { authed as GET, authed as POST, authed as DELETE };
+// Every tool runs inside a trace, like every other API route: domain services
+// open logger spans (trash, move, publish), and a span outside a trace throws.
+// Without this, any MCP tool calling one of them failed with an internal error.
+function traced(req: Request): Promise<Response> {
+  return withRouteTrace(req, { route: "/api/mcp" }, () => authed(req));
+}
+
+export { traced as GET, traced as POST, traced as DELETE };

@@ -26,6 +26,8 @@ import { isFinderHousekeeping } from "./create";
 import type { FeedScope } from "./feed";
 import { isUuid, versionOf } from "./feed-logic";
 import { answer, inScope, storedParent, type WriteOutcome } from "./writes";
+import { isSyncFloorName } from "@/extensions/live-demos/lib/sync-rules";
+import { demoSyncContext, demoSyncDecision } from "@/extensions/live-demos/server/sync-gate";
 
 const TOKEN_TTL_MS = 60 * 60 * 1000;
 /** A generous ceiling; the presigned PUT is the real limit. */
@@ -94,7 +96,7 @@ export async function beginUpload(scope: FeedScope, request: BeginUploadRequest)
 
   if (request.op === "create") {
     const name = (request.name ?? "").normalize("NFC").replace(/:/g, "/");
-    if (isFinderHousekeeping(request.name ?? "")) return bad("excluded");
+    if (isFinderHousekeeping(request.name ?? "") || isSyncFloorName(request.name ?? "")) return bad("excluded");
     if (/\.dgnote$/i.test(name)) return bad("a .dgnote this large can't be a note");
     const problem = titleProblem(name);
     if (problem) return bad(problem);
@@ -104,6 +106,12 @@ export async function beginUpload(scope: FeedScope, request: BeginUploadRequest)
       const parent = await prisma.contentNode.findFirst({ where: { id: parentId, ownerId: scope.ownerId, deletedAt: null }, select: { contentType: true } });
       if (!parent || !(await inScope(scope, parentId))) return { error: { code: "NOT_FOUND", message: "Destination not found", status: 404 } };
       if (!canHoldContent({ contentType: parent.contentType })) return bad("That item can't hold content");
+      // Inside a Live Demo, its .dgignore and limits apply to large files too.
+      const demo = await demoSyncContext(parentId);
+      if (demo) {
+        const decision = await demoSyncDecision(demo, name, false, new Uint8Array(0), request.size);
+        if (decision.excluded) return bad("excluded");
+      }
     }
     pending = { u: scope.ownerId, k: newStorageKey(scope.ownerId, name), op: "create", p: parentId, n: name, m: mimeType, s: request.size, x: Date.now() + TOKEN_TTL_MS };
   } else {

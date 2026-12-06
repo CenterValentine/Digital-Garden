@@ -2,14 +2,6 @@ import type { Metadata, Viewport } from "next";
 import React from "react";
 import { headers } from "next/headers";
 import localFont from "next/font/local";
-import {
-  Source_Serif_4,
-  Inter,
-  Roboto,
-  Newsreader,
-  JetBrains_Mono,
-  Caveat,
-} from "next/font/google";
 import "./globals.css";
 
 import Head from "./layout/head";
@@ -31,23 +23,31 @@ const geistMono = localFont({
   display: "swap",
 });
 
+// Google fonts are SELF-HOSTED (public/fonts/google/, variable latin subsets
+// from Fontsource, SIL OFL 1.1). `next/font/google` fetched them at build time,
+// and since 2026-12-06 Google sometimes answers with `/l/font?kit=…&skey=…`
+// URLs that Next 16.0.10's Turbopack can't parse, failing builds at random.
+// Local files take Google out of the build. See public/fonts/google/README.md.
+
 // Per-provider chat fonts approximating each brand's typography. Exposed
 // as CSS variables consumed by the AI provider themes
 // (`lib/design/system/ai-providers.ts`): Claude → a refined serif,
 // ChatGPT → a neutral grotesque (Inter ≈ Söhne), Gemini → Google's Roboto.
-const claudeSerif = Source_Serif_4({
-  subsets: ["latin"],
+const claudeSerif = localFont({
+  src: "../public/fonts/google/source-serif-4-latin-wght-normal.woff2",
+  weight: "200 900",
   variable: "--font-claude",
   display: "swap",
 });
-const gptSans = Inter({
-  subsets: ["latin"],
+const gptSans = localFont({
+  src: "../public/fonts/google/inter-latin-wght-normal.woff2",
+  weight: "100 900",
   variable: "--font-gpt",
   display: "swap",
 });
-const geminiSans = Roboto({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
+const geminiSans = localFont({
+  src: "../public/fonts/google/roboto-latin-wght-normal.woff2",
+  weight: "100 900",
   variable: "--font-gemini",
   display: "swap",
 });
@@ -56,22 +56,23 @@ const geminiSans = Roboto({
 // `.personal-home` token scope in globals.css and the (personal) page routes:
 // Newsreader → serif display + body, JetBrains Mono → labels/kickers,
 // Caveat → hand-written margin annotations.
-const newsreader = Newsreader({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  style: ["normal", "italic"],
+const newsreader = localFont({
+  src: [
+    { path: "../public/fonts/google/newsreader-latin-wght-normal.woff2", weight: "200 800", style: "normal" },
+    { path: "../public/fonts/google/newsreader-latin-wght-italic.woff2", weight: "200 800", style: "italic" },
+  ],
   variable: "--font-newsreader",
   display: "swap",
 });
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
+const jetbrainsMono = localFont({
+  src: "../public/fonts/google/jetbrains-mono-latin-wght-normal.woff2",
+  weight: "100 800",
   variable: "--font-jetbrains-mono",
   display: "swap",
 });
-const caveat = Caveat({
-  subsets: ["latin"],
-  weight: ["500", "600"],
+const caveat = localFont({
+  src: "../public/fonts/google/caveat-latin-wght-normal.woff2",
+  weight: "400 700",
   variable: "--font-caveat",
   display: "swap",
 });

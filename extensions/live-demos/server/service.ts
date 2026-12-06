@@ -10,6 +10,7 @@ import { randomUUID, createHash } from "node:crypto";
 import type { Prisma } from "@/lib/database/generated/prisma";
 import { prisma } from "@/lib/database/client";
 import { collectSubtree } from "@/lib/features/trash/subtree";
+import { PAYLOAD_STAMP_SELECT, contentUpdatedAt } from "@/lib/domain/content/content-updated-at";
 import { getUserStorageProvider } from "@/lib/infrastructure/storage";
 import type { StorageProvider } from "@/lib/infrastructure/storage";
 import { planDemoPaths, type DemoPathPlan, type DemoTreeNode } from "../lib/paths";
@@ -86,6 +87,12 @@ export interface DemoPlanWithContent {
   texts: Map<string, string>;
   /** File entries: storage location and size, by node id. */
   files: Map<string, { storageKey: string; storageProvider: string; size: number; mimeType: string }>;
+  /** Content stamp per node (payload rows included) — the compare-and-set value AI edits pass back. */
+  stamps: Map<string, Date>;
+  /** Code items' languages, by node id. */
+  languages: Map<string, string>;
+  /** Every live node under the site root (folders and resources too), for path lookups. */
+  nodes: Array<{ id: string; parentId: string | null; title: string; contentType: string }>;
 }
 
 /** Plan the site from the live tree, loading what preflight and publishing need. */
@@ -101,10 +108,12 @@ export async function planDemoSite(demo: DemoRecord): Promise<DemoPlanWithConten
       parentId: true,
       title: true,
       contentType: true,
-      codePayload: { select: { language: true, code: true } },
-      htmlPayload: { select: { html: true } },
+      updatedAt: true,
+      ...PAYLOAD_STAMP_SELECT,
+      codePayload: { select: { language: true, code: true, updatedAt: true } },
+      htmlPayload: { select: { html: true, updatedAt: true } },
       filePayload: {
-        select: { fileName: true, storageKey: true, storageProvider: true, fileSize: true, mimeType: true, uploadStatus: true },
+        select: { fileName: true, storageKey: true, storageProvider: true, fileSize: true, mimeType: true, uploadStatus: true, updatedAt: true },
       },
     },
   });
@@ -121,7 +130,11 @@ export async function planDemoSite(demo: DemoRecord): Promise<DemoPlanWithConten
 
   const texts = new Map<string, string>();
   const files = new Map<string, { storageKey: string; storageProvider: string; size: number; mimeType: string }>();
+  const stamps = new Map<string, Date>();
+  const languages = new Map<string, string>();
   for (const node of nodes) {
+    stamps.set(node.id, contentUpdatedAt(node));
+    if (node.codePayload) languages.set(node.id, node.codePayload.language);
     if (node.htmlPayload) texts.set(node.id, node.htmlPayload.html);
     else if (node.codePayload) texts.set(node.id, node.codePayload.code);
     else if (node.filePayload && node.filePayload.uploadStatus === "ready") {
@@ -133,7 +146,14 @@ export async function planDemoSite(demo: DemoRecord): Promise<DemoPlanWithConten
       });
     }
   }
-  return { plan, texts, files };
+  return {
+    plan,
+    texts,
+    files,
+    stamps,
+    languages,
+    nodes: nodes.map((node) => ({ id: node.id, parentId: node.parentId, title: node.title, contentType: node.contentType })),
+  };
 }
 
 export function preflightFromPlan(site: DemoPlanWithContent): DemoPreflightResult {

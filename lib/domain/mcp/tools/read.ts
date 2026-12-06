@@ -284,6 +284,27 @@ export async function read(
         case "shortcut":
           body = "This is a shortcut; read its target instead.";
           break;
+        case "demo": {
+          // A Live Demo: point at its tools rather than dumping files here.
+          const { listDemoSite } = await import("@/extensions/live-demos/server/ai-files");
+          const { loadOwnedDemo } = await import("@/extensions/live-demos/server/service");
+          const { demoWorkflowGuidance } = await import("@/extensions/live-demos/lib/ai-guidance");
+          const demo = await loadOwnedDemo(node.id, scope.userId);
+          if (!demo) {
+            body = "(live demo record missing)";
+            break;
+          }
+          const listing = await listDemoSite(demo);
+          structured.demo = listing.demo;
+          structured.files = listing.files.map((f) => f.path);
+          body = [
+            `A Live Demo: a website published from garden items. Status ${listing.demo.status}${listing.demo.url ? ` · ${listing.demo.url}` : ""}${listing.demo.expiresAt ? ` · expires ${listing.demo.expiresAt}` : ""}.`,
+            listing.files.length ? `Site files: ${listing.files.map((f) => f.path).join(", ")}.` : "No site files yet.",
+            "",
+            demoWorkflowGuidance({ demoId: demo.contentId }),
+          ].join("\n");
+          break;
+        }
         default:
           body = `(${node.contentType} content has no text rendering yet)`;
       }
