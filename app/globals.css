@@ -161,6 +161,23 @@ body:has(.embed-layout-page) {
   overflow: hidden !important;
 }
 
+/* Desktop-app windows (/desktop/*: quick capture, Link this Mac, Today's
+ * Note): same treatment as the embed. app/desktop/layout.tsx renders the
+ * .desktop-shell-page marker and fixed-positions itself over the window. */
+body:has(.desktop-shell-page) .notes-route-hides-default-nav,
+body:has(.desktop-shell-page) > header,
+body:has(.desktop-shell-page) > nav {
+  display: none !important;
+}
+
+body:has(.desktop-shell-page) main {
+  padding: 0 !important;
+}
+
+body:has(.desktop-shell-page) {
+  overflow: hidden !important;
+}
+
 /* Panel embed (/embed/panel): the RightSidebar sits in a short bottom strip, so
  * trim the tab-strip's vertical fat to hand more height to the chat/tools below.
  * Scoped to the embed so the main app's sidebar keeps its full padding. Modest

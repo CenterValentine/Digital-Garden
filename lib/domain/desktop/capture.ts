@@ -56,8 +56,65 @@ export function buildCaptureDoc(
   text: string,
   now: Date,
   toDoc: (markdown: string) => JSONContent,
+  images: ReadonlyArray<CaptureImage> = [],
 ): JSONContent {
   void now;
-  const doc = toDoc(text.trim());
-  return { type: "doc", content: Array.isArray(doc.content) ? doc.content : [] };
+  const textBlocks = isBlankCapture(text) ? [] : (toDoc(text.trim()).content ?? []);
+  return {
+    type: "doc",
+    content: [...(Array.isArray(textBlocks) ? textBlocks : []), ...images.map(captureImageNode)],
+  };
+}
+
+/** A screen clip already uploaded as referenced content (uploadImage). */
+export interface CaptureImage {
+  contentId: string;
+  downloadUrl: string;
+}
+
+/**
+ * The editor's image node for an uploaded clip: the same attributes an image
+ * pasted or dropped into the editor gets (src = the streaming download proxy,
+ * contentId = the referenced upload), so it behaves like any other image.
+ */
+export function captureImageNode(image: CaptureImage): JSONContent {
+  return {
+    type: "image",
+    attrs: { src: image.downloadUrl, alt: "Screen clip", contentId: image.contentId, source: "user-uploaded" },
+  };
+}
+
+/** Where a capture goes: today's daily note (resolved at save time) or a chosen note. */
+export type CaptureTarget = { kind: "today" } | { kind: "note"; id: string; title: string };
+
+export const TODAY_TARGET: CaptureTarget = { kind: "today" };
+
+/**
+ * The remembered target, from localStorage (per-device convenience). Anything
+ * malformed falls back to Today rather than throwing: storage is untrusted and
+ * may hold an older shape.
+ */
+export function parseStoredTarget(raw: string | null): CaptureTarget {
+  if (!raw) return TODAY_TARGET;
+  try {
+    const value = JSON.parse(raw) as Partial<{ kind: string; id: string; title: string }>;
+    if (value.kind === "note" && typeof value.id === "string" && value.id.length > 0) {
+      return { kind: "note", id: value.id, title: typeof value.title === "string" ? value.title.slice(0, 200) : "Untitled" };
+    }
+  } catch {
+    // fall through
+  }
+  return TODAY_TARGET;
+}
+
+/**
+ * Title for a "+ New Note" made from the capture (the Move to Note rule): the
+ * first non-empty line, with Markdown markers stripped, bounded.
+ */
+export function suggestNoteTitle(text: string): string {
+  const line = text
+    .split("\n")
+    .map((l) => l.replace(/^\s*(#{1,6}\s+|[-*+]\s+|\d+[.)]\s+|>\s*)/, "").replace(/[*_`~]/g, "").trim())
+    .find((l) => l.length > 0);
+  return line ? line.slice(0, 80) : "Quick capture";
 }

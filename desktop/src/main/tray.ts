@@ -9,7 +9,7 @@
 
 import { Menu, Tray, app, nativeImage } from "electron";
 import { getAppOrigin } from "../shared/config";
-import { captureShortcut, showCapture } from "./capture";
+import { captureShortcut, clipScreen, clipShortcut, showCapture } from "./capture";
 
 let tray: Tray | null = null; // module-level so it isn't garbage-collected
 
@@ -28,6 +28,12 @@ export function setUpTray(openInMainWindow: (url: string | null) => void): void 
         accelerator: shortcut ?? undefined,
         registerAccelerator: false,
         click: () => showCapture(),
+      },
+      {
+        label: "Clip Screen…",
+        accelerator: clipShortcut() ?? undefined,
+        registerAccelerator: false,
+        click: () => void clipScreen(),
       },
       {
         label: "Today's Note",

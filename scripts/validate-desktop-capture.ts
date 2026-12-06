@@ -13,10 +13,14 @@
  */
 import type { JSONContent } from "@tiptap/core";
 import {
+  TODAY_TARGET,
   buildCaptureDoc,
+  captureImageNode,
   captureTimeLabel,
   isBlankCapture,
   localDateTime,
+  parseStoredTarget,
+  suggestNoteTitle,
 } from "@/lib/domain/desktop/capture";
 
 let failures = 0;
@@ -52,6 +56,34 @@ check(
 );
 const empty = buildCaptureDoc("x", evening, () => ({ type: "doc" }));
 check(Array.isArray(empty.content) && empty.content.length === 0, "a converter with no content still yields an array");
+
+// 4. Screen clips: appended AFTER the text, as the editor's own image node.
+const clip = { contentId: "11111111-2222-4333-8444-555555555555", downloadUrl: "/api/content/content/x/download?stream=true" };
+const withClip = buildCaptureDoc("note", evening, paragraphs, [clip]);
+check(withClip.content?.length === 2 && withClip.content[1]?.type === "image", "a clip is appended after the text");
+const node = captureImageNode(clip);
+check(
+  node.attrs?.contentId === clip.contentId && node.attrs?.src === clip.downloadUrl && node.attrs?.source === "user-uploaded",
+  "image node carries src (download proxy), contentId (referenced upload) and source like a pasted image",
+);
+const clipOnly = buildCaptureDoc("   ", evening, () => {
+  throw new Error("converter must not run for blank text");
+}, [clip]);
+check(clipOnly.content?.length === 1 && clipOnly.content[0]?.type === "image", "clip-only capture: no text blocks, converter not called");
+
+// 5. Remembered target: untrusted storage falls back to Today, never throws.
+check(parseStoredTarget(null).kind === "today", "nothing stored → Today");
+check(parseStoredTarget("not json").kind === "today", "garbage → Today");
+check(parseStoredTarget('{"kind":"note"}').kind === "today", "a note with no id → Today");
+const remembered = parseStoredTarget('{"kind":"note","id":"abc","title":"Ideas"}');
+check(remembered.kind === "note" && remembered.id === "abc" && remembered.title === "Ideas", "a stored note round-trips");
+check(parseStoredTarget(JSON.stringify(TODAY_TARGET)).kind === "today", "a stored Today round-trips");
+
+// 6. "+ New Note" title from the capture (Move to Note rule).
+check(suggestNoteTitle("\n\n## Weekly plan\nmore") === "Weekly plan", "first non-empty line, heading marker stripped");
+check(suggestNoteTitle("- **buy** milk") === "buy milk", "list marker and emphasis stripped");
+check(suggestNoteTitle("   ") === "Quick capture", "blank → default title");
+check(suggestNoteTitle("x".repeat(200)).length === 80, "bounded");
 
 if (failures > 0) {
   console.error(`\ndesktop:capture:check — ${failures} failure(s)`);

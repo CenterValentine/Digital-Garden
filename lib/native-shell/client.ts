@@ -19,13 +19,16 @@ export type WebToNativeMessage =
   | { type: "web:open-external-url"; url: string }
   | { type: "web:set-title"; title: string }
   | { type: "web:start-browser-sign-in" }
-  | { type: "web:capture-close"; result: "saved" | "cancelled" };
+  | { type: "web:capture-close"; result: "saved" | "cancelled" }
+  | { type: "web:capture-clip" }
+  | { type: "web:capture-resize"; height: number };
 
 /** Mirror of desktop/src/shared/messages.ts (`NativeToWebMessage`), the parts the web reads. */
 export type NativeToWebMessage =
   | { type: "native:ready"; shell: "desktop"; version: string; capabilities: readonly string[] }
   | { type: "native:connectivity"; online: boolean }
-  | { type: "native:capture-shown" };
+  | { type: "native:capture-shown" }
+  | { type: "native:capture-clip"; dataUrl: string };
 
 interface DesktopBridge {
   shell: "desktop";

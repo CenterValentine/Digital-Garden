@@ -1,7 +1,7 @@
 import { BrowserWindow, app, ipcMain, shell, type WebContents } from "electron";
 import { isAppOrigin } from "../shared/config";
 import { startBrowserSignIn } from "./auth-handoff";
-import { hideCapture, isCaptureWindow } from "./capture";
+import { clipScreen, hideCapture, isCaptureWindow, resizeCapture } from "./capture";
 import {
   DESKTOP_CAPABILITIES,
   IPC_CHANNELS,
@@ -38,10 +38,15 @@ export function registerBridge(): void {
         );
         return;
       }
-      case "web:capture-close": {
-        // Only the capture window may hide the capture window.
+      case "web:capture-close":
+      case "web:capture-clip":
+      case "web:capture-resize": {
+        // Only the capture window may drive the capture window.
         const sender = BrowserWindow.fromWebContents(event.sender);
-        if (sender && isCaptureWindow(sender)) hideCapture();
+        if (!sender || !isCaptureWindow(sender)) return;
+        if (message.type === "web:capture-close") hideCapture();
+        else if (message.type === "web:capture-clip") void clipScreen();
+        else resizeCapture(message.height);
         return;
       }
     }
