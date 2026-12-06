@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Folder, Globe, HelpCircle, RefreshCw } from "lucide-react";
 import { useTreeTargetStore } from "@/state/tree-target-store";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/client/ui/tooltip";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ContentTreePicker, type PickerTarget } from "@/components/content/pickers/ContentTreePicker";
 import { resolveServerCreateParent } from "@/lib/domain/content/create-target";
@@ -234,19 +235,30 @@ function NewLiveDemoForm({ parentId, closeDialog }: { parentId: string | null; c
             ) : (
               <p className="text-xs text-muted-foreground">The random ending keeps the address hard to guess.</p>
             )}
-            {/* Owner ask (2026-12-05): explain the separate domain, posed as a question. */}
-            <details className="group text-xs text-muted-foreground">
-              <summary className="inline-flex cursor-pointer list-none items-center gap-1 hover:text-foreground [&::-webkit-details-marker]:hidden">
-                <HelpCircle className="h-3.5 w-3.5" aria-hidden />
-                Why do we use a different domain?
-              </summary>
-              <p className="mt-1 rounded-md border border-border bg-muted/40 px-2.5 py-2 leading-relaxed">
-                A demo runs code that you or an AI wrote. Browsers let code act with the sign-in of the site it runs
-                on, so on your garden&apos;s address that code could read your notes or change them as you. On its own
-                domain{origin ? ` (${origin})` : ""} it can&apos;t see your sign-in, your notes or anything else in your
-                garden. Prospects get a working site, and your garden stays out of its reach.
-              </p>
-            </details>
+            {/* Owner ask (2026-12-05): a question with the answer in a tooltip, so it never moves the form. */}
+            <TooltipProvider delayDuration={150}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    <HelpCircle className="h-3.5 w-3.5" aria-hidden />
+                    Why do we use a different domain?
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent
+                  side="bottom"
+                  align="start"
+                  className="max-w-xs border border-border bg-popover px-3 py-2 leading-relaxed text-popover-foreground shadow-md"
+                >
+                  A demo runs code that you or an AI wrote. Browsers let code act with the sign-in of the site it runs
+                  on, so on your garden&apos;s address that code could read your notes or change them as you. On its own
+                  domain{origin ? ` (${origin})` : ""} it can&apos;t see your sign-in, your notes or anything else in your
+                  garden. Prospects get a working site, and your garden stays out of its reach.
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </div>
 
           <div className="space-y-1">
