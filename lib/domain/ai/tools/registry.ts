@@ -410,6 +410,7 @@ const AI_CONTENT_TYPE_NAMES: Record<ContentType, string> = {
   hope: "goal",
   workflow: "workflow",
   shortcut: "shortcut",
+  demo: "live demo",
 };
 
 function describeContentType(type: ContentType): string {
@@ -3430,6 +3431,18 @@ export function createBaseTools(ctx: ToolExecuteContext) {
             `${header}\n\nThis is a goal. It carries no text body of its own.`,
           workflow: async () =>
             `${header}\n\nThis is a workflow. Read its definition with get_workflow.`,
+
+          demo: async () => {
+            const d = await prisma.demoPayload.findUnique({
+              where: { contentId },
+              select: { slug: true, status: true, expiresAt: true, siteRootId: true, publishedAt: true },
+            });
+            if (!d) return `${header}\n\n(live demo record missing)`;
+            const filesAt = d.siteRootId
+              ? `Its site files are the children of the folder ${d.siteRootId}.`
+              : "Its site files are its own children (index.html, scripts, styles, images); list them with list_folder on this id.";
+            return `${header}\n\nThis is a Live Demo: a website published from garden items. Address label: ${d.slug}. Status: ${d.status}${d.expiresAt ? `, expires ${d.expiresAt.toISOString()}` : ", no expiry"}${d.publishedAt ? `, last published ${d.publishedAt.toISOString()}` : ", never published"}. ${filesAt} Databases, workflows and notes inside it are resources, never published files.`;
+          },
         };
 
         return renderers[content.contentType]();

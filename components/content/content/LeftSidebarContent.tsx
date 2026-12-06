@@ -47,6 +47,7 @@ import { canHoldContent } from "@/lib/domain/content/containers";
 import { recordCreateDestination } from "@/state/create-destination-store";
 import { useTreeRevealStore } from "@/state/tree-reveal-store";
 import {
+  registerCreateAncestryResolver,
   registerCreateTargetResolver,
   resolveCreateAnchor,
   resolveCreateParent,
@@ -583,6 +584,30 @@ export function LeftSidebarContent({
     );
     return () => registerCreateTargetResolver(null);
   }, [treeData, scopedRootParentId]);
+  // …and the ancestry of any row, so "+ New" can tell it is inside a Live
+  // Demo (lib/domain/content/demo-nesting.ts).
+  useEffect(() => {
+    const rows = new Map<string, { parentId: string | null; contentType: string }>();
+    const walk = (nodes: TreeNode[] | undefined) => {
+      for (const node of nodes ?? []) {
+        rows.set(node.id, { parentId: node.parentId, contentType: node.contentType });
+        walk(node.children);
+      }
+    };
+    walk(treeData ?? []);
+    registerCreateAncestryResolver((id) => {
+      const types: string[] = [];
+      let current: string | null = id;
+      for (let depth = 0; current && depth < 64; depth += 1) {
+        const row = rows.get(current);
+        if (!row) break;
+        types.push(row.contentType);
+        current = row.parentId;
+      }
+      return types;
+    });
+    return () => registerCreateAncestryResolver(null);
+  }, [treeData]);
   // …and publishes it for the header's "+" and sort menu, which name it in
   // their tooltips and show the sort it keeps (state/tree-target-store.ts).
   const treeSelectedIds = useTreeStateStore((state) => state.selectedIds);

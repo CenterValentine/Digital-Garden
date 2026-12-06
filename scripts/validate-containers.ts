@@ -34,9 +34,10 @@ const read = (path: string) => readFileSync(path, "utf8");
 const count = (text: string, needle: string) => text.split(needle).length - 1;
 
 console.log("the holding table");
-check("folder is a container, note a holder, everything else a leaf", () => {
+check("folder is a container; note and Live Demo are holders; everything else a leaf", () => {
+  // A Live Demo holds its site's files (LIVE-DEMOS-PLAN.md §4) but stays a demo.
   for (const [type, policy] of Object.entries(HOLDING_POLICY)) {
-    const expected = type === "folder" ? "container" : type === "note" ? "holder" : "leaf";
+    const expected = type === "folder" ? "container" : type === "note" || type === "demo" ? "holder" : "leaf";
     assert.equal(policy, expected, `${type} should be ${expected}`);
   }
 });
@@ -52,8 +53,8 @@ check("predicates read the table; the charter flag no longer matters", () => {
   assert.equal(holdsContent({ contentType: "note", note: { charter: false } }), true);
 });
 check("parent lists and refusal wording come from the table", () => {
-  assert.deepEqual(holdingContentTypes(), ["folder", "note"]);
-  assert.equal(holdingTypesPhrase(), "a folder or a note");
+  assert.deepEqual(holdingContentTypes(), ["folder", "note", "demo"]);
+  assert.equal(holdingTypesPhrase(), "a folder, a note or a demo");
 });
 
 console.log("\nseams that decide whether something may hold content");

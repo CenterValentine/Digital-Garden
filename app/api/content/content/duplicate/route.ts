@@ -96,6 +96,7 @@ export async function POST(request: NextRequest) {
                 codePayload: true,
                 externalPayload: true,
                 shortcutPayload: true,
+                demoPayload: true,
                 chatPayload: true,
               },
             });
@@ -196,6 +197,16 @@ async function duplicateNode(
       )
     : original.title;
 
+  // A duplicated Live Demo is a new draft at its own fresh address — never a
+  // second claim on the original's public site (LIVE-DEMOS-PLAN.md).
+  const demoPayloadCreate = original.demoPayload
+    ? await (await import("@/extensions/live-demos/server/create")).duplicateDemoPayloadCreate(
+        original.demoPayload,
+        original.id,
+        newTitle,
+      )
+    : null;
+
   const duplicate = await prisma.contentNode.create({
     data: {
       // ownerId is required — its absence was the "Argument `owner` is missing"
@@ -260,13 +271,19 @@ async function duplicateNode(
         },
       }),
 
+      // HtmlPayload's real columns. The copy used to write htmlContent /
+      // rawHtml / sanitizedHtml (no such fields; hidden by the `as never`
+      // below), so duplicating any HTML item failed.
       ...(original.htmlPayload && {
         htmlPayload: {
           create: {
-            htmlContent: original.htmlPayload.htmlContent,
-            rawHtml: original.htmlPayload.rawHtml,
-            sanitizedHtml: original.htmlPayload.sanitizedHtml,
-            metadata: original.htmlPayload.metadata || {},
+            html: original.htmlPayload.html,
+            searchText: original.htmlPayload.searchText,
+            isTemplate: original.htmlPayload.isTemplate,
+            templateSchema: original.htmlPayload.templateSchema ?? undefined,
+            templateMetadata: original.htmlPayload.templateMetadata || {},
+            renderMode: original.htmlPayload.renderMode,
+            templateEngine: original.htmlPayload.templateEngine,
           },
         },
       }),
@@ -276,10 +293,13 @@ async function duplicateNode(
           create: {
             code: original.codePayload.code,
             language: original.codePayload.language,
+            searchText: original.codePayload.searchText,
             metadata: original.codePayload.metadata || {},
           },
         },
       }),
+
+      ...(demoPayloadCreate && { demoPayload: { create: demoPayloadCreate } }),
 
       ...(original.externalPayload && {
         externalPayload: {
@@ -357,6 +377,7 @@ async function duplicateNode(
         externalPayload: true,
         shortcutPayload: true,
         chatPayload: true,
+        demoPayload: true,
       },
     });
 

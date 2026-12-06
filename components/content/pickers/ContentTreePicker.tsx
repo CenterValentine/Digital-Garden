@@ -228,6 +228,8 @@ function TypeIcon({
       return <Target className={className} />;
     case "workflow":
       return <GitBranch className={className} />;
+    case "demo":
+      return <Globe className={className} />;
     default:
       return <FileIcon className={className} />;
   }

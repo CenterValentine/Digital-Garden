@@ -12,6 +12,7 @@ import {
   Table,
   Target,
   BookOpen,
+  Globe,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -46,6 +47,8 @@ export function getTabIcon(contentType: string | null): LucideIcon {
       return Target;
     case "workflow":
       return GitBranch;
+    case "demo":
+      return Globe;
     case "shortcut":
       return ArrowUpRight;
     // The reader's virtual tabs (Library, Research, a scripture collection).

@@ -128,6 +128,28 @@ export function resolveServerCreateParent(explicitParentId: string | null): stri
   return activeResolver ? activeResolver(explicitParentId) : explicitParentId;
 }
 
+/** Content types from a server id up to the root, read from the live tree. */
+type CreateAncestryResolver = (serverParentId: string) => string[];
+
+let ancestryResolver: CreateAncestryResolver | null = null;
+
+/** The file tree registers this beside its create-target resolver. */
+export function registerCreateAncestryResolver(resolver: CreateAncestryResolver | null): void {
+  ancestryResolver = resolver;
+}
+
+/**
+ * Would a "+" here create inside a Live Demo (the demo itself or anything
+ * under it)? "+ New" hides what doesn't belong in a demo (demo-nesting.ts).
+ * Unknown (tree not mounted, id not in the tree) → false: the server's own
+ * rule still refuses a demo inside a demo.
+ */
+export function isCreateTargetInsideDemo(explicitParentId: string | null): boolean {
+  const serverParent = resolveServerCreateParent(explicitParentId);
+  if (!serverParent || !ancestryResolver) return false;
+  return ancestryResolver(serverParent).includes("demo");
+}
+
 // ── What the header's "+" and sort act on ──────────────────────────────────
 
 /**
