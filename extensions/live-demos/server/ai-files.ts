@@ -132,6 +132,47 @@ export async function searchDemoSite(
   return searchDemoFiles(files, query, options);
 }
 
+/**
+ * Store one text file as an editable item: HTML names become pages, the rest
+ * code items with a language from the extension. Shared by the AI tools and
+ * Finder sync (D17), so both store a demo's text files the same way.
+ */
+export async function createDemoTextNode(input: {
+  ownerId: string;
+  parentId: string;
+  name: string;
+  text: string;
+  displayOrder?: number;
+}): Promise<{ id: string; kind: "html" | "code" }> {
+  const kind = textKindForName(input.name);
+  const language = languageForName(input.name);
+  const slug = await generateUniqueSlug(input.name, input.ownerId);
+  const created = await prisma.contentNode.create({
+    data: {
+      ownerId: input.ownerId,
+      title: input.name,
+      slug,
+      contentType: kind,
+      parentId: input.parentId,
+      ...(input.displayOrder !== undefined ? { displayOrder: input.displayOrder } : {}),
+      ...(kind === "html"
+        ? { htmlPayload: { create: { html: input.text, searchText: extractSearchTextFromHtml(input.text), renderMode: "static" } } }
+        : {
+            codePayload: {
+              create: {
+                code: input.text,
+                language,
+                searchText: extractSearchTextFromCode(input.text, language),
+                metadata: {} as Prisma.InputJsonValue,
+              },
+            },
+          }),
+    },
+    select: { id: true },
+  });
+  return { id: created.id, kind };
+}
+
 export interface DemoWriteResult {
   path: string;
   action: "created" | "updated" | "refused";
@@ -245,30 +286,7 @@ export async function writeDemoFiles(
       continue;
     }
     const kind = textKindForName(name);
-    const language = languageForName(name);
-    const slug = await generateUniqueSlug(name, demo.ownerId);
-    const created = await prisma.contentNode.create({
-      data: {
-        ownerId: demo.ownerId,
-        title: name,
-        slug,
-        contentType: kind,
-        parentId: folder.id,
-        ...(kind === "html"
-          ? { htmlPayload: { create: { html: file.content, searchText: extractSearchTextFromHtml(file.content), renderMode: "static" } } }
-          : {
-              codePayload: {
-                create: {
-                  code: file.content,
-                  language,
-                  searchText: extractSearchTextFromCode(file.content, language),
-                  metadata: {} as Prisma.InputJsonValue,
-                },
-              },
-            }),
-      },
-      select: { id: true },
-    });
+    const created = await createDemoTextNode({ ownerId: demo.ownerId, parentId: folder.id, name, text: file.content });
     site.nodes.push({ id: created.id, parentId: folder.id, title: name, contentType: kind });
     results.push({ path: parsed.path, action: "created", updatedAt: await stampOf(created.id) });
   }

@@ -21,6 +21,9 @@ import { ORDER_TRANSACTION, claimSiblingSlot } from "@/lib/domain/content/siblin
 import { storeNewFile } from "@/lib/domain/content/store-file";
 import type { FeedScope } from "./feed";
 import { answer, inScope, storedParent, type WriteOutcome } from "./writes";
+import { DGIGNORE_NAME, isSyncFloorName } from "@/extensions/live-demos/lib/sync-rules";
+import { demoSyncContext, demoSyncDecision, type DemoSyncDecision } from "@/extensions/live-demos/server/sync-gate";
+import { createDemoTextNode } from "@/extensions/live-demos/server/ai-files";
 
 /** The largest body a Vercel function accepts is 4.5 MB; larger files take the presigned path. */
 export const INLINE_UPLOAD_MAX_BYTES = 4 * 1024 * 1024;
@@ -46,10 +49,15 @@ const fail = (code: "BAD_REQUEST" | "NOT_FOUND", message: string, status: 400 | 
   error: { code, message, status },
 });
 
+const EXCLUDED: WriteOutcome = { error: { code: "BAD_REQUEST", message: "excluded", status: 400 } };
+
 export async function createFromFinder(scope: FeedScope, request: CreateRequest): Promise<WriteOutcome> {
-  if (isFinderHousekeeping(request.name)) {
-    return { error: { code: "BAD_REQUEST", message: "excluded", status: 400 } };
-  }
+  // The floor (LIVE-DEMOS-PLAN §14.4): dependency folders and caches never sync,
+  // anywhere, whatever a .dgignore says. Dotfiles are Finder housekeeping —
+  // except a demo's own .dgignore, decided once the parent is known.
+  if (isSyncFloorName(request.name)) return EXCLUDED;
+  const housekeeping = isFinderHousekeeping(request.name);
+  if (housekeeping && request.name !== DGIGNORE_NAME) return EXCLUDED;
   const parentId = storedParent(scope, request.parentId);
   if (parentId === undefined) return fail("BAD_REQUEST", "Not a place content can be stored", 400);
   if (parentId !== null) {
@@ -63,6 +71,16 @@ export async function createFromFinder(scope: FeedScope, request: CreateRequest)
 
   const name = request.name.normalize("NFC").replace(/:/g, "/"); // ":" on disk is a typed "/"
   let createdId: string;
+
+  // Inside a Live Demo: its .dgignore and limits apply, and text files become
+  // editable code items (D17). A .dgignore anywhere else stays on the Mac.
+  const demo = parentId ? await demoSyncContext(parentId) : null;
+  if (housekeeping && !demo) return EXCLUDED;
+  let decision: DemoSyncDecision = {};
+  if (demo) {
+    decision = await demoSyncDecision(demo, name, request.kind === "folder", request.bytes ?? Buffer.alloc(0));
+    if (decision.excluded) return EXCLUDED;
+  }
 
   if (request.kind === "folder") {
     const problem = titleProblem(name);
@@ -93,6 +111,11 @@ export async function createFromFinder(scope: FeedScope, request: CreateRequest)
       if (problem) return fail("BAD_REQUEST", problem, 400);
       const note = await createNoteFromMarkdown({ ownerId: scope.ownerId, title, parentId, markdown: bytes.toString("utf8") });
       createdId = note.id;
+    } else if (decision.textItem && parentId) {
+      const problem = titleProblem(name);
+      if (problem) return fail("BAD_REQUEST", problem, 400);
+      const created = await createDemoTextNode({ ownerId: scope.ownerId, parentId, name, text: decision.textItem.text });
+      createdId = created.id;
     } else {
       const problem = titleProblem(name);
       if (problem) return fail("BAD_REQUEST", problem, 400);

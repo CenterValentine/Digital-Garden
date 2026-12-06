@@ -15,7 +15,7 @@
  * §14.4). Until then a desktop AI uses the same tools as a phone, and the
  * guidance must not claim a local folder exists.
  */
-export const DEMOS_SYNC_TO_FINDER = false;
+export const DEMOS_SYNC_TO_FINDER = true;
 
 const DESKTOP_FIRST = DEMOS_SYNC_TO_FINDER
   ? "Always work on the user's DESKTOP when you can run commands there: edit the demo's local files (the Digital Garden app keeps them in Finder), use your own tools to run and test them, and let them sync. Use the garden_demo_* tools when you can't reach the desktop (a phone, a web chat): "

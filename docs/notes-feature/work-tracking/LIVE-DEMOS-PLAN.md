@@ -1,5 +1,5 @@
 ---
-status: building — **L1 MERGED (PR #340, `586abf1c`, 2026-12-06)**, prod migration applied. P0 done: thinketh.is live, notetrellis.com on Vercel nameservers with apex + www 308 → thinketh.is; `*.notetrellis.com` waits on a green production deploy (blocked 2026-12-06 by the Google-fonts build failure, fixed on `fix/self-hosted-fonts`). **L2a BUILT 2026-12-06** on `feat/live-demos-l2` (9 MCP tools incl. `garden_demo_render`; `mcp:demos:smoke` 36/36). Next: L2b (demos in Finder). §14 holds the AI-workflow design decided 2026-12-05/06.
+status: building — **L1 MERGED (PR #340, `586abf1c`, 2026-12-06)**, prod migration applied. P0 done: thinketh.is live, notetrellis.com on Vercel nameservers with apex + www 308 → thinketh.is; `*.notetrellis.com` waits on a green production deploy (blocked 2026-12-06 by the Google-fonts build failure, fixed on `fix/self-hosted-fonts`). **L2a BUILT 2026-12-06** on `feat/live-demos-l2` (9 MCP tools incl. `garden_demo_render`; `mcp:demos:smoke` 36/36). **L2b BUILT** same branch (demos in Finder, server-side). Next: L2c (releases from a build + the helper). §14 holds the AI-workflow design decided 2026-12-05/06.
 created: 2026-12-02
 updated: 2026-12-06
 owner_decisions: one demo origin for all demos — **notetrellis.com**, freed when the platform rebrands to **thinketh.is**; a subdomain per demo with a random suffix; demos are public and expire; cross-demo isolation is not a concern; the demo domain talks to DG only through fixed gateway endpoints; DG publishes one-way; everything stays in this repo; **Live Demo is a content type under + New → Code**; expiry lives on that item; no approval workflow for gateway actions; AI may publish and unpublish; drafts are visible only to their signed-in creator; prospect AI chats live 30 days; email goes through Resend (shared with notifications).
@@ -434,14 +434,18 @@ L2 is now four phases. Desktop work never needs a sandbox; the cloud workspace e
   width, reads a console error it introduced, fixes it, publishes.
 
 #### L2b — Demos in Finder (desktop)
-- [ ] `demo` becomes a Finder kind (a folder); the floor (§14.4) in the File Provider
+- [x] `demo` becomes a Finder kind (a folder); the floor (§14.4) in the File Provider
       extension AND the server sync endpoints; `.dgignore` (demos only, additive).
-- [ ] New text files inside a demo (UTF-8, < 1 MB) become **code items**; binaries stay
+- [x] New text files inside a demo (UTF-8, < 1 MB) become **code items**; binaries stay
       file items (D17).
-- [ ] Per-demo file-count / size / burst limits; Keep Downloaded for toolchain demos;
-      "last changed from …" in the Live Demo tab.
-- [ ] A demo-into-demo move from Finder is refused by the move service; the extension
-      reverts it and says why.
+- [x] Per-demo file-count / size / burst limits (owner email at most hourly).
+- [ ] Keep Downloaded for toolchain demos (with L2c's toolchain mode); "last changed from …"
+      in the Live Demo tab.
+- [x] A demo-into-demo move from Finder is refused by the move service (D24, #340).
+- [ ] Owner check: how the Finder extension shows that refused move (revert + message?).
+- Built 2026-12-06, server-side only (the extension needs no change: refusals answer
+  `excluded`, which it already keeps local). `demos:sync:smoke` 15/15; the existing
+  `sync:writes:smoke` 60/60.
 
 #### L2c — Releases from a build (desktop)
 - [ ] Toolchain mode per demo (suggested when a `package.json` with `build` appears).

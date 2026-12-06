@@ -8,6 +8,9 @@
  *  4. search and line slicing;
  *  5. guidance: one source, desktop-first only once demos sync to Finder,
  *     the server instructions carry it, demo results end with it;
+ *  8. Finder (L2b): the floor, .dgignore (additive only), text files in a
+ *     demo become code items, a demo reaches the Mac as a plain folder, and
+ *     every Finder entry point applies the rules;
  *  6. the operations: replacing needs the stamp you read, edits compare the
  *     stamp, AI publishes are recorded as AI, writes need the garden:demos
  *     grant, garden_read points at the tools, the grant has a label.
@@ -31,6 +34,8 @@ import {
 } from "../extensions/live-demos/lib/ai-guidance";
 import { MCP_CAPABILITIES } from "../lib/domain/mcp/capabilities";
 import { redactDraftText, redactDraftUrl } from "../extensions/live-demos/lib/redact";
+import { DGIGNORE_NAME, demoTextItemFor, isSyncFloorName, parseDgIgnore } from "../extensions/live-demos/lib/sync-rules";
+import { finderName, holdsViaContents, isFinderKind, showsAsFolder } from "../lib/domain/sync/feed-logic";
 
 let passed = 0;
 function check(name: string, fn: () => void) {
@@ -189,6 +194,49 @@ check("every message the renderer reports passes through the redaction", () => {
   assert.equal((render.match(/consoleErrors\.push\(redactDraftText\(/g) ?? []).length, 3, "console, uncaught and timeout messages");
   assert.equal((render.match(/failedRequests\.push\(\{ url: redactDraftUrl\(/g) ?? []).length, 2, "failed and >=400 requests");
   assert.ok(render.includes("shown: redactDraftUrl(page.url())") && render.includes("redactDraftText(await page.title()"));
+});
+
+console.log("\n8. Finder (L2b)");
+check("the floor: dependency folders and caches never sync, wherever they are", () => {
+  for (const name of ["node_modules", "__pycache__", "bower_components", "jspm_packages"]) assert.ok(isSyncFloorName(name), name);
+  for (const name of ["src", "dist", "modules", "node_modules2"]) assert.equal(isSyncFloorName(name), false, name);
+});
+check(".dgignore only adds; a line can't un-ignore the floor", () => {
+  const rules = parseDgIgnore("# build output\ndist/\n*.log\n!node_modules\n!/node_modules/\n");
+  assert.ok(rules.ignores("dist", true) && rules.ignores("dist/app.js", false));
+  assert.ok(rules.ignores("logs/server.log", false));
+  assert.equal(rules.ignores("src/app.js", false), false);
+  assert.deepEqual(rules.overriddenFloor, ["!node_modules", "!/node_modules/"]);
+  assert.equal(parseDgIgnore(null).ignores("anything.js", false), false);
+});
+check("text files in a demo become code items: known text, under 1 MB, valid UTF-8", () => {
+  const enc = new TextEncoder();
+  assert.equal(demoTextItemFor("styles.css", enc.encode("body{}"))?.text, "body{}");
+  assert.ok(demoTextItemFor("index.html", enc.encode("<p>é</p>")));
+  assert.ok(demoTextItemFor(DGIGNORE_NAME, enc.encode("dist/\n")));
+  assert.equal(demoTextItemFor("logo.png", enc.encode("PNG")), null, "binaries stay files");
+  assert.equal(demoTextItemFor("app.js", new Uint8Array([0xff, 0xfe, 0x00])), null, "invalid UTF-8 stays a file");
+  assert.equal(demoTextItemFor("big.json", new Uint8Array(1024 * 1024 + 1)), null, "over 1 MB stays a file");
+});
+check("a demo reaches the Mac as a plain folder holding its files directly", () => {
+  assert.ok(isFinderKind("demo") && showsAsFolder("demo") && !holdsViaContents("demo"));
+  assert.equal(finderName({ title: "Acme Pitch", contentType: "demo" }), "Acme Pitch");
+  const feed = read("lib/domain/sync/feed.ts");
+  assert.ok(feed.includes('contentType: kind === "demo" ? "folder" : kind'), "the extension sees an ordinary folder");
+  assert.ok(feed.includes("isFolder: showsAsFolder(kind)"));
+});
+check("every Finder entry point applies the rules; refusals say exactly \"excluded\"", () => {
+  const create = read("lib/domain/sync/create.ts");
+  assert.ok(/if \(isSyncFloorName\(request\.name\)\) return EXCLUDED;/.test(create), "create: floor first");
+  assert.ok(/if \(housekeeping && request\.name !== DGIGNORE_NAME\) return EXCLUDED;/.test(create) && /if \(housekeeping && !demo\) return EXCLUDED;/.test(create), "create: .dgignore only inside a demo");
+  assert.ok(/if \(decision\.excluded\) return EXCLUDED;/.test(create) && create.includes("createDemoTextNode("), "create: .dgignore/limits, then code items");
+  assert.ok(create.includes('message: "excluded"'), "the extension maps exactly this word to \"stays on this Mac\"");
+  const uploads = read("lib/domain/sync/uploads.ts");
+  assert.ok(/isSyncFloorName\(request\.name \?\? ""\)\) return bad\("excluded"\)/.test(uploads) && /demoSyncDecision\(demo, name, false, new Uint8Array\(0\), request\.size\)/.test(uploads), "large uploads too");
+  assert.ok(/if \(title !== null && isSyncFloorName\(title\)\)/.test(read("lib/domain/sync/writes.ts")), "renames can't sidestep the floor");
+  const gate = read("extensions/live-demos/server/sync-gate.ts");
+  assert.ok(/if \(name !== DGIGNORE_NAME\) \{[\s\S]{0,200}rules\.ignores\(relativePath, isFolder\)/.test(gate), ".dgignore can't hide itself");
+  assert.ok(/kind: "sync-limit", at: \{ gte: since \}/.test(gate) && gate.includes("notifyOwners("), "limit alerts: at most hourly, to the owners");
 });
 
 console.log(`\ndemos:tools:check passed (${passed} checks)`);

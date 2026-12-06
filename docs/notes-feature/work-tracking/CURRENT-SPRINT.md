@@ -25,6 +25,14 @@ last_updated: 2026-12-05
 - [ ] Ask it to publish → it gives you the address (after the notetrellis wildcard is live)
 - [ ] A token WITHOUT Live Demos can list and read a demo but is refused writing, with the grant named
 
+### L2b — demos in Finder (same branch)
+- [ ] My Garden in Finder: a Live Demo shows as a folder; its index.html / styles.css open in any editor
+- [ ] Edit styles.css in VS Code → the demo's draft shows the change; the file is still a code item in DG (opens in the code editor)
+- [ ] Create a new app.js in the demo's Finder folder → it appears in DG as a code item; drop a PNG in → it's a file
+- [ ] `npm install` something inside a demo folder → node_modules shows as "not synced" and stays on the Mac
+- [ ] Add a .dgignore with `dist/` → a dist folder stays on the Mac; `!node_modules` in it changes nothing
+- [ ] Drag one demo folder into another in Finder → refused; note what the extension shows
+
 ### Owner decisions
 - [ ] Production rendering backend (`DEMO_RENDER_CDP_URL`): home-server browserless, `@sparticuz/chromium` in a function, or a hosted service
 

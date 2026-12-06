@@ -28,6 +28,7 @@ import {
   finderPlacement,
   holdsViaContents,
   isFinderKind,
+  showsAsFolder,
   isUuid,
   shouldEndPage,
   versionOf,
@@ -227,7 +228,7 @@ export async function projectNodes(
 
   const sizes = await generatedSizes(
     nodes
-      .filter((n) => n.contentType !== "folder" && n.contentType !== "file" && placements.get(n.id) !== "gone")
+      .filter((n) => !showsAsFolder(n.contentType) && n.contentType !== "file" && placements.get(n.id) !== "gone")
       .map((n) => ({
         id: n.id,
         ownerId: scope.ownerId,
@@ -268,9 +269,10 @@ export async function projectNodes(
       id: node.id,
       parentId,
       name,
-      isFolder: kind === "folder",
-      contentType: kind,
-      contentVersion: kind === "folder" ? "0" : versionOf(contentDate),
+      isFolder: showsAsFolder(kind),
+      // A Live Demo reaches the Mac as an ordinary folder; the extension needs no new kind.
+      contentType: kind === "demo" ? "folder" : kind,
+      contentVersion: showsAsFolder(kind) ? "0" : versionOf(contentDate),
       metadataVersion: versionOf(node.updatedAt),
       size: node.filePayload ? Number(node.filePayload.fileSize) : (sizes.get(node.id) ?? null),
       modifiedAt: (contentDate ?? node.updatedAt).toISOString(),
