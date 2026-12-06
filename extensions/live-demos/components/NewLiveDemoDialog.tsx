@@ -11,7 +11,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Folder, Globe, RefreshCw } from "lucide-react";
+import { Folder, Globe, HelpCircle, RefreshCw } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ContentTreePicker, type PickerTarget } from "@/components/content/pickers/ContentTreePicker";
 import { resolveServerCreateParent } from "@/lib/domain/content/create-target";
@@ -218,6 +218,19 @@ function NewLiveDemoForm({ parentId, closeDialog }: { parentId: string | null; c
             ) : (
               <p className="text-xs text-muted-foreground">The random ending keeps the address hard to guess.</p>
             )}
+            {/* Owner ask (2026-12-05): explain the separate domain, posed as a question. */}
+            <details className="group text-xs text-muted-foreground">
+              <summary className="inline-flex cursor-pointer list-none items-center gap-1 hover:text-foreground [&::-webkit-details-marker]:hidden">
+                <HelpCircle className="h-3.5 w-3.5" aria-hidden />
+                Why isn&apos;t the demo on your garden&apos;s own address?
+              </summary>
+              <p className="mt-1 rounded-md border border-border bg-muted/40 px-2.5 py-2 leading-relaxed">
+                A demo runs code that you or an AI wrote. Browsers let code act with the sign-in of the site it runs
+                on, so on your garden&apos;s address that code could read your notes or change them as you. On its own
+                domain{origin ? ` (${origin})` : ""} it can&apos;t see your sign-in, your notes or anything else in your
+                garden. Prospects get a working site, and your garden stays out of its reach.
+              </p>
+            </details>
           </div>
 
           <div className="space-y-1">
