@@ -366,3 +366,77 @@ export const chatgptFetchInput = z.object({ id: z.string().describe("An id from 
 
 export type ReadPart = (typeof READ_PARTS)[number];
 export type ChatPart = (typeof CHAT_PARTS)[number];
+
+// ── Live Demos (LIVE-DEMOS-PLAN §14.3) ───────────────────────────────────
+// Path-based: an AI sees "files in a folder", never item ids.
+
+const demoIdField = z.string().describe("The Live Demo's id (garden_search with types [\"demo\"], or garden_list_tree).");
+const demoPathField = z.string().min(1).max(1024).describe('A path inside the demo\'s site, e.g. "index.html" or "css/site.css". Folders are created as needed.');
+
+export const demoFilesInput = z.object({
+  demoId: demoIdField,
+});
+
+export const demoReadInput = z.object({
+  demoId: demoIdField,
+  path: demoPathField,
+  offset: z.number().int().min(1).optional().describe("First line to return (1-based). Omit to start at the top."),
+  limit: z.number().int().min(1).max(5000).optional().describe("How many lines to return. Omit for the whole file."),
+});
+
+export const demoSearchInput = z.object({
+  demoId: demoIdField,
+  query: z.string().min(1).max(500).describe("Text to find in the demo's text files, line by line."),
+  regex: z.boolean().optional().describe("Treat query as a JavaScript regular expression. Default false."),
+  caseSensitive: z.boolean().optional().describe("Match case exactly. Default false."),
+});
+
+export const demoEditInput = z.object({
+  demoId: demoIdField,
+  path: demoPathField,
+  expectUpdatedAt: z.string().describe("The file's updatedAt from your last garden_demo_read (ISO). Refused if the file changed since."),
+  edits: z
+    .array(
+      z.object({
+        oldText: z.string().min(1).describe("Exact text to replace, copied from the file. Must occur exactly once (after earlier edits apply)."),
+        newText: z.string().describe("Replacement text; empty deletes oldText."),
+      })
+    )
+    .min(1)
+    .max(50)
+    .describe("Exact-text replacements applied in order; all or nothing."),
+});
+
+export const demoWriteInput = z.object({
+  demoId: demoIdField,
+  files: z
+    .array(
+      z.object({
+        path: demoPathField,
+        content: z.string().describe("The whole file's text (max 1 MB). HTML files become pages; everything else a code file."),
+        expectUpdatedAt: z.string().optional().describe("Required to REPLACE an existing file: its updatedAt from your last read."),
+      })
+    )
+    .min(1)
+    .max(50)
+    .describe("Files to create, or replace whole. For small changes to an existing file use garden_demo_edit."),
+});
+
+export const demoDeleteInput = z.object({
+  demoId: demoIdField,
+  paths: z.array(demoPathField).min(1).max(50).describe("Files or folders to move to the trash (restorable from the garden's trash)."),
+});
+
+export const demoCreateInput = z.object({
+  parentId: z.string().describe("Folder or note to create the demo in (never inside another Live Demo, never the garden root)."),
+  title: z.string().min(1).max(255).describe("The demo's name, e.g. \"Acme — Support Portal\"."),
+  slugPrefix: z.string().max(58).optional().describe("Start of the web address; a random 4-character ending is added. Defaults to the title."),
+  expiresInDays: z.number().int().min(1).max(365).optional().describe("Days until the public address stops serving. Default 14."),
+  starter: z.boolean().optional().describe("Add index.html and styles.css to start from. Default true."),
+});
+
+export const demoPublishInput = z.object({
+  demoId: demoIdField,
+  action: z.enum(["publish", "unpublish", "extend", "status"]).describe("publish the current files (checks run first), unpublish, extend the expiry, or report status."),
+  days: z.number().int().min(1).max(90).optional().describe("For extend: days to add (default 7), counted from the later of now and the current expiry."),
+});

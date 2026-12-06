@@ -1,0 +1,215 @@
+import "server-only";
+
+/**
+ * MCP tools for Live Demos (LIVE-DEMOS-PLAN §14.3). Thin wrappers: scope and
+ * ownership here, the operations in extensions/live-demos/server/ai-files.ts.
+ * Every demo result ends with the "How to work on this demo" guidance (one
+ * source, extensions/live-demos/lib/ai-guidance.ts), and the facts an agent
+ * acts on ride in structuredContent too (Claude Code shows only that).
+ */
+
+import { logger } from "@/lib/core/logger";
+import { holdingContentTypes } from "@/lib/domain/content/containers";
+import { prisma } from "@/lib/database/client";
+import { demoWorkflowGuidance } from "@/extensions/live-demos/lib/ai-guidance";
+import { sliceLines } from "@/extensions/live-demos/lib/site-files";
+import {
+  createDemoForAi,
+  deleteDemoPaths,
+  demoPublishAction,
+  editDemoFile,
+  listDemoSite,
+  readDemoFile,
+  searchDemoSite,
+  writeDemoFiles,
+} from "@/extensions/live-demos/server/ai-files";
+import { loadOwnedDemo, type DemoRecord } from "@/extensions/live-demos/server/service";
+import type { McpScope } from "../jurisdiction";
+import { internalError, ok, refuse, type McpToolResult } from "../results";
+
+const NOT_A_DEMO = "That id isn't a Live Demo reachable with this token. Find demos with garden_search (types [\"demo\"]).";
+
+async function demoInScope(scope: McpScope, demoId: string): Promise<DemoRecord | null> {
+  if (!(await scope.nodeInScope(demoId))) return null;
+  return loadOwnedDemo(demoId, scope.userId);
+}
+
+function guidance(demo: DemoRecord): string {
+  return `\n\n${demoWorkflowGuidance({ demoId: demo.contentId })}`;
+}
+
+async function guarded(tool: string, args: object, fn: () => Promise<McpToolResult>): Promise<McpToolResult> {
+  try {
+    return await fn();
+  } catch (error) {
+    logger.warn({ layer: "ai", event: `mcp:${tool}_caught`, summary: `${tool} failed`, error });
+    return internalError(tool, error, Object.keys(args));
+  }
+}
+
+export function demoFiles(scope: McpScope, input: { demoId: string }): Promise<McpToolResult> {
+  return guarded("garden_demo_files", input, async () => {
+    const demo = await demoInScope(scope, input.demoId);
+    if (!demo) return refuse(NOT_A_DEMO);
+    const listing = await listDemoSite(demo);
+    const lines = listing.files.map((f) => `${f.path}  (${f.kind}${f.language ? `, ${f.language}` : ""}, ${f.bytes} B, updatedAt ${f.updatedAt})`);
+    const text = [
+      `Live Demo "${listing.demo.title}" — ${listing.demo.status}${listing.demo.url ? ` · ${listing.demo.url}` : ""}${listing.demo.expiresAt ? ` · expires ${listing.demo.expiresAt}` : " · no expiry"}`,
+      "",
+      lines.length ? `Site files (${lines.length}):\n${lines.join("\n")}` : "No site files yet. Create index.html with garden_demo_write.",
+      listing.problems.length ? `\nBlocking problems:\n- ${listing.problems.join("\n- ")}` : "",
+      listing.notPublished.length ? `\nNot published (resources):\n- ${listing.notPublished.map((n) => `${n.title}: ${n.reason}`).join("\n- ")}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+    return ok(text + guidance(demo), { ...listing });
+  });
+}
+
+export function demoRead(scope: McpScope, input: { demoId: string; path: string; offset?: number; limit?: number }): Promise<McpToolResult> {
+  return guarded("garden_demo_read", input, async () => {
+    const demo = await demoInScope(scope, input.demoId);
+    if (!demo) return refuse(NOT_A_DEMO);
+    const file = await readDemoFile(demo, input.path);
+    if (file.error) return refuse(file.error);
+    if (file.text === undefined) {
+      return ok(`${file.path} is an uploaded file (${file.mimeType}, ${file.bytes} B), not text. updatedAt ${file.updatedAt}.`, {
+        path: file.path,
+        kind: "file",
+        mimeType: file.mimeType,
+        bytes: file.bytes,
+        updatedAt: file.updatedAt,
+      });
+    }
+    const part = sliceLines(file.text, input.offset, input.limit);
+    const header = `${file.path} (${file.kind}, ${file.bytes} B, ${part.totalLines} lines) updatedAt ${file.updatedAt}${part.nextOffset ? ` — more from line ${part.nextOffset}` : ""}`;
+    return ok(`${header}\n\n${part.text}`, {
+      path: file.path,
+      kind: file.kind,
+      updatedAt: file.updatedAt,
+      totalLines: part.totalLines,
+      nextOffset: part.nextOffset,
+      content: part.text,
+    });
+  });
+}
+
+export function demoSearch(scope: McpScope, input: { demoId: string; query: string; regex?: boolean; caseSensitive?: boolean }): Promise<McpToolResult> {
+  return guarded("garden_demo_search", input, async () => {
+    const demo = await demoInScope(scope, input.demoId);
+    if (!demo) return refuse(NOT_A_DEMO);
+    const result = await searchDemoSite(demo, input.query, { regex: input.regex, caseSensitive: input.caseSensitive });
+    if (result.error) return refuse(result.error);
+    const text = result.matches.length
+      ? result.matches.map((m) => `${m.path}:${m.line}: ${m.text}`).join("\n") + (result.truncated ? "\n(more matches; narrow the query)" : "")
+      : "No matches.";
+    return ok(text, { matches: result.matches, truncated: result.truncated });
+  });
+}
+
+export function demoEdit(
+  scope: McpScope,
+  input: { demoId: string; path: string; expectUpdatedAt: string; edits: Array<{ oldText: string; newText: string }> },
+): Promise<McpToolResult> {
+  return guarded("garden_demo_edit", input, async () => {
+    const demo = await demoInScope(scope, input.demoId);
+    if (!demo) return refuse(NOT_A_DEMO);
+    const result = await editDemoFile(demo, input.path, input.edits, input.expectUpdatedAt);
+    if (result.error) return refuse(result.error);
+    return ok(
+      `Edited ${result.path} (${input.edits.length} change${input.edits.length === 1 ? "" : "s"}). Now updatedAt ${result.updatedAt}. The draft shows it now; the public address changes when you publish.`,
+      { path: result.path, updatedAt: result.updatedAt, edits: input.edits.length },
+    );
+  });
+}
+
+export function demoWrite(
+  scope: McpScope,
+  input: { demoId: string; files: Array<{ path: string; content: string; expectUpdatedAt?: string }> },
+): Promise<McpToolResult> {
+  return guarded("garden_demo_write", input, async () => {
+    const demo = await demoInScope(scope, input.demoId);
+    if (!demo) return refuse(NOT_A_DEMO);
+    const results = await writeDemoFiles(demo, input.files);
+    const done = results.filter((r) => r.action !== "refused");
+    const text = results
+      .map((r) => (r.action === "refused" ? `✗ ${r.path}: ${r.reason}` : `✓ ${r.path} ${r.action} (updatedAt ${r.updatedAt})`))
+      .join("\n");
+    const summary = `${done.length} of ${results.length} written. The draft shows them now; the public address changes when you publish.`;
+    const result = ok(`${text}\n\n${summary}`, { results, written: done.length, refused: results.length - done.length });
+    return done.length === 0 ? { ...result, isError: true } : result;
+  });
+}
+
+export function demoDelete(scope: McpScope, input: { demoId: string; paths: string[] }): Promise<McpToolResult> {
+  return guarded("garden_demo_delete", input, async () => {
+    const demo = await demoInScope(scope, input.demoId);
+    if (!demo) return refuse(NOT_A_DEMO);
+    const results = await deleteDemoPaths(demo, input.paths);
+    const text = results.map((r) => (r.action === "refused" ? `✗ ${r.path}: ${r.reason}` : `✓ ${r.path} ${r.reason}`)).join("\n");
+    return ok(text, { results });
+  });
+}
+
+export function demoCreate(
+  scope: McpScope,
+  input: { parentId: string; title: string; slugPrefix?: string; expiresInDays?: number; starter?: boolean },
+): Promise<McpToolResult> {
+  return guarded("garden_demo_create", input, async () => {
+    if (!(await scope.nodeInScope(input.parentId))) {
+      return refuse("That parent isn't reachable with this token. Use garden_list_tree to choose a folder.");
+    }
+    const parent = await prisma.contentNode.findFirst({
+      where: { id: input.parentId, ownerId: scope.userId, deletedAt: null, contentType: { in: holdingContentTypes() as never[] } },
+      select: { id: true },
+    });
+    if (!parent) return refuse("That parent can't hold content (it must be a folder or a note).");
+    const created = await createDemoForAi({
+      userId: scope.userId,
+      parentId: parent.id,
+      title: input.title,
+      slugPrefix: input.slugPrefix,
+      expiresInDays: input.expiresInDays,
+      starter: input.starter,
+    });
+    if (created.error || !created.demo) return refuse(created.error ?? "Couldn't create the demo.");
+    const demo = created.demo;
+    const listing = await listDemoSite(demo);
+    return ok(
+      `Created the Live Demo "${demo.title}" (${demo.contentId}) as a DRAFT. Address when published: ${listing.demo.url}. ${listing.files.length} starter file(s).` +
+        guidance(demo),
+      { demoId: demo.contentId, slug: demo.slug, url: listing.demo.url, status: "draft", files: listing.files },
+    );
+  });
+}
+
+export function demoPublish(
+  scope: McpScope,
+  input: { demoId: string; action: "publish" | "unpublish" | "extend" | "status"; days?: number },
+): Promise<McpToolResult> {
+  return guarded("garden_demo_publish", input, async () => {
+    const demo = await demoInScope(scope, input.demoId);
+    if (!demo) return refuse(NOT_A_DEMO);
+    const result = await demoPublishAction(demo, input.action, input.days);
+    if (input.action === "publish") {
+      const outcome = result.outcome;
+      const issues = outcome?.preflight.issues ?? [];
+      if (!outcome?.published) {
+        const blocking = issues.filter((i) => i.severity === "block").map((i) => `- ${i.message}`);
+        return refuse(`Not published. Fix these first:\n${blocking.join("\n")}`, { published: false, issues });
+      }
+      const warnings = issues.filter((i) => i.severity === "warn").map((i) => `- ${i.message}`);
+      return ok(
+        `Published ${outcome.fileCount} files to ${outcome.url}.${warnings.length ? `\nWarnings:\n${warnings.join("\n")}` : ""} Tell the user the address; it stays public until it expires or is unpublished.`,
+        { published: true, url: outcome.url, releaseId: outcome.releaseId, fileCount: outcome.fileCount, issues },
+      );
+    }
+    const text =
+      input.action === "unpublish"
+        ? "Unpublished: the address now shows nothing. Releases are kept; publish again any time."
+        : input.action === "extend"
+          ? `Extended: the address now serves until ${result.expiresAt}.`
+          : `Status: ${result.status}${result.expiresAt ? `, expires ${result.expiresAt}` : ", no expiry"}. Address: ${result.url}.`;
+    return ok(text + guidance(demo), { action: input.action, status: result.status, expiresAt: result.expiresAt ?? null, url: result.url });
+  });
+}
