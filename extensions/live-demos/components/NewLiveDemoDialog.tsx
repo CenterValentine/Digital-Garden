@@ -4,14 +4,16 @@
  * + New → Code → Live Demo… (LIVE-DEMOS-PLAN.md §4.2).
  *
  * Creates a draft demo through the ordinary content route, so it lands in the
- * tree like anything else. "Blank starter" adds index.html + styles.css as its
- * children; "A folder I already have" points the demo at that folder instead,
- * with nothing copied. Every demo starts as a Draft: creating never publishes.
+ * tree like anything else, with index.html + styles.css as its children.
+ * WHERE it goes is decided by the "+" the user pressed (owner, 2026-12-05);
+ * the dialog only shows that location and lets it be changed. Every demo
+ * starts as a Draft: creating never publishes.
  */
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Folder, Globe, HelpCircle, RefreshCw } from "lucide-react";
+import { useTreeTargetStore } from "@/state/tree-target-store";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ContentTreePicker, type PickerTarget } from "@/components/content/pickers/ContentTreePicker";
 import { resolveServerCreateParent } from "@/lib/domain/content/create-target";
@@ -22,9 +24,8 @@ import { liveDemosApi } from "../lib/api";
 import { useLiveDemos } from "../state/live-demos-store";
 
 type ExpiryChoice = "14" | "30" | "date" | "never";
-type StartChoice = "blank" | "folder";
-
-const FOLDER_ONLY = new Set(["folder"]);
+/** Where a demo may be created: anything that holds content, except another demo. */
+const LOCATION_TYPES = new Set(["folder", "note"]);
 
 const STARTER_HTML = (title: string) => `<!doctype html>
 <html lang="en">
@@ -85,11 +86,32 @@ function NewLiveDemoForm({ parentId, closeDialog }: { parentId: string | null; c
   const [availability, setAvailability] = useState<{ slug: string; ok: boolean; reason: string | null } | null>(null);
   const [expiry, setExpiry] = useState<ExpiryChoice>("14");
   const [expiryDate, setExpiryDate] = useState("");
-  const [start, setStart] = useState<StartChoice>("blank");
-  const [folder, setFolder] = useState<PickerTarget | null>(null);
+  // The "+" target, resolved once to server space; "Change" replaces it.
+  const [location, setLocation] = useState<{ id: string | null; title: string | null }>(() => {
+    const id = resolveServerCreateParent(parentId);
+    const addTarget = useTreeTargetStore.getState().addTarget;
+    const title = id === null ? "the top level" : addTarget && addTarget.serverParentId === id ? addTarget.label : null;
+    return { id, title };
+  });
   const [pickerAnchor, setPickerAnchor] = useState<HTMLElement | null>(null);
   const [busy, setBusy] = useState(false);
   const checkSeq = useRef(0);
+
+  // A "+" from somewhere other than the tree's own target (a context menu):
+  // look the title up once.
+  useEffect(() => {
+    if (location.title !== null || location.id === null) return;
+    let cancelled = false;
+    void fetch(`/api/content/content/${location.id}`)
+      .then((response) => response.json())
+      .then((body: { data?: { title?: string } }) => {
+        if (!cancelled) setLocation((current) => (current.id === location.id ? { ...current, title: body.data?.title ?? "this folder" } : current));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [location.id, location.title]);
 
   const effectivePrefix = prefixTouched ? slugifyDemoPrefix(prefix) : slugifyDemoPrefix(name);
   const slug = `${effectivePrefix || "demo"}-${suffix}`;
@@ -119,13 +141,13 @@ function NewLiveDemoForm({ parentId, closeDialog }: { parentId: string | null; c
   const expiresAt =
     expiry === "never" ? null : expiry === "date" ? (expiryDate ? new Date(`${expiryDate}T23:59:59`).toISOString() : "") : addDays(Number(expiry));
   const canCreate =
-    !busy && name.trim().length > 0 && !addressProblem && expiresAt !== "" && (start !== "folder" || folder !== null);
+    !busy && name.trim().length > 0 && !addressProblem && expiresAt !== "";
 
   async function handleCreate() {
     if (!canCreate) return;
     setBusy(true);
     const title = name.trim();
-    const serverParent = resolveServerCreateParent(parentId);
+    const serverParent = location.id;
     try {
       const created = await withOptimisticTreeRow(
         { title, contentType: "demo", parentId: serverParent },
@@ -137,7 +159,7 @@ function NewLiveDemoForm({ parentId, closeDialog }: { parentId: string | null; c
               title,
               parentId: serverParent,
               contentType: "demo",
-              demo: { slug, expiresAt, siteRootId: start === "folder" ? folder?.id : null },
+              demo: { slug, expiresAt },
             }),
           });
           const body = (await response.json().catch(() => ({}))) as { success?: boolean; data?: { id: string }; error?: { message?: string } };
@@ -146,11 +168,9 @@ function NewLiveDemoForm({ parentId, closeDialog }: { parentId: string | null; c
         },
         (data) => data.id,
       );
-      if (start === "blank") {
-        await createChild(created.id, { title: "index.html", html: STARTER_HTML(title) });
-        await createChild(created.id, { title: "styles.css", code: STARTER_CSS, language: "css" });
-        syncTreeQuietly();
-      }
+      await createChild(created.id, { title: "index.html", html: STARTER_HTML(title) });
+      await createChild(created.id, { title: "styles.css", code: STARTER_CSS, language: "css" });
+      syncTreeQuietly();
       closeDialog();
       useContentStore.getState().setSelectedContentId(created.id, { title, contentType: "demo" });
       toast.success("Live Demo created as a draft", { description: "Preview it, then publish when it's ready." });
@@ -162,10 +182,6 @@ function NewLiveDemoForm({ parentId, closeDialog }: { parentId: string | null; c
 
   const fieldClass =
     "h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary/40";
-  const choiceClass = (active: boolean) =>
-    `flex w-full items-start gap-3 rounded-md border px-3 py-2 text-left text-sm transition-colors ${
-      active ? "border-primary/60 bg-primary/5" : "border-border hover:bg-muted/50"
-    }`;
 
   return (
     <>
@@ -257,44 +273,20 @@ function NewLiveDemoForm({ parentId, closeDialog }: { parentId: string | null; c
             )}
           </div>
 
-          <div className="space-y-1.5">
-            <span className="text-xs font-medium text-muted-foreground">Start from</span>
-            <button type="button" className={choiceClass(start === "blank")} onClick={() => setStart("blank")}>
-              <span className="mt-0.5 font-medium">Blank starter</span>
-              <span className="text-muted-foreground">index.html and styles.css, inside the demo</span>
-            </button>
-            <button
-              type="button"
-              className={choiceClass(start === "folder")}
-              onClick={(event) => {
-                setStart("folder");
-                if (!folder) setPickerAnchor(event.currentTarget);
-              }}
-            >
-              <Folder className="mt-0.5 h-4 w-4 shrink-0" />
-              <span className="min-w-0">
-                <span className="block font-medium">A folder I already have</span>
-                <span className="block truncate text-muted-foreground">
-                  {folder ? `Serves “${folder.title}” as it is. Nothing is copied.` : "Pick a folder; its files become the site"}
-                </span>
-              </span>
-              {start === "folder" && folder && (
-                <span
-                  role="button"
-                  tabIndex={0}
-                  className="ml-auto text-xs text-primary"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    setPickerAnchor(event.currentTarget as HTMLElement);
-                  }}
-                >
-                  Change
-                </span>
-              )}
-            </button>
-            <p className="px-1 text-xs text-muted-foreground">
-              Upload, Ask AI and From Claude Code arrive next (plan L2).
-            </p>
+          <div className="space-y-1">
+            <span className="text-xs font-medium text-muted-foreground">Location</span>
+            <div className="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm">
+              <Folder className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+              <span className="min-w-0 flex-1 truncate">{location.title ?? "…"}</span>
+              <button
+                type="button"
+                className="shrink-0 text-xs text-primary hover:underline"
+                onClick={(event) => setPickerAnchor(event.currentTarget)}
+              >
+                Change
+              </button>
+            </div>
+            <p className="text-xs text-muted-foreground">Starts with index.html and styles.css inside the demo.</p>
           </div>
         </div>
 
@@ -315,10 +307,10 @@ function NewLiveDemoForm({ parentId, closeDialog }: { parentId: string | null; c
         {pickerAnchor && (
           <ContentTreePicker
             anchorEl={pickerAnchor}
-            eligibleTypes={FOLDER_ONLY}
-            searchPlaceholder="Find a folder…"
-            onPick={(target) => {
-              setFolder(target);
+            eligibleTypes={LOCATION_TYPES}
+            searchPlaceholder="Where should the demo go?"
+            onPick={(target: PickerTarget) => {
+              setLocation({ id: target.id, title: target.title });
               setPickerAnchor(null);
             }}
             onClose={() => setPickerAnchor(null)}
