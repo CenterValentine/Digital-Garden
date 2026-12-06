@@ -238,7 +238,7 @@ function NewLiveDemoForm({ parentId, closeDialog }: { parentId: string | null; c
             <details className="group text-xs text-muted-foreground">
               <summary className="inline-flex cursor-pointer list-none items-center gap-1 hover:text-foreground [&::-webkit-details-marker]:hidden">
                 <HelpCircle className="h-3.5 w-3.5" aria-hidden />
-                Why isn&apos;t the demo on your garden&apos;s own address?
+                Why do we use a different domain?
               </summary>
               <p className="mt-1 rounded-md border border-border bg-muted/40 px-2.5 py-2 leading-relaxed">
                 A demo runs code that you or an AI wrote. Browsers let code act with the sign-in of the site it runs
