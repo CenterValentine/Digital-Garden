@@ -23,6 +23,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import { hostname } from "node:os";
 import { SESSION_PARTITION, getAppOrigin, getAppUrl } from "../shared/config";
+import { isCaptureWindow } from "./capture";
 import { setUpFinderAfterSignIn } from "./finder";
 
 /** How long the browser has to come back before the listener gives up. */
@@ -177,7 +178,14 @@ async function installSession(sessionResult: ExchangeResult["session"]): Promise
 }
 
 function reloadAppWindows(): void {
-  const windows = BrowserWindow.getAllWindows();
+  // The warm capture window keeps its own page: reload it in place so it picks up
+  // the new session. Sending it to the workspace broke capture until relaunch
+  // (found in M2).
+  const windows = BrowserWindow.getAllWindows().filter((win) => {
+    if (!isCaptureWindow(win)) return true;
+    win.webContents.reload();
+    return false;
+  });
   for (const win of windows) void win.loadURL(getAppUrl());
   const first = windows[0];
   if (first) {

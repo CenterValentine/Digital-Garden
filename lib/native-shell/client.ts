@@ -18,7 +18,14 @@
 export type WebToNativeMessage =
   | { type: "web:open-external-url"; url: string }
   | { type: "web:set-title"; title: string }
-  | { type: "web:start-browser-sign-in" };
+  | { type: "web:start-browser-sign-in" }
+  | { type: "web:capture-close"; result: "saved" | "cancelled" };
+
+/** Mirror of desktop/src/shared/messages.ts (`NativeToWebMessage`), the parts the web reads. */
+export type NativeToWebMessage =
+  | { type: "native:ready"; shell: "desktop"; version: string; capabilities: readonly string[] }
+  | { type: "native:connectivity"; online: boolean }
+  | { type: "native:capture-shown" };
 
 interface DesktopBridge {
   shell: "desktop";
@@ -56,4 +63,19 @@ export function postToNativeShell(message: WebToNativeMessage): boolean {
   if (!bridge) return false;
   bridge.postMessage(message);
   return true;
+}
+
+/**
+ * Listen for messages from the shell. Returns an unsubscribe function (a no-op
+ * when there is no shell). Payloads come from the shell's own process, but are
+ * still narrowed by `type` before use.
+ */
+export function onNativeShellMessage(listener: (message: NativeToWebMessage) => void): () => void {
+  const bridge = desktopBridge();
+  if (!bridge) return () => {};
+  return bridge.onMessage((raw) => {
+    if (raw && typeof raw === "object" && typeof (raw as { type?: unknown }).type === "string") {
+      listener(raw as NativeToWebMessage);
+    }
+  });
 }
