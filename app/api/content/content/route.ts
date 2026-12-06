@@ -1016,7 +1016,7 @@ export async function POST(request: NextRequest) {
       const { buildDemoPayloadCreate } = await import(
         "@/extensions/live-demos/server/create"
       );
-      const demo = await buildDemoPayloadCreate(session.user.id, body.demo);
+      const demo = await buildDemoPayloadCreate(session.user.id, body.demo, parentId || null);
       if (demo.error || !demo.payload) {
         return NextResponse.json(
           { success: false, error: demo.error ?? { code: "VALIDATION_ERROR", message: "Invalid demo." } },

@@ -8,6 +8,8 @@
  * This ensures consistency and reduces maintenance burden.
  */
 
+import { filterCreateMenuInsideDemo } from "@/lib/domain/content/demo-nesting";
+import { isCreateTargetInsideDemo } from "@/lib/domain/content/create-target";
 import { CODE_SUBMENU_ID } from "@/lib/extensions/menu-slots";
 import {
   File,
@@ -526,5 +528,7 @@ export function getNewContentMenuItems(
     disabled: true,
   });
 
-  return items;
+  // Inside a Live Demo: no people, books, generated images or nested demos
+  // (owner, 2026-12-05; image FILES still upload).
+  return isCreateTargetInsideDemo(normalizedParentId) ? filterCreateMenuInsideDemo(items) : items;
 }

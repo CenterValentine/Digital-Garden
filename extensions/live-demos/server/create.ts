@@ -9,7 +9,8 @@
 
 import type { Prisma } from "@/lib/database/generated/prisma";
 import { prisma } from "@/lib/database/client";
-import { checkDemoSlug } from "../lib/slug";
+import { buildDemoSlug, checkDemoSlug, randomDemoSuffix } from "../lib/slug";
+import { demoNestingRefusal } from "@/lib/domain/content/demo-nesting.server";
 
 export interface DemoCreateInput {
   slug?: string;
@@ -31,7 +32,15 @@ export async function isDemoSlugTaken(slug: string): Promise<boolean> {
   return Boolean(row);
 }
 
-export async function buildDemoPayloadCreate(userId: string, input: DemoCreateInput | undefined): Promise<DemoCreateResult> {
+export async function buildDemoPayloadCreate(
+  userId: string,
+  input: DemoCreateInput | undefined,
+  parentId: string | null = null,
+): Promise<DemoCreateResult> {
+  // Never inside another demo (owner, 2026-12-05).
+  const nesting = await demoNestingRefusal({ targetParentId: parentId, creatingDemo: true });
+  if (nesting) return { error: { code: "VALIDATION_ERROR", message: nesting } };
+
   const slug = (input?.slug ?? "").trim().toLowerCase();
   const check = checkDemoSlug(slug);
   if (!check.valid) return { error: { code: "VALIDATION_ERROR", message: check.reason ?? "Invalid address." } };
@@ -70,5 +79,34 @@ export async function buildDemoPayloadCreate(userId: string, input: DemoCreateIn
         },
       },
     },
+  };
+}
+
+/**
+ * The DemoPayload for a duplicated demo: a new DRAFT with its own fresh
+ * address (slugs are unique, and a copy must never take over the original's
+ * public site), the same expiry and pointed folder, and no releases.
+ */
+export async function duplicateDemoPayloadCreate(
+  original: { expiresAt: Date | null; siteRootId: string | null },
+  originalContentId: string,
+  newTitle: string,
+): Promise<Prisma.DemoPayloadCreateWithoutContentInput> {
+  let slug = "";
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const candidate = buildDemoSlug(newTitle, randomDemoSuffix());
+    if (checkDemoSlug(candidate).valid && !(await isDemoSlugTaken(candidate))) {
+      slug = candidate;
+      break;
+    }
+  }
+  if (!slug) throw new Error("Couldn't find a free address for the duplicated demo.");
+  return {
+    slug,
+    status: "draft",
+    expiresAt: original.expiresAt,
+    ...(original.siteRootId ? { siteRoot: { connect: { id: original.siteRootId } } } : {}),
+    source: { kind: "duplicate", fromContentId: originalContentId } as Prisma.InputJsonValue,
+    settings: {} as Prisma.InputJsonValue,
   };
 }

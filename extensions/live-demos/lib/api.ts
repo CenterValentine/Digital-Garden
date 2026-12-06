@@ -70,5 +70,9 @@ export const liveDemosApi = {
   rollback: (id: string, releaseId: string) =>
     call<DemoSummaryDto>(`/api/live-demos/${id}/rollback`, { method: "POST", body: JSON.stringify({ releaseId }) }),
   suggestSlug: (name: string) => call<SlugCheckDto>(`/api/live-demos/slug?name=${encodeURIComponent(name)}`),
+  location: (parentId: string | null) =>
+    call<{ id: string | null; title: string; movedBesideDemo: string | null }>(
+      `/api/live-demos/location${parentId ? `?parentId=${encodeURIComponent(parentId)}` : ""}`,
+    ),
   checkSlug: (slug: string) => call<SlugCheckDto>(`/api/live-demos/slug?slug=${encodeURIComponent(slug)}`),
 };

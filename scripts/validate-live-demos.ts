@@ -12,7 +12,9 @@
  *  5. tree → site: what publishes, at which path, collisions, resources;
  *  6. preflight: missing index and leaked secrets block; hints only warn;
  *  7. servability: expiry/pause/kill per request; draft tokens lapse;
- *  8. what never reaches a public demo: share pages, non-file items.
+ *  8. what never reaches a public demo: share pages, non-file items;
+ *  9. a demo never inside a demo (create, move, duplicate) and what "+ New"
+ *     hides inside one (owner, 2026-12-05).
  *
  * Pure + source pins; no database. Mutation-tested (see the PR).
  */
@@ -32,6 +34,11 @@ import { preflightDemo } from "../extensions/live-demos/lib/preflight";
 import { demoServability, draftTokenUsable, effectiveDemoStatus } from "../extensions/live-demos/lib/servability";
 import { newDraftToken } from "../extensions/live-demos/lib/token";
 import { demoMimeType } from "../extensions/live-demos/lib/mime";
+import {
+  CREATE_IDS_HIDDEN_INSIDE_DEMO,
+  filterCreateMenuInsideDemo,
+  wouldNestDemo,
+} from "../lib/domain/content/demo-nesting";
 
 let passed = 0;
 function check(name: string, fn: () => void) {
@@ -241,6 +248,57 @@ check("raw TypeScript/JSX is served as text, never as script", () => {
   assert.equal(demoMimeType("a.tsx"), "text/plain; charset=utf-8");
   assert.equal(demoMimeType("a.js"), "text/javascript; charset=utf-8");
   assert.equal(demoMimeType("a.unknown", "image/png"), "image/png");
+});
+
+console.log("\n9. a demo never inside a demo; + New inside a demo");
+check("the rule: only a demo-holding item into a demo subtree is refused", () => {
+  assert.equal(wouldNestDemo({ targetInsideDemo: true, movingContainsDemo: true }), true);
+  assert.equal(wouldNestDemo({ targetInsideDemo: true, movingContainsDemo: false }), false);
+  assert.equal(wouldNestDemo({ targetInsideDemo: false, movingContainsDemo: true }), false);
+});
+check("every seam that sets a parent asks the rule", () => {
+  const move = read("lib/domain/content/move-content.ts");
+  assert.ok(/demoNestingRefusal\(\{ targetParentId: storageTargetParentId \?\? targetParentId, movingId: contentId \}\)/.test(move), "move service (web, drag, Finder)");
+  assert.ok(/if \(demoRefusal\) return fail\(/.test(move));
+  const create = read("extensions/live-demos/server/create.ts");
+  assert.ok(/demoNestingRefusal\(\{ targetParentId: parentId, creatingDemo: true \}\)/.test(create), "demo create");
+  assert.ok(/if \(nesting\) return \{ error: \{ code: "VALIDATION_ERROR", message: nesting \} \};/.test(create), "demo create refuses on the answer");
+  assert.ok(read("app/api/content/content/route.ts").includes("buildDemoPayloadCreate(session.user.id, body.demo, parentId || null)"), "create route passes the parent");
+  const nesting = read("lib/domain/content/demo-nesting.server.ts");
+  assert.ok(nesting.includes(".sort((a, b) => b.depth - a.depth)"), "beside the OUTERMOST demo");
+  assert.ok(read("extensions/live-demos/server/routes.ts").includes("parentId = enclosing.parentId"), "the dialog's location steps outside");
+});
+check("a duplicated demo is a new draft at a fresh address", () => {
+  const dup = read("app/api/content/content/duplicate/route.ts");
+  assert.ok(dup.includes("duplicateDemoPayloadCreate("));
+  assert.equal((dup.match(/demoPayload: true/g) ?? []).length, 2, "both duplicate queries load the demo payload");
+  const create = read("extensions/live-demos/server/create.ts");
+  assert.ok(/status: "draft",\s*expiresAt: original\.expiresAt/.test(create));
+  assert.ok(create.includes("!(await isDemoSlugTaken(candidate))"));
+});
+check("+ New inside a demo hides people, Reader, AI image and Live Demo; uploads stay", () => {
+  const menu = [
+    { id: "new-file-upload" },
+    { id: "add-people-target" },
+    { id: "new-reader", submenu: [{ id: "reader-open-library" }] },
+    { id: "new-ai", submenu: [{ id: "new-ai-image" }] },
+    { id: "new-code-menu", submenu: [{ id: "new-code" }, { id: "new-html" }, { id: "live-demos-new" }] },
+  ];
+  assert.deepEqual(filterCreateMenuInsideDemo(menu), [
+    { id: "new-file-upload" },
+    { id: "new-code-menu", submenu: [{ id: "new-code" }, { id: "new-html" }] },
+  ]);
+  assert.ok(read("components/content/menu-items/new-content-menu.tsx").includes("isCreateTargetInsideDemo(normalizedParentId) ? filterCreateMenuInsideDemo(items) : items"));
+});
+check("the hidden ids still exist where the menus define them (a rename can't un-hide)", () => {
+  const where: Record<string, string> = {
+    "add-people-target": "components/content/menu-items/new-content-menu.tsx",
+    "new-ai-image": "components/content/menu-items/new-content-menu.tsx",
+    "new-reader": "extensions/reader/client.tsx",
+    "live-demos-new": "extensions/live-demos/client.tsx",
+  };
+  assert.deepEqual([...CREATE_IDS_HIDDEN_INSIDE_DEMO].sort(), Object.keys(where).sort());
+  for (const [id, file] of Object.entries(where)) assert.ok(read(file).includes(`id: "${id}"`), `${id} in ${file}`);
 });
 
 console.log(`\ndemos:host:check passed (${passed} checks)`);

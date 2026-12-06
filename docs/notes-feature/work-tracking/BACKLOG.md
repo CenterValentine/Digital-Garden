@@ -18,6 +18,9 @@ last_updated: 2026-12-05
 - ⚪ **L5 AI in demos** (budgets via `pricing.ts`; transcripts on `Conversation` + `demoId`/`expiresAt`, daily `demo-sweep` cron). **L6** fake logins, esbuild. **L7** split host project, export to GitHub.
 - ⚪ Settings page for Live Demos (read-only origin + verification status, defaults). L1 reads `LIVE_DEMOS_ORIGIN` / `LIVE_DEMOS_DISABLED` from env.
 - ⚪ Slug → release cache is per instance (15 s TTL); move to tag invalidation if publish-to-visible lag matters across instances.
+- ⚪ **Live Demos in Finder:** `demo` isn't a `FINDER_KINDS` type, so a demo and its site files don't appear in My Garden. Showing a demo as a folder would let a mock be edited in any local editor (VS Code, Claude Code on the Mac) and sync back. Needs a Finder kind + a `DemoPayload` decision in `synced-models.ts` (today: NOT_SYNCED).
+- ⚪ **Make Live Demo from this folder** (right-click a folder): the server already supports serving a folder in place (`DemoPayload.siteRootId`); the dialog no longer offers it (owner, 2026-12-05: "+" decides location).
+- ⚪ Restore from trash doesn't re-check the demo-nesting rule (an item's old parent may have moved into a demo meanwhile). Rare; check in `trash-content.ts` restore if it bites.
 - ⚪ Release storage cleanup: releases are never deleted (rollback history). Add a retention rule (keep last N) and delete orphaned objects with the demo.
 
 ## Notes hold content — follow-ups (2026-12-02, branch `feat/note-nesting`; plan: work-tracking/NOTE-NESTING-PLAN.md)

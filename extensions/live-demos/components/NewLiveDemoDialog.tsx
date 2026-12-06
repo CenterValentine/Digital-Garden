@@ -13,7 +13,6 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Folder, Globe, HelpCircle, RefreshCw } from "lucide-react";
-import { useTreeTargetStore } from "@/state/tree-target-store";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/client/ui/tooltip";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ContentTreePicker, type PickerTarget } from "@/components/content/pickers/ContentTreePicker";
@@ -87,32 +86,31 @@ function NewLiveDemoForm({ parentId, closeDialog }: { parentId: string | null; c
   const [availability, setAvailability] = useState<{ slug: string; ok: boolean; reason: string | null } | null>(null);
   const [expiry, setExpiry] = useState<ExpiryChoice>("14");
   const [expiryDate, setExpiryDate] = useState("");
-  // The "+" target, resolved once to server space; "Change" replaces it.
-  const [location, setLocation] = useState<{ id: string | null; title: string | null }>(() => {
-    const id = resolveServerCreateParent(parentId);
-    const addTarget = useTreeTargetStore.getState().addTarget;
-    const title = id === null ? "the top level" : addTarget && addTarget.serverParentId === id ? addTarget.label : null;
-    return { id, title };
-  });
+  // Where the demo goes: the "+" target, as the server resolves it (a demo
+  // never goes inside a demo, so a target in one becomes "beside it").
+  // `requested` is what asked for it; `Change` sets a new one.
+  const [requested, setRequested] = useState<string | null>(() => resolveServerCreateParent(parentId));
+  const [location, setLocation] = useState<{
+    for: string | null;
+    id: string | null;
+    title: string;
+    movedBesideDemo: string | null;
+  } | null>(null);
   const [pickerAnchor, setPickerAnchor] = useState<HTMLElement | null>(null);
   const [busy, setBusy] = useState(false);
   const checkSeq = useRef(0);
 
-  // A "+" from somewhere other than the tree's own target (a context menu):
-  // look the title up once.
   useEffect(() => {
-    if (location.title !== null || location.id === null) return;
     let cancelled = false;
-    void fetch(`/api/content/content/${location.id}`)
-      .then((response) => response.json())
-      .then((body: { data?: { title?: string } }) => {
-        if (!cancelled) setLocation((current) => (current.id === location.id ? { ...current, title: body.data?.title ?? "this folder" } : current));
-      })
-      .catch(() => undefined);
+    void liveDemosApi.location(requested).then((result) => {
+      if (cancelled || !result.data) return;
+      setLocation({ for: requested, ...result.data });
+    });
     return () => {
       cancelled = true;
     };
-  }, [location.id, location.title]);
+  }, [requested]);
+  const locationReady = location !== null && location.for === requested;
 
   const effectivePrefix = prefixTouched ? slugifyDemoPrefix(prefix) : slugifyDemoPrefix(name);
   const slug = `${effectivePrefix || "demo"}-${suffix}`;
@@ -142,13 +140,13 @@ function NewLiveDemoForm({ parentId, closeDialog }: { parentId: string | null; c
   const expiresAt =
     expiry === "never" ? null : expiry === "date" ? (expiryDate ? new Date(`${expiryDate}T23:59:59`).toISOString() : "") : addDays(Number(expiry));
   const canCreate =
-    !busy && name.trim().length > 0 && !addressProblem && expiresAt !== "";
+    !busy && locationReady && name.trim().length > 0 && !addressProblem && expiresAt !== "";
 
   async function handleCreate() {
     if (!canCreate) return;
     setBusy(true);
     const title = name.trim();
-    const serverParent = location.id;
+    const serverParent = location?.id ?? null;
     try {
       const created = await withOptimisticTreeRow(
         { title, contentType: "demo", parentId: serverParent },
@@ -286,7 +284,7 @@ function NewLiveDemoForm({ parentId, closeDialog }: { parentId: string | null; c
             <span className="text-xs font-medium text-muted-foreground">Location</span>
             <div className="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm">
               <Folder className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-              <span className="min-w-0 flex-1 truncate">{location.title ?? "…"}</span>
+              <span className="min-w-0 flex-1 truncate">{locationReady ? location?.title : "…"}</span>
               <button
                 type="button"
                 className="shrink-0 text-xs text-primary hover:underline"
@@ -295,7 +293,13 @@ function NewLiveDemoForm({ parentId, closeDialog }: { parentId: string | null; c
                 Change
               </button>
             </div>
-            <p className="text-xs text-muted-foreground">Starts with index.html and styles.css inside the demo.</p>
+            {locationReady && location?.movedBesideDemo ? (
+              <p className="text-xs text-muted-foreground">
+                Beside the demo “{location.movedBesideDemo}”. A Live Demo can&apos;t go inside another one.
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground">Starts with index.html and styles.css inside the demo.</p>
+            )}
           </div>
         </div>
 
@@ -319,7 +323,7 @@ function NewLiveDemoForm({ parentId, closeDialog }: { parentId: string | null; c
             eligibleTypes={LOCATION_TYPES}
             searchPlaceholder="Where should the demo go?"
             onPick={(target: PickerTarget) => {
-              setLocation({ id: target.id, title: target.title });
+              setRequested(target.id);
               setPickerAnchor(null);
             }}
             onClose={() => setPickerAnchor(null)}

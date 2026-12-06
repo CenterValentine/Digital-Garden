@@ -8,6 +8,8 @@ import { requireAuth } from "@/lib/infrastructure/auth/middleware";
 import { buildDemoSlug, checkDemoSlug, randomDemoSuffix } from "../lib/slug";
 import { isDemoSlugTaken } from "./create";
 import { getDemoOrigin } from "./config";
+import { prisma } from "@/lib/database/client";
+import { findEnclosingDemo } from "@/lib/domain/content/demo-nesting.server";
 import {
   loadOwnedDemo,
   mintDraftPreview,
@@ -174,5 +176,43 @@ export async function getSlug(request: Request) {
     return errorResponse(409, "SLUG_TAKEN", "Couldn't find a free address; try a different name.");
   } catch (error) {
     return handleError(error, "Couldn't check the address.");
+  }
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * GET /api/live-demos/location?parentId=… — where a new demo created at this
+ * "+" target actually goes. A demo never goes inside a demo (owner,
+ * 2026-12-05), so a target that is a demo, or inside one, becomes "beside
+ * the outermost demo". Answers { id, title, movedBesideDemo }.
+ */
+export async function getLocation(request: Request) {
+  try {
+    const session = await requireAuth();
+    const raw = new URL(request.url).searchParams.get("parentId");
+    let parentId = raw && UUID_RE.test(raw) ? raw : null;
+    let movedBesideDemo: string | null = null;
+    if (parentId) {
+      const owned = await prisma.contentNode.findFirst({
+        where: { id: parentId, ownerId: session.user.id, deletedAt: null },
+        select: { id: true },
+      });
+      if (!owned) parentId = null;
+    }
+    const enclosing = await findEnclosingDemo(parentId);
+    if (enclosing) {
+      movedBesideDemo = enclosing.title;
+      parentId = enclosing.parentId;
+    }
+    const node = parentId
+      ? await prisma.contentNode.findUnique({ where: { id: parentId }, select: { title: true } })
+      : null;
+    return NextResponse.json({
+      success: true,
+      data: { id: parentId, title: node ? `“${node.title}”` : "the top level", movedBesideDemo },
+    });
+  } catch (error) {
+    return handleError(error, "Couldn't resolve the location.");
   }
 }
