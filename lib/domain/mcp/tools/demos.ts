@@ -24,6 +24,7 @@ import {
   writeDemoFiles,
 } from "@/extensions/live-demos/server/ai-files";
 import { loadOwnedDemo, type DemoRecord } from "@/extensions/live-demos/server/service";
+import { renderDemoDraft, type DemoRenderWidth } from "@/extensions/live-demos/server/render";
 import type { McpScope } from "../jurisdiction";
 import { internalError, ok, refuse, type McpToolResult } from "../results";
 
@@ -211,5 +212,40 @@ export function demoPublish(
           ? `Extended: the address now serves until ${result.expiresAt}.`
           : `Status: ${result.status}${result.expiresAt ? `, expires ${result.expiresAt}` : ", no expiry"}. Address: ${result.url}.`;
     return ok(text + guidance(demo), { action: input.action, status: result.status, expiresAt: result.expiresAt ?? null, url: result.url });
+  });
+}
+
+export function demoRender(
+  scope: McpScope,
+  input: { demoId: string; path?: string; width?: DemoRenderWidth; fullPage?: boolean },
+): Promise<McpToolResult> {
+  return guarded("garden_demo_render", input, async () => {
+    const demo = await demoInScope(scope, input.demoId);
+    if (!demo) return refuse(NOT_A_DEMO);
+    const shot = await renderDemoDraft(demo, scope.userId, input);
+    if (shot.error || !shot.image) return refuse(shot.error ?? "Couldn't render the draft.");
+    const problems = [
+      ...shot.consoleErrors.map((e) => `console: ${e}`),
+      ...shot.failedRequests.map((r) => `request: ${r.url} → ${r.status ?? r.reason}`),
+    ];
+    const text = [
+      `Rendered the DRAFT of "${demo.title}" at ${input.width ?? "desktop"} (${shot.viewport?.width}×${shot.viewport?.height}): ${shot.shown}${shot.status ? ` (HTTP ${shot.status})` : ""}${shot.title ? ` — title "${shot.title}"` : ""}.`,
+      problems.length ? `Problems (${problems.length}):\n- ${problems.join("\n- ")}` : "No console errors or failed requests.",
+      "The screenshot is attached.",
+    ].join("\n");
+    return {
+      content: [
+        { type: "text", text },
+        { type: "image", data: shot.image.toString("base64"), mimeType: "image/jpeg" },
+      ],
+      structuredContent: {
+        shown: shot.shown,
+        status: shot.status ?? null,
+        title: shot.title ?? null,
+        consoleErrors: shot.consoleErrors,
+        failedRequests: shot.failedRequests,
+        viewport: shot.viewport,
+      },
+    };
   });
 }

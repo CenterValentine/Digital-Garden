@@ -1,5 +1,5 @@
 ---
-status: building — **L1 MERGED (PR #340, `586abf1c`, 2026-12-06)**, prod migration applied. P0 done: thinketh.is live, notetrellis.com on Vercel nameservers with apex + www 308 → thinketh.is; `*.notetrellis.com` waits on a green production deploy (blocked 2026-12-06 by the Google-fonts build failure, fixed on `fix/self-hosted-fonts`). **Next: L2a** (MCP demo tools). §14 holds the AI-workflow design decided 2026-12-05/06.
+status: building — **L1 MERGED (PR #340, `586abf1c`, 2026-12-06)**, prod migration applied. P0 done: thinketh.is live, notetrellis.com on Vercel nameservers with apex + www 308 → thinketh.is; `*.notetrellis.com` waits on a green production deploy (blocked 2026-12-06 by the Google-fonts build failure, fixed on `fix/self-hosted-fonts`). **L2a BUILT 2026-12-06** on `feat/live-demos-l2` (9 MCP tools incl. `garden_demo_render`; `mcp:demos:smoke` 36/36). Next: L2b (demos in Finder). §14 holds the AI-workflow design decided 2026-12-05/06.
 created: 2026-12-02
 updated: 2026-12-06
 owner_decisions: one demo origin for all demos — **notetrellis.com**, freed when the platform rebrands to **thinketh.is**; a subdomain per demo with a random suffix; demos are public and expire; cross-demo isolation is not a concern; the demo domain talks to DG only through fixed gateway endpoints; DG publishes one-way; everything stays in this repo; **Live Demo is a content type under + New → Code**; expiry lives on that item; no approval workflow for gateway actions; AI may publish and unpublish; drafts are visible only to their signed-in creator; prospect AI chats live 30 days; email goes through Resend (shared with notifications).
@@ -420,15 +420,16 @@ L2 is now four phases. Desktop work never needs a sandbox; the cloud workspace e
 **phone + toolchain demo + a command that has to run** (§14.1).
 
 #### L2a — MCP demo tools (every AI, desktop or phone)
-- [ ] Path-based tools (§14.3): `garden_demo_files` (list by path), `garden_demo_read`,
+- [x] Path-based tools (§14.3): `garden_demo_files` (list by path), `garden_demo_read`,
       `garden_demo_search`, `garden_demo_edit` (exact-text patch, unique match, stale-write
       check), `garden_demo_write` (many files, create or replace by path),
       `garden_demo_delete`, `garden_demo_render` (draft screenshot + console errors + failed
       requests), `garden_demo_publish` (publish / unpublish / extend / status).
-- [ ] New grant `garden:demos` on the consent screen.
-- [ ] Server instructions + tool-result guidance generated from ONE source (§14.7),
+- [x] New grant `garden:demos` on the consent screen.
+- [x] Server instructions + tool-result guidance generated from ONE source (§14.7),
       "desktop always preferred".
-- [ ] Gate `demos:tools:check` (mutation-tested).
+- [x] Gate `demos:tools:check` (mutation-tested).
+- Built 2026-12-06. Rendering: local Chromium in dev; production needs `DEMO_RENDER_CDP_URL` (a remote Chromium over CDP) — owner decision, see BACKLOG.
 - Smoke: Claude (MCP) creates a demo's files, patches one, renders the draft at phone
   width, reads a console error it introduced, fixes it, publishes.
 

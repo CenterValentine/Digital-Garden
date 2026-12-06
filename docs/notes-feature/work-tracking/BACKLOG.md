@@ -10,6 +10,12 @@ last_updated: 2026-12-05
 
 ---
 
+## Live Demos — after L2a (2026-12-06)
+
+- ⚪ **Production rendering for `garden_demo_render` (owner decision).** Dev renders with local Chromium; production needs `DEMO_RENDER_CDP_URL` (a Chromium reachable over CDP). Options: (a) a browserless-style container on the home server (Coolify), (b) `@sparticuz/chromium` inside a Vercel function (heavy dependency, ~5 GB functions allowed now), (c) a hosted browser service. Until set, the tool says rendering isn't set up and points at publish + read.
+- ⚪ DG's own chat gets the same demo operations as chat tools (the functions in `extensions/live-demos/server/ai-files.ts` are surface-neutral).
+- ⚪ `garden_demo_upload` for binaries into a demo by path (today: `garden_upload_file` with the demo or a folder in it as parent).
+
 ## Live Demos — L2 onward (2026-12-03, plan `LIVE-DEMOS-PLAN.md`, branch `feat/live-demos`)
 
 - ⚪ **L2 getting code in:** dialog Upload (.zip / folder), Ask AI (chat targeted at the demo), From Claude Code; MCP `garden_sync_folder` + `garden_publish_demo` (`garden:demos` grant) and matching chat tools; source tracking + Check for updates.

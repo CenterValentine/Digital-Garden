@@ -37,6 +37,7 @@ import {
   demoFilesInput,
   demoPublishInput,
   demoReadInput,
+  demoRenderInput,
   demoSearchInput,
   demoWriteInput,
   deleteRowsInput,
@@ -67,7 +68,7 @@ import { recordSitting } from "./tools/sitting";
 import { deleteColumns, renameColumns } from "./tools/restructure";
 import { chatInScope, readChat, searchChats } from "./tools/chats";
 import { reportIssue } from "./tools/issues";
-import { demoCreate, demoDelete, demoEdit, demoFiles, demoPublish, demoRead, demoSearch, demoWrite } from "./tools/demos";
+import { demoCreate, demoDelete, demoEdit, demoFiles, demoPublish, demoRead, demoRender, demoSearch, demoWrite } from "./tools/demos";
 import { DEMO_SERVER_INSTRUCTIONS } from "@/extensions/live-demos/lib/ai-guidance";
 import { REPORT_ISSUE_PROMPT, listCharterPrompts, renderCharter } from "./prompts";
 import {
@@ -313,6 +314,17 @@ export function createGardenMcpServer(server: McpServer): void {
       annotations: READ,
     },
     withSession(async (s, args) => demoSearch(s.scope, args))
+  );
+
+  server.registerTool(
+    "garden_demo_render",
+    {
+      title: "See a Live Demo's draft",
+      description: "Open the demo's DRAFT in a headless browser at desktop, tablet or phone width and get a screenshot plus console errors and failed requests. Use it after changes to check what you built before publishing.",
+      inputSchema: demoRenderInput,
+      annotations: READ,
+    },
+    withSession(async (s, args) => demoRender(s.scope, args))
   );
 
   server.registerTool(

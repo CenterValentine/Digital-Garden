@@ -440,3 +440,10 @@ export const demoPublishInput = z.object({
   action: z.enum(["publish", "unpublish", "extend", "status"]).describe("publish the current files (checks run first), unpublish, extend the expiry, or report status."),
   days: z.number().int().min(1).max(90).optional().describe("For extend: days to add (default 7), counted from the later of now and the current expiry."),
 });
+
+export const demoRenderInput = z.object({
+  demoId: demoIdField,
+  path: z.string().max(1024).optional().describe('Page to open, e.g. "about.html" or "pricing". Default: the home page.'),
+  width: z.enum(["desktop", "tablet", "phone"]).optional().describe("Viewport: desktop 1280×800 (default), tablet 820×1180, phone 390×844."),
+  fullPage: z.boolean().optional().describe("Capture the whole page height (up to 4000 px) instead of one screen. Default false."),
+});

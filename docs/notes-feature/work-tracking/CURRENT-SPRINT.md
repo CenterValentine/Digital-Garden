@@ -9,6 +9,25 @@ last_updated: 2026-12-05
 
 # Current Sprint Addendum
 
+## December 6, 2026 — Live Demos L2a: AI builds demos over MCP (branch `feat/live-demos-l2`)
+
+### Shipped
+- Nine `garden_demo_*` MCP tools (files, read, search, edit, write, delete, create, publish, render) behind the new `garden:demos` grant
+- One-source AI guidance (server instructions + per-result block), desktop wording gated on Finder sync
+- MCP route runs inside `withRouteTrace` (span-using services no longer throw)
+- Gate `demos:tools:check`; `mcp:demos:smoke` 36/36
+
+### Owner smoke (pending)
+- [ ] Settings → MCP: mint a token with **Live Demos**; connect Claude (Desktop or claude.ai)
+- [ ] Ask Claude to "create a Live Demo for a coffee shop landing page" → a draft appears in the tree with index.html and styles.css
+- [ ] Ask it to change the headline → it reads, patches (not rewrites) index.html, then renders the draft and describes what it sees
+- [ ] Ask it to add a script with a deliberate error → its render reports the error; it fixes it
+- [ ] Ask it to publish → it gives you the address (after the notetrellis wildcard is live)
+- [ ] A token WITHOUT Live Demos can list and read a demo but is refused writing, with the grant named
+
+### Owner decisions
+- [ ] Production rendering backend (`DEMO_RENDER_CDP_URL`): home-server browserless, `@sparticuz/chromium` in a function, or a hosted service
+
 ## December 3, 2026 — DG sends email
 
 Branch `feat/outbound-email` (worktree `.claude/worktrees/email`, DB `dg_email`). Plan: [OUTBOUND-EMAIL-PLAN.md](OUTBOUND-EMAIL-PLAN.md). Migration `20261203120000_outbound_email`; no TipTap change → no Hocuspocus redeploy.

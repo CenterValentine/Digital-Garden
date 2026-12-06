@@ -30,6 +30,7 @@ import {
   demoWorkflowGuidance,
 } from "../extensions/live-demos/lib/ai-guidance";
 import { MCP_CAPABILITIES } from "../lib/domain/mcp/capabilities";
+import { redactDraftText, redactDraftUrl } from "../extensions/live-demos/lib/redact";
 
 let passed = 0;
 function check(name: string, fn: () => void) {
@@ -140,7 +141,6 @@ check("the server instructions carry the demo paragraph and every tool it names 
   const server = read("lib/domain/mcp/server.ts");
   assert.ok(/SERVER_INSTRUCTIONS = `[\s\S]*\$\{DEMO_SERVER_INSTRUCTIONS\}`/.test(server));
   for (const tool of DEMO_SERVER_INSTRUCTIONS.match(/garden_demo_[a-z]+/g) ?? []) {
-    if (tool === "garden_demo_render") continue; // registered with the renderer (same PR, later commit)
     assert.ok(server.includes(`"${tool}",`), `${tool} is registered`);
   }
   assert.ok(/API keys/.test(DEMO_SERVER_INSTRUCTIONS));
@@ -171,6 +171,24 @@ check("every demo write needs garden:demos; reads need nothing extra", () => {
     assert.ok(/requireCapability\(s, "garden:demos"/.test(block), `${tool} checks garden:demos`);
   }
   assert.ok(read("components/settings/mcp/McpGrantFields.tsx").includes('"garden:demos": { label: "Live Demos"'));
+});
+
+console.log("\n7. rendering never leaks a draft address");
+const TOKEN = "k7m2q4zx2a3b5c6d7e2f3g4h5j"; // real tokens use a–z and 2–7
+check("draft URLs and draft URLs inside messages are redacted; others untouched", () => {
+  assert.equal(redactDraftUrl(`http://draft-${TOKEN}.demos.localhost:3016/missing.css?v=1`), "draft:/missing.css?v=1");
+  assert.equal(redactDraftUrl("https://cdn.example.com/a.js"), "https://cdn.example.com/a.js");
+  const message = `Refused to apply style from 'http://draft-${TOKEN}.demos.localhost:3016/missing.css' because its MIME type ('text/html') is not a supported stylesheet MIME type`;
+  const redacted = redactDraftText(message);
+  assert.equal(redacted.includes(TOKEN), false);
+  assert.ok(redacted.includes("'draft:/missing.css'"));
+  assert.equal(redactDraftText(`see https://draft-${TOKEN}.notetrellis.com/`), "see draft:/");
+});
+check("every message the renderer reports passes through the redaction", () => {
+  const render = read("extensions/live-demos/server/render.ts");
+  assert.equal((render.match(/consoleErrors\.push\(redactDraftText\(/g) ?? []).length, 3, "console, uncaught and timeout messages");
+  assert.equal((render.match(/failedRequests\.push\(\{ url: redactDraftUrl\(/g) ?? []).length, 2, "failed and >=400 requests");
+  assert.ok(render.includes("shown: redactDraftUrl(page.url())") && render.includes("redactDraftText(await page.title()"));
 });
 
 console.log(`\ndemos:tools:check passed (${passed} checks)`);

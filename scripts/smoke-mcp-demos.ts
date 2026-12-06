@@ -27,7 +27,7 @@ function expect(ok: boolean, label: string, detail?: unknown) {
   console.log(`${ok ? "PASS" : "FAIL"} ${label}${ok ? "" : `  [${JSON.stringify(detail)?.slice(0, 300)}]`}`);
 }
 
-type Result = { isError?: boolean; content?: Array<{ type: string; text?: string }>; structuredContent?: Record<string, unknown> };
+type Result = { isError?: boolean; content?: Array<{ type: string; text?: string; data?: string }>; structuredContent?: Record<string, unknown> };
 const text = (r: Result) => (r.content ?? []).map((c) => c.text ?? "").join("\n");
 const sc = (r: Result) => r.structuredContent ?? {};
 
@@ -43,7 +43,7 @@ async function main() {
   const call = async (name: string, args: Record<string, unknown>) => (await client.callTool({ name, arguments: args })) as Result;
 
   const tools = (await client.listTools()).tools.map((t) => t.name);
-  for (const t of ["garden_demo_files", "garden_demo_read", "garden_demo_search", "garden_demo_edit", "garden_demo_write", "garden_demo_delete", "garden_demo_create", "garden_demo_publish"]) {
+  for (const t of ["garden_demo_render", "garden_demo_files", "garden_demo_read", "garden_demo_search", "garden_demo_edit", "garden_demo_write", "garden_demo_delete", "garden_demo_create", "garden_demo_publish"]) {
     expect(tools.includes(t), `tool listed: ${t}`);
   }
 
@@ -90,6 +90,24 @@ async function main() {
   // Search
   const found = await call("garden_demo_search", { demoId, query: "smoke app" });
   expect(((sc(found).matches as Array<{ path: string }>) ?? []).some((m) => m.path === "js/app.js"), "search: finds text across files", text(found));
+
+  // Render: the AI sees errors it introduced, then a clean page
+  await call("garden_demo_write", {
+    demoId,
+    files: [{ path: "broken.html", content: '<!doctype html><html><head><title>Broken</title><link rel="stylesheet" href="missing.css"></head><body><h1>Broken</h1><script>throw new Error("smoke boom")</script></body></html>' }],
+  });
+  const broken = await call("garden_demo_render", { demoId, path: "broken.html", width: "phone" });
+  const brokenSc = sc(broken) as { consoleErrors?: string[]; failedRequests?: Array<{ url: string; status?: number }>; viewport?: { width: number } };
+  expect(!broken.isError && (broken.content ?? []).some((c) => c.type === "image" && (c.data?.length ?? 0) > 1000), "render: returns a screenshot", text(broken));
+  expect((brokenSc.consoleErrors ?? []).some((e) => /smoke boom/.test(e)), "render: reports the uncaught error", brokenSc.consoleErrors);
+  // Chrome blocks a 404 HTML page served as CSS (nosniff), so it may report the abort rather than the status.
+  expect((brokenSc.failedRequests ?? []).some((r) => /missing\.css/.test(r.url)), "render: reports the missing stylesheet", brokenSc.failedRequests);
+  expect(brokenSc.viewport?.width === 390, "render: phone width", brokenSc.viewport);
+  expect(!/draft-[a-z2-7]{26}/.test(JSON.stringify(broken)), "render: the draft address (a credential) never appears in the result");
+  const clean = await call("garden_demo_render", { demoId, path: "index.html" });
+  const cleanSc = sc(clean) as { consoleErrors?: string[]; failedRequests?: unknown[]; title?: string };
+  expect(!clean.isError && (cleanSc.consoleErrors ?? []).length === 0 && (cleanSc.failedRequests ?? []).length === 0, "render: a clean page reports no problems", cleanSc);
+  await call("garden_demo_delete", { demoId, paths: ["broken.html"] });
 
   // Publish: a leaked key blocks it
   await call("garden_demo_write", { demoId, files: [{ path: "keys.js", content: `const k = "sk_live_${"a1".repeat(12)}";\n` }] });
