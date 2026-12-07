@@ -132,9 +132,16 @@ export function LiveDemoViewer({ selectedContentId }: ExtensionContentViewerProp
       {/* Secondary toolbar: demo-only affordances (CLAUDE.md toolbar rule). */}
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-1.5 text-sm">
         <DemoStatusPill status={summary.effectiveStatus} />
-        <span className="min-w-0 truncate font-mono text-xs text-muted-foreground" title={summary.url}>
+        <span
+          className="min-w-0 truncate font-mono text-xs text-muted-foreground"
+          title={summary.currentReleaseId ? summary.url : `${summary.url} — the public address shows nothing until you publish`}
+        >
           {summary.url ? summary.url.replace(/^https?:\/\//, "") : "No demo origin configured"}
         </span>
+        {summary.url && !summary.currentReleaseId && (
+          // The draft has no shareable address: say so beside the public one.
+          <span className="shrink-0 text-xs text-muted-foreground/80">· not published yet</span>
+        )}
         <button
           type="button"
           className={iconButton}
@@ -149,7 +156,7 @@ export function LiveDemoViewer({ selectedContentId }: ExtensionContentViewerProp
         </button>
         <a
           className={iconButton}
-          title="Open the live site"
+          title={summary.currentReleaseId && isLive ? "Open the live site" : "Publish first: the public address shows nothing yet"}
           href={summary.currentReleaseId && isLive ? summary.url : undefined}
           target="_blank"
           rel="noopener noreferrer"
