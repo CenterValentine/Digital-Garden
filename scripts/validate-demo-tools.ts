@@ -30,6 +30,7 @@ import {
 import {
   DEMOS_SYNC_TO_FINDER,
   DEMO_SERVER_INSTRUCTIONS,
+  describeDemoAddress,
   demoWorkflowGuidance,
 } from "../extensions/live-demos/lib/ai-guidance";
 import { MCP_CAPABILITIES } from "../lib/domain/mcp/capabilities";
@@ -138,6 +139,17 @@ check("the desktop-folder claim follows the truth: demos sync to Finder only whe
   // (lib/domain/sync/feed-logic.ts FINDER_KINDS) — L2b flips both together.
   const kinds = read("lib/domain/sync/feed-logic.ts").match(/export const FINDER_KINDS = \[([^\]]*)\]/)?.[1] ?? "";
   assert.equal(DEMOS_SYNC_TO_FINDER, /"demo"/.test(kinds), "DEMOS_SYNC_TO_FINDER must match whether demo is in FINDER_KINDS");
+});
+check("an unpublished demo's address is never presented as the draft", () => {
+  const url = "http://acme-7f3k.demos.localhost:3015";
+  const draft = describeDemoAddress("draft", url);
+  assert.ok(/Not published yet/.test(draft) && /isn't available/.test(draft) && /garden_demo_render/.test(draft));
+  assert.ok(/LIVE|Live at/.test(describeDemoAddress("live", url)) && /PUBLISHED release/.test(describeDemoAddress("live", url)));
+  assert.ok(/has ended/.test(describeDemoAddress("expired", url)));
+  const tools = read("lib/domain/mcp/tools/demos.ts");
+  assert.equal(/Address when published/.test(tools), false);
+  assert.equal((tools.match(/describeDemoAddress\(/g) ?? []).length, 3, "files, create and status all word the address by state");
+  assert.ok(read("lib/domain/mcp/tools/read.ts").includes("describeDemoAddress(listing.demo.status, listing.demo.url)"));
 });
 check("toolchain demos are told to build on the desktop with the helper", () => {
   assert.ok(demoWorkflowGuidance({ demoId: "d1", toolchain: true }).includes("garden publish-demo d1 ./dist"));

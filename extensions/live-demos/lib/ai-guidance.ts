@@ -50,6 +50,24 @@ export function demoWorkflowGuidance(input: DemoGuidanceInput): string {
   } else {
     lines.push("- This demo is build-free: its files are published exactly as they are (HTML, CSS and JavaScript, with libraries from CDNs).");
   }
-  lines.push("- Changes go to the DRAFT; the public address only changes when you publish.");
+  lines.push("- Changes go to the DRAFT; the public address only changes when you publish. The draft has no shareable address: never give the public address as \"the draft\".");
   return lines.join("\n");
+}
+
+/**
+ * How a result names a demo's address. The PUBLIC address serves only a
+ * published release; a draft has no shareable address. An AI once told the
+ * owner the public address was "the draft address" and they got "This
+ * preview isn't available" — so every result words it by state, from here.
+ */
+export function describeDemoAddress(status: string, url: string): string {
+  if (!url) return "No demo address is configured on this server.";
+  const draftNote =
+    "The draft (unpublished changes) has no shareable address: the user sees it by opening the demo in the garden; you see it with garden_demo_render.";
+  if (status === "live") {
+    return `Live at ${url} — it serves the last PUBLISHED release; draft changes appear there only after you publish again. ${draftNote}`;
+  }
+  if (status === "expired") return `Expired: ${url} shows "This preview has ended" until the expiry is extended (garden_demo_publish extend). ${draftNote}`;
+  if (status === "paused") return `Paused: ${url} shows "This preview is paused" until it is resumed. ${draftNote}`;
+  return `Not published yet: ${url} will show "This preview isn't available" until you publish (garden_demo_publish). Don't call it the draft address. ${draftNote}`;
 }

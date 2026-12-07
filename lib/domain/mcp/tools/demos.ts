@@ -11,7 +11,7 @@ import "server-only";
 import { logger } from "@/lib/core/logger";
 import { holdingContentTypes } from "@/lib/domain/content/containers";
 import { prisma } from "@/lib/database/client";
-import { demoWorkflowGuidance } from "@/extensions/live-demos/lib/ai-guidance";
+import { describeDemoAddress, demoWorkflowGuidance } from "@/extensions/live-demos/lib/ai-guidance";
 import { sliceLines } from "@/extensions/live-demos/lib/site-files";
 import {
   createDemoForAi,
@@ -55,7 +55,8 @@ export function demoFiles(scope: McpScope, input: { demoId: string }): Promise<M
     const listing = await listDemoSite(demo);
     const lines = listing.files.map((f) => `${f.path}  (${f.kind}${f.language ? `, ${f.language}` : ""}, ${f.bytes} B, updatedAt ${f.updatedAt})`);
     const text = [
-      `Live Demo "${listing.demo.title}" — ${listing.demo.status}${listing.demo.url ? ` · ${listing.demo.url}` : ""}${listing.demo.expiresAt ? ` · expires ${listing.demo.expiresAt}` : " · no expiry"}`,
+      `Live Demo "${listing.demo.title}" — ${listing.demo.status}${listing.demo.expiresAt ? ` · expires ${listing.demo.expiresAt}` : " · no expiry"}`,
+      describeDemoAddress(listing.demo.status, listing.demo.url),
       "",
       lines.length ? `Site files (${lines.length}):\n${lines.join("\n")}` : "No site files yet. Create index.html with garden_demo_write.",
       listing.problems.length ? `\nBlocking problems:\n- ${listing.problems.join("\n- ")}` : "",
@@ -177,7 +178,7 @@ export function demoCreate(
     const demo = created.demo;
     const listing = await listDemoSite(demo);
     return ok(
-      `Created the Live Demo "${demo.title}" (${demo.contentId}) as a DRAFT. Address when published: ${listing.demo.url}. ${listing.files.length} starter file(s).` +
+      `Created the Live Demo "${demo.title}" (${demo.contentId}) as a DRAFT with ${listing.files.length} starter file(s). ${describeDemoAddress("draft", listing.demo.url)}` +
         guidance(demo),
       { demoId: demo.contentId, slug: demo.slug, url: listing.demo.url, status: "draft", files: listing.files },
     );
@@ -210,7 +211,7 @@ export function demoPublish(
         ? "Unpublished: the address now shows nothing. Releases are kept; publish again any time."
         : input.action === "extend"
           ? `Extended: the address now serves until ${result.expiresAt}.`
-          : `Status: ${result.status}${result.expiresAt ? `, expires ${result.expiresAt}` : ", no expiry"}. Address: ${result.url}.`;
+          : `Status: ${result.status}${result.expiresAt ? `, expires ${result.expiresAt}` : ", no expiry"}. ${describeDemoAddress(result.status ?? "draft", result.url ?? "")}`;
     return ok(text + guidance(demo), { action: input.action, status: result.status, expiresAt: result.expiresAt ?? null, url: result.url });
   });
 }

@@ -288,7 +288,7 @@ export async function read(
           // A Live Demo: point at its tools rather than dumping files here.
           const { listDemoSite } = await import("@/extensions/live-demos/server/ai-files");
           const { loadOwnedDemo } = await import("@/extensions/live-demos/server/service");
-          const { demoWorkflowGuidance } = await import("@/extensions/live-demos/lib/ai-guidance");
+          const { demoWorkflowGuidance, describeDemoAddress } = await import("@/extensions/live-demos/lib/ai-guidance");
           const demo = await loadOwnedDemo(node.id, scope.userId);
           if (!demo) {
             body = "(live demo record missing)";
@@ -298,7 +298,8 @@ export async function read(
           structured.demo = listing.demo;
           structured.files = listing.files.map((f) => f.path);
           body = [
-            `A Live Demo: a website published from garden items. Status ${listing.demo.status}${listing.demo.url ? ` · ${listing.demo.url}` : ""}${listing.demo.expiresAt ? ` · expires ${listing.demo.expiresAt}` : ""}.`,
+            `A Live Demo: a website published from garden items. Status ${listing.demo.status}${listing.demo.expiresAt ? ` · expires ${listing.demo.expiresAt}` : ""}.`,
+            describeDemoAddress(listing.demo.status, listing.demo.url),
             listing.files.length ? `Site files: ${listing.files.map((f) => f.path).join(", ")}.` : "No site files yet.",
             "",
             demoWorkflowGuidance({ demoId: demo.contentId }),
