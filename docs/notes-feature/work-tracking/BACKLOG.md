@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-12-05
+last_updated: 2026-12-08
 ---
 
 # Sprint Backlog
@@ -9,6 +9,10 @@ last_updated: 2026-12-05
 **Sprint Execution Protocol**: Before commencing any sprint, always ask the user for input before planning and executing — there may be additions or modifications.
 
 ---
+
+## Logging — a signed-out request isn't a failure (2026-12-08, found on PR #343's CI)
+
+- ⚪ **Quiet the `auth:session:failed` noise for signed-out visitors.** Every publishing-visual CI run logs ~190 `✗ auth:session:failed  session lookup … Authentication required` lines (188 on PR #343's green run, 189 on `main`). The tests are signed out by design; a public page (NavBar or a client component) calls an authenticated API route, and the shared `withSpan({ layer: "auth", name: "session" })` pattern — in **105 routes** — records `requireAuth`'s "Authentication required" as a failed span. It reads like an auth outage and buried the real failure (a cold-compile race) when triaging. Do: (1) find which route the public pages call while signed out and stop calling it when there's no session; (2) make "no session" an expected outcome — the 401 still returned, the span marked `outcome: unauthenticated` at info level instead of `✗ failed` — in one shared helper rather than 105 call sites. Gate: the publishing-visual job's log has no `auth:session:failed` for signed-out page loads.
 
 ## Live Demos — after L2a (2026-12-06)
 
