@@ -76,6 +76,7 @@ import {
 import { buildListHash, checkBuildClaims } from "../extensions/live-demos/lib/build-claims";
 import { verifyVercelSignature } from "../extensions/live-demos/lib/vercel-signature";
 import { claudeCodeSkillMarkdown, toolchainPublishRefusal } from "../extensions/live-demos/lib/ai-guidance";
+import { formatCode, formatParserFor } from "../lib/domain/content/format-code";
 
 let passed = 0;
 function check(name: string, fn: () => void) {
@@ -598,6 +599,28 @@ void (async () => {
   }
   passed += 1;
   console.log("  ✓ textBodyHash is SHA-256 of the UTF-8 text, the same on both ends");
+
+  // Format: the parser follows the file, and a minified page comes out one rule/tag per line.
+  assert.equal(formatParserFor("html", null, "index.html"), "html");
+  assert.equal(formatParserFor("code", "css", "styles.css"), "css");
+  assert.equal(formatParserFor("code", null, "app.mjs"), "babel");
+  assert.equal(formatParserFor("code", null, "main.tsx"), "typescript");
+  assert.equal(formatParserFor("code", null, "site.webmanifest"), "json");
+  assert.equal(formatParserFor("code", null, "notes.txt"), null);
+  const minified =
+    '<!doctype html><html lang="en"><head><style>:root{--ink:#202922}body{margin:0;color:var(--ink)}</style></head>' +
+    "<body><main><h1>Hi</h1><script>const a=[1,2];console.log(a.map(x=>x*2))</script></main></body></html>";
+  const pretty = await formatCode(minified, "html");
+  assert.ok(pretty.split("\n").length > 15, "minified HTML is broken onto many lines");
+  assert.ok(/\n\s+body \{\n\s+margin: 0;/.test(pretty), "inline <style> is formatted too");
+  assert.ok(/console\.log\(a\.map\(\(x\) => x \* 2\)\)/.test(pretty), "inline <script> is formatted too");
+  assert.equal(await formatCode(pretty, "html"), pretty, "formatting is stable");
+  await assert.rejects(formatCode("body { color: ", "css"), "a syntax error throws (the viewer shows it) instead of mangling the file");
+  const viewer = read("components/content/viewer/CodeContentViewer.tsx");
+  assert.ok(/view\.dispatch\(\{ changes: \{ from: 0, to: view\.state\.doc\.length, insert: formatted \} \}\)/.test(viewer), "format goes through the editor, so undo and autosave cover it");
+  assert.ok(viewer.includes("if (view.state.doc.toString() !== before || formatted === before) return;"), "typing during a format isn't overwritten");
+  passed += 1;
+  console.log("  ✓ Format runs Prettier on HTML (with inline CSS/JS), CSS, JS/TS, JSON and Markdown, through the editor");
   console.log(`\ndemos:tools:check passed (${passed} checks)`);
 })().catch((error) => {
   console.error(error);
