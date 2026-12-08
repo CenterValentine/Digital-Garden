@@ -73,6 +73,9 @@ const ExpandableEditor = dynamic(
   () => import("../editor/ExpandableEditor").then((m) => ({ default: m.ExpandableEditor })),
   { ssr: false },
 );
+// Code and HTML items (a Live Demo's files, garden_write_code output). Lazy:
+// CodeMirror only loads when one is opened.
+const CodeContentViewer = dynamic(() => import("../viewer/CodeContentViewer"), { ssr: false });
 import { FileViewer } from "../viewer/FileViewer";
 import { FolderViewer } from "../viewer/FolderViewer";
 import { useCharterIdsStore } from "@/state/charter-ids-store";
@@ -188,6 +191,10 @@ interface ContentResponse {
     ownedByNote?: { id: string; title: string } | null;
     /** Live non-reference children (app/api/content/content/[id]). */
     heldCount?: number;
+    /** Code / HTML items — CodeContentViewer. */
+    code?: { code: string; language: string; bodyHash?: string };
+    html?: { html: string; bodyHash?: string };
+    enclosingDemo?: { id: string; title: string } | null;
     note?: {
       tiptapJson: JSONContent | null; // Persisted from Prisma Json field
       searchText: string;
@@ -573,6 +580,12 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
           break;
         case "workflow":
           setContentData(data.workflow);
+          break;
+        case "code":
+          setContentData(data.code ? { ...data.code, enclosingDemo: data.enclosingDemo ?? null } : null);
+          break;
+        case "html":
+          setContentData(data.html ? { ...data.html, enclosingDemo: data.enclosingDemo ?? null } : null);
           break;
         default:
           setContentData(null);
@@ -2963,6 +2976,25 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
         definition={contentData?.definition}
         enabled={contentData?.enabled}
       />
+    );
+  } else if ((contentType === "code" || contentType === "html") && selectedContentId) {
+    // Before this branch both fell through to the NOTE editor below: a blank
+    // "Start writing…" page over a file that had content.
+    contentElement = contentData ? (
+      <CodeContentViewer
+        key={selectedContentId}
+        contentId={selectedContentId}
+        title={noteTitle}
+        kind={contentType}
+        text={(contentType === "html" ? contentData.html : contentData.code) ?? ""}
+        language={contentType === "code" ? contentData.language : null}
+        bodyHash={contentData.bodyHash ?? null}
+        enclosingDemo={contentData.enclosingDemo ?? null}
+      />
+    ) : (
+      <div className="flex h-full items-center justify-center text-sm text-gray-500 dark:text-gray-400">
+        This file has no content to show.
+      </div>
     );
   } else if (noteContent) {
     // Embed mode renders the note alone; no Contents section there.

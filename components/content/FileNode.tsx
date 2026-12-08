@@ -37,6 +37,7 @@ import {
   User,
   Users,
   Ban,
+  Globe,
 } from "lucide-react";
 import { format } from "date-fns";
 import { useLongPress } from "@/components/common/useLongPress";
@@ -463,6 +464,8 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
       // that put enough of them side by side to notice.
       case "workflow":
         return <GitBranch className={`${iconSize} ${iconColor}`} />;
+      case "demo":
+        return <Globe className={`${iconSize} ${iconColor}`} />;
       case "hope":
         return <Target className={`${iconSize} ${iconColor}`} />;
       case "visualization":

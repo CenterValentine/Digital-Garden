@@ -160,12 +160,18 @@ export interface ContentDetailResponse {
     templateMetadata: Record<string, unknown>;
     renderMode: string;
     templateEngine: string | null;
+    /** `textBodyHash(html)` — echo it in `X-Body-Hash` when saving. */
+    bodyHash?: string;
   };
   code?: {
     code: string;
     language: string;
     metadata: Record<string, unknown>;
+    /** `textBodyHash(code)` — echo it in `X-Body-Hash` when saving. */
+    bodyHash?: string;
   };
+  /** Code and HTML items inside a Live Demo: the (outermost) demo, so the viewer can link to its preview. */
+  enclosingDemo?: { id: string; title: string } | null;
   // Phase 2: Folder payload
   folder?: {
     viewMode: string;
@@ -291,6 +297,14 @@ export interface CreateContentRequest {
    * than chaining, so a shortcut always points at real content.
    */
   shortcutTargetId?: string;
+
+  /** Live Demo fields, used with `contentType: "demo"` (extensions/live-demos/server/create.ts). */
+  demo?: {
+    slug?: string;
+    expiresAt?: string | null;
+    siteRootId?: string | null;
+    source?: Record<string, unknown>;
+  };
 }
 
 export interface UpdateContentRequest {

@@ -4,10 +4,50 @@ epoch: 12 (Main Panel Tabs + Split Workspace)
 duration: multi-session
 branch: epoch-12/sprint-55-wire-blocks
 status: complete
-last_updated: 2026-12-05
+last_updated: 2026-12-07
 ---
 
 # Current Sprint Addendum
+
+## December 7, 2026 — Sandbox rendering + "a website is a Live Demo" (branch `feat/sandbox-render`)
+
+### Shipped
+- `garden_demo_render` Vercel Sandbox backend behind Admin → Live Demos (default OFF); fork per render; `SandboxUsage` ledger; $5/month wall with 50%/90%/daily alerts
+- `PlatformSetting` (instance-wide switches, registry in `lib/domain/platform-settings/`) + migration `20261207120000_sandbox_render`
+- Routing: `DEMO_ROUTING_RULE` in server instructions + tool descriptions; live result notice on web pages written outside a demo (reaches clients with a stale tool list)
+- `demos:tools:check` 36 checks; `demos:sandbox:smoke` (live, real Vercel) 10/10; `mcp:demos:smoke` 39/39
+
+### Owner smoke (pending)
+- [ ] Apply the migration in production
+- [ ] Set `DEMO_SANDBOX_TOKEN` / `DEMO_SANDBOX_TEAM_ID` / `DEMO_SANDBOX_PROJECT_ID` (dg-sandboxes) in Vercel, redeploy, switch it on in Admin → Live Demos, render a demo from a phone chat
+- [ ] Refresh the ChatGPT connector, then ask it to mock up a website → it uses garden_demo_create
+
+## December 6, 2026 — Live Demos L2a: AI builds demos over MCP (branch `feat/live-demos-l2`)
+
+### Shipped
+- Nine `garden_demo_*` MCP tools (files, read, search, edit, write, delete, create, publish, render) behind the new `garden:demos` grant
+- One-source AI guidance (server instructions + per-result block), desktop wording gated on Finder sync
+- MCP route runs inside `withRouteTrace` (span-using services no longer throw)
+- Gate `demos:tools:check`; `mcp:demos:smoke` 36/36
+
+### Owner smoke (pending)
+- [ ] Settings → MCP: mint a token with **Live Demos**; connect Claude (Desktop or claude.ai)
+- [ ] Ask Claude to "create a Live Demo for a coffee shop landing page" → a draft appears in the tree with index.html and styles.css
+- [ ] Ask it to change the headline → it reads, patches (not rewrites) index.html, then renders the draft and describes what it sees
+- [ ] Ask it to add a script with a deliberate error → its render reports the error; it fixes it
+- [ ] Ask it to publish → it gives you the address (after the notetrellis wildcard is live)
+- [ ] A token WITHOUT Live Demos can list and read a demo but is refused writing, with the grant named
+
+### L2b — demos in Finder (same branch)
+- [ ] My Garden in Finder: a Live Demo shows as a folder; its index.html / styles.css open in any editor
+- [ ] Edit styles.css in VS Code → the demo's draft shows the change; the file is still a code item in DG (opens in the code editor)
+- [ ] Create a new app.js in the demo's Finder folder → it appears in DG as a code item; drop a PNG in → it's a file
+- [ ] `npm install` something inside a demo folder → node_modules shows as "not synced" and stays on the Mac
+- [ ] Add a .dgignore with `dist/` → a dist folder stays on the Mac; `!node_modules` in it changes nothing
+- [ ] Drag one demo folder into another in Finder → refused; note what the extension shows
+
+### Owner decisions
+- [ ] Production rendering backend (`DEMO_RENDER_CDP_URL`): home-server browserless, `@sparticuz/chromium` in a function, or a hosted service
 
 ## December 3, 2026 — DG sends email
 
@@ -28,6 +68,33 @@ See the checklist at the end of OUTBOUND-EMAIL-PLAN.md.
 ### Owner-run after deploy (prod)
 - `npx prisma migrate deploy` (adds 4 tables, 4 enums, `User.emailVerifiedAt`; backfills Google users as verified).
 - Resend → Webhooks → `https://www.davidvalentine.org/api/email/webhook` (email.delivered, email.bounced, email.complained) → `RESEND_WEBHOOK_SECRET` on Production.
+
+## December 3, 2026 — Live Demos L1 (branch `feat/live-demos`)
+
+Plan: `LIVE-DEMOS-PLAN.md`. Platform domain moved to thinketh.is (DNS verified 2026-12-03, `PLATFORM_DOMAIN` switched and redeployed).
+
+### Shipped (local, not pushed)
+- `demo` content type + `DemoPayload` / `DemoRelease` / `DemoPreviewToken` / `DemoEvent` (migration `20261205120000_live_demos`)
+- + New → Code submenu (Code Snippet, HTML Document, Live Demo…); New Live Demo dialog (blank starter, or point at an existing folder)
+- Publish → immutable releases with preflight (secret scan blocks); rollback; unpublish; pause; expiry
+- Demo host (`proxy.ts` first branch → `app/demo-host`), draft token hosts, page-view logging
+- Viewer (iframe, widths, Draft/Live) + right-sidebar Live Demo tab
+- Gate `demos:host:check` (27 checks, mutation-tested)
+
+### Owner smoke (pending)
+- [ ] + New → Code → Live Demo… → Blank starter → the draft preview shows the starter page
+- [ ] Publish → open the address in a private window → page loads; the sidebar counts the view
+- [ ] Add a file containing `sk_live_…` → Publish is blocked and names the file
+- [ ] Set expiry to yesterday → the address shows "This preview has ended"; +7 days → it's back
+- [ ] Select a demo, press "+" → New Live Demo shows Location "beside the demo" and creates it there, not inside
+- [ ] Drag a demo (or a folder holding one) into another demo → refused with "A Live Demo can't go inside another Live Demo"
+- [ ] "+" inside a demo → no Person / Group, Reader, AI image or Live Demo…; File Upload is there
+- [ ] Duplicate a demo → the copy is a Draft at a new address; the original's live site is unchanged
+
+### Owner-run (prod)
+- [ ] `prisma migrate deploy` (migration `20261205120000_live_demos`)
+- [ ] Vercel env `LIVE_DEMOS_ORIGIN=notetrellis.com` (Production)
+- [ ] notetrellis.com nameservers → `ns1.vercel-dns.com` / `ns2.vercel-dns.com`; apex + www → 308 redirect to thinketh.is; then `*.notetrellis.com` added to the project (agent can add it once the nameservers move)
 
 ## December 2, 2026 (night) — Every note holds content; the trash works again
 

@@ -26,7 +26,8 @@ export type ContentType =
   | "data" // DataPayload exists
   | "hope" // HopePayload exists
   | "workflow" // WorkflowPayload exists
-  | "shortcut"; // ShortcutPayload exists — pointer to another ContentNode
+  | "shortcut" // ShortcutPayload exists — pointer to another ContentNode
+  | "demo"; // DemoPayload exists — Live Demo, a site published from its children (LIVE-DEMOS-PLAN.md)
 
 export type PayloadType = Exclude<ContentType, "folder" | "template">;
 
@@ -630,6 +631,7 @@ export function getContentTypeLabel(type: ContentType): string {
     hope: "Hope/Goal",
     workflow: "Workflow",
     shortcut: "Shortcut",
+    demo: "Live Demo",
   };
   return labels[type];
 }
@@ -656,6 +658,7 @@ export function getContentTypeIcon(type: ContentType): string {
     // arrow badge (see FileNode.getIcon). This is what shows when the target
     // type is unknown, i.e. the shortcut is broken.
     shortcut: "ArrowUpRight",
+    demo: "Globe",
   };
   return icons[type];
 }

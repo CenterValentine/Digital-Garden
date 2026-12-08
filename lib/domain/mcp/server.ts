@@ -31,6 +31,16 @@ import {
   chatgptFetchInput,
   chatgptSearchInput,
   createFolderInput,
+  demoCheckInput,
+  demoCreateInput,
+  demoDeleteInput,
+  demoEditInput,
+  demoFilesInput,
+  demoPublishInput,
+  demoReadInput,
+  demoRenderInput,
+  demoSearchInput,
+  demoWriteInput,
   deleteRowsInput,
   insertBlockInput,
   insertRowsInput,
@@ -59,6 +69,8 @@ import { recordSitting } from "./tools/sitting";
 import { deleteColumns, renameColumns } from "./tools/restructure";
 import { chatInScope, readChat, searchChats } from "./tools/chats";
 import { reportIssue } from "./tools/issues";
+import { demoCheck, demoCreate, demoDelete, demoEdit, demoFiles, demoPublish, demoRead, demoRender, demoSearch, demoWrite } from "./tools/demos";
+import { DEMO_SERVER_INSTRUCTIONS } from "@/extensions/live-demos/lib/ai-guidance";
 import { REPORT_ISSUE_PROMPT, listCharterPrompts, renderCharter } from "./prompts";
 import {
   databaseSchemaResource,
@@ -71,13 +83,14 @@ import {
 
 export const SERVER_INFO = { name: "digital-garden", version: "1.0.0" } as const;
 
-export const SERVER_INSTRUCTIONS = `This is a user's Digital Garden: notes, folders, databases (tables with typed columns and rows), files and chats.
+export const SERVER_INSTRUCTIONS = `This is a user's Digital Garden: notes, folders, databases (tables with typed columns and rows), files, chats and Live Demos (websites — see the end).
 Find before you guess: garden_search (empty query + types lists what exists), garden_list_tree, then garden_read for one item. Databases: garden_read gives the schema and a preview; garden_query_rows pages rows — start from the index tier, narrow with columns/filters/view, follow nextCursor until it is null before claiming completeness. Rows are addressed by [8-hex handles].
 Writes need the token's capability and are named for their consent model: garden_insert_rows (partial on bad cells), garden_update_rows (all-or-nothing, expect is required), garden_delete_rows (the table's own policy decides; rows you inserted go without asking, the user's rows may need their confirmation — the result names any held rows), garden_write_note (append by default; replace requires expectUpdatedAt and never approves a destructive rewrite), garden_write_code, garden_upload_file, garden_create_folder, garden_insert_block / garden_update_block (typed blocks by catalog), garden_update_ai_context (when a read says the context is stale), garden_change_columns (add / describe / options / move a database's columns — only when the user asks; plan first, then apply with the schema fingerprint), garden_rename_columns and garden_delete_columns (separate on purpose: only on the user's explicit request to rename or delete those columns), garden_record_sitting (once at the end of a charter run).
 Two writable text slots on every item: its NOTES (a note's body, or the notes panel of a database, folder, file or chat — garden_write_note with the item's id) and its AI CONTEXT (garden_update_ai_context). Notes are what the user reads; context is what agents read. A summary or write-up the user asks for goes in the notes unless they say "context" or "AI context"; then say in your reply that the context can be updated too. If the request names both, or you cannot tell which reader is meant, ask before writing.
 Leave any \`\`\`dg-block fences exactly as read. Never create at the garden root. Chats are a separate tool pair (garden_chats_search, garden_chat_read) and read-only.
 Items marked CHARTER are the user's operating procedures for recurring tasks. When one is involved, read it with garden_read (its default read is the compiled procedure) and follow it — standing rules always, phases in order — rather than summarising it or improvising.
-If a tool fails twice with the same internal error, or a result contradicts what you just read, file it with garden_report_issue (never paste note content), then continue on a safer path.`;
+If a tool fails twice with the same internal error, or a result contradicts what you just read, file it with garden_report_issue (never paste note content), then continue on a safer path.
+${DEMO_SERVER_INSTRUCTIONS}`;
 
 /**
  * Schema changes are the USER's decision (owner directive 2026-10-16, the
@@ -270,6 +283,117 @@ export function createGardenMcpServer(server: McpServer): void {
     withSession(async (s, args) => requireCapability(s, "garden:write-rows", "record charter sittings") ?? recordSitting(s.scope, s.principal, args))
   );
 
+  // ── Live Demos (LIVE-DEMOS-PLAN §14.3) ───────────────────────────────
+  server.registerTool(
+    "garden_demo_files",
+    {
+      title: "List a Live Demo's files",
+      description: "List a Live Demo's site files by path (kind, size, updatedAt), what isn't published, anything blocking publishing, and its status and address.",
+      inputSchema: demoFilesInput,
+      annotations: READ,
+    },
+    withSession(async (s, args) => demoFiles(s.scope, args))
+  );
+
+  server.registerTool(
+    "garden_demo_read",
+    {
+      title: "Read a Live Demo file",
+      description: "Read one of a Live Demo's text files by path, with line numbers; offset/limit read a large file in parts. The updatedAt it returns is what garden_demo_edit and garden_demo_write need.",
+      inputSchema: demoReadInput,
+      annotations: READ,
+    },
+    withSession(async (s, args) => demoRead(s.scope, args))
+  );
+
+  server.registerTool(
+    "garden_demo_search",
+    {
+      title: "Search a Live Demo",
+      description: "Find text (or a regular expression) across a Live Demo's text files; returns path:line matches.",
+      inputSchema: demoSearchInput,
+      annotations: READ,
+    },
+    withSession(async (s, args) => demoSearch(s.scope, args))
+  );
+
+  server.registerTool(
+    "garden_demo_render",
+    {
+      title: "See a Live Demo's draft",
+      description: "Open the demo's DRAFT in a headless browser at desktop, tablet or phone width and get a screenshot plus console errors and failed requests. Use it after changes to check what you built before publishing. If no render service is reachable it runs garden_demo_check instead and says so.",
+      inputSchema: demoRenderInput,
+      annotations: READ,
+    },
+    withSession(async (s, args) => demoRender(s.scope, args))
+  );
+
+  server.registerTool(
+    "garden_demo_check",
+    {
+      title: "Check a Live Demo's files",
+      description: "A browser-free check of the draft's files: stylesheets, scripts and images that are referenced but missing, links to pages that don't exist, and pages without a <title> or viewport tag. Fast and always available; it can't see layout or script errors.",
+      inputSchema: demoCheckInput,
+      annotations: READ,
+    },
+    withSession(async (s, args) => demoCheck(s.scope, args))
+  );
+
+  server.registerTool(
+    "garden_demo_edit",
+    {
+      title: "Edit a Live Demo file",
+      description: "Patch one text file with exact-text replacements (each oldText must occur exactly once; all or nothing). Pass the updatedAt from your last garden_demo_read; refused if the file changed since. Prefer this to rewriting whole files.",
+      inputSchema: demoEditInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:demos", "edit Live Demos") ?? demoEdit(s.scope, args))
+  );
+
+  server.registerTool(
+    "garden_demo_write",
+    {
+      title: "Write Live Demo files",
+      description: "Create text files by path (folders are created as needed), or replace a whole file (needs its updatedAt). HTML files become pages; everything else a code file. Binary files (images, fonts) go through garden_upload_file into the demo.",
+      inputSchema: demoWriteInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:demos", "write Live Demo files") ?? demoWrite(s.scope, args))
+  );
+
+  server.registerTool(
+    "garden_demo_delete",
+    {
+      title: "Delete Live Demo files",
+      description: "Move files or folders of a Live Demo to the trash (the user can restore them from the garden's trash).",
+      inputSchema: demoDeleteInput,
+      annotations: DESTRUCTIVE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:demos", "delete Live Demo files") ?? demoDelete(s.scope, args))
+  );
+
+  server.registerTool(
+    "garden_demo_create",
+    {
+      title: "Create a Live Demo",
+      description: "Start a website: use this whenever the user asks for a website, web page, landing page, mockup or prototype. Creates a Live Demo as a DRAFT (with index.html and styles.css unless starter is false) in the folder where they keep such work (garden_list_tree), never inside another Live Demo. Then write the site with garden_demo_write / garden_demo_edit and check it with garden_demo_render. The user previews the draft in the garden; nothing is public until garden_demo_publish.",
+      inputSchema: demoCreateInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:demos", "create Live Demos") ?? demoCreate(s.scope, args))
+  );
+
+  server.registerTool(
+    "garden_demo_publish",
+    {
+      title: "Publish a Live Demo",
+      description: "publish (checks run first: a missing index.html or an API key in a file blocks it), unpublish, extend the expiry, or report status. Publishing makes the site public at its address until it expires.",
+      inputSchema: demoPublishInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:demos", "publish Live Demos") ?? demoPublish(s.scope, args))
+  );
+
   // ── files ─────────────────────────────────────────────────────────────
   server.registerTool(
     "garden_write_note",
@@ -287,7 +411,7 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_write_code",
     {
       title: "Write a code file",
-      description: "Create a code node (parentId, title, language, code) or overwrite one (id, code, expectUpdatedAt from your last read).",
+      description: "Create a code node (parentId, title, language, code) or overwrite one (id, code, expectUpdatedAt from your last read). Not for websites: a web page, mockup or prototype is a Live Demo (garden_demo_create, then garden_demo_write), which holds the site's code and previews it.",
       inputSchema: writeCodeInput,
       annotations: WRITE,
     },
@@ -299,7 +423,7 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Upload a file",
       description:
-        "Store a file in a folder: base64 for bytes you generated (max 2 MB decoded), or sourceUrl for anything already hosted (the server fetches it, max 25 MB). overwriteContentId replaces an existing file's bytes in place. Text is extracted for search where the format allows.",
+        "Store a file in a folder: base64 for bytes you generated (max 2 MB decoded), or sourceUrl for anything already hosted (the server fetches it, max 25 MB). overwriteContentId replaces an existing file's bytes in place. Text is extracted for search where the format allows. Images and fonts for a Live Demo go here (parentId = a folder inside the demo); a web page you wrote does not — that's a Live Demo (garden_demo_create, garden_demo_write).",
       inputSchema: uploadFileInput,
       annotations: WRITE,
     },

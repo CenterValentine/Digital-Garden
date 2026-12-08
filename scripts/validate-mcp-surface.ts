@@ -67,7 +67,7 @@ for (const [name, schema] of TOOL_SCHEMAS) {
 // ── B. registration ───────────────────────────────────────────────────
 
 const server = src("lib/domain/mcp/server.ts");
-const READ_TOOLS = ["garden_search", "garden_list_tree", "garden_read", "garden_query_rows", "garden_chats_search", "garden_chat_read", "search", "fetch"];
+const READ_TOOLS = ["garden_search", "garden_list_tree", "garden_read", "garden_query_rows", "garden_chats_search", "garden_chat_read", "search", "fetch", "garden_demo_files", "garden_demo_read", "garden_demo_search", "garden_demo_render", "garden_demo_check"];
 const WRITE_TOOLS: Record<string, string> = {
   garden_insert_rows: "garden:write-rows",
   garden_update_rows: "garden:write-rows",
@@ -84,6 +84,12 @@ const WRITE_TOOLS: Record<string, string> = {
   garden_delete_columns: "garden:rename-delete-columns",
   garden_record_sitting: "garden:write-rows",
   garden_report_issue: "garden:report-issues",
+  // Live Demos (LIVE-DEMOS-PLAN §14.3): publishing makes a site public, so its own grant.
+  garden_demo_edit: "garden:demos",
+  garden_demo_write: "garden:demos",
+  garden_demo_delete: "garden:demos",
+  garden_demo_create: "garden:demos",
+  garden_demo_publish: "garden:demos",
 };
 
 function toolBlock(name: string): string | null {
@@ -277,6 +283,10 @@ const route = src("app/api/mcp/route.ts");
 check(/withMcpAuth\(\s*handler,\s*verifyMcpBearer,\s*\{[^}]*\brequired:\s*true\b[^}]*\}\s*\)/.test(route), "auth: the route requires a bearer token through verifyMcpBearer");
 const auth = src("lib/domain/mcp/auth.ts");
 check(/validateMcpToken\(bearerToken, "garden:read"\)/.test(auth), "auth: the verifier uses the one token validator");
+// Domain services open logger spans; a span outside a trace throws, so every
+// tool call must run inside withRouteTrace (2026-12-06: garden_demo_delete →
+// trashContent failed with an internal error until the route was wrapped).
+check(/withRouteTrace\(req, \{ route: "\/api\/mcp" \}, \(\) => authed\(req\)\)/.test(route) && /export \{ traced as GET, traced as POST, traced as DELETE \}/.test(route), "trace: every MCP request runs inside withRouteTrace");
 
 if (failures > 0) {
   console.error(`\nmcp:surface:check — ${failures} failure(s)`);

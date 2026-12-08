@@ -53,6 +53,8 @@ import {
   withSpan,
 } from "@/lib/core/logger";
 import crypto from "node:crypto";
+import { textBodyHash } from "@/lib/domain/content/text-body-hash";
+import { findEnclosingDemo } from "@/lib/domain/content/demo-nesting.server";
 
 /**
  * Stable JSON serialization with deep-sorted object keys.
@@ -502,6 +504,7 @@ export async function GET(
           templateMetadata: content.htmlPayload.templateMetadata as Record<string, unknown>,
           renderMode: content.htmlPayload.renderMode,
           templateEngine: content.htmlPayload.templateEngine,
+          bodyHash: await textBodyHash(content.htmlPayload.html),
         };
       }
       if (content.codePayload) {
@@ -509,7 +512,13 @@ export async function GET(
           code: content.codePayload.code,
           language: content.codePayload.language,
           metadata: content.codePayload.metadata as Record<string, unknown>,
+          bodyHash: await textBodyHash(content.codePayload.code),
         };
+      }
+      if (content.codePayload || content.htmlPayload) {
+        // A demo's files open in the code viewer, which links back to the demo's preview.
+        const demo = await findEnclosingDemo(content.id);
+        response.enclosingDemo = demo ? { id: demo.id, title: demo.title } : null;
       }
       // Phase 2: Folder payload
       if (content.folderPayload) {
@@ -688,8 +697,13 @@ export async function PATCH(
       // ran on production. A non-conditional custom header passes through.
       const ifMatch =
         request.headers.get("x-body-hash") ?? request.headers.get("if-match");
-      if (ifMatch && existing.notePayload) {
-        const currentHash = hashTiptap(existing.notePayload.tiptapJson);
+      // Text payloads (code / HTML items — the code viewer) use the same
+      // contract over the raw text: lib/domain/content/text-body-hash.ts.
+      const textBody = existing.codePayload?.code ?? existing.htmlPayload?.html;
+      if (ifMatch && (existing.notePayload || textBody !== undefined)) {
+        const currentHash = existing.notePayload
+          ? hashTiptap(existing.notePayload.tiptapJson)
+          : await textBodyHash(textBody ?? "");
         if (currentHash !== ifMatch.trim()) {
           logger.warn({
             layer: "content",
@@ -1477,6 +1491,7 @@ export async function PATCH(
           templateMetadata: updated.htmlPayload.templateMetadata as Record<string, unknown>,
           renderMode: updated.htmlPayload.renderMode,
           templateEngine: updated.htmlPayload.templateEngine,
+          bodyHash: await textBodyHash(updated.htmlPayload.html),
         };
       }
       if (updated.codePayload) {
@@ -1484,6 +1499,7 @@ export async function PATCH(
           code: updated.codePayload.code,
           language: updated.codePayload.language,
           metadata: updated.codePayload.metadata as Record<string, unknown>,
+          bodyHash: await textBodyHash(updated.codePayload.code),
         };
       }
       if (updated.externalPayload) {

@@ -32,6 +32,7 @@ import {
   writeKeptSort,
 } from "@/lib/domain/content/sibling-slot";
 import { canHoldContent } from "@/lib/domain/content/containers";
+import { demoNestingRefusal } from "@/lib/domain/content/demo-nesting.server";
 import { spanPayload, withSpan } from "@/lib/core/logger";
 
 export interface MoveContentInput {
@@ -286,6 +287,10 @@ export async function moveContent(input: MoveContentInput): Promise<MoveContentO
     if (await isDescendantOrSelf(contentId, targetParentId)) {
       return fail("VALIDATION_ERROR", "Cannot move content to its own descendant", 400);
     }
+    // A Live Demo never ends up inside another one — moving a demo, or a
+    // folder that holds one (demo-nesting.ts, owner 2026-12-05).
+    const demoRefusal = await demoNestingRefusal({ targetParentId: storageTargetParentId ?? targetParentId, movingId: contentId });
+    if (demoRefusal) return fail("VALIDATION_ERROR", demoRefusal, 400);
   }
 
   // Referenced content IN a note's text stays with that note (owner,

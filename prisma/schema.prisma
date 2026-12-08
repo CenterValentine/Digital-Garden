@@ -24,6 +24,7 @@ enum ContentType {
   hope // HopePayload - goals/aspirations (stub)
   workflow // WorkflowPayload - automation workflows (stub, inert)
   shortcut // ShortcutPayload - pointer to another ContentNode (alias/"graft")
+  demo // DemoPayload - Live Demo: a site published at <slug>.<demo origin> (LIVE-DEMOS-PLAN.md)
 }
 
 enum ContentRole {
@@ -145,6 +146,9 @@ model ContentNode {
   shortcutsToThis      ShortcutPayload[]     @relation("ShortcutTarget")
   bookMeta             BookMeta?
   workMeta             WorkMeta?
+  demoPayload          DemoPayload?          @relation("DemoOwner")
+  // Live Demos whose site files live in THIS folder (DemoPayload.siteRoot).
+  demoSiteRootOf       DemoPayload[]         @relation("DemoSiteRoot")
 
   history                      ContentHistory[]
   sourceLinks                  ContentLink[]             @relation("SourceContent")
@@ -2929,6 +2933,119 @@ model ShortcutPayload {
   target  ContentNode? @relation("ShortcutTarget", fields: [targetContentId], references: [id], onDelete: SetNull)
 
   @@index([targetContentId])
+}
+
+/// A Live Demo (ContentType "demo"): a garden item published as a public,
+/// expiring website at `<slug>.<LIVE_DEMOS_ORIGIN>`. Its site files are its
+/// children, or the children of `siteRoot` when it points at an existing
+/// folder. Plan: docs/notes-feature/work-tracking/LIVE-DEMOS-PLAN.md.
+model DemoPayload {
+  contentId        String    @id @db.Uuid
+  /// One DNS label: a-z, 0-9 and hyphens. Unique across every user.
+  slug             String    @unique @db.VarChar(63)
+  /// "draft" | "live" | "paused". Expiry is derived from expiresAt per request.
+  status           String    @default("draft") @db.VarChar(16)
+  expiresAt        DateTime? @db.Timestamptz(6)
+  siteRootId       String?   @db.Uuid
+  currentReleaseId String?   @db.Uuid
+  /// Where the files came from: { kind, artifactUrl?, version? }.
+  source           Json      @default("{}")
+  settings         Json      @default("{}")
+  publishedAt      DateTime? @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(6)
+
+  content       ContentNode        @relation("DemoOwner", fields: [contentId], references: [id], onDelete: Cascade)
+  siteRoot      ContentNode?       @relation("DemoSiteRoot", fields: [siteRootId], references: [id], onDelete: SetNull)
+  releases      DemoRelease[]
+  previewTokens DemoPreviewToken[]
+  events        DemoEvent[]
+
+  @@index([siteRootId])
+}
+
+/// An immutable snapshot of a Live Demo's site in object storage.
+model DemoRelease {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  demoId      String   @db.Uuid
+  /// { files: { [path]: { key, contentType, size, sha256 } } }
+  manifest    Json
+  fileCount   Int
+  totalBytes  Int
+  /// "user" | "ai"
+  publishedBy String   @db.VarChar(16)
+  preflight   Json     @default("{}")
+  publishedAt DateTime @default(now()) @db.Timestamptz(6)
+
+  demo DemoPayload @relation(fields: [demoId], references: [contentId], onDelete: Cascade)
+
+  @@index([demoId, publishedAt])
+}
+
+/// A short-lived credential for previewing a demo's unpublished files at
+/// `draft-<token>.<LIVE_DEMOS_ORIGIN>`. Minted only for the signed-in owner.
+model DemoPreviewToken {
+  token     String   @id @db.VarChar(64)
+  demoId    String   @db.Uuid
+  userId    String   @db.Uuid
+  expiresAt DateTime @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  demo DemoPayload @relation(fields: [demoId], references: [contentId], onDelete: Cascade)
+
+  @@index([expiresAt])
+}
+
+/// One thing that happened on a public demo: a page view now, gateway calls later.
+model DemoEvent {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  demoId    String   @db.Uuid
+  /// "view" (L1); "action" (L3)
+  kind      String   @db.VarChar(16)
+  path      String?  @db.VarChar(512)
+  visitorId String?  @db.VarChar(64)
+  ipHash    String?  @db.VarChar(64)
+  /// "ok" | "denied" | "limited" | "expired" | "error"
+  outcome   String   @db.VarChar(16)
+  reason    String?  @db.VarChar(255)
+  draft     Boolean  @default(false)
+  at        DateTime @default(now()) @db.Timestamptz(6)
+
+  demo DemoPayload @relation(fields: [demoId], references: [contentId], onDelete: Cascade)
+
+  @@index([demoId, at])
+}
+
+/// Instance-wide switches the owner sets in the admin panel. One row per key;
+/// a missing row means the code default in lib/domain/platform-settings.
+model PlatformSetting {
+  key         String   @id @db.VarChar(120)
+  value       Json
+  updatedById String?  @db.Uuid
+  updatedAt   DateTime @updatedAt @db.Timestamptz(6)
+}
+
+/// One Vercel Sandbox session DG paid for — the ledger behind the monthly
+/// sandbox wall (LIVE-DEMOS-PLAN §14.6). No foreign keys on purpose: deleting
+/// a demo or user must not erase what was spent.
+model SandboxUsage {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// "demo-render" | "render-base" (later: "demo-workspace", L2d)
+  purpose      String   @db.VarChar(32)
+  userId       String?  @db.Uuid
+  demoId       String?  @db.Uuid
+  durationMs   Int
+  memoryMb     Int
+  vcpus        Int
+  activeCpuMs  Int?
+  /// True when the session's own report was missing and DG estimated it.
+  estimated    Boolean  @default(false)
+  costMicroUsd Int
+  /// "ok" | "failed"
+  outcome      String   @db.VarChar(16)
+  at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([at])
 }
 
 /// Book metadata for a file node the reader opens. A book is an ordinary

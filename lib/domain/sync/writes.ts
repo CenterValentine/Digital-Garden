@@ -1,4 +1,5 @@
 import "server-only";
+import { isSyncFloorName } from "@/extensions/live-demos/lib/sync-rules";
 
 /**
  * Finder's writes to the garden (FILE-PROVIDER-SYNC-API D10, Phase 1b).
@@ -202,6 +203,11 @@ export async function applyItemChange(scope: FeedScope, finderId: string, change
       },
       { contentsFolder: contentsOf !== null },
     );
+    // The floor (LIVE-DEMOS-PLAN §14.4): an item can't be renamed INTO a name
+    // that never syncs (node_modules…), or the floor could be sidestepped.
+    if (title !== null && isSyncFloorName(title)) {
+      return fail("BAD_REQUEST", `"${title}" is a name Digital Garden never syncs`, 400);
+    }
     if (title !== null) {
       const renamed = await renameContent({ userId: scope.ownerId, id, title });
       if (renamed.error) {

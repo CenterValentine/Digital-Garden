@@ -22,6 +22,7 @@ import { publishingExtensionManifest } from "@/extensions/publishing/manifest";
 import { speedReaderExtensionManifest } from "@/extensions/speed-reader/manifest";
 import { studioExtensionManifest } from "@/extensions/studio/manifest";
 import { workflowsExtensionManifest } from "@/extensions/workflows/manifest";
+import { liveDemosExtensionManifest } from "@/extensions/live-demos/manifest";
 import { workplacesExtensionManifest } from "@/extensions/workplaces/manifest";
 import { readerExtensionManifest } from "@/extensions/reader/manifest";
 import type { ExtensionManifest } from "./types";
@@ -34,6 +35,7 @@ export const ALL_EXTENSION_MANIFESTS: ExtensionManifest[] = [
   calendarExtensionManifest,
   workplacesExtensionManifest,
   workflowsExtensionManifest,
+  liveDemosExtensionManifest,
   publishingExtensionManifest,
   speedReaderExtensionManifest,
   studioExtensionManifest,

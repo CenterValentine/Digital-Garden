@@ -30,6 +30,28 @@ const REVEAL_OVERRIDE_CSS = `
   }
 `;
 
+// Compile the fixture route before any browser opens it. CI's webServer is
+// "ready" once `/` answers, but `/test/publishing-fixtures/[block]` is still
+// uncompiled in dev; the first navigations then raced Turbopack's first
+// compile and aborted (`net::ERR_ABORTED; maybe frame was detached?`),
+// failing each worker's first test with no pixel diff (PR #343, 2026-12-08).
+// Plain HTTP, so nothing is navigating while it compiles. Once per worker.
+test.beforeAll(async () => {
+  test.setTimeout(150_000);
+  const baseURL = test.info().project.use.baseURL;
+  const url = `${baseURL}/test/publishing-fixtures/${PUBLISHING_FIXTURE_BLOCKS[0]}`;
+  const deadline = Date.now() + 140_000;
+  while (Date.now() < deadline) {
+    const response = await fetch(url).catch(() => null);
+    if (response?.ok) {
+      await response.text();
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+  }
+  throw new Error(`the fixture route never answered: ${url}`);
+});
+
 for (const block of PUBLISHING_FIXTURE_BLOCKS) {
   test(`publishing block: ${block} renders consistently`, async ({
     page,
