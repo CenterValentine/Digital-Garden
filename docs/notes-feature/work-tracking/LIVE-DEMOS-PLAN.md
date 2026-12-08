@@ -469,6 +469,8 @@ L2 is now four phases. Desktop work never needs a sandbox; the cloud workspace e
       to the sandbox behind a secret header (§14.5).
 - [x] The cost wall (§14.6): ledger, $5/month ceiling, cleanup cron (GET), spend webhook.
 - [x] Session status line in every tool result; first-start message for the user (§14.8).
+- [x] `garden_demo_run` behind its own grant `garden:demos-run` on top of `garden:demos` (D16) —
+      missed in #344, added 2026-12-08. Existing connectors must re-consent to run commands.
 - Built 2026-12-08 (D33–D34), **default OFF** (Admin → Live Demos → Cloud workspaces).
   Not smoked live: whether `fs/write`'s tar creates parent folders, that port 3000's route
   comes back on resume, and Vite through the gate are the three things to watch.

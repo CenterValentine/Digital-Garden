@@ -90,6 +90,8 @@ const WRITE_TOOLS: Record<string, string> = {
   garden_demo_delete: "garden:demos",
   garden_demo_create: "garden:demos",
   garden_demo_publish: "garden:demos",
+  // Starts a paid machine: its own grant on top of garden:demos (D16; both checked in demos:tools:check).
+  garden_demo_run: "garden:demos",
 };
 
 function toolBlock(name: string): string | null {

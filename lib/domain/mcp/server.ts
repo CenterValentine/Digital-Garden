@@ -404,7 +404,12 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: demoRunInput,
       annotations: WRITE,
     },
-    withSession(async (s, args) => requireCapability(s, "garden:demos", "run commands for Live Demos") ?? demoRun(s.scope, args))
+    withSession(async (s, args) =>
+      // Both: the run edits the demo's files (garden:demos) AND spends money (garden:demos-run, D16).
+      requireCapability(s, "garden:demos", "run commands for Live Demos") ??
+      requireCapability(s, "garden:demos-run", "run commands in a cloud workspace") ??
+      demoRun(s.scope, args),
+    )
   );
 
   // ── files ─────────────────────────────────────────────────────────────

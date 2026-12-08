@@ -581,9 +581,14 @@ check("opening a draft never starts a machine; the gate secret is added server-s
   assert.ok(!/useEffect\([^)]*startWorkspace/.test(panel), "the tab never starts a workspace on its own");
 });
 
-check("garden_demo_run is registered behind garden:demos and refuses build-free demos", () => {
+check("garden_demo_run needs garden:demos AND garden:demos-run (D16) and refuses build-free demos", () => {
+  assert.ok((MCP_CAPABILITIES as readonly string[]).includes("garden:demos-run"), "the paid-machine grant exists");
+  assert.ok(/"garden:demos-run": \{ label: "Run demo commands"/.test(read("components/settings/mcp/McpGrantFields.tsx")), "the consent screen names it");
   const server = read("lib/domain/mcp/server.ts");
-  assert.ok(/"garden_demo_run"[\s\S]{0,1200}requireCapability\(s, "garden:demos", "run commands for Live Demos"\) \?\? demoRun\(/.test(server));
+  assert.ok(
+    /"garden_demo_run"[\s\S]{0,1400}requireCapability\(s, "garden:demos", "run commands for Live Demos"\) \?\?\s*requireCapability\(s, "garden:demos-run", "[^"]+"\) \?\?\s*demoRun\(/.test(server),
+    "both grants are checked before demoRun",
+  );
   const tools = read("lib/domain/mcp/tools/demos.ts");
   assert.ok(/if \(!demo\.settings\.toolchain && !input\.stop\) \{\s*return refuse\(/.test(tools));
   for (const fn of ["demoEdit", "demoWrite", "demoDelete"]) {
