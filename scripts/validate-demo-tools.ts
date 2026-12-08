@@ -25,7 +25,7 @@
  * Pure + source pins; no database. Mutation-tested (see the PR).
  */
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { textBodyHash } from "../lib/domain/content/text-body-hash";
 import {
@@ -59,6 +59,24 @@ import { PLATFORM_SETTINGS, resolvePlatformSetting } from "../lib/domain/platfor
 import { checkDemoSite, resolveSiteReference } from "../extensions/live-demos/lib/site-check";
 import { DGIGNORE_NAME, demoTextItemFor, isSyncFloorName, parseDgIgnore } from "../extensions/live-demos/lib/sync-rules";
 import { finderName, holdsViaContents, isFinderKind, showsAsFolder } from "../lib/domain/sync/feed-logic";
+import { splitTarPath, tarFiles, untarFiles } from "../extensions/live-demos/lib/tar";
+import { DEMO_CHANGE_SOURCE_LABEL, TOOLCHAIN_DEFAULTS, isDemoChangeSource, packageJsonWantsBuild, readDemoSettings } from "../extensions/live-demos/lib/demo-settings";
+import {
+  WORKSPACE_FIRST_START_MESSAGE,
+  WORKSPACE_IDLE_MS,
+  WORKSPACE_MAX_SESSION_MS,
+  demoIdOfWorkspace,
+  looksLikeDevServer,
+  runningWorkspaceCostUsd,
+  workspaceSandboxName,
+  workspaceStatusLine,
+  workspaceStopReason,
+  workspaceView,
+} from "../extensions/live-demos/lib/workspace-policy";
+import { buildListHash, checkBuildClaims } from "../extensions/live-demos/lib/build-claims";
+import { verifyVercelSignature } from "../extensions/live-demos/lib/vercel-signature";
+import { claudeCodeSkillMarkdown, toolchainPublishRefusal } from "../extensions/live-demos/lib/ai-guidance";
+import { formatCode, formatParserFor } from "../lib/domain/content/format-code";
 
 let passed = 0;
 function check(name: string, fn: () => void) {
@@ -186,7 +204,7 @@ check("the server instructions carry the demo paragraph and every tool it names 
 });
 check("demo results end with the guidance; garden_read points at the tools", () => {
   const tools = read("lib/domain/mcp/tools/demos.ts");
-  assert.ok(tools.includes("demoWorkflowGuidance({ demoId: demo.contentId })"));
+  assert.ok(tools.includes("demoWorkflowGuidance({ demoId: demo.contentId, toolchain, buildCommand, outputDir })"), "results carry the demo's toolchain settings");
   const readTool = read("lib/domain/mcp/tools/read.ts");
   assert.ok(/case "demo": \{[\s\S]*demoWorkflowGuidance\(/.test(readTool));
 });
@@ -435,6 +453,145 @@ check("saves carry the body hash, the route refuses a stale one, the preview can
   assert.ok(viewer.includes('sandbox="allow-scripts"') && !viewer.includes("allow-same-origin"), "the HTML preview runs on an opaque origin");
 });
 
+// ── L2c/L2d: toolchain demos, desktop builds, the cloud workspace ─────────
+
+check("tar: what the workspace writes is what it reads back, long paths included", () => {
+  const long = `src/${"deep/".repeat(30)}component.tsx`; // > 100 bytes: needs the ustar prefix
+  const input = [
+    { path: "index.html", content: Buffer.from("<h1>hi</h1>") },
+    { path: "src/main.tsx", content: Buffer.from("naïve — ✓ 日本\n") },
+    { path: long, content: Buffer.alloc(1500, 7) }, // crosses a 512-byte block
+    { path: "empty.txt", content: Buffer.alloc(0) },
+  ];
+  const back = untarFiles(tarFiles(input, 1_700_000_000));
+  assert.deepEqual(back.map((f) => f.path), input.map((f) => f.path));
+  back.forEach((f, i) => assert.ok(f.content.equals(input[i].content), `${f.path} round-trips byte for byte`));
+  assert.equal(splitTarPath("a".repeat(101)), null, "a 101-byte name with no folder can't be split");
+  assert.ok(splitTarPath(long), "a long path splits at a slash");
+});
+
+check("demo settings: garbage reads as defaults, outputDir can't escape, build scripts are spotted", () => {
+  const d = readDemoSettings("nonsense");
+  assert.equal(d.toolchain, false);
+  assert.equal(d.buildCommand, TOOLCHAIN_DEFAULTS.buildCommand);
+  assert.equal(d.outputDir, TOOLCHAIN_DEFAULTS.outputDir);
+  assert.deepEqual(d.workspace, {});
+  assert.equal(readDemoSettings({ toolchain: "yes" }).toolchain, false, "only true is on");
+  for (const bad of ["../etc", "/abs", "dist/../..", "a b"]) assert.equal(readDemoSettings({ outputDir: bad }).outputDir, "dist", bad);
+  assert.equal(readDemoSettings({ outputDir: "build/web" }).outputDir, "build/web");
+  assert.equal(packageJsonWantsBuild('{"scripts":{"build":"vite build"}}'), true);
+  assert.equal(packageJsonWantsBuild('{"scripts":{"build":"  "}}'), false);
+  assert.equal(packageJsonWantsBuild('{"scripts":{"dev":"vite"}}'), false);
+  assert.equal(packageJsonWantsBuild("{not json"), false);
+  for (const source of Object.keys(DEMO_CHANGE_SOURCE_LABEL)) assert.ok(isDemoChangeSource(source));
+  assert.equal(isDemoChangeSource("toString"), false, "prototype keys aren't sources");
+});
+
+check("workspace policy: names, the idle/2-hour sweep, the dev-server refusal, the running estimate", () => {
+  const id = "0f8fad5b-d9cb-469f-a165-70867728950e";
+  assert.equal(demoIdOfWorkspace(workspaceSandboxName(id)), id);
+  assert.equal(demoIdOfWorkspace("dg-toolchain-base"), null, "the base is never swept as an orphan");
+  assert.equal(demoIdOfWorkspace(`demo-${id}-x`), null);
+  const t0 = Date.parse("2026-12-08T10:00:00Z");
+  const at = (ms: number) => new Date(t0 + ms).toISOString();
+  assert.equal(workspaceStopReason({ startedAt: at(0), lastActivityAt: at(0) }, t0 + WORKSPACE_IDLE_MS - 1), null);
+  assert.equal(workspaceStopReason({ startedAt: at(0), lastActivityAt: at(0) }, t0 + WORKSPACE_IDLE_MS), "idle");
+  assert.equal(workspaceStopReason({ startedAt: at(0), lastActivityAt: at(WORKSPACE_MAX_SESSION_MS - 1000) }, t0 + WORKSPACE_MAX_SESSION_MS), "max-duration");
+  assert.equal(workspaceStopReason({}, t0), "idle", "a session with no clock is stopped, never left running");
+  for (const cmd of ["npm run dev", "pnpm dev", "npm start", "yarn preview", "npx vite", "next dev"]) assert.ok(looksLikeDevServer(cmd), cmd);
+  for (const cmd of ["npm run build", "npm install", "vite build", "npx vite build", "npm test"]) assert.ok(!looksLikeDevServer(cmd), cmd);
+  assert.equal(runningWorkspaceCostUsd({}, t0), 0);
+  assert.ok(runningWorkspaceCostUsd({ startedAt: at(0) }, t0 + 3_600_000) > runningWorkspaceCostUsd({ startedAt: at(0) }, t0 + 60_000));
+  assert.deepEqual(workspaceView({ created: true }), { state: "paused", startedAt: null, lastActivityAt: null, serving: false });
+  assert.equal(workspaceView({ sessionId: "s", serving: true, gateSecret: "x", routeUrl: "https://r" }).serving, true);
+  assert.ok(!JSON.stringify(workspaceView({ sessionId: "s", gateSecret: "SECRET", routeUrl: "https://ROUTE" })).match(/SECRET|ROUTE/), "the view never carries the gate secret or the sandbox route");
+});
+
+check("every workspace result says what's running; the first start is explained once", () => {
+  for (const phase of ["running", "started", "resumed", "paused", "none"] as const) assert.ok(workspaceStatusLine(phase).startsWith("Cloud session: "), phase);
+  assert.ok(workspaceStatusLine("started").includes(`pauses after ${WORKSPACE_IDLE_MS / 60_000} idle min`));
+  assert.ok(workspaceStatusLine("paused").includes("nothing is running or billed"));
+  assert.ok(WORKSPACE_FIRST_START_MESSAGE.includes("Finder folder needs no cloud workspace"));
+  const tools = read("lib/domain/mcp/tools/demos.ts");
+  assert.ok(/const parts: string\[\] = \[workspaceStatusLine\(run\.phase\)\]/.test(tools), "garden_demo_run's text starts with the status line");
+  assert.ok(tools.includes("if (run.firstStart) parts.push(WORKSPACE_FIRST_START_MESSAGE)"));
+  assert.ok(tools.includes("return ok(statusLine(demo) + text + guidance(demo)"), "garden_demo_files leads with it for toolchain demos");
+  assert.ok(!/routeUrl|gateSecret/.test(tools), "no MCP result can carry the sandbox route or the gate secret");
+});
+
+check("toolchain guidance: one source, the desktop path first, the refusal names both routes", () => {
+  const refusal = toolchainPublishRefusal({ demoId: "d1", toolchain: true });
+  assert.ok(refusal.includes("garden publish-demo d1 ./dist") && refusal.includes("garden_demo_run"));
+  assert.ok(refusal.indexOf("garden publish-demo") < refusal.indexOf("garden_demo_run"), "the free desktop route comes first");
+  assert.ok(DEMO_SERVER_INSTRUCTIONS.includes("garden_demo_run") && DEMO_SERVER_INSTRUCTIONS.includes("only when no desktop is available"));
+  assert.equal(read("desktop/resources/claude-plugin/plugins/digital-garden/skills/live-demos/SKILL.md"), claudeCodeSkillMarkdown(), "run pnpm demos:guidance");
+  const service = read("extensions/live-demos/server/service.ts");
+  assert.ok(/if \(demo\.settings\.toolchain\) \{\s*\/\/[^\n]*\n\s*const message = toolchainPublishRefusal/.test(service) || /if \(demo\.settings\.toolchain\) \{\s*const message = toolchainPublishRefusal/.test(service), "publishing a toolchain demo's sources is refused");
+});
+
+check("build uploads: the claimed list is checked, and the token pins it in any order", () => {
+  const sha = "a".repeat(64);
+  const ok = checkBuildClaims([{ path: "index.html", size: 10, sha256: sha }, { path: "assets/app.js", size: 5, sha256: sha.toUpperCase() }]);
+  assert.equal(ok.error, undefined);
+  assert.equal(ok.files?.[1].sha256, sha, "hashes are lower-cased");
+  assert.ok(checkBuildClaims([{ path: "app.js", size: 1, sha256: sha }]).error?.includes("index.html"), "a build needs a top-level index.html");
+  assert.ok(checkBuildClaims([{ path: "index.html", size: 1, sha256: sha }, { path: "index.html", size: 1, sha256: sha }]).error?.includes("twice"));
+  assert.ok(checkBuildClaims([{ path: "index.html", size: 1, sha256: sha }, { path: "../x", size: 1, sha256: sha }]).error);
+  assert.ok(checkBuildClaims([{ path: "index.html", size: 1.5, sha256: sha }]).error);
+  assert.ok(checkBuildClaims([{ path: "index.html", size: 1, sha256: "zz" }]).error);
+  assert.ok(checkBuildClaims([]).error);
+  const a = { path: "index.html", size: 1, sha256: sha };
+  const b = { path: "x.js", size: 2, sha256: sha };
+  assert.equal(buildListHash([a, b]), buildListHash([b, a]));
+  assert.notEqual(buildListHash([a, b]), buildListHash([a, { ...b, size: 3 }]));
+  const upload = read("extensions/live-demos/server/build-upload.ts");
+  assert.ok(upload.includes("entry.sha256 = crypto.createHash(\"sha256\").update(bytes)") && upload.includes("entry.text = bytes.toString(\"utf8\")"), "text is read back from storage for the secret scan, never trusted");
+});
+
+check("the spend webhook acts only on Vercel's signature", () => {
+  const body = '{"type":"spend"}';
+  const signature = createHmac("sha1", "s3cret").update(body).digest("hex");
+  assert.ok(verifyVercelSignature(body, signature, "s3cret"));
+  assert.ok(!verifyVercelSignature(body, signature, "other"));
+  assert.ok(!verifyVercelSignature(`${body} `, signature, "s3cret"));
+  assert.ok(!verifyVercelSignature(body, null, "s3cret"));
+  const forgedWithEmptyKey = createHmac("sha1", "").update(body).digest("hex");
+  assert.ok(!verifyVercelSignature(body, forgedWithEmptyKey, ""), "no secret configured → never verified, even when signed with the empty key");
+  const sweep = read("extensions/live-demos/server/workspace-sweep.ts");
+  assert.ok(sweep.indexOf("verifyVercelSignature(raw") < sweep.indexOf('setPlatformSetting("liveDemos.sandboxWorkspace", false'), "verify before switching anything off");
+});
+
+check("the sweep cron runs on GET (Vercel crons send GET) every 10 minutes, behind CRON_SECRET", () => {
+  const route = read("app/api/cron/demo-workspaces/route.ts");
+  assert.ok(/export const GET = handle/.test(route) && route.includes("Bearer ${process.env.CRON_SECRET}"));
+  const crons = (JSON.parse(read("vercel.json")) as { crons: Array<{ path: string; schedule: string }> }).crons;
+  assert.ok(crons.some((c) => c.path === "/api/cron/demo-workspaces" && c.schedule === "*/10 * * * *"));
+});
+
+check("opening a draft never starts a machine; the gate secret is added server-side", () => {
+  const host = read("extensions/live-demos/server/host.ts");
+  const fn = host.slice(host.indexOf("async function serveToolchainDraft"), host.indexOf("/** Entry point"));
+  assert.ok(fn.length > 100, "serveToolchainDraft exists");
+  assert.ok(!/runInWorkspace|ensureSession|resumeSandbox|createSandbox|forkSandbox/.test(fn), "no start or resume from the draft");
+  assert.ok(fn.includes('"x-dg-gate": workspace.gateSecret'));
+  assert.ok(/if \(demo\.settings\.toolchain\) return serveToolchainDraft/.test(host));
+  const workspace = read("extensions/live-demos/server/workspace.ts");
+  assert.ok(/req\.headers\["x-dg-gate"\] !== secret/.test(workspace) && workspace.includes('headers.host = "localhost:"'), "the gate refuses without the secret and presents localhost to the dev server");
+  const panel = read("extensions/live-demos/components/LiveDemoSidebarPanel.tsx");
+  assert.ok(!/useEffect\([^)]*startWorkspace/.test(panel), "the tab never starts a workspace on its own");
+});
+
+check("garden_demo_run is registered behind garden:demos and refuses build-free demos", () => {
+  const server = read("lib/domain/mcp/server.ts");
+  assert.ok(/"garden_demo_run"[\s\S]{0,1200}requireCapability\(s, "garden:demos", "run commands for Live Demos"\) \?\? demoRun\(/.test(server));
+  const tools = read("lib/domain/mcp/tools/demos.ts");
+  assert.ok(/if \(!demo\.settings\.toolchain && !input\.stop\) \{\s*return refuse\(/.test(tools));
+  for (const fn of ["demoEdit", "demoWrite", "demoDelete"]) {
+    const body = tools.slice(tools.indexOf(`export function ${fn}(`), tools.indexOf("export function", tools.indexOf(`export function ${fn}(`) + 10));
+    assert.ok(body.includes('noteDemoChange(demo.contentId, "ai"'), `${fn} records "last changed from an AI"`);
+  }
+});
+
 void (async () => {
   // The client (Web Crypto in the browser) and the route must agree byte for byte.
   for (const text of ["", "body { color: red }", "naïve — ✓ 日本\r\n"]) {
@@ -442,6 +599,28 @@ void (async () => {
   }
   passed += 1;
   console.log("  ✓ textBodyHash is SHA-256 of the UTF-8 text, the same on both ends");
+
+  // Format: the parser follows the file, and a minified page comes out one rule/tag per line.
+  assert.equal(formatParserFor("html", null, "index.html"), "html");
+  assert.equal(formatParserFor("code", "css", "styles.css"), "css");
+  assert.equal(formatParserFor("code", null, "app.mjs"), "babel");
+  assert.equal(formatParserFor("code", null, "main.tsx"), "typescript");
+  assert.equal(formatParserFor("code", null, "site.webmanifest"), "json");
+  assert.equal(formatParserFor("code", null, "notes.txt"), null);
+  const minified =
+    '<!doctype html><html lang="en"><head><style>:root{--ink:#202922}body{margin:0;color:var(--ink)}</style></head>' +
+    "<body><main><h1>Hi</h1><script>const a=[1,2];console.log(a.map(x=>x*2))</script></main></body></html>";
+  const pretty = await formatCode(minified, "html");
+  assert.ok(pretty.split("\n").length > 15, "minified HTML is broken onto many lines");
+  assert.ok(/\n\s+body \{\n\s+margin: 0;/.test(pretty), "inline <style> is formatted too");
+  assert.ok(/console\.log\(a\.map\(\(x\) => x \* 2\)\)/.test(pretty), "inline <script> is formatted too");
+  assert.equal(await formatCode(pretty, "html"), pretty, "formatting is stable");
+  await assert.rejects(formatCode("body { color: ", "css"), "a syntax error throws (the viewer shows it) instead of mangling the file");
+  const viewer = read("components/content/viewer/CodeContentViewer.tsx");
+  assert.ok(/view\.dispatch\(\{ changes: \{ from: 0, to: view\.state\.doc\.length, insert: formatted \} \}\)/.test(viewer), "format goes through the editor, so undo and autosave cover it");
+  assert.ok(viewer.includes("if (view.state.doc.toString() !== before || formatted === before) return;"), "typing during a format isn't overwritten");
+  passed += 1;
+  console.log("  ✓ Format runs Prettier on HTML (with inline CSS/JS), CSS, JS/TS, JSON and Markdown, through the editor");
   console.log(`\ndemos:tools:check passed (${passed} checks)`);
 })().catch((error) => {
   console.error(error);

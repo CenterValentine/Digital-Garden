@@ -302,7 +302,12 @@ export async function read(
             describeDemoAddress(listing.demo.status, listing.demo.url),
             listing.files.length ? `Site files: ${listing.files.map((f) => f.path).join(", ")}.` : "No site files yet.",
             "",
-            demoWorkflowGuidance({ demoId: demo.contentId }),
+            demoWorkflowGuidance({
+              demoId: demo.contentId,
+              toolchain: demo.settings.toolchain,
+              buildCommand: demo.settings.buildCommand,
+              outputDir: demo.settings.outputDir,
+            }),
           ].join("\n");
           break;
         }

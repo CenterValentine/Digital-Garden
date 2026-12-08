@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-12-05
+last_updated: 2026-12-08
 ---
 
 # Sprint Backlog
@@ -10,11 +10,19 @@ last_updated: 2026-12-05
 
 ---
 
+## Logging — a signed-out request isn't a failure (2026-12-08, found on PR #343's CI)
+
+- ⚪ **Quiet the `auth:session:failed` noise for signed-out visitors.** Every publishing-visual CI run logs ~190 `✗ auth:session:failed  session lookup … Authentication required` lines (188 on PR #343's green run, 189 on `main`). The tests are signed out by design; a public page (NavBar or a client component) calls an authenticated API route, and the shared `withSpan({ layer: "auth", name: "session" })` pattern — in **105 routes** — records `requireAuth`'s "Authentication required" as a failed span. It reads like an auth outage and buried the real failure (a cold-compile race) when triaging. Do: (1) find which route the public pages call while signed out and stop calling it when there's no session; (2) make "no session" an expected outcome — the 401 still returned, the span marked `outcome: unauthenticated` at info level instead of `✗ failed` — in one shared helper rather than 105 call sites. Gate: the publishing-visual job's log has no `auth:session:failed` for signed-out page loads.
+
 ## Live Demos — after L2a (2026-12-06)
 
 - ✅ **Vercel Sandbox render backend (2026-12-07, `feat/sandbox-render`)** — built: admin switch default OFF, fork-per-render from `dg-render-base`, `SandboxUsage` ledger + $5 wall. Owner: migration + `DEMO_SANDBOX_*` env. Follow-ups: a GET cleanup cron for stray render VMs (each has a 2-min Vercel-side timeout, so low priority); fold snapshot storage (~cents/month) into the ledger if it ever matters.
 - ⚪ **Run Browserless on the home server** (`ghcr.io/browserless/chromium`, env `TOKEN`, port 3000) and set `DEMO_RENDER_URL` / `DEMO_RENDER_TOKEN` in Vercel; then verify the HTTP render path end to end (built to the documented `POST /function` API, not yet exercised).
 - ⚪ **Vercel build costs:** ignored build step for docs/scripts-only pushes; consider `vercel build` in GitHub Actions + `vercel deploy --prebuilt`; keep on-demand concurrent builds off; Spend Management alert (notify only). Context: a past ~$80 surprise from enhanced builds.
+- ✅ **L2 leftovers + L2c + L2d (2026-12-08, `feat/live-demos-l2-finish`)** — toolchain mode, desktop build publishing + Connect Claude Code, cloud workspaces behind the wall. Follow-ups below.
+- ⚪ **Finder: say why a demo-into-demo move snapped back.** The server refuses (D24) and the extension puts the folder back silently; File Provider has no message channel, so a Desktop-app notification is the likely route. Only if the silent snap-back confuses.
+- ⚪ **Cloud workspace live reload:** the draft proxy is plain HTTP (GET/HEAD), so Vite's HMR websocket doesn't connect — the owner reloads to see changes (D23). Proxy the websocket if reload-on-save isn't enough.
+- ⚪ **Workspace output folders beyond the defaults:** `buildCommand` / `outputDir` / `devCommand` are settings with defaults (`npm run build` / `dist` / `npm run dev`) but no UI to change them yet.
 - ⚪ DG's own chat gets the same demo operations as chat tools (the functions in `extensions/live-demos/server/ai-files.ts` are surface-neutral).
 - ⚪ `garden_demo_upload` for binaries into a demo by path (today: `garden_upload_file` with the demo or a folder in it as parent).
 
@@ -26,7 +34,6 @@ last_updated: 2026-12-05
 - ⚪ **L5 AI in demos** (budgets via `pricing.ts`; transcripts on `Conversation` + `demoId`/`expiresAt`, daily `demo-sweep` cron). **L6** fake logins, esbuild. **L7** split host project, export to GitHub.
 - ⚪ Settings page for Live Demos (read-only origin + verification status, defaults). L1 reads `LIVE_DEMOS_ORIGIN` / `LIVE_DEMOS_DISABLED` from env.
 - ⚪ Slug → release cache is per instance (15 s TTL); move to tag invalidation if publish-to-visible lag matters across instances.
-- ⚪ **Live Demos in Finder:** `demo` isn't a `FINDER_KINDS` type, so a demo and its site files don't appear in My Garden. Showing a demo as a folder would let a mock be edited in any local editor (VS Code, Claude Code on the Mac) and sync back. Needs a Finder kind + a `DemoPayload` decision in `synced-models.ts` (today: NOT_SYNCED).
 - ⚪ **Make Live Demo from this folder** (right-click a folder): the server already supports serving a folder in place (`DemoPayload.siteRootId`); the dialog no longer offers it (owner, 2026-12-05: "+" decides location).
 - ⚪ Restore from trash doesn't re-check the demo-nesting rule (an item's old parent may have moved into a demo meanwhile). Rare; check in `trash-content.ts` restore if it bites.
 - ⚪ Release storage cleanup: releases are never deleted (rollback history). Add a retention rule (keep last N) and delete orphaned objects with the demo.

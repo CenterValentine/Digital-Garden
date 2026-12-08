@@ -9,6 +9,11 @@
  * Public responses never use the shared CDN cache (`private`): status,
  * pause and expiry are checked on every request, and a CDN copy would keep
  * serving a demo after it ended.
+ *
+ * A toolchain demo's DRAFT (§14.5) is its cloud workspace's dev server while
+ * one runs (proxied with the session's gate secret, added here, server-side),
+ * otherwise its latest build with a "paused" bar. Opening a draft never starts
+ * a machine: that costs money, so only an explicit action does.
  */
 
 import { createHmac, randomBytes } from "node:crypto";
@@ -20,6 +25,8 @@ import { demoServability, draftTokenUsable, type DemoUnservableReason } from "..
 import { readDemoSlug, rememberDemoSlug, type CachedDemo } from "./cache";
 import { areDemosDisabled, getDemoOrigin } from "./config";
 import { planDemoSite, type DemoRecord } from "./service";
+import { readDemoSettings } from "../lib/demo-settings";
+import { keepAliveFromDraft } from "./workspace";
 
 const VISITOR_COOKIE = "dg_v";
 
@@ -186,6 +193,7 @@ async function serveDraft(request: Request, token: string, method: string): Prom
           siteRootId: true,
           currentReleaseId: true,
           publishedAt: true,
+          settings: true,
           content: { select: { ownerId: true, title: true, deletedAt: true } },
         },
       },
@@ -205,7 +213,9 @@ async function serveDraft(request: Request, token: string, method: string): Prom
     siteRootId: row.demo.siteRootId,
     currentReleaseId: row.demo.currentReleaseId,
     publishedAt: row.demo.publishedAt,
+    settings: readDemoSettings(row.demo.settings),
   };
+  if (demo.settings.toolchain) return serveToolchainDraft(request, demo, method);
 
   const site = await planDemoSite(demo);
   const entries = new Map(site.plan.entries.map((entry) => [entry.path, entry]));
@@ -228,6 +238,73 @@ async function serveDraft(request: Request, token: string, method: string): Prom
   if (method === "HEAD") return new Response(null, { status: 200, headers });
   const storage = await getUserStorageProvider(demo.ownerId, file.storageProvider as "r2" | "s3" | "vercel");
   return new Response(await storage.getFileStream(file.storageKey), { status: 200, headers });
+}
+
+/** Hop-by-hop and encoding headers never relayed (fetch already decoded the body). */
+const DROPPED_UPSTREAM = new Set(["connection", "keep-alive", "transfer-encoding", "content-encoding", "content-length", "set-cookie", "strict-transport-security"]);
+
+const PAUSED_BAR = `<div id="dg-paused-bar" style="position:fixed;inset:auto 0 0 0;z-index:2147483647;padding:6px 12px;font:12px/1.4 system-ui,-apple-system,sans-serif;background:#1f1d1a;color:#ece9e4;text-align:center">Cloud session paused — this is the latest build. Start the dev server from the Live Demo tab to see unbuilt changes.</div>`;
+
+function noBuildPage(): Response {
+  const headers = baseHeaders(true);
+  headers.set("Content-Type", "text/html; charset=utf-8");
+  headers.set("Cache-Control", "no-store");
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>No build yet</title><style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.5 system-ui,-apple-system,sans-serif}main{max-width:30rem;padding:2rem 1.25rem;text-align:center}p{opacity:.7}</style></head><body><main><h1>No build yet</h1><p>This demo has a build step. Build it on your Mac and publish with <code>garden publish-demo</code>, ask an AI to build it in the cloud workspace, or start the dev server from the Live Demo tab.</p></main></body></html>`;
+  return new Response(html, { status: 200, headers });
+}
+
+async function serveToolchainDraft(request: Request, demo: DemoRecord, method: string): Promise<Response> {
+  const workspace = demo.settings.workspace;
+  const url = new URL(request.url);
+  if (workspace.sessionId && workspace.serving && workspace.routeUrl && workspace.gateSecret) {
+    try {
+      const upstream = await fetch(`${workspace.routeUrl.replace(/\/$/, "")}${url.pathname}${url.search}`, {
+        method,
+        headers: { "x-dg-gate": workspace.gateSecret, accept: request.headers.get("accept") ?? "*/*" },
+        redirect: "manual",
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (upstream.status !== 403) {
+        const headers = baseHeaders(true);
+        upstream.headers.forEach((value, key) => {
+          if (!DROPPED_UPSTREAM.has(key.toLowerCase())) headers.set(key, value);
+        });
+        headers.set("Content-Security-Policy", DEMO_CSP);
+        headers.set("Cache-Control", "no-store");
+        if (url.pathname === "/" || isHtmlPath(url.pathname)) {
+          if (method === "GET") {
+            logView(demo.contentId, url.pathname, request, "owner-draft", true);
+            void keepAliveFromDraft(demo).catch(() => undefined);
+          }
+        }
+        return new Response(method === "HEAD" ? null : upstream.body, { status: upstream.status, headers });
+      }
+    } catch {
+      // The session ended between the check and the request: fall through to the build.
+    }
+  }
+
+  // Paused: the latest build, never a machine start.
+  const release = demo.currentReleaseId
+    ? await prisma.demoRelease.findUnique({ where: { id: demo.currentReleaseId }, select: { manifest: true } })
+    : null;
+  const files = (release?.manifest as { files?: CachedDemo["manifest"] } | null)?.files ?? null;
+  if (!files) return noBuildPage();
+  const requested = siteFilePathFromRequest(url.pathname);
+  const path = requested ? resolveSitePath(requested, (p) => Boolean(files[p])) : null;
+  if (!path) return endedPage("not-found", true);
+  const file = files[path];
+  const headers = baseHeaders(true);
+  headers.set("Cache-Control", "no-store");
+  headers.set("Content-Type", file.contentType || demoMimeType(path));
+  if (method === "HEAD") return new Response(null, { status: 200, headers });
+  const storage = await getUserStorageProvider(demo.ownerId);
+  const body = await storage.getFileStream(file.key);
+  if (!isHtmlPath(path)) return new Response(body, { status: 200, headers });
+  if (method === "GET") logView(demo.contentId, path, request, "owner-draft", true);
+  const html = await new Response(body).text();
+  const withBar = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, `${PAUSED_BAR}</body>`) : `${html}${PAUSED_BAR}`;
+  return new Response(withBar, { status: 200, headers });
 }
 
 /** Entry point for `app/demo-host/[[...path]]/route.ts`. */

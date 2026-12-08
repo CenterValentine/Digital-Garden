@@ -4,6 +4,8 @@
  */
 
 import type { DemoPreflightResult } from "./preflight";
+import type { DemoChangeSource } from "./demo-settings";
+import type { WorkspaceView } from "./workspace-policy";
 
 export interface DemoSummaryDto {
   contentId: string;
@@ -20,6 +22,11 @@ export interface DemoSummaryDto {
   originConfigured: boolean;
   releases: Array<{ id: string; publishedAt: string; publishedBy: string; fileCount: number; totalBytes: number }>;
   views: { total: number; visitors: number; last: string | null; last7Days: number };
+  toolchain: boolean;
+  toolchainSuggested: boolean;
+  lastChange: { source: DemoChangeSource; at: string; path: string | null } | null;
+  workspace: WorkspaceView;
+  sandboxSpend: { spentUsd: number; capUsd: number } | null;
 }
 
 export interface PublishResultDto {
@@ -59,7 +66,7 @@ async function call<T>(url: string, init?: RequestInit): Promise<{ data?: T; err
 
 export const liveDemosApi = {
   summary: (id: string) => call<DemoSummaryDto>(`/api/live-demos/${id}`),
-  update: (id: string, patch: { expiresAt?: string | null; paused?: boolean }) =>
+  update: (id: string, patch: { expiresAt?: string | null; paused?: boolean; toolchain?: boolean }) =>
     call<DemoSummaryDto>(`/api/live-demos/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
   preflight: (id: string) =>
     call<PublishResultDto>(`/api/live-demos/${id}/publish`, { method: "POST", body: JSON.stringify({ dryRun: true }) }),
@@ -69,6 +76,8 @@ export const liveDemosApi = {
     call<{ url: string; expiresAt: string }>(`/api/live-demos/${id}/preview`, { method: "POST", body: "{}" }),
   rollback: (id: string, releaseId: string) =>
     call<DemoSummaryDto>(`/api/live-demos/${id}/rollback`, { method: "POST", body: JSON.stringify({ releaseId }) }),
+  startWorkspace: (id: string) => call<DemoSummaryDto>(`/api/live-demos/${id}/workspace`, { method: "POST", body: "{}" }),
+  stopWorkspace: (id: string) => call<DemoSummaryDto>(`/api/live-demos/${id}/workspace`, { method: "DELETE" }),
   suggestSlug: (name: string) => call<SlugCheckDto>(`/api/live-demos/slug?name=${encodeURIComponent(name)}`),
   location: (parentId: string | null) =>
     call<{ id: string | null; title: string; movedBesideDemo: string | null }>(

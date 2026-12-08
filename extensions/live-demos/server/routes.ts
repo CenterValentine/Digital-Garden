@@ -19,9 +19,11 @@ import {
   rollbackDemo,
   setDemoExpiry,
   setDemoPaused,
+  setDemoToolchain,
   summarizeDemo,
   unpublishDemo,
 } from "./service";
+import { runInWorkspace } from "./workspace";
 
 type IdParams = { params: Promise<{ id: string }> };
 
@@ -53,12 +55,12 @@ export async function getDemo(request: Request, { params }: IdParams) {
   }
 }
 
-/** PATCH /api/live-demos/[id] — { expiresAt?: string | null, paused?: boolean }. */
+/** PATCH /api/live-demos/[id] — { expiresAt?: string | null, paused?: boolean, toolchain?: boolean }. */
 export async function patchDemo(request: Request, { params }: IdParams) {
   try {
     const { demo } = await ownedDemoOr404(params);
     if (!demo) return errorResponse(404, "NOT_FOUND", "Live Demo not found.");
-    const body = (await request.json().catch(() => ({}))) as { expiresAt?: string | null; paused?: boolean };
+    const body = (await request.json().catch(() => ({}))) as { expiresAt?: string | null; paused?: boolean; toolchain?: boolean };
     if (body.expiresAt !== undefined) {
       const expiresAt = body.expiresAt === null ? null : new Date(body.expiresAt);
       if (expiresAt && Number.isNaN(expiresAt.getTime())) {
@@ -70,6 +72,9 @@ export async function patchDemo(request: Request, { params }: IdParams) {
     if (typeof body.paused === "boolean") {
       await setDemoPaused(demo, body.paused);
       demo.status = body.paused ? "paused" : demo.currentReleaseId ? "live" : "draft";
+    }
+    if (typeof body.toolchain === "boolean" && body.toolchain !== demo.settings.toolchain) {
+      await setDemoToolchain(demo, body.toolchain);
     }
     return NextResponse.json({ success: true, data: await summarizeDemo(demo, request) });
   } catch (error) {
@@ -144,6 +149,39 @@ export async function postRollback(request: Request, { params }: IdParams) {
     return NextResponse.json({ success: true, data: fresh ? await summarizeDemo(fresh, request) : null });
   } catch (error) {
     return handleError(error, "Couldn't roll back.");
+  }
+}
+
+/**
+ * POST /api/live-demos/[id]/workspace — start the cloud workspace's dev server
+ * (the draft then shows it live). Starting a machine costs money, so only an
+ * explicit owner action (this, or the AI's garden_demo_run) does it; opening a
+ * draft never does.
+ */
+export async function postWorkspace(request: Request, { params }: IdParams) {
+  try {
+    const { session, demo } = await ownedDemoOr404(params);
+    if (!demo) return errorResponse(404, "NOT_FOUND", "Live Demo not found.");
+    if (!demo.settings.toolchain) return errorResponse(409, "NOT_TOOLCHAIN", "Turn on toolchain mode first.");
+    const result = await runInWorkspace(demo, session.user.id, { serve: true });
+    if (result.error) return errorResponse(409, "WORKSPACE_UNAVAILABLE", result.error);
+    const fresh = await loadOwnedDemo(demo.contentId, demo.ownerId);
+    return NextResponse.json({ success: true, data: fresh ? await summarizeDemo(fresh, request) : null });
+  } catch (error) {
+    return handleError(error, "Couldn't start the cloud workspace.");
+  }
+}
+
+/** DELETE /api/live-demos/[id]/workspace — pause it now (its files are kept in a snapshot). */
+export async function deleteWorkspace(request: Request, { params }: IdParams) {
+  try {
+    const { session, demo } = await ownedDemoOr404(params);
+    if (!demo) return errorResponse(404, "NOT_FOUND", "Live Demo not found.");
+    await runInWorkspace(demo, session.user.id, { stop: true });
+    const fresh = await loadOwnedDemo(demo.contentId, demo.ownerId);
+    return NextResponse.json({ success: true, data: fresh ? await summarizeDemo(fresh, request) : null });
+  } catch (error) {
+    return handleError(error, "Couldn't pause the cloud workspace.");
   }
 }
 

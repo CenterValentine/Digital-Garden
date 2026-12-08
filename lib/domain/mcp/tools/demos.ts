@@ -6,6 +6,8 @@ import "server-only";
  * Every demo result ends with the "How to work on this demo" guidance (one
  * source, extensions/live-demos/lib/ai-guidance.ts), and the facts an agent
  * acts on ride in structuredContent too (Claude Code shows only that).
+ * Toolchain demos' results also START with the cloud session's status line
+ * (§14.8), so the AI can always tell the user what is running.
  */
 
 import { logger } from "@/lib/core/logger";
@@ -24,7 +26,10 @@ import {
   searchDemoSite,
   writeDemoFiles,
 } from "@/extensions/live-demos/server/ai-files";
-import { loadOwnedDemo, type DemoRecord } from "@/extensions/live-demos/server/service";
+import { loadOwnedDemo, setDemoToolchain, type DemoRecord } from "@/extensions/live-demos/server/service";
+import { noteDemoChange } from "@/extensions/live-demos/server/change-log";
+import { runInWorkspace, type WorkspaceRunResult } from "@/extensions/live-demos/server/workspace";
+import { WORKSPACE_FIRST_START_MESSAGE, workspaceStatusLine, workspaceView, type WorkspacePhase } from "@/extensions/live-demos/lib/workspace-policy";
 import { renderDemoDraft, type DemoRenderWidth } from "@/extensions/live-demos/server/render";
 import type { McpScope } from "../jurisdiction";
 import { internalError, ok, refuse, type McpToolResult } from "../results";
@@ -37,7 +42,15 @@ async function demoInScope(scope: McpScope, demoId: string): Promise<DemoRecord 
 }
 
 function guidance(demo: DemoRecord): string {
-  return `\n\n${demoWorkflowGuidance({ demoId: demo.contentId })}`;
+  const { toolchain, buildCommand, outputDir } = demo.settings;
+  return `\n\n${demoWorkflowGuidance({ demoId: demo.contentId, toolchain, buildCommand, outputDir })}`;
+}
+
+/** A toolchain demo's cloud session, as the first line of a result (§14.8). Empty for build-free demos. */
+function statusLine(demo: DemoRecord, phase?: WorkspacePhase): string {
+  if (!demo.settings.toolchain) return "";
+  const view = workspaceView(demo.settings.workspace);
+  return `${workspaceStatusLine(phase ?? (view.state === "running" ? "running" : view.state))}\n\n`;
 }
 
 async function guarded(tool: string, args: object, fn: () => Promise<McpToolResult>): Promise<McpToolResult> {
@@ -65,7 +78,7 @@ export function demoFiles(scope: McpScope, input: { demoId: string }): Promise<M
     ]
       .filter(Boolean)
       .join("\n");
-    return ok(text + guidance(demo), { ...listing });
+    return ok(statusLine(demo) + text + guidance(demo), { ...listing, toolchain: demo.settings.toolchain, workspace: workspaceView(demo.settings.workspace) });
   });
 }
 
@@ -119,6 +132,7 @@ export function demoEdit(
     if (!demo) return refuse(NOT_A_DEMO);
     const result = await editDemoFile(demo, input.path, input.edits, input.expectUpdatedAt);
     if (result.error) return refuse(result.error);
+    noteDemoChange(demo.contentId, "ai", result.path);
     return ok(
       `Edited ${result.path} (${input.edits.length} change${input.edits.length === 1 ? "" : "s"}). Now updatedAt ${result.updatedAt}. The draft shows it now; the public address changes when you publish.`,
       { path: result.path, updatedAt: result.updatedAt, edits: input.edits.length },
@@ -135,6 +149,7 @@ export function demoWrite(
     if (!demo) return refuse(NOT_A_DEMO);
     const results = await writeDemoFiles(demo, input.files);
     const done = results.filter((r) => r.action !== "refused");
+    if (done.length) noteDemoChange(demo.contentId, "ai", done.length === 1 ? done[0].path : null);
     const text = results
       .map((r) => (r.action === "refused" ? `✗ ${r.path}: ${r.reason}` : `✓ ${r.path} ${r.action} (updatedAt ${r.updatedAt})`))
       .join("\n");
@@ -149,6 +164,8 @@ export function demoDelete(scope: McpScope, input: { demoId: string; paths: stri
     const demo = await demoInScope(scope, input.demoId);
     if (!demo) return refuse(NOT_A_DEMO);
     const results = await deleteDemoPaths(demo, input.paths);
+    const removed = results.filter((r) => r.action !== "refused");
+    if (removed.length) noteDemoChange(demo.contentId, "ai", removed.length === 1 ? removed[0].path : null);
     const text = results.map((r) => (r.action === "refused" ? `✗ ${r.path}: ${r.reason}` : `✓ ${r.path} ${r.reason}`)).join("\n");
     return ok(text, { results });
   });
@@ -188,12 +205,20 @@ export function demoCreate(
 
 export function demoPublish(
   scope: McpScope,
-  input: { demoId: string; action: "publish" | "unpublish" | "extend" | "status"; days?: number },
+  input: { demoId: string; action: "publish" | "unpublish" | "extend" | "status" | "toolchain"; days?: number; enabled?: boolean },
 ): Promise<McpToolResult> {
   return guarded("garden_demo_publish", input, async () => {
     const demo = await demoInScope(scope, input.demoId);
     if (!demo) return refuse(NOT_A_DEMO);
-    const result = await demoPublishAction(demo, input.action, input.days);
+    if (input.action === "toolchain") {
+      const on = input.enabled !== false;
+      if (on !== demo.settings.toolchain) await setDemoToolchain(demo, on);
+      const text = on
+        ? "Toolchain mode is on: this demo publishes a BUILD, not its source files. dist/, build/ and out/ stay out of the garden, and on a Mac every source file stays downloaded so the build can run."
+        : "Toolchain mode is off: the demo's files publish as they are, with no build step.";
+      return ok(statusLine(demo) + text + guidance(demo), { action: "toolchain", toolchain: on });
+    }
+    const result = await demoPublishAction(demo, input.action as "publish" | "unpublish" | "extend" | "status", input.days);
     if (input.action === "publish") {
       const outcome = result.outcome;
       const issues = outcome?.preflight.issues ?? [];
@@ -273,5 +298,59 @@ export function demoRender(
         renderedBy: shot.backend ?? null,
       },
     };
+  });
+}
+
+function runText(demo: DemoRecord, command: string | undefined, run: WorkspaceRunResult): string {
+  const parts: string[] = [workspaceStatusLine(run.phase)];
+  if (run.firstStart) parts.push(WORKSPACE_FIRST_START_MESSAGE);
+  if (run.rebuilt) parts.push("The workspace's saved packages had expired, so it started fresh from the garden's files: run npm install before building.");
+  if (run.pausedOther?.length) parts.push(`Paused the cloud session of ${run.pausedOther.map((t) => `"${t}"`).join(", ")} (one runs at a time).`);
+  if (run.pushed && (run.pushed.written || run.pushed.removed)) {
+    parts.push(`Brought ${run.pushed.written} changed file(s) in from the garden${run.pushed.removed ? ` and removed ${run.pushed.removed}` : ""} first.`);
+  }
+  if (run.command) {
+    const out = [run.command.stdout.trim(), run.command.stderr.trim() ? `stderr:\n${run.command.stderr.trim()}` : ""].filter(Boolean).join("\n");
+    parts.push(`$ ${command}\n→ exit ${run.command.exitCode} after ${run.command.seconds}s${out ? `\n${out}` : ""}`);
+  }
+  if (run.pulled) {
+    const p = run.pulled;
+    if (p.written.length) parts.push(`Saved ${p.written.length} changed file(s) to the garden: ${p.written.slice(0, 20).join(", ")}${p.written.length > 20 ? "…" : ""}`);
+    if (p.refused.length) parts.push(`Not saved to the garden:\n- ${p.refused.map((r) => `${r.path}: ${r.reason}`).join("\n- ")}`);
+    if (p.kept.length) parts.push(`${p.kept.length} file(s) stay in the workspace only (e.g. ${p.kept.slice(0, 3).map((k) => `${k.path}: ${k.reason}`).join("; ")}).`);
+  }
+  if (run.published?.published) parts.push(`Published ${run.published.fileCount} files to ${run.published.url}. Tell the user the address.`);
+  else if (run.published) {
+    const blocking = run.published.preflight.issues.filter((i) => i.severity === "block").map((i) => `- ${i.message}`);
+    parts.push(`Not published:\n${blocking.join("\n")}`);
+  } else if (run.publishError) parts.push(run.publishError);
+  if (run.serving) parts.push("The dev server is starting in the background. The user sees it live in the garden's Live Demo viewer (the draft); never share a draft address. garden_demo_render shows the published build, not the dev server.");
+  return parts.join("\n\n") + guidance(demo);
+}
+
+export function demoRun(
+  scope: McpScope,
+  input: { demoId: string; command?: string; timeoutSeconds?: number; publish?: boolean; serve?: boolean; stop?: boolean },
+): Promise<McpToolResult> {
+  return guarded("garden_demo_run", input, async () => {
+    const demo = await demoInScope(scope, input.demoId);
+    if (!demo) return refuse(NOT_A_DEMO);
+    if (!demo.settings.toolchain && !input.stop) {
+      return refuse(
+        "This demo has no build step, so nothing needs to run: its files publish as they are (garden_demo_publish). If it does need npm (a package.json with a build script), switch on toolchain mode first: garden_demo_publish {action: \"toolchain\"}.",
+      );
+    }
+    const run = await runInWorkspace(demo, scope.userId, input);
+    if (run.error) return refuse(`${workspaceStatusLine(run.phase)}\n\n${run.error}`, { phase: run.phase });
+    const failed = Boolean(run.command && run.command.exitCode !== 0);
+    const result = ok(runText(demo, input.command, run), {
+      phase: run.phase,
+      exitCode: run.command?.exitCode ?? null,
+      saved: run.pulled?.written ?? [],
+      published: run.published?.published ?? false,
+      url: run.published?.published ? run.published.url : null,
+      serving: run.serving ?? false,
+    });
+    return failed ? { ...result, isError: true } : result;
   });
 }

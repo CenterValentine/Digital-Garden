@@ -1,0 +1,6 @@
+{
+  "name": "digital-garden",
+  "version": "1.0.0",
+  "description": "Work on Digital Garden Live Demos from Claude Code: the garden's MCP tools plus how to build and publish locally.",
+  "author": { "name": "Digital Garden" }
+}

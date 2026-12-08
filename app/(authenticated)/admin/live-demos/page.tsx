@@ -1,9 +1,10 @@
 /**
  * Admin — Live Demos
  *
- * How garden_demo_render sees a demo here, the switch for the paid Vercel
- * Sandbox backend (default OFF, D25), and this month's sandbox spend against
- * the hard wall (D19). Server component: env values never reach the client,
+ * How garden_demo_render sees a demo here, the switches for the paid Vercel
+ * Sandbox work (rendering, D25; cloud workspaces, §14.5 — both default OFF),
+ * running workspaces, and this month's sandbox spend against the hard wall
+ * (D19). Server component: env values never reach the client,
  * only "set / not set".
  */
 
@@ -13,7 +14,7 @@ import { PLATFORM_SETTINGS } from "@/lib/domain/platform-settings/registry";
 import { getPlatformSetting } from "@/lib/domain/platform-settings/service";
 import { getDemoOrigin } from "@/extensions/live-demos/server/config";
 import { sandboxCredentialsAvailable } from "@/extensions/live-demos/server/sandbox-render";
-import { sandboxLedgerSummary } from "@/extensions/live-demos/server/sandbox-ledger";
+import { runningWorkspaces, sandboxLedgerSummary } from "@/extensions/live-demos/server/sandbox-ledger";
 import { formatUsd } from "@/extensions/live-demos/lib/sandbox-cost";
 import { PlatformSettingSwitch } from "@/components/admin/PlatformSettingSwitch";
 
@@ -21,13 +22,22 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminLiveDemosPage() {
   await requireRole("owner");
-  const [sandboxOn, ledger] = await Promise.all([
+  const [sandboxOn, workspacesOn, ledger, running] = await Promise.all([
     getPlatformSetting("liveDemos.sandboxRender"),
+    getPlatformSetting("liveDemos.sandboxWorkspace"),
     sandboxLedgerSummary(),
+    runningWorkspaces().catch(() => []),
   ]);
   const glass0 = getSurfaceStyles("glass-0");
   const card = { background: glass0.background, backdropFilter: glass0.backdropFilter };
   const spec = PLATFORM_SETTINGS["liveDemos.sandboxRender"];
+  const workspaceSpec = PLATFORM_SETTINGS["liveDemos.sandboxWorkspace"];
+  const purposeLabel: Record<string, string> = {
+    "render-base": "Built the render browser",
+    "demo-render": "Rendered a draft",
+    "workspace-base": "Built the workspace base (Node + Vite)",
+    "demo-workspace": "Cloud workspace session",
+  };
   const explicitProject = Boolean(process.env.DEMO_SANDBOX_TOKEN && process.env.DEMO_SANDBOX_TEAM_ID && process.env.DEMO_SANDBOX_PROJECT_ID);
   const production = process.env.NODE_ENV === "production";
 
@@ -86,6 +96,20 @@ export default async function AdminLiveDemosPage() {
           description={spec.description}
           initialValue={sandboxOn}
         />
+        <PlatformSettingSwitch
+          settingKey="liveDemos.sandboxWorkspace"
+          label={workspaceSpec.label}
+          description={workspaceSpec.description}
+          initialValue={workspacesOn}
+        />
+        <p className="text-xs text-muted-foreground">
+          {running.length === 0
+            ? "No cloud workspace is running."
+            : `${running.length} cloud workspace${running.length === 1 ? "" : "s"} running now; each pauses after 5 idle minutes or 2 hours (cron every 10 minutes).`}
+          {process.env.DEMO_SPEND_WEBHOOK_SECRET
+            ? " Vercel's spend webhook is connected: if it fires, both switches turn off."
+            : " DEMO_SPEND_WEBHOOK_SECRET isn't set, so Vercel's spend webhook can't switch sandbox work off."}
+        </p>
         <div>
           <div className="flex items-baseline justify-between text-sm">
             <span className="font-medium">Sandbox spend this month (UTC)</span>
@@ -120,7 +144,7 @@ export default async function AdminLiveDemosPage() {
                 <tr key={`${r.at}-${i}`} className="border-t border-black/5 dark:border-white/5">
                   <td className="py-1">{new Date(r.at).toLocaleString()}</td>
                   <td className="py-1">
-                    {r.purpose === "render-base" ? "Built the render browser" : "Rendered a draft"}
+                    {purposeLabel[r.purpose] ?? r.purpose}
                     {r.outcome !== "ok" && <span className="text-red-600 dark:text-red-400"> · failed</span>}
                   </td>
                   <td className="py-1 text-right">{(r.durationMs / 1000).toFixed(1)} s</td>

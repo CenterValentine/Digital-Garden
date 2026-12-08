@@ -21,6 +21,12 @@ import { demoUrl } from "../lib/host";
 import { forgetDemoSlug } from "./cache";
 import { newDraftToken } from "../lib/token";
 import { demoOriginIsSecure, demoOriginPort, getDemoOrigin } from "./config";
+import { readDemoSettings, packageJsonWantsBuild, type DemoChangeSource, type DemoSettings } from "../lib/demo-settings";
+import { workspaceView, type WorkspaceView } from "../lib/workspace-policy";
+import { lastDemoChange } from "./change-log";
+import { runningWorkspacesUsd, sandboxSpendThisMonthUsd } from "./sandbox-ledger";
+import { SANDBOX_MONTHLY_CAP_USD } from "../lib/sandbox-cost";
+import { toolchainPublishRefusal } from "../lib/ai-guidance";
 
 export const DRAFT_TOKEN_TTL_MS = 2 * 60 * 60 * 1000;
 
@@ -45,6 +51,7 @@ export interface DemoRecord {
   siteRootId: string | null;
   currentReleaseId: string | null;
   publishedAt: Date | null;
+  settings: DemoSettings;
 }
 
 /** The demo, if `userId` owns it and it isn't in the trash. */
@@ -59,6 +66,7 @@ export async function loadOwnedDemo(contentId: string, userId: string): Promise<
       siteRootId: true,
       currentReleaseId: true,
       publishedAt: true,
+      settings: true,
       content: { select: { ownerId: true, title: true } },
     },
   });
@@ -73,6 +81,7 @@ export async function loadOwnedDemo(contentId: string, userId: string): Promise<
     siteRootId: row.siteRootId,
     currentReleaseId: row.currentReleaseId,
     publishedAt: row.publishedAt,
+    settings: readDemoSettings(row.settings),
   };
 }
 
@@ -207,6 +216,11 @@ export async function publishDemo(
   publishedBy: "user" | "ai",
   request?: Request,
 ): Promise<PublishOutcome> {
+  if (demo.settings.toolchain) {
+    // The source tree is not the site: a toolchain demo publishes a BUILD (§14.2).
+    const message = toolchainPublishRefusal({ demoId: demo.contentId, ...demo.settings });
+    return { published: false, preflight: { blocked: true, issues: [{ severity: "block", code: "needs-build", message }] } };
+  }
   const site = await planDemoSite(demo);
   const preflight = preflightFromPlan(site);
   if (preflight.blocked) return { published: false, preflight };
@@ -234,7 +248,7 @@ export async function publishDemo(
       bytes = await readStream(await source.getFileStream(file.storageKey));
       fallbackType = file.mimeType;
     }
-    const key = `live-demos/${demo.contentId}/${releaseId}/${entry.path}`;
+    const key = releaseFileKey(demo.contentId, releaseId, entry.path);
     const contentType = demoMimeType(entry.path, fallbackType);
     await target.uploadFile(key, bytes, contentType);
     manifest.files[entry.path] = {
@@ -246,7 +260,20 @@ export async function publishDemo(
     totalBytes += bytes.length;
   }
 
+  await commitRelease(demo, releaseId, manifest, publishedBy, preflight);
+  return { published: true, releaseId, fileCount: Object.keys(manifest.files).length, totalBytes, preflight, url: liveDemoUrl(demo.slug, request) };
+}
+
+/** Write the release row and make it live — the one commit every publish path ends in. */
+async function commitRelease(
+  demo: DemoRecord,
+  releaseId: string,
+  manifest: DemoManifest,
+  publishedBy: "user" | "ai",
+  preflight: DemoPreflightResult,
+): Promise<void> {
   const fileCount = Object.keys(manifest.files).length;
+  const totalBytes = Object.values(manifest.files).reduce((sum, file) => sum + file.size, 0);
   const now = new Date();
   await prisma.$transaction([
     prisma.demoRelease.create({
@@ -267,8 +294,95 @@ export async function publishDemo(
     }),
   ]);
   forgetDemoSlug(demo.slug);
+}
 
-  return { published: true, releaseId, fileCount, totalBytes, preflight, url: liveDemoUrl(demo.slug, request) };
+/** Where a release's file lives in storage. */
+export function releaseFileKey(demoId: string, releaseId: string, path: string): string {
+  return `live-demos/${demoId}/${releaseId}/${path}`;
+}
+
+export interface BuildFile {
+  path: string;
+  size: number;
+  sha256: string;
+  /** Text content (for the secret scan), when the file is text. */
+  text?: string;
+}
+
+/**
+ * Preflight for a BUILD (helper upload or cloud workspace): the same rules as
+ * a garden publish — index.html, size, secrets — over a plain path list.
+ */
+export function preflightBuild(files: BuildFile[]): DemoPreflightResult {
+  const plan: DemoPathPlan = {
+    entries: files.map((file) => ({ path: file.path, nodeId: file.path, kind: "file" as const })),
+    skipped: [],
+    invalid: [],
+    collisions: [],
+  };
+  return preflightDemo(plan as DemoPathPlan, files.map((file) => ({ path: file.path, size: file.size, text: file.text })));
+}
+
+/**
+ * Publish a build whose files are ALREADY in storage at `releaseFileKey(...)`
+ * (the helper PUTs them there; the workspace uploads them). Preflight first;
+ * a blocked build writes no release (the orphaned objects cost cents).
+ */
+export async function commitBuildRelease(
+  demo: DemoRecord,
+  releaseId: string,
+  files: BuildFile[],
+  publishedBy: "user" | "ai",
+  request?: Request,
+): Promise<PublishOutcome> {
+  const preflight = preflightBuild(files);
+  if (preflight.blocked) return { published: false, preflight };
+  const manifest: DemoManifest = { files: {} };
+  for (const file of files) {
+    manifest.files[file.path] = {
+      key: releaseFileKey(demo.contentId, releaseId, file.path),
+      contentType: demoMimeType(file.path, null),
+      size: file.size,
+      sha256: file.sha256,
+    };
+  }
+  await commitRelease(demo, releaseId, manifest, publishedBy, preflight);
+  return {
+    published: true,
+    releaseId,
+    fileCount: files.length,
+    totalBytes: files.reduce((sum, file) => sum + file.size, 0),
+    preflight,
+    url: liveDemoUrl(demo.slug, request),
+  };
+}
+
+/**
+ * Switch toolchain mode. The demo's ContentNode is touched too, so the Finder
+ * feed re-sends it with `keepDownloaded` (a build needs every source file on
+ * the Mac, not placeholders).
+ */
+export async function setDemoToolchain(demo: DemoRecord, on: boolean): Promise<void> {
+  const row = await prisma.demoPayload.findUnique({ where: { contentId: demo.contentId }, select: { settings: true } });
+  const stored = row?.settings && typeof row.settings === "object" && !Array.isArray(row.settings) ? (row.settings as Record<string, unknown>) : {};
+  await prisma.$transaction([
+    prisma.demoPayload.update({
+      where: { contentId: demo.contentId },
+      data: { settings: { ...stored, toolchain: on } as unknown as Prisma.InputJsonValue },
+    }),
+    prisma.contentNode.update({ where: { id: demo.contentId }, data: { updatedAt: new Date() } }),
+  ]);
+  demo.settings = { ...demo.settings, toolchain: on };
+}
+
+/** Does the demo's site have a top-level package.json with a build script? */
+export async function demoWantsToolchain(demo: DemoRecord): Promise<boolean> {
+  const rootId = resolveDemoSiteRoot(demo);
+  const node = await prisma.contentNode.findFirst({
+    where: { parentId: rootId, title: "package.json", deletedAt: null },
+    select: { codePayload: { select: { code: true } } },
+  });
+  return packageJsonWantsBuild(node?.codePayload?.code);
 }
 
 /** Take the demo off the public address. Releases are kept for republish/rollback. */
@@ -333,11 +447,21 @@ export interface DemoSummary {
   originConfigured: boolean;
   releases: Array<{ id: string; publishedAt: string; publishedBy: string; fileCount: number; totalBytes: number }>;
   views: { total: number; visitors: number; last: string | null; last7Days: number };
+  /** Toolchain mode (L2c): the demo is built before it's published. */
+  toolchain: boolean;
+  /** A top-level package.json with a build script exists but toolchain mode is off. */
+  toolchainSuggested: boolean;
+  /** Where the latest edit came from (Finder, AI, the garden editor, the cloud workspace). */
+  lastChange: { source: DemoChangeSource; at: string; path: string | null } | null;
+  /** The cloud workspace (L2d): running, paused (snapshot kept) or never started. */
+  workspace: WorkspaceView;
+  /** This month's sandbox spend (every demo, every purpose) against the wall — toolchain demos only. */
+  sandboxSpend: { spentUsd: number; capUsd: number } | null;
 }
 
 export async function summarizeDemo(demo: DemoRecord, request?: Request): Promise<DemoSummary> {
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-  const [releases, total, last7Days, last, visitors, siteRoot] = await Promise.all([
+  const [releases, total, last7Days, last, visitors, siteRoot, wantsToolchain, lastChange, spentUsd] = await Promise.all([
     prisma.demoRelease.findMany({
       where: { demoId: demo.contentId },
       orderBy: { publishedAt: "desc" },
@@ -357,6 +481,11 @@ export async function summarizeDemo(demo: DemoRecord, request?: Request): Promis
     }),
     demo.siteRootId
       ? prisma.contentNode.findUnique({ where: { id: demo.siteRootId }, select: { title: true, deletedAt: true } })
+      : Promise.resolve(null),
+    demo.settings.toolchain ? Promise.resolve(false) : demoWantsToolchain(demo),
+    lastDemoChange(demo.contentId),
+    demo.settings.toolchain
+      ? Promise.all([sandboxSpendThisMonthUsd(), runningWorkspacesUsd()]).then(([done, running]) => done + running).catch(() => null)
       : Promise.resolve(null),
   ]);
   return {
@@ -385,5 +514,10 @@ export async function summarizeDemo(demo: DemoRecord, request?: Request): Promis
       last: last?.at.toISOString() ?? null,
       last7Days,
     },
+    toolchain: demo.settings.toolchain,
+    toolchainSuggested: wantsToolchain,
+    lastChange: lastChange ? { source: lastChange.source, at: lastChange.at, path: lastChange.path ?? null } : null,
+    workspace: workspaceView(demo.settings.workspace),
+    sandboxSpend: spentUsd === null ? null : { spentUsd, capUsd: SANDBOX_MONTHLY_CAP_USD },
   };
 }

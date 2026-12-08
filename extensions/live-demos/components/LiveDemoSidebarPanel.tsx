@@ -3,13 +3,17 @@
 /**
  * Right sidebar → Live Demo tab (LIVE-DEMOS-PLAN.md §4.4). Status and expiry,
  * releases with rollback, and who has been looking. The viewer claims this
- * tab for the demo it shows.
+ * tab for the demo it shows. Toolchain demos (§14.2) also show where the last
+ * change came from and the cloud workspace (§14.5), which only ever starts on
+ * an explicit action — opening the tab or the draft never starts a machine.
  */
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Bot, Eye, History, User } from "lucide-react";
+import { Bot, Cloud, Eye, Hammer, History, User } from "lucide-react";
 import { liveDemosApi } from "../lib/api";
+import { DEMO_CHANGE_SOURCE_LABEL } from "../lib/demo-settings";
+import { formatUsd } from "../lib/sandbox-cost";
 import { useLiveDemos } from "../state/live-demos-store";
 import { DemoStatusPill } from "./DemoStatusPill";
 
@@ -69,7 +73,7 @@ export function LiveDemoSidebarPanel({ contentId }: { contentId: string }) {
 
   if (!summary) return <div className="p-4 text-sm text-muted-foreground">Loading…</div>;
 
-  async function update(patch: { expiresAt?: string | null; paused?: boolean }, done: string) {
+  async function update(patch: { expiresAt?: string | null; paused?: boolean; toolchain?: boolean }, done: string) {
     setBusy(true);
     const result = await liveDemosApi.update(contentId, patch);
     setBusy(false);
@@ -94,6 +98,16 @@ export function LiveDemoSidebarPanel({ contentId }: { contentId: string }) {
     } else toast.error(result.error ?? "Couldn't roll back.");
   }
 
+  async function workspace(start: boolean) {
+    setBusy(true);
+    const result = start ? await liveDemosApi.startWorkspace(contentId) : await liveDemosApi.stopWorkspace(contentId);
+    setBusy(false);
+    if (result.data) {
+      setSummary(contentId, result.data);
+      toast.success(start ? "Dev server running — the draft shows it live" : "Cloud workspace paused; its files are kept");
+    } else toast.error(result.error ?? "Couldn't change the cloud workspace.");
+  }
+
   const section = "space-y-2 border-b border-border px-4 py-3";
   const heading = "text-xs font-semibold uppercase tracking-wide text-muted-foreground";
   const smallButton = "h-7 rounded-md border border-border px-2 text-xs hover:bg-muted disabled:opacity-50";
@@ -112,6 +126,12 @@ export function LiveDemoSidebarPanel({ contentId }: { contentId: string }) {
             Site files: {summary.siteRootTitle ? `the folder “${summary.siteRootTitle}”` : "a folder that was deleted"}
           </p>
         )}
+        {summary.lastChange && (
+          <p className="text-xs text-muted-foreground">
+            Last changed from {DEMO_CHANGE_SOURCE_LABEL[summary.lastChange.source]}, {formatWhen(summary.lastChange.at)}
+            {summary.lastChange.path ? ` (${summary.lastChange.path})` : ""}
+          </p>
+        )}
         {isPublished && (
           <button
             type="button"
@@ -123,6 +143,65 @@ export function LiveDemoSidebarPanel({ contentId }: { contentId: string }) {
           </button>
         )}
       </div>
+
+      <div className={section}>
+        <h3 className={`${heading} flex items-center gap-1.5`}>
+          <Hammer className="h-3.5 w-3.5" /> Build
+        </h3>
+        <label className="flex items-center gap-2 text-xs">
+          <input
+            type="checkbox"
+            checked={summary.toolchain}
+            disabled={busy}
+            onChange={(event) =>
+              void update({ toolchain: event.target.checked }, event.target.checked ? "Toolchain mode on: publish a build" : "Toolchain mode off: files publish as they are")
+            }
+          />
+          Toolchain mode — built with npm before publishing
+        </label>
+        {!summary.toolchain && summary.toolchainSuggested && (
+          <p className="text-xs text-amber-700 dark:text-amber-400">
+            This demo has a package.json with a build script. Turn on toolchain mode so a build is published, not the sources.
+          </p>
+        )}
+        {summary.toolchain && (
+          <p className="text-xs text-muted-foreground">
+            Publish a build with <code className="font-mono">garden publish-demo</code> on your Mac, or ask an AI to run it in the cloud workspace.
+          </p>
+        )}
+      </div>
+
+      {summary.toolchain && (
+        <div className={section}>
+          <h3 className={`${heading} flex items-center gap-1.5`}>
+            <Cloud className="h-3.5 w-3.5" /> Cloud workspace
+          </h3>
+          <p className="text-xs">
+            {summary.workspace.state === "running"
+              ? `Running since ${formatWhen(summary.workspace.startedAt)}${summary.workspace.serving ? " · dev server on (the draft shows it live)" : ""}`
+              : summary.workspace.state === "paused"
+                ? "Paused — its files and installs are kept, so it resumes in seconds."
+                : "Not started. It starts when an AI runs a command, or here."}
+          </p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {summary.workspace.state === "running" ? (
+              <button type="button" className={smallButton} disabled={busy} onClick={() => void workspace(false)}>
+                Pause now
+              </button>
+            ) : (
+              <button type="button" className={smallButton} disabled={busy} onClick={() => void workspace(true)}>
+                Start dev server
+              </button>
+            )}
+          </div>
+          <p className="text-[11px] text-muted-foreground">
+            Billed while running; pauses itself after 5 idle minutes.
+            {summary.sandboxSpend
+              ? ` Sandbox spend this month: ${formatUsd(summary.sandboxSpend.spentUsd)} of ${formatUsd(summary.sandboxSpend.capUsd)}.`
+              : ""}
+          </p>
+        </div>
+      )}
 
       <div className={section}>
         <h3 className={heading}>Expiry</h3>

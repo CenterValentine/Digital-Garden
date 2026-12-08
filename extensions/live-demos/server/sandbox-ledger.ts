@@ -24,8 +24,9 @@ import {
   usdToMicro,
   type SandboxSessionReport,
 } from "../lib/sandbox-cost";
+import { runningWorkspaceCostUsd } from "../lib/workspace-policy";
 
-export type SandboxPurpose = "demo-render" | "render-base";
+export type SandboxPurpose = "demo-render" | "render-base" | "demo-workspace" | "workspace-base";
 
 export async function sandboxSpendThisMonthUsd(now = new Date()): Promise<number> {
   const total = await prisma.sandboxUsage.aggregate({
@@ -33,6 +34,23 @@ export async function sandboxSpendThisMonthUsd(now = new Date()): Promise<number
     where: { at: { gte: sandboxMonthStart(now) } },
   });
   return microToUsd(total._sum.costMicroUsd ?? 0);
+}
+
+/** Cloud workspaces running right now, from each demo's settings (§14.6 layer 3: counted before they stop). */
+export async function runningWorkspaces(): Promise<Array<{ demoId: string; startedAt: string | null; lastActivityAt: string | null; userId: string | null }>> {
+  return prisma.$queryRaw<Array<{ demoId: string; startedAt: string | null; lastActivityAt: string | null; userId: string | null }>>`
+    SELECT "contentId"::text AS "demoId",
+           settings->'workspace'->>'startedAt' AS "startedAt",
+           settings->'workspace'->>'lastActivityAt' AS "lastActivityAt",
+           settings->'workspace'->>'userId' AS "userId"
+    FROM "DemoPayload"
+    WHERE settings->'workspace'->>'sessionId' IS NOT NULL`;
+}
+
+/** What running workspaces have cost so far (charged as fully busy; the ledger learns the truth at stop). */
+export async function runningWorkspacesUsd(now = Date.now()): Promise<number> {
+  const running = await runningWorkspaces();
+  return running.reduce((sum, w) => sum + runningWorkspaceCostUsd({ startedAt: w.startedAt ?? undefined }, now), 0);
 }
 
 export interface SandboxWall {
@@ -43,7 +61,7 @@ export interface SandboxWall {
 
 /** Check the wall before starting a session. A refusal emails the owner once a day while it holds. */
 export async function checkSandboxWall(): Promise<SandboxWall> {
-  const spentUsd = await sandboxSpendThisMonthUsd();
+  const spentUsd = (await sandboxSpendThisMonthUsd()) + (await runningWorkspacesUsd().catch(() => 0));
   const allowed = sandboxWallAllows(spentUsd);
   if (!allowed) {
     const day = await consumeRateLimit({ key: "sandbox-wall-alert", limit: 1, windowSeconds: 86_400, quiet: true });
@@ -53,7 +71,7 @@ export async function checkSandboxWall(): Promise<SandboxWall> {
         subject: "Sandbox spend reached this month's cap",
         heading: `Vercel Sandbox spend reached ${formatUsd(SANDBOX_MONTHLY_CAP_USD)} this month`,
         paragraphs: [
-          `DG has spent about ${formatUsd(spentUsd)} on sandbox sessions since the 1st (UTC). New sessions are refused until next month; garden_demo_render falls back to the browser-free check.`,
+          `DG has spent about ${formatUsd(spentUsd)} on sandbox sessions since the 1st (UTC). New sessions are refused until next month (and running cloud workspaces are stopped); garden_demo_render falls back to the browser-free check.`,
           "You'll get this email at most once a day while the cap holds. The Live Demos page in the admin panel shows the month's sessions.",
         ],
       });

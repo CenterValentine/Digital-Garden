@@ -15,9 +15,19 @@ import {
   type PlatformSettingValue,
 } from "./registry";
 
+/**
+ * Never throws: a database that can't answer (the table not migrated yet, a
+ * blip) reads as the DEFAULT — and every paid switch defaults to off. Before
+ * this, an unmigrated PlatformSetting table made every garden_demo_render
+ * call fail instead of falling back (2026-12-08).
+ */
 export async function getPlatformSetting<K extends PlatformSettingKey>(key: K): Promise<PlatformSettingValue<K>> {
-  const row = await prisma.platformSetting.findUnique({ where: { key } });
-  return resolvePlatformSetting(key, row?.value);
+  try {
+    const row = await prisma.platformSetting.findUnique({ where: { key } });
+    return resolvePlatformSetting(key, row?.value);
+  } catch {
+    return resolvePlatformSetting(key, undefined);
+  }
 }
 
 export interface PlatformSettingState {
@@ -46,7 +56,8 @@ export async function listPlatformSettings(): Promise<PlatformSettingState[]> {
 export async function setPlatformSetting<K extends PlatformSettingKey>(
   key: K,
   value: unknown,
-  updatedById: string,
+  /** Null when the system changed it (the spend webhook). */
+  updatedById: string | null,
 ): Promise<{ previous: PlatformSettingValue<K>; value: PlatformSettingValue<K> }> {
   const parsed = (PLATFORM_SETTINGS[key].schema as unknown as { parse: (v: unknown) => unknown }).parse(value);
   const previous = await getPlatformSetting(key);

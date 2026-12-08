@@ -39,7 +39,7 @@ export type SyncedModel = keyof typeof SYNCED_MODELS;
 /** Related to ContentNode but deliberately NOT synced — each with the reason. */
 export const NOT_SYNCED: Record<string, string> = {
   ContentSyncState: "written by the sync triggers themselves",
-  DemoPayload: "Live Demo publish state (address, status, expiry, releases), not file content; demos are not a Finder kind yet (FINDER_KINDS)",
+  DemoPayload: "Live Demo publish state (address, status, expiry, releases), not file content. A demo reaches Finder as a folder through its ContentNode; toolchain mode (keepDownloaded) touches that node's updatedAt so the feed re-sends it",
   ContentSyncPurge: "written by the sync triggers themselves",
   ContentHistory: "version history; Finder shows current content only",
   ContentPath: "derived path cache; Finder places items by parentId",
