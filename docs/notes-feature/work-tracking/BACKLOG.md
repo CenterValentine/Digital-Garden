@@ -10,6 +10,14 @@ last_updated: 2026-12-05
 
 ---
 
+## Live Demos — after L2a (2026-12-06)
+
+- ⚪ **Next sprint: Vercel Sandbox render backend (owner, 2026-12-07)** — `garden_demo_render` renders inside a Vercel Sandbox (the L2d infrastructure) when no `DEMO_RENDER_URL` is reachable; behind an **admin setting, default OFF**; usage recorded under the $5/month cost wall. Today's backends: Browserless over HTTP (`DEMO_RENDER_URL` + `DEMO_RENDER_TOKEN`, a container on the home server — not always up) and a dev-only local script; otherwise `garden_demo_check` (browser-free).
+- ⚪ **Run Browserless on the home server** (`ghcr.io/browserless/chromium`, env `TOKEN`, port 3000) and set `DEMO_RENDER_URL` / `DEMO_RENDER_TOKEN` in Vercel; then verify the HTTP render path end to end (built to the documented `POST /function` API, not yet exercised).
+- ⚪ **Vercel build costs:** ignored build step for docs/scripts-only pushes; consider `vercel build` in GitHub Actions + `vercel deploy --prebuilt`; keep on-demand concurrent builds off; Spend Management alert (notify only). Context: a past ~$80 surprise from enhanced builds.
+- ⚪ DG's own chat gets the same demo operations as chat tools (the functions in `extensions/live-demos/server/ai-files.ts` are surface-neutral).
+- ⚪ `garden_demo_upload` for binaries into a demo by path (today: `garden_upload_file` with the demo or a folder in it as parent).
+
 ## Live Demos — L2 onward (2026-12-03, plan `LIVE-DEMOS-PLAN.md`, branch `feat/live-demos`)
 
 - ⚪ **L2 getting code in:** dialog Upload (.zip / folder), Ask AI (chat targeted at the demo), From Claude Code; MCP `garden_sync_folder` + `garden_publish_demo` (`garden:demos` grant) and matching chat tools; source tracking + Check for updates.

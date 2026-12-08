@@ -1,7 +1,7 @@
 ---
-status: building — L1 BUILT 2026-12-03 on `feat/live-demos` (local, not pushed; gate `demos:host:check`). P0 — thinketh.is verified and live; notetrellis.com nameserver move + redirect pending (owner). L1 reads the origin from env `LIVE_DEMOS_ORIGIN` (deployment fact, not a per-user setting — see `extensions/live-demos/server/config.ts`).
+status: building — **L1 MERGED (PR #340, `586abf1c`, 2026-12-06)**, prod migration applied. P0 done: thinketh.is live, notetrellis.com on Vercel nameservers with apex + www 308 → thinketh.is; `*.notetrellis.com` waits on a green production deploy (blocked 2026-12-06 by the Google-fonts build failure, fixed on `fix/self-hosted-fonts`). **L2a BUILT 2026-12-06** on `feat/live-demos-l2` (9 MCP tools incl. `garden_demo_render`; `mcp:demos:smoke` 36/36). **L2b BUILT** same branch (demos in Finder, server-side). Next: L2c (releases from a build + the helper). §14 holds the AI-workflow design decided 2026-12-05/06.
 created: 2026-12-02
-updated: 2026-12-03
+updated: 2026-12-06
 owner_decisions: one demo origin for all demos — **notetrellis.com**, freed when the platform rebrands to **thinketh.is**; a subdomain per demo with a random suffix; demos are public and expire; cross-demo isolation is not a concern; the demo domain talks to DG only through fixed gateway endpoints; DG publishes one-way; everything stays in this repo; **Live Demo is a content type under + New → Code**; expiry lives on that item; no approval workflow for gateway actions; AI may publish and unpublish; drafts are visible only to their signed-in creator; prospect AI chats live 30 days; email goes through Resend (shared with notifications).
 ---
 
@@ -414,16 +414,52 @@ branch keys off a setting, and local dev can use `*.localhost`).
 - Smoke: create a demo → draft preview in DG → publish → open on notetrellis.com → set
   expiry to the past → ended page → extend → live → roll back.
 
-### L2 — Getting AI-written code in
+### L2 — Working on a demo with AI (revised 2026-12-06; design in §14)
 
-- [ ] Dialog: **Upload** (zip/folder), **Ask AI** (chat targeted at the demo), **From
-      Claude Code** (copyable instruction).
-- [ ] MCP `garden_sync_folder` + `garden_publish_demo` with the `garden:demos`
-      capability; the matching DG chat tools.
-- [ ] `source` tracking + *Check for updates*.
-- [ ] A short how-to (or skill) for "port a Claude Design artifact into a Live Demo".
-- Smoke: port an artifact end to end from Claude Code; edit; re-sync; AI publishes; the
-  live site changes; AI unpublishes; the ended page shows.
+L2 is now four phases. Desktop work never needs a sandbox; the cloud workspace exists for
+**phone + toolchain demo + a command that has to run** (§14.1).
+
+#### L2a — MCP demo tools (every AI, desktop or phone)
+- [x] Path-based tools (§14.3): `garden_demo_files` (list by path), `garden_demo_read`,
+      `garden_demo_search`, `garden_demo_edit` (exact-text patch, unique match, stale-write
+      check), `garden_demo_write` (many files, create or replace by path),
+      `garden_demo_delete`, `garden_demo_render` (draft screenshot + console errors + failed
+      requests), `garden_demo_publish` (publish / unpublish / extend / status).
+- [x] New grant `garden:demos` on the consent screen.
+- [x] Server instructions + tool-result guidance generated from ONE source (§14.7),
+      "desktop always preferred".
+- [x] Gate `demos:tools:check` (mutation-tested).
+- Built 2026-12-06. **Rendering (revised 2026-12-07):** DG ships NO browser library — `playwright-core` ran Vercel's build out of memory. Production renders via a Browserless service over HTTP (`DEMO_RENDER_URL`, `DEMO_RENDER_TOKEN`; home-server container); dev via `scripts/demo-render-local.mjs` as a child process; otherwise `garden_demo_check` (browser-free: missing files, broken links, title/viewport). Next sprint: a Vercel Sandbox backend behind an admin setting, default off (D25).
+- Smoke: Claude (MCP) creates a demo's files, patches one, renders the draft at phone
+  width, reads a console error it introduced, fixes it, publishes.
+
+#### L2b — Demos in Finder (desktop)
+- [x] `demo` becomes a Finder kind (a folder); the floor (§14.4) in the File Provider
+      extension AND the server sync endpoints; `.dgignore` (demos only, additive).
+- [x] New text files inside a demo (UTF-8, < 1 MB) become **code items**; binaries stay
+      file items (D17).
+- [x] Per-demo file-count / size / burst limits (owner email at most hourly).
+- [ ] Keep Downloaded for toolchain demos (with L2c's toolchain mode); "last changed from …"
+      in the Live Demo tab.
+- [x] A demo-into-demo move from Finder is refused by the move service (D24, #340).
+- [ ] Owner check: how the Finder extension shows that refused move (revert + message?).
+- Built 2026-12-06, server-side only (the extension needs no change: refusals answer
+  `excluded`, which it already keeps local). `demos:sync:smoke` 15/15; the existing
+  `sync:writes:smoke` 60/60.
+
+#### L2c — Releases from a build (desktop)
+- [ ] Toolchain mode per demo (suggested when a `package.json` with `build` appears).
+- [ ] Helper: `garden-fp --publish-demo <demo-id> <dir>`, `--locate <content-id>`; the
+      Desktop app's **"Connect Claude Code"** step installs the `garden` CLI on PATH and the
+      Digital Garden Claude Code plugin (skill + MCP) (§14.7).
+
+#### L2d — Cloud workspaces for phone sessions (Vercel Sandbox)
+- [ ] Lazy start on the first `garden_demo_run`; DG-orchestrated sync; draft host proxies
+      to the sandbox behind a secret header (§14.5).
+- [ ] The cost wall (§14.6): ledger, $5/month ceiling, cleanup cron (GET), spend webhook.
+- [ ] Session status line in every tool result; first-start message for the user (§14.8).
+- Smoke: from the Claude phone app, add a dependency to a toolchain demo, build, view the
+  draft, publish; leave it idle → it pauses; resume → the status line says so.
 
 ### L3 — Gateway core + SDK + abuse visibility 🗄
 
@@ -495,6 +531,23 @@ All new gates go into `build` and `ci:gates` and are mutation-tested before merg
 | D6 | Slugs = chosen prefix + random suffix |
 | D7 | Demo origin = `notetrellis.com` after the platform moves to `thinketh.is` |
 | D8 | Email = Resend, shared with notifications |
+| D9 | **Desktop always preferred.** Work from a desktop never uses a sandbox; the cloud workspace is for phone sessions (owner, 2026-12-06) |
+| D10 | Build-free is the default; **toolchain mode** per demo. Source always lives in DG; a release is the source (build-free) or a build's output (toolchain). The modes can switch either way |
+| D11 | Local builds publish through the **Desktop app's helper** (`garden-fp --publish-demo`), not an MCP upload (the MCP server can't read the Mac's disk) |
+| D12 | MCP guidance says **desktop first**, and lives in tool results as well as server instructions; skill + MCP text generated from one source with a drift gate |
+| D13 | A Digital Garden **Claude Code plugin** (skill + MCP config) installed and kept current by the Desktop app's "Connect Claude Code" step |
+| D14 | Sync floor in code (`node_modules`, `.git`, `.env*`, build caches…) enforced by the extension AND the server; `.dgignore` only adds; refusal is **per file** ("stays on this Mac"), never the whole sync |
+| D15 | Sandbox drafts are served through DG's **private draft host** (server-side proxy + secret header); the `*.vercel.run` address never reaches a browser or a chat |
+| D16 | Cloud workspace: lazy start, **5-minute idle stop**, **2-hour session ceiling**, **1 running per user**, 2 vCPU, `sfo1`, a dedicated `dg-sandboxes` Vercel project, separate grant `garden:demos-run`; a second demo's start stops the first |
+| D17 | Inside demos, new text files from Finder become **code items** (UTF-8, < 1 MB); binaries stay file items |
+| D18 | Snapshots: keep the latest only, **expire 3 days after last use** (a return after that rebuilds in ~1–2 min, clearly announced) |
+| D19 | **Hard wall: $5/month** sandbox ceiling enforced by DG (refuse starts + stop the running one), Vercel-side session timeouts, a GET cleanup cron, Spend Management as a **webhook tripwire only** (never "pause production") |
+| D20 | Per-plan usage caps (e.g. per 5 hours) wait for billing (backlog) |
+| D21 | Sessions are explained by the **tools**: a status line in every sandbox tool result and a first-start message the AI relays (§14.8) |
+| D22 | Concurrent desktop/phone edits: automatic, DG is the source of truth; a file changed on both sides keeps **both copies** (Finder's convention) |
+| D23 | Live reload through the proxy is later; on a phone, reload-on-save is enough |
+| D24 | A demo never inside another demo, any route (create, move, Finder, duplicate) — built in #340 |
+| D25 | No browser library inside DG. Rendering goes to a browser service over HTTP (Browserless on the home server now); a Vercel Sandbox backend comes next sprint behind an admin setting, **default off**; `garden_demo_check` is the always-available fallback (owner, 2026-12-07) |
 | Open | §4 interface details (dialog wording, viewer layout, what the tree shows) — owner refinement |
 | Open | Do support items (databases, workflows) appear in the publish preview's "not published" list, or stay silent? |
 
@@ -509,3 +562,93 @@ tenant subdomains on thinketh.is.
 P0 1 day (+ DNS propagation) · L0 1 day · L1 6–8 days · L2 3 days · L3 4–5 days · L4 4–5 days ·
 L5 3 days · L6 2–4 days · L7 2–3 days. **P0 + L1 + L2 make pitching possible**: static or
 AI-generated mocks on notetrellis.com, with drafts, expiry and view tracking.
+
+## 14. Working on a demo with AI (decided 2026-12-05/06)
+
+### 14.1 Who works where
+| You're on | Demo | How the AI works | Sandbox |
+|---|---|---|---|
+| Desktop (Mac) | any | Claude Code edits the demo's Finder folder; local npm, dev server, Playwright; saves sync to DG; local builds publish through the helper | **never** |
+| Phone | build-free (default) | MCP tools; DG renders the draft for the AI to see | no |
+| Phone | toolchain | MCP tools + `garden_demo_run`; the cloud workspace starts when a command first needs one | on demand |
+
+DG never detects the device: the desktop AI runs commands locally and never calls
+`garden_demo_run`, so the sandbox only starts when a command must run and no machine is
+available.
+
+### 14.2 Source and release
+Every demo has **source** (garden items, always synced, always editable by any AI) and
+**releases** (immutable snapshots the address serves). Build-free: a release is the
+source. Toolchain: a release is a build's `dist/`, uploaded by the helper (desktop) or by
+the cloud workspace (phone). Build output never syncs as garden content.
+
+### 14.3 MCP demo tools (L2a)
+Path-based, so the AI sees "files in a folder" whether it is on a desktop or a phone, and
+never needs item ids or the code-item/file-item distinction. Patch edits follow Claude
+Code's `Edit`: exact text, must be unique, refused when the file changed since it was read
+(`expectUpdatedAt`). `garden_demo_render` drives a headless browser against a fresh
+one-time draft address (desktop / tablet / phone width) and returns a screenshot, console
+errors and failed requests: the AI's "see" step, without which it writes blind.
+
+### 14.4 Finder (L2b)
+- **Floor (code, both ends):** `node_modules`, `.git`, `.env*`, `.next`, `.vercel`, `.turbo`,
+  `.cache`, `__pycache__` and similar never sync, from any folder. A `!` line in
+  `.dgignore` can't un-ignore them (shown as "can't un-ignore").
+- **`.dgignore`** (demo root, a normal file) adds patterns; toolchain defaults `dist/`,
+  `build/`, `out/`.
+- **Limits:** per-demo file count, total size and new-file burst; over the limit, new files
+  stay on the Mac and the owner gets an email.
+- **Code items:** new UTF-8 text files < 1 MB inside a demo become code items (editable in
+  DG, searchable, patchable remotely, scanned for secrets at publish).
+
+### 14.5 Cloud workspace (L2d)
+- **DG drives the sandbox from outside** (Sandbox SDK); the VM holds no DG credential.
+  Before each command DG pushes changed garden files in; after it, DG pulls changed files
+  back through **the same ingestion path Finder uses** (floor, `.dgignore`, limits, secret
+  scan all apply). `node_modules` lives only in the sandbox snapshot.
+- **Draft host proxy:** while a session runs, `draft-<token>.<origin>` forwards to the
+  sandbox's port server-side; a small gate on that port answers only requests carrying
+  DG's secret header. When no session runs, the draft shows the last stored build plus a
+  "Cloud session paused — resume?" bar; opening a draft never starts a paid machine.
+- **Snapshots:** persistent sandbox per demo (`demo-<id>`), `keepLastSnapshots: 1`,
+  expiration 3 days. A base sandbox with Vite/React/Tailwind preinstalled is forked for new
+  toolchain demos.
+- **Secrets** (with L4's `.env`) are injected by the sandbox network policy, never written
+  into the VM.
+
+### 14.6 The cost wall
+Pricing (Vercel docs, 2026-12-06, Pro, `iad1`): memory $0.0212/GB-h **including idle**
+(1-minute minimum), active CPU $0.128/h, snapshot storage $0.08/GB-month, creations
+$0.60/M, network included; no stop/resume fee. Idle memory (~$0.0014/min at 4 GB) passes a
+resume's cost after ~2 minutes, so stopping fast is always cheaper.
+
+Layers, so no single failure (DG crashing included) leaves a machine running:
+1. Vercel-side session timeout (~10 min, extended only while tools are active) + 2-hour ceiling.
+2. Fixed by construction: 1 running per user, 2 vCPU, one snapshot per demo.
+3. DG ledger (per-session CPU/network from `stop()`, per-minute estimate while running):
+   **$5/month** → refuse starts, stop the running session, email the owner; email at 50%.
+4. Cleanup cron every 10 min (**must answer GET** — Vercel crons send GET): stop sessions
+   with no recent DG activity, delete snapshots of deleted demos.
+5. Vercel Spend Management budget with a **webhook only** → DG switches sandbox starts off.
+   Its "pause production" option would take DG and every demo offline, so it stays off.
+
+### 14.7 Guidance that reaches the AI
+- Server instructions (every MCP client): *Live Demos: always work on the user's desktop
+  when you can run commands there… use the `garden_demo_*` tools and the cloud workspace
+  only when no desktop is available.*
+- Tool results (where the AI acts): reading a demo, or publishing a toolchain demo with no
+  build, returns "How to work on this demo": `garden --status` → local folder path →
+  `npm run build` → `garden publish-demo <id> ./dist`, else `garden_demo_run`.
+- Helper additions: `--publish-demo <id> <dir>`, `--locate <content-id>`; the Desktop app
+  installs a `garden` command on PATH (survives the Thinketh app rename).
+- One source generates the server text, the tool-result block and the Claude Code skill;
+  a `*:check` gate fails on drift. The Desktop app installs and updates the Digital Garden
+  Claude Code plugin.
+
+### 14.8 Sessions the user understands
+Every sandbox tool result starts with a status line, e.g.
+`Cloud session: running · pauses after 5 idle min · max 2 h · files saved to DG after
+every step · packages cached 3 days`. The first start returns a message the AI relays:
+work is saved to the garden after every change; the workspace pauses when idle and runs
+up to 2 hours at a time; resuming takes seconds; after 3 days unused it rebuilds in about
+1–2 minutes. The Live Demo tab shows the same state and this month's spend.

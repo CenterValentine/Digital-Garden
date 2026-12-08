@@ -341,6 +341,9 @@ importers:
       heic2any:
         specifier: ^0.0.4
         version: 0.0.4
+      ignore:
+        specifier: 7.0.5
+        version: 7.0.5
       ioredis:
         specifier: ^5.11.1
         version: 5.11.1

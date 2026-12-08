@@ -124,6 +124,33 @@ export function LiveDemoViewer({ selectedContentId }: ExtensionContentViewerProp
   }
 
   const isLive = summary.status === "live" || summary.status === "paused";
+
+  /**
+   * Open what the viewer shows as a real page. Live → the public address.
+   * Draft → a fresh private draft address (its own 2-hour token). The tab is
+   * opened synchronously, then pointed at the address once it's minted, so a
+   * popup blocker doesn't swallow it.
+   */
+  async function openInTab() {
+    if (!summary) return;
+    if (source === "live") {
+      window.open(summary.url, "_blank", "noopener,noreferrer");
+      return;
+    }
+    const tab = window.open("about:blank", "_blank");
+    const result = await liveDemosApi.preview(contentId);
+    if (!result.data) {
+      tab?.close();
+      toast.error(result.error ?? "Couldn't open the draft.");
+      return;
+    }
+    if (tab) {
+      tab.opener = null;
+      tab.location.href = result.data.url;
+    } else {
+      toast.error("Your browser blocked the new tab. Allow pop-ups for this site and try again.");
+    }
+  }
   const frameUrl = source === "live" ? (summary.currentReleaseId ? summary.url : null) : draft?.url ?? null;
   const iconButton = "inline-flex h-7 w-7 items-center justify-center rounded-md hover:bg-muted disabled:opacity-40";
 
@@ -132,9 +159,16 @@ export function LiveDemoViewer({ selectedContentId }: ExtensionContentViewerProp
       {/* Secondary toolbar: demo-only affordances (CLAUDE.md toolbar rule). */}
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-1.5 text-sm">
         <DemoStatusPill status={summary.effectiveStatus} />
-        <span className="min-w-0 truncate font-mono text-xs text-muted-foreground" title={summary.url}>
+        <span
+          className="min-w-0 truncate font-mono text-xs text-muted-foreground"
+          title={summary.currentReleaseId ? summary.url : `${summary.url} — the public address shows nothing until you publish`}
+        >
           {summary.url ? summary.url.replace(/^https?:\/\//, "") : "No demo origin configured"}
         </span>
+        {summary.url && !summary.currentReleaseId && (
+          // The draft has no shareable address: say so beside the public one.
+          <span className="shrink-0 text-xs text-muted-foreground/80">· not published yet</span>
+        )}
         <button
           type="button"
           className={iconButton}
@@ -147,16 +181,21 @@ export function LiveDemoViewer({ selectedContentId }: ExtensionContentViewerProp
         >
           <Copy className="h-3.5 w-3.5" />
         </button>
-        <a
+        <button
+          type="button"
           className={iconButton}
-          title="Open the live site"
-          href={summary.currentReleaseId && isLive ? summary.url : undefined}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-disabled={!summary.currentReleaseId}
+          title={
+            source === "draft"
+              ? "Open the draft as a full page in a new tab (private to you, for 2 hours)"
+              : summary.currentReleaseId && isLive
+                ? "Open the live site"
+                : "Publish first: the public address shows nothing yet"
+          }
+          disabled={!summary.originConfigured || (source === "live" && !(summary.currentReleaseId && isLive))}
+          onClick={() => void openInTab()}
         >
           <ExternalLink className="h-3.5 w-3.5" />
-        </a>
+        </button>
 
         <div className="ml-auto flex items-center gap-1">
           <div className="flex rounded-md border border-border p-0.5" role="group" aria-label="Preview width">
