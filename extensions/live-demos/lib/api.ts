@@ -26,6 +26,7 @@ export interface DemoSummaryDto {
   toolchainSuggested: boolean;
   lastChange: { source: DemoChangeSource; at: string; path: string | null } | null;
   workspace: WorkspaceView;
+  sandboxSpend: { spentUsd: number; capUsd: number } | null;
 }
 
 export interface PublishResultDto {

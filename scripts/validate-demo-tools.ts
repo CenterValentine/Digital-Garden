@@ -554,7 +554,8 @@ check("the spend webhook acts only on Vercel's signature", () => {
   assert.ok(!verifyVercelSignature(body, signature, "other"));
   assert.ok(!verifyVercelSignature(`${body} `, signature, "s3cret"));
   assert.ok(!verifyVercelSignature(body, null, "s3cret"));
-  assert.ok(!verifyVercelSignature(body, signature, ""), "no secret configured → never verified");
+  const forgedWithEmptyKey = createHmac("sha1", "").update(body).digest("hex");
+  assert.ok(!verifyVercelSignature(body, forgedWithEmptyKey, ""), "no secret configured → never verified, even when signed with the empty key");
   const sweep = read("extensions/live-demos/server/workspace-sweep.ts");
   assert.ok(sweep.indexOf("verifyVercelSignature(raw") < sweep.indexOf('setPlatformSetting("liveDemos.sandboxWorkspace", false'), "verify before switching anything off");
 });

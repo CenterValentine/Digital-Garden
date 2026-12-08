@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { Bot, Cloud, Eye, Hammer, History, User } from "lucide-react";
 import { liveDemosApi } from "../lib/api";
 import { DEMO_CHANGE_SOURCE_LABEL } from "../lib/demo-settings";
+import { formatUsd } from "../lib/sandbox-cost";
 import { useLiveDemos } from "../state/live-demos-store";
 import { DemoStatusPill } from "./DemoStatusPill";
 
@@ -193,7 +194,12 @@ export function LiveDemoSidebarPanel({ contentId }: { contentId: string }) {
               </button>
             )}
           </div>
-          <p className="text-[11px] text-muted-foreground">Billed while running; pauses itself after 5 idle minutes.</p>
+          <p className="text-[11px] text-muted-foreground">
+            Billed while running; pauses itself after 5 idle minutes.
+            {summary.sandboxSpend
+              ? ` Sandbox spend this month: ${formatUsd(summary.sandboxSpend.spentUsd)} of ${formatUsd(summary.sandboxSpend.capUsd)}.`
+              : ""}
+          </p>
         </div>
       )}
 

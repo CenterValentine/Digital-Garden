@@ -24,6 +24,8 @@ import { demoOriginIsSecure, demoOriginPort, getDemoOrigin } from "./config";
 import { readDemoSettings, packageJsonWantsBuild, type DemoChangeSource, type DemoSettings } from "../lib/demo-settings";
 import { workspaceView, type WorkspaceView } from "../lib/workspace-policy";
 import { lastDemoChange } from "./change-log";
+import { runningWorkspacesUsd, sandboxSpendThisMonthUsd } from "./sandbox-ledger";
+import { SANDBOX_MONTHLY_CAP_USD } from "../lib/sandbox-cost";
 import { toolchainPublishRefusal } from "../lib/ai-guidance";
 
 export const DRAFT_TOKEN_TTL_MS = 2 * 60 * 60 * 1000;
@@ -453,11 +455,13 @@ export interface DemoSummary {
   lastChange: { source: DemoChangeSource; at: string; path: string | null } | null;
   /** The cloud workspace (L2d): running, paused (snapshot kept) or never started. */
   workspace: WorkspaceView;
+  /** This month's sandbox spend (every demo, every purpose) against the wall — toolchain demos only. */
+  sandboxSpend: { spentUsd: number; capUsd: number } | null;
 }
 
 export async function summarizeDemo(demo: DemoRecord, request?: Request): Promise<DemoSummary> {
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-  const [releases, total, last7Days, last, visitors, siteRoot, wantsToolchain, lastChange] = await Promise.all([
+  const [releases, total, last7Days, last, visitors, siteRoot, wantsToolchain, lastChange, spentUsd] = await Promise.all([
     prisma.demoRelease.findMany({
       where: { demoId: demo.contentId },
       orderBy: { publishedAt: "desc" },
@@ -480,6 +484,9 @@ export async function summarizeDemo(demo: DemoRecord, request?: Request): Promis
       : Promise.resolve(null),
     demo.settings.toolchain ? Promise.resolve(false) : demoWantsToolchain(demo),
     lastDemoChange(demo.contentId),
+    demo.settings.toolchain
+      ? Promise.all([sandboxSpendThisMonthUsd(), runningWorkspacesUsd()]).then(([done, running]) => done + running).catch(() => null)
+      : Promise.resolve(null),
   ]);
   return {
     contentId: demo.contentId,
@@ -511,5 +518,6 @@ export async function summarizeDemo(demo: DemoRecord, request?: Request): Promis
     toolchainSuggested: wantsToolchain,
     lastChange: lastChange ? { source: lastChange.source, at: lastChange.at, path: lastChange.path ?? null } : null,
     workspace: workspaceView(demo.settings.workspace),
+    sandboxSpend: spentUsd === null ? null : { spentUsd, capUsd: SANDBOX_MONTHLY_CAP_USD },
   };
 }

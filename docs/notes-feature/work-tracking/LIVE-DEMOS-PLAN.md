@@ -1,5 +1,5 @@
 ---
-status: building — **L1 MERGED (PR #340, `586abf1c`, 2026-12-06)**, prod migration applied. P0 done: thinketh.is live, notetrellis.com on Vercel nameservers with apex + www 308 → thinketh.is; `*.notetrellis.com` waits on a green production deploy (blocked 2026-12-06 by the Google-fonts build failure, fixed on `fix/self-hosted-fonts`). **L2a BUILT 2026-12-06** on `feat/live-demos-l2` (9 MCP tools incl. `garden_demo_render`; `mcp:demos:smoke` 36/36). **L2b BUILT** same branch (demos in Finder, server-side). Next: L2c (releases from a build + the helper). §14 holds the AI-workflow design decided 2026-12-05/06.
+status: building — **L1 MERGED (PR #340, `586abf1c`, 2026-12-06)**, prod migration applied. P0 done: thinketh.is live, notetrellis.com on Vercel nameservers with apex + www 308 → thinketh.is; `*.notetrellis.com` waits on a green production deploy (blocked 2026-12-06 by the Google-fonts build failure, fixed on `fix/self-hosted-fonts`). **L2a BUILT 2026-12-06** on `feat/live-demos-l2` (9 MCP tools incl. `garden_demo_render`; `mcp:demos:smoke` 36/36). **L2b BUILT** same branch (demos in Finder, server-side). **L2b leftovers + L2c + L2d BUILT 2026-12-08** on `feat/live-demos-l2-finish` (toolchain mode, `garden` CLI + Claude Code plugin, cloud workspaces behind the cost wall) — unsmoked; the workspace switch is default OFF. §14 holds the AI-workflow design decided 2026-12-05/06.
 created: 2026-12-02
 updated: 2026-12-06
 owner_decisions: one demo origin for all demos — **notetrellis.com**, freed when the platform rebrands to **thinketh.is**; a subdomain per demo with a random suffix; demos are public and expire; cross-demo isolation is not a concern; the demo domain talks to DG only through fixed gateway endpoints; DG publishes one-way; everything stays in this repo; **Live Demo is a content type under + New → Code**; expiry lives on that item; no approval workflow for gateway actions; AI may publish and unpublish; drafts are visible only to their signed-in creator; prospect AI chats live 30 days; email goes through Resend (shared with notifications).
@@ -439,25 +439,41 @@ L2 is now four phases. Desktop work never needs a sandbox; the cloud workspace e
 - [x] New text files inside a demo (UTF-8, < 1 MB) become **code items**; binaries stay
       file items (D17).
 - [x] Per-demo file-count / size / burst limits (owner email at most hourly).
-- [ ] Keep Downloaded for toolchain demos (with L2c's toolchain mode); "last changed from …"
-      in the Live Demo tab.
+- [x] Keep Downloaded for toolchain demos (the feed's `keepDownloaded`; the extension maps it
+      to `.downloadEagerlyAndKeepDownloaded`); "last changed from …" in the Live Demo tab
+      (`DemoEvent` kind `change`, source finder / ai / garden / workspace, 60 s bursts
+      coalesce).
 - [x] A demo-into-demo move from Finder is refused by the move service (D24, #340).
-- [ ] Owner check: how the Finder extension shows that refused move (revert + message?).
+- [x] Owner check (read 2026-12-08): the server answers 400 with the D24 message; the
+      extension's `modifyItem` pulls and answers with the server's parent, so Finder **puts
+      the folder back silently** — no message (File Provider has no channel for one). Smoke
+      it; a notification from the Desktop app is the follow-up if the silent snap-back
+      confuses.
 - Built 2026-12-06, server-side only (the extension needs no change: refusals answer
   `excluded`, which it already keeps local). `demos:sync:smoke` 15/15; the existing
   `sync:writes:smoke` 60/60.
 
 #### L2c — Releases from a build (desktop)
-- [ ] Toolchain mode per demo (suggested when a `package.json` with `build` appears).
-- [ ] Helper: `garden-fp --publish-demo <demo-id> <dir>`, `--locate <content-id>`; the
+- [x] Toolchain mode per demo (suggested when a `package.json` with `build` appears).
+- [x] Helper: `garden-fp --publish-demo <demo-id> <dir>`, `--locate <content-id>`; the
       Desktop app's **"Connect Claude Code"** step installs the `garden` CLI on PATH and the
       Digital Garden Claude Code plugin (skill + MCP) (§14.7).
+- Built 2026-12-08 (D30–D32). Build upload = list → presigned PUTs → complete (server reads
+  text back for the secret scan); the skill is generated from `ai-guidance.ts`
+  (`demos:guidance:check`). swiftc + desktop tsc + `claude plugin validate` pass.
+- Smoke: Connect Claude Code… → `garden status` in a new terminal → in Claude Code, build a
+  Vite demo in its Finder folder → `garden publish-demo <id> ./dist` → the address serves it.
 
 #### L2d — Cloud workspaces for phone sessions (Vercel Sandbox)
-- [ ] Lazy start on the first `garden_demo_run`; DG-orchestrated sync; draft host proxies
+- [x] Lazy start on the first `garden_demo_run`; DG-orchestrated sync; draft host proxies
       to the sandbox behind a secret header (§14.5).
-- [ ] The cost wall (§14.6): ledger, $5/month ceiling, cleanup cron (GET), spend webhook.
-- [ ] Session status line in every tool result; first-start message for the user (§14.8).
+- [x] The cost wall (§14.6): ledger, $5/month ceiling, cleanup cron (GET), spend webhook.
+- [x] Session status line in every tool result; first-start message for the user (§14.8).
+- Built 2026-12-08 (D33–D34), **default OFF** (Admin → Live Demos → Cloud workspaces).
+  Not smoked live: whether `fs/write`'s tar creates parent folders, that port 3000's route
+  comes back on resume, and Vite through the gate are the three things to watch.
+  Owner setup: `DEMO_SPEND_WEBHOOK_SECRET` (Production) + a Vercel Spend Management webhook
+  to `/api/live-demos/spend-webhook`; the cron needs the existing `CRON_SECRET`.
 - Smoke: from the Claude phone app, add a dependency to a toolchain demo, build, view the
   draft, publish; leave it idle → it pauses; resume → the status line says so.
 
@@ -516,6 +532,8 @@ L2 is now four phases. Desktop work never needs a sandbox; the cloud workspace e
 | `private:content:check` (extended) | L3 | The `db.read` egress seam |
 | `env:secrets:check` | L4 | Names-only at every egress seam; live Stripe keys refused |
 | `containers:check` (existing) | L1 | `demo` classified as a holder |
+| `demos:tools:check` (extended) | L2c/L2d | tar round-trip, toolchain settings, build claims, workspace policy, spend-webhook signature, the cron on GET, drafts never start a machine, `garden_demo_run` behind `garden:demos` |
+| `demos:guidance:check` | L2c | The Claude Code skill matches `ai-guidance.ts` |
 
 All new gates go into `build` and `ci:gates` and are mutation-tested before merge.
 
@@ -552,6 +570,11 @@ All new gates go into `build` and `ci:gates` and are mutation-tested before merg
 | D27 | **A website is a Live Demo** — one `DEMO_ROUTING_RULE` in the instructions and every tool that could take a web page; the live result of a page written outside a demo repeats it and diagnoses a stale client tool list (owner, 2026-12-07) |
 | D28 | **A demo's files open as code** — html/code items get `CodeContentViewer` (CodeMirror 6), never the note editor; a demo page has no inline preview (relative CSS/JS only resolve on the draft host), it links to the demo instead (2026-12-07) |
 | D29 | **Vercel Sandbox over REST, never the SDK** — `@vercel/sandbox`'s methods are Workflow steps; `withWorkflow` compiles them into DG's step route and the 8 GB builder runs out of memory (PR #343). `vercel-sandbox-api.ts` makes the 7 calls; `demos:tools:check` refuses the SDK coming back (2026-12-08) |
+| D30 | **Toolchain mode is a per-demo setting** (`DemoPayload.settings`, no migration), offered when a top-level `package.json` has a build script. A toolchain demo publishes a BUILD only — `publishDemo` refuses its sources with both routes named; `dist/`, `build/`, `out/` never sync into the garden; Finder keeps the demo downloaded (2026-12-08) |
+| D31 | **Desktop builds publish through the helper**, never as garden content: list → presigned PUTs to the release's own keys → complete. A signed token pins the file list; the server reads text back for the secret scan; nothing is written until preflight passes (2026-12-08) |
+| D32 | **One guidance source reaches Claude Code** — the plugin's skill is generated from `ai-guidance.ts`; Connect Claude Code installs the `garden` CLI (a copy that finds the app by bundle id) and the plugin through `claude plugin` (2026-12-08) |
+| D33 | **One persistent sandbox per demo** (`demo-<id>`, keep 1 snapshot, 3-day expiry, forked from `dg-toolchain-base`); one running session per user; idle 5 min / 2 h ceiling enforced by tool-time extensions + a 10-min cron; running sessions count against the $5 wall; Vercel's spend webhook switches all sandbox work off (2026-12-08) |
+| D34 | **Opening a draft never starts a machine** — a toolchain draft proxies to a running dev server (gate secret added server-side) or shows the latest build with a "paused" bar; only `garden_demo_run` or the tab's Start button starts one (2026-12-08) |
 | Open | §4 interface details (dialog wording, viewer layout, what the tree shows) — owner refinement |
 | Open | Do support items (databases, workflows) appear in the publish preview's "not published" list, or stay silent? |
 
