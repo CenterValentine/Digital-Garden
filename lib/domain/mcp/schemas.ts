@@ -447,3 +447,7 @@ export const demoRenderInput = z.object({
   width: z.enum(["desktop", "tablet", "phone"]).optional().describe("Viewport: desktop 1280×800 (default), tablet 820×1180, phone 390×844."),
   fullPage: z.boolean().optional().describe("Capture the whole page height (up to 4000 px) instead of one screen. Default false."),
 });
+
+export const demoCheckInput = z.object({
+  demoId: demoIdField,
+});

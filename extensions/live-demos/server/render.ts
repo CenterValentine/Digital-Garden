@@ -1,132 +1,130 @@
 import "server-only";
 
 /**
- * garden_demo_render — the AI's "see" step (LIVE-DEMOS-PLAN §14.3). Opens the
- * demo's DRAFT in headless Chromium at a chosen width and returns a
- * screenshot, console errors and failed requests. Without it an AI writes a
- * mockup blind: a stylesheet that never loaded or a script that threw on
- * load looks fine in the source.
+ * garden_demo_render — the AI's "see" step (LIVE-DEMOS-PLAN §14.3), for AIs
+ * with no browser of their own (phone, claude.ai, Claude Desktop chats).
  *
- * Backends (the first that applies):
- *  - `DEMO_RENDER_CDP_URL` set → connect to a remote Chromium over CDP
- *    (a browserless-style endpoint). How production renders.
- *  - not production → launch the local Chromium Playwright installed
- *    (`pnpm exec playwright install chromium`). How dev renders.
- *  - otherwise → unavailable, said plainly.
+ * DG ships NO browser library: a headless browser is its own program, and
+ * packaging one into the app made Vercel's build run out of memory. Backends:
+ *  - `DEMO_RENDER_URL` (+ `DEMO_RENDER_TOKEN`) → a Browserless service over
+ *    HTTP (`POST /function`), e.g. a container on the owner's home server.
+ *  - outside production, no URL → `scripts/demo-render-local.mjs` as a child
+ *    process, using the Playwright Chromium the visual tests install.
+ *  - otherwise → unavailable; the tool falls back to the browser-free check.
+ * Next sprint: a Vercel Sandbox backend behind an admin setting, default off.
  *
- * playwright-core is the official Playwright library without bundled
- * browsers; it is a server external package (next.config.ts), loaded only
- * when a render runs. The draft address is a credential: it never appears in
- * the result (the host is shown as "draft").
+ * Every backend returns the same RawDemoRender; `finishRender` (lib) redacts
+ * the draft address before anything reaches the AI.
  */
 
-import { mintDraftPreview, type DemoRecord } from "./service";
-import { redactDraftText, redactDraftUrl } from "../lib/redact";
+import { spawn } from "node:child_process";
+import path from "node:path";
+import {
+  BROWSERLESS_RENDER_CODE,
+  DEMO_RENDER_VIEWPORTS,
+  MAX_CAPTURE_HEIGHT,
+  finishRender,
+  type DemoRenderView,
+  type DemoRenderWidth,
+  type RawDemoRender,
+} from "../lib/render-result";
 import { getDemoOrigin } from "./config";
+import { mintDraftPreview, type DemoRecord } from "./service";
 
-export type DemoRenderWidth = "desktop" | "tablet" | "phone";
+export type { DemoRenderWidth };
 
-export const DEMO_RENDER_VIEWPORTS: Record<DemoRenderWidth, { width: number; height: number }> = {
-  desktop: { width: 1280, height: 800 },
-  tablet: { width: 820, height: 1180 },
-  phone: { width: 390, height: 844 },
-};
-
-/** A full-page screenshot stops here; tall pages are cut, not shrunk. */
-const MAX_CAPTURE_HEIGHT = 4000;
 const NAVIGATION_TIMEOUT_MS = 20_000;
-const MAX_REPORTED = 30;
+const RENDER_TIMEOUT_MS = 45_000;
 
-export type DemoRenderBackend = "cdp" | "local" | "none";
+export type DemoRenderBackend = "browserless" | "local" | "none";
 
 export function demoRenderBackend(): DemoRenderBackend {
-  if (process.env.DEMO_RENDER_CDP_URL) return "cdp";
+  if (process.env.DEMO_RENDER_URL) return "browserless";
   if (process.env.NODE_ENV !== "production") return "local";
   return "none";
 }
 
-export interface DemoRenderResult {
-  error?: string;
-  /** JPEG bytes. */
-  image?: Buffer;
-  title?: string;
-  /** The rendered path, with the draft host hidden. */
-  shown?: string;
-  status?: number;
-  consoleErrors: string[];
-  failedRequests: Array<{ url: string; status?: number; reason?: string }>;
-  viewport?: { width: number; height: number };
+export interface DemoRenderOutcome {
+  view?: DemoRenderView;
+  /** Why there is no screenshot (the tool then runs the browser-free check). */
+  unavailable?: string;
+  viewport: { width: number; height: number };
+}
+
+interface RenderContext {
+  url: string;
+  width: number;
+  height: number;
+  fullPage: boolean;
+  maxHeight: number;
+  timeoutMs: number;
+}
+
+async function viaBrowserless(context: RenderContext): Promise<RawDemoRender> {
+  const base = (process.env.DEMO_RENDER_URL as string).replace(/\/+$/, "");
+  const query = new URLSearchParams({ timeout: String(RENDER_TIMEOUT_MS) });
+  if (process.env.DEMO_RENDER_TOKEN) query.set("token", process.env.DEMO_RENDER_TOKEN);
+  const response = await fetch(`${base}/function?${query}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ code: BROWSERLESS_RENDER_CODE, context }),
+    signal: AbortSignal.timeout(RENDER_TIMEOUT_MS + 5_000),
+  });
+  if (!response.ok) throw new Error(`the render service answered ${response.status}`);
+  return (await response.json()) as RawDemoRender;
+}
+
+function viaLocalScript(context: RenderContext): Promise<RawDemoRender> {
+  return new Promise((resolve, reject) => {
+    const script = path.join(process.cwd(), "scripts", "demo-render-local.mjs");
+    const child = spawn(process.execPath, [script], { stdio: ["pipe", "pipe", "pipe"] });
+    let out = "";
+    let err = "";
+    const timer = setTimeout(() => child.kill("SIGKILL"), RENDER_TIMEOUT_MS);
+    child.stdout.on("data", (chunk) => (out += chunk));
+    child.stderr.on("data", (chunk) => (err += chunk));
+    child.on("error", reject);
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      if (code !== 0) return reject(new Error(err.split("\n").find((line) => line.trim()) ?? `local renderer exited ${code}`));
+      try {
+        resolve(JSON.parse(out) as RawDemoRender);
+      } catch {
+        reject(new Error("the local renderer returned no result"));
+      }
+    });
+    child.stdin.end(JSON.stringify(context));
+  });
 }
 
 export async function renderDemoDraft(
   demo: DemoRecord,
   userId: string,
   options: { path?: string; width?: DemoRenderWidth; fullPage?: boolean },
-): Promise<DemoRenderResult> {
-  const empty = { consoleErrors: [], failedRequests: [] };
+): Promise<DemoRenderOutcome> {
+  const viewport = DEMO_RENDER_VIEWPORTS[options.width ?? "desktop"];
   const backend = demoRenderBackend();
   if (backend === "none") {
-    return { ...empty, error: "Rendering isn't set up on this server yet (DEMO_RENDER_CDP_URL). Publish and ask the user to look, or check the files with garden_demo_read." };
+    return { viewport, unavailable: "no render service is set up on this server (DEMO_RENDER_URL)" };
   }
-  if (!getDemoOrigin()) return { ...empty, error: "Live Demos aren't configured on this server (LIVE_DEMOS_ORIGIN)." };
+  if (!getDemoOrigin()) return { viewport, unavailable: "Live Demos aren't configured on this server (LIVE_DEMOS_ORIGIN)" };
 
   const { url: draftBase } = await mintDraftPreview(demo, userId);
   const relative = (options.path ?? "").replace(/^\/+/, "");
-  const target = new URL(relative, `${draftBase}/`).toString();
-  const viewport = DEMO_RENDER_VIEWPORTS[options.width ?? "desktop"];
-
-  const { chromium } = await import("playwright-core");
-  const browser =
-    backend === "cdp"
-      ? await chromium.connectOverCDP(process.env.DEMO_RENDER_CDP_URL as string, { timeout: 15_000 })
-      : await chromium.launch({ headless: true });
-  const consoleErrors: string[] = [];
-  const failedRequests: DemoRenderResult["failedRequests"] = [];
+  const context: RenderContext = {
+    url: new URL(relative, `${draftBase}/`).toString(),
+    width: viewport.width,
+    height: viewport.height,
+    fullPage: Boolean(options.fullPage),
+    maxHeight: MAX_CAPTURE_HEIGHT,
+    timeoutMs: NAVIGATION_TIMEOUT_MS,
+  };
   try {
-    const context = await browser.newContext({ viewport, deviceScaleFactor: 1 });
-    try {
-      const page = await context.newPage();
-      page.on("console", (message) => {
-        if (message.type() === "error" && consoleErrors.length < MAX_REPORTED) consoleErrors.push(redactDraftText(message.text()).slice(0, 500));
-      });
-      page.on("pageerror", (error) => {
-        if (consoleErrors.length < MAX_REPORTED) consoleErrors.push(redactDraftText(`Uncaught: ${error.message}`).slice(0, 500));
-      });
-      page.on("requestfailed", (request) => {
-        if (failedRequests.length < MAX_REPORTED) {
-          failedRequests.push({ url: redactDraftUrl(request.url()), reason: request.failure()?.errorText ?? "failed" });
-        }
-      });
-      page.on("response", (response) => {
-        if (response.status() >= 400 && failedRequests.length < MAX_REPORTED) {
-          failedRequests.push({ url: redactDraftUrl(response.url()), status: response.status() });
-        }
-      });
-
-      let status: number | undefined;
-      try {
-        const response = await page.goto(target, { waitUntil: "networkidle", timeout: NAVIGATION_TIMEOUT_MS });
-        status = response?.status();
-      } catch (error) {
-        consoleErrors.push(redactDraftText(`The page didn't settle within ${NAVIGATION_TIMEOUT_MS / 1000}s (${error instanceof Error ? error.message.split("\n")[0] : "timeout"}); the screenshot shows it as it was.`));
-      }
-      await page.waitForTimeout(300);
-      const fullHeight = options.fullPage
-        ? Math.min(MAX_CAPTURE_HEIGHT, await page.evaluate(() => document.documentElement.scrollHeight).catch(() => viewport.height))
-        : viewport.height;
-      const image = await page.screenshot({
-        type: "jpeg",
-        quality: 70,
-        clip: { x: 0, y: 0, width: viewport.width, height: Math.max(fullHeight, viewport.height) },
-        fullPage: Boolean(options.fullPage),
-      });
-      const title = redactDraftText(await page.title().catch(() => ""));
-      return { image, title, shown: redactDraftUrl(page.url()), status, consoleErrors, failedRequests, viewport };
-    } finally {
-      await context.close().catch(() => undefined);
-    }
-  } finally {
-    // For a CDP connection this disconnects; it never closes a shared remote browser's other work.
-    await browser.close().catch(() => undefined);
+    const raw = backend === "browserless" ? await viaBrowserless(context) : await viaLocalScript(context);
+    const view = finishRender(raw);
+    return view ? { viewport, view } : { viewport, unavailable: "the render service returned no screenshot" };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : "unknown error";
+    return { viewport, unavailable: `the render service couldn't be reached or failed (${reason.slice(0, 160)})` };
   }
 }

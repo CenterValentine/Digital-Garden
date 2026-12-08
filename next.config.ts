@@ -35,9 +35,6 @@ const nextConfig: NextConfig = {
     'canvas',
     // Sharp (image processing)
     'sharp',
-    // Playwright core (Live Demos: garden_demo_render drives a headless
-    // browser). Node-only, loads browsers at runtime; never bundle it.
-    'playwright-core',
     // JSDOM (used by components/public/TipTapContent.tsx to server-render
     // TipTap JSON via ProseMirror's DOMSerializer). Large dep, no benefit
     // to bundling. Note: jsdom is also pinned to ^26.1.0 in package.json

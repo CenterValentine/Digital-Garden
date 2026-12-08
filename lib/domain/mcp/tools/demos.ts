@@ -14,6 +14,7 @@ import { prisma } from "@/lib/database/client";
 import { describeDemoAddress, demoWorkflowGuidance } from "@/extensions/live-demos/lib/ai-guidance";
 import { sliceLines } from "@/extensions/live-demos/lib/site-files";
 import {
+  checkDemoFiles,
   createDemoForAi,
   deleteDemoPaths,
   demoPublishAction,
@@ -216,6 +217,20 @@ export function demoPublish(
   });
 }
 
+function checkText(result: { files: number; issues: Array<{ path: string; severity: string; message: string }> }): string {
+  if (result.issues.length === 0) return `Checked ${result.files} file(s): every referenced file exists, and pages have a title and a viewport tag.`;
+  return `Checked ${result.files} file(s); ${result.issues.length} issue(s):\n${result.issues.map((i) => `- ${i.severity === "error" ? "✗" : "!"} ${i.path} ${i.message}`).join("\n")}`;
+}
+
+export function demoCheck(scope: McpScope, input: { demoId: string }): Promise<McpToolResult> {
+  return guarded("garden_demo_check", input, async () => {
+    const demo = await demoInScope(scope, input.demoId);
+    if (!demo) return refuse(NOT_A_DEMO);
+    const result = await checkDemoFiles(demo);
+    return ok(`${checkText(result)}\nThis check reads the files only; it can't see layout or script errors (garden_demo_render does).`, { ...result });
+  });
+}
+
 export function demoRender(
   scope: McpScope,
   input: { demoId: string; path?: string; width?: DemoRenderWidth; fullPage?: boolean },
@@ -224,27 +239,36 @@ export function demoRender(
     const demo = await demoInScope(scope, input.demoId);
     if (!demo) return refuse(NOT_A_DEMO);
     const shot = await renderDemoDraft(demo, scope.userId, input);
-    if (shot.error || !shot.image) return refuse(shot.error ?? "Couldn't render the draft.");
+    if (!shot.view) {
+      // No browser reachable: never leave the AI blind — run the file check instead.
+      const result = await checkDemoFiles(demo);
+      return ok(
+        `Couldn't render the draft: ${shot.unavailable}. Ran the browser-free check instead.\n${checkText(result)}\nTell the user you couldn't see the page itself; they can open the draft in the garden.`,
+        { rendered: false, unavailable: shot.unavailable, ...result },
+      );
+    }
+    const view = shot.view;
     const problems = [
-      ...shot.consoleErrors.map((e) => `console: ${e}`),
-      ...shot.failedRequests.map((r) => `request: ${r.url} → ${r.status ?? r.reason}`),
+      ...view.consoleErrors.map((e) => `console: ${e}`),
+      ...view.failedRequests.map((r) => `request: ${r.url} → ${r.status ?? r.reason}`),
     ];
     const text = [
-      `Rendered the DRAFT of "${demo.title}" at ${input.width ?? "desktop"} (${shot.viewport?.width}×${shot.viewport?.height}): ${shot.shown}${shot.status ? ` (HTTP ${shot.status})` : ""}${shot.title ? ` — title "${shot.title}"` : ""}.`,
+      `Rendered the DRAFT of "${demo.title}" at ${input.width ?? "desktop"} (${shot.viewport.width}×${shot.viewport.height}): ${view.shown}${view.status ? ` (HTTP ${view.status})` : ""}${view.title ? ` — title "${view.title}"` : ""}.`,
       problems.length ? `Problems (${problems.length}):\n- ${problems.join("\n- ")}` : "No console errors or failed requests.",
       "The screenshot is attached.",
     ].join("\n");
     return {
       content: [
         { type: "text", text },
-        { type: "image", data: shot.image.toString("base64"), mimeType: "image/jpeg" },
+        { type: "image", data: view.imageBase64, mimeType: "image/jpeg" },
       ],
       structuredContent: {
-        shown: shot.shown,
-        status: shot.status ?? null,
-        title: shot.title ?? null,
-        consoleErrors: shot.consoleErrors,
-        failedRequests: shot.failedRequests,
+        rendered: true,
+        shown: view.shown,
+        status: view.status ?? null,
+        title: view.title || null,
+        consoleErrors: view.consoleErrors,
+        failedRequests: view.failedRequests,
         viewport: shot.viewport,
       },
     };

@@ -28,6 +28,7 @@ import {
   type DemoSearchResult,
 } from "../lib/site-files";
 import { buildDemoSlug, randomDemoSuffix } from "../lib/slug";
+import { checkDemoSite, type SiteCheckIssue } from "../lib/site-check";
 import { effectiveDemoStatus } from "../lib/servability";
 import { buildDemoPayloadCreate, isDemoSlugTaken } from "./create";
 import {
@@ -445,4 +446,11 @@ export async function demoPublishAction(
     return { status: effectiveDemoStatus({ status: demo.status, expiresAt }, new Date()), expiresAt: expiresAt.toISOString(), url: liveDemoUrl(demo.slug) };
   }
   return { status: effectiveDemoStatus(demo, new Date()), expiresAt: demo.expiresAt?.toISOString() ?? null, url: liveDemoUrl(demo.slug) };
+}
+
+/** The browser-free check over the demo's current (draft) files. */
+export async function checkDemoFiles(demo: DemoRecord): Promise<{ files: number; issues: SiteCheckIssue[] }> {
+  const site = await planDemoSite(demo);
+  const files = site.plan.entries.map((entry) => ({ path: entry.path, text: site.texts.get(entry.nodeId) }));
+  return { files: files.length, issues: checkDemoSite(files) };
 }

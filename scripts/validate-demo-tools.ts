@@ -35,6 +35,8 @@ import {
 } from "../extensions/live-demos/lib/ai-guidance";
 import { MCP_CAPABILITIES } from "../lib/domain/mcp/capabilities";
 import { redactDraftText, redactDraftUrl } from "../extensions/live-demos/lib/redact";
+import { finishRender } from "../extensions/live-demos/lib/render-result";
+import { checkDemoSite, resolveSiteReference } from "../extensions/live-demos/lib/site-check";
 import { DGIGNORE_NAME, demoTextItemFor, isSyncFloorName, parseDgIgnore } from "../extensions/live-demos/lib/sync-rules";
 import { finderName, holdsViaContents, isFinderKind, showsAsFolder } from "../lib/domain/sync/feed-logic";
 
@@ -201,11 +203,52 @@ check("draft URLs and draft URLs inside messages are redacted; others untouched"
   assert.ok(redacted.includes("'draft:/missing.css'"));
   assert.equal(redactDraftText(`see https://draft-${TOKEN}.notetrellis.com/`), "see draft:/");
 });
-check("every message the renderer reports passes through the redaction", () => {
+check("every backend's result goes through ONE redaction: finishRender", () => {
+  const raw = {
+    screenshot: "abc",
+    title: `Draft at https://draft-${TOKEN}.notetrellis.com/`,
+    finalUrl: `http://draft-${TOKEN}.demos.localhost:3015/about.html`,
+    consoleErrors: [`Refused to apply style from 'http://draft-${TOKEN}.demos.localhost:3015/x.css'`],
+    failedRequests: [{ url: `http://draft-${TOKEN}.demos.localhost:3015/x.css`, reason: "net::ERR_ABORTED" }],
+  };
+  const view = finishRender(raw);
+  assert.ok(view);
+  assert.equal(JSON.stringify(view).includes(TOKEN), false, "no draft token anywhere in the result");
+  assert.equal(view?.shown, "draft:/about.html");
+  assert.equal(finishRender({ consoleErrors: [] }), null, "no screenshot → no view");
+  const many = finishRender({ screenshot: "x", consoleErrors: Array.from({ length: 50 }, (_, i) => `e${i}`) });
+  assert.equal(many?.consoleErrors.length, 30, "capped");
   const render = read("extensions/live-demos/server/render.ts");
-  assert.equal((render.match(/consoleErrors\.push\(redactDraftText\(/g) ?? []).length, 3, "console, uncaught and timeout messages");
-  assert.equal((render.match(/failedRequests\.push\(\{ url: redactDraftUrl\(/g) ?? []).length, 2, "failed and >=400 requests");
-  assert.ok(render.includes("shown: redactDraftUrl(page.url())") && render.includes("redactDraftText(await page.title()"));
+  assert.ok(render.includes("const view = finishRender(raw);"), "the server renders through finishRender");
+});
+check("no browser library is part of DG (it ran Vercel's build out of memory)", () => {
+  const pkg = JSON.parse(read("package.json")) as { dependencies?: Record<string, string> };
+  for (const heavy of ["playwright-core", "playwright", "puppeteer", "puppeteer-core", "@sparticuz/chromium"]) {
+    assert.equal(heavy in (pkg.dependencies ?? {}), false, `${heavy} must not be a runtime dependency`);
+  }
+  const render = read("extensions/live-demos/server/render.ts");
+  assert.equal(/from "playwright|import\("playwright|from "puppeteer/.test(render), false, "the server never imports a browser library");
+  assert.ok(render.includes('"demo-render-local.mjs"') && render.includes("/function?"), "dev runs a separate script; production calls a browser service over HTTP");
+});
+check("no browser → the browser-free check, never a blind AI", () => {
+  const tools = read("lib/domain/mcp/tools/demos.ts");
+  assert.ok(/if \(!shot\.view\) \{[\s\S]{0,200}checkDemoFiles\(demo\)/.test(tools));
+  const issues = checkDemoSite([
+    { path: "index.html", text: '<html><head><link rel="stylesheet" href="css/site.css"><link rel="stylesheet" href="missing.css"></head><body><img src="/img/logo.png"><a href="about">About</a><a href="gone.html">x</a><a href="https://x.com">ext</a><script src="app.js"></script></body></html>' },
+    { path: "css/site.css", text: "body{background:url(../img/bg.jpg)} h1{background:url('/img/logo.png')}" },
+    { path: "about.html", text: '<title>About</title><meta name="viewport" content="width=device-width">' },
+    { path: "img/logo.png" },
+  ]);
+  const msgs = issues.map((i) => `${i.path}|${i.severity}|${i.message}`);
+  assert.ok(msgs.some((m) => m.startsWith("index.html|error") && m.includes('"missing.css"')), "missing stylesheet");
+  assert.ok(msgs.some((m) => m.startsWith("index.html|error") && m.includes('"app.js"')), "missing script");
+  assert.ok(msgs.some((m) => m.startsWith("css/site.css|error") && m.includes("../img/bg.jpg")), "missing CSS url()");
+  assert.ok(msgs.some((m) => m.startsWith("index.html|warn") && m.includes('"gone.html"')), "broken page link");
+  assert.equal(msgs.some((m) => m.includes("logo.png") || m.includes('"about"') || m.includes("x.com") || m.includes("site.css\"")), false, "present, extension-less and external refs pass");
+  assert.ok(msgs.some((m) => m === "index.html|warn|has no <title>") && msgs.some((m) => m.startsWith("index.html|warn|has no viewport")));
+  assert.equal(msgs.some((m) => m.startsWith("about.html")), false);
+  assert.equal(resolveSiteReference("a/b.html", "../c.css"), "c.css");
+  assert.equal(resolveSiteReference("a/b.html", "//cdn.example.com/x.js"), null);
 });
 
 console.log("\n8. Finder (L2b)");

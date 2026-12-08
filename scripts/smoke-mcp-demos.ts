@@ -43,7 +43,7 @@ async function main() {
   const call = async (name: string, args: Record<string, unknown>) => (await client.callTool({ name, arguments: args })) as Result;
 
   const tools = (await client.listTools()).tools.map((t) => t.name);
-  for (const t of ["garden_demo_render", "garden_demo_files", "garden_demo_read", "garden_demo_search", "garden_demo_edit", "garden_demo_write", "garden_demo_delete", "garden_demo_create", "garden_demo_publish"]) {
+  for (const t of ["garden_demo_check", "garden_demo_render", "garden_demo_files", "garden_demo_read", "garden_demo_search", "garden_demo_edit", "garden_demo_write", "garden_demo_delete", "garden_demo_create", "garden_demo_publish"]) {
     expect(tools.includes(t), `tool listed: ${t}`);
   }
 
@@ -104,6 +104,9 @@ async function main() {
   expect((brokenSc.failedRequests ?? []).some((r) => /missing\.css/.test(r.url)), "render: reports the missing stylesheet", brokenSc.failedRequests);
   expect(brokenSc.viewport?.width === 390, "render: phone width", brokenSc.viewport);
   expect(!/draft-[a-z2-7]{26}/.test(JSON.stringify(broken)), "render: the draft address (a credential) never appears in the result");
+  const checked = await call("garden_demo_check", { demoId });
+  const checkIssues = (sc(checked).issues as Array<{ path: string; message: string }>) ?? [];
+  expect(!checked.isError && checkIssues.some((i) => i.path === "broken.html" && /missing\.css/.test(i.message)), "check: finds the missing stylesheet without a browser", checkIssues);
   const clean = await call("garden_demo_render", { demoId, path: "index.html" });
   const cleanSc = sc(clean) as { consoleErrors?: string[]; failedRequests?: unknown[]; title?: string };
   expect(!clean.isError && (cleanSc.consoleErrors ?? []).length === 0 && (cleanSc.failedRequests ?? []).length === 0, "render: a clean page reports no problems", cleanSc);

@@ -22,7 +22,7 @@ const DESKTOP_FIRST = DEMOS_SYNC_TO_FINDER
   : "Work on demos with the garden_demo_* tools (desktop-folder sync for demos is coming; until then these tools are the way in from anywhere): ";
 
 /** The paragraph appended to the MCP server instructions. */
-export const DEMO_SERVER_INSTRUCTIONS = `Live Demos (content type "demo") are websites published from garden items at their own address. ${DESKTOP_FIRST}garden_demo_files to see the site, garden_demo_read / garden_demo_search, garden_demo_edit for exact-text patches (read first; pass the updatedAt you read), garden_demo_write for new or whole files, garden_demo_delete, garden_demo_render to SEE the draft (screenshot, console errors, failed requests) after changes, and garden_demo_publish to publish, unpublish, extend or check status. garden_demo_create starts a new demo. Never put API keys in a demo's files: anyone can read a published site, and publishing refuses files that contain them.`;
+export const DEMO_SERVER_INSTRUCTIONS = `Live Demos (content type "demo") are websites published from garden items at their own address. ${DESKTOP_FIRST}garden_demo_files to see the site, garden_demo_read / garden_demo_search, garden_demo_edit for exact-text patches (read first; pass the updatedAt you read), garden_demo_write for new or whole files, garden_demo_delete, garden_demo_render to SEE the draft (screenshot, console errors, failed requests) after changes — garden_demo_check is the quick browser-free check — and garden_demo_publish to publish, unpublish, extend or check status. garden_demo_create starts a new demo. Never put API keys in a demo's files: anyone can read a published site, and publishing refuses files that contain them.`;
 
 export interface DemoGuidanceInput {
   demoId: string;

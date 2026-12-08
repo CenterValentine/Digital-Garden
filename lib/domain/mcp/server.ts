@@ -31,6 +31,7 @@ import {
   chatgptFetchInput,
   chatgptSearchInput,
   createFolderInput,
+  demoCheckInput,
   demoCreateInput,
   demoDeleteInput,
   demoEditInput,
@@ -68,7 +69,7 @@ import { recordSitting } from "./tools/sitting";
 import { deleteColumns, renameColumns } from "./tools/restructure";
 import { chatInScope, readChat, searchChats } from "./tools/chats";
 import { reportIssue } from "./tools/issues";
-import { demoCreate, demoDelete, demoEdit, demoFiles, demoPublish, demoRead, demoRender, demoSearch, demoWrite } from "./tools/demos";
+import { demoCheck, demoCreate, demoDelete, demoEdit, demoFiles, demoPublish, demoRead, demoRender, demoSearch, demoWrite } from "./tools/demos";
 import { DEMO_SERVER_INSTRUCTIONS } from "@/extensions/live-demos/lib/ai-guidance";
 import { REPORT_ISSUE_PROMPT, listCharterPrompts, renderCharter } from "./prompts";
 import {
@@ -320,11 +321,22 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_demo_render",
     {
       title: "See a Live Demo's draft",
-      description: "Open the demo's DRAFT in a headless browser at desktop, tablet or phone width and get a screenshot plus console errors and failed requests. Use it after changes to check what you built before publishing.",
+      description: "Open the demo's DRAFT in a headless browser at desktop, tablet or phone width and get a screenshot plus console errors and failed requests. Use it after changes to check what you built before publishing. If no render service is reachable it runs garden_demo_check instead and says so.",
       inputSchema: demoRenderInput,
       annotations: READ,
     },
     withSession(async (s, args) => demoRender(s.scope, args))
+  );
+
+  server.registerTool(
+    "garden_demo_check",
+    {
+      title: "Check a Live Demo's files",
+      description: "A browser-free check of the draft's files: stylesheets, scripts and images that are referenced but missing, links to pages that don't exist, and pages without a <title> or viewport tag. Fast and always available; it can't see layout or script errors.",
+      inputSchema: demoCheckInput,
+      annotations: READ,
+    },
+    withSession(async (s, args) => demoCheck(s.scope, args))
   );
 
   server.registerTool(
