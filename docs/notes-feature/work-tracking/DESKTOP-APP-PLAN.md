@@ -361,6 +361,29 @@ target = today's periodic note via `/api/periodic-notes/resolve`), menu bar
 item, pop-out note windows, OS notifications (`web:notify`), dock badge,
 drag-out to Finder.
 
+**Order (owner, 2026-12-05):** quick capture first, then (owner's pick each
+time) the web command registry + menu, native look & feel, housekeeping.
+
+**M2a, quick capture + menu bar (2026-12-05):**
+- ✅ ⌥⇧Space (override: `DG_CAPTURE_SHORTCUT`) shows a warm, always-on-top,
+  frameless window loading `/desktop/capture`. ⌘↩ resolves today's daily note
+  (local time) and appends through the existing collab-safe
+  `POST /api/content/content/[id]/append`, with no new write path. Markdown via
+  `markdownToTiptap`. Esc, save or blur hides it. Owner TODO: the capture
+  format in `buildCaptureDoc()` (as typed / timestamped / bullet / callout).
+- ✅ Menu bar item: Quick Capture, Today's Note (`/desktop/today` → resolve →
+  `/content?content=<id>`), Open Digital Garden, Quit. Text title for now; a
+  template icon is a design follow-up.
+- ✅ Found while testing: (1) the installed app and `npm run dev` shared one
+  Electron profile (named from package.json `name`), so dev silently quit while
+  the app was open. Dev now uses `digital-garden-desktop-dev`. (2) Sign-in
+  reloaded every window to the workspace, including the warm capture window. It
+  now reloads in place.
+- ✅ `pnpm desktop:capture:check` (local-time format, blank, doc shape).
+  Verified end to end locally: a capture landed in the daily note titled with
+  the LOCAL date (the UTC date was already the next day), bold + bullet list
+  intact; Today's Note opens that note.
+
 ### M3 — Progressive offline
 
 The pieces already in place: Y.Docs persist per note in IndexedDB
