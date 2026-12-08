@@ -429,7 +429,7 @@ L2 is now four phases. Desktop work never needs a sandbox; the cloud workspace e
 - [x] Server instructions + tool-result guidance generated from ONE source (§14.7),
       "desktop always preferred".
 - [x] Gate `demos:tools:check` (mutation-tested).
-- Built 2026-12-06. Rendering: local Chromium in dev; production needs `DEMO_RENDER_CDP_URL` (a remote Chromium over CDP) — owner decision, see BACKLOG.
+- Built 2026-12-06. **Rendering (revised 2026-12-07):** DG ships NO browser library — `playwright-core` ran Vercel's build out of memory. Production renders via a Browserless service over HTTP (`DEMO_RENDER_URL`, `DEMO_RENDER_TOKEN`; home-server container); dev via `scripts/demo-render-local.mjs` as a child process; otherwise `garden_demo_check` (browser-free: missing files, broken links, title/viewport). Next sprint: a Vercel Sandbox backend behind an admin setting, default off (D25).
 - Smoke: Claude (MCP) creates a demo's files, patches one, renders the draft at phone
   width, reads a console error it introduced, fixes it, publishes.
 
@@ -547,6 +547,7 @@ All new gates go into `build` and `ci:gates` and are mutation-tested before merg
 | D22 | Concurrent desktop/phone edits: automatic, DG is the source of truth; a file changed on both sides keeps **both copies** (Finder's convention) |
 | D23 | Live reload through the proxy is later; on a phone, reload-on-save is enough |
 | D24 | A demo never inside another demo, any route (create, move, Finder, duplicate) — built in #340 |
+| D25 | No browser library inside DG. Rendering goes to a browser service over HTTP (Browserless on the home server now); a Vercel Sandbox backend comes next sprint behind an admin setting, **default off**; `garden_demo_check` is the always-available fallback (owner, 2026-12-07) |
 | Open | §4 interface details (dialog wording, viewer layout, what the tree shows) — owner refinement |
 | Open | Do support items (databases, workflows) appear in the publish preview's "not published" list, or stay silent? |
 
