@@ -1,7 +1,7 @@
 ---
-status: building — **L1 MERGED (PR #340, `586abf1c`, 2026-12-06)**, prod migration applied. P0 done: thinketh.is live, notetrellis.com on Vercel nameservers with apex + www 308 → thinketh.is; `*.notetrellis.com` waits on a green production deploy (blocked 2026-12-06 by the Google-fonts build failure, fixed on `fix/self-hosted-fonts`). **L2a BUILT 2026-12-06** on `feat/live-demos-l2` (9 MCP tools incl. `garden_demo_render`; `mcp:demos:smoke` 36/36). **L2b BUILT** same branch (demos in Finder, server-side). **L2b leftovers + L2c + L2d BUILT 2026-12-08** on `feat/live-demos-l2-finish` (toolchain mode, `garden` CLI + Claude Code plugin, cloud workspaces behind the cost wall) — unsmoked; the workspace switch is default OFF. §14 holds the AI-workflow design decided 2026-12-05/06.
+status: building — **L1 MERGED (PR #340, `586abf1c`, 2026-12-06)**, prod migration applied. P0 done: thinketh.is live, notetrellis.com on Vercel nameservers with apex + www 308 → thinketh.is; `*.notetrellis.com` waits on a green production deploy (blocked 2026-12-06 by the Google-fonts build failure, fixed on `fix/self-hosted-fonts`). **L2a BUILT 2026-12-06** on `feat/live-demos-l2` (9 MCP tools incl. `garden_demo_render`; `mcp:demos:smoke` 36/36). **L2b BUILT** same branch (demos in Finder, server-side). **L2b leftovers + L2c + L2d BUILT 2026-12-08** on `feat/live-demos-l2-finish` (toolchain mode, `garden` CLI + Claude Code plugin, cloud workspaces behind the cost wall) — unsmoked; the workspace switch is default OFF. §14 holds the AI-workflow design decided 2026-12-05/06. **§15 (third-party services: HubSpot, Intercom, Salesforce, …) drafted 2026-12-08**; it extends L4–L7 and adds L4b; V1–V11 in §11 are Open.
 created: 2026-12-02
-updated: 2026-12-06
+updated: 2026-12-08
 owner_decisions: one demo origin for all demos — **notetrellis.com**, freed when the platform rebrands to **thinketh.is**; a subdomain per demo with a random suffix; demos are public and expire; cross-demo isolation is not a concern; the demo domain talks to DG only through fixed gateway endpoints; DG publishes one-way; everything stays in this repo; **Live Demo is a content type under + New → Code**; expiry lives on that item; no approval workflow for gateway actions; AI may publish and unpublish; drafts are visible only to their signed-in creator; prospect AI chats live 30 days; email goes through Resend (shared with notifications).
 ---
 
@@ -307,8 +307,8 @@ expiry brings it back.
 | `DemoRelease` 🗄 | L1 | `id`, `demoId`, `manifest` JSON (`path → { storageKey, contentType, size, sha256 }`), `publishedAt`, `publishedBy` (`user`/`ai`), `preflight` JSON |
 | `DemoPreviewToken` 🗄 | L1 | `token` (unique), `demoId`, `userId`, `expiresAt` |
 | `DemoEvent` 🗄 | L1 (views) → L3 | `id`, `demoId`, `kind` (`view`/`action`), `action?`, `visitorId` (first-party id on the demo subdomain), `ipHash`, `outcome` (`ok`/`denied`/`limited`/`expired`/`error`), `reason?`, `latencyMs`, `costMicros?`, `draft` bool, `at`. 90-day retention |
-| `DemoAction` 🗄 | L3 | `demoId`, `alias` (what the SDK calls), `kind` (`db.read`/`db.insert`/`n8n`/`email`/`webhook`/`stripe`/`ai`/`login`), `targetId?` (a resource **inside the demo**, or an explicitly linked one), `config` JSON, `limits` JSON, `enabled`. Created from presets, with no approval step (D2) |
-| `EnvPayload` 🗄 | L4 | `contentId`, `ciphertext` (`lib/infrastructure/crypto/encryption.ts`), `names` text[] |
+| `DemoAction` 🗄 | L3 | `demoId`, `alias` (what the SDK calls), `kind` (`db.read`/`db.insert`/`n8n`/`email`/`webhook`/`stripe`/`ai`/`login`, + `vendor` (L4) and `sign` (L6), §15), `targetId?` (a resource **inside the demo**, or an explicitly linked one), `config` JSON, `limits` JSON, `enabled`. Created from presets, with no approval step (D2) |
+| `EnvPayload` 🗄 | L4 | `contentId`, `ciphertext` (`lib/infrastructure/crypto/encryption.ts`), `names` text[]. The ciphertext holds **typed entries**: `value` (L4) and `oauth` (L4b), each with an optional account pin (§15.4, §15.8). No extra columns |
 | `Conversation` (existing) 🗄 | L5 | **+ `demoId?`** (FK → demo content, cascade), **+ `expiresAt?`**, **+ `visitorId?`** |
 | Settings | L1 | demo origin (`notetrellis.com`), verification via `lib/infrastructure/vercel/domains.ts`, default expiry, allow bare slugs, global kill, default limits, AI budget defaults |
 | `HOLDING_POLICY` | L1 | `demo: "holder"`; `env: "leaf"` (L4) |
@@ -346,8 +346,10 @@ doesn't break a live demo; removing one answers 409 naming the field.
 | `n8n` | Runs a workflow item inside the demo through a public path beside the signed-in dispatch route; callbacks into the garden off by default |
 | `email` | **Resend**, through the same send module the notifications work introduces (`RESEND_API_KEY` / `EMAIL_FROM` already exist in production). The sender display name is per demo; the address is `@notetrellis.com` once that domain is verified in Resend (DKIM/SPF records go into Vercel DNS after P0 step 7). Recipient allowlist (default: the prospect's email domain), per-demo daily cap, a small "demo" footer |
 | `sms` | Through n8n (no direct provider in L4) |
-| `webhook` (inbound) | `/api/demo-gateway/<slug>/hooks/<name>` → a workflow inside the demo only |
+| `webhook` (inbound) | `/api/demo-gateway/<slug>/hooks/<name>` → a workflow **or database** inside the demo only; every hook has a signature verifier (§15.6) |
 | `stripe` | Test-mode Checkout with the key from the demo's `.env`; **refuses any `sk_live_`/`rk_live_` key** on save and on every call |
+| `vendor` | A declared call to a third-party API (HubSpot, Intercom, Salesforce, …) through a vendor profile: exact host, `URLPattern` path, declared inputs, the secret injected from the demo's `.env`, the response stripped to a declared shape, test accounts only (§15.3, §15.8) |
+| `sign` | A short-lived identity proof for a vendor widget (Intercom JWT, HubSpot visitor token); the subject is the L6 demo session, never the request (§15.5) |
 | `ai` | §7 |
 | `login` | §8 |
 | `track` (built in) | Custom events from `dg.track()`; page views need no SDK, because the host logs HTML requests itself |
@@ -539,13 +541,41 @@ Built 2026-12-08 (D35–D39).
       `/f/`, duplicate).
 - [ ] Actions: `n8n`, `email` (Resend, shared send module), `sms` via n8n, inbound
       `webhook`, `stripe` test mode (live keys refused).
+- [ ] **Third-party services, part 1 (§15):** `.env` entries typed (`value` only here);
+      vendor profile registry with `generic`, `stripe`, `hubspot`, `intercom`; the `vendor`
+      action kind (§15.3); account probes + pins and Settings → *Test accounts I own*
+      (§15.8); webhook verifiers (§15.6) and the hook → database target; per-app vendor
+      receivers for HubSpot and Intercom; per-profile kill switch.
+- [ ] Gate `pnpm demos:vendors:check` (mutation-tested, §10).
 - Smoke: form → n8n → email arrives through Resend; Stripe test checkout completes;
   `garden_read` on the `.env` shows names only; searching a secret value finds nothing.
+  **Vendors:** a form creates a contact in a HubSpot developer test account, and the
+  response carries only the declared fields; a `STANDARD` HubSpot token is refused on
+  save; a HubSpot webhook lands as a row in the demo's database, and a replayed copy
+  doesn't.
+
+### L4b — Vendor connections (new, §15.4 and §15.7)
+
+- [ ] Half-day spike first (§15.10: HubSpot visitor identification on test accounts,
+      ECA consent across orgs, Intercom workspace tell, Developer Edition hostname).
+- [ ] `oauth` `.env` entries; Salesforce profile; client credentials for the owner's
+      Developer Edition / scratch orgs; the prospect consent link (web server flow + PKCE,
+      `oauth4webapi`), refresh under an advisory lock, production orgs revoked on connect;
+      revocation and idle refresh in `demo-sweep`.
+- [ ] Vendor preset catalog (§15.7), *Add integration ▸* in the Live Demo tab, MCP + chat
+      tool `garden_demo_integrate` (names only, never values); Segment, Calendly and
+      Zendesk profiles.
+- Smoke: a demo connects to a scratch org with client credentials and lists
+  opportunities through a fixed SOQL template; the consent link against a sandbox
+  stores a rotating token; the same link against a production org is refused and the
+  token revoked; the AI adds the Intercom preset and asks the owner for the secret.
 
 ### L5 — AI in demos 🗄
 
 - [ ] `ai` action + `dg.chat()` widget helper; charter; budgets; `Conversation` columns;
       `isOwnerConversation` predicate at the chat seams; `/api/cron/demo-sweep`.
+- [ ] If V8 is accepted: the assistant may call the demo's **read-only** `vendor` actions
+      as tools, under the same caps.
 - Smoke: a chatbot demo answers from its charter; the transcript appears in the demo tab,
   **not** in your chat list or MCP chat search; the budget trips; the sweep deletes a
   backdated transcript.
@@ -553,7 +583,13 @@ Built 2026-12-08 (D35–D39).
 ### L6 — Fake logins, and a build step if L0 found a need
 
 - [ ] `login` action + SDK helpers (§8).
+- [ ] `sign` action + `dg.sign()` (§15.5): Intercom Messenger JWT (`jose`), legacy
+      `user_hash` until 2027-01-31, HubSpot visitor token; subject from the demo session
+      only; persona `user_id`s namespaced per demo.
 - [ ] esbuild at publish time for multi-file JSX/TSX → static release files.
+- Smoke: sign in as a persona → the Intercom Messenger shows that persona's
+  conversations; a request that names a different email gets the session's persona
+  anyway.
 
 ### L7 — Graduation
 
@@ -562,6 +598,9 @@ Built 2026-12-08 (D35–D39).
 - [ ] Export: a demo → a starter repo on GitHub (SDK calls swapped for stubs, README
       listing the gateway actions that need real backends) for client handover. Secured
       hosting on your own servers happens only if the client's deliverables live there.
+      `vendor` and `sign` actions export as stubs for the client's own server; the README
+      lists the `.env` names, vendor profiles, webhook endpoints, and the test accounts
+      to hand over or delete.
 
 ---
 
@@ -573,7 +612,8 @@ Built 2026-12-08 (D35–D39).
 | `demos:gateway:check` | L3 (+L5) | Actions file parsing, frozen releases, the order of checks, the inside-the-demo fence (gateway + data ops), strict input, visitor scope, SDK same-origin, draft CSP; later `isOwnerConversation` seams |
 | `demos:gateway:smoke` (not in `build`; needs the local DB) | L3 | 66 end-to-end checks through `serveDemoRequest` |
 | `private:content:check` (extended) | L3 | The `db.read` egress seam |
-| `env:secrets:check` | L4 | Names-only at every egress seam; live Stripe keys refused |
+| `env:secrets:check` | L4 | Names-only at every egress seam; live Stripe keys refused; **every profile's live key shapes refused; `oauth` entries names-only (L4b)** |
+| `demos:vendors:check` | L4 (+L4b, L6) | Host and path outside the action refused; redirects refused; `generic` refuses private addresses; responses stripped to the declared shape; the secret never in a response or log; production probes refuse per profile (fixtures); each verifier accepts the vendor's documented example and rejects a changed body, an old timestamp and a replay; per-app receivers route only to pinned demos; `sign` ignores a subject in the request |
 | `containers:check` (existing) | L1 | `demo` classified as a holder |
 | `demos:tools:check` (extended) | L2c/L2d | tar round-trip, toolchain settings, build claims, workspace policy, spend-webhook signature, the cron on GET, drafts never start a machine, `garden_demo_run` behind `garden:demos` |
 | `demos:guidance:check` | L2c | The Claude Code skill matches `ai-guidance.ts` |
@@ -625,17 +665,30 @@ All new gates go into `build` and `ci:gates` and are mutation-tested before merg
 | D39 | **Running commands is a separate grant** — `garden_demo_run` needs `garden:demos` **and** `garden:demos-run` (it spends money); existing connectors must be reconnected to get it (2026-12-08) |
 | Open | §4 interface details (dialog wording, viewer layout, what the tree shows) — owner refinement |
 | Open | Do support items (databases, workflows) appear in the publish preview's "not published" list, or stay silent? |
+| Open · V1 | **One generic `vendor` action kind** with per-vendor profiles (host, auth, key shapes, probe, verifiers) as data, rather than a kind per vendor. Recommended (§15.3) |
+| Open · V2 | **No production vendor account ever**, for any vendor: live key shapes refused, an account probe pins each credential, an unclassifiable account passes only if it is on the owner's *Test accounts I own* list, and production never passes even when listed (§15.8) |
+| Open · V3 | "Your real tools" means **a test account the owner mirrors to look like the prospect's**, or **the prospect's own sandbox by consent**, never their production account (§15.8) |
+| Open · V4 | `vendor` methods: GET, POST, PATCH, PUT on declared paths; **no DELETE** in v1 |
+| Open · V5 | Salesforce: **client credentials** for the owner's Developer Edition / scratch orgs; **web server flow + PKCE** consent link for a prospect's sandbox; tokens in the demo's `.env` as `oauth` entries; prospect tokens revoked 7 days after the demo expires (§15.4) |
+| Open · V6 | Per-app webhooks (HubSpot, Intercom) go to **one receiver per vendor app**, routed by account id to the demos pinned to that account; other vendors get a URL per demo (§15.6) |
+| Open · V7 | The `sign` subject comes **only from the L6 demo session** (or the anonymous visitor before L6), never from the request; `user_id`s namespaced per demo (§15.5) |
+| Open · V8 | The L5 demo assistant may call the demo's **read-only** `vendor` actions as tools (today it may use only `db.read`) |
+| Open · V9 | Records a demo created in a vendor test account: **tagged `dg_demo=<slug>`** and listed for bulk delete in the Demos overview, or deleted automatically at expiry? |
+| Open · V10 | The AI may add presets and create `.env` **names**, but **never reads or writes values**; the owner fills them in the form editor (§15.7) |
+| Open · V11 | The owner may keep one `Vendors/.env` of test-account keys **outside** demos and link it in; a prospect's credentials always live inside that prospect's demo (§15.3) |
 
 ## 12. Out of scope
 
-Per-demo custom domains · real authentication in demos · live payments · server code that
+Per-demo custom domains · real authentication in demos · live payments · production
+vendor accounts, the prospect's included (§15.8) · server code that
 runs per demo (shape-3 apps graduate to their own deployment) · cross-demo isolation ·
 tenant subdomains on thinketh.is.
 
 ## 13. Estimates (rough, one developer + agent)
 
-P0 1 day (+ DNS propagation) · L0 1 day · L1 6–8 days · L2 3 days · L3 4–5 days · L4 4–5 days ·
-L5 3 days · L6 2–4 days · L7 2–3 days. **P0 + L1 + L2 make pitching possible**: static or
+P0 1 day (+ DNS propagation) · L0 1 day · L1 6–8 days · L2 3 days · L3 4–5 days · L4 6–8 days
+(4–5 + §15 part 1) · L4b 4–5 days (+ a half-day spike) · L5 3–3.5 days · L6 3–5 days ·
+L7 2.5–3.5 days. A HubSpot + Intercom pitch needs L4 + L6; Salesforce also needs L4b. **P0 + L1 + L2 make pitching possible**: static or
 AI-generated mocks on notetrellis.com, with drafts, expiry and view tracking.
 
 ## 14. Working on a demo with AI (decided 2026-12-05/06)
@@ -727,3 +780,349 @@ every step · packages cached 3 days`. The first start returns a message the AI 
 work is saved to the garden after every change; the workspace pauses when idle and runs
 up to 2 hours at a time; resuming takes seconds; after 3 days unused it rebuilds in about
 1–2 minutes. The Live Demo tab shows the same state and this month's spend.
+
+## 15. Third-party services (drafted 2026-12-08; decisions V1–V11 in §11 are Open)
+
+The pitch this serves: *"this is your product, wired to your real tools."* The prospect's
+HubSpot gets the lead, their Intercom greets the signed-in user, their Salesforce shows the
+opportunity. HubSpot, Intercom and Salesforce come first; Segment, Calendly, Zendesk and
+Stripe beyond test checkout follow the same pattern.
+
+**What §15 builds on (settled, not reopened):** demos are static sites on
+`*.notetrellis.com`; the gateway (§6, L3) runs named per-demo actions, is CORS-limited to
+the demo origin, never reads garden cookies, and treats slug and alias as public. Safety
+comes from demo-scoped resources, on/off presets with no approvals (D2), limits and logs.
+Vendor snippets already load (the host's CSP allows any script source); L3 blocks
+third-party scripts on draft hosts unless the demo opts in; notetrellis.com goes on the
+Public Suffix List, so vendor cookies can't cross demos. L4's `.env` values never leave the
+server (names-only egress, `env:secrets:check`). Sandboxes are REST-only (D29) and the $5
+wall (D19) is untouched: nothing in §15 starts a machine.
+
+### 15.1 The layers of an integration
+
+Every vendor setup is a mix of the same layers. Use the cheapest one that works.
+
+| Layer | What runs, where | Secret? | Phase |
+|---|---|---|---|
+| 1. In-page snippet | The vendor's script with a **public** id (HubSpot hub id, Intercom `app_id`, Segment write key, a Calendly embed) | No | Works today; L3 draft rule |
+| 2. Outbound call | A `vendor` action: the gateway calls the vendor's API with a secret from the demo's `.env` (§15.3) | Yes | L4 |
+| 3. Identity signing | A `sign` action: the gateway returns a short-lived proof of who the demo user is (§15.5) | Yes | L6 |
+| 4. Inbound webhook | Vendor → `/hooks/<name>` → verified → a database or workflow **inside the demo** (§15.6) | Signing secret | L4 |
+| 5. Connection | A credential that isn't a static key (Salesforce OAuth), kept as a typed entry in the same `.env` (§15.4) | Yes | L4b |
+
+A lead form that posts to HubSpot's unauthenticated Forms endpoint is layer 1 alone: no
+gateway, no secret, nothing to abuse but a test account's form.
+
+### 15.2 Inventory
+
+Bracketed numbers are the sources at the end of §15 (official docs, read 2026-12-08).
+
+| Need | HubSpot | Intercom | Salesforce |
+|---|---|---|---|
+| **Public, safe in the page** | Hub id in the tracking code; form GUIDs. `POST api.hsforms.com/submissions/v3/integration/submit/{portalId}/{formGuid}` is unauthenticated and CORS-enabled; fields must exist on the form; no sensitive-data properties [1] | `app_id` (workspace id) in the Messenger boot. The workspace's **trusted domains** must list the host, or the Messenger answers 403; one leading wildcard allowed (`*.notetrellis.com`) [7] | Nothing the presets rely on. (Web-to-Lead posts an org id without auth; not checked against current docs) |
+| **Server-side secret** | Static access token of an app installed in a test account (project apps: *Test installs → Show*; legacy private apps: *Auth* tab), sent as `Bearer`. Developer API keys don't work on test accounts [2][3] | Access token of a private app (Developer Hub → Configure → Authentication), regenerated per workspace [8] | No static API key. An **External Client App** (ECA) gives a consumer key + secret [11] |
+| **OAuth** | Not needed for accounts you own. Only if a prospect installs your app in their portal (later) | Not needed for private apps | Required. **Client credentials** (key + secret → token as a named integration user; no refresh token) [12]; **JWT bearer** (X.509 cert, pre-approved, no refresh token) [13]; **web server flow**: PKCE required, refresh-token rotation and a 30-day idle TTL enforced on ECAs created from July 2026; two parallel refreshes with one token fail [14] |
+| **Identity signing** | **Visitor Identification:** the server posts the visitor's email to `/visitor-identification/v3/tokens/create` and gets a token valid 12 h; the page sets `hsConversationsSettings.identificationEmail/Token`. Professional/Enterprise only. A vendor-minted token, not an HMAC [4] | **Messenger Security (JWT):** HS256 signed with the web Messenger secret; `user_id` required, `exp` recommended; passed as `intercom_user_jwt`. An invalid JWT stops the Messenger loading. `user_hash` (HMAC-SHA256) is deprecated; Messenger Security becomes required for all workspaces on **2027-01-31** [9] | None for these demos (Embedded Messaging has its own; out of scope) |
+| **Webhooks back into the demo** | App webhooks: `X-HubSpot-Signature-v3` = base64 HMAC-SHA256 (client secret) of method + URI + raw body + `X-HubSpot-Request-Timestamp`; reject older than 5 min [5]. **One URL per app**, not per account | `X-Hub-Signature: sha1=` hex HMAC-SHA1 of the raw body with the app's client secret; no timestamp [10]. **One URL per app** | No signed generic webhook. A Flow **HTTP Callout** posts JSON to any URL, with auth from a Named Credential (headers can't be set per call); Outbound Messages are SOAP; Change Data Capture needs a Pub/Sub subscriber [15] |
+| **Test account** | Developer test accounts: up to 10, expire after 90 days without API calls. Development sandboxes need Enterprise [6] | Free development workspaces, US region only (EU/AU develop in a paid workspace) [8] | Developer Edition: free, kept while you log in [16]; scratch orgs from a Dev Hub in Developer Edition [17]; sandboxes |
+| **Production tell** | `GET /account-info/2026-09/details` → `accountType`: `STANDARD`, `DEVELOPER_TEST`, `SANDBOX`, `APP_DEVELOPER` [6] | **None found.** Pin the workspace id; allow only listed workspaces (§15.8) | My Domain host: `*.develop.`, `*.scratch.`, `*--<name>.sandbox.my.salesforce.com` [18]; then `SELECT IsSandbox, OrganizationType FROM Organization` [19] |
+
+The next four follow the same pattern and need no new design:
+
+| Vendor | In the page | Server-side | Webhooks back | Test / production tell |
+|---|---|---|---|---|
+| Segment | Write key in analytics.js (public by design) | HTTP Tracking API with the write key [20] | Source functions receive webhooks (`onRequest`); the Webhooks destination posts events to a URL [21] | No test mode: a source per demo, workspace pinned and listed |
+| Calendly | Embed, no key | Personal access token or OAuth | `Calendly-Webhook-Signature: t=…,v1=…` = hex HMAC-SHA256 of `"<t>." + raw body`; reject older than 180 s [22] | No sandbox: a dedicated demo account, pinned and listed |
+| Zendesk | Web Widget key | API token | `X-Zendesk-Webhook-Signature` = base64 HMAC-SHA256 of timestamp + body, with `…-Signature-Timestamp` [23] | Trial or sandbox; subdomain pinned and listed |
+| Stripe (beyond checkout) | `pk_test_` | **`rk_test_` preferred** (restricted key) | `Stripe-Signature`, verified with the official `stripe` package's `webhooks.constructEvent` [25] | Stripe sandboxes; the key prefix is the tell (`_test_` / `_live_`) [24] |
+
+### 15.3 The outbound action: one `vendor` kind with vendor profiles
+
+**Recommendation: one generic action kind, `vendor`. What differs per vendor lives in a
+vendor *profile*: data, plus at most a probe and a verifier.** (V1)
+
+- The safety work is the same for every vendor: a host allowlist, path matching, input
+  slots, secret injection, stripping the response, caps and logging. Built once, it has one
+  set of bugs and one gate matrix. Per-vendor kinds would copy that code, or share it, and
+  shared code is a profile under another name.
+- Vendors differ in a few declarative ways: host, auth scheme, how to tell production, how
+  they sign webhooks, what their keys look like. That fits a profile, not a kind.
+- A **`generic`** profile covers the long tail (any HTTPS API with a bearer or header key)
+  under the same rules. A new vendor needs code only when it needs a probe or a verifier.
+
+**Vendor profile** (`extensions/live-demos/lib/vendors/<id>.ts`, one file per vendor, an
+exhaustive registry like `HOLDING_POLICY`):
+
+| Field | HubSpot example |
+|---|---|
+| `id` | `hubspot` |
+| `hosts` | `api.hubapi.com`, exact. Salesforce's host comes from its connection and must be one of the sandbox / scratch / develop partitions |
+| `auth` | `bearer` · `basic` · `header:<name>` · `connection` (OAuth, §15.4) |
+| `keyShapes` | live and test patterns for `.env` save and publish preflight (Stripe's are documented; HubSpot's `pat-<region>-…` is observed, not documented) |
+| `probe` | `GET /account-info/2026-09/details` → `{ accountId, kind: test / sandbox / production / unknown }` |
+| `verifiers` | `hubspot-v3` (§15.6) |
+| `presets` | §15.7 |
+
+**`vendor` action config** (`DemoAction.config` for kind `vendor`):
+
+| Field | Rule |
+|---|---|
+| `profile` | A registered profile id |
+| `secret` | The **name** of an entry in a `.env` inside the demo or linked into it. Never a value |
+| `method` | GET, POST, PATCH or PUT. **No DELETE in v1** (V4) |
+| `path` | A WHATWG **`URLPattern`** pathname (`/crm/v3/objects/contacts/:id`; a global in Node 24). The host never comes from the page |
+| `input` | Declared fields with types and max lengths, validated with zod like the rest of the gateway. They fill `:params`, named query keys or body slots. An undeclared field → 400 |
+| `body` | A JSON template whose leaves are literals or `{input.x}`. Fixed fields the page can't override, e.g. a `dg_demo = <slug>` source property where the vendor has one |
+| `response` | The **allowed output shape**: a zod object built from the declared fields and parsed in zod's default *strip* mode, so anything undeclared is dropped. Vendor headers never pass through |
+| `limits` | Per visitor (`consumeRateLimit`), a **per-demo daily cap** (default 200 calls), and a per-vendor-account daily cap shared by every demo pinned to that account (§15.9) |
+
+**Running a call:** resolve the demo, action and profile → read the `.env` entry
+server-side → check the account pin (§15.8) → build the URL from the profile host and the
+filled pattern → `fetch` with `redirect: "manual"` (a redirect is an error), a 10 s
+timeout, a 64 KB request cap and a 512 KB response cap → strip the response → log a
+`DemoEvent` with the alias, method, **path pattern (not the filled values)**, vendor
+status and latency. The log never holds the body or the secret. A vendor's error text is
+never passed to the page verbatim: the page gets `{ ok: false, status, code }`, and the
+logged copy is scrubbed of the secret first, because error bodies can echo a token.
+
+**`generic` only:** the owner types the host; HTTPS only; DG and notetrellis.com hosts
+refused; resolved addresses in private or reserved ranges refused (`ipaddr.js`).
+
+**How it stays inside L3's rules:** the resource an action reaches is an `.env` **entry**.
+`targetId` is an `.env` item inside the demo, or one linked in the sidebar like any outside
+resource. The owner may keep one `Vendors/.env` holding their test-account keys and link
+it into each demo, rather than copying keys around (principle 1; V11). A prospect's own
+credentials always live inside that prospect's demo. Presets switch on and off with no
+approvals (D2). Slug and alias stay public. The worst a stranger can do is run the
+declared call with declared inputs, within caps, against a test account.
+
+### 15.4 OAuth vendors (Salesforce)
+
+**Where tokens live: in the demo's `.env`, as a typed entry.** No new table or content
+type. The encrypted JSON in `EnvPayload` gets two entry kinds: `value` (L4's key = value)
+and `oauth` (`flow`, `clientId`, `clientSecret?`, `instanceUrl`, `orgId`,
+`refreshToken?`, `accessToken`, `expiresAt`, account pin). Names-only egress already covers
+it: AI, search and export see `SALESFORCE · oauth · scratch org · 00D…`, never a token. No
+schema change: `names` stays `text[]` and the ciphertext stays JSON. The `.env` inside the
+demo already holds its credentials, so this adds no new structure (principle 1).
+
+**Which flow depends on whose org it is:**
+
+| Org | Flow | Who consents | What is stored |
+|---|---|---|---|
+| The owner's Developer Edition or scratch org (**default**) | **Client credentials** on an ECA in that org, running as an integration user with a minimal permission set | The owner, once, in Salesforce Setup | Consumer key + secret; a cached access token. No refresh token exists |
+| The prospect's sandbox (when they ask for "our org") | **Web server flow + PKCE**, login host `test.salesforce.com` | The prospect's admin, through a one-time consent link from the Live Demo tab | Refresh token (rotating) + access token |
+| Any production org, the owner's included | **Refused** | n/a | The token is revoked at once; nothing is stored |
+
+- **Consent link:** DG mints a `state` bound to (demo, `.env` item, entry name, PKCE
+  verifier), single-use, valid 30 minutes. The callback is on DG's platform host, never the
+  demo origin, so a token never touches a page. The callback runs the probe (§15.8) before
+  storing anything. A production org gets its token revoked
+  (`/services/oauth2/revoke`) and the page says *"This is a production org. Live Demos
+  only connect sandboxes."*
+- **Refresh:** an access token within 5 minutes of expiry is refreshed on use, under a
+  Postgres advisory lock on the `.env` item, because with rotation a second parallel
+  refresh revokes the chain [14]. The new refresh token is written in the same transaction.
+  `invalid_grant` marks the entry *Reconnect* in the Live Demo tab; calls answer
+  `503 vendor_disconnected`, logged. The daily `demo-sweep` refreshes prospect entries of
+  live demos so the 30-day idle TTL can't lapse on a quiet demo.
+- **Ending:** prospect tokens are revoked 7 days after their demo expires (V5). The
+  owner's client-credentials entries stay.
+- **Libraries:** `oauth4webapi` (panva; no dependencies, a certified OAuth/OIDC client)
+  for PKCE, code exchange, refresh and client credentials; `jose` for a JWT-bearer
+  assertion if a certificate flow is ever needed, and for Intercom JWTs (§15.5). Not
+  `jsforce`: it is large and brings its own token handling, which we'd have to work
+  around. The REST API is plain `fetch`.
+- **Considered and not chosen: Vercel Connect.** It stores and refreshes provider tokens,
+  Salesforce included. But its connectors are team-level objects, created and attached to
+  a project by CLI or dashboard. A credential there sits outside the demo, so the demo
+  would stop being its own permission boundary, and the owner would keep a second
+  structure beside the garden. Worth another look for the owner's *own* integrations, not
+  for prospects'.
+
+### 15.5 Identity signing: the `sign` action
+
+`sign` returns a short-lived proof of who the demo user is, for vendor widgets that need
+one. (V7)
+
+- **The subject never comes from the page.** It is the persona row of the L6 demo session
+  (id, name, email). Before L6 the only subject is the anonymous `demo-<slug>-<visitorId>`.
+  A `sign` that took an email from the request would let anyone open any person's Messenger
+  history in that workspace.
+- **`user_id`s are namespaced per demo** (`demo-<slug>-<personaId>`), so two demos that
+  share a test workspace never share a person.
+- **Persona emails** are demo addresses from the L6 rows, never a real prospect's address
+  unless the owner put it in the row.
+
+| Vendor | `sign` returns | How |
+|---|---|---|
+| Intercom | `intercom_user_jwt`: HS256, `user_id`, `email`, `name`, `exp` = 1 h | `jose` `SignJWT`; key = `.env` entry `INTERCOM_MESSENGER_SECRET` |
+| Intercom, legacy | `user_hash` = hex HMAC-SHA256 of `user_id` | `node:crypto`. Offered only to a workspace not yet on JWT; removed after 2027-01-31 |
+| HubSpot | `identificationEmail` + `identificationToken` | A fixed `vendor` call to Visitor Identification, cached 12 h per (demo, persona) [4] |
+
+The SDK gains `dg.sign("<alias>")`; the preset snippet passes the result to
+`Intercom('boot', …)` or `hsConversationsSettings`.
+
+### 15.6 Inbound webhooks from vendors
+
+L4's inbound `webhook` (`/api/demo-gateway/<slug>/hooks/<name>` → a workflow inside the
+demo) gains **verifiers** and a second target: **a database inside the demo** (a field
+mapping; rows marked demo-written, as `db.insert` does).
+
+Rules for every verifier:
+
+1. Read the **raw body** (`await request.text()`) before parsing. HubSpot and Calendly
+   both warn that re-serialised JSON breaks the signature [5][22].
+2. Compare in constant time (`crypto.timingSafeEqual` on equal-length buffers).
+3. Apply the vendor's own timestamp window, then **dedupe on the vendor's event id**
+   (unique per demo, hook and event id, kept 7 days), so retries and replays write once.
+4. The signing secret is an `.env` entry name. A hook with no verifier can't be saved.
+5. Verify before anything else reads the payload. A failure → 401 and a `DemoEvent` with
+   outcome `denied`, reason `signature`.
+
+| Verifier | Vendor | Check | Built with |
+|---|---|---|---|
+| `hubspot-v3` | HubSpot | HMAC-SHA256 of method + URI + body + timestamp, base64, ≤ 5 min [5] | `node:crypto`. The URI is DG's public URL as registered with HubSpot, not `request.url` behind the proxy |
+| `intercom-sha1` | Intercom | `sha1=` HMAC-SHA1 of the body [10]. No timestamp, so the event-id dedupe is the replay guard | `node:crypto` |
+| `stripe` | Stripe | `Stripe-Signature` [25] | The official `stripe` package |
+| `calendly` | Calendly | `t` / `v1`, ≤ 180 s [22] | `node:crypto` |
+| `zendesk` | Zendesk | base64 HMAC-SHA256 of timestamp + body [23] | `node:crypto` |
+| `standard-webhooks` | Svix-format senders | `webhook-id` / `-timestamp` / `-signature` | `standardwebhooks`: the scheme Resend's `webhooks.verify` already checks in `app/api/email/webhook/route.ts` |
+| `shared-header` | Salesforce Flow HTTP Callout (a Named Credential's custom header), Segment's Webhooks destination, n8n | A header equals an `.env` secret | `node:crypto`. The weakest verifier, offered only where the vendor can't sign |
+
+Four verifiers use `node:crypto` directly because each is about ten lines. The vendors'
+official helpers, where they exist, come bundled in full API clients. The gate checks each
+verifier against the vendor's documented example.
+
+**Webhooks that are per app (HubSpot, Intercom).** These vendors send every event for an
+app to one URL, whichever account it came from, so a per-demo URL can't be registered.
+Instead there is one **vendor receiver** per profile:
+`/api/demo-gateway/_vendor/<profile>/<appId>`. It verifies the event once, reads the
+account id (HubSpot `portalId`, Intercom `app_id`), and routes the event to the live demos
+whose `.env` entry is pinned to that account (§15.8). Nothing reaches a demo that isn't
+pinned to that account. Events for unknown accounts are dropped and counted. Stripe,
+Calendly, Zendesk and Salesforce Flows register a URL per demo. (V6)
+
+### 15.7 Vendor presets (the gating ladder)
+
+1. **Templates first: yes.** A preset is a template. It adds ordinary files and `.env`
+   **names** to the demo, plus L3-style action presets that stay **off** until their
+   secrets are filled and the probe passes. The files are the demo's own children: the
+   owner or the AI edits `vendors/intercom.js` like any other file, so there is no hidden
+   configuration (principle 1). Public ids are asked for when the preset is added and are
+   written straight into the snippet file, because they are public.
+2. **No new block.** None of this is TipTap content.
+3. **No new extension.** Profiles and presets live in `extensions/live-demos/lib/vendors/`.
+
+| Preset | Layers | Adds |
+|---|---|---|
+| HubSpot · Lead form | 1 | `vendors/hubspot-form.js` posting to the Forms endpoint; no `.env` |
+| HubSpot · CRM + chat | 1, 2, 3, 4 | Tracking + chat snippet; `.env` names `HUBSPOT_TOKEN`, `HUBSPOT_CLIENT_SECRET`; actions `hubspot.contact.create` (POST `/crm/v3/objects/contacts`), `hubspot.deals.list` (GET, stripped); `sign` `hubspot.identify`; hook → a *HubSpot events* database |
+| Intercom · Messenger | 1, 2, 3, 4 | Messenger snippet with `dg.sign`; `.env` `INTERCOM_TOKEN`, `INTERCOM_MESSENGER_SECRET`, `INTERCOM_CLIENT_SECRET`; actions `intercom.contact.create`, `intercom.conversation.create`; hook → *Conversations* database |
+| Salesforce · Leads & opportunities | 2, 4, 5 | `.env` `oauth` entry; actions `sf.lead.create` (POST `/services/data/<v>/sobjects/Lead`) and `sf.opps.list`, a **fixed SOQL template** with input in bind slots only, escaped. Page-supplied SOQL would make the gateway a query proxy. Plus a `shared-header` hook with the Flow setup steps in a README note |
+| Segment · Calendly · Zendesk · Stripe | as §15.2 | One preset each, in the same shape |
+
+**How the AI uses presets:** one MCP tool, `garden_demo_integrate` (and the same tool in DG
+chat), plus *Add integration ▸* in the Live Demo tab's Actions section. The AI may add a
+preset, write snippet files and create `.env` **names**. It never reads or writes values:
+the tool result says *"Ask the owner to fill `HUBSPOT_TOKEN` in the demo's .env."* (V10).
+A new MCP tool needs `mcp:surface:check` and an `ai:drift:check` classification.
+
+### 15.8 Live vs test credentials, for every vendor
+
+This generalises "refuse `sk_live_`" into two layers. (V2)
+
+1. **Key shapes (static, cheap).** Each profile lists live and test key shapes. A live
+   shape is refused when an `.env` entry is saved, on every call, and by publish preflight
+   in site files. Only Stripe documents its shapes (`sk_live_`, `rk_live_`; `pk_live_` in
+   a page is refused too) [24].
+2. **The account probe (authoritative).** The profile's `probe` runs when an entry is
+   saved, when an action is switched on, and on the first call after 24 h. It writes an
+   **account pin** on the entry: `{ vendor, accountId, kind, checkedAt }`. A key that later
+   points at a different account clears the pin and probes again, so a test key can't be
+   swapped for a production key under the same name.
+
+| Vendor | Probe | Allowed | Refused |
+|---|---|---|---|
+| Stripe | Key prefix | `*_test_` | `*_live_` |
+| HubSpot | account-info `accountType` | `DEVELOPER_TEST`, `SANDBOX` | `STANDARD`; `APP_DEVELOPER` unless listed |
+| Salesforce | Instance host partition, then `Organization.IsSandbox` / `OrganizationType` | Sandbox, scratch, Developer Edition | Everything else; the token is revoked |
+| Intercom | `GET /me` → workspace id | Listed workspaces | Unknown |
+| Segment · Calendly · Zendesk | Workspace / organization / subdomain id | Listed | Unknown |
+
+**The test-accounts list** (Settings → Live Demos → *Test accounts I own*): vendor, account
+id and a label, added by the owner and never by AI. An account the probe can't classify
+(`unknown`) passes only if it is listed. **Production never passes, even when listed.**
+
+**"Your real tools" without production:** the safe shape is a **test account the owner
+sets up to mirror the prospect's** (their pipeline stages, their Messenger colours), or
+**the prospect's own sandbox** by consent (§15.4). A prospect's production account is out
+of scope, like live payments (§12). V3 asks the owner to confirm this.
+
+### 15.9 Abuse and cost: not a free proxy
+
+| Risk | What stops it |
+|---|---|
+| Reaching arbitrary URLs through the gateway | The page never supplies a URL: profile host + `URLPattern` + declared inputs; redirects refused; `generic` refuses private addresses |
+| Reading out the vendor account | The response is stripped to a declared shape; only test accounts, so nothing real is behind them; query and search endpoints only through fixed templates |
+| Burning vendor API quota (several demos share one test account) | Caps per visitor, per action per day, and **per vendor account per day across all demos**; Firewall rules in front |
+| Spam into a test CRM | Caps; every created record tagged `dg_demo=<slug>` where the vendor allows it; cleanup at expiry is V9 |
+| Minting identities | `sign` takes its subject from the session only |
+| Vendor features billed per use (AI agent resolutions, SMS, paid sends) | Presets never wire them; a `generic` action shows a warning chip. DG can't see the vendor's bill, so the caps are the control |
+| Forged or replayed webhooks | Verifiers + event-id dedupe |
+| A secret leaking through an error | Vendor error bodies never reach the page; the logged copy is scrubbed of the secret |
+| Draft hosts | L3's third-party-script rule covers snippets; draft calls count against the same caps and log `draft: true` |
+| Copied public ids | Anyone can lift a hub id or `app_id` from a page and call the vendor directly. That bypasses DG, lands in a test account, and Intercom's trusted domains keep the Messenger on `*.notetrellis.com` |
+
+There is a **kill switch per profile** in Settings, beside the global demo kill, and the
+n8n alert fires on a vendor's error or limit spike. The Demos overview gets a vendor
+column. Cost to DG is one function call per vendor call: no sandbox, no AI spend, and the
+$5 wall doesn't move. The test accounts themselves are free (HubSpot developer test
+accounts, Intercom development workspaces, Salesforce Developer Edition, Stripe sandboxes).
+
+### 15.10 Where it lands
+
+| Phase | Adds | Estimate |
+|---|---|---|
+| **L4** (extended) | Typed `.env` entries (`value` only); the profile registry + `generic`, `stripe`, `hubspot`, `intercom` profiles; the `vendor` kind; account pins + the test-accounts list; all verifiers; the per-app vendor receivers; hook → database; gate `demos:vendors:check` | +2–3 days (L4 becomes 6–8) |
+| **L4b — Vendor connections (new)** | `oauth` entries; the Salesforce profile; client credentials; the consent link (PKCE, rotation lock, revoke on production); revocation in the sweep; the preset catalog, *Add integration* and `garden_demo_integrate`; Segment, Calendly and Zendesk profiles | 4–5 days |
+| **L5** | The demo assistant may call the demo's **read-only** `vendor` actions as tools (V8) | +0.5 day |
+| **L6** | The `sign` action + `dg.sign()`; namespaced persona ids; Intercom JWT and the HubSpot visitor token | +1 day |
+| **L7** | Export turns vendor actions into stubs for the client's own server; the README lists `.env` names, profiles, hooks, and the test accounts to hand over or delete | +0.5 day |
+
+A HubSpot + Intercom pitch is possible after L4 + L6. Only Salesforce needs L4b.
+
+**Spike before L4b (half a day, no merge):** (a) whether HubSpot developer test accounts
+allow Visitor Identification, which is Professional/Enterprise only; (b) whether a
+prospect's sandbox can authorize an ECA that lives in the owner's org, or whether it has
+to be packaged or the prospect has to create one; (c) whether Intercom's `/me` tells a
+development workspace from a paid one; (d) the exact Developer Edition hostname (the docs
+name the `develop` partition but give no example URL).
+
+**Sources** (read 2026-12-08):
+[1] [HubSpot: submit data to a form (unauthenticated)](https://developers.hubspot.com/docs/api-reference/legacy/marketing/forms/v3-legacy/submit-data-unauthenticated) ·
+[2] [HubSpot: manage apps / test installs](https://developers.hubspot.com/docs/apps/developer-platform/build-apps/manage-apps-in-hubspot) ·
+[3] [HubSpot: legacy private apps](https://developers.hubspot.com/docs/api/private-apps) ·
+[4] [HubSpot: Visitor Identification](https://developers.hubspot.com/docs/api-reference/conversations-visitor-identification-v3/guide) ·
+[5] [HubSpot: validating requests (v3 signature)](https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/request-validation) ·
+[6] [HubSpot: account information API](https://developers.hubspot.com/docs/api-reference/latest/account/account-information/guide), [account types](https://developers.hubspot.com/docs/api/account-types) ·
+[7] [Intercom: trusted domains](https://www.intercom.com/help/en/articles/4418-list-trusted-domains-you-use-with-your-messenger) ·
+[8] [Intercom: set up a workspace](https://developers.intercom.com/docs/build-an-integration/getting-started), [developer FAQs](https://www.intercom.com/help/en/articles/9071694-intercom-developer-faqs) ·
+[9] [Intercom: Messenger JWTs](https://www.intercom.com/help/en/articles/10589769-authenticating-users-in-the-messenger-with-json-web-tokens-jwts), [migrating from Identity Verification](https://www.intercom.com/help/en/articles/10807823-migrating-from-identity-verification-to-messenger-security-with-jwts) ·
+[10] [Intercom: webhook topics and signatures](https://developers.intercom.com/docs/references/webhooks/webhook-models) ·
+[11] [Salesforce: set up OAuth flows for External Client Apps](https://help.salesforce.com/s/articleView?id=sf.external_client_apps_oauth_flow_config.htm&language=en_US) ·
+[12] [Salesforce: client credentials flow](https://help.salesforce.com/s/articleView?language=en_US&id=sf.remoteaccess_oauth_client_credentials_flow.htm&type=5) ·
+[13] [Salesforce: JWT bearer flow](https://help.salesforce.com/s/articleView?id=sf.remoteaccess_oauth_jwt_flow.htm&type=5) ·
+[14] [Salesforce: refresh token rotation](https://help.salesforce.com/s/articleView?id=005316711&language=en_US&type=1), [OAuth controls on new apps](https://help.salesforce.com/s/articleView?language=en_US&id=release-notes.rn_security_oauth_controls_new_apps.htm&release=262&type=5) ·
+[15] [Salesforce: Flow HTTP Callout](https://help.salesforce.com/s/articleView?id=platform.flow_http_callout_configure.htm&language=en_US&type=5), [Outbound Messaging](https://developer.salesforce.com/docs/atlas.en-us.api.meta/api/sforce_api_om_outboundmessaging.htm) ·
+[16] [Salesforce: Developer Edition signup](https://developer.salesforce.com/docs/platform/api-rest/guide/quickstart-dev-org.html) ·
+[17] [Salesforce: scratch orgs](https://developer.salesforce.com/docs/platform/sfdx-dev/guide/sfdx-dev-scratch-orgs.html) ·
+[18] [Salesforce: My Domain URL formats](https://help.salesforce.com/s/articleView?language=en_US&id=xcloud.domain_name_url_format_changes_enable_enhanced.htm&type=5) ·
+[19] [Salesforce: Organization object](https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/sforce_api_objects_organization.htm) ·
+[20] [Segment: HTTP API source](https://segment.com/docs/connections/sources/catalog/libraries/server/http-api/) ·
+[21] [Segment: source functions](https://segment.com/docs/connections/functions/source-functions/), [Webhooks (Actions)](https://segment.com/docs/connections/destinations/catalog/actions-webhook/) ·
+[22] [Calendly: webhook signatures](https://developer.calendly.com/api-docs/overview/webhooks/webhook-signatures) ·
+[23] [Zendesk: verifying webhook authenticity](https://developer.zendesk.com/documentation/webhooks/verifying/) ·
+[24] [Stripe: API keys](https://docs.stripe.com/keys) ·
+[25] [Stripe: webhooks](https://docs.stripe.com/webhooks) ·
+Libraries: [oauth4webapi](https://github.com/panva/oauth4webapi), [jose](https://github.com/panva/jose).
