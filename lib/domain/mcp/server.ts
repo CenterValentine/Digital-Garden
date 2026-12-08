@@ -83,7 +83,7 @@ import {
 
 export const SERVER_INFO = { name: "digital-garden", version: "1.0.0" } as const;
 
-export const SERVER_INSTRUCTIONS = `This is a user's Digital Garden: notes, folders, databases (tables with typed columns and rows), files and chats.
+export const SERVER_INSTRUCTIONS = `This is a user's Digital Garden: notes, folders, databases (tables with typed columns and rows), files, chats and Live Demos (websites — see the end).
 Find before you guess: garden_search (empty query + types lists what exists), garden_list_tree, then garden_read for one item. Databases: garden_read gives the schema and a preview; garden_query_rows pages rows — start from the index tier, narrow with columns/filters/view, follow nextCursor until it is null before claiming completeness. Rows are addressed by [8-hex handles].
 Writes need the token's capability and are named for their consent model: garden_insert_rows (partial on bad cells), garden_update_rows (all-or-nothing, expect is required), garden_delete_rows (the table's own policy decides; rows you inserted go without asking, the user's rows may need their confirmation — the result names any held rows), garden_write_note (append by default; replace requires expectUpdatedAt and never approves a destructive rewrite), garden_write_code, garden_upload_file, garden_create_folder, garden_insert_block / garden_update_block (typed blocks by catalog), garden_update_ai_context (when a read says the context is stale), garden_change_columns (add / describe / options / move a database's columns — only when the user asks; plan first, then apply with the schema fingerprint), garden_rename_columns and garden_delete_columns (separate on purpose: only on the user's explicit request to rename or delete those columns), garden_record_sitting (once at the end of a charter run).
 Two writable text slots on every item: its NOTES (a note's body, or the notes panel of a database, folder, file or chat — garden_write_note with the item's id) and its AI CONTEXT (garden_update_ai_context). Notes are what the user reads; context is what agents read. A summary or write-up the user asks for goes in the notes unless they say "context" or "AI context"; then say in your reply that the context can be updated too. If the request names both, or you cannot tell which reader is meant, ask before writing.
@@ -376,7 +376,7 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_demo_create",
     {
       title: "Create a Live Demo",
-      description: "Create a new Live Demo as a DRAFT (with index.html and styles.css unless starter is false) in a folder or note. Never inside another Live Demo. Nothing is public until garden_demo_publish.",
+      description: "Start a website: use this whenever the user asks for a website, web page, landing page, mockup or prototype. Creates a Live Demo as a DRAFT (with index.html and styles.css unless starter is false) in the folder where they keep such work (garden_list_tree), never inside another Live Demo. Then write the site with garden_demo_write / garden_demo_edit and check it with garden_demo_render. The user previews the draft in the garden; nothing is public until garden_demo_publish.",
       inputSchema: demoCreateInput,
       annotations: WRITE,
     },
@@ -411,7 +411,7 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_write_code",
     {
       title: "Write a code file",
-      description: "Create a code node (parentId, title, language, code) or overwrite one (id, code, expectUpdatedAt from your last read).",
+      description: "Create a code node (parentId, title, language, code) or overwrite one (id, code, expectUpdatedAt from your last read). Not for websites: a web page, mockup or prototype is a Live Demo (garden_demo_create, then garden_demo_write), which holds the site's code and previews it.",
       inputSchema: writeCodeInput,
       annotations: WRITE,
     },
@@ -423,7 +423,7 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Upload a file",
       description:
-        "Store a file in a folder: base64 for bytes you generated (max 2 MB decoded), or sourceUrl for anything already hosted (the server fetches it, max 25 MB). overwriteContentId replaces an existing file's bytes in place. Text is extracted for search where the format allows.",
+        "Store a file in a folder: base64 for bytes you generated (max 2 MB decoded), or sourceUrl for anything already hosted (the server fetches it, max 25 MB). overwriteContentId replaces an existing file's bytes in place. Text is extracted for search where the format allows. Images and fonts for a Live Demo go here (parentId = a folder inside the demo); a web page you wrote does not — that's a Live Demo (garden_demo_create, garden_demo_write).",
       inputSchema: uploadFileInput,
       annotations: WRITE,
     },

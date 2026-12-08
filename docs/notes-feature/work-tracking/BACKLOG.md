@@ -12,7 +12,7 @@ last_updated: 2026-12-05
 
 ## Live Demos — after L2a (2026-12-06)
 
-- ⚪ **Next sprint: Vercel Sandbox render backend (owner, 2026-12-07)** — `garden_demo_render` renders inside a Vercel Sandbox (the L2d infrastructure) when no `DEMO_RENDER_URL` is reachable; behind an **admin setting, default OFF**; usage recorded under the $5/month cost wall. Today's backends: Browserless over HTTP (`DEMO_RENDER_URL` + `DEMO_RENDER_TOKEN`, a container on the home server — not always up) and a dev-only local script; otherwise `garden_demo_check` (browser-free).
+- ✅ **Vercel Sandbox render backend (2026-12-07, `feat/sandbox-render`)** — built: admin switch default OFF, fork-per-render from `dg-render-base`, `SandboxUsage` ledger + $5 wall. Owner: migration + `DEMO_SANDBOX_*` env. Follow-ups: a GET cleanup cron for stray render VMs (each has a 2-min Vercel-side timeout, so low priority); fold snapshot storage (~cents/month) into the ledger if it ever matters.
 - ⚪ **Run Browserless on the home server** (`ghcr.io/browserless/chromium`, env `TOKEN`, port 3000) and set `DEMO_RENDER_URL` / `DEMO_RENDER_TOKEN` in Vercel; then verify the HTTP render path end to end (built to the documented `POST /function` API, not yet exercised).
 - ⚪ **Vercel build costs:** ignored build step for docs/scripts-only pushes; consider `vercel build` in GitHub Actions + `vercel deploy --prebuilt`; keep on-demand concurrent builds off; Spend Management alert (notify only). Context: a past ~$80 surprise from enhanced builds.
 - ⚪ DG's own chat gets the same demo operations as chat tools (the functions in `extensions/live-demos/server/ai-files.ts` are surface-neutral).

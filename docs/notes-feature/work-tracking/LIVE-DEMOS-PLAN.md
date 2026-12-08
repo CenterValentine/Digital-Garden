@@ -429,7 +429,7 @@ L2 is now four phases. Desktop work never needs a sandbox; the cloud workspace e
 - [x] Server instructions + tool-result guidance generated from ONE source (§14.7),
       "desktop always preferred".
 - [x] Gate `demos:tools:check` (mutation-tested).
-- Built 2026-12-06. **Rendering (revised 2026-12-07):** DG ships NO browser library — `playwright-core` ran Vercel's build out of memory. Production renders via a Browserless service over HTTP (`DEMO_RENDER_URL`, `DEMO_RENDER_TOKEN`; home-server container); dev via `scripts/demo-render-local.mjs` as a child process; otherwise `garden_demo_check` (browser-free: missing files, broken links, title/viewport). Next sprint: a Vercel Sandbox backend behind an admin setting, default off (D25).
+- Built 2026-12-06. **Rendering (revised 2026-12-07):** DG ships NO browser library — `playwright-core` ran Vercel's build out of memory. Production renders via a Browserless service over HTTP (`DEMO_RENDER_URL`, `DEMO_RENDER_TOKEN`; home-server container); dev via `scripts/demo-render-local.mjs` as a child process; otherwise `garden_demo_check` (browser-free: missing files, broken links, title/viewport). Vercel Sandbox backend built 2026-12-07 (D26); `scripts/demo-render-local.mjs` replaced by `PLAYWRIGHT_RENDER_CODE` run with `node -e`.
 - Smoke: Claude (MCP) creates a demo's files, patches one, renders the draft at phone
   width, reads a console error it introduced, fixes it, publishes.
 
@@ -548,6 +548,8 @@ All new gates go into `build` and `ci:gates` and are mutation-tested before merg
 | D23 | Live reload through the proxy is later; on a phone, reload-on-save is enough |
 | D24 | A demo never inside another demo, any route (create, move, Finder, duplicate) — built in #340 |
 | D25 | No browser library inside DG. Rendering goes to a browser service over HTTP (Browserless on the home server now); a Vercel Sandbox backend comes next sprint behind an admin setting, **default off**; `garden_demo_check` is the always-available fallback (owner, 2026-12-07) |
+| D26 | **Sandbox rendering, as built (2026-12-07):** Admin → Live Demos switch (`PlatformSetting`), default OFF; order Browserless → Sandbox → dev Playwright → browser-free check; one base `dg-render-base` (Chrome .deb + Playwright on Ubuntu 26.04; snapshot never expires) forked per render, non-persistent, 2-min Vercel-side timeout; every session in `SandboxUsage`; the $5 wall covers all sandbox purposes |
+| D27 | **A website is a Live Demo** — one `DEMO_ROUTING_RULE` in the instructions and every tool that could take a web page; the live result of a page written outside a demo repeats it and diagnoses a stale client tool list (owner, 2026-12-07) |
 | Open | §4 interface details (dialog wording, viewer layout, what the tree shows) — owner refinement |
 | Open | Do support items (databases, workflows) appear in the publish preview's "not published" list, or stay silent? |
 
