@@ -15,11 +15,13 @@ import ServiceManagement
 ///     garden-fp --configure <url>  < token        server + token (token on stdin, never argv)
 ///     garden-fp --install-poller | --remove-poller
 ///     garden-fp --status                          registered? switched on? configured? poller?
+///     garden-fp --locate <content-id>             garden id → its path in Finder (DemoCommands)
+///     garden-fp --publish-demo <id> <dir> [--ai]  publish a Live Demo's build (DemoCommands)
 ///
 /// `--poll` (the login agent) and the fake-server controls still run inside the app.
 enum HelperCommands {
     static let names = ["--register-domain", "--remove-domain", "--signal", "--resolve", "--configure",
-                        "--install-poller", "--remove-poller", "--status"]
+                        "--install-poller", "--remove-poller", "--status", "--locate", "--publish-demo"]
 
     /// Returns an exit code when a helper command ran, nil to start the app normally.
     static func run(_ args: [String]) -> Int32? {
@@ -27,6 +29,10 @@ enum HelperCommands {
         let operand: String? = {
             guard let i = args.firstIndex(of: command), i + 1 < args.count, !args[i + 1].hasPrefix("--") else { return nil }
             return args[i + 1]
+        }()
+        let second: String? = {
+            guard let i = args.firstIndex(of: command), i + 2 < args.count, !args[i + 2].hasPrefix("--") else { return nil }
+            return args[i + 2]
         }()
         let result: [String: Any]
         switch command {
@@ -37,6 +43,13 @@ enum HelperCommands {
         case "--configure": result = operand.map(configure) ?? failure("usage: --configure <url> < token")
         case "--install-poller": result = poller(install: true)
         case "--remove-poller": result = poller(install: false)
+        case "--locate": result = operand.map(DemoCommands.locate) ?? failure("usage: --locate <content-id>")
+        case "--publish-demo":
+            if let demoId = operand, let directory = second {
+                result = DemoCommands.publish(demoId: demoId, directory: directory, byAI: args.contains("--ai"))
+            } else {
+                result = failure("usage: --publish-demo <demo-id> <dir> [--ai]")
+            }
         default: result = status()
         }
         let data = (try? JSONSerialization.data(withJSONObject: result, options: [.sortedKeys, .withoutEscapingSlashes])) ?? Data("{\"ok\":false}".utf8)

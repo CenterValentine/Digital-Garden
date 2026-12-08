@@ -1,0 +1,12 @@
+{
+  "name": "digital-garden",
+  "owner": { "name": "Digital Garden" },
+  "metadata": { "description": "Installed by the Digital Garden desktop app (Connect Claude Code)." },
+  "plugins": [
+    {
+      "name": "digital-garden",
+      "source": "./plugins/digital-garden",
+      "description": "Work on Digital Garden Live Demos from Claude Code: the garden's MCP tools plus how to build and publish locally."
+    }
+  ]
+}

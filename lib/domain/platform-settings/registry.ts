@@ -33,6 +33,14 @@ export const PLATFORM_SETTINGS = {
     schema: z.boolean(),
     defaultValue: false,
   }),
+  "liveDemos.sandboxWorkspace": spec({
+    label: "Cloud workspaces for Live Demos (Vercel Sandbox)",
+    description:
+      "garden_demo_run runs a toolchain demo's commands (npm install, build, dev server) in a per-demo Vercel Sandbox when the AI has no desktop to work on — a phone chat. Paid per use, inside the same monthly sandbox wall; sessions pause after 5 idle minutes.",
+    section: "live-demos",
+    schema: z.boolean(),
+    defaultValue: false,
+  }),
 } as const;
 
 export type PlatformSettingKey = keyof typeof PLATFORM_SETTINGS;

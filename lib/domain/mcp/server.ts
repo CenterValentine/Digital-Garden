@@ -39,6 +39,7 @@ import {
   demoPublishInput,
   demoReadInput,
   demoRenderInput,
+  demoRunInput,
   demoSearchInput,
   demoWriteInput,
   deleteRowsInput,
@@ -69,7 +70,7 @@ import { recordSitting } from "./tools/sitting";
 import { deleteColumns, renameColumns } from "./tools/restructure";
 import { chatInScope, readChat, searchChats } from "./tools/chats";
 import { reportIssue } from "./tools/issues";
-import { demoCheck, demoCreate, demoDelete, demoEdit, demoFiles, demoPublish, demoRead, demoRender, demoSearch, demoWrite } from "./tools/demos";
+import { demoCheck, demoCreate, demoDelete, demoEdit, demoFiles, demoPublish, demoRead, demoRender, demoRun, demoSearch, demoWrite } from "./tools/demos";
 import { DEMO_SERVER_INSTRUCTIONS } from "@/extensions/live-demos/lib/ai-guidance";
 import { REPORT_ISSUE_PROMPT, listCharterPrompts, renderCharter } from "./prompts";
 import {
@@ -387,11 +388,23 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_demo_publish",
     {
       title: "Publish a Live Demo",
-      description: "publish (checks run first: a missing index.html or an API key in a file blocks it), unpublish, extend the expiry, or report status. Publishing makes the site public at its address until it expires.",
+      description: "publish (checks run first: a missing index.html or an API key in a file blocks it), unpublish, extend the expiry, report status, or switch toolchain mode on/off (a demo with a package.json build script publishes a BUILD). Publishing makes the site public at its address until it expires.",
       inputSchema: demoPublishInput,
       annotations: WRITE,
     },
     withSession(async (s, args) => requireCapability(s, "garden:demos", "publish Live Demos") ?? demoPublish(s.scope, args))
+  );
+
+  server.registerTool(
+    "garden_demo_run",
+    {
+      title: "Run a command in a Live Demo's cloud workspace",
+      description:
+        "For toolchain demos when NO desktop is available (on a Mac, run commands in the demo's Finder folder and publish with the `garden` command instead). Runs a shell command (npm install, npm run build) in a paid cloud workspace holding the demo's files; changed sources are saved back to the garden after it. publish: true publishes the build output; serve: true runs the dev server so the garden's draft shows it live; stop: true pauses it. Starts on first use and pauses itself after 5 idle minutes.",
+      inputSchema: demoRunInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:demos", "run commands for Live Demos") ?? demoRun(s.scope, args))
   );
 
   // ── files ─────────────────────────────────────────────────────────────

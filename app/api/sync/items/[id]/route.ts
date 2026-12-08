@@ -7,6 +7,7 @@
  * the whole change at once. The rules themselves are the web app's (lib/domain/sync/writes).
  */
 
+import { noteNodeChange } from "@/extensions/live-demos/server/change-log";
 import { NextResponse, type NextRequest } from "next/server";
 import { withRouteTrace } from "@/lib/core/logger";
 import { verifySyncBearer } from "@/lib/domain/sync/auth";
@@ -54,7 +55,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (!change) return NextResponse.json({ error: "BAD_REQUEST", message: "Malformed change" }, { status: 400 });
 
     const scope = { ownerId: principal.userId, rootIds: validRootIds(principal.rootIds) };
-    return reply(await applyItemChange(scope, decodeURIComponent(id), change));
+    const outcome = await applyItemChange(scope, decodeURIComponent(id), change);
+    if (!outcome.error) noteNodeChange(decodeURIComponent(id).replace(/:contents$/, ""), "finder");
+    return reply(outcome);
   });
 }
 

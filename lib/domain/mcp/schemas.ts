@@ -437,8 +437,24 @@ export const demoCreateInput = z.object({
 
 export const demoPublishInput = z.object({
   demoId: demoIdField,
-  action: z.enum(["publish", "unpublish", "extend", "status"]).describe("publish the current files (checks run first), unpublish, extend the expiry, or report status."),
+  action: z
+    .enum(["publish", "unpublish", "extend", "status", "toolchain"])
+    .describe("publish the current files (checks run first), unpublish, extend the expiry, report status, or switch toolchain mode (a build step: the demo publishes a build, not its sources)."),
   days: z.number().int().min(1).max(90).optional().describe("For extend: days to add (default 7), counted from the later of now and the current expiry."),
+  enabled: z.boolean().optional().describe("For toolchain: on (true, default) or off (false)."),
+});
+
+export const demoRunInput = z.object({
+  demoId: demoIdField,
+  command: z
+    .string()
+    .max(2000)
+    .optional()
+    .describe('A shell command run in the demo folder, e.g. "npm install" or "npm run build". Never a dev server (use serve). Omit to only publish, serve, stop or report status.'),
+  timeoutSeconds: z.number().int().min(10).max(300).optional().describe("Seconds before the command is stopped. Default and maximum 300."),
+  publish: z.boolean().optional().describe("After the command succeeds, publish the build output folder (dist/ unless the demo says otherwise) as a release."),
+  serve: z.boolean().optional().describe("Run the demo's dev server in the background; the garden's draft then shows it live."),
+  stop: z.boolean().optional().describe("Pause the cloud session now (its files and installs are kept)."),
 });
 
 export const demoRenderInput = z.object({
