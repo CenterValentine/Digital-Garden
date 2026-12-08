@@ -29,7 +29,7 @@ import "server-only";
  */
 
 import { after } from "next/server";
-import { APIError, Sandbox } from "@vercel/sandbox";
+import type { Sandbox } from "@vercel/sandbox";
 import { logger } from "@/lib/core/logger";
 import { consumeRateLimit } from "@/lib/infrastructure/rate-limiting/service";
 import { getPlatformSetting } from "@/lib/domain/platform-settings/service";
@@ -93,13 +93,27 @@ export async function sandboxRenderAvailability(): Promise<SandboxRenderAvailabi
   return { ok: true };
 }
 
+/**
+ * The SDK loads on first use, not at import: every route that imports the
+ * render chain would otherwise pull it (and undici, tar-stream, …) into its
+ * graph. It is also in next.config's serverExternalPackages, so Turbopack
+ * leaves it in node_modules instead of bundling it (the 8 GB Vercel builder
+ * runs out of memory easily — PR #343's first preview did).
+ */
+function sdk(): Promise<typeof import("@vercel/sandbox")> {
+  return import("@vercel/sandbox");
+}
+
 function isNotFound(error: unknown): boolean {
-  return error instanceof APIError && error.response?.status === 404;
+  // Duck-typed: an APIError carries the HTTP response (no SDK import needed here).
+  const response = (error as { response?: { status?: number } } | null)?.response;
+  return response?.status === 404;
 }
 
 /** "ready" | "missing" | "stale" — without starting (and paying for) a session. */
 export async function renderBaseState(): Promise<"ready" | "missing" | "stale"> {
   try {
+    const { Sandbox } = await sdk();
     const base = await Sandbox.get({ ...creds(), name: RENDER_BASE_NAME, resume: false });
     return base.tags?.recipe === RENDER_BASE_RECIPE && base.currentSnapshotId ? "ready" : "stale";
   } catch (error) {
@@ -142,6 +156,7 @@ async function sh(sandbox: Sandbox, script: string, sudo = false): Promise<void>
 export async function buildRenderBase(): Promise<void> {
   const state = await renderBaseState();
   if (state === "ready") return;
+  const { Sandbox } = await sdk();
   if (state === "stale") {
     const old = await Sandbox.get({ ...creds(), name: RENDER_BASE_NAME, resume: false });
     await old.delete({ deleteOrphanSnapshots: true });
@@ -221,6 +236,7 @@ export async function renderInSandbox(
       "the sandbox browser is being set up for its first use (about 2 minutes) — try garden_demo_render again shortly",
     );
   }
+  const { Sandbox } = await sdk();
   const startedAt = Date.now();
   const vm = await Sandbox.fork({
     ...creds(),
