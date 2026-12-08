@@ -111,6 +111,10 @@ if (!app.requestSingleInstanceLock()) {
   registerOpenHandlers();
 
   app.whenReady().then(() => {
+    // The packaged app's icon comes from build/icon.icns (electron-builder). In dev
+    // the process is the stock Electron binary, so set the Dock icon by hand.
+    // out/main/index.js → ../../build/icon.png; regenerate with scripts/make-icon.mjs.
+    if (!app.isPackaged) app.dock?.setIcon(join(__dirname, "../../build/icon.png"));
     hardenSession();
     hardenWebContents();
     registerBridge();
