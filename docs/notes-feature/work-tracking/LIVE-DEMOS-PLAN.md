@@ -551,6 +551,7 @@ All new gates go into `build` and `ci:gates` and are mutation-tested before merg
 | D26 | **Sandbox rendering, as built (2026-12-07):** Admin → Live Demos switch (`PlatformSetting`), default OFF; order Browserless → Sandbox → dev Playwright → browser-free check; one base `dg-render-base` (Chrome .deb + Playwright on Ubuntu 26.04; snapshot never expires) forked per render, non-persistent, 2-min Vercel-side timeout; every session in `SandboxUsage`; the $5 wall covers all sandbox purposes |
 | D27 | **A website is a Live Demo** — one `DEMO_ROUTING_RULE` in the instructions and every tool that could take a web page; the live result of a page written outside a demo repeats it and diagnoses a stale client tool list (owner, 2026-12-07) |
 | D28 | **A demo's files open as code** — html/code items get `CodeContentViewer` (CodeMirror 6), never the note editor; a demo page has no inline preview (relative CSS/JS only resolve on the draft host), it links to the demo instead (2026-12-07) |
+| D29 | **Vercel Sandbox over REST, never the SDK** — `@vercel/sandbox`'s methods are Workflow steps; `withWorkflow` compiles them into DG's step route and the 8 GB builder runs out of memory (PR #343). `vercel-sandbox-api.ts` makes the 7 calls; `demos:tools:check` refuses the SDK coming back (2026-12-08) |
 | Open | §4 interface details (dialog wording, viewer layout, what the tree shows) — owner refinement |
 | Open | Do support items (databases, workflows) appear in the publish preview's "not published" list, or stay silent? |
 
