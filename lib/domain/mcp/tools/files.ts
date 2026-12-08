@@ -26,6 +26,8 @@ import { getBlockDefinition } from "@/lib/domain/blocks/registry";
 import { buildBlockNode, findBlocksInDoc, getInsertBlockCatalog } from "@/lib/domain/ai/tools/editor-tools";
 import { findOrCreateFolder } from "@/lib/domain/ai/documents";
 import { storeNewFile } from "@/lib/domain/content/store-file";
+import { findEnclosingDemo } from "@/lib/domain/content/demo-nesting.server";
+import { WEB_PAGE_OUTSIDE_DEMO_NOTICE, looksLikeWebPage } from "@/extensions/live-demos/lib/ai-guidance";
 import type { McpScope } from "../jurisdiction";
 import { internalError, ok, refuse, type McpToolResult } from "../results";
 
@@ -65,6 +67,21 @@ async function resolveParentFolder(scope: McpScope, parentId: string | undefined
   const folder = await ownedNode(scope, candidate, holdingContentTypes());
   if (!folder) return { refusal: PARENT_REFUSAL };
   return { id: folder.id };
+}
+
+/**
+ * A web page written OUTSIDE a Live Demo gets a result that opens with where
+ * it belongs. Results are live even when a client cached an old tool list
+ * (and its descriptions), so this reaches every AI. The write still happens.
+ */
+async function webPageNotice(parentId: string | null, page: Parameters<typeof looksLikeWebPage>[0]): Promise<string | null> {
+  if (!looksLikeWebPage(page)) return null;
+  if (await findEnclosingDemo(parentId)) return null;
+  return WEB_PAGE_OUTSIDE_DEMO_NOTICE;
+}
+
+function okWithNotice(notice: string | null, text: string, structured: Record<string, unknown>): McpToolResult {
+  return notice ? ok(`${notice}\n\n${text}`, { ...structured, belongsInLiveDemo: true, notice }) : ok(text, structured);
 }
 
 // ── notes ───────────────────────────────────────────────────────────────
@@ -147,7 +164,8 @@ export async function writeCode(
         prisma.contentNode.update({ where: { id: node.id }, data: { updatedAt: new Date() } }),
       ]);
       const updatedAt = await stampAfter(node.id);
-      return ok(`Overwrote "${node.title}" (${node.id}), ${input.code.length} chars. Now updatedAt ${updatedAt}.`, { id: node.id, updatedAt });
+      const notice = await webPageNotice(node.parentId, { language, text: input.code });
+      return okWithNotice(notice, `Overwrote "${node.title}" (${node.id}), ${input.code.length} chars. Now updatedAt ${updatedAt}.`, { id: node.id, updatedAt });
     }
     const title = input.title?.trim();
     if (!title) return refuse("title is required to create a code node.");
@@ -165,7 +183,8 @@ export async function writeCode(
       },
       select: { id: true },
     });
-    return ok(`Created code node "${title}" (${node.id}) in folder ${parent.id}.`, { id: node.id, parentId: parent.id, created: true });
+    const notice = await webPageNotice(parent.id, { language, text: input.code });
+    return okWithNotice(notice, `Created code node "${title}" (${node.id}) in folder ${parent.id}.`, { id: node.id, parentId: parent.id, created: true });
   } catch (error) {
     logger.warn({ layer: "ai", event: "mcp:write_code_caught", summary: "garden_write_code failed", error });
     return internalError("garden_write_code", error, Object.keys(input));
@@ -259,7 +278,8 @@ export async function uploadFile(
 
     // One store path for every server-side uploader (store-file.ts) — Finder uses it too.
     const stored = await storeNewFile({ userId: scope.userId, parentId: parent.id, fileName: input.filename, mimeType, buffer });
-    return ok(`Uploaded "${input.filename}" (${stored.id}, ${buffer.length} bytes, ${mimeType}) into ${parent.title}.${stored.extractedChars > 0 ? ` ${stored.extractedChars} chars of text extracted for search.` : ""}`, {
+    const notice = await webPageNotice(parent.id, { filename: input.filename, mimeType, text: buffer.subarray(0, 512).toString("utf8") });
+    return okWithNotice(notice, `Uploaded "${input.filename}" (${stored.id}, ${buffer.length} bytes, ${mimeType}) into ${parent.title}.${stored.extractedChars > 0 ? ` ${stored.extractedChars} chars of text extracted for search.` : ""}`, {
       id: stored.id,
       parentId: parent.id,
       bytes: buffer.length,

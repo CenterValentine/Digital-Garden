@@ -270,6 +270,7 @@ export function demoRender(
         consoleErrors: view.consoleErrors,
         failedRequests: view.failedRequests,
         viewport: shot.viewport,
+        renderedBy: shot.backend ?? null,
       },
     };
   });

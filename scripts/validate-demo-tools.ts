@@ -14,11 +14,20 @@
  *  6. the operations: replacing needs the stamp you read, edits compare the
  *     stamp, AI publishes are recorded as AI, writes need the garden:demos
  *     grant, garden_read points at the tools, the grant has a label.
+ *  7. rendering: one redaction for every backend, no browser library in DG,
+ *     the backend order, never a blind AI;
+ *  9. the Vercel Sandbox backend: off by default, the cost estimate, the
+ *     monthly wall and its alerts, a fork per render, every session ledgered.
+ * 10. a demo's files in DG: code and HTML items open in the code viewer (not
+ *     the note editor), saves carry a body hash the route checks, the HTML
+ *     preview runs on an opaque origin, client and server hash alike.
  *
  * Pure + source pins; no database. Mutation-tested (see the PR).
  */
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { textBodyHash } from "../lib/domain/content/text-body-hash";
 import {
   applyDemoEdits,
   languageForName,
@@ -29,13 +38,24 @@ import {
 } from "../extensions/live-demos/lib/site-files";
 import {
   DEMOS_SYNC_TO_FINDER,
+  DEMO_ROUTING_RULE,
   DEMO_SERVER_INSTRUCTIONS,
+  WEB_PAGE_OUTSIDE_DEMO_NOTICE,
   describeDemoAddress,
   demoWorkflowGuidance,
+  looksLikeWebPage,
 } from "../extensions/live-demos/lib/ai-guidance";
 import { MCP_CAPABILITIES } from "../lib/domain/mcp/capabilities";
 import { redactDraftText, redactDraftUrl } from "../extensions/live-demos/lib/redact";
-import { finishRender } from "../extensions/live-demos/lib/render-result";
+import { PLAYWRIGHT_RENDER_CODE, finishRender } from "../extensions/live-demos/lib/render-result";
+import {
+  SANDBOX_MONTHLY_CAP_USD,
+  crossedSandboxAlerts,
+  sandboxMonthStart,
+  sandboxSessionCostUsd,
+  sandboxWallAllows,
+} from "../extensions/live-demos/lib/sandbox-cost";
+import { PLATFORM_SETTINGS, resolvePlatformSetting } from "../lib/domain/platform-settings/registry";
 import { checkDemoSite, resolveSiteReference } from "../extensions/live-demos/lib/site-check";
 import { DGIGNORE_NAME, demoTextItemFor, isSyncFloorName, parseDgIgnore } from "../extensions/live-demos/lib/sync-rules";
 import { finderName, holdsViaContents, isFinderKind, showsAsFolder } from "../lib/domain/sync/feed-logic";
@@ -171,6 +191,30 @@ check("demo results end with the guidance; garden_read points at the tools", () 
   assert.ok(/case "demo": \{[\s\S]*demoWorkflowGuidance\(/.test(readTool));
 });
 
+check("a website is a Live Demo: the routing rule reaches every surface that could take a web page", () => {
+  assert.ok(/website, web page, landing page, mockup, prototype/.test(DEMO_ROUTING_RULE) && /never write it as a code item, upload it as an \.html file, or host it anywhere else/.test(DEMO_ROUTING_RULE));
+  assert.ok(DEMO_SERVER_INSTRUCTIONS.includes(DEMO_ROUTING_RULE), "server instructions carry it");
+  const server = read("lib/domain/mcp/server.ts");
+  assert.ok(/Digital Garden: notes, folders, databases[^\n]*Live Demos \(websites/.test(server), "the first line names Live Demos");
+  const desc = (tool: string) => server.match(new RegExp(`"${tool}",\\s*\\{[\\s\\S]{0,120}?description:\\s*"([^"]+)"`))?.[1] ?? "";
+  assert.ok(/^Start a website: use this whenever the user asks for a website/.test(desc("garden_demo_create")), "garden_demo_create leads with WHEN");
+  assert.ok(/Not for websites: a web page, mockup or prototype is a Live Demo \(garden_demo_create/.test(desc("garden_write_code")), "garden_write_code redirects pages");
+  assert.ok(/a web page you wrote does not — that's a Live Demo \(garden_demo_create/.test(desc("garden_upload_file")), "garden_upload_file redirects pages");
+});
+check("a web page written outside a demo: the LIVE result says where it belongs (cached tool lists can't hide this)", () => {
+  for (const page of [{ language: "html" }, { language: "HTM" }, { filename: "Preview.html" }, { mimeType: "text/html; charset=utf-8" }, { text: "<!DOCTYPE html><html>" }, { text: "  <!-- mock -->\n<html lang=en>" }]) {
+    assert.ok(looksLikeWebPage(page), JSON.stringify(page));
+  }
+  for (const not of [{ language: "typescript", text: "const html = `<div>`;" }, { filename: "notes.md" }, { mimeType: "image/png" }, { text: "<div>snippet</div>" }]) {
+    assert.equal(looksLikeWebPage(not), false, JSON.stringify(not));
+  }
+  assert.ok(WEB_PAGE_OUTSIDE_DEMO_NOTICE.includes(DEMO_ROUTING_RULE) && /isn't in your tool list[\s\S]*refresh the Digital Garden connector/.test(WEB_PAGE_OUTSIDE_DEMO_NOTICE), "it tells a stale client what to ask the user");
+  const files = read("lib/domain/mcp/tools/files.ts");
+  assert.ok(/if \(await findEnclosingDemo\(parentId\)\) return null;/.test(files), "pages INSIDE a demo are fine");
+  assert.ok(/ok\(`\$\{notice\}\\n\\n\$\{text\}`, \{ \.\.\.structured, belongsInLiveDemo: true, notice \}\)/.test(files), "notice first in the text AND in structuredContent (some clients show only that)");
+  assert.equal((files.match(/const notice = await webPageNotice\(/g) ?? []).length, 3, "code create, code overwrite, upload");
+});
+
 console.log("\n6. the operations");
 check("replacing an existing file needs the stamp you read; edits compare it", () => {
   const ops = read("extensions/live-demos/server/ai-files.ts");
@@ -219,16 +263,29 @@ check("every backend's result goes through ONE redaction: finishRender", () => {
   const many = finishRender({ screenshot: "x", consoleErrors: Array.from({ length: 50 }, (_, i) => `e${i}`) });
   assert.equal(many?.consoleErrors.length, 30, "capped");
   const render = read("extensions/live-demos/server/render.ts");
-  assert.ok(render.includes("const view = finishRender(raw);"), "the server renders through finishRender");
+  assert.ok(render.includes("const view = finishRender(await render());"), "every backend renders through finishRender");
+  assert.ok(/function reasonOf[\s\S]{0,120}redactDraftText\(/.test(render), "every failure reason is redacted too (stderr can quote the URL)");
 });
 check("no browser library is part of DG (it ran Vercel's build out of memory)", () => {
   const pkg = JSON.parse(read("package.json")) as { dependencies?: Record<string, string> };
   for (const heavy of ["playwright-core", "playwright", "puppeteer", "puppeteer-core", "@sparticuz/chromium"]) {
     assert.equal(heavy in (pkg.dependencies ?? {}), false, `${heavy} must not be a runtime dependency`);
   }
+  for (const file of ["extensions/live-demos/server/render.ts", "extensions/live-demos/server/sandbox-render.ts"]) {
+    assert.equal(/from "playwright|import\("playwright|from "puppeteer/.test(read(file)), false, `${file} never imports a browser library`);
+  }
+  assert.ok(PLAYWRIGHT_RENDER_CODE.startsWith('import { chromium } from "@playwright/test";'), "the Playwright program is text, run by another node");
   const render = read("extensions/live-demos/server/render.ts");
-  assert.equal(/from "playwright|import\("playwright|from "puppeteer/.test(render), false, "the server never imports a browser library");
-  assert.ok(render.includes('"demo-render-local.mjs"') && render.includes("/function?"), "dev runs a separate script; production calls a browser service over HTTP");
+  assert.ok(render.includes('["--input-type=module", "-e", PLAYWRIGHT_RENDER_CODE]') && render.includes("/function?"), "dev runs the program in a child process; a service is called over HTTP");
+});
+check("backend order: the free service, then the sandbox (if switched on), then dev Playwright", () => {
+  const render = read("extensions/live-demos/server/render.ts");
+  const browserless = render.indexOf('attempt("browserless"');
+  const sandbox = render.indexOf('attempt("sandbox"');
+  const local = render.indexOf('attempt("local"');
+  assert.ok(browserless > 0 && browserless < sandbox && sandbox < local, "order");
+  assert.ok(/const sandbox = await sandboxRenderAvailability\(\);\s*if \(sandbox\.ok\)/.test(render), "the sandbox only runs when available");
+  assert.ok(/if \(process\.env\.NODE_ENV !== "production"\) \{\s*const done = await attempt\("local"/.test(render), "local Playwright never in production");
 });
 check("no browser → the browser-free check, never a blind AI", () => {
   const tools = read("lib/domain/mcp/tools/demos.ts");
@@ -294,4 +351,99 @@ check("every Finder entry point applies the rules; refusals say exactly \"exclud
   assert.ok(/kind: "sync-limit", at: \{ gte: since \}/.test(gate) && gate.includes("notifyOwners("), "limit alerts: at most hourly, to the owners");
 });
 
-console.log(`\ndemos:tools:check passed (${passed} checks)`);
+console.log("\n9. the Vercel Sandbox backend");
+check("off by default; a missing or bad stored value reads as OFF", () => {
+  assert.equal(PLATFORM_SETTINGS["liveDemos.sandboxRender"].defaultValue, false);
+  assert.equal(resolvePlatformSetting("liveDemos.sandboxRender", undefined), false);
+  assert.equal(resolvePlatformSetting("liveDemos.sandboxRender", null), false);
+  assert.equal(resolvePlatformSetting("liveDemos.sandboxRender", "true"), false, "a string never switches paid work on");
+  assert.equal(resolvePlatformSetting("liveDemos.sandboxRender", 1), false);
+  assert.equal(resolvePlatformSetting("liveDemos.sandboxRender", true), true);
+  const avail = read("extensions/live-demos/server/sandbox-render.ts");
+  assert.ok(/if \(!\(await getPlatformSetting\("liveDemos\.sandboxRender"\)\)\)/.test(avail), "checked on every render, uncached");
+  assert.ok(/const wall = await checkSandboxWall\(\);\s*if \(!wall\.allowed\)/.test(avail), "the wall is checked before a session starts");
+});
+check("cost: 1-minute memory minimum, CPU as reported, worst case when not", () => {
+  // The measured render (2026-12-07): 3.3 s, 4 GB, 2 vCPU, 4.19 s CPU → about $0.0016.
+  const measured = sandboxSessionCostUsd({ durationMs: 3_339, memoryMb: 4096, vcpus: 2, activeCpuMs: 4_190 });
+  assert.ok(measured > 0.0015 && measured < 0.0017, `measured render ≈ $0.0016, got ${measured}`);
+  const unreported = sandboxSessionCostUsd({ durationMs: 120_000, memoryMb: 4096, vcpus: 2 });
+  assert.ok(unreported > sandboxSessionCostUsd({ durationMs: 120_000, memoryMb: 4096, vcpus: 2, activeCpuMs: 1_000 }), "no CPU report → every vCPU busy");
+  assert.equal(
+    sandboxSessionCostUsd({ durationMs: 1_000, memoryMb: 4096, vcpus: 2, activeCpuMs: 0 }),
+    sandboxSessionCostUsd({ durationMs: 60_000, memoryMb: 4096, vcpus: 2, activeCpuMs: 0 }),
+    "memory is billed for at least a minute",
+  );
+});
+check("the wall: refuses before the cap, never after it; alerts fire once per crossing", () => {
+  assert.equal(SANDBOX_MONTHLY_CAP_USD, 5, "D19: $5/month");
+  assert.equal(sandboxWallAllows(0), true);
+  assert.equal(sandboxWallAllows(4.98), true);
+  assert.equal(sandboxWallAllows(4.995), false, "a render that would cross the cap doesn't start");
+  assert.equal(sandboxWallAllows(5), false);
+  assert.deepEqual(crossedSandboxAlerts(2.4, 2.6), [0.5]);
+  assert.deepEqual(crossedSandboxAlerts(2.6, 2.7), [], "already past 50% → no repeat");
+  assert.deepEqual(crossedSandboxAlerts(4.4, 4.6), [0.9]);
+  assert.deepEqual(sandboxMonthStart(new Date("2026-12-31T23:59:59Z")).toISOString(), "2026-12-01T00:00:00.000Z", "UTC calendar month");
+});
+check("a fork per render, stopped and ledgered whatever happens; the base is built once, in the background", () => {
+  const sbx = read("extensions/live-demos/server/sandbox-render.ts");
+  const api = read("extensions/live-demos/server/vercel-sandbox-api.ts");
+  assert.ok(/forkSandbox\(credentials, RENDER_BASE_NAME, \{\s*persistent: false,\s*timeoutMs: RENDER_VM_TIMEOUT_MS/.test(sbx), "a non-persistent fork with a Vercel-side timeout");
+  assert.ok(/\} finally \{\s*await stopAndRecord\(credentials, vm\.id,/.test(sbx), "every render VM is stopped and recorded, even on failure");
+  assert.ok(/\} finally \{[\s\S]{0,120}await stopAndRecord\(credentials, base\.id,/.test(sbx), "the base build is recorded too");
+  assert.ok(/getSandbox[\s\S]{0,200}resume: "false"/.test(api) && /getSandbox\(await auth\(\), RENDER_BASE_NAME\)/.test(sbx), "checking the base never starts (pays for) a session");
+  assert.ok(/consumeRateLimit\(\{ key: "sandbox-render-base-build", limit: 1/.test(sbx) && /after\(build\)/.test(sbx), "one base build at a time, after the response");
+  assert.ok(sbx.includes("google-chrome-stable_current_amd64.deb") && sbx.includes("PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1"), "Ubuntu 26.04: Chrome from its .deb, no Playwright browser download");
+  assert.ok(/env: \{ DEMO_RENDER_CONTEXT: JSON\.stringify\(context\), DEMO_RENDER_CHROME: CHROME_PATH \}/.test(sbx), "the draft address only enters the VM as one command's env");
+  assert.ok(PLAYWRIGHT_RENDER_CODE.includes("executablePath: process.env.DEMO_RENDER_CHROME || undefined"), "the VM drives the installed Chrome; dev keeps Playwright's");
+  const ledger = read("extensions/live-demos/server/sandbox-ledger.ts");
+  assert.ok(ledger.includes("crossedSandboxAlerts(before, before + costUsd)") && ledger.includes('key: "sandbox-wall-alert", limit: 1, windowSeconds: 86_400'), "alerts: crossings, and once a day while the wall holds");
+});
+check("no @vercel/sandbox SDK: its methods are Workflow steps and DG's Workflow build swallows them", () => {
+  const pkg = JSON.parse(read("package.json")) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
+  assert.equal("@vercel/sandbox" in { ...pkg.dependencies, ...pkg.devDependencies }, false, "@vercel/sandbox must not be a dependency (PR #343: every preview build ran out of memory)");
+  for (const file of ["extensions/live-demos/server/sandbox-render.ts", "extensions/live-demos/server/vercel-sandbox-api.ts", "extensions/live-demos/server/render.ts"]) {
+    assert.equal(/from "@vercel\/sandbox|import\("@vercel\/sandbox/.test(read(file)), false, `${file} talks to Sandbox over REST, never the SDK`);
+  }
+  const api = read("extensions/live-demos/server/vercel-sandbox-api.ts");
+  assert.ok(api.includes('"/v3/sandboxes"') && api.includes("/fork`") && api.includes("/stop`") && api.includes("wait: true, logs: true"), "the REST calls the backend needs (output only streams with logs: true)");
+});
+check("the switch lives in the admin panel, owner-only and audited", () => {
+  const route = read("app/api/admin/platform-settings/route.ts");
+  assert.ok((route.match(/await requireRole\("owner"\)/g) ?? []).length === 2, "GET and PATCH are owner-only");
+  assert.ok(route.includes("AUDIT_ACTIONS.PLATFORM_SETTING_CHANGED"), "every change is audited");
+  assert.ok(read("components/admin/AdminSidebar.tsx").includes('href: "/admin/live-demos"'), "reachable from the admin sidebar");
+});
+
+console.log("10. a demo's files in DG");
+check("code and HTML items open in the code viewer, never the note editor", () => {
+  const panel = read("components/content/content/MainPanelContent.tsx");
+  const viewerBranch = panel.indexOf('} else if ((contentType === "code" || contentType === "html") && selectedContentId) {');
+  const noteBranch = panel.indexOf("} else if (noteContent) {");
+  assert.ok(viewerBranch > 0 && noteBranch > viewerBranch, "the code/html branch comes before the note editor's");
+  assert.ok(/case "code":\s*setContentData\(data\.code/.test(panel) && /case "html":\s*setContentData\(data\.html/.test(panel), "their payloads reach the viewer");
+});
+check("saves carry the body hash, the route refuses a stale one, the preview can't reach DG", () => {
+  const viewer = read("components/content/viewer/CodeContentViewer.tsx");
+  assert.ok(viewer.includes('headers["X-Body-Hash"] = baseHashRef.current'), "every save sends the hash it loaded");
+  assert.ok(/response\.status === 409\) \{\s*setState\("conflict"\)/.test(viewer), "a 409 stops and asks; it never retries over the other edit");
+  const route = read("app/api/content/content/[id]/route.ts");
+  assert.ok(route.includes("if (ifMatch && (existing.notePayload || textBody !== undefined))") && route.includes(": await textBodyHash(textBody"), "the precondition covers code and HTML payloads");
+  assert.ok(route.includes("bodyHash: await textBodyHash(content.codePayload.code)") && route.includes("bodyHash: await textBodyHash(content.htmlPayload.html)"), "GET hands out the hash");
+  assert.ok(route.includes("response.enclosingDemo = demo ?"), "GET names the enclosing demo");
+  assert.ok(viewer.includes('sandbox="allow-scripts"') && !viewer.includes("allow-same-origin"), "the HTML preview runs on an opaque origin");
+});
+
+void (async () => {
+  // The client (Web Crypto in the browser) and the route must agree byte for byte.
+  for (const text of ["", "body { color: red }", "naïve — ✓ 日本\r\n"]) {
+    assert.equal(await textBodyHash(text), createHash("sha256").update(text, "utf8").digest("hex"), `hash parity: ${JSON.stringify(text)}`);
+  }
+  passed += 1;
+  console.log("  ✓ textBodyHash is SHA-256 of the UTF-8 text, the same on both ends");
+  console.log(`\ndemos:tools:check passed (${passed} checks)`);
+})().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

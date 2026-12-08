@@ -3016,6 +3016,38 @@ model DemoEvent {
   @@index([demoId, at])
 }
 
+/// Instance-wide switches the owner sets in the admin panel. One row per key;
+/// a missing row means the code default in lib/domain/platform-settings.
+model PlatformSetting {
+  key         String   @id @db.VarChar(120)
+  value       Json
+  updatedById String?  @db.Uuid
+  updatedAt   DateTime @updatedAt @db.Timestamptz(6)
+}
+
+/// One Vercel Sandbox session DG paid for — the ledger behind the monthly
+/// sandbox wall (LIVE-DEMOS-PLAN §14.6). No foreign keys on purpose: deleting
+/// a demo or user must not erase what was spent.
+model SandboxUsage {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// "demo-render" | "render-base" (later: "demo-workspace", L2d)
+  purpose      String   @db.VarChar(32)
+  userId       String?  @db.Uuid
+  demoId       String?  @db.Uuid
+  durationMs   Int
+  memoryMb     Int
+  vcpus        Int
+  activeCpuMs  Int?
+  /// True when the session's own report was missing and DG estimated it.
+  estimated    Boolean  @default(false)
+  costMicroUsd Int
+  /// "ok" | "failed"
+  outcome      String   @db.VarChar(16)
+  at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([at])
+}
+
 /// Book metadata for a file node the reader opens. A book is an ordinary
 /// file in the user's library folder; this side table carries what the file
 /// row cannot (authors, identifiers, where it came from, its license).

@@ -190,6 +190,9 @@ export const AUDIT_ACTIONS = {
   // Outbound email
   EMAIL_TEST_SENT: "EMAIL_TEST_SENT",
   VERIFICATION_EMAIL_RESENT: "VERIFICATION_EMAIL_RESENT",
+
+  // Instance-wide switches (lib/domain/platform-settings)
+  PLATFORM_SETTING_CHANGED: "PLATFORM_SETTING_CHANGED",
 } as const;
 
 export type AuditAction = typeof AUDIT_ACTIONS[keyof typeof AUDIT_ACTIONS];

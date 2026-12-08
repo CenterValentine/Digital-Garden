@@ -5,30 +5,37 @@ import "server-only";
  * with no browser of their own (phone, claude.ai, Claude Desktop chats).
  *
  * DG ships NO browser library: a headless browser is its own program, and
- * packaging one into the app made Vercel's build run out of memory. Backends:
- *  - `DEMO_RENDER_URL` (+ `DEMO_RENDER_TOKEN`) → a Browserless service over
- *    HTTP (`POST /function`), e.g. a container on the owner's home server.
- *  - outside production, no URL → `scripts/demo-render-local.mjs` as a child
- *    process, using the Playwright Chromium the visual tests install.
- *  - otherwise → unavailable; the tool falls back to the browser-free check.
- * Next sprint: a Vercel Sandbox backend behind an admin setting, default off.
+ * packaging one into the app made Vercel's build run out of memory. Backends,
+ * tried in order until one returns a screenshot:
+ *  1. `DEMO_RENDER_URL` (+ `DEMO_RENDER_TOKEN`) → a Browserless service over
+ *     HTTP (`POST /function`), e.g. a container on the owner's home server.
+ *     Free, so it goes first.
+ *  2. Vercel Sandbox (./sandbox-render.ts) — only when the owner switched it
+ *     on in the admin panel (default OFF, D25) and the month's sandbox wall
+ *     allows. Catches a home server that's down.
+ *  3. Outside production, Playwright from the visual tests in a child process.
+ * None answered → `unavailable`, and the tool falls back to the browser-free
+ * check.
  *
  * Every backend returns the same RawDemoRender; `finishRender` (lib) redacts
- * the draft address before anything reaches the AI.
+ * the draft address before anything reaches the AI, and every failure reason
+ * goes through `redactDraftText` (a browser's error can quote the URL).
  */
 
 import { spawn } from "node:child_process";
-import path from "node:path";
 import {
   BROWSERLESS_RENDER_CODE,
   DEMO_RENDER_VIEWPORTS,
   MAX_CAPTURE_HEIGHT,
+  PLAYWRIGHT_RENDER_CODE,
   finishRender,
   type DemoRenderView,
   type DemoRenderWidth,
   type RawDemoRender,
 } from "../lib/render-result";
+import { redactDraftText } from "../lib/redact";
 import { getDemoOrigin } from "./config";
+import { renderInSandbox, sandboxRenderAvailability } from "./sandbox-render";
 import { mintDraftPreview, type DemoRecord } from "./service";
 
 export type { DemoRenderWidth };
@@ -36,18 +43,14 @@ export type { DemoRenderWidth };
 const NAVIGATION_TIMEOUT_MS = 20_000;
 const RENDER_TIMEOUT_MS = 45_000;
 
-export type DemoRenderBackend = "browserless" | "local" | "none";
-
-export function demoRenderBackend(): DemoRenderBackend {
-  if (process.env.DEMO_RENDER_URL) return "browserless";
-  if (process.env.NODE_ENV !== "production") return "local";
-  return "none";
-}
+export type DemoRenderBackend = "browserless" | "sandbox" | "local";
 
 export interface DemoRenderOutcome {
   view?: DemoRenderView;
   /** Why there is no screenshot (the tool then runs the browser-free check). */
   unavailable?: string;
+  /** Which backend produced the screenshot. */
+  backend?: DemoRenderBackend;
   viewport: { width: number; height: number };
 }
 
@@ -74,10 +77,14 @@ async function viaBrowserless(context: RenderContext): Promise<RawDemoRender> {
   return (await response.json()) as RawDemoRender;
 }
 
-function viaLocalScript(context: RenderContext): Promise<RawDemoRender> {
+/** Dev only: the same Playwright program the sandbox runs, with the repo's @playwright/test. */
+function viaLocalPlaywright(context: RenderContext): Promise<RawDemoRender> {
   return new Promise((resolve, reject) => {
-    const script = path.join(process.cwd(), "scripts", "demo-render-local.mjs");
-    const child = spawn(process.execPath, [script], { stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn(process.execPath, ["--input-type=module", "-e", PLAYWRIGHT_RENDER_CODE], {
+      cwd: process.cwd(),
+      env: { ...process.env, DEMO_RENDER_CONTEXT: JSON.stringify(context) },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
     let out = "";
     let err = "";
     const timer = setTimeout(() => child.kill("SIGKILL"), RENDER_TIMEOUT_MS);
@@ -93,8 +100,11 @@ function viaLocalScript(context: RenderContext): Promise<RawDemoRender> {
         reject(new Error("the local renderer returned no result"));
       }
     });
-    child.stdin.end(JSON.stringify(context));
   });
+}
+
+function reasonOf(error: unknown): string {
+  return redactDraftText(error instanceof Error ? error.message : "unknown error").slice(0, 200);
 }
 
 export async function renderDemoDraft(
@@ -103,10 +113,6 @@ export async function renderDemoDraft(
   options: { path?: string; width?: DemoRenderWidth; fullPage?: boolean },
 ): Promise<DemoRenderOutcome> {
   const viewport = DEMO_RENDER_VIEWPORTS[options.width ?? "desktop"];
-  const backend = demoRenderBackend();
-  if (backend === "none") {
-    return { viewport, unavailable: "no render service is set up on this server (DEMO_RENDER_URL)" };
-  }
   if (!getDemoOrigin()) return { viewport, unavailable: "Live Demos aren't configured on this server (LIVE_DEMOS_ORIGIN)" };
 
   const { url: draftBase } = await mintDraftPreview(demo, userId);
@@ -119,12 +125,37 @@ export async function renderDemoDraft(
     maxHeight: MAX_CAPTURE_HEIGHT,
     timeoutMs: NAVIGATION_TIMEOUT_MS,
   };
-  try {
-    const raw = backend === "browserless" ? await viaBrowserless(context) : await viaLocalScript(context);
-    const view = finishRender(raw);
-    return view ? { viewport, view } : { viewport, unavailable: "the render service returned no screenshot" };
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : "unknown error";
-    return { viewport, unavailable: `the render service couldn't be reached or failed (${reason.slice(0, 160)})` };
+
+  // Each backend either returns a view or says why it couldn't.
+  const why: string[] = [];
+  const attempt = async (backend: DemoRenderBackend, render: () => Promise<RawDemoRender>): Promise<DemoRenderOutcome | null> => {
+    try {
+      const view = finishRender(await render());
+      if (view) return { viewport, view, backend };
+      why.push(`${backend}: returned no screenshot`);
+    } catch (error) {
+      why.push(`${backend}: ${reasonOf(error)}`);
+    }
+    return null;
+  };
+
+  if (process.env.DEMO_RENDER_URL) {
+    const done = await attempt("browserless", () => viaBrowserless(context));
+    if (done) return done;
   }
+  const sandbox = await sandboxRenderAvailability();
+  if (sandbox.ok) {
+    const done = await attempt("sandbox", () => renderInSandbox(context, { userId, demoId: demo.contentId }));
+    if (done) return done;
+  } else {
+    why.push(`sandbox: ${sandbox.reason}`);
+  }
+  if (process.env.NODE_ENV !== "production") {
+    const done = await attempt("local", () => viaLocalPlaywright(context));
+    if (done) return done;
+  }
+  return {
+    viewport,
+    unavailable: why.length ? why.join("; ") : "no render service is set up on this server (DEMO_RENDER_URL)",
+  };
 }

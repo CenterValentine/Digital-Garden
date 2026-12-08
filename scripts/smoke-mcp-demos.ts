@@ -55,6 +55,19 @@ async function main() {
   const inner = await call("garden_demo_create", { parentId: demoId, title: "Nested" });
   expect(Boolean(inner.isError) && /can't go inside another Live Demo/.test(text(inner)), "create: never inside another demo", text(inner));
 
+  // A web page written as a plain code item: the LIVE result says it belongs in a Live Demo
+  // (an AI on a cached, pre-demo tool list did exactly this, 2026-12-07).
+  const page = "<!doctype html><html><head><title>Stray</title></head><body>hi</body></html>";
+  const stray = await call("garden_write_code", { parentId, title: "MCP Smoke Stray Page", language: "html", code: page });
+  expect(
+    !stray.isError && sc(stray).belongsInLiveDemo === true && /^This is a web page/.test(text(stray)) && /refresh the Digital Garden connector/.test(text(stray)),
+    "write_code: an HTML page outside a demo is told it belongs in a Live Demo",
+    text(stray).slice(0, 200),
+  );
+  const ts = await call("garden_write_code", { parentId, title: "MCP Smoke Script", language: "typescript", code: "export const x = 1;" });
+  expect(!ts.isError && sc(ts).belongsInLiveDemo === undefined, "write_code: ordinary code gets no notice", text(ts).slice(0, 200));
+  expect(/^Start a website: use this whenever/.test((await client.listTools()).tools.find((t) => t.name === "garden_demo_create")?.description ?? ""), "garden_demo_create's description leads with WHEN");
+
   // List + read
   const listed = await call("garden_demo_files", { demoId });
   const paths = ((sc(listed).files as Array<{ path: string }>) ?? []).map((f) => f.path);

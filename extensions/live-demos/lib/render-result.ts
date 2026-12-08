@@ -2,8 +2,8 @@
  * The one shape every render backend returns, and the one place it is made
  * safe to hand to an AI (LIVE-DEMOS-PLAN §14.3).
  *
- * Backends (Browserless over HTTP; a dev-only local script; later a Vercel
- * Sandbox) return a RawDemoRender. `finishRender` caps the lists and redacts
+ * Backends (Browserless over HTTP; Playwright in a dev child process or a
+ * Vercel Sandbox VM) return a RawDemoRender. `finishRender` caps the lists and redacts
  * the draft address — a credential — from every URL and every message,
  * since Chrome quotes full URLs in console errors.
  *
@@ -60,6 +60,46 @@ export function finishRender(raw: RawDemoRender): DemoRenderView | null {
     })),
   };
 }
+
+/**
+ * The Playwright program for the two backends that run their own Chromium:
+ * the dev child process (Chromium from the visual tests' @playwright/test)
+ * and the Vercel Sandbox VM (Chromium baked into the render base). Run as
+ * `node --input-type=module -e <code>`, so `@playwright/test` resolves from
+ * the working directory, and no file has to ship with DG's deployment.
+ * Its context arrives in DEMO_RENDER_CONTEXT ({ url, width, height,
+ * fullPage, maxHeight, timeoutMs }), an optional browser binary in
+ * DEMO_RENDER_CHROME; it prints one RawDemoRender as JSON.
+ */
+export const PLAYWRIGHT_RENDER_CODE = `import { chromium } from "@playwright/test";
+const context = JSON.parse(process.env.DEMO_RENDER_CONTEXT);
+const consoleErrors = [];
+const failedRequests = [];
+// DEMO_RENDER_CHROME: an installed Chrome (the sandbox); unset → Playwright's own Chromium (dev).
+const browser = await chromium.launch({ headless: true, executablePath: process.env.DEMO_RENDER_CHROME || undefined });
+try {
+  const page = await browser.newPage({ viewport: { width: context.width, height: context.height }, deviceScaleFactor: 1 });
+  page.on("console", (m) => { if (m.type() === "error" && consoleErrors.length < 30) consoleErrors.push(m.text()); });
+  page.on("pageerror", (e) => { if (consoleErrors.length < 30) consoleErrors.push("Uncaught: " + e.message); });
+  page.on("requestfailed", (r) => { if (failedRequests.length < 30) failedRequests.push({ url: r.url(), reason: (r.failure() && r.failure().errorText) || "failed" }); });
+  page.on("response", (r) => { if (r.status() >= 400 && failedRequests.length < 30) failedRequests.push({ url: r.url(), status: r.status() }); });
+  let status;
+  try {
+    const response = await page.goto(context.url, { waitUntil: "networkidle", timeout: context.timeoutMs });
+    status = response ? response.status() : undefined;
+  } catch {
+    consoleErrors.push("The page didn't settle in time; the screenshot shows it as it was.");
+  }
+  await page.waitForTimeout(300);
+  const height = context.fullPage
+    ? Math.min(context.maxHeight, await page.evaluate(() => document.documentElement.scrollHeight).catch(() => context.height))
+    : context.height;
+  const image = await page.screenshot({ type: "jpeg", quality: 70, fullPage: Boolean(context.fullPage), clip: { x: 0, y: 0, width: context.width, height: Math.max(height, context.height) } });
+  const title = await page.title().catch(() => "");
+  process.stdout.write(JSON.stringify({ screenshot: image.toString("base64"), title, finalUrl: page.url(), status, consoleErrors, failedRequests }));
+} finally {
+  await browser.close();
+}`;
 
 /**
  * The Puppeteer function Browserless runs (`POST /function`). Self-contained
