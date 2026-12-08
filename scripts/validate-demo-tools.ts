@@ -388,16 +388,26 @@ check("the wall: refuses before the cap, never after it; alerts fire once per cr
 });
 check("a fork per render, stopped and ledgered whatever happens; the base is built once, in the background", () => {
   const sbx = read("extensions/live-demos/server/sandbox-render.ts");
-  assert.ok(/Sandbox\.fork\(\{[\s\S]{0,160}persistent: false,[\s\S]{0,80}timeout: RENDER_VM_TIMEOUT_MS/.test(sbx), "a non-persistent fork with a Vercel-side timeout");
-  assert.ok(/\} finally \{\s*await stopAndRecord\(vm,/.test(sbx), "every render VM is stopped and recorded, even on failure");
-  assert.ok(/\} finally \{[\s\S]{0,120}await stopAndRecord\(base,/.test(sbx), "the base build is recorded too");
-  assert.ok(/resume: false/.test(sbx), "checking the base never starts (pays for) a session");
+  const api = read("extensions/live-demos/server/vercel-sandbox-api.ts");
+  assert.ok(/forkSandbox\(credentials, RENDER_BASE_NAME, \{\s*persistent: false,\s*timeoutMs: RENDER_VM_TIMEOUT_MS/.test(sbx), "a non-persistent fork with a Vercel-side timeout");
+  assert.ok(/\} finally \{\s*await stopAndRecord\(credentials, vm\.id,/.test(sbx), "every render VM is stopped and recorded, even on failure");
+  assert.ok(/\} finally \{[\s\S]{0,120}await stopAndRecord\(credentials, base\.id,/.test(sbx), "the base build is recorded too");
+  assert.ok(/getSandbox[\s\S]{0,200}resume: "false"/.test(api) && /getSandbox\(await auth\(\), RENDER_BASE_NAME\)/.test(sbx), "checking the base never starts (pays for) a session");
   assert.ok(/consumeRateLimit\(\{ key: "sandbox-render-base-build", limit: 1/.test(sbx) && /after\(build\)/.test(sbx), "one base build at a time, after the response");
   assert.ok(sbx.includes("google-chrome-stable_current_amd64.deb") && sbx.includes("PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1"), "Ubuntu 26.04: Chrome from its .deb, no Playwright browser download");
   assert.ok(/env: \{ DEMO_RENDER_CONTEXT: JSON\.stringify\(context\), DEMO_RENDER_CHROME: CHROME_PATH \}/.test(sbx), "the draft address only enters the VM as one command's env");
   assert.ok(PLAYWRIGHT_RENDER_CODE.includes("executablePath: process.env.DEMO_RENDER_CHROME || undefined"), "the VM drives the installed Chrome; dev keeps Playwright's");
   const ledger = read("extensions/live-demos/server/sandbox-ledger.ts");
   assert.ok(ledger.includes("crossedSandboxAlerts(before, before + costUsd)") && ledger.includes('key: "sandbox-wall-alert", limit: 1, windowSeconds: 86_400'), "alerts: crossings, and once a day while the wall holds");
+});
+check("no @vercel/sandbox SDK: its methods are Workflow steps and DG's Workflow build swallows them", () => {
+  const pkg = JSON.parse(read("package.json")) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
+  assert.equal("@vercel/sandbox" in { ...pkg.dependencies, ...pkg.devDependencies }, false, "@vercel/sandbox must not be a dependency (PR #343: every preview build ran out of memory)");
+  for (const file of ["extensions/live-demos/server/sandbox-render.ts", "extensions/live-demos/server/vercel-sandbox-api.ts", "extensions/live-demos/server/render.ts"]) {
+    assert.equal(/from "@vercel\/sandbox|import\("@vercel\/sandbox/.test(read(file)), false, `${file} talks to Sandbox over REST, never the SDK`);
+  }
+  const api = read("extensions/live-demos/server/vercel-sandbox-api.ts");
+  assert.ok(api.includes('"/v3/sandboxes"') && api.includes("/fork`") && api.includes("/stop`") && api.includes("wait: true, logs: true"), "the REST calls the backend needs (output only streams with logs: true)");
 });
 check("the switch lives in the admin panel, owner-only and audited", () => {
   const route = read("app/api/admin/platform-settings/route.ts");

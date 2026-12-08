@@ -16,20 +16,35 @@ import "server-only";
  *    so one render's stop can't kill another, and nothing is snapshotted.
  *  - Every session — fork or base build — goes to the SandboxUsage ledger.
  *
- * The sandbox image (SDK v5) is Ubuntu 26.04, which Playwright 1.60 can't
+ * Plain REST (./vercel-sandbox-api.ts), not the @vercel/sandbox SDK: the
+ * SDK's methods are Workflow steps, and DG's Workflow build swallowed it
+ * (see that file).
+ *
+ * The sandbox image is Ubuntu 26.04, which Playwright 1.60 can't
  * install a browser for. So the base installs Google Chrome's own .deb (apt
  * brings its libraries) and Playwright drives it via `executablePath`, with
- * no Playwright browser download. (SDK v2's image was Amazon Linux — a recipe
+ * no Playwright browser download. (An older image was Amazon Linux — a recipe
  * is tied to the image, hence RENDER_BASE_RECIPE.)
  *
  * Credentials: DEMO_SANDBOX_TOKEN + DEMO_SANDBOX_TEAM_ID +
  * DEMO_SANDBOX_PROJECT_ID put the VMs in a dedicated project (D16:
- * `dg-sandboxes`). Without them the SDK falls back to the deployment's own
- * OIDC token, i.e. DG's own project.
+ * `dg-sandboxes`). Without them, the deployment's own OIDC token, i.e. DG's
+ * own project.
  */
 
 import { after } from "next/server";
-import type { Sandbox } from "@vercel/sandbox";
+import {
+  SandboxApiError,
+  createSandbox,
+  deleteSandbox,
+  forkSandbox,
+  getSandbox,
+  resolveSandboxAuth,
+  runSandboxCommand,
+  stopSession,
+  updateSandboxTags,
+  type SandboxAuth,
+} from "./vercel-sandbox-api";
 import { logger } from "@/lib/core/logger";
 import { consumeRateLimit } from "@/lib/infrastructure/rate-limiting/service";
 import { getPlatformSetting } from "@/lib/domain/platform-settings/service";
@@ -49,26 +64,16 @@ const CHROME_PATH = "/usr/bin/google-chrome";
 const RENDER_VM_TIMEOUT_MS = 2 * 60_000;
 const BASE_BUILD_TIMEOUT_MS = 10 * 60_000;
 
-interface SandboxCredentials {
-  token: string;
-  teamId: string;
-  projectId: string;
-}
-
-function explicitCredentials(): SandboxCredentials | null {
-  const token = process.env.DEMO_SANDBOX_TOKEN;
-  const teamId = process.env.DEMO_SANDBOX_TEAM_ID;
-  const projectId = process.env.DEMO_SANDBOX_PROJECT_ID;
-  return token && teamId && projectId ? { token, teamId, projectId } : null;
-}
-
-/** Can this server reach Vercel Sandbox at all? */
+/** Can this server reach Vercel Sandbox at all? (Explicit credentials, or the Vercel runtime's OIDC.) */
 export function sandboxCredentialsAvailable(): boolean {
-  return Boolean(explicitCredentials() || process.env.VERCEL_OIDC_TOKEN || process.env.VERCEL);
+  const explicit = process.env.DEMO_SANDBOX_TOKEN && process.env.DEMO_SANDBOX_TEAM_ID && process.env.DEMO_SANDBOX_PROJECT_ID;
+  return Boolean(explicit || process.env.VERCEL_OIDC_TOKEN || process.env.VERCEL);
 }
 
-function creds(): Partial<SandboxCredentials> {
-  return explicitCredentials() ?? {};
+async function auth(): Promise<SandboxAuth> {
+  const resolved = await resolveSandboxAuth();
+  if (!resolved) throw new Error("no Vercel Sandbox credentials (DEMO_SANDBOX_TOKEN / _TEAM_ID / _PROJECT_ID)");
+  return resolved;
 }
 
 /** Flat on purpose: with `strict: false`, tsc can't narrow a union on `ok`. */
@@ -93,29 +98,15 @@ export async function sandboxRenderAvailability(): Promise<SandboxRenderAvailabi
   return { ok: true };
 }
 
-/**
- * The SDK loads on first use, not at import: every route that imports the
- * render chain would otherwise pull it (and undici, tar-stream, …) into its
- * graph. It is also in next.config's serverExternalPackages, so Turbopack
- * leaves it in node_modules instead of bundling it (the 8 GB Vercel builder
- * runs out of memory easily — PR #343's first preview did).
- */
-function sdk(): Promise<typeof import("@vercel/sandbox")> {
-  return import("@vercel/sandbox");
-}
-
 function isNotFound(error: unknown): boolean {
-  // Duck-typed: an APIError carries the HTTP response (no SDK import needed here).
-  const response = (error as { response?: { status?: number } } | null)?.response;
-  return response?.status === 404;
+  return error instanceof SandboxApiError && error.status === 404;
 }
 
 /** "ready" | "missing" | "stale" — without starting (and paying for) a session. */
 export async function renderBaseState(): Promise<"ready" | "missing" | "stale"> {
   try {
-    const { Sandbox } = await sdk();
-    const base = await Sandbox.get({ ...creds(), name: RENDER_BASE_NAME, resume: false });
-    return base.tags?.recipe === RENDER_BASE_RECIPE && base.currentSnapshotId ? "ready" : "stale";
+    const { sandbox } = await getSandbox(await auth(), RENDER_BASE_NAME);
+    return sandbox.tags?.recipe === RENDER_BASE_RECIPE && sandbox.currentSnapshotId ? "ready" : "stale";
   } catch (error) {
     if (isNotFound(error)) return "missing";
     throw error;
@@ -123,19 +114,20 @@ export async function renderBaseState(): Promise<"ready" | "missing" | "stale"> 
 }
 
 async function stopAndRecord(
-  sandbox: Sandbox,
+  credentials: SandboxAuth,
+  sessionId: string,
   startedAt: number,
   entry: { purpose: SandboxPurpose; userId?: string; demoId?: string; outcome: "ok" | "failed" },
 ): Promise<void> {
   let report: { durationMs: number; memoryMb: number; vcpus: number; activeCpuMs?: number; estimated: boolean };
   try {
-    const stopped = await sandbox.stop();
+    const stopped = await stopSession(credentials, sessionId);
     report = {
       durationMs: stopped.duration ?? Date.now() - startedAt,
       memoryMb: stopped.memory ?? VCPUS * 2048,
       vcpus: stopped.vcpus ?? VCPUS,
-      activeCpuMs: sandbox.activeCpuUsageMs,
-      estimated: stopped.duration === undefined || sandbox.activeCpuUsageMs === undefined,
+      activeCpuMs: stopped.activeCpuDurationMs,
+      estimated: stopped.duration === undefined || stopped.activeCpuDurationMs === undefined,
     };
   } catch {
     // The VM's own timeout still stops it; charge the worst case up to that.
@@ -144,10 +136,15 @@ async function stopAndRecord(
   await recordSandboxUsage({ ...entry, ...report });
 }
 
-async function sh(sandbox: Sandbox, script: string, sudo = false): Promise<void> {
-  const result = await sandbox.runCommand({ cmd: "bash", args: ["-lc", `set -euo pipefail; ${script}`], sudo });
+async function sh(credentials: SandboxAuth, sessionId: string, script: string, sudo = false): Promise<void> {
+  const result = await runSandboxCommand(credentials, sessionId, {
+    command: "bash",
+    args: ["-lc", `set -euo pipefail; ${script}`],
+    sudo,
+    timeoutMs: BASE_BUILD_TIMEOUT_MS,
+  });
   if (result.exitCode !== 0) {
-    const err = (await result.stderr()).trim().split("\n").slice(-3).join(" ");
+    const err = result.stderr.trim().split("\n").slice(-3).join(" ");
     throw new Error(`base build step exited ${result.exitCode}: ${err.slice(0, 300)}`);
   }
 }
@@ -156,18 +153,14 @@ async function sh(sandbox: Sandbox, script: string, sudo = false): Promise<void>
 export async function buildRenderBase(): Promise<void> {
   const state = await renderBaseState();
   if (state === "ready") return;
-  const { Sandbox } = await sdk();
-  if (state === "stale") {
-    const old = await Sandbox.get({ ...creds(), name: RENDER_BASE_NAME, resume: false });
-    await old.delete({ deleteOrphanSnapshots: true });
-  }
+  const credentials = await auth();
+  if (state === "stale") await deleteSandbox(credentials, RENDER_BASE_NAME);
   const startedAt = Date.now();
-  const base = await Sandbox.create({
-    ...creds(),
+  const { session: base } = await createSandbox(credentials, {
     name: RENDER_BASE_NAME,
     region: REGION,
-    resources: { vcpus: VCPUS },
-    timeout: BASE_BUILD_TIMEOUT_MS,
+    vcpus: VCPUS,
+    timeoutMs: BASE_BUILD_TIMEOUT_MS,
     persistent: true,
     snapshotExpiration: 0,
     keepLastSnapshots: { count: 1, expiration: 0 },
@@ -176,19 +169,21 @@ export async function buildRenderBase(): Promise<void> {
   let outcome: "ok" | "failed" = "failed";
   try {
     await sh(
-      base,
+      credentials,
+      base.id,
       "cd /tmp && curl -fsSLO https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb && apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ./google-chrome-stable_current_amd64.deb && rm google-chrome-stable_current_amd64.deb",
       true,
     );
     await sh(
-      base,
+      credentials,
+      base.id,
       `mkdir -p ${WORKDIR} && cd ${WORKDIR} && npm init -y >/dev/null && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --no-audit --no-fund @playwright/test@${PLAYWRIGHT_VERSION}`,
     );
-    await base.update({ tags: { purpose: "demo-render-base", recipe: RENDER_BASE_RECIPE } });
+    await updateSandboxTags(credentials, RENDER_BASE_NAME, { purpose: "demo-render-base", recipe: RENDER_BASE_RECIPE });
     outcome = "ok";
   } finally {
     // Stopping a persistent sandbox snapshots it — that snapshot IS the base.
-    await stopAndRecord(base, startedAt, { purpose: "render-base", outcome });
+    await stopAndRecord(credentials, base.id, startedAt, { purpose: "render-base", outcome });
   }
 }
 
@@ -236,32 +231,31 @@ export async function renderInSandbox(
       "the sandbox browser is being set up for its first use (about 2 minutes) — try garden_demo_render again shortly",
     );
   }
-  const { Sandbox } = await sdk();
+  const credentials = await auth();
   const startedAt = Date.now();
-  const vm = await Sandbox.fork({
-    ...creds(),
-    sourceSandbox: RENDER_BASE_NAME,
+  const { session: vm } = await forkSandbox(credentials, RENDER_BASE_NAME, {
     persistent: false,
-    timeout: RENDER_VM_TIMEOUT_MS,
+    timeoutMs: RENDER_VM_TIMEOUT_MS,
     tags: { purpose: "demo-render" },
   });
   let outcome: "ok" | "failed" = "failed";
   try {
-    const result = await vm.runCommand({
-      cmd: "node",
+    const result = await runSandboxCommand(credentials, vm.id, {
+      command: "node",
       args: ["--input-type=module", "-e", PLAYWRIGHT_RENDER_CODE],
       cwd: WORKDIR,
       // The draft address is a credential: it lives only in this VM's env for one command.
       env: { DEMO_RENDER_CONTEXT: JSON.stringify(context), DEMO_RENDER_CHROME: CHROME_PATH },
+      timeoutMs: RENDER_VM_TIMEOUT_MS,
     });
     if (result.exitCode !== 0) {
-      const err = (await result.stderr()).trim().split("\n").find((line) => line.trim()) ?? `exit ${result.exitCode}`;
+      const err = result.stderr.trim().split("\n").find((line) => line.trim()) ?? `exit ${result.exitCode}`;
       throw new Error(`the sandbox browser failed: ${err.slice(0, 200)}`);
     }
-    const raw = JSON.parse(await result.stdout()) as RawDemoRender;
+    const raw = JSON.parse(result.stdout) as RawDemoRender;
     outcome = "ok";
     return raw;
   } finally {
-    await stopAndRecord(vm, startedAt, { purpose: "demo-render", outcome, ...entry });
+    await stopAndRecord(credentials, vm.id, startedAt, { purpose: "demo-render", outcome, ...entry });
   }
 }

@@ -46,9 +46,6 @@ const nextConfig: NextConfig = {
     // place; revisit when @exodus/bytes ships a CJS shim or Vercel's
     // loader supports require(esm) for top-level-await-free modules.
     'jsdom',
-    // Vercel Sandbox SDK (Live Demos' render backend). Server-only, loaded
-    // lazily; bundling it (undici, tar-stream, zod 4, …) only adds build memory.
-    '@vercel/sandbox',
   ],
   // Webpack configuration for production builds (Vercel uses --webpack flag)
   webpack: (config, { isServer }) => {

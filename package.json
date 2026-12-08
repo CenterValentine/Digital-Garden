@@ -232,7 +232,6 @@
     "@uiw/react-codemirror": "^4.25.14",
     "@vercel/blob": "^2.0.0",
     "@vercel/functions": "^3.7.5",
-    "@vercel/sandbox": "^5.2.0",
     "@xyflow/react": "^12.11.2",
     "ai": "^6.0.191",
     "allotment": "^1.20.3",
