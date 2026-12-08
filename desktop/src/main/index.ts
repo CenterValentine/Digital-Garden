@@ -1,9 +1,12 @@
 import { BrowserWindow, app, session, shell } from "electron";
+import { join } from "node:path";
 import { SESSION_PARTITION, getAppOrigin, isAppOrigin } from "../shared/config";
 import { announceReadyOnLoad, registerBridge } from "./bridge";
 import { isDeepLink, openDeepLink, registerOpenHandlers, startRouting } from "./deep-links";
+import { isCaptureWindow, setUpQuickCapture } from "./capture";
 import { refreshFinderOnLaunch } from "./finder";
 import { installAppMenu } from "./menu";
+import { setUpTray } from "./tray";
 import { classifyNavigation } from "./navigation";
 import { appWebPreferences, createMainWindow } from "./windows";
 
@@ -78,7 +81,25 @@ function showMainWindow(): void {
     return;
   }
   if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
   mainWindow.focus();
+}
+
+/** Bring the main window forward, optionally loading a URL in it (menu bar item). */
+function openInMainWindow(url: string | null): void {
+  showMainWindow();
+  if (url && mainWindow && !mainWindow.isDestroyed()) void mainWindow.loadURL(url);
+  app.focus({ steal: true });
+}
+
+// Dev builds get their own profile. Electron names the profile folder from
+// package.json "name" (digital-garden-desktop), not electron-builder's
+// productName, so the installed app and `npm run dev` shared ONE profile: the same
+// cookies and window state, and the same single-instance lock. A dev copy
+// silently quit while the installed app was open (found in M2). The installed
+// app's profile stays where it is, so nobody is signed out.
+if (!app.isPackaged) {
+  app.setPath("userData", join(app.getPath("appData"), "digital-garden-desktop-dev"));
 }
 
 // One running instance owns the session partition and (in M1) the deep-link scheme.
@@ -90,6 +111,10 @@ if (!app.requestSingleInstanceLock()) {
   registerOpenHandlers();
 
   app.whenReady().then(() => {
+    // The packaged app's icon comes from build/icon.icns (electron-builder). In dev
+    // the process is the stock Electron binary, so set the Dock icon by hand.
+    // out/main/index.js → ../../build/icon.png; regenerate with scripts/make-icon.mjs.
+    if (!app.isPackaged) app.dock?.setIcon(join(__dirname, "../../build/icon.png"));
     hardenSession();
     hardenWebContents();
     registerBridge();
@@ -102,10 +127,15 @@ if (!app.requestSingleInstanceLock()) {
       showMainWindow();
       return mainWindow;
     });
+    // Global hotkey + warm capture window, and the menu bar item (M2).
+    setUpQuickCapture();
+    setUpTray(openInMainWindow);
 
-    // macOS: clicking the Dock icon with no windows open reopens the app.
+    // macOS: clicking the Dock icon with no main window reopens it. Check the main
+    // window itself: the warm (hidden) capture window always counts as "a window".
     app.on("activate", () => {
-      if (BrowserWindow.getAllWindows().length === 0) showMainWindow();
+      const others = BrowserWindow.getAllWindows().filter((w) => !isCaptureWindow(w) && w.isVisible());
+      if (!mainWindow || mainWindow.isDestroyed() || others.length === 0) showMainWindow();
     });
   });
 
