@@ -18,11 +18,16 @@
  *     the backend order, never a blind AI;
  *  9. the Vercel Sandbox backend: off by default, the cost estimate, the
  *     monthly wall and its alerts, a fork per render, every session ledgered.
+ * 10. a demo's files in DG: code and HTML items open in the code viewer (not
+ *     the note editor), saves carry a body hash the route checks, the HTML
+ *     preview runs on an opaque origin, client and server hash alike.
  *
  * Pure + source pins; no database. Mutation-tested (see the PR).
  */
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { textBodyHash } from "../lib/domain/content/text-body-hash";
 import {
   applyDemoEdits,
   languageForName,
@@ -401,4 +406,34 @@ check("the switch lives in the admin panel, owner-only and audited", () => {
   assert.ok(read("components/admin/AdminSidebar.tsx").includes('href: "/admin/live-demos"'), "reachable from the admin sidebar");
 });
 
-console.log(`\ndemos:tools:check passed (${passed} checks)`);
+console.log("10. a demo's files in DG");
+check("code and HTML items open in the code viewer, never the note editor", () => {
+  const panel = read("components/content/content/MainPanelContent.tsx");
+  const viewerBranch = panel.indexOf('} else if ((contentType === "code" || contentType === "html") && selectedContentId) {');
+  const noteBranch = panel.indexOf("} else if (noteContent) {");
+  assert.ok(viewerBranch > 0 && noteBranch > viewerBranch, "the code/html branch comes before the note editor's");
+  assert.ok(/case "code":\s*setContentData\(data\.code/.test(panel) && /case "html":\s*setContentData\(data\.html/.test(panel), "their payloads reach the viewer");
+});
+check("saves carry the body hash, the route refuses a stale one, the preview can't reach DG", () => {
+  const viewer = read("components/content/viewer/CodeContentViewer.tsx");
+  assert.ok(viewer.includes('headers["X-Body-Hash"] = baseHashRef.current'), "every save sends the hash it loaded");
+  assert.ok(/response\.status === 409\) \{\s*setState\("conflict"\)/.test(viewer), "a 409 stops and asks; it never retries over the other edit");
+  const route = read("app/api/content/content/[id]/route.ts");
+  assert.ok(route.includes("if (ifMatch && (existing.notePayload || textBody !== undefined))") && route.includes(": await textBodyHash(textBody"), "the precondition covers code and HTML payloads");
+  assert.ok(route.includes("bodyHash: await textBodyHash(content.codePayload.code)") && route.includes("bodyHash: await textBodyHash(content.htmlPayload.html)"), "GET hands out the hash");
+  assert.ok(route.includes("response.enclosingDemo = demo ?"), "GET names the enclosing demo");
+  assert.ok(viewer.includes('sandbox="allow-scripts"') && !viewer.includes("allow-same-origin"), "the HTML preview runs on an opaque origin");
+});
+
+void (async () => {
+  // The client (Web Crypto in the browser) and the route must agree byte for byte.
+  for (const text of ["", "body { color: red }", "naïve — ✓ 日本\r\n"]) {
+    assert.equal(await textBodyHash(text), createHash("sha256").update(text, "utf8").digest("hex"), `hash parity: ${JSON.stringify(text)}`);
+  }
+  passed += 1;
+  console.log("  ✓ textBodyHash is SHA-256 of the UTF-8 text, the same on both ends");
+  console.log(`\ndemos:tools:check passed (${passed} checks)`);
+})().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});
