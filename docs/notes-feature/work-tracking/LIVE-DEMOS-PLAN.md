@@ -1,5 +1,5 @@
 ---
-status: building — **L1 MERGED (PR #340, `586abf1c`, 2026-12-06)**, prod migration applied. P0 done: thinketh.is live, notetrellis.com on Vercel nameservers with apex + www 308 → thinketh.is; `*.notetrellis.com` waits on a green production deploy (blocked 2026-12-06 by the Google-fonts build failure, fixed on `fix/self-hosted-fonts`). **L2a BUILT 2026-12-06** on `feat/live-demos-l2` (9 MCP tools incl. `garden_demo_render`; `mcp:demos:smoke` 36/36). **L2b BUILT** same branch (demos in Finder, server-side). **L2b leftovers + L2c + L2d BUILT 2026-12-08** on `feat/live-demos-l2-finish` (toolchain mode, `garden` CLI + Claude Code plugin, cloud workspaces behind the cost wall) — unsmoked; the workspace switch is default OFF. §14 holds the AI-workflow design decided 2026-12-05/06. **§15 (third-party services: HubSpot, Intercom, Salesforce, …) drafted 2026-12-08**; it extends L4–L7 and adds L4b; V1–V18 in §11 are Open. **§16 (demo dependency trust list) decided 2026-12-08** (D35–D38); it adds L2e.
+status: building — **L1 MERGED (PR #340, `586abf1c`, 2026-12-06)**, prod migration applied. P0 done: thinketh.is live, notetrellis.com on Vercel nameservers with apex + www 308 → thinketh.is; `*.notetrellis.com` waits on a green production deploy (blocked 2026-12-06 by the Google-fonts build failure, fixed on `fix/self-hosted-fonts`). **L2a BUILT 2026-12-06** on `feat/live-demos-l2` (9 MCP tools incl. `garden_demo_render`; `mcp:demos:smoke` 36/36). **L2b BUILT** same branch (demos in Finder, server-side). **L2b leftovers + L2c + L2d BUILT 2026-12-08** on `feat/live-demos-l2-finish` (toolchain mode, `garden` CLI + Claude Code plugin, cloud workspaces behind the cost wall) — unsmoked; the workspace switch is default OFF. §14 holds the AI-workflow design decided 2026-12-05/06. **§15 (third-party services: HubSpot, Intercom, Salesforce, …) drafted 2026-12-08**; it extends L4–L7 and adds L4b; V1–V11 in §11 are Open; V12–V18 decided 2026-12-08. **§16 (demo dependency trust list) decided 2026-12-08** (D35–D38); it adds L2e.
 created: 2026-12-02
 updated: 2026-12-08
 owner_decisions: one demo origin for all demos — **notetrellis.com**, freed when the platform rebrands to **thinketh.is**; a subdomain per demo with a random suffix; demos are public and expire; cross-demo isolation is not a concern; the demo domain talks to DG only through fixed gateway endpoints; DG publishes one-way; everything stays in this repo; **Live Demo is a content type under + New → Code**; expiry lives on that item; no approval workflow for gateway actions; AI may publish and unpublish; drafts are visible only to their signed-in creator; prospect AI chats live 30 days; email goes through Resend (shared with notifications).
@@ -561,7 +561,7 @@ Built 2026-12-08 (D35–D39).
 - [ ] Actions: `n8n`, `email` (Resend, shared send module), `sms` via n8n, inbound
       `webhook`, `stripe` test mode (live keys refused).
 - [ ] **Third-party services, part 1 (§15):** `.env` entries typed (`value` only here);
-      vendor profile registry with `generic`, `stripe`, `hubspot`, `intercom`; the `vendor`
+      vendor profile registry with `stripe`, `hubspot`, `intercom` (no `generic`, V13); the `vendor`
       action kind (§15.3); account probes + pins and Settings → *Test accounts I own*
       (§15.8); webhook verifiers (§15.6) and the hook → database target; per-app vendor
       receivers for HubSpot and Intercom; per-profile kill switch.
@@ -634,7 +634,7 @@ Built 2026-12-08 (D35–D39).
 | `demos:gateway:smoke` (not in `build`; needs the local DB) | L3 | 66 end-to-end checks through `serveDemoRequest` |
 | `private:content:check` (extended) | L3 | The `db.read` egress seam |
 | `env:secrets:check` | L4 | Names-only at every egress seam; live Stripe keys refused; **every profile's live key shapes refused; `oauth` entries names-only (L4b)** |
-| `demos:vendors:check` | L4 (+L4b, L6) | Host and path outside the action refused; redirects refused; `generic` refuses private addresses; responses stripped to the declared shape; the secret never in a response or log; production probes refuse per profile (fixtures); each verifier accepts the vendor's documented example and rejects a changed body, an old timestamp and a replay; per-app receivers route only to pinned demos; `sign` ignores a subject in the request |
+| `demos:vendors:check` | L4 (+L4b, L6) | Host and path outside the action refused; redirects refused; no action can name a host outside a vetted profile; responses stripped to the declared shape; the secret never in a response or log; production probes refuse per profile (fixtures); each verifier accepts the vendor's documented example and rejects a changed body, an old timestamp and a replay; per-app receivers route only to pinned demos; `sign` ignores a subject in the request |
 | `containers:check` (existing) | L1 | `demo` classified as a holder |
 | `demos:tools:check` (extended) | L2c/L2d | tar round-trip, toolchain settings, build claims, workspace policy, spend-webhook signature, the cron on GET, drafts never start a machine, `garden_demo_run` behind `garden:demos` |
 | `demos:guidance:check` | L2c | The Claude Code skill matches `ai-guidance.ts` |
@@ -702,13 +702,13 @@ All new gates go into `build` and `ci:gates` and are mutation-tested before merg
 | Open · V9 | Records a demo created in a vendor test account: **tagged `dg_demo=<slug>`** and listed for bulk delete in the Demos overview, or deleted automatically at expiry? |
 | Open · V10 | The AI may add presets and create `.env` **names**, but **never reads or writes values**; the owner fills them in the form editor (§15.7) |
 | Open · V11 | The owner may keep one `Vendors/.env` of test-account keys **outside** demos and link it in; a prospect's credentials always live inside that prospect's demo (§15.3) |
-| Open · V12 | Stripe in DG: the official `stripe` SDK (18.8 MB unpacked, keeps up with API changes) or REST plus a hand-written signature check, as D29 did for Vercel Sandbox. Decides L4 checkout too (§15.11) |
-| Open · V13 | Keep the `generic` vendor profile in v1? It is the only reason DG needs protection against being pointed at internal addresses (a connect-time address check); without it every host comes from a vetted profile (§15.3, §15.11) |
-| Open · V14 | `jose` added directly in L6, `oauth4webapi` in L4b (§15.11) |
-| Open · V15 | Hand-written HMAC webhook checks in `node:crypto`, each pinned to the vendor's documented example, rather than a library (§15.11) |
-| Open · V16 | CDN imports in build-free pages: checked at publish against the same list and release age; unpinned URLs warn in v1 (§16.7) |
-| Open · V17 | The minimum release age: **7 days** recommended (pnpm 11's default is 1 day) (§16.2) |
-| Open · V18 | The auto-accept metadata bar: ≥ 2 years old, ≥ 1 M weekly downloads, provenance, no install scripts, no malicious or open high/critical advisory, not a look-alike name; plus `@types/*` and the ★ scopes (§16.5) |
+| V12 ✓ | **Stripe over REST, no `stripe` SDK** — checkout calls are plain `fetch`, and the webhook check is hand-written in `node:crypto`, as D29 did for Vercel Sandbox (§15.11; owner, 2026-12-08) |
+| V13 ✓ | **No `generic` vendor profile in v1.** Every host comes from a vetted profile, so DG needs no private-address protection yet; `generic` returns only with a connect-time address check (§15.3; owner, 2026-12-08) |
+| V14 ✓ | `jose` added directly in L6, `oauth4webapi` in L4b (§15.11; owner, 2026-12-08) |
+| V15 ✓ | Hand-written HMAC webhook checks in `node:crypto`, each pinned to the vendor's documented example (§15.11; owner, 2026-12-08) |
+| V16 ✓ | CDN imports in build-free pages are checked at publish against the same list and release age; unpinned URLs warn in v1 (§16.7; owner, 2026-12-08) |
+| V17 ✓ | Minimum release age **7 days** (§16.2; owner, 2026-12-08) |
+| V18 ✓ | The auto-accept classes of §16.5: `@types/*`, the ★ scopes, and the metadata bar (≥ 2 years old, ≥ 1 M weekly downloads, provenance, no install scripts, no malicious or open high/critical advisory, not a look-alike name) (owner, 2026-12-08) |
 
 ## 12. Out of scope
 
@@ -867,7 +867,7 @@ The next four follow the same pattern and need no new design:
 | Segment | Write key in analytics.js (public by design) | HTTP Tracking API with the write key [20] | Source functions receive webhooks (`onRequest`); the Webhooks destination posts events to a URL [21] | No test mode: a source per demo, workspace pinned and listed |
 | Calendly | Embed, no key | Personal access token or OAuth | `Calendly-Webhook-Signature: t=…,v1=…` = hex HMAC-SHA256 of `"<t>." + raw body`; reject older than 180 s [22] | No sandbox: a dedicated demo account, pinned and listed |
 | Zendesk | Web Widget key | API token | `X-Zendesk-Webhook-Signature` = base64 HMAC-SHA256 of timestamp + body, with `…-Signature-Timestamp` [23] | Trial or sandbox; subdomain pinned and listed |
-| Stripe (beyond checkout) | `pk_test_` | **`rk_test_` preferred** (restricted key) | `Stripe-Signature`, verified with the official `stripe` package's `webhooks.constructEvent` [25] | Stripe sandboxes; the key prefix is the tell (`_test_` / `_live_`) [24] |
+| Stripe (beyond checkout) | `pk_test_` | **`rk_test_` preferred** (restricted key) | `Stripe-Signature`, verified in `node:crypto` against Stripe's documented scheme (V12) [25] | Stripe sandboxes; the key prefix is the tell (`_test_` / `_live_`) [24] |
 
 ### 15.3 The outbound action: one `vendor` kind with vendor profiles
 
@@ -880,8 +880,9 @@ vendor *profile*: data, plus at most a probe and a verifier.** (V1)
   shared code is a profile under another name.
 - Vendors differ in a few declarative ways: host, auth scheme, how to tell production, how
   they sign webhooks, what their keys look like. That fits a profile, not a kind.
-- A **`generic`** profile covers the long tail (any HTTPS API with a bearer or header key)
-  under the same rules. A new vendor needs code only when it needs a probe or a verifier.
+- A **`generic`** profile could cover the long tail (any HTTPS API with a bearer or header
+  key) under the same rules. **Not in v1 (V13):** until then every host comes from a vetted
+  profile, and a new vendor is a new profile file.
 
 **Vendor profile** (`extensions/live-demos/lib/vendors/<id>.ts`, one file per vendor, an
 exhaustive registry like `HOLDING_POLICY`):
@@ -918,8 +919,9 @@ status and latency. The log never holds the body or the secret. A vendor's error
 never passed to the page verbatim: the page gets `{ ok: false, status, code }`, and the
 logged copy is scrubbed of the secret first, because error bodies can echo a token.
 
-**`generic` only:** the owner types the host; HTTPS only; DG and notetrellis.com hosts
-refused; resolved addresses in private or reserved ranges refused (`ipaddr.js`).
+**When `generic` arrives (after v1):** the owner types the host; HTTPS only; DG and
+notetrellis.com hosts refused; addresses in private or reserved ranges refused **at connect
+time** (Node's `net.BlockList`), not only when the host is first resolved.
 
 **How it stays inside L3's rules:** the resource an action reaches is an `.env` **entry**.
 `targetId` is an `.env` item inside the demo, or one linked in the sidebar like any outside
@@ -1018,13 +1020,13 @@ Rules for every verifier:
 |---|---|---|---|
 | `hubspot-v3` | HubSpot | HMAC-SHA256 of method + URI + body + timestamp, base64, ≤ 5 min [5] | `node:crypto`. The URI is DG's public URL as registered with HubSpot, not `request.url` behind the proxy |
 | `intercom-sha1` | Intercom | `sha1=` HMAC-SHA1 of the body [10]. No timestamp, so the event-id dedupe is the replay guard | `node:crypto` |
-| `stripe` | Stripe | `Stripe-Signature` [25] | The official `stripe` package |
+| `stripe` | Stripe | `Stripe-Signature`: HMAC-SHA256 (`whsec_` secret) of `"<t>." + body`, ≤ 5 min [25] | `node:crypto` (V12: no SDK) |
 | `calendly` | Calendly | `t` / `v1`, ≤ 180 s [22] | `node:crypto` |
 | `zendesk` | Zendesk | base64 HMAC-SHA256 of timestamp + body [23] | `node:crypto` |
 | `standard-webhooks` | Svix-format senders | `webhook-id` / `-timestamp` / `-signature` | `standardwebhooks`: the scheme Resend's `webhooks.verify` already checks in `app/api/email/webhook/route.ts` |
 | `shared-header` | Salesforce Flow HTTP Callout (a Named Credential's custom header), Segment's Webhooks destination, n8n | A header equals an `.env` secret | `node:crypto`. The weakest verifier, offered only where the vendor can't sign |
 
-Four verifiers use `node:crypto` directly because each is about ten lines. The vendors'
+Five verifiers use `node:crypto` directly because each is about ten lines (V15). The vendors'
 official helpers, where they exist, come bundled in full API clients. The gate checks each
 verifier against the vendor's documented example.
 
@@ -1097,12 +1099,12 @@ of scope, like live payments (§12). V3 asks the owner to confirm this.
 
 | Risk | What stops it |
 |---|---|
-| Reaching arbitrary URLs through the gateway | The page never supplies a URL: profile host + `URLPattern` + declared inputs; redirects refused; `generic` refuses private addresses |
+| Reaching arbitrary URLs through the gateway | The page never supplies a URL: vetted profile host + `URLPattern` + declared inputs; redirects refused; no `generic` profile in v1 (V13) |
 | Reading out the vendor account | The response is stripped to a declared shape; only test accounts, so nothing real is behind them; query and search endpoints only through fixed templates |
 | Burning vendor API quota (several demos share one test account) | Caps per visitor, per action per day, and **per vendor account per day across all demos**; Firewall rules in front |
 | Spam into a test CRM | Caps; every created record tagged `dg_demo=<slug>` where the vendor allows it; cleanup at expiry is V9 |
 | Minting identities | `sign` takes its subject from the session only |
-| Vendor features billed per use (AI agent resolutions, SMS, paid sends) | Presets never wire them; a `generic` action shows a warning chip. DG can't see the vendor's bill, so the caps are the control |
+| Vendor features billed per use (AI agent resolutions, SMS, paid sends) | Presets never wire them, and profiles leave their endpoints out. DG can't see the vendor's bill, so the caps are the control |
 | Forged or replayed webhooks | Verifiers + event-id dedupe |
 | A secret leaking through an error | Vendor error bodies never reach the page; the logged copy is scrubbed of the secret |
 | Draft hosts | L3's third-party-script rule covers snippets; draft calls count against the same caps and log `draft: true` |
@@ -1118,7 +1120,7 @@ accounts, Intercom development workspaces, Salesforce Developer Edition, Stripe 
 
 | Phase | Adds | Estimate |
 |---|---|---|
-| **L4** (extended) | Typed `.env` entries (`value` only); the profile registry + `generic`, `stripe`, `hubspot`, `intercom` profiles; the `vendor` kind; account pins + the test-accounts list; all verifiers; the per-app vendor receivers; hook → database; gate `demos:vendors:check` | +2–3 days (L4 becomes 6–8) |
+| **L4** (extended) | Typed `.env` entries (`value` only); the profile registry + `stripe`, `hubspot`, `intercom` profiles; the `vendor` kind; account pins + the test-accounts list; all verifiers; the per-app vendor receivers; hook → database; gate `demos:vendors:check` | +2–3 days (L4 becomes 6–8) |
 | **L4b — Vendor connections (new)** | `oauth` entries; the Salesforce profile; client credentials; the consent link (PKCE, rotation lock, revoke on production); revocation in the sweep; the preset catalog, *Add integration* and `garden_demo_integrate`; Segment, Calendly and Zendesk profiles | 4–5 days |
 | **L5** | The demo assistant may call the demo's **read-only** `vendor` actions as tools (V8) | +0.5 day |
 | **L6** | The `sign` action + `dg.sign()`; namespaced persona ids; Intercom JWT and the HubSpot visitor token | +1 day |
@@ -1178,7 +1180,8 @@ and `standardwebhooks` only through `resend`).
 | Intercom JWT; a Salesforce JWT-bearer assertion if ever needed | `jose` (panva, no dependencies) | L6 |
 | Salesforce OAuth: PKCE, code exchange, rotating refresh, client credentials | `oauth4webapi` (panva, no dependencies, certified client) | L4b |
 | Path matching | WHATWG `URLPattern`, built into Node (confirm the project's Node version) | L4 |
-| Refusing private addresses (`generic` only) | Node's built-in `net.BlockList` instead of `ipaddr.js` | L4 |
+| Stripe checkout and webhooks | REST over `fetch` + `node:crypto`; no `stripe` SDK (V12) | L4 |
+| Refusing private addresses | Not needed in v1: no `generic` profile (V13). Later, Node's built-in `net.BlockList` at connect time | After v1 |
 | Inputs and response stripping | `zod` (already direct) | L4 |
 | HMAC webhook checks (HubSpot, Intercom, Calendly, Zendesk) | `node:crypto`, about 10 lines each, pinned to each vendor's documented example | L4 |
 | Svix-format webhooks | Not needed by any first-wave vendor; `standardwebhooks` as a direct dependency only when one is | Later |
@@ -1219,7 +1222,7 @@ The list governs **demo packages only**. DG's own dependencies are decided in re
   requests. Two rules cover what a new version can bring:
   - **Release age:** a version younger than the minimum age is never installed. The
     hijacked releases of 2025 (`chalk`/`debug` in September, the Shai-Hulud worm) were
-    caught within hours to days. Recommended: **7 days** (V17).
+    caught within hours to days. **7 days** (V17, decided).
   - **Install scripts off.** A package may run `preinstall` / `install` / `postinstall`
     only if its entry says so. In the seed only `esbuild` needs it.
 - **Only registry packages.** Git URLs, tarball URLs, `file:` and `link:` specs are refused
@@ -1337,7 +1340,7 @@ straight from a public CDN when the prospect's browser opens them:
 ```
 
 These are dependencies too: npm packages served by jsDelivr, unpkg, esm.sh or cdnjs.
-Claude Design artifacts use them constantly. **Recommendation:** publish preflight maps
+Claude Design artifacts use them constantly. **Decided (V16):** publish preflight maps
 those URLs to `name@version` and applies the same list and release age; an untrusted
 package blocks with the same request flow. A URL without an exact version follows
 "latest", so release age can't be checked: **warn** in v1, block later. Vendor snippets
