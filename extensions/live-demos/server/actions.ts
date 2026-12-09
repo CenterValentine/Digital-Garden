@@ -1,0 +1,216 @@
+/**
+ * Live Demo actions, server half (LIVE-DEMOS-PLAN §6, L3).
+ *
+ * Reads `garden.actions.json` from the demo's site root and RESOLVES it
+ * against the databases INSIDE the demo (the demo's own subtree — never the
+ * pointed site folder's surroundings, never the rest of the garden). The
+ * result is what a release freezes and what a draft executes live.
+ *
+ * `demoOwnsDatabase` is the one fence the gateway and the data tools share:
+ * a database counts as the demo's only while it sits under the demo node and
+ * belongs to the demo's owner. Pinned by `pnpm demos:gateway:check`.
+ */
+
+import { prisma } from "@/lib/database/client";
+import { collectSubtree } from "@/lib/features/trash/subtree";
+import { findEnclosingDemo } from "@/lib/domain/content/demo-nesting.server";
+import { loadTable } from "@/lib/domain/data/server/queries";
+import type { DataTable } from "@/lib/domain/data";
+import {
+  DEMO_ACTIONS_FILE,
+  gatewayColumnProblem,
+  parseDemoActionsFile,
+  type DeclaredAction,
+  type DemoBackendSummary,
+  type ResolvedAction,
+  type ResolvedField,
+} from "../lib/actions";
+import { resolveDemoSiteRoot, type DemoPlanWithContent, type DemoRecord } from "./service";
+
+export interface DemoActionsState {
+  /** The file exists at the site root. */
+  declared: boolean;
+  actions: ResolvedAction[];
+  /** Every problem, named; any error means nothing resolves (publish blocks). */
+  errors: string[];
+}
+
+export interface DemoDatabase {
+  id: string;
+  title: string;
+  /** Folder path inside the demo, e.g. "data/Leads". */
+  path: string;
+}
+
+/** Databases under the demo node (live, owned by the demo's owner). */
+export async function listDemoDatabases(demo: Pick<DemoRecord, "contentId" | "ownerId">): Promise<DemoDatabase[]> {
+  const subtree = await collectSubtree(demo.contentId);
+  const live = subtree.filter((row) => row.deletedAt === null && row.ownerId === demo.ownerId);
+  const ids = live.map((row) => row.id);
+  if (ids.length === 0) return [];
+  const nodes = await prisma.contentNode.findMany({
+    where: { id: { in: ids }, deletedAt: null },
+    select: { id: true, parentId: true, title: true, contentType: true },
+  });
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const pathOf = (id: string): string => {
+    const parts: string[] = [];
+    let current = byId.get(id);
+    let guard = 0;
+    while (current && current.id !== demo.contentId && guard++ < 64) {
+      parts.unshift(current.title);
+      current = current.parentId ? byId.get(current.parentId) : undefined;
+    }
+    return parts.join("/");
+  };
+  return nodes
+    .filter((n) => n.contentType === "data")
+    .map((n) => ({ id: n.id, title: n.title, path: pathOf(n.id) }))
+    .sort((a, b) => a.path.localeCompare(b.path));
+}
+
+/** The fence: is `databaseId` a live database inside this demo, owned by its owner? */
+export async function demoOwnsDatabase(demo: Pick<DemoRecord, "contentId" | "ownerId">, databaseId: string): Promise<boolean> {
+  if (!/^[0-9a-f-]{36}$/i.test(databaseId)) return false;
+  const node = await prisma.contentNode.findFirst({
+    where: { id: databaseId, deletedAt: null, contentType: "data", ownerId: demo.ownerId },
+    select: { id: true },
+  });
+  if (!node) return false;
+  const enclosing = await findEnclosingDemo(databaseId);
+  return enclosing?.id === demo.contentId;
+}
+
+export function matchDatabase(ref: string, databases: DemoDatabase[]): { db?: DemoDatabase; error?: string } {
+  const needle = ref.trim().toLowerCase();
+  const byId = databases.find((d) => d.id === ref.trim());
+  if (byId) return { db: byId };
+  const byPath = databases.filter((d) => d.path.toLowerCase() === needle);
+  if (byPath.length === 1) return { db: byPath[0] };
+  const byTitle = databases.filter((d) => d.title.trim().toLowerCase() === needle);
+  if (byTitle.length === 1) return { db: byTitle[0] };
+  if (byTitle.length > 1) {
+    return { error: `more than one database inside the demo is called "${ref}" (${byTitle.map((d) => d.path).join(", ")}); use its path.` };
+  }
+  return {
+    error: databases.length
+      ? `no database called "${ref}" inside this demo. Databases here: ${databases.map((d) => d.path).join(", ")}.`
+      : `no database called "${ref}" inside this demo — this demo has no databases yet (create one with garden_demo_data or + New inside the demo).`,
+  };
+}
+
+function resolveOne(action: DeclaredAction, table: DataTable, db: DemoDatabase, errors: string[]): ResolvedAction | null {
+  const where = `Action "${action.alias}"`;
+  if (table.mode !== "inline") {
+    errors.push(`${where}: "${db.title}" is a ${table.mode} database; demos read and write ordinary (inline) databases only.`);
+    return null;
+  }
+  const live = table.columns.filter((c) => !c.deletedAt);
+  const fields: ResolvedField[] = [];
+  let ok = true;
+  for (const f of action.fields) {
+    const needle = f.column.trim().toLowerCase();
+    const column = live.find((c) => c.key === f.column) ?? live.find((c) => c.name.trim().toLowerCase() === needle);
+    if (!column) {
+      errors.push(`${where}: no column "${f.column}" in "${db.title}". Columns: ${live.map((c) => c.name).join(", ")}.`);
+      ok = false;
+      continue;
+    }
+    const problem = gatewayColumnProblem(action.kind, column);
+    if (problem) {
+      errors.push(`${where}: ${problem}`);
+      ok = false;
+      continue;
+    }
+    fields.push({ field: f.field, columnKey: column.key, columnName: column.name, type: column.type });
+  }
+  let viewId: string | null = null;
+  if (action.view) {
+    const needle = action.view.toLowerCase();
+    // Shared views only: a personal view is one person's lens, not a site's.
+    const view = table.views.find((v) => v.access !== "personal" && (v.id === action.view || v.name.trim().toLowerCase() === needle));
+    if (!view) {
+      errors.push(`${where}: no shared view "${action.view}" on "${db.title}". Views: ${table.views.filter((v) => v.access !== "personal").map((v) => v.name).join(", ") || "(none)"}.`);
+      ok = false;
+    } else viewId = view.id;
+  }
+  if (!ok) return null;
+  return { alias: action.alias, kind: action.kind, databaseId: db.id, databaseTitle: db.title, fields, viewId, limit: action.limit, rows: action.rows };
+}
+
+/** The actions file's text, if the site root has one. */
+export function findActionsFileText(demo: DemoRecord, site: DemoPlanWithContent): { nodeId: string; text: string } | null {
+  const rootId = resolveDemoSiteRoot(demo);
+  const node = site.nodes.find((n) => n.parentId === rootId && n.title === DEMO_ACTIONS_FILE && n.contentType === "code");
+  if (!node) return null;
+  const text = site.texts.get(node.id);
+  return text === undefined ? null : { nodeId: node.id, text };
+}
+
+/** Parse + resolve the demo's actions as they stand now. */
+export async function resolveDemoActions(demo: DemoRecord, site: DemoPlanWithContent): Promise<DemoActionsState> {
+  const file = findActionsFileText(demo, site);
+  if (!file) return { declared: false, actions: [], errors: [] };
+  const parsed = parseDemoActionsFile(file.text);
+  const errors = [...parsed.errors];
+  if (parsed.actions.length === 0) return { declared: true, actions: [], errors };
+
+  const databases = await listDemoDatabases(demo);
+  const tables = new Map<string, DataTable | null>();
+  const actions: ResolvedAction[] = [];
+  for (const action of parsed.actions) {
+    const match = matchDatabase(action.database, databases);
+    if (!match.db) {
+      errors.push(`Action "${action.alias}": ${match.error}`);
+      continue;
+    }
+    if (!tables.has(match.db.id)) tables.set(match.db.id, await loadTable(match.db.id));
+    const table = tables.get(match.db.id);
+    if (!table) {
+      errors.push(`Action "${action.alias}": "${match.db.title}" couldn't be loaded.`);
+      continue;
+    }
+    const resolved = resolveOne(action, table, match.db, errors);
+    if (resolved) actions.push(resolved);
+  }
+  return { declared: true, actions: errors.length ? [] : actions, errors };
+}
+
+/** Everything the Live Demo tab shows about the demo's backend. */
+export async function summarizeDemoBackend(demo: DemoRecord, site: DemoPlanWithContent): Promise<DemoBackendSummary> {
+  const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const [state, databases, release, grouped] = await Promise.all([
+    resolveDemoActions(demo, site),
+    listDemoDatabases(demo),
+    demo.currentReleaseId ? prisma.demoRelease.findUnique({ where: { id: demo.currentReleaseId }, select: { manifest: true } }) : null,
+    prisma.demoEvent.groupBy({
+      by: ["outcome"],
+      where: { demoId: demo.contentId, kind: "action", draft: false, at: { gte: weekAgo } },
+      _count: { _all: true },
+    }),
+  ]);
+  const released = ((release?.manifest as { actions?: ResolvedAction[] } | null)?.actions ?? []).map((a) => a.alias);
+  const activity = { ok: 0, denied: 0, limited: 0, error: 0 };
+  for (const row of grouped) {
+    if (row.outcome in activity) activity[row.outcome as keyof typeof activity] = row._count._all;
+  }
+  return {
+    declared: state.declared,
+    errors: state.errors,
+    actions: state.actions.map((a) => ({
+      alias: a.alias,
+      kind: a.kind,
+      databaseTitle: a.databaseTitle,
+      fields: a.fields.map((f) => f.field),
+      enabled: !demo.settings.actionsDisabled.includes(a.alias),
+      inRelease: released.includes(a.alias),
+    })),
+    releaseOnly: released.filter((alias) => !state.actions.some((a) => a.alias === alias)),
+    databases: databases.map((d) => {
+      const seed = demo.settings.seeds[d.id];
+      return { id: d.id, path: d.path, seed: seed ? { rows: seed.rows, savedAt: seed.savedAt } : null };
+    }),
+    thirdPartyInDrafts: demo.settings.thirdPartyInDrafts,
+    activity7d: activity,
+  };
+}

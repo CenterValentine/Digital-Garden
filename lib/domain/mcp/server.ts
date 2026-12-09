@@ -40,6 +40,7 @@ import {
   demoReadInput,
   demoRenderInput,
   demoRunInput,
+  demoDataInput,
   demoSearchInput,
   demoWriteInput,
   deleteRowsInput,
@@ -70,7 +71,7 @@ import { recordSitting } from "./tools/sitting";
 import { deleteColumns, renameColumns } from "./tools/restructure";
 import { chatInScope, readChat, searchChats } from "./tools/chats";
 import { reportIssue } from "./tools/issues";
-import { demoCheck, demoCreate, demoDelete, demoEdit, demoFiles, demoPublish, demoRead, demoRender, demoRun, demoSearch, demoWrite } from "./tools/demos";
+import { demoCheck, demoCreate, demoData, demoDelete, demoEdit, demoFiles, demoPublish, demoRead, demoRender, demoRun, demoSearch, demoWrite } from "./tools/demos";
 import { DEMO_SERVER_INSTRUCTIONS } from "@/extensions/live-demos/lib/ai-guidance";
 import { REPORT_ISSUE_PROMPT, listCharterPrompts, renderCharter } from "./prompts";
 import {
@@ -396,6 +397,18 @@ export function createGardenMcpServer(server: McpServer): void {
   );
 
   server.registerTool(
+    "garden_demo_data",
+    {
+      title: "Manage a Live Demo's databases",
+      description:
+        "The backend data of a Live Demo. list shows the demo's databases, their saved seeds, and how its garden.actions.json resolves (the actions a page calls with dg.call). create makes a database INSIDE the demo; clear, save-seed, reset (back to the saved seed, e.g. between pitches) and delete (to the trash) work only on databases inside this demo — never on any other database. Rows themselves: garden_query_rows / garden_insert_rows.",
+      inputSchema: demoDataInput,
+      annotations: DESTRUCTIVE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:demos", "manage Live Demo databases") ?? demoData(s.scope, args))
+  );
+
+  server.registerTool(
     "garden_demo_run",
     {
       title: "Run a command in a Live Demo's cloud workspace",
@@ -404,7 +417,12 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: demoRunInput,
       annotations: WRITE,
     },
-    withSession(async (s, args) => requireCapability(s, "garden:demos", "run commands for Live Demos") ?? demoRun(s.scope, args))
+    withSession(async (s, args) =>
+      // Both: the run edits the demo's files (garden:demos) AND spends money (garden:demos-run, D16).
+      requireCapability(s, "garden:demos", "run commands for Live Demos") ??
+      requireCapability(s, "garden:demos-run", "run commands in a cloud workspace") ??
+      demoRun(s.scope, args),
+    )
   );
 
   // ── files ─────────────────────────────────────────────────────────────

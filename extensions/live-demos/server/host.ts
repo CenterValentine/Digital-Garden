@@ -16,19 +16,19 @@
  * a machine: that costs money, so only an explicit action does.
  */
 
-import { createHmac, randomBytes } from "node:crypto";
 import { prisma } from "@/lib/database/client";
 import { getUserStorageProvider } from "@/lib/infrastructure/storage";
 import { classifyDemoHost, resolveSitePath, siteFilePathFromRequest } from "../lib/host";
 import { demoMimeType, isHtmlPath } from "../lib/mime";
-import { demoServability, draftTokenUsable, type DemoUnservableReason } from "../lib/servability";
-import { readDemoSlug, rememberDemoSlug, type CachedDemo } from "./cache";
+import { demoServability, type DemoUnservableReason } from "../lib/servability";
+import { VISITOR_COOKIE, hashIp, loadDraftDemo, loadLiveDemo, visitorFor } from "./demo-lookup";
+import type { CachedDemo } from "./cache";
+import { isReservedDemoPath } from "../lib/actions";
+import { serveGatewayRequest } from "./gateway";
 import { areDemosDisabled, getDemoOrigin } from "./config";
 import { planDemoSite, type DemoRecord } from "./service";
-import { readDemoSettings } from "../lib/demo-settings";
 import { keepAliveFromDraft } from "./workspace";
 
-const VISITOR_COOKIE = "dg_v";
 
 /**
  * Inline scripts, eval and any CDN: AI-written mocks lean on all three, and
@@ -38,9 +38,32 @@ const VISITOR_COOKIE = "dg_v";
 const DEMO_CSP =
   "default-src * data: blob: 'unsafe-inline' 'unsafe-eval'; frame-ancestors *";
 
-function baseHeaders(draft: boolean): Headers {
+/**
+ * Library CDNs a draft may load scripts from. Everything else that RUNS code
+ * (tracking and chat snippets: HubSpot, Intercom, Segment…) is blocked on
+ * drafts unless the demo opts in: a draft's hostname is its credential, and
+ * those snippets report page URLs to their vendor. Images, styles, fonts and
+ * fetches stay open — only scripts can read and send the address on their own.
+ */
+export const DRAFT_SCRIPT_HOSTS = [
+  "https://cdn.jsdelivr.net",
+  "https://unpkg.com",
+  "https://cdnjs.cloudflare.com",
+  "https://esm.sh",
+  "https://cdn.skypack.dev",
+  "https://ga.jspm.io",
+  "https://cdn.tailwindcss.com",
+  "https://code.jquery.com",
+  "https://d3js.org",
+  "https://cdn.plot.ly",
+] as const;
+
+export const DRAFT_CSP = `default-src * data: blob: 'unsafe-inline' 'unsafe-eval'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: ${DRAFT_SCRIPT_HOSTS.join(" ")}; frame-ancestors *`;
+
+/** `thirdParty`: drafts only — the demo's "Load third-party scripts in drafts" switch. */
+function baseHeaders(draft: boolean, thirdParty = false): Headers {
   const headers = new Headers();
-  headers.set("Content-Security-Policy", DEMO_CSP);
+  headers.set("Content-Security-Policy", draft && !thirdParty ? DRAFT_CSP : DEMO_CSP);
   headers.set("X-Robots-Tag", "noindex, nofollow");
   headers.set("X-Content-Type-Options", "nosniff");
   // A draft's hostname IS its credential: never send it to third-party CDNs.
@@ -70,54 +93,6 @@ main{max-width:28rem;padding:2rem 1.25rem;text-align:center}h1{font-size:1.375re
   return new Response(html, { status: copy.status, headers });
 }
 
-async function loadLiveDemo(slug: string): Promise<CachedDemo | null> {
-  const cached = readDemoSlug(slug);
-  if (cached !== undefined) return cached;
-  const row = await prisma.demoPayload.findFirst({
-    where: { slug, content: { deletedAt: null } },
-    select: {
-      contentId: true,
-      status: true,
-      expiresAt: true,
-      currentReleaseId: true,
-      content: { select: { ownerId: true } },
-    },
-  });
-  let value: CachedDemo | null = null;
-  if (row) {
-    const release = row.currentReleaseId
-      ? await prisma.demoRelease.findUnique({ where: { id: row.currentReleaseId }, select: { manifest: true } })
-      : null;
-    const manifest = (release?.manifest as { files?: CachedDemo["manifest"] } | null)?.files ?? null;
-    value = {
-      contentId: row.contentId,
-      ownerId: row.content.ownerId,
-      status: row.status,
-      expiresAt: row.expiresAt,
-      currentReleaseId: row.currentReleaseId,
-      manifest,
-    };
-  }
-  rememberDemoSlug(slug, value);
-  return value;
-}
-
-function hashIp(ip: string | null): string | null {
-  if (!ip) return null;
-  const secret = process.env.STORAGE_ENCRYPTION_KEY ?? "live-demos";
-  return createHmac("sha256", `demo-ip:${secret}`).update(ip).digest("hex").slice(0, 32);
-}
-
-function readCookie(request: Request, name: string): string | null {
-  const header = request.headers.get("cookie");
-  if (!header) return null;
-  for (const part of header.split(";")) {
-    const [key, ...rest] = part.trim().split("=");
-    if (key === name) return rest.join("=") || null;
-  }
-  return null;
-}
-
 function logView(demoId: string, path: string, request: Request, visitorId: string, draft: boolean): void {
   const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
   prisma.demoEvent
@@ -133,12 +108,6 @@ function logView(demoId: string, path: string, request: Request, visitorId: stri
       },
     })
     .catch(() => undefined);
-}
-
-function visitorFor(request: Request): { id: string; isNew: boolean } {
-  const existing = readCookie(request, VISITOR_COOKIE);
-  if (existing && /^[a-f0-9]{32}$/.test(existing)) return { id: existing, isNew: false };
-  return { id: randomBytes(16).toString("hex"), isNew: true };
 }
 
 function withVisitorCookie(headers: Headers, visitor: { id: string; isNew: boolean }, secure: boolean): void {
@@ -179,42 +148,8 @@ async function serveLive(request: Request, slug: string, method: string): Promis
 }
 
 async function serveDraft(request: Request, token: string, method: string): Promise<Response> {
-  const row = await prisma.demoPreviewToken.findUnique({
-    where: { token },
-    select: {
-      expiresAt: true,
-      userId: true,
-      demo: {
-        select: {
-          contentId: true,
-          slug: true,
-          status: true,
-          expiresAt: true,
-          siteRootId: true,
-          currentReleaseId: true,
-          publishedAt: true,
-          settings: true,
-          content: { select: { ownerId: true, title: true, deletedAt: true } },
-        },
-      },
-    },
-  });
-  // Only the owner's own token, and only while it lasts (D4).
-  if (!row || !draftTokenUsable(row, new Date()) || row.demo.content.deletedAt || row.userId !== row.demo.content.ownerId) {
-    return endedPage("not-found", true);
-  }
-  const demo: DemoRecord = {
-    contentId: row.demo.contentId,
-    ownerId: row.demo.content.ownerId,
-    title: row.demo.content.title,
-    slug: row.demo.slug,
-    status: row.demo.status,
-    expiresAt: row.demo.expiresAt,
-    siteRootId: row.demo.siteRootId,
-    currentReleaseId: row.demo.currentReleaseId,
-    publishedAt: row.demo.publishedAt,
-    settings: readDemoSettings(row.demo.settings),
-  };
+  const demo = await loadDraftDemo(token);
+  if (!demo) return endedPage("not-found", true);
   if (demo.settings.toolchain) return serveToolchainDraft(request, demo, method);
 
   const site = await planDemoSite(demo);
@@ -224,7 +159,7 @@ async function serveDraft(request: Request, token: string, method: string): Prom
   const entry = path ? entries.get(path) : undefined;
   if (!path || !entry) return endedPage("not-found", true);
 
-  const headers = baseHeaders(true);
+  const headers = baseHeaders(true, demo.settings.thirdPartyInDrafts);
   headers.set("Cache-Control", "no-store");
   const text = site.texts.get(entry.nodeId);
   if (text !== undefined) {
@@ -245,8 +180,8 @@ const DROPPED_UPSTREAM = new Set(["connection", "keep-alive", "transfer-encoding
 
 const PAUSED_BAR = `<div id="dg-paused-bar" style="position:fixed;inset:auto 0 0 0;z-index:2147483647;padding:6px 12px;font:12px/1.4 system-ui,-apple-system,sans-serif;background:#1f1d1a;color:#ece9e4;text-align:center">Cloud session paused — this is the latest build. Start the dev server from the Live Demo tab to see unbuilt changes.</div>`;
 
-function noBuildPage(): Response {
-  const headers = baseHeaders(true);
+function noBuildPage(demo: DemoRecord): Response {
+  const headers = baseHeaders(true, demo.settings.thirdPartyInDrafts);
   headers.set("Content-Type", "text/html; charset=utf-8");
   headers.set("Cache-Control", "no-store");
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>No build yet</title><style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.5 system-ui,-apple-system,sans-serif}main{max-width:30rem;padding:2rem 1.25rem;text-align:center}p{opacity:.7}</style></head><body><main><h1>No build yet</h1><p>This demo has a build step. Build it on your Mac and publish with <code>garden publish-demo</code>, ask an AI to build it in the cloud workspace, or start the dev server from the Live Demo tab.</p></main></body></html>`;
@@ -265,7 +200,7 @@ async function serveToolchainDraft(request: Request, demo: DemoRecord, method: s
         signal: AbortSignal.timeout(20_000),
       });
       if (upstream.status !== 403) {
-        const headers = baseHeaders(true);
+        const headers = baseHeaders(true, demo.settings.thirdPartyInDrafts);
         upstream.headers.forEach((value, key) => {
           if (!DROPPED_UPSTREAM.has(key.toLowerCase())) headers.set(key, value);
         });
@@ -289,12 +224,12 @@ async function serveToolchainDraft(request: Request, demo: DemoRecord, method: s
     ? await prisma.demoRelease.findUnique({ where: { id: demo.currentReleaseId }, select: { manifest: true } })
     : null;
   const files = (release?.manifest as { files?: CachedDemo["manifest"] } | null)?.files ?? null;
-  if (!files) return noBuildPage();
+  if (!files) return noBuildPage(demo);
   const requested = siteFilePathFromRequest(url.pathname);
   const path = requested ? resolveSitePath(requested, (p) => Boolean(files[p])) : null;
   if (!path) return endedPage("not-found", true);
   const file = files[path];
-  const headers = baseHeaders(true);
+  const headers = baseHeaders(true, demo.settings.thirdPartyInDrafts);
   headers.set("Cache-Control", "no-store");
   headers.set("Content-Type", file.contentType || demoMimeType(path));
   if (method === "HEAD") return new Response(null, { status: 200, headers });
@@ -312,6 +247,8 @@ export async function serveDemoRequest(request: Request): Promise<Response> {
   const match = classifyDemoHost(request.headers.get("host"), getDemoOrigin());
   // Not a demo host: this route does not exist here (it must never serve on DG's origin).
   if (match.kind === "none") return new Response("Not found", { status: 404 });
+  // The garden's own paths on every demo host: the SDK, the gateway, tracking (L3).
+  if (isReservedDemoPath(new URL(request.url).pathname)) return serveGatewayRequest(request, match);
   const method = request.method.toUpperCase();
   if (method !== "GET" && method !== "HEAD") {
     const headers = baseHeaders(match.kind === "draft");

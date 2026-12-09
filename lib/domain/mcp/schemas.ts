@@ -457,6 +457,30 @@ export const demoRunInput = z.object({
   stop: z.boolean().optional().describe("Pause the cloud session now (its files and installs are kept)."),
 });
 
+export const demoDataInput = z.object({
+  demoId: demoIdField,
+  op: z
+    .enum(["list", "create", "clear", "save-seed", "reset", "delete"])
+    .describe(
+      'list: the demo\'s databases, saved seeds and how garden.actions.json resolves. create: a new database INSIDE the demo (title, columns; optional folder path inside the demo). clear: delete every row. save-seed: remember the current rows as the starting point. reset: replace the rows with the saved seed. delete: move the database to the trash. clear/reset/delete work ONLY on databases inside this demo.',
+    ),
+  database: z.string().max(300).optional().describe("clear · save-seed · reset · delete: the database's title or path inside the demo (from op list)."),
+  title: z.string().max(255).optional().describe("create: the new database's title."),
+  folder: z.string().max(500).optional().describe('create: a folder path inside the demo, e.g. "data". Default: the demo\'s top level.'),
+  columns: z
+    .array(
+      z.object({
+        name: z.string().min(1).max(255),
+        type: z.string().max(40).describe("text, longText, number, checkbox, date, select, multiSelect, status, url or email."),
+        options: z.array(z.string().max(100)).max(50).optional().describe("select · multiSelect · status: the choices."),
+        description: z.string().max(280).optional(),
+      }),
+    )
+    .max(30)
+    .optional()
+    .describe("create: the columns; the first is each row's title."),
+});
+
 export const demoRenderInput = z.object({
   demoId: demoIdField,
   path: z.string().max(1024).optional().describe('Page to open, e.g. "about.html" or "pricing". Default: the home page.'),

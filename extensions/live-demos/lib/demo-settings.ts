@@ -7,6 +7,11 @@
  * desktop by the helper or from the cloud workspace — never the source tree
  * itself (plan §14.2).
  *
+ * L3 adds the gateway's switches: actions are DECLARED in the demo's
+ * `garden.actions.json` and on unless listed in `actionsDisabled` (D2: on/off
+ * presets, no approvals), whether drafts may load third-party scripts, and
+ * where each demo database's saved seed lives (for "Reset to seed").
+ *
  * Pure — no Prisma, no React. Pinned by `pnpm demos:tools:check`.
  */
 
@@ -28,12 +33,28 @@ export interface DemoWorkspaceState {
   created?: boolean;
 }
 
+/** A demo database's saved starting rows (stored as a JSON file in the owner's storage). */
+export interface DemoSeedRef {
+  savedAt: string;
+  rows: number;
+  key: string;
+}
+
 export interface DemoSettings {
   toolchain: boolean;
   buildCommand: string;
   outputDir: string;
   devCommand: string;
   workspace: DemoWorkspaceState;
+  /** Action aliases switched off in the Live Demo tab. Everything declared is on otherwise. */
+  actionsDisabled: string[];
+  /**
+   * Drafts block third-party scripts by default: a draft's hostname is its
+   * credential, and tracking snippets (HubSpot, Intercom…) record page URLs.
+   */
+  thirdPartyInDrafts: boolean;
+  /** Database id → its saved seed. */
+  seeds: Record<string, DemoSeedRef>;
 }
 
 export const TOOLCHAIN_DEFAULTS = {
@@ -65,7 +86,23 @@ export function readDemoSettings(raw: unknown): DemoSettings {
       : TOOLCHAIN_DEFAULTS.outputDir,
     devCommand: text(s.devCommand, TOOLCHAIN_DEFAULTS.devCommand),
     workspace: { ...w },
+    actionsDisabled: Array.isArray(s.actionsDisabled)
+      ? [...new Set((s.actionsDisabled as unknown[]).filter((a): a is string => typeof a === "string" && /^[a-z0-9][a-z0-9-]{0,39}$/.test(a)))].slice(0, 30)
+      : [],
+    thirdPartyInDrafts: s.thirdPartyInDrafts === true,
+    seeds: readSeeds(s.seeds),
   };
+}
+
+function readSeeds(raw: unknown): Record<string, DemoSeedRef> {
+  const out: Record<string, DemoSeedRef> = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+    const v = value as Partial<DemoSeedRef> | null;
+    if (!/^[0-9a-f-]{36}$/i.test(id) || !v || typeof v.key !== "string" || typeof v.savedAt !== "string") continue;
+    out[id] = { key: v.key, savedAt: v.savedAt, rows: typeof v.rows === "number" ? v.rows : 0 };
+  }
+  return out;
 }
 
 /**

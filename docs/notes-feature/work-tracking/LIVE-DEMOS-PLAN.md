@@ -320,15 +320,29 @@ expire.
 
 ## 6. The gateway
 
-`POST /api/demo-gateway/<slug>/<alias>`: resolve the demo, check status, expiry and kill,
-find the enabled action, check limits, run it, log a `DemoEvent`. CORS allows
-`*.notetrellis.com` only, **no credentials; the gateway never reads DG session cookies.**
-The SDK is public; the slug and alias are identifiers, not secrets.
+**Built in L3 (D35): the gateway lives on the demo's own host**, under `/_dg/`:
+`GET /_dg/sdk.js`, `POST /_dg/api/<alias>`, `POST /_dg/track`
+(`extensions/live-demos/server/gateway.ts`, routed from `serveDemoRequest`). Same origin
+as the page, so **no CORS at all**. The demo is named by the Host header, never by the
+path or the body, so one demo can never call another's actions. **The gateway never reads a DG
+session**; the only cookie it reads is the demo's own `dg_v` visitor id. The SDK is public;
+aliases are identifiers, not secrets.
+
+Every call, in order: servable (live, unexpired, unpaused, kill off; drafts: the owner's
+token, and the kill covers drafts too) → the action is in the release (drafts: in
+`garden.actions.json` as it stands) → not switched off → body ≤ 16 KB → limits → the
+database is **still inside the demo** (`demoOwnsDatabase`, every call) → run → `DemoEvent`.
+
+**Actions are declared in a file**, `garden.actions.json` at the site root (never published
+as a file). Publish resolves each action to a database id, a view id and **immutable column
+keys** and freezes them into `DemoRelease.manifest.actions` (D36). Renaming a column
+doesn't break a live demo; removing one answers 409 naming the field.
 
 | Kind | Behaviour |
 |---|---|
-| `db.read` | A **saved view** of a database inside the demo: chosen columns, `stripPrivateContent` applied (new seam added to `pnpm private:content:check`) |
-| `db.insert` | `createRows` + `resolveColumnDefault`; per-column allowlist; rows marked demo-written; partial failure reported like `garden_insert_rows` |
+| `db.read` | All rows, a **shared saved view** (its filters and sorts), or `rows: "visitor"` (only the caller's own rows; none → an empty list, never all). Declared fields only; option **labels**, not ids; text through `stripPrivateText` (seam in `pnpm private:content:check`). `limit` ≤ 100 |
+| `db.insert` | Strict per field: declared fields only (typos refused by name), no objects, no new select options, text ≤ 2,000 (long text ≤ 10,000), email/url validated. `createRows` + `writeCells`; rows stamped `draftedBy: "demo"`, `draftedByRef: <visitor>` (never counted as AI-drafted) |
+| Readable / writable columns | text, longText, number, checkbox, date, select, multiSelect, status, url, email, phone (+ createdAt/updatedAt to read). Never: relation, person, contentLink, file, formula, rollup, lookup |
 | `n8n` | Runs a workflow item inside the demo through a public path beside the signed-in dispatch route; callbacks into the garden off by default |
 | `email` | **Resend**, through the same send module the notifications work introduces (`RESEND_API_KEY` / `EMAIL_FROM` already exist in production). The sender display name is per demo; the address is `@notetrellis.com` once that domain is verified in Resend (DKIM/SPF records go into Vercel DNS after P0 step 7). Recipient allowlist (default: the prospect's email domain), per-demo daily cap, a small "demo" footer |
 | `sms` | Through n8n (no direct provider in L4) |
@@ -338,10 +352,17 @@ The SDK is public; the slug and alias are identifiers, not secrets.
 | `login` | §8 |
 | `track` (built in) | Custom events from `dg.track()`; page views need no SDK, because the host logs HTML requests itself |
 
-**Abuse visibility:** Vercel Firewall rules in front (per IP, per host); `consumeRateLimit`
-per `(demo, alias, visitor)` for expensive kinds; payload caps; per-demo pause and global
-kill; an n8n alert when a demo hits limits or its errors spike. A **Demos overview** in the
-extension's settings page lists all demos, top denials, top limited visitors and spend.
+**Abuse visibility (built in L3):** `consumeRateLimit` per visitor (IP hash, else the
+`dg_v` cookie) per action per minute (read 60, insert 10), per demo per hour (3,000), track
+120/min; 16 KB bodies; per-demo pause and global kill; an **owner email** (Resend,
+`notifyOwnersInBackground`, at most one an hour per demo) when a demo is rate limited or its
+errors spike (> 20 in 10 min). A **Demos overview** (Settings → Extensions → Live Demos)
+lists every demo's 7-day calls, denials and limits, the busiest visitors and spend.
+Vercel Firewall rules in front are an **owner dashboard step** (see L3).
+
+**On/off switches** (`DemoPayload.settings.actionsDisabled`) apply to the live site at once
+(D2): the instance that saved forgets its cache immediately; other instances within the
+15-second slug cache.
 
 ---
 
@@ -469,6 +490,8 @@ L2 is now four phases. Desktop work never needs a sandbox; the cloud workspace e
       to the sandbox behind a secret header (§14.5).
 - [x] The cost wall (§14.6): ledger, $5/month ceiling, cleanup cron (GET), spend webhook.
 - [x] Session status line in every tool result; first-start message for the user (§14.8).
+- [x] `garden_demo_run` behind its own grant `garden:demos-run` on top of `garden:demos` (D16) —
+      missed in #344, added 2026-12-08. Existing connectors must re-consent to run commands.
 - Built 2026-12-08 (D33–D34), **default OFF** (Admin → Live Demos → Cloud workspaces).
   Not smoked live: whether `fs/write`'s tar creates parent folders, that port 3000's route
   comes back on resume, and Vite through the gate are the three things to watch.
@@ -479,15 +502,34 @@ L2 is now four phases. Desktop work never needs a sandbox; the cloud workspace e
 
 ### L3 — Gateway core + SDK + abuse visibility 🗄
 
-- [ ] Gateway route + SDK (`dg.call`, `dg.track`); `DemoAction` presets with no approvals
-      (D2); actions limited to resources inside the demo or explicitly linked.
-- [ ] `db.read` (saved view + private-content seam) and `db.insert`.
-- [ ] Firewall rules, rate limits, pause/kill, n8n alert, Demos overview.
-- [ ] Gate `pnpm demos:gateway:check` (mutation-tested): disabled alias refused,
-      expired/paused/killed refused, cross-demo refused, resources outside the demo refused
-      unless linked, private content never leaves, over-limit → 429 + logged.
-- Smoke: a lead form inserts into the demo's database; a list renders from a view;
-  hammering trips the limit and appears in the overview.
+Built 2026-12-08 (D35–D39).
+
+- [x] Gateway on the demo host + SDK (`dg.call`, `dg.track`); actions declared in
+      `garden.actions.json`, frozen per release, switched on/off per action with no
+      approvals (D2). Actions reach **only databases inside the demo**; "explicitly linked"
+      outside resources are deferred (BACKLOG).
+- [x] `db.read` (all rows / shared view / visitor's own; private-content seam) and
+      `db.insert` (strict input, visitor-stamped rows).
+- [x] Rate limits, pause/kill, owner email alerts, Demos overview. Firewall rules: owner
+      step below.
+- [x] **Demo databases** (owner's L3 ask): `garden_demo_data` (MCP, `garden:demos`) and the
+      tab's Demo data section — `create` (plain columns, inside the demo), `clear`,
+      `save-seed`, `reset` (to the seed), `delete` (trash). Every op but create is refused
+      for any database not inside the demo (D37). Seeds: JSON in the owner's storage,
+      ≤ 1,000 rows / 512 KB.
+- [x] **Third-party scripts in drafts** (owner's L3 ask, client side): drafts run with a
+      CSP that allows only the demo, inline code and the library CDNs, so a pasted
+      HubSpot/Intercom/Salesforce tag is blocked until the demo's "Load third-party scripts
+      in drafts" switch is on; published sites are unchanged (D38). Server-side
+      integrations are L4+.
+- [x] Gate `pnpm demos:gateway:check` (22 checks, 23/23 mutations caught) and live smoke
+      `pnpm demos:gateway:smoke` (66 checks against the local database through
+      `serveDemoRequest`; seeds skip without R2).
+- [ ] **Owner:** a Vercel Firewall rate-limit rule on `/_dg/api/*` for the demo domain
+      (e.g. 120 req/min per IP → deny 10 min); register `notetrellis.com` on the Public
+      Suffix List (one demo can't set cookies for another; the gateway doesn't rely on it).
+- Smoke (production): a lead form inserts into the demo's database; a list renders from a
+  view; hammering trips the limit and appears in the overview; save seed → reset.
 
 ### L4 — Secrets and outbound actions 🗄
 
@@ -528,7 +570,8 @@ L2 is now four phases. Desktop work never needs a sandbox; the cloud workspace e
 | Gate | Phase | Pins |
 |---|---|---|
 | `demos:host:check` | L1 | Host allowlist, expiry/pause/kill per request, draft tokens, what never publishes |
-| `demos:gateway:check` | L3 (+L5) | Action enforcement, demo-scoped resources, limits, `isOwnerConversation` seams |
+| `demos:gateway:check` | L3 (+L5) | Actions file parsing, frozen releases, the order of checks, the inside-the-demo fence (gateway + data ops), strict input, visitor scope, SDK same-origin, draft CSP; later `isOwnerConversation` seams |
+| `demos:gateway:smoke` (not in `build`; needs the local DB) | L3 | 66 end-to-end checks through `serveDemoRequest` |
 | `private:content:check` (extended) | L3 | The `db.read` egress seam |
 | `env:secrets:check` | L4 | Names-only at every egress seam; live Stripe keys refused |
 | `containers:check` (existing) | L1 | `demo` classified as a holder |
@@ -575,6 +618,11 @@ All new gates go into `build` and `ci:gates` and are mutation-tested before merg
 | D32 | **One guidance source reaches Claude Code** — the plugin's skill is generated from `ai-guidance.ts`; Connect Claude Code installs the `garden` CLI (a copy that finds the app by bundle id) and the plugin through `claude plugin` (2026-12-08) |
 | D33 | **One persistent sandbox per demo** (`demo-<id>`, keep 1 snapshot, 3-day expiry, forked from `dg-toolchain-base`); one running session per user; idle 5 min / 2 h ceiling enforced by tool-time extensions + a 10-min cron; running sessions count against the $5 wall; Vercel's spend webhook switches all sandbox work off (2026-12-08) |
 | D34 | **Opening a draft never starts a machine** — a toolchain draft proxies to a running dev server (gate secret added server-side) or shows the latest build with a "paused" bar; only `garden_demo_run` or the tab's Start button starts one (2026-12-08) |
+| D35 | **The gateway is on the demo's own host** (`/_dg/sdk.js`, `/_dg/api/<alias>`, `/_dg/track`), not on the garden's origin: same-origin, no CORS, the demo named by the Host header only, no DG session ever read (2026-12-08) |
+| D36 | **Actions are a file, frozen per release** — `garden.actions.json` at the site root (never published) resolves at publish to database/view ids and immutable column keys in `DemoRelease.manifest.actions`; drafts resolve it live. Data is live, actions are frozen (2026-12-08) |
+| D37 | **Demo databases are ordinary garden databases inside the demo**, visible in the tree under it; `clear`/`reset`/`delete` exist only for databases inside a demo and are refused for any other, by MCP and UI alike. Linking outside resources is deferred (2026-12-08) |
+| D38 | **Drafts block third-party scripts by default** (CSP: self, inline, library CDNs); a per-demo switch lifts it for drafts. Published sites keep the permissive CSP; server-side third-party integrations are L4+ (2026-12-08) |
+| D39 | **Running commands is a separate grant** — `garden_demo_run` needs `garden:demos` **and** `garden:demos-run` (it spends money); existing connectors must be reconnected to get it (2026-12-08) |
 | Open | §4 interface details (dialog wording, viewer layout, what the tree shows) — owner refinement |
 | Open | Do support items (databases, workflows) appear in the publish preview's "not published" list, or stay silent? |
 

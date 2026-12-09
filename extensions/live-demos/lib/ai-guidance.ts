@@ -31,8 +31,16 @@ const DESKTOP_FIRST = DEMOS_SYNC_TO_FINDER
 export const DEMO_ROUTING_RULE =
   "When the user asks for a website, web page, landing page, mockup, prototype or anything to view in a browser or show a client, build it as a Live Demo: garden_demo_create (in the folder where they keep such work), then garden_demo_write its files. The demo holds the site's code — never write it as a code item, upload it as an .html file, or host it anywhere else. The user previews the draft in the garden; publish (garden_demo_publish) when they ask.";
 
+/**
+ * How a demo gets a backend (L3) — the same sentence in the server text, the
+ * tool results and the skill. Pages call actions by name; the actions file
+ * says what each may do, and only databases INSIDE the demo can be used.
+ */
+export const DEMO_BACKEND_GUIDANCE =
+  'A demo\'s pages can save and read data through the garden: put the data in a database INSIDE the demo (garden_demo_data op create), declare actions in garden.actions.json at the site root — {"actions": {"lead-form": {"kind": "db.insert", "database": "Leads", "fields": ["Name", "Email"]}, "quotes": {"kind": "db.read", "database": "Quotes", "view": "Approved", "fields": ["Quote", "Author"]}}} — and call them from the page: <script src="/_dg/sdk.js"></script> then await dg.call("lead-form", {Name, Email}) or const {rows} = await dg.call("quotes"); dg.track("event-name") records a custom event. garden_demo_data op list shows how the file resolves; a published release keeps the actions it was published with. Never call a third-party API with a secret from a page.';
+
 /** The paragraph appended to the MCP server instructions. */
-export const DEMO_SERVER_INSTRUCTIONS = `Live Demos (content type "demo") are websites kept in the garden and published at their own address. ${DEMO_ROUTING_RULE} ${DESKTOP_FIRST}garden_demo_files to see the site, garden_demo_read / garden_demo_search, garden_demo_edit for exact-text patches (read first; pass the updatedAt you read), garden_demo_write for new or whole files, garden_demo_delete, garden_demo_render to SEE the draft (screenshot, console errors, failed requests) after changes — garden_demo_check is the quick browser-free check — and garden_demo_publish to publish, unpublish, extend, check status or switch toolchain mode. garden_demo_create starts a new demo. A demo with a build step (toolchain mode: a package.json with a build script) needs a command to run: on a desktop run it there and publish the build with the \`garden\` command; only when no desktop is available, garden_demo_run runs it in a paid cloud workspace. Never put API keys in a demo's files: anyone can read a published site, and publishing refuses files that contain them.`;
+export const DEMO_SERVER_INSTRUCTIONS = `Live Demos (content type "demo") are websites kept in the garden and published at their own address. ${DEMO_ROUTING_RULE} ${DESKTOP_FIRST}garden_demo_files to see the site, garden_demo_read / garden_demo_search, garden_demo_edit for exact-text patches (read first; pass the updatedAt you read), garden_demo_write for new or whole files, garden_demo_delete, garden_demo_render to SEE the draft (screenshot, console errors, failed requests) after changes — garden_demo_check is the quick browser-free check — and garden_demo_publish to publish, unpublish, extend, check status or switch toolchain mode. garden_demo_create starts a new demo. A demo with a build step (toolchain mode: a package.json with a build script) needs a command to run: on a desktop run it there and publish the build with the \`garden\` command; only when no desktop is available, garden_demo_run runs it in a paid cloud workspace. Never put API keys in a demo's files: anyone can read a published site, and publishing refuses files that contain them. ${DEMO_BACKEND_GUIDANCE}`;
 
 export interface DemoGuidanceInput {
   demoId: string;
@@ -74,6 +82,7 @@ export function demoWorkflowGuidance(input: DemoGuidanceInput): string {
     lines.push("- This demo is build-free: its files are published exactly as they are (HTML, CSS and JavaScript, with libraries from CDNs). If you add a package.json with a build script, switch on toolchain mode (garden_demo_publish action \"toolchain\").");
   }
   lines.push("- Changes go to the DRAFT; the public address only changes when you publish. The draft has no shareable address: never give the public address as \"the draft\".");
+  lines.push(`- Backend: ${DEMO_BACKEND_GUIDANCE}`);
   return lines.join("\n");
 }
 
@@ -122,6 +131,10 @@ export function claudeCodeSkillMarkdown(): string {
     ...toolchainDesktopSteps(example).map((step, i) => `${i + 1}. ${step}`),
     "",
     "Build output (`dist/`, `build/`, `out/`) and `node_modules` stay on the Mac; only source syncs to the garden.",
+    "",
+    "## Giving a demo a backend",
+    "",
+    DEMO_BACKEND_GUIDANCE,
     "",
     "## Checking your work",
     "",

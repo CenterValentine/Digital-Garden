@@ -31,6 +31,10 @@ import { noteDemoChange } from "@/extensions/live-demos/server/change-log";
 import { runInWorkspace, type WorkspaceRunResult } from "@/extensions/live-demos/server/workspace";
 import { WORKSPACE_FIRST_START_MESSAGE, workspaceStatusLine, workspaceView, type WorkspacePhase } from "@/extensions/live-demos/lib/workspace-policy";
 import { renderDemoDraft, type DemoRenderWidth } from "@/extensions/live-demos/server/render";
+import { listDemoDatabases, resolveDemoActions } from "@/extensions/live-demos/server/actions";
+import { runDemoDataOp, type DemoDataInput } from "@/extensions/live-demos/server/demo-data";
+import { planDemoSite } from "@/extensions/live-demos/server/service";
+import { DEMO_ACTIONS_FILE } from "@/extensions/live-demos/lib/actions";
 import type { McpScope } from "../jurisdiction";
 import { internalError, ok, refuse, type McpToolResult } from "../results";
 
@@ -352,5 +356,49 @@ export function demoRun(
       serving: run.serving ?? false,
     });
     return failed ? { ...result, isError: true } : result;
+  });
+}
+
+/** The actions file as it resolves now, in words the AI can act on. */
+function actionsText(state: { declared: boolean; actions: Array<{ alias: string; kind: string; databaseTitle: string; fields: Array<{ field: string; columnName: string }> }>; errors: string[] }, disabled: string[]): string {
+  if (!state.declared) {
+    return `No ${DEMO_ACTIONS_FILE} yet. To give the page a backend, write one at the site root (garden_demo_write), e.g. {"actions": {"lead-form": {"kind": "db.insert", "database": "Leads", "fields": ["Name", "Email"]}}}, and call it from the page with <script src="/_dg/sdk.js"></script> then dg.call("lead-form", {Name, Email}).`;
+  }
+  if (state.errors.length) return `${DEMO_ACTIONS_FILE} has problems (publishing is blocked until they're fixed):\n- ${state.errors.join("\n- ")}`;
+  if (state.actions.length === 0) return `${DEMO_ACTIONS_FILE} declares no actions.`;
+  return `Actions (${DEMO_ACTIONS_FILE}):\n${state.actions
+    .map((a) => `- ${a.alias}: ${a.kind} on "${a.databaseTitle}" (${a.fields.map((f) => (f.field === f.columnName ? f.field : `${f.field}→${f.columnName}`)).join(", ")})${disabled.includes(a.alias) ? " — switched OFF in the Live Demo tab" : ""}`)
+    .join("\n")}\nA published release keeps the actions it was published with; drafts use the file as it is now.`;
+}
+
+export function demoData(scope: McpScope, input: Omit<DemoDataInput, "op"> & { demoId: string; op: DemoDataInput["op"] | "list" }): Promise<McpToolResult> {
+  return guarded("garden_demo_data", input, async () => {
+    const demo = await demoInScope(scope, input.demoId);
+    if (!demo) return refuse(NOT_A_DEMO);
+    if (input.op === "list") {
+      const [databases, state] = await Promise.all([listDemoDatabases(demo), planDemoSite(demo).then((site) => resolveDemoActions(demo, site))]);
+      const dbLines = databases.map((d) => {
+        const seed = demo.settings.seeds[d.id];
+        return `- ${d.path} (${d.id})${seed ? ` · seed: ${seed.rows} rows saved ${seed.savedAt}` : " · no seed"}`;
+      });
+      const text = [
+        databases.length ? `Databases inside the demo (${databases.length}):\n${dbLines.join("\n")}` : "No databases inside the demo yet. op create makes one.",
+        "",
+        actionsText(state, demo.settings.actionsDisabled),
+      ].join("\n");
+      return ok(text, {
+        databases: databases.map((d) => ({ ...d, seed: demo.settings.seeds[d.id] ?? null })),
+        actions: state.actions,
+        actionErrors: state.errors,
+        actionsDisabled: demo.settings.actionsDisabled,
+      });
+    }
+    const outcome = await runDemoDataOp(demo, { ...input, op: input.op }, scope.userId);
+    if (!outcome.ok) return refuse(outcome.message);
+    const next =
+      input.op === "create"
+        ? ` Wire it to the page in ${DEMO_ACTIONS_FILE} (op list shows how the file resolves).`
+        : "";
+    return ok(outcome.message + next, { op: input.op, databaseId: outcome.databaseId ?? null });
   });
 }
