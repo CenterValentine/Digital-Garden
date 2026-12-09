@@ -27,6 +27,18 @@
  */
 
 import { stripPrivateText } from "@/lib/domain/content/private-content";
+import {
+  EMAIL_LIMITS,
+  parseEmail,
+  parseHooks,
+  parseInputs,
+  parseVendorCall,
+  type DeclaredEmail,
+  type DeclaredHook,
+  type DeclaredInput,
+  type DeclaredVendorCall,
+} from "./outbound";
+import { VENDOR_LIMITS } from "./vendors";
 
 export const DEMO_ACTIONS_FILE = "garden.actions.json";
 
@@ -36,8 +48,13 @@ export const DG_SDK_PATH = "/_dg/sdk.js";
 export const DG_API_PREFIX = "/_dg/api/";
 export const DG_TRACK_PATH = "/_dg/track";
 
-export type DemoActionKind = "db.read" | "db.insert";
-export const DEMO_ACTION_KINDS: readonly DemoActionKind[] = ["db.read", "db.insert"];
+export type DemoActionKind = "db.read" | "db.insert" | "email" | "workflow" | "vendor";
+export const DEMO_ACTION_KINDS: readonly DemoActionKind[] = ["db.read", "db.insert", "email", "workflow", "vendor"];
+
+/** The database kinds (L3): `database` + `fields`. The rest (L4) take typed `input`. */
+export function isDatabaseKind(kind: DemoActionKind): boolean {
+  return kind === "db.read" || kind === "db.insert";
+}
 
 /** `rows: "visitor"` shows each visitor only the rows they inserted. */
 export type DemoReadScope = "all" | "visitor";
@@ -52,11 +69,20 @@ export interface DeclaredField {
 export interface DeclaredAction {
   alias: string;
   kind: DemoActionKind;
+  /** db kinds; "" otherwise. */
   database: string;
   fields: DeclaredField[];
   view: string | null;
   limit: number;
   rows: DemoReadScope;
+  /** L4 kinds: what the page sends. */
+  input: DeclaredInput[];
+  email: DeclaredEmail | null;
+  /** `workflow`: a workflow item inside the demo (title or path). */
+  workflow: string | null;
+  vendor: DeclaredVendorCall | null;
+  /** Calls per day across all visitors (email, vendor); null = the kind's default. */
+  dailyCap: number | null;
 }
 
 export interface ResolvedField {
@@ -70,12 +96,20 @@ export interface ResolvedField {
 export interface ResolvedAction {
   alias: string;
   kind: DemoActionKind;
+  /** db kinds; "" otherwise. */
   databaseId: string;
   databaseTitle: string;
   fields: ResolvedField[];
   viewId: string | null;
   limit: number;
   rows: DemoReadScope;
+  /** L4 kinds. Releases frozen before L4 have none of these (read with `?? `). */
+  input?: DeclaredInput[];
+  email?: DeclaredEmail | null;
+  workflowId?: string | null;
+  workflowTitle?: string | null;
+  vendor?: DeclaredVendorCall | null;
+  dailyCap?: number | null;
 }
 
 export const GATEWAY_LIMITS = {
@@ -87,7 +121,13 @@ export const GATEWAY_LIMITS = {
   readDefault: 50,
   readMax: 100,
   /** Per visitor (IP), per action, per minute. */
-  perVisitorPerMinute: { "db.read": 60, "db.insert": 10 } as Record<DemoActionKind, number>,
+  perVisitorPerMinute: {
+    "db.read": 60,
+    "db.insert": 10,
+    email: EMAIL_LIMITS.perVisitorPerMinute,
+    workflow: 10,
+    vendor: VENDOR_LIMITS.perVisitorPerMinute,
+  } as Record<DemoActionKind, number>,
   /** Every call to one demo, per hour — the backstop when IPs rotate. */
   perDemoPerHour: 3_000,
   trackPerVisitorPerMinute: 120,
@@ -107,6 +147,7 @@ export function isReservedDemoPath(pathname: string): boolean {
 
 export interface ActionsFileParse {
   actions: DeclaredAction[];
+  hooks: DeclaredHook[];
   errors: string[];
 }
 
@@ -123,13 +164,17 @@ export function parseDemoActionsFile(text: string): ActionsFileParse {
   try {
     raw = JSON.parse(text);
   } catch (error) {
-    return { actions: [], errors: [`${DEMO_ACTIONS_FILE} isn't valid JSON: ${error instanceof Error ? error.message : "parse error"}.`] };
+    return { actions: [], hooks: [], errors: [`${DEMO_ACTIONS_FILE} isn't valid JSON: ${error instanceof Error ? error.message : "parse error"}.`] };
   }
   const root = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;
   const table = root?.actions;
   if (!table || typeof table !== "object" || Array.isArray(table)) {
-    return { actions: [], errors: [`${DEMO_ACTIONS_FILE} needs an "actions" object: { "actions": { "<name>": { "kind": … } } }.`] };
+    return { actions: [], hooks: [], errors: [`${DEMO_ACTIONS_FILE} needs an "actions" object: { "actions": { "<name>": { "kind": … } } }.`] };
   }
+  for (const key of Object.keys(root ?? {})) {
+    if (key !== "actions" && key !== "hooks") errors.push(`${DEMO_ACTIONS_FILE}: unknown top-level key "${key}" (only "actions" and "hooks").`);
+  }
+  const hooks = parseHooks(root?.hooks, errors);
   const entries = Object.entries(table as Record<string, unknown>);
   if (entries.length > GATEWAY_LIMITS.maxActions) errors.push(`At most ${GATEWAY_LIMITS.maxActions} actions per demo.`);
 
@@ -145,9 +190,14 @@ export function parseDemoActionsFile(text: string): ActionsFileParse {
       errors.push(`${where}: must be an object.`);
       continue;
     }
-    const kind = spec.kind;
-    if (kind !== "db.read" && kind !== "db.insert") {
+    const kind = spec.kind as DemoActionKind;
+    if (!DEMO_ACTION_KINDS.includes(kind)) {
       errors.push(`${where}: "kind" must be one of ${DEMO_ACTION_KINDS.map((k) => `"${k}"`).join(", ")}.`);
+      continue;
+    }
+    if (!isDatabaseKind(kind)) {
+      const outbound = parseOutboundAction(alias, kind, spec, where, errors);
+      if (outbound) actions.push(outbound);
       continue;
     }
     const database = typeof spec.database === "string" ? spec.database.trim() : "";
@@ -210,9 +260,50 @@ export function parseDemoActionsFile(text: string): ActionsFileParse {
     for (const key of Object.keys(spec)) {
       if (!["kind", "database", "fields", "view", "limit", "rows"].includes(key)) errors.push(`${where}: unknown setting "${key}".`);
     }
-    actions.push({ alias, kind, database, fields: fields.slice(0, GATEWAY_LIMITS.maxFields), view, limit, rows });
+    actions.push({
+      alias,
+      kind,
+      database,
+      fields: fields.slice(0, GATEWAY_LIMITS.maxFields),
+      view,
+      limit,
+      rows,
+      input: [],
+      email: null,
+      workflow: null,
+      vendor: null,
+      dailyCap: null,
+    });
   }
-  return { actions, errors };
+  return { actions, hooks, errors };
+}
+
+const OUTBOUND_KEYS: Record<string, string[]> = {
+  email: ["kind", "input", "to", "toInput", "allowDomains", "subject", "replyTo", "fromName", "dailyCap"],
+  workflow: ["kind", "input", "workflow"],
+  vendor: ["kind", "input", "profile", "secret", "method", "path", "query", "body", "response", "dailyCap"],
+};
+
+function parseOutboundAction(alias: string, kind: DemoActionKind, spec: Record<string, unknown>, where: string, errors: string[]): DeclaredAction | null {
+  const before = errors.length;
+  const input = parseInputs(spec.input, where, errors);
+  for (const key of Object.keys(spec)) {
+    if (!OUTBOUND_KEYS[kind].includes(key)) errors.push(`${where}: unknown setting "${key}" for a ${kind} action.`);
+  }
+  let dailyCap: number | null = null;
+  if (spec.dailyCap !== undefined) {
+    const max = kind === "email" ? EMAIL_LIMITS.perDemoPerDayMax : VENDOR_LIMITS.perDemoPerDayMax;
+    const n = Number(spec.dailyCap);
+    if (!Number.isInteger(n) || n < 1 || n > max) errors.push(`${where}: "dailyCap" is 1–${max}.`);
+    else dailyCap = n;
+  }
+  const base: DeclaredAction = { alias, kind, database: "", fields: [], view: null, limit: 0, rows: "all", input, email: null, workflow: null, vendor: null, dailyCap };
+  if (kind === "email") base.email = parseEmail(spec, input, where, errors);
+  else if (kind === "workflow") {
+    base.workflow = typeof spec.workflow === "string" && spec.workflow.trim() ? spec.workflow.trim() : null;
+    if (!base.workflow) errors.push(`${where}: "workflow" names a workflow item inside this demo.`);
+  } else if (kind === "vendor") base.vendor = parseVendorCall(spec, input, where, errors);
+  return errors.length === before ? base : null;
 }
 
 // ── Column types the gateway may touch ────────────────────────────────────

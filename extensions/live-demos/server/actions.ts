@@ -19,18 +19,24 @@ import type { DataTable } from "@/lib/domain/data";
 import {
   DEMO_ACTIONS_FILE,
   gatewayColumnProblem,
+  isDatabaseKind,
   parseDemoActionsFile,
   type DeclaredAction,
   type DemoBackendSummary,
   type ResolvedAction,
   type ResolvedField,
 } from "../lib/actions";
+import type { ResolvedHook } from "../lib/outbound";
+import { VENDOR_PROFILES } from "../lib/vendors";
+import { demoEnvSources, findSecretSource, type EnvSource } from "./env";
 import { resolveDemoSiteRoot, type DemoPlanWithContent, type DemoRecord } from "./service";
 
 export interface DemoActionsState {
   /** The file exists at the site root. */
   declared: boolean;
   actions: ResolvedAction[];
+  /** Inbound webhooks (L4, §15.6), resolved against the same demo-only resources. */
+  hooks: ResolvedHook[];
   /** Every problem, named; any error means nothing resolves (publish blocks). */
   errors: string[];
 }
@@ -44,29 +50,12 @@ export interface DemoDatabase {
 
 /** Databases under the demo node (live, owned by the demo's owner). */
 export async function listDemoDatabases(demo: Pick<DemoRecord, "contentId" | "ownerId">): Promise<DemoDatabase[]> {
-  const subtree = await collectSubtree(demo.contentId);
-  const live = subtree.filter((row) => row.deletedAt === null && row.ownerId === demo.ownerId);
-  const ids = live.map((row) => row.id);
-  if (ids.length === 0) return [];
-  const nodes = await prisma.contentNode.findMany({
-    where: { id: { in: ids }, deletedAt: null },
-    select: { id: true, parentId: true, title: true, contentType: true },
-  });
-  const byId = new Map(nodes.map((n) => [n.id, n]));
-  const pathOf = (id: string): string => {
-    const parts: string[] = [];
-    let current = byId.get(id);
-    let guard = 0;
-    while (current && current.id !== demo.contentId && guard++ < 64) {
-      parts.unshift(current.title);
-      current = current.parentId ? byId.get(current.parentId) : undefined;
-    }
-    return parts.join("/");
-  };
-  return nodes
-    .filter((n) => n.contentType === "data")
-    .map((n) => ({ id: n.id, title: n.title, path: pathOf(n.id) }))
-    .sort((a, b) => a.path.localeCompare(b.path));
+  return listDemoItems(demo, "data");
+}
+
+/** Workflows under the demo node — the only workflows a demo action or hook may run. */
+export async function listDemoWorkflows(demo: Pick<DemoRecord, "contentId" | "ownerId">): Promise<DemoDatabase[]> {
+  return listDemoItems(demo, "workflow");
 }
 
 /** The fence: is `databaseId` a live database inside this demo, owned by its owner? */
@@ -96,6 +85,56 @@ export function matchDatabase(ref: string, databases: DemoDatabase[]): { db?: De
     error: databases.length
       ? `no database called "${ref}" inside this demo. Databases here: ${databases.map((d) => d.path).join(", ")}.`
       : `no database called "${ref}" inside this demo — this demo has no databases yet (create one with garden_demo_data or + New inside the demo).`,
+  };
+}
+
+/** Live items of one type under the demo node, owned by the demo's owner, with their folder path inside the demo. */
+async function listDemoItems(demo: Pick<DemoRecord, "contentId" | "ownerId">, contentType: "data" | "workflow"): Promise<DemoDatabase[]> {
+  const subtree = await collectSubtree(demo.contentId);
+  const live = subtree.filter((row) => row.deletedAt === null && row.ownerId === demo.ownerId);
+  const ids = live.map((row) => row.id);
+  if (ids.length === 0) return [];
+  const nodes = await prisma.contentNode.findMany({
+    where: { id: { in: ids }, deletedAt: null },
+    select: { id: true, parentId: true, title: true, contentType: true },
+  });
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const pathOf = (id: string): string => {
+    const parts: string[] = [];
+    let current = byId.get(id);
+    let guard = 0;
+    while (current && current.id !== demo.contentId && guard++ < 64) {
+      parts.unshift(current.title);
+      current = current.parentId ? byId.get(current.parentId) : undefined;
+    }
+    return parts.join("/");
+  };
+  return nodes
+    .filter((n) => n.contentType === contentType)
+    .map((n) => ({ id: n.id, title: n.title, path: pathOf(n.id) }))
+    .sort((a, b) => a.path.localeCompare(b.path));
+}
+
+/** The workflow fence, same shape as `demoOwnsDatabase`: re-checked at every run, not only at publish. */
+export async function demoOwnsWorkflow(demo: Pick<DemoRecord, "contentId" | "ownerId">, workflowId: string): Promise<boolean> {
+  if (!/^[0-9a-f-]{36}$/i.test(workflowId)) return false;
+  const node = await prisma.contentNode.findFirst({
+    where: { id: workflowId, deletedAt: null, contentType: "workflow", ownerId: demo.ownerId },
+    select: { id: true },
+  });
+  if (!node) return false;
+  const enclosing = await findEnclosingDemo(workflowId);
+  return enclosing?.id === demo.contentId;
+}
+
+/** `matchDatabase`'s rule for workflows (id, then path, then a unique title). */
+export function matchWorkflow(ref: string, workflows: DemoDatabase[]): { db?: DemoDatabase; error?: string } {
+  const found = matchDatabase(ref, workflows);
+  if (found.db) return found;
+  return {
+    error: workflows.length
+      ? `no workflow called "${ref}" inside this demo. Workflows here: ${workflows.map((w) => w.path).join(", ")}.`
+      : `no workflow called "${ref}" inside this demo — create one inside the demo first (+ New → Workflow).`,
   };
 }
 
@@ -147,33 +186,112 @@ export function findActionsFileText(demo: DemoRecord, site: DemoPlanWithContent)
   return text === undefined ? null : { nodeId: node.id, text };
 }
 
-/** Parse + resolve the demo's actions as they stand now. */
+/** Parse + resolve the demo's actions and hooks as they stand now. */
 export async function resolveDemoActions(demo: DemoRecord, site: DemoPlanWithContent): Promise<DemoActionsState> {
   const file = findActionsFileText(demo, site);
-  if (!file) return { declared: false, actions: [], errors: [] };
+  if (!file) return { declared: false, actions: [], hooks: [], errors: [] };
   const parsed = parseDemoActionsFile(file.text);
   const errors = [...parsed.errors];
-  if (parsed.actions.length === 0) return { declared: true, actions: [], errors };
+  if (parsed.actions.length === 0 && parsed.hooks.length === 0) return { declared: true, actions: [], hooks: [], errors };
 
-  const databases = await listDemoDatabases(demo);
+  const needsDatabases = parsed.actions.some((a) => isDatabaseKind(a.kind)) || parsed.hooks.some((h) => h.database);
+  const needsWorkflows = parsed.actions.some((a) => a.kind === "workflow") || parsed.hooks.some((h) => h.workflow);
+  const needsSecrets = parsed.actions.some((a) => a.kind === "vendor") || parsed.hooks.length > 0;
+  const [databases, workflows, sources] = await Promise.all([
+    needsDatabases ? listDemoDatabases(demo) : Promise.resolve([] as DemoDatabase[]),
+    needsWorkflows ? listDemoWorkflows(demo) : Promise.resolve([] as DemoDatabase[]),
+    needsSecrets ? demoEnvSources(demo) : Promise.resolve([] as EnvSource[]),
+  ]);
   const tables = new Map<string, DataTable | null>();
+  const tableFor = async (db: DemoDatabase): Promise<DataTable | null> => {
+    if (!tables.has(db.id)) tables.set(db.id, await loadTable(db.id));
+    return tables.get(db.id) ?? null;
+  };
+  /** Only the NAME is checked here; the value is read at call time and never leaves the server. */
+  const secretExists = (where: string, name: string): boolean => {
+    const found = findSecretSource(sources, name);
+    if (!found.source) errors.push(`${where}: ${found.error}`);
+    return !!found.source;
+  };
+
   const actions: ResolvedAction[] = [];
   for (const action of parsed.actions) {
-    const match = matchDatabase(action.database, databases);
-    if (!match.db) {
-      errors.push(`Action "${action.alias}": ${match.error}`);
+    const where = `Action "${action.alias}"`;
+    const outbound: ResolvedAction = {
+      alias: action.alias,
+      kind: action.kind,
+      databaseId: "",
+      databaseTitle: "",
+      fields: [],
+      viewId: null,
+      limit: 0,
+      rows: "all",
+      input: action.input,
+      dailyCap: action.dailyCap,
+    };
+    if (action.kind === "email") {
+      actions.push({ ...outbound, email: action.email });
       continue;
     }
-    if (!tables.has(match.db.id)) tables.set(match.db.id, await loadTable(match.db.id));
-    const table = tables.get(match.db.id);
+    if (action.kind === "workflow") {
+      const match = matchWorkflow(action.workflow ?? "", workflows);
+      if (!match.db) errors.push(`${where}: ${match.error}`);
+      else actions.push({ ...outbound, workflowId: match.db.id, workflowTitle: match.db.title });
+      continue;
+    }
+    if (action.kind === "vendor") {
+      if (action.vendor && secretExists(where, action.vendor.secret)) actions.push({ ...outbound, vendor: action.vendor });
+      continue;
+    }
+    const match = matchDatabase(action.database, databases);
+    if (!match.db) {
+      errors.push(`${where}: ${match.error}`);
+      continue;
+    }
+    const table = await tableFor(match.db);
     if (!table) {
-      errors.push(`Action "${action.alias}": "${match.db.title}" couldn't be loaded.`);
+      errors.push(`${where}: "${match.db.title}" couldn't be loaded.`);
       continue;
     }
     const resolved = resolveOne(action, table, match.db, errors);
     if (resolved) actions.push(resolved);
   }
-  return { declared: true, actions: errors.length ? [] : actions, errors };
+
+  const hooks: ResolvedHook[] = [];
+  for (const hook of parsed.hooks) {
+    const where = `Hook "${hook.name}"`;
+    const secretOk = secretExists(where, hook.secret);
+    if (hook.workflow) {
+      const match = matchWorkflow(hook.workflow, workflows);
+      if (!match.db) errors.push(`${where}: ${match.error}`);
+      else if (secretOk) hooks.push({ name: hook.name, verifier: hook.verifier, secret: hook.secret, header: hook.header, databaseId: null, columns: [], workflowId: match.db.id });
+      continue;
+    }
+    const match = matchDatabase(hook.database ?? "", databases);
+    if (!match.db) {
+      errors.push(`${where}: ${match.error}`);
+      continue;
+    }
+    const table = await tableFor(match.db);
+    if (!table || table.mode !== "inline") {
+      errors.push(`${where}: "${match.db.title}" ${table ? "isn't an ordinary (inline) database" : "couldn't be loaded"}.`);
+      continue;
+    }
+    const live = table.columns.filter((c) => !c.deletedAt);
+    const columns: ResolvedHook["columns"] = [];
+    let ok = secretOk;
+    for (const f of hook.fields) {
+      const needle = f.column.trim().toLowerCase();
+      const column = live.find((c) => c.key === f.column) ?? live.find((c) => c.name.trim().toLowerCase() === needle);
+      const problem = column ? gatewayColumnProblem("db.insert", column) : `no column "${f.column}" in "${match.db.title}".`;
+      if (problem) {
+        errors.push(`${where}: ${problem}`);
+        ok = false;
+      } else columns.push({ columnKey: column.key, columnName: column.name, type: column.type, path: f.path });
+    }
+    if (ok) hooks.push({ name: hook.name, verifier: hook.verifier, secret: hook.secret, header: hook.header, databaseId: match.db.id, columns, workflowId: null });
+  }
+  return errors.length ? { declared: true, actions: [], hooks: [], errors } : { declared: true, actions, hooks, errors };
 }
 
 /** Everything the Live Demo tab shows about the demo's backend. */
@@ -200,8 +318,9 @@ export async function summarizeDemoBackend(demo: DemoRecord, site: DemoPlanWithC
     actions: state.actions.map((a) => ({
       alias: a.alias,
       kind: a.kind,
-      databaseTitle: a.databaseTitle,
-      fields: a.fields.map((f) => f.field),
+      // What the action touches: a database, a workflow, a vendor, or email.
+      databaseTitle: a.databaseTitle || a.workflowTitle || (a.vendor ? VENDOR_PROFILES[a.vendor.profile].label : a.kind === "email" ? "Email (Resend)" : ""),
+      fields: a.fields.length ? a.fields.map((f) => f.field) : (a.input ?? []).map((i) => i.field),
       enabled: !demo.settings.actionsDisabled.includes(a.alias),
       inRelease: released.includes(a.alias),
     })),
