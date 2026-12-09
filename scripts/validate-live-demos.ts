@@ -238,8 +238,8 @@ check("draft tokens lapse; the sidebar shows expiry", () => {
 });
 
 console.log("\n8. what never reaches a public demo");
-check("share pages refuse demos; the host serves only release/draft entries", () => {
-  assert.ok(/contentType === "shortcut" \|\| content\.contentType === "demo"\) \{\s*notFound\(\);/.test(read("app/share/[id]/page.tsx")));
+check("share pages refuse demos and .env items; the host serves only release/draft entries", () => {
+  assert.ok(/contentType === "shortcut" \|\| content\.contentType === "demo" \|\| content\.contentType === "env"\) \{\s*notFound\(\);/.test(read("app/share/[id]/page.tsx")));
   const host = read("extensions/live-demos/server/host.ts");
   assert.ok(host.includes("demo.manifest ?? {}"), "live requests read only the release manifest");
   assert.ok(host.includes("site.plan.entries"), "draft requests read only planned entries");

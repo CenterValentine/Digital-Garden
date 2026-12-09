@@ -20,13 +20,17 @@ import { PlatformSettingSwitch } from "@/components/admin/PlatformSettingSwitch"
 
 export const dynamic = "force-dynamic";
 
+/** Kill switches for demo outbound calls (L4, §15.8): ON by default, off answers 503 at once. */
+const OUTBOUND_SWITCHES = ["liveDemos.emailActions", "liveDemos.vendor.stripe", "liveDemos.vendor.hubspot", "liveDemos.vendor.intercom"] as const;
+
 export default async function AdminLiveDemosPage() {
   await requireRole("owner");
-  const [sandboxOn, workspacesOn, ledger, running] = await Promise.all([
+  const [sandboxOn, workspacesOn, ledger, running, ...outboundValues] = await Promise.all([
     getPlatformSetting("liveDemos.sandboxRender"),
     getPlatformSetting("liveDemos.sandboxWorkspace"),
     sandboxLedgerSummary(),
     runningWorkspaces().catch(() => []),
+    ...OUTBOUND_SWITCHES.map((key) => getPlatformSetting(key)),
   ]);
   const glass0 = getSurfaceStyles("glass-0");
   const card = { background: glass0.background, backdropFilter: glass0.backdropFilter };
@@ -87,6 +91,24 @@ export default async function AdminLiveDemosPage() {
             </div>
           ))}
         </dl>
+      </div>
+
+      <div className="border border-black/10 dark:border-white/10 rounded-lg p-6 space-y-5" style={card}>
+        <div>
+          <h3 className="text-lg font-semibold">Outbound calls</h3>
+          <p className="text-xs text-muted-foreground mt-1">
+            What demo actions may reach outside the garden. These spend the demo owners&apos; own test accounts and Resend quota, inside each demo&apos;s daily caps; switching one off refuses those calls on the next request.
+          </p>
+        </div>
+        {OUTBOUND_SWITCHES.map((key, i) => (
+          <PlatformSettingSwitch
+            key={key}
+            settingKey={key}
+            label={PLATFORM_SETTINGS[key].label}
+            description={PLATFORM_SETTINGS[key].description}
+            initialValue={Boolean(outboundValues[i])}
+          />
+        ))}
       </div>
 
       <div className="border border-black/10 dark:border-white/10 rounded-lg p-6 space-y-5" style={card}>

@@ -26,7 +26,7 @@ import {
   type ResolvedAction,
   type ResolvedField,
 } from "../lib/actions";
-import type { ResolvedHook } from "../lib/outbound";
+import { DG_HOOKS_PREFIX, type ResolvedHook } from "../lib/outbound";
 import { VENDOR_PROFILES } from "../lib/vendors";
 import { demoEnvSources, findSecretSource, type EnvSource } from "./env";
 import { resolveDemoSiteRoot, type DemoPlanWithContent, type DemoRecord } from "./service";
@@ -297,7 +297,7 @@ export async function resolveDemoActions(demo: DemoRecord, site: DemoPlanWithCon
 /** Everything the Live Demo tab shows about the demo's backend. */
 export async function summarizeDemoBackend(demo: DemoRecord, site: DemoPlanWithContent): Promise<DemoBackendSummary> {
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-  const [state, databases, release, grouped] = await Promise.all([
+  const [state, databases, release, grouped, env, workflows, recordRows] = await Promise.all([
     resolveDemoActions(demo, site),
     listDemoDatabases(demo),
     demo.currentReleaseId ? prisma.demoRelease.findUnique({ where: { id: demo.currentReleaseId }, select: { manifest: true } }) : null,
@@ -305,6 +305,14 @@ export async function summarizeDemoBackend(demo: DemoRecord, site: DemoPlanWithC
       by: ["outcome"],
       where: { demoId: demo.contentId, kind: "action", draft: false, at: { gte: weekAgo } },
       _count: { _all: true },
+    }),
+    demoEnvSources(demo),
+    listDemoWorkflows(demo),
+    prisma.demoEvent.findMany({
+      where: { demoId: demo.contentId, kind: "record", outcome: "ok" },
+      orderBy: { at: "desc" },
+      take: 200,
+      select: { id: true, path: true, reason: true, at: true },
     }),
   ]);
   const released = ((release?.manifest as { actions?: ResolvedAction[] } | null)?.actions ?? []).map((a) => a.alias);
@@ -331,5 +339,14 @@ export async function summarizeDemoBackend(demo: DemoRecord, site: DemoPlanWithC
     }),
     thirdPartyInDrafts: demo.settings.thirdPartyInDrafts,
     activity7d: activity,
+    env,
+    hooks: state.hooks.map((h) => {
+      const title = h.workflowId ? workflows.find((w) => w.id === h.workflowId)?.title : databases.find((d) => d.id === h.databaseId)?.title;
+      return { name: h.name, verifier: h.verifier, target: title ?? "", path: `${DG_HOOKS_PREFIX}${h.name}` };
+    }),
+    records: recordRows.map((r) => {
+      const [vendor = "", ...rest] = (r.path ?? "").split(":");
+      return { eventId: r.id, vendor, id: rest[rest.length - 1] ?? "", alias: (r.reason ?? "").split(" · ")[0] ?? "", at: r.at.toISOString() };
+    }),
   };
 }

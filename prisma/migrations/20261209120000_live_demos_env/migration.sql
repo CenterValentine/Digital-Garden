@@ -1,6 +1,9 @@
 -- AlterEnum
 ALTER TYPE "ContentType" ADD VALUE 'env';
 
+-- AlterEnum
+ALTER TYPE "EmailCategory" ADD VALUE 'demo';
+
 -- AlterTable
 ALTER TABLE "DemoEvent" ADD COLUMN     "dedupeKey" VARCHAR(128),
 ADD COLUMN     "latencyMs" INTEGER;

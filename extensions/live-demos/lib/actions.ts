@@ -508,4 +508,10 @@ export interface DemoBackendSummary {
   thirdPartyInDrafts: boolean;
   /** Gateway calls in the last 7 days, by outcome (published site only). */
   activity7d: { ok: number; denied: number; limited: number; error: number };
+  /** `.env` items the demo's actions can read: inside the demo, then linked (V11). NAMES only. */
+  env: Array<{ id: string; title: string; linked: boolean; names: string[] }>;
+  /** Inbound webhooks in the file as it stands; `path` is what the vendor is given (on the demo host). */
+  hooks: Array<{ name: string; verifier: string; target: string; path: string }>;
+  /** Vendor records demo actions created (V9), newest first, not yet deleted. */
+  records: Array<{ eventId: string; vendor: string; id: string; alias: string; at: string }>;
 }

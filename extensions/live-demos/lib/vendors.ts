@@ -39,7 +39,7 @@ export interface VendorProfile {
   /** Key shapes that identify this vendor's secret keys (for the save-time probe). */
   keyPatterns: RegExp[];
   probe: VendorProbe;
-  /** Stripe accepts any metadata key, so its creates are tagged; others list created ids instead (V9). */
+  /** Stripe accepts any metadata key, so its creates are tagged `<bodyKey>.dg_demo = <slug>`; others list created ids instead (V9). */
   recordTag?: { bodyKey: string };
   /** Owner-side cleanup of a created record (V9): DELETE <path with :id>. Never callable from a page (V4). */
   deleteRecordPath?: (createPath: string) => string | null;
@@ -74,7 +74,9 @@ export const VENDOR_PROFILES: Record<VendorId, VendorProfile> = {
         return { accountId: id, kind: "test", label: typeof settings?.display_name === "string" ? settings.display_name : undefined };
       },
     },
-    recordTag: { bodyKey: "metadata[dg_demo]" },
+    recordTag: { bodyKey: "metadata" },
+    // Customers and products delete; checkout sessions expire and prices archive, so those stay listed only.
+    deleteRecordPath: (createPath) => (/^\/v1\/(customers|products)$/.test(createPath) ? `${createPath}/:id` : null),
     recordUrl: (_account, createPath, id) => {
       const m = /^\/v1\/(customers|checkout\/sessions|payment_intents|products|prices|subscriptions|invoices)$/.exec(createPath);
       return m ? `https://dashboard.stripe.com/test/${m[1].replace("checkout/sessions", "checkout/sessions")}/${id}` : null;

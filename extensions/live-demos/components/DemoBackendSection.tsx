@@ -14,8 +14,17 @@ import { useState } from "react";
 import { Database, Plug } from "lucide-react";
 import { toast } from "sonner";
 import { liveDemosApi, type DemoSummaryDto } from "../lib/api";
+import { DemoSecretsSection } from "./DemoSecretsSection";
 
 type DataOp = "clear" | "save-seed" | "reset" | "delete";
+
+const KIND_VERB: Record<string, string> = {
+  "db.read": "reads",
+  "db.insert": "adds to",
+  email: "sends",
+  workflow: "runs",
+  vendor: "calls",
+};
 
 const OP_LABEL: Record<DataOp, { idle: string; armed: string }> = {
   "save-seed": { idle: "Save as seed", armed: "Save as seed" },
@@ -117,7 +126,7 @@ export function DemoBackendSection({
                 <span className="min-w-0 flex-1">
                   <span className="font-mono">{action.alias}</span>{" "}
                   <span className="text-muted-foreground">
-                    {action.kind === "db.read" ? "reads" : "adds to"} {action.databaseTitle} ({action.fields.join(", ")})
+                    {KIND_VERB[action.kind] ?? action.kind} {action.databaseTitle} ({action.fields.join(", ") || "no inputs"})
                   </span>
                   {!action.inRelease && (
                     <span className="block text-[11px] text-amber-700 dark:text-amber-400">Not live yet — publish to take it live.</span>
@@ -199,6 +208,8 @@ export function DemoBackendSection({
           Only databases inside this demo can be cleared, reset or deleted here. Delete moves to the trash.
         </p>
       </div>
+
+      <DemoSecretsSection contentId={contentId} summary={summary} busy={busy} setBusy={setBusy} onSummary={onSummary} />
     </>
   );
 }

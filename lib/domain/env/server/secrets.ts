@@ -10,7 +10,7 @@
 import "server-only";
 import { prisma } from "@/lib/database/client";
 import { decrypt, encrypt } from "@/lib/infrastructure/crypto/encryption";
-import type { EnvAccountPin, EnvSecrets } from "../entries";
+import { envSearchText, type EnvAccountPin, type EnvSecrets } from "../entries";
 
 /** Names only — safe for any reader. */
 export async function loadEnvNames(contentId: string): Promise<string[]> {
@@ -30,13 +30,13 @@ export async function openEnvSecrets(contentId: string, ownerId: string): Promis
   return opened.entries ?? {};
 }
 
-/** Encrypt and store the entries; the names column follows. */
+/** Encrypt and store the entries; the names column and the item's search text (names only) follow. */
 export async function sealEnvSecrets(contentId: string, secrets: EnvSecrets): Promise<void> {
   const names = Object.keys(secrets).sort();
-  await prisma.envPayload.update({
-    where: { contentId },
-    data: { ciphertext: encrypt({ entries: secrets }), names },
-  });
+  await prisma.$transaction([
+    prisma.envPayload.update({ where: { contentId }, data: { ciphertext: encrypt({ entries: secrets }), names } }),
+    prisma.contentNode.update({ where: { id: contentId }, data: { searchText: envSearchText(names) } }),
+  ]);
 }
 
 /** A new, empty `.env` payload (create path). */

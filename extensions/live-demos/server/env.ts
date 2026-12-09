@@ -11,9 +11,8 @@
 import { prisma } from "@/lib/database/client";
 import { collectSubtree } from "@/lib/features/trash/subtree";
 import { findEnclosingDemo } from "@/lib/domain/content/demo-nesting.server";
-import { generateUniqueSlug } from "@/lib/domain/content/slug";
 import { applyEnvEdits, viewEnvEntries, type EnvAccountPin, type EnvEdit, type EnvEntryView } from "@/lib/domain/env/entries";
-import { emptyEnvPayloadCreate, openEnvSecrets, pinEnvEntry, sealEnvSecrets } from "@/lib/domain/env/server/secrets";
+import { openEnvSecrets, pinEnvEntry, sealEnvSecrets } from "@/lib/domain/env/server/secrets";
 import { liveKeyVendor, vendorForKey, VENDOR_PROFILES, type VendorId } from "../lib/vendors";
 import { probeVendorKey } from "./vendor-probe";
 import type { DemoRecord } from "./service";
@@ -77,26 +76,6 @@ export async function readDemoSecret(demo: Pick<DemoRecord, "contentId" | "owner
 }
 
 // ── The editor (owner only) ────────────────────────────────────────────────
-
-export async function createEnvItem(userId: string, parentId: string | null, title = ".env"): Promise<{ id: string }> {
-  if (parentId) {
-    const parent = await prisma.contentNode.findFirst({ where: { id: parentId, ownerId: userId, deletedAt: null }, select: { id: true } });
-    if (!parent) throw new Error("Parent folder not found.");
-  }
-  const clean = title.trim().slice(0, 120) || ".env";
-  const node = await prisma.contentNode.create({
-    data: {
-      ownerId: userId,
-      title: clean,
-      slug: await generateUniqueSlug(clean.replace(/^\./, "env-"), userId),
-      contentType: "env",
-      parentId,
-      envPayload: { create: emptyEnvPayloadCreate() },
-    },
-    select: { id: true },
-  });
-  return node;
-}
 
 export interface EnvEditorState {
   id: string;

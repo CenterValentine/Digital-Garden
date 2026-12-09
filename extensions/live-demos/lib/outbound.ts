@@ -18,7 +18,7 @@
  * the file and frozen at publish. A visitor only fills declared inputs.
  */
 
-import { isVendorId, VENDOR_LIMITS, VENDOR_PROFILES, type VendorId } from "./vendors";
+import { isVendorId, liveKeyVendor, vendorForKey, VENDOR_LIMITS, VENDOR_PROFILES, type VendorId } from "./vendors";
 
 // ── Typed inputs (email · workflow · vendor) ───────────────────────────────
 
@@ -196,6 +196,15 @@ const PATH_SEGMENT = /^(?:[A-Za-z0-9._~-]+|:[A-Za-z_][A-Za-z0-9_]{0,63})$/;
 const PARAM_VALUE = /^[A-Za-z0-9._~@+-]{1,200}$/;
 const RESPONSE_PATH = /^[A-Za-z0-9_-]+(?:\[\])?(?:\.[A-Za-z0-9_-]+(?:\[\])?){0,5}$/;
 
+/**
+ * A "secret" that is a key, not a name (an AI pasting the value into the file).
+ * Shell-style names can look like Stripe keys (`sk_test_…` is a valid name), so
+ * the vendor shapes are refused here too.
+ */
+export function looksLikeKeyValue(name: string): boolean {
+  return !!(liveKeyVendor(name) || vendorForKey(name) || /^(?:whsec|sk|rk|pk)_(?:test|live)?_?[A-Za-z0-9]{6,}/.test(name));
+}
+
 export function parseVendorCall(spec: Record<string, unknown>, inputs: DeclaredInput[], where: string, errors: string[]): DeclaredVendorCall | null {
   if (!isVendorId(spec.profile)) {
     errors.push(`${where}: "profile" is one of ${Object.keys(VENDOR_PROFILES).join(", ")}.`);
@@ -203,12 +212,13 @@ export function parseVendorCall(spec: Record<string, unknown>, inputs: DeclaredI
   }
   const profile = VENDOR_PROFILES[spec.profile];
   const secret = typeof spec.secret === "string" ? spec.secret.trim() : "";
-  if (!/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(secret)) errors.push(`${where}: "secret" is the NAME of an entry in the demo's .env (never the value).`);
+  if (!/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(secret) || looksLikeKeyValue(secret)) errors.push(`${where}: "secret" is the NAME of an entry in the demo's .env (never the value).`);
   const method = String(spec.method ?? "GET").toUpperCase();
   if (!["GET", "POST", "PATCH", "PUT"].includes(method)) errors.push(`${where}: "method" is GET, POST, PATCH or PUT (no DELETE from a page).`);
   const path = typeof spec.path === "string" ? spec.path.trim() : "";
   const segments = path.split("/").slice(1);
-  if (!path.startsWith("/") || segments.some((s) => !PATH_SEGMENT.test(s))) {
+  // Dot-only segments ("." / "..") are refused: URL parsing would resolve them past the prefix and denied-path checks.
+  if (!path.startsWith("/") || segments.some((s) => !PATH_SEGMENT.test(s) || /^\.+$/.test(s))) {
     errors.push(`${where}: "path" is the API path, e.g. "/crm/v3/objects/contacts/:id" (:name takes an input).`);
   } else {
     if (!profile.pathPrefixes.some((p) => path.startsWith(p))) errors.push(`${where}: ${profile.label} actions may call ${profile.pathPrefixes.join(", ")} only.`);
@@ -240,7 +250,8 @@ export function fillVendorPath(path: string, values: Record<string, unknown>): {
     }
     const v = values[seg.slice(1)];
     const text = v === undefined || v === null ? "" : String(v);
-    if (!PARAM_VALUE.test(text)) return { error: `${seg.slice(1)} must be an id (letters, digits, . _ ~ @ + -).` };
+    // "." / ".." are legal characters but dot-segments: URL parsing would climb out of the declared path.
+    if (!PARAM_VALUE.test(text) || /^\.+$/.test(text)) return { error: `${seg.slice(1)} must be an id (letters, digits, . _ ~ @ + -).` };
     parts.push(encodeURIComponent(text));
   }
   return { path: `/${parts.join("/")}` };
@@ -382,7 +393,7 @@ export function parseHooks(raw: unknown, errors: string[]): DeclaredHook[] {
       continue;
     }
     const secret = typeof spec.secret === "string" ? spec.secret.trim() : "";
-    if (!/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(secret)) errors.push(`${where}: "secret" is the NAME of the .env entry holding the signing secret${PER_APP_VERIFIERS.includes(verifier) ? " (for HubSpot / Intercom: the API key whose account the events come from)" : ""}.`);
+    if (!/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(secret) || looksLikeKeyValue(secret)) errors.push(`${where}: "secret" is the NAME of the .env entry holding the signing secret${PER_APP_VERIFIERS.includes(verifier) ? " (for HubSpot / Intercom: the API key whose account the events come from)" : ""}.`);
     const header = typeof spec.header === "string" ? spec.header.trim().toLowerCase() : null;
     if (verifier === "shared-header" && (!header || !/^[a-z0-9-]{1,64}$/.test(header))) errors.push(`${where}: shared-header needs "header", the header the sender puts the secret in.`);
     const database = typeof spec.database === "string" && spec.database.trim() ? spec.database.trim() : null;

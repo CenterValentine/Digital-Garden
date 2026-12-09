@@ -2649,6 +2649,7 @@ enum EmailCategory {
   invite
   owner_alert
   test
+  demo // a Live Demo's email action (LIVE-DEMOS-PLAN L4)
 }
 
 enum EmailDeliveryStatus {

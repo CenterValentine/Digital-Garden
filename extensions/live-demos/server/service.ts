@@ -28,6 +28,7 @@ import { runningWorkspacesUsd, sandboxSpendThisMonthUsd } from "./sandbox-ledger
 import { SANDBOX_MONTHLY_CAP_USD } from "../lib/sandbox-cost";
 import { toolchainPublishRefusal } from "../lib/ai-guidance";
 import type { DemoBackendSummary, ResolvedAction } from "../lib/actions";
+import type { ResolvedHook } from "../lib/outbound";
 import { DEMO_ACTIONS_FILE } from "../lib/actions";
 import { resolveDemoActions, summarizeDemoBackend } from "./actions";
 
@@ -47,6 +48,8 @@ export interface DemoManifest {
    * so rollback restores what the backend may do along with the pages.
    */
   actions?: ResolvedAction[];
+  /** Inbound webhooks (L4), frozen the same way: a rollback restores which hooks answer. */
+  hooks?: ResolvedHook[];
 }
 
 export interface DemoRecord {
@@ -231,13 +234,13 @@ export async function publishDemo(
   }
   const site = await planDemoSite(demo);
   const preflight = preflightFromPlan(site);
-  const actions = await actionsForRelease(demo, site, preflight);
+  const { actions, hooks } = await actionsForRelease(demo, site, preflight);
   if (preflight.blocked) return { published: false, preflight };
 
   const releaseId = randomUUID();
   const target = await getUserStorageProvider(demo.ownerId);
   const sources = new Map<string, StorageProvider>();
-  const manifest: DemoManifest = { files: {}, actions };
+  const manifest: DemoManifest = { files: {}, actions, hooks };
   let totalBytes = 0;
 
   for (const entry of site.plan.entries) {
@@ -278,13 +281,13 @@ export async function publishDemo(
  * publish (the AI or user fixes it) rather than shipping a site whose calls
  * would all fail.
  */
-async function actionsForRelease(demo: DemoRecord, site: DemoPlanWithContent, preflight: DemoPreflightResult): Promise<ResolvedAction[]> {
+async function actionsForRelease(demo: DemoRecord, site: DemoPlanWithContent, preflight: DemoPreflightResult): Promise<{ actions: ResolvedAction[]; hooks: ResolvedHook[] }> {
   const state = await resolveDemoActions(demo, site);
   for (const message of state.errors) {
     preflight.issues.push({ severity: "block", code: "actions", path: DEMO_ACTIONS_FILE, message });
     preflight.blocked = true;
   }
-  return state.actions;
+  return { actions: state.actions, hooks: state.hooks };
 }
 
 /** Merge `patch` into the stored settings JSON (the other writers spread it the same way). */
@@ -370,9 +373,9 @@ export async function commitBuildRelease(
 ): Promise<PublishOutcome> {
   const preflight = preflightBuild(files);
   // The actions file lives with the SOURCE (it never ships in a build).
-  const actions = await actionsForRelease(demo, await planDemoSite(demo), preflight);
+  const { actions, hooks } = await actionsForRelease(demo, await planDemoSite(demo), preflight);
   if (preflight.blocked) return { published: false, preflight };
-  const manifest: DemoManifest = { files: {}, actions };
+  const manifest: DemoManifest = { files: {}, actions, hooks };
   for (const file of files) {
     manifest.files[file.path] = {
       key: releaseFileKey(demo.contentId, releaseId, file.path),

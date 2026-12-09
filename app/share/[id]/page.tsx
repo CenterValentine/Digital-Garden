@@ -53,7 +53,8 @@ export default async function SharePage({ params }: { params: SharePageParams })
   // it would publish whatever the target is, bypassing that target's own
   // isPublished and access checks. Sharing is a property of real content.
   // A Live Demo's public face is its own address on the demo origin. Never
-  // render it here, on DG's origin (LIVE-DEMOS-PLAN.md §0).
+  // render it here, on DG's origin (LIVE-DEMOS-PLAN.md §0). A `.env` has no
+  // public face at all (L4): its values never leave the server.
   if (content.contentType === "shortcut" || content.contentType === "demo" || content.contentType === "env") {
     notFound();
   }
