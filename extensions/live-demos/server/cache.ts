@@ -8,6 +8,9 @@
  * expires mid-TTL still stops at its expiry instant.
  */
 
+import type { ResolvedAction } from "../lib/actions";
+import type { DemoSettings } from "../lib/demo-settings";
+
 export const DEMO_CACHE_TTL_MS = 15_000;
 
 export interface CachedDemo {
@@ -17,6 +20,11 @@ export interface CachedDemo {
   expiresAt: Date | null;
   currentReleaseId: string | null;
   manifest: Record<string, { key: string; contentType: string; size: number }> | null;
+  /** The current release's frozen actions (L3); empty when it declared none. */
+  actions: ResolvedAction[];
+  /** Live switches (actions on/off) — settings, not the release. */
+  settings: DemoSettings;
+  slug: string;
 }
 
 const cache = new Map<string, { at: number; value: CachedDemo | null }>();

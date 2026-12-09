@@ -27,6 +27,9 @@ import { lastDemoChange } from "./change-log";
 import { runningWorkspacesUsd, sandboxSpendThisMonthUsd } from "./sandbox-ledger";
 import { SANDBOX_MONTHLY_CAP_USD } from "../lib/sandbox-cost";
 import { toolchainPublishRefusal } from "../lib/ai-guidance";
+import type { DemoBackendSummary, ResolvedAction } from "../lib/actions";
+import { DEMO_ACTIONS_FILE } from "../lib/actions";
+import { resolveDemoActions, summarizeDemoBackend } from "./actions";
 
 export const DRAFT_TOKEN_TTL_MS = 2 * 60 * 60 * 1000;
 
@@ -39,6 +42,11 @@ export interface DemoManifestFile {
 
 export interface DemoManifest {
   files: Record<string, DemoManifestFile>;
+  /**
+   * The gateway's actions as resolved at publish (L3): frozen with the files,
+   * so rollback restores what the backend may do along with the pages.
+   */
+  actions?: ResolvedAction[];
 }
 
 export interface DemoRecord {
@@ -223,12 +231,13 @@ export async function publishDemo(
   }
   const site = await planDemoSite(demo);
   const preflight = preflightFromPlan(site);
+  const actions = await actionsForRelease(demo, site, preflight);
   if (preflight.blocked) return { published: false, preflight };
 
   const releaseId = randomUUID();
   const target = await getUserStorageProvider(demo.ownerId);
   const sources = new Map<string, StorageProvider>();
-  const manifest: DemoManifest = { files: {} };
+  const manifest: DemoManifest = { files: {}, actions };
   let totalBytes = 0;
 
   for (const entry of site.plan.entries) {
@@ -262,6 +271,30 @@ export async function publishDemo(
 
   await commitRelease(demo, releaseId, manifest, publishedBy, preflight);
   return { published: true, releaseId, fileCount: Object.keys(manifest.files).length, totalBytes, preflight, url: liveDemoUrl(demo.slug, request) };
+}
+
+/**
+ * Resolve the demo's actions for a release. A broken actions file BLOCKS the
+ * publish (the AI or user fixes it) rather than shipping a site whose calls
+ * would all fail.
+ */
+async function actionsForRelease(demo: DemoRecord, site: DemoPlanWithContent, preflight: DemoPreflightResult): Promise<ResolvedAction[]> {
+  const state = await resolveDemoActions(demo, site);
+  for (const message of state.errors) {
+    preflight.issues.push({ severity: "block", code: "actions", path: DEMO_ACTIONS_FILE, message });
+    preflight.blocked = true;
+  }
+  return state.actions;
+}
+
+/** Merge `patch` into the stored settings JSON (the other writers spread it the same way). */
+export async function patchDemoSettings(demo: DemoRecord, patch: Record<string, unknown>): Promise<void> {
+  const row = await prisma.demoPayload.findUnique({ where: { contentId: demo.contentId }, select: { settings: true } });
+  const stored = row?.settings && typeof row.settings === "object" && !Array.isArray(row.settings) ? (row.settings as Record<string, unknown>) : {};
+  const next = { ...stored, ...patch };
+  await prisma.demoPayload.update({ where: { contentId: demo.contentId }, data: { settings: next as unknown as Prisma.InputJsonValue } });
+  demo.settings = readDemoSettings(next);
+  forgetDemoSlug(demo.slug);
 }
 
 /** Write the release row and make it live — the one commit every publish path ends in. */
@@ -336,8 +369,10 @@ export async function commitBuildRelease(
   request?: Request,
 ): Promise<PublishOutcome> {
   const preflight = preflightBuild(files);
+  // The actions file lives with the SOURCE (it never ships in a build).
+  const actions = await actionsForRelease(demo, await planDemoSite(demo), preflight);
   if (preflight.blocked) return { published: false, preflight };
-  const manifest: DemoManifest = { files: {} };
+  const manifest: DemoManifest = { files: {}, actions };
   for (const file of files) {
     manifest.files[file.path] = {
       key: releaseFileKey(demo.contentId, releaseId, file.path),
@@ -457,6 +492,8 @@ export interface DemoSummary {
   workspace: WorkspaceView;
   /** This month's sandbox spend (every demo, every purpose) against the wall — toolchain demos only. */
   sandboxSpend: { spentUsd: number; capUsd: number } | null;
+  /** The gateway (L3): actions from garden.actions.json, the demo's databases, activity. */
+  backend: DemoBackendSummary;
 }
 
 export async function summarizeDemo(demo: DemoRecord, request?: Request): Promise<DemoSummary> {
@@ -519,5 +556,6 @@ export async function summarizeDemo(demo: DemoRecord, request?: Request): Promis
     lastChange: lastChange ? { source: lastChange.source, at: lastChange.at, path: lastChange.path ?? null } : null,
     workspace: workspaceView(demo.settings.workspace),
     sandboxSpend: spentUsd === null ? null : { spentUsd, capUsd: SANDBOX_MONTHLY_CAP_USD },
+    backend: await summarizeDemoBackend(demo, await planDemoSite(demo)),
   };
 }

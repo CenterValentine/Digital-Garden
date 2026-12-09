@@ -26,6 +26,10 @@ You run on the user's desktop, so work in the demo's local folder: the Digital G
 
 Build output (`dist/`, `build/`, `out/`) and `node_modules` stay on the Mac; only source syncs to the garden.
 
+## Giving a demo a backend
+
+A demo's pages can save and read data through the garden: put the data in a database INSIDE the demo (garden_demo_data op create), declare actions in garden.actions.json at the site root — {"actions": {"lead-form": {"kind": "db.insert", "database": "Leads", "fields": ["Name", "Email"]}, "quotes": {"kind": "db.read", "database": "Quotes", "view": "Approved", "fields": ["Quote", "Author"]}}} — and call them from the page: <script src="/_dg/sdk.js"></script> then await dg.call("lead-form", {Name, Email}) or const {rows} = await dg.call("quotes"); dg.track("event-name") records a custom event. garden_demo_data op list shows how the file resolves; a published release keeps the actions it was published with. Never call a third-party API with a secret from a page.
+
 ## Checking your work
 
 Run the dev server yourself and look at it (or `garden_demo_render` for the garden's draft). Changes reach the public address only when you publish.

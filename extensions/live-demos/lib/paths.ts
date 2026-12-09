@@ -10,6 +10,8 @@
  * Pure — no Prisma, no React. Pinned by `pnpm demos:host:check`.
  */
 
+import { DEMO_ACTIONS_FILE } from "./actions";
+
 export type DemoFileKind = "html" | "code" | "file";
 
 export interface DemoTreeNode {
@@ -164,6 +166,11 @@ export function planDemoPaths(rootId: string, nodes: DemoTreeNode[]): DemoPathPl
       }
 
       const name = demoFileName(node, kind);
+      // The gateway's declarations (L3) are the garden's, never the site's.
+      if (prefix === "" && name === DEMO_ACTIONS_FILE) {
+        plan.skipped.push({ nodeId: node.id, title: node.title, reason: "The demo's actions file isn't published; its actions go live with each release." });
+        continue;
+      }
       const problem = demoSegmentProblem(name);
       if (problem) {
         plan.invalid.push({ nodeId: node.id, title: node.title, reason: problem });

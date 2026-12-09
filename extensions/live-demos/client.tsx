@@ -3,6 +3,7 @@ import { CODE_SUBMENU_ID } from "@/lib/extensions/menu-slots";
 import { LiveDemoViewer } from "./components/LiveDemoViewer";
 import { LiveDemoSidebarPanel } from "./components/LiveDemoSidebarPanel";
 import { NewLiveDemoDialog } from "./components/NewLiveDemoDialog";
+import LiveDemosSettingsPage from "./settings/LiveDemosSettingsPage";
 import { LIVE_DEMOS_EXTENSION_ID } from "./manifest";
 import { useLiveDemos } from "./state/live-demos-store";
 
@@ -32,4 +33,5 @@ export const liveDemosExtensionRuntime: ExtensionRuntime = {
   },
   createMenuItems: liveDemoMenu,
   globalDialogs: [NewLiveDemoDialog],
+  settingsDialog: LiveDemosSettingsPage,
 };

@@ -29,7 +29,12 @@ last_updated: 2026-12-08
 ## Live Demos — L2 onward (2026-12-03, plan `LIVE-DEMOS-PLAN.md`, branch `feat/live-demos`)
 
 - ⚪ **L2 getting code in:** dialog Upload (.zip / folder), Ask AI (chat targeted at the demo), From Claude Code; MCP `garden_sync_folder` + `garden_publish_demo` (`garden:demos` grant) and matching chat tools; source tracking + Check for updates.
-- ⚪ **L3 gateway:** `/api/demo-gateway/<slug>/<alias>`, SDK at `/_dg/sdk.js`, `db.read` (saved view + private-content seam) / `db.insert`, Firewall rules, limits, Demos overview, `demos:gateway:check`.
+- ✅ **L3 gateway (2026-12-08, `feat/live-demos-l3`)** — built on the demo host (`/_dg/…`, D35), actions file frozen per release, `db.read` / `db.insert`, limits, alerts, Demos overview, demo databases, draft CSP, `demos:gateway:check` + `:smoke`. Owner: Firewall rule on `/_dg/api/*`, Public Suffix List. Follow-ups:
+  - ⚪ **Actions on resources linked from outside the demo** (an explicit link list in `garden.actions.json`, each confirmed in the tab). Today: inside the demo only.
+  - ⚪ **`dg.track` props** are dropped (only the event name is logged); store a small capped JSON if the overview needs them.
+  - ⚪ **Reset to seed restores values, not relations** — fine while demo databases are plain-column only.
+  - ⚪ **`db.update` / `db.delete` for a visitor's own rows** (e.g. edit a submitted form) — needs a visitor-scope rule like `rows: "visitor"`.
+  - ⚪ Creating a `phone` column through `garden_demo_data` create may be refused (phone isn't a proposable type in `applyLinkedSchema`).
 - ⚪ **L4 secrets + outbound:** `env` content type (names-only egress gate), n8n, Resend email (shared send module), inbound webhooks, Stripe test mode.
 - ⚪ **L5 AI in demos** (budgets via `pricing.ts`; transcripts on `Conversation` + `demoId`/`expiresAt`, daily `demo-sweep` cron). **L6** fake logins, esbuild. **L7** split host project, export to GitHub.
 - ⚪ Settings page for Live Demos (read-only origin + verification status, defaults). L1 reads `LIVE_DEMOS_ORIGIN` / `LIVE_DEMOS_DISABLED` from env.

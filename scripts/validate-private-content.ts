@@ -115,6 +115,9 @@ const SEAMS: Array<[string, RegExp]> = [
   // The Finder seam (FILE-PROVIDER-SYNC-API.md D7): a note downloaded into Finder as a
   // .dgnote renders through this one function, like the MCP reader.
   ["lib/domain/sync/render.ts", /stripPrivateContent\(/],
+  // The Live Demo gateway seam (LIVE-DEMOS-PLAN §6, L3): every text cell a
+  // published demo's db.read returns passes through the plain-text twin.
+  ["extensions/live-demos/lib/actions.ts", /stripPrivateText\(/],
 ];
 for (const [file, pattern] of SEAMS) {
   const source = readFileSync(resolve(process.cwd(), file), "utf8");
