@@ -457,6 +457,16 @@ export const demoRunInput = z.object({
   stop: z.boolean().optional().describe("Pause the cloud session now (its files and installs are kept)."),
 });
 
+export const dependencyRequestInput = z.object({
+  demoId: demoIdField,
+  name: z.string().min(1).max(214).describe('The npm package name, e.g. "chart.js" or "@scope/name". Registry packages only — never a git, tarball, file or link spec.'),
+  reason: z.string().min(1).max(500).describe("Why the demo needs it — the owner reads this when deciding."),
+});
+
+export const dependencyStatusInput = z.object({
+  name: z.string().max(214).optional().describe("One package to look up. Omit for your recent requests."),
+});
+
 export const demoDataInput = z.object({
   demoId: demoIdField,
   op: z

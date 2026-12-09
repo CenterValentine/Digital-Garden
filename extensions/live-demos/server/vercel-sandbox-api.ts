@@ -81,6 +81,16 @@ export interface SandboxAndSession {
   resumed?: boolean;
 }
 
+/**
+ * Egress for a sandbox (REST shape: `{ mode: "custom", allowedDomains }`).
+ * Cloud workspaces start deny-by-default with only the npm registry allowed
+ * (LIVE-DEMOS-PLAN §16.1, D40): a demo package that phones home gets no route.
+ */
+export interface SandboxNetworkPolicy {
+  mode: "allow-all" | "deny-all" | "custom";
+  allowedDomains?: string[];
+}
+
 export interface SandboxCommandResult {
   exitCode: number;
   stdout: string;
@@ -169,6 +179,7 @@ export async function createSandbox(
     keepLastSnapshots?: { count: number; expiration?: number };
     tags?: Record<string, string>;
     ports?: number[];
+    networkPolicy?: SandboxNetworkPolicy;
   },
 ): Promise<SandboxAndSession> {
   return json(
@@ -184,6 +195,7 @@ export async function createSandbox(
         keepLastSnapshots: params.keepLastSnapshots,
         tags: params.tags,
         ports: params.ports,
+        networkPolicy: params.networkPolicy,
       },
     }),
   );
@@ -213,6 +225,7 @@ export async function forkSandbox(
     ports?: number[];
     snapshotExpiration?: number;
     keepLastSnapshots?: { count: number; expiration?: number };
+    networkPolicy?: SandboxNetworkPolicy;
   },
 ): Promise<SandboxAndSession> {
   return json(
@@ -226,9 +239,18 @@ export async function forkSandbox(
         ports: params.ports,
         snapshotExpiration: params.snapshotExpiration,
         keepLastSnapshots: params.keepLastSnapshots,
+        networkPolicy: params.networkPolicy,
       },
     }),
   );
+}
+
+/**
+ * Replace the sandbox's egress policy. Applies to the attached session at once
+ * and is saved for future sessions; never resumes a stopped sandbox.
+ */
+export async function updateSandboxNetworkPolicy(auth: SandboxAuth, name: string, networkPolicy: SandboxNetworkPolicy): Promise<void> {
+  await call(auth, "PATCH", `/v2/sandboxes/${encodeURIComponent(name)}`, { query: { projectId: auth.projectId }, body: { networkPolicy } });
 }
 
 export async function updateSandboxTags(auth: SandboxAuth, name: string, tags: Record<string, string>): Promise<void> {

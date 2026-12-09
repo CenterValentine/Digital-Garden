@@ -204,12 +204,13 @@ check("order: servable → declared → switched on → body → limits (429, lo
   const body = at("await readBody(request)", );
   const limit = at("GATEWAY_LIMITS.perVisitorPerMinute[action.kind]");
   const fence = at("await demoOwnsDatabase(demo, action.databaseId)");
-  const run = at('action.kind === "db.read" ? await runRead(');
+  const run = at("await runRead(demo, action, visitor.id)");
   assert.ok(at("await resolveGatewayDemo(match)") < declared && declared < disabled && disabled < limit && limit < fence && fence < run);
   assert.ok(body < run);
   assert.ok(/actionsDisabled\.includes\(alias\)\) \{\s*logEvent\([^)]*"denied", "switched off"\);\s*return json\(403/.test(serve));
   assert.ok(/perVisitorPerMinute\[action\.kind\], 60\)\) \{\s*logEvent\([^)]*"limited", "visitor limit"\);\s*return json\(429/.test(serve));
-  assert.ok(/\n\s*if \(!\(await demoOwnsDatabase\(demo, action\.databaseId\)\)\) \{\s*logEvent\([^)]*"denied", "database outside the demo"\);\s*return json\(403/.test(serve), "the fence is an unconditional guard");
+  // L4: the fence guards every DATABASE kind; it is skipped only for kinds that carry no database.
+  assert.ok(/\n\s*if \(isDatabaseKind\(action\.kind\) && !\(await demoOwnsDatabase\(demo, action\.databaseId\)\)\) \{\s*logEvent\([^)]*"denied", "database outside the demo"\);\s*return json\(403/.test(serve), "the fence guards every database kind");
   assert.ok(/perDemoPerHour, 3600\)\) \{\s*logEvent\([^)]*"limited"/.test(serve), "a demo-wide hourly backstop");
 });
 check("the fence: a database is the demo's only under the demo node, owned by its owner", () => {
@@ -260,10 +261,15 @@ check("the SDK only ever calls its own origin", () => {
 // ── 5. Releases, demo data, MCP, guidance ──────────────────────────────────
 console.log("5. releases, data, MCP");
 const service = read("extensions/live-demos/server/service.ts");
-check("actions are frozen into every release; a broken actions file blocks publishing", () => {
-  assert.ok(/const actions = await actionsForRelease\(demo, site, preflight\);\s*if \(preflight\.blocked\)/.test(service), "garden publish");
-  assert.ok(/const actions = await actionsForRelease\(demo, await planDemoSite\(demo\), preflight\);\s*if \(preflight\.blocked\)/.test(service), "build publish");
-  assert.equal((service.match(/manifest: DemoManifest = \{ files: \{\}, actions \}/g) ?? []).length, 2);
+check("actions AND hooks are frozen into every release; a broken actions file blocks publishing", () => {
+  // Actions resolve before the publish decides (the dependency check, §16.2, may sit between).
+  const before = (body: string) => {
+    const at = body.indexOf("const { actions, hooks } = await actionsForRelease(demo, ");
+    return at > 0 && at < body.indexOf("if (preflight.blocked)");
+  };
+  assert.ok(before(service.slice(service.indexOf("export async function publishDemo"), service.indexOf("async function actionsForRelease"))), "garden publish");
+  assert.ok(before(service.slice(service.indexOf("export async function commitBuildRelease"))), "build publish");
+  assert.equal((service.match(/manifest: DemoManifest = \{ files: \{\}, actions, hooks \}/g) ?? []).length, 2);
   assert.ok(/severity: "block", code: "actions"/.test(service));
   const lookup = read("extensions/live-demos/server/demo-lookup.ts");
   assert.ok(/actions: Array\.isArray\(manifest\?\.actions\) \? manifest\.actions : \[\]/.test(lookup), "live sites run the RELEASE's actions, not the file");

@@ -7,9 +7,11 @@
  * calls the gateway as visitors would, checks every refusal on the way, and
  * deletes everything it made.
  *
- *   DATABASE_URL=<local> pnpm demos:gateway:smoke
+ *   DATABASE_URL=<local> STORAGE_ENCRYPTION_KEY=<local> pnpm demos:gateway:smoke
  *
- * Pass DATABASE_URL alone (never load .env.local wholesale: it also names production).
+ * Pass those two alone (never load .env.local wholesale: it also names production).
+ * L4 adds a .env inside the demo (encrypted with STORAGE_ENCRYPTION_KEY), outbound
+ * refusals that never leave the machine, and a Stripe-signed inbound hook.
  * Seeds need the owner's storage; without it those two checks are skipped, not failed.
  */
 
@@ -23,6 +25,9 @@ import { forgetDemoSlug } from "../extensions/live-demos/server/cache";
 import { demosOverview } from "../extensions/live-demos/server/overview";
 import { applyLinkedSchema } from "../lib/domain/data/server/linked-schema";
 import { DEMO_ACTIONS_FILE } from "../extensions/live-demos/lib/actions";
+import { emptyEnvPayloadCreate, sealEnvSecrets, openEnvSecrets } from "../lib/domain/env/server/secrets";
+import { demoEnvSources, revealEnvValue, saveEnvEdits } from "../extensions/live-demos/server/env";
+import { signForTest } from "../extensions/live-demos/lib/verifiers";
 
 const dbHost = (() => {
   try {
@@ -67,6 +72,9 @@ async function main() {
     select: { id: true },
   });
   const rateKeys: string[] = [];
+  // L4 kill switches this run flips: their rows as found, restored in finally.
+  const switchKeys = ["liveDemos.vendor.stripe", "liveDemos.emailActions"];
+  const switchRows = await prisma.platformSetting.findMany({ where: { key: { in: switchKeys } } });
 
   try {
     const demoNode = await prisma.contentNode.create({
@@ -332,6 +340,89 @@ async function main() {
     const forged = label.slice(0, -1) + (label.endsWith("a") ? "b" : "a");
     check((await post("/_dg/api/featured", {}, { host: draftHost.replace(label, forged) })).status === 404, "draft: a token one character off → 404");
 
+    // ── L4: .env, outbound refusals, inbound hooks ───────────────────────
+    const HOOK_SECRET = `whsec_${"s".repeat(32)}`;
+    const envNode = await prisma.contentNode.create({
+      data: { ownerId, title: ".env", slug: `gw-env-${stamp}`, contentType: "env", parentId: demo.contentId, envPayload: { create: emptyEnvPayloadCreate() } },
+      select: { id: true },
+    });
+    const liveRefused = await saveEnvEdits(ownerId, envNode.id, [{ name: "STRIPE_KEY", value: `sk_live_${"x".repeat(24)}` }]);
+    check(!liveRefused.ok && /live/i.test(liveRefused.error ?? ""), ".env: a LIVE Stripe key is refused on save", liveRefused.error);
+    const savedHook = await saveEnvEdits(ownerId, envNode.id, [{ name: "STRIPE_HOOK", value: HOOK_SECRET }, { name: "STRIPE_KEY", value: "placeholder-not-a-key" }]);
+    check(savedHook.ok && savedHook.state?.entries.map((e) => e.name).join(",") === "STRIPE_HOOK,STRIPE_KEY", ".env: entries saved", savedHook.error);
+    check(!JSON.stringify(savedHook.state).includes(HOOK_SECRET) && !JSON.stringify(savedHook.state).includes("s".repeat(12)), ".env: the editor state carries masked hints, never values", savedHook.state?.entries);
+    const stored = await prisma.envPayload.findUnique({ where: { contentId: envNode.id } });
+    check(Boolean(stored) && !stored!.ciphertext.includes("whsec_") && stored!.names.join(",") === "STRIPE_HOOK,STRIPE_KEY", ".env: values are encrypted at rest; only names are plain", stored?.names);
+    const sources = await demoEnvSources(demo);
+    check(sources.length === 1 && !sources[0].linked && sources[0].names.includes("STRIPE_HOOK"), ".env: the demo finds the .env inside it", sources);
+    const revealed = await revealEnvValue(ownerId, envNode.id, "STRIPE_HOOK");
+    const audit = await prisma.auditLog.findFirst({ where: { userId: ownerId, action: "env.reveal", targetContentId: envNode.id }, orderBy: { createdAt: "desc" } });
+    check(revealed.value === HOOK_SECRET && (audit?.details as { name?: string })?.name === "STRIPE_HOOK" && !JSON.stringify(audit?.details).includes("whsec_"), ".env: reveal returns the value and logs the NAME only", audit?.details);
+
+    const l4File = {
+      actions: {
+        ...actionsFile.actions,
+        "charge": { kind: "vendor", profile: "stripe", secret: "STRIPE_KEY", method: "POST", path: "/v1/customers", input: { email: "email" }, body: { email: "{input.email}" }, response: ["id"] },
+        "notify": { kind: "email", input: { email: "email" }, to: ["owner@example.com"], toInput: "email", allowDomains: ["acme.com"], subject: "Lead {email}" },
+      },
+      hooks: {
+        "stripe-events": { verifier: "stripe", secret: "STRIPE_HOOK", database: "Leads", fields: { Name: "data.object.name", Email: "data.object.email" } },
+      },
+    };
+    await prisma.codePayload.update({ where: { contentId: fileNode.id }, data: { code: JSON.stringify({ ...l4File, actions: { ...l4File.actions, ghost: { kind: "vendor", profile: "stripe", secret: "NOPE", path: "/v1/customers" } } }) } });
+    const missingSecret = await resolveDemoActions(demo, await planDemoSite(demo));
+    check(missingSecret.errors.some((e) => /ghost/.test(e) && /NOPE/.test(e)), "resolve: a vendor action naming a missing .env entry is an error by name", missingSecret.errors);
+    await prisma.codePayload.update({ where: { contentId: fileNode.id }, data: { code: JSON.stringify(l4File) } });
+    const l4State = await resolveDemoActions(demo, await planDemoSite(demo));
+    check(l4State.errors.length === 0 && l4State.actions.length === 5 && l4State.hooks.length === 1 && l4State.hooks[0].databaseId === leadsId, "resolve: vendor + email actions and a hook into the demo's database", l4State.errors);
+    const l4Release = await prisma.demoRelease.create({
+      data: { demoId: demo.contentId, manifest: { files: {}, actions: l4State.actions, hooks: l4State.hooks } as object, fileCount: 0, totalBytes: 0, publishedBy: "user" },
+      select: { id: true },
+    });
+    await prisma.demoPayload.update({ where: { contentId: demo.contentId }, data: { currentReleaseId: l4Release.id } });
+    demo.currentReleaseId = l4Release.id;
+    forgetDemoSlug(slug);
+
+    // Outbound refusals that never leave the machine.
+    await prisma.platformSetting.upsert({ where: { key: "liveDemos.vendor.stripe" }, update: { value: false }, create: { key: "liveDemos.vendor.stripe", value: false } });
+    const killed = await post("/_dg/api/charge", { email: "a@acme.com" }, { ip: "203.0.113.90" });
+    check(killed.status === 503, "vendor: the Stripe kill switch → 503 before any key is read", killed.json);
+    await prisma.platformSetting.upsert({ where: { key: "liveDemos.vendor.stripe" }, update: { value: true }, create: { key: "liveDemos.vendor.stripe", value: true } });
+    const notAKey = await post("/_dg/api/charge", { email: "a@acme.com", extra: 1 }, { ip: "203.0.113.90" });
+    check(notAKey.status === 400 && /extra/.test(String(notAKey.json.error)), "vendor: an undeclared input → 400 before the vendor is called", notAKey.json);
+    const relay = await post("/_dg/api/notify", { email: "pat@evil.example" }, { ip: "203.0.113.91" });
+    check(relay.status === 400 && /acme\.com/.test(String(relay.json.error)), "email: a visitor address outside allowDomains → 400 (no open relay)", relay.json);
+    await prisma.platformSetting.upsert({ where: { key: "liveDemos.emailActions" }, update: { value: false }, create: { key: "liveDemos.emailActions", value: false } });
+    check((await post("/_dg/api/notify", { email: "pat@acme.com" }, { ip: "203.0.113.91" })).status === 503, "email: the email kill switch → 503");
+
+    // Inbound: a signed Stripe event becomes a row; a replay writes nothing; a forgery is refused.
+    const event = JSON.stringify({ id: `evt_smoke_${stamp}`, type: "customer.created", data: { object: { name: "Hooked Hannah", email: "hannah@acme.com" } } });
+    const hookPost = (body: string, headers: Record<string, string>) => call("/_dg/hooks/stripe-events", { method: "POST", body, headers });
+    const rowsBefore = await prisma.dataRow.count({ where: { tableId: leadsId, deletedAt: null } });
+    const hooked = await hookPost(event, signForTest("stripe", HOOK_SECRET, event));
+    const hookedRow = await prisma.dataRow.findFirst({ where: { tableId: leadsId, draftedByRef: "hook:stripe-events" }, orderBy: { createdAt: "desc" } });
+    check(hooked.status === 200 && hookedRow?.draftedBy === "demo", "hook: a Stripe-signed event writes a row, stamped as the demo's", { status: hooked.status, json: hooked.json });
+    check(JSON.stringify(hookedRow?.data ?? {}).includes("Hooked Hannah"), "hook: the mapped event fields land in their columns", hookedRow?.data);
+    const replay = await hookPost(event, signForTest("stripe", HOOK_SECRET, event));
+    check(replay.status === 200 && replay.json.duplicate === true && (await prisma.dataRow.count({ where: { tableId: leadsId, deletedAt: null } })) === rowsBefore + 1, "hook: the same event id again → 200, nothing written (dedupe)", replay.json);
+    const forgedHook = await hookPost(event.replace("Hannah", "Mallory"), signForTest("stripe", HOOK_SECRET, event));
+    check(forgedHook.status === 401, "hook: a body that doesn't match its signature → 401", forgedHook.status);
+    const wrongKey = await hookPost(event, signForTest("stripe", "whsec_wrong", event));
+    check(wrongKey.status === 401, "hook: signed with another secret → 401", wrongKey.status);
+    const stale = await hookPost(event, signForTest("stripe", HOOK_SECRET, event, { t: Math.floor(Date.now() / 1000) - 900 }));
+    check(stale.status === 401, "hook: a signature 15 minutes old → 401 (replay window)", stale.status);
+    check((await call("/_dg/hooks/nope", { method: "POST", body: "{}" })).status === 404, "hook: an undeclared hook → 404");
+    check((await call("/_dg/hooks/stripe-events")).status === 405, "hook: GET → 405");
+    await settle();
+    const hookEvents = await prisma.demoEvent.findMany({ where: { demoId: demo.contentId, kind: "hook" }, select: { outcome: true, reason: true, dedupeKey: true } });
+    check(hookEvents.filter((e) => e.outcome === "ok" && e.dedupeKey).length === 1 && hookEvents.filter((e) => e.outcome === "denied" && /signature/.test(e.reason ?? "")).length >= 3, "hook: one claimed event, the refusals logged as denied (signature)", hookEvents);
+
+    const l4Summary = (await summarizeDemo(demo)).backend;
+    check(l4Summary.env.length === 1 && l4Summary.env[0].names.join(",") === "STRIPE_HOOK,STRIPE_KEY" && l4Summary.hooks[0]?.path === "/_dg/hooks/stripe-events", "the Live Demo tab lists the .env (names) and the hook's address", { env: l4Summary.env, hooks: l4Summary.hooks });
+    check(!JSON.stringify(l4Summary).includes(HOOK_SECRET), "the Live Demo tab summary carries no value", undefined);
+    check((await openEnvSecrets(envNode.id, "00000000-0000-0000-0000-000000000000")) === null, ".env: another user can't open it", undefined);
+    await sealEnvSecrets(envNode.id, {});
+
     // ── Seeds and the rest of the data ops ───────────────────────────────
     const saved = await runDemoDataOp(demo, { op: "save-seed", database: "Leads" }, ownerId).catch((e: Error) => ({ ok: false, message: `threw: ${e.message}` }));
     if (!saved.ok && /storage|provider|credential|threw/i.test(saved.message)) {
@@ -362,8 +453,13 @@ async function main() {
       frontier = kids.map((k) => k.id).filter((id) => !ids.has(id));
       frontier.forEach((id) => ids.add(id));
     }
+    // Audit rows point at the content: remove this run's first.
+    await prisma.auditLog.deleteMany({ where: { action: "env.reveal", targetContentId: { in: [...ids] } } }).catch(() => undefined);
     await prisma.contentNode.deleteMany({ where: { id: { in: [...ids] } } });
     for (const demoId of rateKeys) await prisma.rateLimitCounter.deleteMany({ where: { key: { contains: demoId } } });
+    // The kill switches exactly as found (absent rows stay absent).
+    await prisma.platformSetting.deleteMany({ where: { key: { in: switchKeys } } });
+    for (const row of switchRows) await prisma.platformSetting.create({ data: { key: row.key, value: row.value as object, updatedById: row.updatedById } });
     console.log(`\nsmoke-demo-gateway: ${passes} passed, ${failures} failed, ${skips} skipped (cleaned up ${ids.size} nodes)`);
     await prisma.$disconnect();
     process.exit(failures ? 1 : 0);

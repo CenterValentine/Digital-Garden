@@ -55,6 +55,13 @@ export interface DemoSettings {
   thirdPartyInDrafts: boolean;
   /** Database id → its saved seed. */
   seeds: Record<string, DemoSeedRef>;
+  /**
+   * `.env` items OUTSIDE the demo the owner linked in the Live Demo tab (V11:
+   * one `Vendors/.env` of test-account keys, reused). Only the owner's tab
+   * writes this — never the actions file, never an AI — so a demo can't
+   * reach a secret nobody pointed it at.
+   */
+  linkedEnvIds: string[];
 }
 
 export const TOOLCHAIN_DEFAULTS = {
@@ -91,6 +98,9 @@ export function readDemoSettings(raw: unknown): DemoSettings {
       : [],
     thirdPartyInDrafts: s.thirdPartyInDrafts === true,
     seeds: readSeeds(s.seeds),
+    linkedEnvIds: Array.isArray(s.linkedEnvIds)
+      ? [...new Set((s.linkedEnvIds as unknown[]).filter((id): id is string => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id)))].slice(0, 5)
+      : [],
   };
 }
 
