@@ -1173,9 +1173,19 @@ export function MarkdownEditor({
   // when the collaboration provider sleeps or wakes (`editorMode` dep). The
   // DOM rebuild collapses the scroller to 0, so the remembered offset has to
   // be restored on that rebuild too, not only on a new `contentId` (#319).
+  //
+  // `ready`: this editor instance is reused ACROSS notes and only rebuilt when
+  // the bound Y.Doc changes (useEditor deps), so right after a switch it still
+  // shows the PREVIOUS note's text. It holds this note once the document it is
+  // bound to IS this note's document (null === null for a plain note, whose
+  // text the content-sync effect above has already applied). Restoring or
+  // recording before that applied one note's offset to another note's text.
   const viewportRef = useViewportMemory(contentId, "note", {
     enabled: !compact,
     restoreKey: editor,
+    ready:
+      Boolean(editor) &&
+      (editor ? boundCollaborationDocument(editor) : null) === collaborationDocument,
   });
 
   // Caret half of #319: keep selection + focus through the same in-place
