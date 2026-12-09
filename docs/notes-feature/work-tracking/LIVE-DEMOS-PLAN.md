@@ -1,5 +1,5 @@
 ---
-status: building — **L1 MERGED (PR #340, `586abf1c`, 2026-12-06)**, prod migration applied. P0 done: thinketh.is live, notetrellis.com on Vercel nameservers with apex + www 308 → thinketh.is; `*.notetrellis.com` waits on a green production deploy (blocked 2026-12-06 by the Google-fonts build failure, fixed on `fix/self-hosted-fonts`). **L2a BUILT 2026-12-06** on `feat/live-demos-l2` (9 MCP tools incl. `garden_demo_render`; `mcp:demos:smoke` 36/36). **L2b BUILT** same branch (demos in Finder, server-side). **L2b leftovers + L2c + L2d BUILT 2026-12-08** on `feat/live-demos-l2-finish` (toolchain mode, `garden` CLI + Claude Code plugin, cloud workspaces behind the cost wall) — unsmoked; the workspace switch is default OFF. §14 holds the AI-workflow design decided 2026-12-05/06. **§15 (third-party services: HubSpot, Intercom, Salesforce, …) drafted 2026-12-08**; it extends L4–L7 and adds L4b; V1–V11 in §11 are Open; V12–V18 decided 2026-12-08. **§16 (demo dependency trust list) decided 2026-12-08** (D35–D38); it adds L2e.
+status: building — **L1 MERGED (PR #340, `586abf1c`, 2026-12-06)**, prod migration applied. P0 done: thinketh.is live, notetrellis.com on Vercel nameservers with apex + www 308 → thinketh.is; `*.notetrellis.com` waits on a green production deploy (blocked 2026-12-06 by the Google-fonts build failure, fixed on `fix/self-hosted-fonts`). **L2a BUILT 2026-12-06** on `feat/live-demos-l2` (9 MCP tools incl. `garden_demo_render`; `mcp:demos:smoke` 36/36). **L2b BUILT** same branch (demos in Finder, server-side). **L2b leftovers + L2c + L2d BUILT 2026-12-08** on `feat/live-demos-l2-finish` (toolchain mode, `garden` CLI + Claude Code plugin, cloud workspaces behind the cost wall) — unsmoked; the workspace switch is default OFF. §14 holds the AI-workflow design decided 2026-12-05/06. **§15 (third-party services: HubSpot, Intercom, Salesforce, …) drafted 2026-12-08**; it extends L4–L7 and adds L4b; V1–V11 in §11 are Open; V12–V18 decided 2026-12-08. **§16 (demo dependency trust list) decided 2026-12-08** (D40–D43); it adds L2e.
 created: 2026-12-02
 updated: 2026-12-08
 owner_decisions: one demo origin for all demos — **notetrellis.com**, freed when the platform rebrands to **thinketh.is**; a subdomain per demo with a random suffix; demos are public and expire; cross-demo isolation is not a concern; the demo domain talks to DG only through fixed gateway endpoints; DG publishes one-way; everything stays in this repo; **Live Demo is a content type under + New → Code**; expiry lives on that item; no approval workflow for gateway actions; AI may publish and unpublish; drafts are visible only to their signed-in creator; prospect AI chats live 30 days; email goes through Resend (shared with notifications).
@@ -606,7 +606,7 @@ Built 2026-12-08 (D35–D39).
       `user_hash` until 2027-01-31, HubSpot visitor token; subject from the demo session
       only; persona `user_id`s namespaced per demo.
 - [ ] esbuild for multi-file JSX/TSX → static release files, **run in the cloud workspace
-      or on the desktop, never on DG's server** (D35): bundling demo packages inside DG
+      or on the desktop, never on DG's server** (D40): bundling demo packages inside DG
       would be exactly the crossover §16 rules out.
 - Smoke: sign in as a persona → the Intercom Messenger shows that persona's
   conversations; a request that names a different email gets the session's persona
@@ -691,17 +691,17 @@ All new gates go into `build` and `ci:gates` and are mutation-tested before merg
 | D43 | **A dependency approval workflow is compatible with D2.** D2 covers prospects using a live demo at runtime; this is a build-time supply-chain decision that pauses the AI only on a new package (owner, 2026-12-08) |
 | Open | §4 interface details (dialog wording, viewer layout, what the tree shows) — owner refinement |
 | Open | Do support items (databases, workflows) appear in the publish preview's "not published" list, or stay silent? |
-| Open · V1 | **One generic `vendor` action kind** with per-vendor profiles (host, auth, key shapes, probe, verifiers) as data, rather than a kind per vendor. Recommended (§15.3) |
-| Open · V2 | **No production vendor account ever**, for any vendor: live key shapes refused, an account probe pins each credential, an unclassifiable account passes only if it is on the owner's *Test accounts I own* list, and production never passes even when listed (§15.8) |
-| Open · V3 | "Your real tools" means **a test account the owner mirrors to look like the prospect's**, or **the prospect's own sandbox by consent**, never their production account (§15.8) |
-| Open · V4 | `vendor` methods: GET, POST, PATCH, PUT on declared paths; **no DELETE** in v1 |
-| Open · V5 | Salesforce: **client credentials** for the owner's Developer Edition / scratch orgs; **web server flow + PKCE** consent link for a prospect's sandbox; tokens in the demo's `.env` as `oauth` entries; prospect tokens revoked 7 days after the demo expires (§15.4) |
-| Open · V6 | Per-app webhooks (HubSpot, Intercom) go to **one receiver per vendor app**, routed by account id to the demos pinned to that account; other vendors get a URL per demo (§15.6) |
-| Open · V7 | The `sign` subject comes **only from the L6 demo session** (or the anonymous visitor before L6), never from the request; `user_id`s namespaced per demo (§15.5) |
-| Open · V8 | The L5 demo assistant may call the demo's **read-only** `vendor` actions as tools (today it may use only `db.read`) |
-| Open · V9 | Records a demo created in a vendor test account: **tagged `dg_demo=<slug>`** and listed for bulk delete in the Demos overview, or deleted automatically at expiry? |
-| Open · V10 | The AI may add presets and create `.env` **names**, but **never reads or writes values**; the owner fills them in the form editor (§15.7) |
-| Open · V11 | The owner may keep one `Vendors/.env` of test-account keys **outside** demos and link it in; a prospect's credentials always live inside that prospect's demo (§15.3) |
+| V1 ✓ | **One generic `vendor` action kind** with per-vendor profiles (host, auth, key shapes, probe, verifiers) as data, rather than a kind per vendor. Recommended (§15.3) |
+| V2 ✓ | **No production vendor account ever**, for any vendor: live key shapes refused, an account probe pins each credential, an unclassifiable account passes only if it is on the owner's *Test accounts I own* list, and production never passes even when listed (§15.8) |
+| V3 ✓ | "Your real tools" means **a test account the owner mirrors to look like the prospect's**, or **the prospect's own sandbox by consent**, never their production account (§15.8) |
+| V4 ✓ | `vendor` methods: GET, POST, PATCH, PUT on declared paths; **no DELETE** in v1 |
+| V5 ✓ | Salesforce: **client credentials** for the owner's Developer Edition / scratch orgs; **web server flow + PKCE** consent link for a prospect's sandbox; tokens in the demo's `.env` as `oauth` entries; prospect tokens revoked 7 days after the demo expires (§15.4) |
+| V6 ✓ | Per-app webhooks (HubSpot, Intercom) go to **one receiver per vendor app**, routed by account id to the demos pinned to that account; other vendors get a URL per demo (§15.6) |
+| V7 ✓ | The `sign` subject comes **only from the L6 demo session** (or the anonymous visitor before L6), never from the request; `user_id`s namespaced per demo (§15.5) |
+| V8 ✓ | The L5 demo assistant may call the demo's **read-only** `vendor` actions as tools (today it may use only `db.read`) |
+| V9 ✓ | Records a demo creates in a vendor test account are **tagged `dg_demo=<slug>`** where the vendor allows it and **listed for bulk delete** in the Demos overview; nothing is deleted automatically (owner, 2026-12-08) |
+| V10 ✓ | The AI may add presets and create `.env` **names**, but **never reads or writes values**; the owner fills them in the form editor (§15.7) |
+| V11 ✓ | The owner may keep one `Vendors/.env` of test-account keys **outside** demos and link it in; a prospect's credentials always live inside that prospect's demo (§15.3) |
 | V12 ✓ | **Stripe over REST, no `stripe` SDK** — checkout calls are plain `fetch`, and the webhook check is hand-written in `node:crypto`, as D29 did for Vercel Sandbox (§15.11; owner, 2026-12-08) |
 | V13 ✓ | **No `generic` vendor profile in v1.** Every host comes from a vetted profile, so DG needs no private-address protection yet; `generic` returns only with a connect-time address check (§15.3; owner, 2026-12-08) |
 | V14 ✓ | `jose` added directly in L6, `oauth4webapi` in L4b (§15.11; owner, 2026-12-08) |
@@ -814,7 +814,7 @@ work is saved to the garden after every change; the workspace pauses when idle a
 up to 2 hours at a time; resuming takes seconds; after 3 days unused it rebuilds in about
 1–2 minutes. The Live Demo tab shows the same state and this month's spend.
 
-## 15. Third-party services (drafted 2026-12-08; decisions V1–V11 in §11 are Open)
+## 15. Third-party services (drafted 2026-12-08; V1–V11 accepted by the owner 2026-12-08)
 
 The pitch this serves: *"this is your product, wired to your real tools."* The prospect's
 HubSpot gets the lead, their Intercom greets the signed-in user, their Salesforce shows the
@@ -1166,7 +1166,7 @@ Libraries: [oauth4webapi](https://github.com/panva/oauth4webapi), [jose](https:/
 ### 15.11 Libraries the garden itself adds for §15 (discussed 2026-12-08)
 
 These are **DG's own** dependencies, added through a reviewed PR. They have nothing to do
-with the demo dependency list in §16, and the two never mix (D35).
+with the demo dependency list in §16, and the two never mix (D40).
 
 **Rule:** server-only; few or no dependencies; from maintainers with a track record; **no
 full vendor SDKs** (`@hubspot/api-client` is 20.5 MB unpacked and `jsforce` 34.5 MB, for a
@@ -1193,7 +1193,7 @@ V12–V15 in §11 hold the four questions this left open.
 AI writing a toolchain demo installs npm packages. This section decides which packages it
 may use, how a new one gets approved, and how none of it can reach the garden.
 
-### 16.1 Scope and zero crossover (D35)
+### 16.1 Scope and zero crossover (D40)
 
 The list governs **demo packages only**. DG's own dependencies are decided in reviewed PRs
 (§15.11), and the two never mix:
@@ -1216,7 +1216,7 @@ The list governs **demo packages only**. DG's own dependencies are decided in re
   demo packages inside DG. It now runs in the cloud workspace or on the desktop (L6 is
   updated).
 
-### 16.2 How trust works (D36)
+### 16.2 How trust works (D41)
 
 - **Trusted by name, not by version.** Approving every version bump would bury the owner in
   requests. Two rules cover what a new version can bring:
@@ -1261,7 +1261,7 @@ AI's reason. It also **warns when the name is close to a trusted one** (edit dis
 because the real threat is prompt injection: a README telling the AI to request a
 look-alike package.
 
-### 16.4 Securing the list (D37)
+### 16.4 Securing the list (D42)
 
 A compromised list is an open door, so the list is hard to change and changes are hard to
 hide.
