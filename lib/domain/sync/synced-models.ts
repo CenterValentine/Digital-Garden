@@ -41,6 +41,7 @@ export const NOT_SYNCED: Record<string, string> = {
   ContentSyncState: "written by the sync triggers themselves",
   DemoPayload: "Live Demo publish state (address, status, expiry, releases), not file content. A demo reaches Finder as a folder through its ContentNode; toolchain mode (keepDownloaded) touches that node's updatedAt so the feed re-sends it",
   ContentSyncPurge: "written by the sync triggers themselves",
+  EnvPayload: "a .env item's secrets: ciphertext only the server decrypts (LIVE-DEMOS-PLAN L4). They never leave the server, so they never reach Finder — the item shows there by its ContentNode alone",
   ContentHistory: "version history; Finder shows current content only",
   ContentPath: "derived path cache; Finder places items by parentId",
   ContentLink: "links between notes have no Finder representation",

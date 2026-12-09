@@ -89,6 +89,8 @@ check("registry versions pass; git, URLs, tarballs, file, link, workspace and Gi
     "./vendor/x.tgz",
     "catalog:",
     "portal:../x",
+    "ssh://git@github.com/a/b",
+    "svn://example.com/repo",
   ]) {
     assert.equal(classifySpec("chart.js", bad).ok, false, bad);
   }
@@ -233,6 +235,7 @@ const PACKAGE_LOCK = JSON.stringify({
     "node_modules/a/node_modules/@scope/b": { version: "1.0.0", resolved: "https://registry.npmjs.org/@scope/b/-/b-1.0.0.tgz" },
     "node_modules/gitdep": { version: "1.0.0", resolved: "git+ssh://git@github.com/x/gitdep.git#abc" },
     "node_modules/linked": { resolved: "../linked", link: true },
+    "node_modules/linked-versioned": { version: "1.0.0", link: true },
     "node_modules/bundled": { version: "1.0.0", inBundle: true },
   },
 });
@@ -276,6 +279,7 @@ check("package-lock.json (v2+) is read as text: registry, links, git, nesting, i
   assert.equal(by("esbuild")?.installScript, true);
   assert.equal(by("gitdep")?.registry, false);
   assert.equal(by("linked")?.registry, false);
+  assert.equal(by("linked-versioned")?.registry, false, "a link is never a registry release, version or not");
   assert.equal(by("bundled"), undefined, "bundled deps ship inside their parent");
   assert.ok(parseLockfile("package-lock.json", JSON.stringify({ lockfileVersion: 1, dependencies: {} })).error);
   assert.ok(parseLockfile("package-lock.json", "{nope").error);
@@ -363,7 +367,7 @@ check("non-registry locked packages, denied transitives and unapproved install s
   lock.packages["node_modules/react"].hasInstallScript = true;
   const issues = checkDemoDependencies({ toolchain: true, lockfile: { name: "package-lock.json", text: JSON.stringify(lock) }, entries: [], publishTimes: all, files: [], now: NOW });
   const codes = issues.map((i) => `${i.name}:${i.code}`).sort();
-  assert.deepEqual(codes, ["crossenv:dependency-denied", "gitdep:not-registry", "linked:not-registry", "react:install-script"]);
+  assert.deepEqual(codes, ["crossenv:dependency-denied", "gitdep:not-registry", "linked-versioned:not-registry", "linked:not-registry", "react:install-script"]);
 });
 check("CDN imports follow the list: untrusted blocks, unpinned warns, young blocks", () => {
   const files = [
@@ -447,7 +451,7 @@ check("the writer re-checks its own authority: owner role + fresh sign-in; auto 
   assert.ok(/FOR UPDATE/.test(writer), "row-locked read-modify-write");
   const fresh = /FRESH_SIGN_IN_MS = (\d+) \* 60 \* 1000/.exec(deps);
   assert.ok(fresh && Number(fresh[1]) <= 60, "a fresh sign-in is at most an hour old");
-  assert.ok(/createdAt/.test(deps.slice(deps.indexOf("export async function sessionIsFresh"))), "freshness is Session.createdAt (renewals don't move it)");
+  assert.ok(/return Date\.now\(\) - row\.createdAt\.getTime\(\) <= FRESH_SIGN_IN_MS;/.test(deps), "freshness is Session.createdAt (renewals move only expiresAt)");
 });
 check("enforcement reads only the VERIFIED list", () => {
   assert.ok(/verifyEntries\(stored\.entries, signingKey\(\)\)/.test(deps));

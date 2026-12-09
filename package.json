@@ -57,6 +57,7 @@
     "demos:sync:smoke": "node --import tsx --import ./scripts/lib/stub-server-only.mjs scripts/smoke-sync-demos.ts",
     "demos:sandbox:smoke": "node --import tsx --import ./scripts/lib/stub-server-only.mjs scripts/smoke-sandbox-render.ts",
     "demos:gateway:smoke": "tsx --import ./scripts/lib/stub-server-only.mjs scripts/smoke-demo-gateway.ts",
+    "demos:deps:smoke": "tsx --import ./scripts/lib/stub-server-only.mjs scripts/smoke-demo-deps.ts",
     "tree:smooth:check": "tsx scripts/validate-tree-smooth.ts",
     "create-target:check": "tsx scripts/validate-create-target.ts",
     "charters:check": "tsx scripts/validate-charter-parser.ts",

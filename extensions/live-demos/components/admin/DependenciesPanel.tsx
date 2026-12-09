@@ -7,7 +7,7 @@
  * look-alike warning, the requesting demo and the AI's reason.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, Check, RotateCcw, ShieldCheck, ShieldX, Undo2 } from "lucide-react";
 import { SEED_PACKAGES, SEED_SCOPES, type DependencyRequest, type PackageSignals } from "../../lib/deps";
@@ -48,6 +48,11 @@ function Signals({ s }: { s?: PackageSignals }) {
   );
 }
 
+async function fetchDependencyState(): Promise<{ data?: State; error?: { message?: string } } | null> {
+  const res = await fetch("/api/live-demos/dependencies", { cache: "no-store" });
+  return (await res.json().catch(() => null)) as { data?: State; error?: { message?: string } } | null;
+}
+
 export function DependenciesPanel({ cardStyle }: { cardStyle: React.CSSProperties }) {
   const [state, setState] = useState<State | null>(null);
   const [busy, setBusy] = useState(false);
@@ -55,16 +60,17 @@ export function DependenciesPanel({ cardStyle }: { cardStyle: React.CSSPropertie
   const [scripts, setScripts] = useState<Record<string, boolean>>({});
   const [manual, setManual] = useState("");
 
-  const load = useCallback(async () => {
-    const res = await fetch("/api/live-demos/dependencies", { cache: "no-store" });
-    const json = (await res.json().catch(() => null)) as { data?: State; error?: { message?: string } } | null;
-    if (json?.data) setState(json.data);
-    else toast.error(json?.error?.message ?? "Couldn't load dependencies.");
-  }, []);
-
   useEffect(() => {
-    void load();
-  }, [load]);
+    let cancelled = false;
+    void fetchDependencyState().then((json) => {
+      if (cancelled) return;
+      if (json?.data) setState(json.data);
+      else toast.error(json?.error?.message ?? "Couldn't load dependencies.");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function act(op: "approve" | "deny" | "revoke" | "undo-deny", name: string, extra: { reason?: string; installScripts?: boolean } = {}) {
     setBusy(true);
