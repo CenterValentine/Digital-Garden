@@ -107,6 +107,14 @@ import type { OutlineHeading } from "@/lib/domain/content/outline-extractor";
 import { extractOutline } from "@/lib/domain/content/outline-extractor";
 import { useViewportMemory } from "@/lib/domain/content/use-viewport-memory";
 import {
+  effectAppliesWarmFacts,
+  isTempContentId,
+  needsRenderWarmPaint,
+  showsLoadingSkeleton,
+  TEMP_CONTENT_LOST_MESSAGE,
+  TEMP_CONTENT_WAIT_MS,
+} from "@/lib/domain/content/pane-paint";
+import {
   cacheTabPayload,
   invalidateTabPayload,
   readTabPayload,
@@ -841,7 +849,7 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
     // If this is a temporary ID (being created), show loading and clear contentType.
     // Without clearing contentType, the previous FolderViewer stays mounted with
     // the temp ID as its folderId, causing ListView to fetch a non-existent parentId.
-    if (selectedContentId.startsWith("temp-")) {
+    if (isTempContentId(selectedContentId)) {
       setIsLoading(true);
       setError(null);
       setNoteContent(null);
@@ -850,7 +858,15 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
       setContentTypeFor(selectedContentId);
       setContentData(null);
       setOwnedByNote(null);
-      return;
+      // A successful create swaps this placeholder for the real id (this
+      // effect then re-runs and the timer is cleared). If that never happens
+      // — the request hung, or a swap missed this tab — stop showing a
+      // skeleton that can never resolve, and say so, with a way out.
+      const giveUp = window.setTimeout(() => {
+        setIsLoading(false);
+        setError(TEMP_CONTENT_LOST_MESSAGE);
+      }, TEMP_CONTENT_WAIT_MS);
+      return () => window.clearTimeout(giveUp);
     }
 
     // Stale-commit guard (spec §3.7): a fast tab-switch can let this run's
@@ -967,7 +983,11 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
       // Render already painted the facts for this id (the derived-state block
       // below the hooks); doing it again here would hand the editor a NEW
       // noteContent object for the same document and reset the caret.
-      if (warmAppliedFor !== selectedContentId) applyContentFacts(warm.data);
+      if (
+        effectAppliesWarmFacts({ selectedId: selectedContentId, warmAppliedFor })
+      ) {
+        applyContentFacts(warm.data);
+      }
       applyContentSideEffects(warm.data, "cached");
     }
 
@@ -2792,11 +2812,18 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
   // "adjust state when a prop changes" form applies the cached facts here,
   // before anything commits: a synchronous re-render, no skeleton, no unmount.
   // Pure setters only (applyContentFacts); the effect does the rest.
+  //
+  // The gate lives in pane-paint.ts (model-checked by `pnpm pane:paint:check`)
+  // — it must never consult `warmAppliedFor`; see the module header for the
+  // stuck-skeleton bug that did. applyContentFacts stamps contentTypeFor, so
+  // this cannot loop.
   if (
-    selectedContentId &&
-    !isPageTemplateTab &&
-    contentTypeFor !== selectedContentId &&
-    warmAppliedFor !== selectedContentId
+    needsRenderWarmPaint({
+      selectedId: selectedContentId,
+      isPageTemplateTab,
+      contentTypeFor,
+      warmAppliedFor,
+    })
   ) {
     const warmNow = readTabPayload<ContentResponse["data"]>(selectedContentId);
     if (warmNow) {
@@ -2836,15 +2863,19 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
   // Loading state — staged skeleton mirroring the editor layout (title +
   // paragraph blocks) rather than a bare "Loading…" so the structure reads as
   // arriving. Shares the same skeleton as the page-level Suspense fallback.
-  if (isLoading) {
-    return <EditorSkeleton />;
-  }
-
-  // The type/data state still describes the PREVIOUS item (the first render
-  // after a switch runs before the load effect): no viewer may draw the new
-  // id with it — a link viewer auto-fetched the old URL's preview under the
-  // new id, the book reader opened a session. Errors still show.
-  if (!error && contentTypeFor !== selectedContentId) {
+  //
+  // Also while the type/data state still describes the PREVIOUS item (the
+  // first render after a switch runs before the load effect): no viewer may
+  // draw the new id with it — a link viewer auto-fetched the old URL's preview
+  // under the new id, the book reader opened a session. Errors still show.
+  if (
+    showsLoadingSkeleton({
+      selectedId: selectedContentId,
+      isLoading,
+      error,
+      contentTypeFor,
+    })
+  ) {
     return <EditorSkeleton />;
   }
 
@@ -2869,6 +2900,15 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
         <div className="text-center">
           <div className="text-sm text-red-400 mb-2">Failed to load content</div>
           <div className="text-xs text-muted-foreground">{error}</div>
+          {isTempContentId(selectedContentId) && (
+            <button
+              type="button"
+              onClick={() => closeContentTabs([selectedContentId])}
+              className="mt-3 rounded border border-border px-3 py-1 text-xs hover:bg-muted"
+            >
+              Close tab
+            </button>
+          )}
         </div>
       </div>
     );

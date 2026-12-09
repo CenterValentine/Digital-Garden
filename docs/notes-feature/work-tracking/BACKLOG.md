@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-12-08
+last_updated: 2026-12-09
 ---
 
 # Sprint Backlog
@@ -9,6 +9,11 @@ last_updated: 2026-12-08
 **Sprint Execution Protocol**: Before commencing any sprint, always ask the user for input before planning and executing — there may be additions or modifications.
 
 ---
+
+## Tab switching — after the stuck-skeleton fix (2026-12-09, branch `fix/pane-skeleton-and-scroll`)
+
+- ⚪ **Warm note paint past provider eviction.** Notes stop painting from cache after 5 min because the cached payload becomes the rebuilt collaboration runtime's `initialContent`, and its bootstrap blocks editing when "payload has text, server copy is empty" — a payload older than the runtime can carry text the note has since lost. Make the bootstrap consult the revalidated payload (or the server's stamp) instead of the painted one, then raise the note limit in `maxPaintAgeMs`. Gate: extend `pane:paint:check`'s age pins.
+- ⚪ **Mint content ids in the browser; retire `temp-` ids.** The tree's inline create shows a `temp-<ts>-<rand>` placeholder until `POST /api/content` returns the database's UUID, then swaps it in the tree, tab, selection and caches — every miss of that swap has been a bug (`865ab132`, `3b9892f9`, the chat-cache 500s, the temp-pane timeout). With `crypto.randomUUID()` on the client and the create routes accepting a well-formed, unused id, the placeholder IS the real id and there is nothing to swap.
 
 ## Logging — a signed-out request isn't a failure (2026-12-08, found on PR #343's CI)
 
