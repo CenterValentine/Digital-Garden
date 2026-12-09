@@ -1,5 +1,5 @@
 ---
-status: building — **L1 MERGED (PR #340, `586abf1c`, 2026-12-06)**, prod migration applied. P0 done: thinketh.is live, notetrellis.com on Vercel nameservers with apex + www 308 → thinketh.is; `*.notetrellis.com` waits on a green production deploy (blocked 2026-12-06 by the Google-fonts build failure, fixed on `fix/self-hosted-fonts`). **L2a BUILT 2026-12-06** on `feat/live-demos-l2` (9 MCP tools incl. `garden_demo_render`; `mcp:demos:smoke` 36/36). **L2b BUILT** same branch (demos in Finder, server-side). **L2b leftovers + L2c + L2d BUILT 2026-12-08** on `feat/live-demos-l2-finish` (toolchain mode, `garden` CLI + Claude Code plugin, cloud workspaces behind the cost wall) — unsmoked; the workspace switch is default OFF. §14 holds the AI-workflow design decided 2026-12-05/06. **§15 (third-party services: HubSpot, Intercom, Salesforce, …) drafted 2026-12-08**; it extends L4–L7 and adds L4b; V1–V11 in §11 are Open; V12–V18 decided 2026-12-08. **§16 (demo dependency trust list) decided 2026-12-08** (D40–D43); it adds L2e.
+status: building — **L1 MERGED (PR #340, `586abf1c`, 2026-12-06)**, prod migration applied. P0 done: thinketh.is live, notetrellis.com on Vercel nameservers with apex + www 308 → thinketh.is; `*.notetrellis.com` waits on a green production deploy (blocked 2026-12-06 by the Google-fonts build failure, fixed on `fix/self-hosted-fonts`). **L2a BUILT 2026-12-06** on `feat/live-demos-l2` (9 MCP tools incl. `garden_demo_render`; `mcp:demos:smoke` 36/36). **L2b BUILT** same branch (demos in Finder, server-side). **L2b leftovers + L2c + L2d BUILT 2026-12-08** on `feat/live-demos-l2-finish` (toolchain mode, `garden` CLI + Claude Code plugin, cloud workspaces behind the cost wall) — unsmoked; the workspace switch is default OFF. §14 holds the AI-workflow design decided 2026-12-05/06. **§15 (third-party services: HubSpot, Intercom, Salesforce, …) drafted 2026-12-08**; it extends L4–L7 and adds L4b; V1–V11 in §11 are Open; V12–V18 decided 2026-12-08. **§16 (demo dependency trust list) decided 2026-12-08** (D40–D43); it adds L2e. **L4 part 1 + L2e BUILT 2026-12-09** on `feat/live-demos-l4` (one PR, D44–D48): `.env` items, email/workflow/vendor actions (Stripe, HubSpot, Intercom test accounts), signed inbound hooks, the dependency trust list with its admin panel, MCP tools, publish/command checks and deny-by-default cloud workspaces — unsmoked in production.
 created: 2026-12-02
 updated: 2026-12-08
 owner_decisions: one demo origin for all demos — **notetrellis.com**, freed when the platform rebrands to **thinketh.is**; a subdomain per demo with a random suffix; demos are public and expire; cross-demo isolation is not a concern; the demo domain talks to DG only through fixed gateway endpoints; DG publishes one-way; everything stays in this repo; **Live Demo is a content type under + New → Code**; expiry lives on that item; no approval workflow for gateway actions; AI may publish and unpublish; drafts are visible only to their signed-in creator; prospect AI chats live 30 days; email goes through Resend (shared with notifications).
@@ -343,7 +343,7 @@ doesn't break a live demo; removing one answers 409 naming the field.
 | `db.read` | All rows, a **shared saved view** (its filters and sorts), or `rows: "visitor"` (only the caller's own rows; none → an empty list, never all). Declared fields only; option **labels**, not ids; text through `stripPrivateText` (seam in `pnpm private:content:check`). `limit` ≤ 100 |
 | `db.insert` | Strict per field: declared fields only (typos refused by name), no objects, no new select options, text ≤ 2,000 (long text ≤ 10,000), email/url validated. `createRows` + `writeCells`; rows stamped `draftedBy: "demo"`, `draftedByRef: <visitor>` (never counted as AI-drafted) |
 | Readable / writable columns | text, longText, number, checkbox, date, select, multiSelect, status, url, email, phone (+ createdAt/updatedAt to read). Never: relation, person, contentLink, file, formula, rollup, lookup |
-| `n8n` | Runs a workflow item inside the demo through a public path beside the signed-in dispatch route; callbacks into the garden off by default |
+| `workflow` (was `n8n`, D44) | Runs a workflow item inside the demo through DG's own dispatcher (which can call n8n); callbacks into the garden off by default |
 | `email` | **Resend**, through the same send module the notifications work introduces (`RESEND_API_KEY` / `EMAIL_FROM` already exist in production). The sender display name is per demo; the address is `@notetrellis.com` once that domain is verified in Resend (DKIM/SPF records go into Vercel DNS after P0 step 7). Recipient allowlist (default: the prospect's email domain), per-demo daily cap, a small "demo" footer |
 | `sms` | Through n8n (no direct provider in L4) |
 | `webhook` (inbound) | `/api/demo-gateway/<slug>/hooks/<name>` → a workflow **or database** inside the demo only; every hook has a signature verifier (§15.6) |
@@ -503,19 +503,25 @@ L2 is now four phases. Desktop work never needs a sandbox; the cloud workspace e
   draft, publish; leave it idle → it pauses; resume → the status line says so.
 
 #### L2e — Dependency trust (new, §16)
-- [ ] Seed list and built-in denials in code; the signed list in `PlatformSetting`
-      (`DEMO_DEPS_SIGNING_KEY`, fail closed); one writer; audit trail; owner emails.
-- [ ] Admin → Live Demos → **Dependencies**: requests with their signals (age, downloads,
+
+Built 2026-12-09 with L4 part 1 (D47, D48).
+
+- [x] Seed list and built-in denials in code; the signed list in `PlatformSetting`
+      (`DEMO_DEPS_SIGNING_KEY`, fail closed); one writer; audit trail; owner emails
+      (each approval, hourly pending, a failed-closed alert, the daily auto-accept digest
+      from the workspace sweep).
+- [x] Admin → Live Demos → **Dependencies**: requests with their signals (age, downloads,
       provenance, install scripts, OSV, look-alike warning), approve / deny with a reason,
       auto-accepts with *Undo*, revocation listing affected demos.
-- [ ] MCP + chat tools `garden_dependency_request` / `garden_dependency_status`; the
-      status line in demo tool results; guidance from `ai-guidance.ts` so desktop Claude
-      Code knows the rules.
-- [ ] Enforcement: the managed block in the demo's `pnpm-workspace.yaml`; the cloud
+- [x] MCP tools `garden_dependency_request` / `garden_dependency_status`; the status line
+      on every demo tool result; guidance from `ai-guidance.ts` (and the Claude Code skill).
+      Chat tools wait until chat has demo tools (D48).
+- [x] Enforcement: the managed block in the demo's `pnpm-workspace.yaml`; the cloud
       workspace deny-by-default with only the npm registry allowed; the check before each
       cloud command; the publish check (direct dependencies + locked versions' age;
-      lockfile required for toolchain publish); CDN imports if V16 is accepted.
-- [ ] Gate `pnpm demos:deps:check` (mutation-tested, §10).
+      lockfile required for toolchain publish); CDN imports (V16).
+- [x] Gate `pnpm demos:deps:check` (33 checks; 52 of 53 mutations caught, the survivor
+      equivalent) and `pnpm demos:deps:smoke` (26, local database).
 - Smoke: the AI asks for `chart.js` → the request appears with its signals → approve →
   the next tool result says so → publish passes; a look-alike name is flagged; an entry
   written straight into the database is ignored and the owner is emailed; a package
@@ -554,23 +560,28 @@ Built 2026-12-08 (D35–D39).
 
 ### L4 — Secrets and outbound actions 🗄
 
-- [ ] `ContentType "env"` (Code → Environment): encrypted `EnvPayload`, key/value form
+Part 1 built 2026-12-09 with L2e (D44–D48).
+
+- [x] `ContentType "env"` (Code → Environment): encrypted `EnvPayload`, key/value form
       editor (never a Y.Doc), logged reveal, names-only egress predicate + gate
       `pnpm env:secrets:check` (search, AI reads, MCP, AI context, history, export, share,
-      `/f/`, duplicate).
-- [ ] Actions: `n8n`, `email` (Resend, shared send module), `sms` via n8n, inbound
-      `webhook`, `stripe` test mode (live keys refused).
-- [ ] **Third-party services, part 1 (§15):** `.env` entries typed (`value` only here);
+      `/f/`, duplicate). `EnvPayload` never syncs to devices (`sync:check`).
+- [x] Actions: `workflow` (replaces `n8n`, D44), `email` (Resend, shared send module,
+      category `demo`, D46), inbound hooks, Stripe test mode through the `vendor` kind
+      (live keys refused). `sms` waits for the SMS work (BACKLOG).
+- [x] **Third-party services, part 1 (§15):** `.env` entries typed (`value` only here);
       vendor profile registry with `stripe`, `hubspot`, `intercom` (no `generic`, V13); the `vendor`
       action kind (§15.3); account probes + pins and Settings → *Test accounts I own*
-      (§15.8); webhook verifiers (§15.6) and the hook → database target; per-app vendor
-      receivers for HubSpot and Intercom; per-profile kill switch.
-- [ ] Gate `pnpm demos:vendors:check` (mutation-tested, §10).
-- Smoke: form → n8n → email arrives through Resend; Stripe test checkout completes;
+      (§15.8); webhook verifiers (§15.6) and the hook → database target; per-profile kill
+      switch (default on, D46); records tagged and listed for bulk delete (V9).
+- [ ] Per-app vendor receivers for HubSpot and Intercom — deferred (D45).
+- [x] Gate `pnpm demos:vendors:check` (mutation-tested, §10); `demos:gateway:smoke` covers
+      `.env`, refusals and signed hooks locally.
+- Smoke: form → workflow → email arrives through Resend; Stripe test checkout completes;
   `garden_read` on the `.env` shows names only; searching a secret value finds nothing.
   **Vendors:** a form creates a contact in a HubSpot developer test account, and the
   response carries only the declared fields; a `STANDARD` HubSpot token is refused on
-  save; a HubSpot webhook lands as a row in the demo's database, and a replayed copy
+  save; a Stripe webhook lands as a row in the demo's database, and a replayed copy
   doesn't.
 
 ### L4b — Vendor connections (new, §15.4 and §15.7)
@@ -689,6 +700,11 @@ All new gates go into `build` and `ci:gates` and are mutation-tested before merg
 | D41 | **Trust by name**, with a minimum release age and install scripts off unless the entry allows them; registry packages only; deny always wins; OSV-flagged malicious packages denied automatically; enforced in the demo's pnpm settings, before each cloud command and at publish (§16.2; owner, 2026-12-08) |
 | D42 | **The list is an admin setting, secured:** seed and built-in denials in code; one writer behind `requireRole("owner")` and a fresh sign-in; entries signed with `DEMO_DEPS_SIGNING_KEY` and failing closed to the seed; audit trail and an email per approval; only a person approves (§16.4; owner, 2026-12-08) |
 | D43 | **A dependency approval workflow is compatible with D2.** D2 covers prospects using a live demo at runtime; this is a build-time supply-chain decision that pauses the AI only on a new package (owner, 2026-12-08) |
+| D44 | **`workflow` replaces the `n8n` action kind.** A demo action runs a workflow item INSIDE the demo through DG's own dispatcher; that workflow may call n8n. One kind for every workflow engine, and the fence (resources inside the demo only) stays in one place (2026-12-09) |
+| D45 | **Per-app vendor receivers (HubSpot, Intercom) are deferred.** Their webhooks are signed per app, not per demo, so they need an app-registration store; until then the per-demo hook URL refuses those verifiers and the UI says "coming later" (2026-12-09) |
+| D46 | **Demo email is its own `EmailCategory` (`demo`)**, and every outbound kill switch (email, Stripe, HubSpot, Intercom) **defaults ON**: off answers 503 at once. They are emergency brakes, not opt-ins; the paid sandbox switches stay default OFF (2026-12-09) |
+| D47 | **"Fresh sign-in" = a session created in the last 30 minutes** (`Session.createdAt`, which renewals never move). The admin panel offers *Sign in again* through Google; the writer re-checks it, so a stolen older cookie can't change the list (2026-12-09) |
+| D48 | **L2e details:** lockfiles are read as text with no YAML dependency (pnpm 9 and npm v2+; yarn/bun refused for a toolchain publish); a locked version whose publish time can't be confirmed BLOCKS; the registry's small metadata format is used first (`modified` older than 7 days proves every version old enough), the full document only for packages changed this week; a trusted name is never its own look-alike; chat dependency tools wait for chat demo tools (2026-12-09) |
 | Open | §4 interface details (dialog wording, viewer layout, what the tree shows) — owner refinement |
 | Open | Do support items (databases, workflows) appear in the publish preview's "not published" list, or stay silent? |
 | V1 ✓ | **One generic `vendor` action kind** with per-vendor profiles (host, auth, key shapes, probe, verifiers) as data, rather than a kind per vendor. Recommended (§15.3) |
