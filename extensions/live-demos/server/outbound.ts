@@ -13,7 +13,6 @@ import { logger } from "@/lib/core/logger";
 import { consumeRateLimit } from "@/lib/infrastructure/rate-limiting/service";
 import { sendEmail, readEmailConfig } from "@/lib/infrastructure/email";
 import { getPlatformSetting } from "@/lib/domain/platform-settings/service";
-import { dispatchWorkflowFromContent, isDispatchFailure } from "@/extensions/workflows/server/dispatch";
 import { prisma } from "@/lib/database/client";
 import type { GatewayOutcome, ResolvedAction } from "../lib/actions";
 import {
@@ -148,6 +147,8 @@ export async function runWorkflow(demo: OutboundDemo, action: ResolvedAction, bo
     return { status: 403, body: { error: "This action's workflow isn't inside the demo any more." }, outcome: "denied", reason: "workflow outside the demo" };
   }
   const started = Date.now();
+  // Loaded on use: the workflows module pulls in the editor schema, which every other gateway call can skip.
+  const { dispatchWorkflowFromContent, isDispatchFailure } = await import("@/extensions/workflows/server/dispatch");
   const result = await dispatchWorkflowFromContent(demo.ownerId, action.workflowId, {
     source: "live-demo",
     demo: demo.slug,

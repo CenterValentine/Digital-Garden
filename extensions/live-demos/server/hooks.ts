@@ -15,7 +15,6 @@ import { prisma } from "@/lib/database/client";
 import { consumeRateLimit } from "@/lib/infrastructure/rate-limiting/service";
 import { loadTable } from "@/lib/domain/data/server/queries";
 import { createRows, writeCells } from "@/lib/domain/data/server/mutations";
-import { dispatchWorkflowFromContent, isDispatchFailure } from "@/extensions/workflows/server/dispatch";
 import { gatewayInsertCells, type GatewayColumn } from "../lib/actions";
 import { PER_APP_VERIFIERS, readEventPath, type ResolvedHook } from "../lib/outbound";
 import { verifyWebhook, webhookEventId } from "../lib/verifiers";
@@ -85,6 +84,10 @@ export async function serveDemoHook(request: Request, demo: OutboundDemo & { hoo
   // Rule 3: one write per vendor event id. The unique index is the lock.
   const dedupeKey = `${name}:${webhookEventId(hook.verifier, rawBody, request.headers, event)}`.slice(0, 128);
   const started = Date.now();
+  // Retries are normal (vendors resend until they see a 2xx): answer them without tripping
+  // the database error log. The unique index below still settles a true race.
+  const seen = await prisma.demoEvent.findFirst({ where: { demoId: demo.contentId, dedupeKey }, select: { id: true } });
+  if (seen) return reply(200, { ok: true, duplicate: true });
   let claim: { id: string };
   try {
     claim = await prisma.demoEvent.create({
@@ -104,6 +107,8 @@ export async function serveDemoHook(request: Request, demo: OutboundDemo & { hoo
       await release("workflow outside the demo", "denied");
       return reply(403, { error: "This hook's workflow isn't inside the demo any more." });
     }
+    // Loaded on use: the workflows module pulls in the editor schema.
+    const { dispatchWorkflowFromContent, isDispatchFailure } = await import("@/extensions/workflows/server/dispatch");
     const result = await dispatchWorkflowFromContent(demo.ownerId, hook.workflowId, { source: "live-demo-hook", demo: demo.slug, hook: name, draft: demo.draft, event });
     if (isDispatchFailure(result)) {
       await release(`${result.code}: ${result.message}`);
