@@ -75,11 +75,6 @@ export function describeEnvForReader(names: readonly string[]): string {
   ].join("\n");
 }
 
-/** The searchable text of a `.env`: its names. */
-export function envSearchText(names: readonly string[]): string {
-  return [...names].sort().join(" ");
-}
-
 export interface EnvEdit {
   name: string;
   /** New value; omitted = keep the stored one (the editor never has it). */

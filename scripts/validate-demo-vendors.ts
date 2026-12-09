@@ -131,8 +131,9 @@ check("responses pass declared scalar leaves only; error text is scrubbed of key
   assert.deepEqual(pickResponse(vendorJson, ["id", "address.city", "list[].id"]), { id: "cus_1", address: { city: "Provo" }, list: [{ id: 1 }, { id: 2 }] });
   assert.deepEqual(pickResponse(vendorJson, ["address"]), { address: null }, "an object at a leaf never passes through whole");
   assert.deepEqual(pickResponse(vendorJson, []), {});
-  const key = "sk_test_51HabcdefghijKLMNOP";
-  const scrubbed = scrubSecret(`Invalid API Key provided: ${key} (also sk_live_zzzzzzzzzz and pat-na1-12345678-aaaa)`, key);
+  // A key with no recognisable shape (Intercom): only the exact-value scrub can catch it.
+  const key = "intercomOpaqueToken_8f3a91c2";
+  const scrubbed = scrubSecret(`Invalid token ${key} (also sk_live_zzzzzzzzzz and pat-na1-12345678-aaaa)`, key);
   assert.ok(!scrubbed.includes(key) && !scrubbed.includes("sk_live_zzzz") && !scrubbed.includes("pat-na1-12345678"), scrubbed);
 });
 
@@ -240,6 +241,8 @@ check("runVendor: kill switch → inputs → key → live-key refusal → pin (r
     "await fetch(url",
   ].map(pos);
   for (let i = 1; i < order.length; i++) assert.ok(order[i - 1] < order[i], `step ${i} out of order`);
+  assert.ok(/const allowed = await pinAllowed\(demo\.ownerId, pin\);\s*if \(!allowed\.ok\) return \{ status: 403/.test(runVendor), "a disallowed account stops the call");
+  assert.ok(/if \(!probed\.pin\) return \{ status: 502/.test(runVendor), "no pin, no call");
   assert.ok(/redirect: "manual"/.test(runVendor) && /signal: controller\.signal/.test(runVendor), "no redirects followed; a timeout");
   assert.ok(/readCapped\(res, VENDOR_LIMITS\.responseMaxBytes\)/.test(runVendor), "responses are size-capped");
   assert.ok(/body: pickResponse\(json, call\.response\)/.test(runVendor), "only declared fields reach the page");

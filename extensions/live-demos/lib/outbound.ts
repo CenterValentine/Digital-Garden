@@ -110,7 +110,6 @@ export function validateInputs(inputs: DeclaredInput[], body: unknown): { values
         if (text.length > max) errors.push(`${input.field} is longer than ${max} characters.`);
         else if (input.type === "email" && !EMAIL.test(text)) errors.push(`${input.field} must be an email address.`);
         else if (input.type === "url" && !/^https?:\/\/\S+$/i.test(text)) errors.push(`${input.field} must be a web address starting with http:// or https://.`);
-        // eslint-disable-next-line no-control-regex
         else if (input.type !== "longText" && /[\u0000-\u001f\u007f]/.test(text)) errors.push(`${input.field} can't contain control characters.`);
         else values[input.field] = text;
       }

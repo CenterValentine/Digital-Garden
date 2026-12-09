@@ -8,7 +8,7 @@
  *      modules that need a value import its value functions.
  *   3. Every egress seam reads names: AI reads, MCP reads, share pages,
  *      duplicate (copies ciphertext as stored), the generic create route
- *      (empty — no value rides a create body), search (names).
+ *      (empty — no value rides a create body).
  *   4. The editor routes: no route returns a value except the audited reveal.
  *
  * Mutation-tested (see the PR).
@@ -20,7 +20,6 @@ import { join } from "node:path";
 import {
   applyEnvEdits,
   describeEnvForReader,
-  envSearchText,
   envValueHint,
   isEnvName,
   viewEnvEntries,
@@ -89,11 +88,10 @@ check("the editor view never carries a value: a hint of at most four characters"
   assert.equal(envValueHint("short"), "••••", "short values show nothing at all");
   assert.ok(view.every((v) => !("value" in v)));
 });
-check("the one reader text and the search text are names only", () => {
+check("the one reader text is names only", () => {
   const text = describeEnvForReader(Object.keys(base));
   assert.match(text, /HOOK_SECRET, STRIPE_KEY/);
   assert.ok(!text.includes("sk_test") && !text.includes("whsec"));
-  assert.equal(envSearchText(["B", "A"]), "A B");
 });
 
 // ── 2. One decrypt module ──────────────────────────────────────────────────
@@ -140,10 +138,6 @@ check("share pages refuse .env; duplicate copies ciphertext as stored; create st
   const branch = create.slice(create.indexOf('requestedContentType === "env"'), create.indexOf("} else if", create.indexOf('requestedContentType === "env"')));
   assert.ok(/payloadData = \{ envPayload: \{ create: emptyEnvPayloadCreate\(\) \} \}/.test(branch), "a create body never carries a value");
   assert.ok(!/body\./.test(branch.replace(/\/\/.*$/gm, "")));
-});
-check("search text is the names, written with every seal", () => {
-  const secrets = read(SECRETS_MODULE);
-  assert.ok(/sealEnvSecrets[\s\S]*?\$transaction\(\[[\s\S]*?searchText: envSearchText\(names\)/.test(secrets));
 });
 
 // ── 4. Routes ──────────────────────────────────────────────────────────────
