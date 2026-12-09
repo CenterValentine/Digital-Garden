@@ -24,6 +24,7 @@ const KIND_VERB: Record<string, string> = {
   email: "sends",
   workflow: "runs",
   vendor: "calls",
+  ai: "answers from",
 };
 
 const OP_LABEL: Record<DataOp, { idle: string; armed: string }> = {

@@ -19,6 +19,9 @@
  *
  * L4: email / workflow / vendor actions run in ./outbound.ts after the same
  * shared checks; POST /_dg/hooks/<name> (inbound webhooks) runs in ./hooks.ts.
+ * L5: an `ai` action streams from ./assistant.ts; its tools call back into
+ * `runFencedAction` below, so a tool call passes the same switch, fence,
+ * limit and event log as the page calling that action itself.
  */
 
 import { prisma } from "@/lib/database/client";
@@ -52,6 +55,8 @@ import { planDemoSite } from "./service";
 import { DG_HOOKS_PREFIX, type ResolvedHook } from "../lib/outbound";
 import { logVendorRecord, runEmail, runVendor, runWorkflow, type RunResult } from "./outbound";
 import { serveDemoHook } from "./hooks";
+import { serveAssistant } from "./assistant";
+import { isAssistantToolAction } from "../lib/assistant";
 
 interface GatewayDemo {
   contentId: string;
@@ -220,6 +225,43 @@ async function runInsert(demo: GatewayDemo, action: ResolvedAction, body: unknow
   return { status: 201, body: { ok: true, id: rowId }, outcome: "ok" };
 }
 
+/**
+ * The fence, then the run. Only database kinds HAVE a database; a workflow
+ * action re-checks its own fence (demoOwnsWorkflow) in runWorkflow, and
+ * email / vendor touch no item.
+ */
+async function runFencedAction(demo: GatewayDemo, action: ResolvedAction, body: unknown, visitorId: string): Promise<RunResult> {
+  if (isDatabaseKind(action.kind) && !(await demoOwnsDatabase(demo, action.databaseId))) {
+    return { status: 403, body: { error: "This action's database isn't inside the demo any more." }, outcome: "denied", reason: "database outside the demo" };
+  }
+  return action.kind === "db.read"
+    ? await runRead(demo, action, visitorId)
+    : action.kind === "db.insert"
+      ? await runInsert(demo, action, body, visitorId)
+      : action.kind === "email"
+        ? await runEmail(demo, action, body, visitorId)
+        : action.kind === "workflow"
+          ? await runWorkflow(demo, action, body, visitorId)
+          : await runVendor(demo, action, body);
+}
+
+/** An assistant's tool call: only read-only actions of this release, with every page-call check. */
+async function runToolForAssistant(demo: GatewayDemo, alias: string, body: unknown, request: Request, visitorId: string, ipKey: string): Promise<RunResult> {
+  const action = demo.actions.find((a) => a.alias === alias);
+  let result: RunResult;
+  if (!action || !isAssistantToolAction(action)) {
+    result = { status: 403, body: { error: "Not a tool this assistant may use." }, outcome: "denied", reason: "not an assistant tool" };
+  } else if (demo.settings.actionsDisabled.includes(alias)) {
+    result = { status: 403, body: { error: `The action "${alias}" is switched off.` }, outcome: "denied", reason: "switched off" };
+  } else if (await overLimit(demo, `demo-gw:${demo.contentId}:${alias}:${ipKey}`, GATEWAY_LIMITS.perVisitorPerMinute[action.kind], 60)) {
+    result = { status: 429, body: { error: "Too many lookups. Wait a minute." }, outcome: "limited", reason: "visitor limit (assistant tool)" };
+  } else {
+    result = await runFencedAction(demo, action, body, visitorId);
+  }
+  logEvent(demo, "action", alias, request, visitorId, result.outcome, result.reason ? `assistant tool: ${result.reason}` : "assistant tool", result.latencyMs);
+  return result;
+}
+
 /** Entry point from `serveDemoRequest` for every `/_dg/…` path. */
 export async function serveGatewayRequest(request: Request, match: DemoHostMatch): Promise<Response> {
   const pathname = new URL(request.url).pathname;
@@ -300,33 +342,29 @@ export async function serveGatewayRequest(request: Request, match: DemoHostMatch
       logEvent(demo, "action", alias, request, visitor.id, "limited", "visitor limit");
       return json(429, { error: "Too many requests. Wait a minute and try again." }, { "Retry-After": "60" });
     }
-    // The fence, on every call: a database moved out of the demo stops answering.
-    // Only database kinds HAVE a database; a workflow action re-checks its own
-    // fence (demoOwnsWorkflow) in runWorkflow, and email / vendor touch no item.
-    if (isDatabaseKind(action.kind) && !(await demoOwnsDatabase(demo, action.databaseId))) {
-      logEvent(demo, "action", alias, request, visitor.id, "denied", "database outside the demo");
-      return json(403, { error: "This action's database isn't inside the demo any more." });
+    const withVisitorCookie = (response: Response): Response => {
+      if (visitor.isNew && !demo.draft) {
+        const secure = new URL(request.url).protocol === "https:";
+        response.headers.append("Set-Cookie", `dg_v=${visitor.id}; Path=/; Max-Age=31536000; SameSite=Lax${secure ? "; Secure" : ""}`);
+      }
+      return response;
+    };
+
+    // L5: the assistant logs its own event per reply (with its cost) and streams.
+    if (action.kind === "ai") {
+      return withVisitorCookie(
+        await serveAssistant(demo, action, body, { id: visitor.id, ipHash: requestIpHash(request) }, {
+          runAction: (toolAlias, toolBody) => runToolForAssistant(demo, toolAlias, toolBody, request, visitor.id, ipKey),
+        }),
+      );
     }
 
-    const result: RunResult =
-      action.kind === "db.read"
-        ? await runRead(demo, action, visitor.id)
-        : action.kind === "db.insert"
-          ? await runInsert(demo, action, body, visitor.id)
-          : action.kind === "email"
-            ? await runEmail(demo, action, body, visitor.id)
-            : action.kind === "workflow"
-              ? await runWorkflow(demo, action, body, visitor.id)
-              : await runVendor(demo, action, body);
+    // The fence, on every call: a database moved out of the demo stops answering.
+    const result = await runFencedAction(demo, action, body, visitor.id);
     logEvent(demo, "action", alias, request, visitor.id, result.outcome, result.reason, result.latencyMs);
     if (result.record) logVendorRecord(demo, alias, result.record);
     if (result.outcome === "error") await noteError(demo);
-    const response = json(result.status, result.body);
-    if (visitor.isNew && !demo.draft) {
-      const secure = new URL(request.url).protocol === "https:";
-      response.headers.append("Set-Cookie", `dg_v=${visitor.id}; Path=/; Max-Age=31536000; SameSite=Lax${secure ? "; Secure" : ""}`);
-    }
-    return response;
+    return withVisitorCookie(json(result.status, result.body));
   } catch (error) {
     logger.warn({ layer: "content", event: "live-demos:gateway_failed", summary: "demo gateway call failed", error });
     return json(500, { error: "Something went wrong. Try again in a moment." });

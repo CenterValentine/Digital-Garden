@@ -185,6 +185,18 @@ export const FEATURE_REGISTRY: FeatureSpec[] = [
     },
   },
   {
+    id: "live-demo-assistant",
+    label: "Live Demo Assistant",
+    description:
+      "Answers visitors who chat with a Live Demo's assistant (an \"ai\" action in the demo's garden.actions.json). Spends this connection within each demo's daily budget and the global one in Admin → Live Demos; replies stream, so pick a model that streams.",
+    requiredCapabilities: ["text", "streaming", "tools"],
+    preferredCapabilities: ["low-cost"],
+    defaultSuggestion: {
+      presetId: "anthropic",
+      modelId: "claude-haiku-4-5",
+    },
+  },
+  {
     id: "folder-assistant",
     label: "Folder Assistant",
     description:

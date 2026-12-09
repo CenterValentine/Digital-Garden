@@ -18,6 +18,7 @@ import {
 } from "@/lib/features/conversations";
 import type { Prisma } from "@/lib/database/generated/prisma";
 import { logger, withRouteTrace } from "@/lib/core/logger";
+import { OWNER_CONVERSATION } from "@/lib/features/conversations/owner-scope";
 
 const ROUTE_PATH = "/api/ai/reply-to-note";
 
@@ -84,7 +85,7 @@ export async function POST(request: NextRequest) {
 
       const conversation = conversationId
         ? await prisma.conversation.findFirst({
-            where: {
+            where: { ...OWNER_CONVERSATION,
               id: conversationId,
               ownerId: session.user.id,
               deletedAt: null,

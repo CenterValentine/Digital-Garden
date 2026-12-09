@@ -24,6 +24,7 @@ import { publishConversationEvent } from "@/lib/features/conversations/events";
 import { logger, withRouteTrace, withSpan } from "@/lib/core/logger";
 
 import { mentionsToPlainText } from "@/lib/domain/ai/mention-markup";
+import { OWNER_CONVERSATION } from "@/lib/features/conversations/owner-scope";
 
 const ROUTE_PATH = "/api/conversations/[id]/auto-title";
 const MAX_TITLE_CHARS = 80;
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       const { id } = await context.params;
 
       const conv = await prisma.conversation.findFirst({
-        where: { id, ownerId: session.user.id, deletedAt: null },
+        where: { ...OWNER_CONVERSATION, id, ownerId: session.user.id, deletedAt: null },
         include: {
           messages: {
             where: { isHidden: false },

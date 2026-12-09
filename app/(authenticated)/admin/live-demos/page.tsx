@@ -17,6 +17,8 @@ import { sandboxCredentialsAvailable } from "@/extensions/live-demos/server/sand
 import { runningWorkspaces, sandboxLedgerSummary } from "@/extensions/live-demos/server/sandbox-ledger";
 import { formatUsd } from "@/extensions/live-demos/lib/sandbox-cost";
 import { PlatformSettingSwitch } from "@/components/admin/PlatformSettingSwitch";
+import { PlatformSettingNumber } from "@/components/admin/PlatformSettingNumber";
+import { allAssistantSpendToday } from "@/extensions/live-demos/server/transcripts";
 import { DependenciesPanel } from "@/extensions/live-demos/components/admin/DependenciesPanel";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +28,10 @@ const OUTBOUND_SWITCHES = ["liveDemos.emailActions", "liveDemos.vendor.stripe", 
 
 export default async function AdminLiveDemosPage() {
   await requireRole("owner");
-  const [sandboxOn, workspacesOn, ledger, running, ...outboundValues] = await Promise.all([
+  const [assistantOn, assistantBudget, assistantSpent, sandboxOn, workspacesOn, ledger, running, ...outboundValues] = await Promise.all([
+    getPlatformSetting("liveDemos.assistant"),
+    getPlatformSetting("liveDemos.assistantDailyUsd"),
+    allAssistantSpendToday().catch(() => 0),
     getPlatformSetting("liveDemos.sandboxRender"),
     getPlatformSetting("liveDemos.sandboxWorkspace"),
     sandboxLedgerSummary(),
@@ -110,6 +115,28 @@ export default async function AdminLiveDemosPage() {
             initialValue={Boolean(outboundValues[i])}
           />
         ))}
+      </div>
+
+      <div className="border border-black/10 dark:border-white/10 rounded-lg p-6 space-y-5" style={card}>
+        <PlatformSettingSwitch
+          settingKey="liveDemos.assistant"
+          label={PLATFORM_SETTINGS["liveDemos.assistant"].label}
+          description={PLATFORM_SETTINGS["liveDemos.assistant"].description}
+          initialValue={assistantOn}
+        />
+        <PlatformSettingNumber
+          settingKey="liveDemos.assistantDailyUsd"
+          label={PLATFORM_SETTINGS["liveDemos.assistantDailyUsd"].label}
+          description={PLATFORM_SETTINGS["liveDemos.assistantDailyUsd"].description}
+          initialValue={assistantBudget}
+          min={0}
+          max={50}
+          step={0.5}
+          prefix="$"
+        />
+        <p className="text-xs text-muted-foreground">
+          Spent by demo assistants today (UTC): {formatUsd(assistantSpent)} of {formatUsd(assistantBudget)}. Visitors&apos; chats are read in each demo&apos;s Live Demo tab, never in your chat list, and are deleted after 30 days.
+        </p>
       </div>
 
       <div className="border border-black/10 dark:border-white/10 rounded-lg p-6 space-y-5" style={card}>

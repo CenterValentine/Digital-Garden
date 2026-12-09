@@ -27,6 +27,7 @@ import {
   type AiRunListData,
   type AiRunSummary,
 } from "@/lib/domain/ai/run-inspector/api-types";
+import { OWNER_CONVERSATION } from "@/lib/features/conversations/owner-scope";
 
 export async function GET(request: NextRequest) {
   try {
@@ -50,7 +51,7 @@ export async function GET(request: NextRequest) {
         : undefined;
 
     const conversations = await prisma.conversation.findMany({
-      where: {
+      where: { ...OWNER_CONVERSATION,
         deletedAt: null,
         ...(since && !Number.isNaN(since.getTime())
           ? { updatedAt: { gte: since } }

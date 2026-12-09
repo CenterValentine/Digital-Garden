@@ -190,6 +190,7 @@ import {
   viewImageInputSchema,
 } from "./view-image";
 import { describeNoteImages, listNoteImages } from "@/lib/domain/content/note-images";
+import { OWNER_CONVERSATION } from "@/lib/features/conversations/owner-scope";
 
 /**
  * `read_page_in_browser` — CLIENT-EXECUTED (no server `execute`). The chat route
@@ -459,7 +460,7 @@ async function contentCreatedInThisChat(
   if (!ctx.conversationId) return false;
   const [conversation, association, node] = await Promise.all([
     prisma.conversation.findFirst({
-      where: { id: ctx.conversationId, ownerId: ctx.userId },
+      where: { ...OWNER_CONVERSATION, id: ctx.conversationId, ownerId: ctx.userId },
       select: { createdAt: true },
     }),
     prisma.conversationAssociation.findUnique({
