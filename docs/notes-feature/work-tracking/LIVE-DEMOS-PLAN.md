@@ -1,5 +1,5 @@
 ---
-status: building — **L1 MERGED (PR #340, `586abf1c`, 2026-12-06)**, prod migration applied. P0 done: thinketh.is live, notetrellis.com on Vercel nameservers with apex + www 308 → thinketh.is; `*.notetrellis.com` waits on a green production deploy (blocked 2026-12-06 by the Google-fonts build failure, fixed on `fix/self-hosted-fonts`). **L2a BUILT 2026-12-06** on `feat/live-demos-l2` (9 MCP tools incl. `garden_demo_render`; `mcp:demos:smoke` 36/36). **L2b BUILT** same branch (demos in Finder, server-side). **L2b leftovers + L2c + L2d BUILT 2026-12-08** on `feat/live-demos-l2-finish` (toolchain mode, `garden` CLI + Claude Code plugin, cloud workspaces behind the cost wall) — unsmoked; the workspace switch is default OFF. §14 holds the AI-workflow design decided 2026-12-05/06. **§15 (third-party services: HubSpot, Intercom, Salesforce, …) drafted 2026-12-08**; it extends L4–L7 and adds L4b; V1–V11 in §11 are Open.
+status: building — **L1 MERGED (PR #340, `586abf1c`, 2026-12-06)**, prod migration applied. P0 done: thinketh.is live, notetrellis.com on Vercel nameservers with apex + www 308 → thinketh.is; `*.notetrellis.com` waits on a green production deploy (blocked 2026-12-06 by the Google-fonts build failure, fixed on `fix/self-hosted-fonts`). **L2a BUILT 2026-12-06** on `feat/live-demos-l2` (9 MCP tools incl. `garden_demo_render`; `mcp:demos:smoke` 36/36). **L2b BUILT** same branch (demos in Finder, server-side). **L2b leftovers + L2c + L2d BUILT 2026-12-08** on `feat/live-demos-l2-finish` (toolchain mode, `garden` CLI + Claude Code plugin, cloud workspaces behind the cost wall) — unsmoked; the workspace switch is default OFF. §14 holds the AI-workflow design decided 2026-12-05/06. **§15 (third-party services: HubSpot, Intercom, Salesforce, …) drafted 2026-12-08**; it extends L4–L7 and adds L4b; V1–V18 in §11 are Open. **§16 (demo dependency trust list) decided 2026-12-08** (D35–D38); it adds L2e.
 created: 2026-12-02
 updated: 2026-12-08
 owner_decisions: one demo origin for all demos — **notetrellis.com**, freed when the platform rebrands to **thinketh.is**; a subdomain per demo with a random suffix; demos are public and expire; cross-demo isolation is not a concern; the demo domain talks to DG only through fixed gateway endpoints; DG publishes one-way; everything stays in this repo; **Live Demo is a content type under + New → Code**; expiry lives on that item; no approval workflow for gateway actions; AI may publish and unpublish; drafts are visible only to their signed-in creator; prospect AI chats live 30 days; email goes through Resend (shared with notifications).
@@ -306,7 +306,7 @@ expiry brings it back.
 | `DemoPayload` 🗄 (payload of `ContentType "demo"`) | L1 | `contentId`, `slug` (unique), `status` (`draft`/`live`/`paused`), `expiresAt?`, `siteRootId?` (pointed folder), `currentReleaseId?`, `source` JSON, `settings` JSON (AI model/budget, charter id, email sender name) |
 | `DemoRelease` 🗄 | L1 | `id`, `demoId`, `manifest` JSON (`path → { storageKey, contentType, size, sha256 }`), `publishedAt`, `publishedBy` (`user`/`ai`), `preflight` JSON |
 | `DemoPreviewToken` 🗄 | L1 | `token` (unique), `demoId`, `userId`, `expiresAt` |
-| `DemoEvent` 🗄 | L1 (views) → L3 | `id`, `demoId`, `kind` (`view`/`action`), `action?`, `visitorId` (first-party id on the demo subdomain), `ipHash`, `outcome` (`ok`/`denied`/`limited`/`expired`/`error`), `reason?`, `latencyMs`, `costMicros?`, `draft` bool, `at`. 90-day retention |
+| `DemoEvent` 🗄 | L1 (views) → L3 | `id`, `demoId`, `kind` (`view`/`action`), `action?`, `visitorId` (first-party id on the demo subdomain), `ipHash`, `outcome` (`ok`/`denied`/`limited`/`expired`/`error`), `reason?`, `latencyMs`, `costMicros?`, `draft` bool, `at`, `dedupeKey?` (L4: vendor webhook event id, unique per demo, §15.6). 90-day retention |
 | `DemoAction` 🗄 | L3 | `demoId`, `alias` (what the SDK calls), `kind` (`db.read`/`db.insert`/`n8n`/`email`/`webhook`/`stripe`/`ai`/`login`, + `vendor` (L4) and `sign` (L6), §15), `targetId?` (a resource **inside the demo**, or an explicitly linked one), `config` JSON, `limits` JSON, `enabled`. Created from presets, with no approval step (D2) |
 | `EnvPayload` 🗄 | L4 | `contentId`, `ciphertext` (`lib/infrastructure/crypto/encryption.ts`), `names` text[]. The ciphertext holds **typed entries**: `value` (L4) and `oauth` (L4b), each with an optional account pin (§15.4, §15.8). No extra columns |
 | `Conversation` (existing) 🗄 | L5 | **+ `demoId?`** (FK → demo content, cascade), **+ `expiresAt?`**, **+ `visitorId?`** |
@@ -502,6 +502,25 @@ L2 is now four phases. Desktop work never needs a sandbox; the cloud workspace e
 - Smoke: from the Claude phone app, add a dependency to a toolchain demo, build, view the
   draft, publish; leave it idle → it pauses; resume → the status line says so.
 
+#### L2e — Dependency trust (new, §16)
+- [ ] Seed list and built-in denials in code; the signed list in `PlatformSetting`
+      (`DEMO_DEPS_SIGNING_KEY`, fail closed); one writer; audit trail; owner emails.
+- [ ] Admin → Live Demos → **Dependencies**: requests with their signals (age, downloads,
+      provenance, install scripts, OSV, look-alike warning), approve / deny with a reason,
+      auto-accepts with *Undo*, revocation listing affected demos.
+- [ ] MCP + chat tools `garden_dependency_request` / `garden_dependency_status`; the
+      status line in demo tool results; guidance from `ai-guidance.ts` so desktop Claude
+      Code knows the rules.
+- [ ] Enforcement: the managed block in the demo's `pnpm-workspace.yaml`; the cloud
+      workspace deny-by-default with only the npm registry allowed; the check before each
+      cloud command; the publish check (direct dependencies + locked versions' age;
+      lockfile required for toolchain publish); CDN imports if V16 is accepted.
+- [ ] Gate `pnpm demos:deps:check` (mutation-tested, §10).
+- Smoke: the AI asks for `chart.js` → the request appears with its signals → approve →
+  the next tool result says so → publish passes; a look-alike name is flagged; an entry
+  written straight into the database is ignored and the owner is emailed; a package
+  published yesterday is refused at publish.
+
 ### L3 — Gateway core + SDK + abuse visibility 🗄
 
 Built 2026-12-08 (D35–D39).
@@ -586,7 +605,9 @@ Built 2026-12-08 (D35–D39).
 - [ ] `sign` action + `dg.sign()` (§15.5): Intercom Messenger JWT (`jose`), legacy
       `user_hash` until 2027-01-31, HubSpot visitor token; subject from the demo session
       only; persona `user_id`s namespaced per demo.
-- [ ] esbuild at publish time for multi-file JSX/TSX → static release files.
+- [ ] esbuild for multi-file JSX/TSX → static release files, **run in the cloud workspace
+      or on the desktop, never on DG's server** (D35): bundling demo packages inside DG
+      would be exactly the crossover §16 rules out.
 - Smoke: sign in as a persona → the Intercom Messenger shows that persona's
   conversations; a request that names a different email gets the session's persona
   anyway.
@@ -617,6 +638,7 @@ Built 2026-12-08 (D35–D39).
 | `containers:check` (existing) | L1 | `demo` classified as a holder |
 | `demos:tools:check` (extended) | L2c/L2d | tar round-trip, toolchain settings, build claims, workspace policy, spend-webhook signature, the cron on GET, drafts never start a machine, `garden_demo_run` behind `garden:demos` |
 | `demos:guidance:check` | L2c | The Claude Code skill matches `ai-guidance.ts` |
+| `demos:deps:check` | L2e | One writer of the trust list; a bad signature fails closed to the seed; no MCP, chat or gateway path approves; non-registry specs refused; publish refuses untrusted direct dependencies and versions younger than the release age; auto-accept classes accept only what §16.5 allows (scope trust never matches a name prefix); look-alike names flagged; DG server code never installs or imports a demo package; cloud workspaces start deny-by-default |
 
 All new gates go into `build` and `ci:gates` and are mutation-tested before merge.
 
@@ -663,6 +685,10 @@ All new gates go into `build` and `ci:gates` and are mutation-tested before merg
 | D37 | **Demo databases are ordinary garden databases inside the demo**, visible in the tree under it; `clear`/`reset`/`delete` exist only for databases inside a demo and are refused for any other, by MCP and UI alike. Linking outside resources is deferred (2026-12-08) |
 | D38 | **Drafts block third-party scripts by default** (CSP: self, inline, library CDNs); a per-demo switch lifts it for drafts. Published sites keep the permissive CSP; server-side third-party integrations are L4+ (2026-12-08) |
 | D39 | **Running commands is a separate grant** — `garden_demo_run` needs `garden:demos` **and** `garden:demos-run` (it spends money); existing connectors must be reconnected to get it (2026-12-08) |
+| D40 | **The dependency trust list is for demos only, with zero crossover** — DG never installs, downloads, imports or runs a demo package; the cloud workspace reaches only the npm registry; nothing is shared with DG's own dependencies; L6's build step runs in the workspace or on the desktop, never on DG's server (§16.1; owner, 2026-12-08) |
+| D41 | **Trust by name**, with a minimum release age and install scripts off unless the entry allows them; registry packages only; deny always wins; OSV-flagged malicious packages denied automatically; enforced in the demo's pnpm settings, before each cloud command and at publish (§16.2; owner, 2026-12-08) |
+| D42 | **The list is an admin setting, secured:** seed and built-in denials in code; one writer behind `requireRole("owner")` and a fresh sign-in; entries signed with `DEMO_DEPS_SIGNING_KEY` and failing closed to the seed; audit trail and an email per approval; only a person approves (§16.4; owner, 2026-12-08) |
+| D43 | **A dependency approval workflow is compatible with D2.** D2 covers prospects using a live demo at runtime; this is a build-time supply-chain decision that pauses the AI only on a new package (owner, 2026-12-08) |
 | Open | §4 interface details (dialog wording, viewer layout, what the tree shows) — owner refinement |
 | Open | Do support items (databases, workflows) appear in the publish preview's "not published" list, or stay silent? |
 | Open · V1 | **One generic `vendor` action kind** with per-vendor profiles (host, auth, key shapes, probe, verifiers) as data, rather than a kind per vendor. Recommended (§15.3) |
@@ -676,6 +702,13 @@ All new gates go into `build` and `ci:gates` and are mutation-tested before merg
 | Open · V9 | Records a demo created in a vendor test account: **tagged `dg_demo=<slug>`** and listed for bulk delete in the Demos overview, or deleted automatically at expiry? |
 | Open · V10 | The AI may add presets and create `.env` **names**, but **never reads or writes values**; the owner fills them in the form editor (§15.7) |
 | Open · V11 | The owner may keep one `Vendors/.env` of test-account keys **outside** demos and link it in; a prospect's credentials always live inside that prospect's demo (§15.3) |
+| Open · V12 | Stripe in DG: the official `stripe` SDK (18.8 MB unpacked, keeps up with API changes) or REST plus a hand-written signature check, as D29 did for Vercel Sandbox. Decides L4 checkout too (§15.11) |
+| Open · V13 | Keep the `generic` vendor profile in v1? It is the only reason DG needs protection against being pointed at internal addresses (a connect-time address check); without it every host comes from a vetted profile (§15.3, §15.11) |
+| Open · V14 | `jose` added directly in L6, `oauth4webapi` in L4b (§15.11) |
+| Open · V15 | Hand-written HMAC webhook checks in `node:crypto`, each pinned to the vendor's documented example, rather than a library (§15.11) |
+| Open · V16 | CDN imports in build-free pages: checked at publish against the same list and release age; unpinned URLs warn in v1 (§16.7) |
+| Open · V17 | The minimum release age: **7 days** recommended (pnpm 11's default is 1 day) (§16.2) |
+| Open · V18 | The auto-accept metadata bar: ≥ 2 years old, ≥ 1 M weekly downloads, provenance, no install scripts, no malicious or open high/critical advisory, not a look-alike name; plus `@types/*` and the ★ scopes (§16.5) |
 
 ## 12. Out of scope
 
@@ -686,7 +719,7 @@ tenant subdomains on thinketh.is.
 
 ## 13. Estimates (rough, one developer + agent)
 
-P0 1 day (+ DNS propagation) · L0 1 day · L1 6–8 days · L2 3 days · L3 4–5 days · L4 6–8 days
+P0 1 day (+ DNS propagation) · L0 1 day · L1 6–8 days · L2 3 days · L2e 3–4 days · L3 4–5 days · L4 6–8 days
 (4–5 + §15 part 1) · L4b 4–5 days (+ a half-day spike) · L5 3–3.5 days · L6 3–5 days ·
 L7 2.5–3.5 days. A HubSpot + Intercom pitch needs L4 + L6; Salesforce also needs L4b. **P0 + L1 + L2 make pitching possible**: static or
 AI-generated mocks on notetrellis.com, with drafts, expiry and view tracking.
@@ -975,7 +1008,8 @@ Rules for every verifier:
    both warn that re-serialised JSON breaks the signature [5][22].
 2. Compare in constant time (`crypto.timingSafeEqual` on equal-length buffers).
 3. Apply the vendor's own timestamp window, then **dedupe on the vendor's event id**
-   (unique per demo, hook and event id, kept 7 days), so retries and replays write once.
+   (an optional `dedupeKey` on `DemoEvent`, unique per demo; no new table), so retries and
+   replays write once.
 4. The signing secret is an `.env` entry name. A hook with no verifier can't be saved.
 5. Verify before anything else reads the payload. A failure → 401 and a `DemoEvent` with
    outcome `denied`, reason `signature`.
@@ -1126,3 +1160,190 @@ name the `develop` partition but give no example URL).
 [24] [Stripe: API keys](https://docs.stripe.com/keys) ·
 [25] [Stripe: webhooks](https://docs.stripe.com/webhooks) ·
 Libraries: [oauth4webapi](https://github.com/panva/oauth4webapi), [jose](https://github.com/panva/jose).
+
+### 15.11 Libraries the garden itself adds for §15 (discussed 2026-12-08)
+
+These are **DG's own** dependencies, added through a reviewed PR. They have nothing to do
+with the demo dependency list in §16, and the two never mix (D35).
+
+**Rule:** server-only; few or no dependencies; from maintainers with a track record; **no
+full vendor SDKs** (`@hubspot/api-client` is 20.5 MB unpacked and `jsforce` 34.5 MB, for a
+handful of REST calls, on a build that has already run Vercel's builder out of memory once,
+D29); each library added in the phase that first needs it, as a **direct** dependency
+(today `jose` 5.10 arrives only through `@modelcontextprotocol/client` and `@vercel/oidc`,
+and `standardwebhooks` only through `resend`).
+
+| Need | Choice | Phase |
+|---|---|---|
+| Intercom JWT; a Salesforce JWT-bearer assertion if ever needed | `jose` (panva, no dependencies) | L6 |
+| Salesforce OAuth: PKCE, code exchange, rotating refresh, client credentials | `oauth4webapi` (panva, no dependencies, certified client) | L4b |
+| Path matching | WHATWG `URLPattern`, built into Node (confirm the project's Node version) | L4 |
+| Refusing private addresses (`generic` only) | Node's built-in `net.BlockList` instead of `ipaddr.js` | L4 |
+| Inputs and response stripping | `zod` (already direct) | L4 |
+| HMAC webhook checks (HubSpot, Intercom, Calendly, Zendesk) | `node:crypto`, about 10 lines each, pinned to each vendor's documented example | L4 |
+| Svix-format webhooks | Not needed by any first-wave vendor; `standardwebhooks` as a direct dependency only when one is | Later |
+
+V12–V15 in §11 hold the four questions this left open.
+
+## 16. Demo dependencies: a trusted list (decided 2026-12-08)
+
+AI writing a toolchain demo installs npm packages. This section decides which packages it
+may use, how a new one gets approved, and how none of it can reach the garden.
+
+### 16.1 Scope and zero crossover (D35)
+
+The list governs **demo packages only**. DG's own dependencies are decided in reviewed PRs
+(§15.11), and the two never mix:
+
+- **DG never installs, downloads, imports or runs a demo package.** It reads only metadata:
+  npm registry JSON, OSV.dev advisories, and the demo's own `package.json` and lockfile as
+  text.
+- **Demo packages run only in four places,** none of which holds a garden credential: the
+  cloud workspace VM (§14.5), the owner's Mac, the render browser, and the prospect's
+  browser on `notetrellis.com` (no DG cookies; Public Suffix List).
+- **The cloud workspace can reach only the npm registry.** The sandbox starts
+  **deny-by-default** with an allow list of `registry.npmjs.org` [D1]. A package that tries
+  to phone home, or to reach DG's hosts, gets no route.
+- **Nothing is shared:** no lockfile, no `node_modules`, no package store, no registry
+  token. The sandboxes live in their own Vercel project (`dg-sandboxes`, D16). Files coming
+  back pass the sync floor, which never accepts `node_modules` (D14).
+- **The list and DG's build never read each other.** The seed list is a data file in this
+  repo; DG's `package.json` doesn't feed it, and it doesn't feed DG's.
+- **L6's build step moves off DG's server.** "esbuild at publish time" would have bundled
+  demo packages inside DG. It now runs in the cloud workspace or on the desktop (L6 is
+  updated).
+
+### 16.2 How trust works (D36)
+
+- **Trusted by name, not by version.** Approving every version bump would bury the owner in
+  requests. Two rules cover what a new version can bring:
+  - **Release age:** a version younger than the minimum age is never installed. The
+    hijacked releases of 2025 (`chalk`/`debug` in September, the Shai-Hulud worm) were
+    caught within hours to days. Recommended: **7 days** (V17).
+  - **Install scripts off.** A package may run `preinstall` / `install` / `postinstall`
+    only if its entry says so. In the seed only `esbuild` needs it.
+- **Only registry packages.** Git URLs, tarball URLs, `file:` and `link:` specs are refused
+  outright and can't be requested.
+- **Deny always wins.** Anything OSV.dev has ever flagged as malicious is denied
+  automatically.
+- **Enforced in three places:**
+
+| Where | Catches | How |
+|---|---|---|
+| The demo's own pnpm settings | Desktop and cloud installs | DG writes a managed block into the demo's `pnpm-workspace.yaml`: `minimumReleaseAge`, `allowBuilds` (pnpm 11; it replaces `onlyBuiltDependencies`), `trustPolicy: no-downgrade` [D2]. It's an ordinary file in the demo (principle 1), so it travels with the folder |
+| Before each cloud command | Phone sessions | DG checks `package.json` before running a command; an untrusted package means the command doesn't run |
+| **At publish** | **Every path** | `package.json` and the lockfile sync as garden items. Publish refuses an untrusted direct dependency, or any locked version younger than the release age (from the registry's `time` field). A toolchain demo needs a lockfile to publish |
+
+The publish check is the one that holds: whatever happened on a Mac, nothing reaches a
+prospect without passing it. The pnpm settings stop most problems earlier.
+
+### 16.3 Requests from the AI
+
+1. An install or publish refuses: *"`chart.js` isn't on the trusted list. Request it with
+   `garden_dependency_request`."*
+2. `garden_dependency_request { name, reason, demo }` (grant `garden:demos`): if the
+   package meets an auto-accept class (§16.5) it is trusted immediately; otherwise the
+   tool answers **pending** and the owner gets an email (at most hourly).
+3. **No polling.** Later demo tool results carry a status line, like the sandbox sessions
+   (D21): `Dependency requests: chart.js approved · lodash-es pending`.
+   `garden_dependency_status` covers "I approved it."
+4. A denial returns the owner's reason, so the AI picks an alternative instead of asking
+   again.
+5. **Only a person approves**, in Admin → Live Demos → Dependencies. No MCP tool, chat tool
+   or gateway action can approve or deny, including for the AI's own requests.
+
+**The admin panel shows what the decision needs:** age of the package, weekly downloads,
+npm provenance, install scripts, OSV advisories, deprecation, the requesting demo and the
+AI's reason. It also **warns when the name is close to a trusted one** (edit distance ≤ 2),
+because the real threat is prompt injection: a README telling the AI to request a
+look-alike package.
+
+### 16.4 Securing the list (D37)
+
+A compromised list is an open door, so the list is hard to change and changes are hard to
+hide.
+
+- **The seed and the built-in deny list live in code**, changed only by a reviewed PR. The
+  admin setting holds only additions and denials.
+- **One writer.** A single server function changes the list, called only from the admin
+  route under `requireRole("owner")` with a fresh sign-in. No API route, MCP tool, chat tool
+  or gateway path writes it; the gate scans for other writers.
+- **Signed entries.** Each entry is signed with HMAC under a dedicated secret,
+  `DEMO_DEPS_SIGNING_KEY`, held in Vercel env and never in the database. Enforcement checks
+  the signature. **A database-only compromise can't add trust:** an entry that fails the
+  check is ignored, the list **fails closed** to the code seed, and the owner gets an
+  email.
+- **Visible changes.** Every change (approval, denial, auto-accept, revocation) appends to
+  an audit trail kept in the setting (last 500), and the owner gets an email for each
+  approval and a daily digest of auto-accepts.
+- **Revoking is cheap.** A revoked package blocks the next publish of every demo that uses
+  it, and the Demos overview lists those demos. Live releases stay up (they are
+  immutable); the owner can unpublish them from that list.
+- Stored in the existing `PlatformSetting` (D26): **no new table**.
+
+### 16.5 What the MCP may auto-accept
+
+Three classes, each safe on its own terms. The release-age and install-script rules still
+apply to every version they bring.
+
+| Class | Why it's safe | Rule |
+|---|---|---|
+| **Type declarations: `@types/*`** | No runtime code reaches a page; published by DefinitelyTyped's automation | Auto-accept; install scripts never |
+| **A trusted scope** | An npm scope belongs to an organization, so only its members can publish under it. A new package in `@radix-ui/` comes from the same people as the ones already trusted | Auto-accept new packages in the scopes marked ★ below. **Name prefixes are never a class:** anyone can publish `d3-evil` or `react-anything` |
+| **The metadata bar** (V18) | Keeps out the young, the obscure and the look-alikes; release age covers hijacked versions of popular ones | **All of:** first published ≥ 2 years ago; ≥ 1 M weekly downloads; latest version has npm provenance; no install scripts; not deprecated; no OSV advisory ever marked malicious and none open at high or critical; not within edit distance 2 of a trusted name |
+
+**Never auto-accepted:** a package with install scripts; one under 90 days old; a
+non-registry spec. Auto-accepts are listed in the admin panel with an *Undo* and appear in
+the daily digest.
+
+### 16.6 The seed list
+
+Checked against the npm registry on 2026-12-08: all exist, none is deprecated, and only
+`esbuild` runs an install script. ★ = the whole scope is trusted (§16.5). Many good
+packages lack npm provenance (`clsx`, `date-fns`, `three`, …); that matters only for the
+auto-accept bar, not for the seed.
+
+| Category | Packages |
+|---|---|
+| Build and styling | `vite`, `@vitejs/*`★, `typescript`, `esbuild` (**install script allowed**), `postcss`, `autoprefixer`, `tailwindcss`, `@tailwindcss/*`★, `sass` |
+| Frameworks | `react`, `react-dom`, `vue`, `svelte`, `@sveltejs/*`★, `preact`, `solid-js`, `lit`, `alpinejs`, `htmx.org` |
+| Routing, state, data | `react-router`, `@tanstack/*`★, `zustand`, `jotai`, `@reduxjs/*`★, `react-redux`, `swr`, `immer` |
+| UI kits and primitives | `@radix-ui/*`★, `@headlessui/*`★, `@floating-ui/*`★, `@mui/*`★, `@emotion/*`★, `@mantine/*`★, `antd`, `bootstrap`, `react-bootstrap`, `daisyui`, `cmdk`, `vaul`, `sonner` |
+| The shadcn/ui set | `clsx`, `tailwind-merge`, `class-variance-authority`, `tw-animate-css`, `tailwindcss-animate` |
+| Icons | `lucide-react`, `@heroicons/*`★, `react-icons`, `@phosphor-icons/*`★, `@tabler/*`★ |
+| Forms and validation | `react-hook-form`, `@hookform/*`★, `zod`, `yup`, `valibot`, `react-day-picker` |
+| Dates and utilities | `date-fns`, `dayjs`, `luxon`, `lodash-es`, `nanoid`, `uuid`, `papaparse`, `qrcode` |
+| Charts | `recharts`, `chart.js`, `react-chartjs-2`, `d3`, `echarts`, `echarts-for-react`, `apexcharts`, `react-apexcharts`, `@nivo/*`★, `@visx/*`★ |
+| Motion | `motion`, `framer-motion`, `gsap`, `@react-spring/*`★, `lottie-web`, `canvas-confetti` |
+| Maps and 3D | `leaflet`, `react-leaflet`, `maplibre-gl`, `three`, `@react-three/*`★ |
+| Content | `marked`, `markdown-it`, `react-markdown`, `remark-gfm`, `dompurify`, `highlight.js`, `prismjs`, `shiki` |
+| Layout and interaction | `@dnd-kit/*`★, `embla-carousel-react`, `swiper` |
+| Mock data (demos live on these) | `@faker-js/faker`, `msw` |
+| i18n | `i18next`, `react-i18next` |
+| Vendor client SDKs (§15) | `@stripe/stripe-js`, `@stripe/react-stripe-js`, `@segment/analytics-next`, `@intercom/messenger-js-sdk` |
+| Fonts and types | `@fontsource/*`★, `@fontsource-variable/*`★, `@types/*`★ |
+
+**Deliberately not seeded:** server frameworks (demos run no server code, §12), native-binary
+packages beyond `esbuild`, and anything needing a registry token.
+
+### 16.7 CDN imports (V16)
+
+A **build-free** demo (the default, D10) has no `npm install`. Its pages load libraries
+straight from a public CDN when the prospect's browser opens them:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3"></script>
+<script type="module">import confetti from "https://esm.sh/canvas-confetti@1.9.4";</script>
+```
+
+These are dependencies too: npm packages served by jsDelivr, unpkg, esm.sh or cdnjs.
+Claude Design artifacts use them constantly. **Recommendation:** publish preflight maps
+those URLs to `name@version` and applies the same list and release age; an untrusted
+package blocks with the same request flow. A URL without an exact version follows
+"latest", so release age can't be checked: **warn** in v1, block later. Vendor snippets
+that aren't npm packages (`js.hs-scripts.com`, the Intercom loader) stay under §15 and
+L3's draft-host rule.
+
+**Sources:** [D1] [Vercel Sandbox egress filtering](https://vercel.com/changelog/advanced-egress-firewall-filtering-for-vercel-sandbox) ·
+[D2] [pnpm: mitigating supply-chain attacks](https://pnpm.io/supply-chain-security), [pnpm 11.0 (`allowBuilds`, release-age default)](https://pnpm.io/blog/releases/11.0), [settings](https://pnpm.io/10.x/settings) ·
+[OSV.dev](https://osv.dev) for advisories and malicious-package records.
