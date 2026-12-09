@@ -28,6 +28,12 @@ import { DEMO_ACTIONS_FILE } from "../extensions/live-demos/lib/actions";
 import { emptyEnvPayloadCreate, sealEnvSecrets, openEnvSecrets } from "../lib/domain/env/server/secrets";
 import { demoEnvSources, revealEnvValue, saveEnvEdits } from "../extensions/live-demos/server/env";
 import { signForTest } from "../extensions/live-demos/lib/verifiers";
+import { simulateReadableStream } from "ai";
+import { MockLanguageModelV3 } from "ai/test";
+import { serveAssistant } from "../extensions/live-demos/server/assistant";
+import type { RunResult } from "../extensions/live-demos/server/outbound";
+import { listDemoTranscripts, readDemoTranscript, deleteDemoTranscript, sweepDemoData } from "../extensions/live-demos/server/transcripts";
+import { listConversations, getConversation } from "../lib/features/conversations/service";
 
 const dbHost = (() => {
   try {
@@ -73,7 +79,7 @@ async function main() {
   });
   const rateKeys: string[] = [];
   // L4 kill switches this run flips: their rows as found, restored in finally.
-  const switchKeys = ["liveDemos.vendor.stripe", "liveDemos.emailActions"];
+  const switchKeys = ["liveDemos.vendor.stripe", "liveDemos.emailActions", "liveDemos.assistant", "liveDemos.assistantDailyUsd"];
   const switchRows = await prisma.platformSetting.findMany({ where: { key: { in: switchKeys } } });
 
   try {
@@ -421,6 +427,165 @@ async function main() {
     check(l4Summary.env.length === 1 && l4Summary.env[0].names.join(",") === "STRIPE_HOOK,STRIPE_KEY" && l4Summary.hooks[0]?.path === "/_dg/hooks/stripe-events", "the Live Demo tab lists the .env (names) and the hook's address", { env: l4Summary.env, hooks: l4Summary.hooks });
     check(!JSON.stringify(l4Summary).includes(HOOK_SECRET), "the Live Demo tab summary carries no value", undefined);
     check((await openEnvSecrets(envNode.id, "00000000-0000-0000-0000-000000000000")) === null, ".env: another user can't open it", undefined);
+    // ── L5: the assistant (a mock model — nothing is billed) ─────────────
+    const charterNode = await prisma.contentNode.create({
+      data: {
+        ownerId,
+        title: "Charter",
+        slug: `gw-charter-${stamp}`,
+        contentType: "note",
+        parentId: demo.contentId,
+        notePayload: {
+          create: {
+            tiptapJson: {
+              type: "doc",
+              content: [
+                { type: "paragraph", content: [{ type: "text", text: "You sell Acme widgets. A widget costs 42 dollars." }] },
+                { type: "paragraph", content: [{ type: "text", text: "Internal margin is 90 percent.", marks: [{ type: "privateText" }] }] },
+              ],
+            } as object,
+          },
+        },
+      },
+      select: { id: true },
+    });
+    const fileRow = await prisma.codePayload.findUnique({ where: { contentId: fileNode.id }, select: { code: true } });
+    const baseFile = JSON.parse(fileRow?.code ?? "{}") as { actions: Record<string, unknown> };
+    const writeActions = (assistant: Record<string, unknown>) =>
+      prisma.codePayload.update({ where: { contentId: fileNode.id }, data: { code: JSON.stringify({ ...baseFile, actions: { ...baseFile.actions, assistant } }, null, 2) } });
+
+    await writeActions({ kind: "ai", charter: "Charter", tools: ["lead-form"] });
+    const writeTool = await resolveDemoActions(demo, await planDemoSite(demo));
+    check(writeTool.errors.some((e) => /assistant/.test(e) && /lead-form/.test(e)), "ai: a tool that writes (db.insert) is refused when the file resolves", writeTool.errors);
+    await writeActions({ kind: "ai", charter: "Nowhere", tools: [] });
+    const noCharter = await resolveDemoActions(demo, await planDemoSite(demo));
+    check(noCharter.errors.some((e) => /Nowhere/.test(e)), "ai: a charter that isn't a note inside the demo is refused", noCharter.errors);
+
+    await writeActions({ kind: "ai", charter: "Charter", tools: ["featured"], dailyBudgetUsd: 0.05 });
+    const aiState = await resolveDemoActions(demo, await planDemoSite(demo));
+    const aiAction = aiState.actions.find((a) => a.alias === "assistant");
+    check(aiState.errors.length === 0 && aiAction?.ai?.charterId === charterNode.id && aiAction.ai.tools.join() === "featured", "ai: resolves to the charter note's id and its read-only tool", { errors: aiState.errors, ai: aiAction?.ai });
+    const aiRelease = await prisma.demoRelease.create({
+      data: { demoId: demo.contentId, manifest: { files: {}, actions: aiState.actions } as object, fileCount: 0, totalBytes: 0, publishedBy: "user" },
+      select: { id: true },
+    });
+    await prisma.demoPayload.update({ where: { contentId: demo.contentId }, data: { currentReleaseId: aiRelease.id } });
+    forgetDemoSlug(slug);
+
+    // Through the gateway with the admin switch OFF (the default): a resting reply, never a model.
+    await prisma.platformSetting.upsert({ where: { key: "liveDemos.assistant" }, update: { value: false }, create: { key: "liveDemos.assistant", value: false } });
+    const restingCall = await post("/_dg/api/assistant", { message: "Hello?" }, { ip: "203.0.113.90" });
+    check(restingCall.status === 200 && restingCall.json.resting === true, "ai: switched off → 200 with a resting reply (through the gateway)", restingCall);
+
+    // From here the model is a mock handed straight to serveAssistant: the gateway would use the owner's paid route.
+    await prisma.platformSetting.upsert({ where: { key: "liveDemos.assistant" }, update: { value: true }, create: { key: "liveDemos.assistant", value: true } });
+    await prisma.platformSetting.upsert({ where: { key: "liveDemos.assistantDailyUsd" }, update: { value: 2 }, create: { key: "liveDemos.assistantDailyUsd", value: 2 } });
+    const usage = { inputTokens: { total: 50, noCache: 50, cacheRead: 0, cacheWrite: 0 }, outputTokens: { total: 10, text: 10, reasoning: 0 } };
+    const prompts: string[] = [];
+    const textChunks = (text: string, id: string) => [
+      { type: "text-start" as const, id },
+      { type: "text-delta" as const, id, delta: text },
+      { type: "text-end" as const, id },
+    ];
+    let toolStep = 0;
+    const mock = (mode: "text" | "tool") =>
+      new MockLanguageModelV3({
+        doStream: async (options) => {
+          prompts.push(JSON.stringify(options.prompt));
+          const toolTurn = mode === "tool" && toolStep++ === 0;
+          const chunks = toolTurn
+            ? [
+                { type: "stream-start" as const, warnings: [] },
+                { type: "tool-call" as const, toolCallId: "call-1", toolName: "featured", input: "{}" },
+                { type: "finish" as const, finishReason: { unified: "tool-calls" as const, raw: "tool_use" }, usage },
+              ]
+            : [{ type: "stream-start" as const, warnings: [] }, ...textChunks(mode === "tool" ? "Ada is featured." : "A widget costs 42 dollars.", "t1"), { type: "finish" as const, finishReason: { unified: "stop" as const, raw: "stop" }, usage }];
+          return { stream: simulateReadableStream({ chunks }) };
+        },
+      });
+    const assistantDemo = { contentId: demo.contentId, ownerId, slug, draft: false, actions: aiState.actions };
+    const viaGateway = async (alias: string, body: unknown) => {
+      const r = await post(`/_dg/api/${alias}`, body, { ip: "203.0.113.91" });
+      return { status: r.status, body: r.json, outcome: r.status === 200 ? "ok" : "error" } as RunResult;
+    };
+    const ask = async (message: string, opts: { conversation?: string; visitor?: string; mode?: "text" | "tool" } = {}) => {
+      const res = await serveAssistant(assistantDemo, aiAction!, { message, ...(opts.conversation ? { conversation: opts.conversation } : {}) }, { id: opts.visitor ?? "smoke-visitor-ai", ipHash: null }, { runAction: viaGateway, model: mock(opts.mode ?? "text"), modelId: "mock-model" });
+      const text = await res.text();
+      let body: Record<string, unknown> = {};
+      try {
+        body = JSON.parse(text);
+      } catch {
+        /* a streamed reply */
+      }
+      return { status: res.status, text, body, conversation: res.headers.get("x-dg-conversation") };
+    };
+
+    const answer = await ask("How much is a widget?");
+    check(answer.status === 200 && answer.text.includes("42 dollars") && Boolean(answer.conversation), "ai: streams the reply and names the conversation", answer);
+    check(prompts[0]?.includes("Acme widgets") === true, "ai: the charter note is the system prompt", prompts[0]?.slice(0, 300));
+    check(prompts[0]?.includes("margin") === false, "ai: the charter's private (commented-out) text never reaches the model", undefined);
+    const convo = await prisma.conversation.findUnique({ where: { id: answer.conversation ?? "" }, select: { ownerId: true, demoId: true, visitorId: true, expiresAt: true, _count: { select: { messages: true } } } });
+    const days = convo?.expiresAt ? (convo.expiresAt.getTime() - Date.now()) / 86_400_000 : 0;
+    check(convo?.ownerId === ownerId && convo.demoId === demo.contentId && convo.visitorId === "smoke-visitor-ai" && convo._count.messages === 2 && days > 29 && days < 31, "ai: the transcript is the owner's, filed under the demo, two messages, expires in 30 days", convo);
+    const aiEvent = await prisma.demoEvent.findFirst({ where: { demoId: demo.contentId, kind: "ai", outcome: "ok" }, orderBy: { at: "desc" }, select: { costUsd: true, latencyMs: true, reason: true } });
+    check(typeof aiEvent?.costUsd === "number" && aiEvent.costUsd > 0 && aiEvent.reason === null && aiEvent.latencyMs !== null, "ai: the reservation became the reply's cost event", aiEvent);
+
+    const followUp = await ask("And two?", { conversation: answer.conversation ?? undefined });
+    check(followUp.conversation === answer.conversation && prompts[1]?.includes("How much is a widget?") === true, "ai: the same conversation continues with its history", { first: answer.conversation, again: followUp.conversation });
+    const otherVisitor = await ask("Hi", { conversation: answer.conversation ?? undefined, visitor: "smoke-visitor-other" });
+    check(Boolean(otherVisitor.conversation) && otherVisitor.conversation !== answer.conversation, "ai: another visitor naming that conversation gets a new one (never reads it)", otherVisitor.conversation);
+    check((await ask("x".repeat(2_001))).status === 400, "ai: a message over 2,000 characters → 400");
+
+    const toolAnswer = await ask("Who is featured?", { mode: "tool" });
+    const toolPrompt = prompts[prompts.length - 1] ?? "";
+    check(toolAnswer.text.includes("Ada is featured") && toolPrompt.includes("Ada"), "ai: a read-only tool runs through the gateway and its rows reach the model", { text: toolAnswer.text, prompt: toolPrompt.slice(-300) });
+    const toolMsg = await prisma.conversationMessage.findFirst({ where: { conversationId: toolAnswer.conversation ?? "", role: "assistant" }, select: { metadata: true } });
+    check(JSON.stringify(toolMsg?.metadata ?? {}).includes('"alias":"featured"'), "ai: the reply records which tool it called", toolMsg?.metadata);
+
+    // The owner predicate: never in the owner's own chat list or chat reads.
+    const ownerList = await listConversations(ownerId, { limit: 500 });
+    check(!ownerList.some((c) => c.id === answer.conversation), "ai: the transcript is NOT in the owner's chat list", undefined);
+    const ownerRead = await getConversation(ownerId, answer.conversation ?? "").then(() => "read", () => "refused");
+    check(ownerRead === "refused", "ai: the owner's chat reader refuses a demo transcript", ownerRead);
+    const transcripts = await listDemoTranscripts(assistantDemo);
+    check(transcripts.some((t) => t.id === answer.conversation), "ai: it IS in the Live Demo tab's transcript list", transcripts.map((t) => t.id));
+    const thread = await readDemoTranscript(assistantDemo, answer.conversation ?? "");
+    check(thread?.length === 4, "ai: the tab reads the whole thread (two turns)", thread?.length);
+
+    // Budgets.
+    const filler = await prisma.demoEvent.create({ data: { demoId: demo.contentId, kind: "ai", outcome: "ok", reason: "smoke filler", costUsd: 0.05 }, select: { id: true } });
+    const capped = await ask("Still there?");
+    check(capped.body.resting === true, "ai: this demo's daily budget spent → a resting reply", capped.body);
+    const cappedEvent = await prisma.demoEvent.findFirst({ where: { demoId: demo.contentId, kind: "ai" }, orderBy: { at: "desc" }, select: { outcome: true, reason: true } });
+    check(cappedEvent?.outcome === "limited" && /demo daily budget/.test(cappedEvent.reason ?? ""), "ai: the refusal is logged as limited (demo budget)", cappedEvent);
+    await prisma.demoEvent.delete({ where: { id: filler.id } });
+    await prisma.platformSetting.update({ where: { key: "liveDemos.assistantDailyUsd" }, data: { value: 0 } });
+    const globalCapped = await ask("Now?");
+    const globalEvent = await prisma.demoEvent.findFirst({ where: { demoId: demo.contentId, kind: "ai" }, orderBy: { at: "desc" }, select: { reason: true } });
+    check(globalCapped.body.resting === true && /global daily budget/.test(globalEvent?.reason ?? ""), "ai: the global daily budget caps every demo", { body: globalCapped.body, globalEvent });
+    await prisma.platformSetting.update({ where: { key: "liveDemos.assistantDailyUsd" }, data: { value: 2 } });
+
+    // The charter fence: moved out of the demo, the assistant stops.
+    await prisma.contentNode.update({ where: { id: charterNode.id }, data: { parentId: holder.id } });
+    check((await ask("Hello?")).status === 409, "ai: a charter moved OUT of the demo → 409");
+    await prisma.contentNode.update({ where: { id: charterNode.id }, data: { parentId: demo.contentId } });
+
+    // The owner deletes one transcript; the sweep removes expired ones and old LOG events only.
+    check((await deleteDemoTranscript(assistantDemo, otherVisitor.conversation ?? "")) && !(await prisma.conversation.findUnique({ where: { id: otherVisitor.conversation ?? "" } })), "ai: the owner can delete a transcript", undefined);
+    await prisma.conversation.update({ where: { id: answer.conversation ?? "" }, data: { expiresAt: new Date(Date.now() - 60_000) } });
+    const longAgo = new Date(Date.now() - 100 * 86_400_000);
+    const oldLog = await prisma.demoEvent.create({ data: { demoId: demo.contentId, kind: "ai", outcome: "ok", at: longAgo }, select: { id: true } });
+    const oldRecord = await prisma.demoEvent.create({ data: { demoId: demo.contentId, kind: "record", outcome: "ok", at: longAgo }, select: { id: true } });
+    const swept = await sweepDemoData();
+    const [convoAfter, toolConvoAfter, oldLogAfter, oldRecordAfter] = await Promise.all([
+      prisma.conversation.findUnique({ where: { id: answer.conversation ?? "" } }),
+      prisma.conversation.findUnique({ where: { id: toolAnswer.conversation ?? "" } }),
+      prisma.demoEvent.findUnique({ where: { id: oldLog.id } }),
+      prisma.demoEvent.findUnique({ where: { id: oldRecord.id } }),
+    ]);
+    check(swept.transcriptsDeleted >= 1 && !convoAfter && Boolean(toolConvoAfter), "sweep: an expired transcript is deleted, a live one kept", { swept, kept: Boolean(toolConvoAfter) });
+    check(!oldLogAfter && Boolean(oldRecordAfter), "sweep: 100-day-old log events go; record events stay", { oldLog: Boolean(oldLogAfter), oldRecord: Boolean(oldRecordAfter) });
+
     await sealEnvSecrets(envNode.id, {});
 
     // ── Seeds and the rest of the data ops ───────────────────────────────
