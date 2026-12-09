@@ -262,8 +262,13 @@ check("the SDK only ever calls its own origin", () => {
 console.log("5. releases, data, MCP");
 const service = read("extensions/live-demos/server/service.ts");
 check("actions AND hooks are frozen into every release; a broken actions file blocks publishing", () => {
-  assert.ok(/const \{ actions, hooks \} = await actionsForRelease\(demo, site, preflight\);\s*if \(preflight\.blocked\)/.test(service), "garden publish");
-  assert.ok(/const \{ actions, hooks \} = await actionsForRelease\(demo, await planDemoSite\(demo\), preflight\);\s*if \(preflight\.blocked\)/.test(service), "build publish");
+  // Actions resolve before the publish decides (the dependency check, §16.2, may sit between).
+  const before = (body: string) => {
+    const at = body.indexOf("const { actions, hooks } = await actionsForRelease(demo, ");
+    return at > 0 && at < body.indexOf("if (preflight.blocked)");
+  };
+  assert.ok(before(service.slice(service.indexOf("export async function publishDemo"), service.indexOf("async function actionsForRelease"))), "garden publish");
+  assert.ok(before(service.slice(service.indexOf("export async function commitBuildRelease"))), "build publish");
   assert.equal((service.match(/manifest: DemoManifest = \{ files: \{\}, actions, hooks \}/g) ?? []).length, 2);
   assert.ok(/severity: "block", code: "actions"/.test(service));
   const lookup = read("extensions/live-demos/server/demo-lookup.ts");

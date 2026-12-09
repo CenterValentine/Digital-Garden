@@ -27,6 +27,7 @@ import { lastDemoChange } from "./change-log";
 import { runningWorkspacesUsd, sandboxSpendThisMonthUsd } from "./sandbox-ledger";
 import { SANDBOX_MONTHLY_CAP_USD } from "../lib/sandbox-cost";
 import { toolchainPublishRefusal } from "../lib/ai-guidance";
+import { dependencyPreflight } from "./deps";
 import type { DemoBackendSummary, ResolvedAction } from "../lib/actions";
 import type { ResolvedHook } from "../lib/outbound";
 import { DEMO_ACTIONS_FILE } from "../lib/actions";
@@ -235,6 +236,8 @@ export async function publishDemo(
   const site = await planDemoSite(demo);
   const preflight = preflightFromPlan(site);
   const { actions, hooks } = await actionsForRelease(demo, site, preflight);
+  // CDN imports follow the trusted list too (§16.7, V16).
+  await dependencyPreflight(demo, site, preflight, { toolchain: false, files: siteTextFiles(site) });
   if (preflight.blocked) return { published: false, preflight };
 
   const releaseId = randomUUID();
@@ -288,6 +291,11 @@ async function actionsForRelease(demo: DemoRecord, site: DemoPlanWithContent, pr
     preflight.blocked = true;
   }
   return { actions: state.actions, hooks: state.hooks };
+}
+
+/** The site's text files, for the CDN-import check. */
+function siteTextFiles(site: DemoPlanWithContent): Array<{ path: string; text?: string }> {
+  return site.plan.entries.map((entry) => ({ path: entry.path, text: site.texts.get(entry.nodeId) }));
 }
 
 /** Merge `patch` into the stored settings JSON (the other writers spread it the same way). */
@@ -372,8 +380,13 @@ export async function commitBuildRelease(
   request?: Request,
 ): Promise<PublishOutcome> {
   const preflight = preflightBuild(files);
-  // The actions file lives with the SOURCE (it never ships in a build).
-  const { actions, hooks } = await actionsForRelease(demo, await planDemoSite(demo), preflight);
+  // The actions file, package.json and the lockfile live with the SOURCE (they never ship in a build).
+  const source = await planDemoSite(demo);
+  const { actions, hooks } = await actionsForRelease(demo, source, preflight);
+  // The publish check that holds on every path (§16.2): trusted direct
+  // dependencies, a lockfile, no locked version younger than the release age,
+  // and the build's CDN imports.
+  await dependencyPreflight(demo, source, preflight, { toolchain: true, files });
   if (preflight.blocked) return { published: false, preflight };
   const manifest: DemoManifest = { files: {}, actions, hooks };
   for (const file of files) {

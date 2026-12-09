@@ -26,6 +26,16 @@ export const WORKSPACE_GATE_PORT = 3000;
 export const WORKSPACE_DEV_PORT = 5173;
 /** The demo's files live here inside the VM (the sandbox user's home is /vercel). */
 export const WORKSPACE_DIR = "/vercel/demo";
+/**
+ * Egress (§16.1, D40): deny-by-default, only the npm registry. A package that
+ * phones home — or tries to reach DG's hosts — gets no route. The base and
+ * every fork start with it; a resumed sandbox gets it re-applied first.
+ */
+export const WORKSPACE_NETWORK_POLICY: { mode: "custom"; allowedDomains: string[] } = {
+  mode: "custom",
+  allowedDomains: ["registry.npmjs.org"],
+};
+
 /** Output kept in a tool result, from the end (errors are at the end). */
 export const WORKSPACE_OUTPUT_TAIL = 6000;
 

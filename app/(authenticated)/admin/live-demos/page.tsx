@@ -3,8 +3,8 @@
  *
  * How garden_demo_render sees a demo here, the switches for the paid Vercel
  * Sandbox work (rendering, D25; cloud workspaces, §14.5 — both default OFF),
- * running workspaces, and this month's sandbox spend against the hard wall
- * (D19). Server component: env values never reach the client,
+ * running workspaces, this month's sandbox spend against the hard wall
+ * (D19), and the demo dependency list (§16, the only place it changes). Server component: env values never reach the client,
  * only "set / not set".
  */
 
@@ -17,6 +17,7 @@ import { sandboxCredentialsAvailable } from "@/extensions/live-demos/server/sand
 import { runningWorkspaces, sandboxLedgerSummary } from "@/extensions/live-demos/server/sandbox-ledger";
 import { formatUsd } from "@/extensions/live-demos/lib/sandbox-cost";
 import { PlatformSettingSwitch } from "@/components/admin/PlatformSettingSwitch";
+import { DependenciesPanel } from "@/extensions/live-demos/components/admin/DependenciesPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -180,6 +181,8 @@ export default async function AdminLiveDemosPage() {
           </table>
         )}
       </div>
+
+      <DependenciesPanel cardStyle={card} />
     </div>
   );
 }

@@ -47,6 +47,7 @@ import {
   runSandboxCommand,
   startSandboxCommand,
   stopSession,
+  updateSandboxNetworkPolicy,
   updateSandboxTags,
   writeSandboxFiles,
   type SandboxAndSession,
@@ -56,6 +57,8 @@ import { sandboxCredentialsAvailable } from "./sandbox-render";
 import { checkSandboxWall, recordSandboxUsage } from "./sandbox-ledger";
 import { planDemoSite, commitBuildRelease, releaseFileKey, resolveDemoSiteRoot, type BuildFile, type DemoRecord, type PublishOutcome } from "./service";
 import { writeDemoFiles } from "./ai-files";
+import { commandDependencyRefusal, managedPnpmWorkspace } from "./deps";
+import { PNPM_WORKSPACE_FILE } from "../lib/deps";
 import { demoIgnoreRules, demoSyncDecision, type DemoSyncContext } from "./sync-gate";
 import { noteDemoChange } from "./change-log";
 import { readDemoSettings, type DemoWorkspaceState } from "../lib/demo-settings";
@@ -69,6 +72,7 @@ import {
   WORKSPACE_GATE_PORT,
   WORKSPACE_MAX_SESSION_MS,
   WORKSPACE_MEMORY_MB,
+  WORKSPACE_NETWORK_POLICY,
   WORKSPACE_OUTPUT_TAIL,
   WORKSPACE_SNAPSHOT_EXPIRATION_MS,
   WORKSPACE_VCPUS,
@@ -80,7 +84,7 @@ import {
 
 export const WORKSPACE_BASE_NAME = "dg-toolchain-base";
 /** Bump to rebuild the base. */
-export const WORKSPACE_BASE_RECIPE = "node-vite-react-tailwind.r1";
+export const WORKSPACE_BASE_RECIPE = "node-vite-react-tailwind.r2-registry-only";
 const REGION = "sfo1";
 const MARKER = "/tmp/.dg-run-marker";
 const GATE_PATH = "/vercel/dg-gate.mjs";
@@ -219,6 +223,7 @@ export async function buildWorkspaceBase(): Promise<void> {
     snapshotExpiration: 0,
     keepLastSnapshots: { count: 1, expiration: 0 },
     tags: { purpose: "workspace-base", recipe: "building" },
+    networkPolicy: WORKSPACE_NETWORK_POLICY,
   });
   let outcome: "ok" | "failed" = "failed";
   try {
@@ -326,6 +331,7 @@ async function ensureSession(demo: DemoRecord, userId: string): Promise<Session>
       snapshotExpiration: WORKSPACE_SNAPSHOT_EXPIRATION_MS,
       keepLastSnapshots: { count: 1, expiration: WORKSPACE_SNAPSHOT_EXPIRATION_MS },
       tags: { purpose: "demo-workspace", demo: demo.contentId },
+      networkPolicy: WORKSPACE_NETWORK_POLICY,
     };
     if ((await workspaceBaseState(credentials).catch(() => "missing" as const)) === "ready") {
       return forkSandbox(credentials, WORKSPACE_BASE_NAME, { ...common, name });
@@ -335,6 +341,9 @@ async function ensureSession(demo: DemoRecord, userId: string): Promise<Session>
   };
   try {
     started = await resumeSandbox(credentials, name);
+    // A sandbox made before the egress rule (or edited by hand) gets it now,
+    // before anything runs. If it can't be applied, nothing runs.
+    await updateSandboxNetworkPolicy(credentials, name, WORKSPACE_NETWORK_POLICY);
   } catch (error) {
     if (error instanceof SandboxApiError && error.status === 404) {
       started = await fresh();
@@ -654,6 +663,17 @@ export async function runInWorkspace(demo: DemoRecord, userId: string, input: Wo
 
   const lease = await consumeRateLimit({ key: `demo-workspace:${demo.contentId}`, limit: 1, windowSeconds: 5, quiet: true });
   if (!lease.ok) return { phase: "running", error: "Another command for this demo is starting; wait a few seconds and try again." };
+
+  // Dependency trust (§16.2), before any VM time is spent: the demo's own pnpm
+  // settings carry the managed block (it's an ordinary file, so it travels with
+  // the folder), and an untrusted package in package.json means nothing runs.
+  const source = await planDemoSite(demo);
+  const pnpmWorkspace = await managedPnpmWorkspace(demo, source);
+  if (pnpmWorkspace !== null) await writeDemoFiles(demo, [{ path: PNPM_WORKSPACE_FILE, content: pnpmWorkspace }]);
+  if (command || input.serve) {
+    const refusal = await commandDependencyRefusal(demo, source);
+    if (refusal) return { phase: "none", error: refusal };
+  }
 
   const session = await ensureSession(demo, userId);
   const result: WorkspaceRunResult = {
