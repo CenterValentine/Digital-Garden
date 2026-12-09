@@ -10,6 +10,8 @@
  * Pure — no Prisma, no React. Pinned by `pnpm demos:tools:check`.
  */
 
+import { DEPENDENCY_RULES_TEXT } from "./deps";
+
 /**
  * Do demos appear in the Mac's Finder location yet? L2b turns this on (plan
  * §14.4). Until then a desktop AI uses the same tools as a phone, and the
@@ -39,8 +41,16 @@ export const DEMO_ROUTING_RULE =
 export const DEMO_BACKEND_GUIDANCE =
   'A demo\'s pages can save and read data through the garden: put the data in a database INSIDE the demo (garden_demo_data op create), declare actions in garden.actions.json at the site root — {"actions": {"lead-form": {"kind": "db.insert", "database": "Leads", "fields": ["Name", "Email"]}, "quotes": {"kind": "db.read", "database": "Quotes", "view": "Approved", "fields": ["Quote", "Author"]}}} — and call them from the page: <script src="/_dg/sdk.js"></script> then await dg.call("lead-form", {Name, Email}) or const {rows} = await dg.call("quotes"); dg.track("event-name") records a custom event. garden_demo_data op list shows how the file resolves; a published release keeps the actions it was published with. Never call a third-party API with a secret from a page.';
 
+/**
+ * Outbound and inbound (L4, §15): email, workflows, vendor test accounts and
+ * signed webhooks. Recipients, hosts and secrets live in the file and the
+ * demo's .env, never in a page.
+ */
+export const DEMO_OUTBOUND_GUIDANCE =
+  'More action kinds in garden.actions.json, each with typed "input" (text, longText, email, url, number, boolean, or a list of choices; "?" = optional): "email" sends to fixed recipients — {"kind": "email", "to": ["sales@acme.test"], "subject": "Lead: {name}", "input": {"name": "text", "email": "email"}, "replyTo": "email"} (a visitor-chosen "toInput" needs "allowDomains"); "workflow" runs a workflow item INSIDE the demo — {"kind": "workflow", "workflow": "Signup flow", "input": {...}}; "vendor" calls Stripe, HubSpot or Intercom in a TEST account — {"kind": "vendor", "profile": "stripe", "secret": "STRIPE_KEY", "method": "POST", "path": "/v1/customers", "input": {...}, "body": {...}, "response": ["id"]}. "secret" is the NAME of an entry in the demo\'s .env item (create one inside the demo; live keys are refused). Inbound webhooks: "hooks": {"payments": {"verifier": "stripe", "secret": "STRIPE_WEBHOOK_SECRET", "database": "Payments", "fields": {"Event": "type"}}} receives signed events at /_dg/hooks/payments on the demo\'s address.';
+
 /** The paragraph appended to the MCP server instructions. */
-export const DEMO_SERVER_INSTRUCTIONS = `Live Demos (content type "demo") are websites kept in the garden and published at their own address. ${DEMO_ROUTING_RULE} ${DESKTOP_FIRST}garden_demo_files to see the site, garden_demo_read / garden_demo_search, garden_demo_edit for exact-text patches (read first; pass the updatedAt you read), garden_demo_write for new or whole files, garden_demo_delete, garden_demo_render to SEE the draft (screenshot, console errors, failed requests) after changes — garden_demo_check is the quick browser-free check — and garden_demo_publish to publish, unpublish, extend, check status or switch toolchain mode. garden_demo_create starts a new demo. A demo with a build step (toolchain mode: a package.json with a build script) needs a command to run: on a desktop run it there and publish the build with the \`garden\` command; only when no desktop is available, garden_demo_run runs it in a paid cloud workspace. Never put API keys in a demo's files: anyone can read a published site, and publishing refuses files that contain them. ${DEMO_BACKEND_GUIDANCE}`;
+export const DEMO_SERVER_INSTRUCTIONS = `Live Demos (content type "demo") are websites kept in the garden and published at their own address. ${DEMO_ROUTING_RULE} ${DESKTOP_FIRST}garden_demo_files to see the site, garden_demo_read / garden_demo_search, garden_demo_edit for exact-text patches (read first; pass the updatedAt you read), garden_demo_write for new or whole files, garden_demo_delete, garden_demo_render to SEE the draft (screenshot, console errors, failed requests) after changes — garden_demo_check is the quick browser-free check — and garden_demo_publish to publish, unpublish, extend, check status or switch toolchain mode. garden_demo_create starts a new demo. A demo with a build step (toolchain mode: a package.json with a build script) needs a command to run: on a desktop run it there and publish the build with the \`garden\` command; only when no desktop is available, garden_demo_run runs it in a paid cloud workspace. Never put API keys in a demo's files: anyone can read a published site, and publishing refuses files that contain them. ${DEMO_BACKEND_GUIDANCE} ${DEMO_OUTBOUND_GUIDANCE} ${DEPENDENCY_RULES_TEXT}`;
 
 export interface DemoGuidanceInput {
   demoId: string;
@@ -83,6 +93,8 @@ export function demoWorkflowGuidance(input: DemoGuidanceInput): string {
   }
   lines.push("- Changes go to the DRAFT; the public address only changes when you publish. The draft has no shareable address: never give the public address as \"the draft\".");
   lines.push(`- Backend: ${DEMO_BACKEND_GUIDANCE}`);
+  lines.push(`- Outbound and webhooks: ${DEMO_OUTBOUND_GUIDANCE}`);
+  lines.push(`- ${DEPENDENCY_RULES_TEXT}`);
   return lines.join("\n");
 }
 
@@ -135,6 +147,12 @@ export function claudeCodeSkillMarkdown(): string {
     "## Giving a demo a backend",
     "",
     DEMO_BACKEND_GUIDANCE,
+    "",
+    DEMO_OUTBOUND_GUIDANCE,
+    "",
+    "## Dependencies",
+    "",
+    DEPENDENCY_RULES_TEXT,
     "",
     "## Checking your work",
     "",

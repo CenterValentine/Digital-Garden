@@ -35,6 +35,7 @@ import { listDemoDatabases, resolveDemoActions } from "@/extensions/live-demos/s
 import { runDemoDataOp, type DemoDataInput } from "@/extensions/live-demos/server/demo-data";
 import { planDemoSite } from "@/extensions/live-demos/server/service";
 import { DEMO_ACTIONS_FILE } from "@/extensions/live-demos/lib/actions";
+import { dependencyStatus, dependencyStatusFor, requestDependency } from "@/extensions/live-demos/server/deps";
 import type { McpScope } from "../jurisdiction";
 import { internalError, ok, refuse, type McpToolResult } from "../results";
 
@@ -66,8 +67,40 @@ async function guarded(tool: string, args: object, fn: () => Promise<McpToolResu
   }
 }
 
+/**
+ * A demo tool, plus the dependency status line (LIVE-DEMOS-PLAN §16.3, like
+ * the sandbox line, D21): the AI learns a request was decided without polling.
+ */
+async function guardedDemo(scope: McpScope, tool: string, args: object, fn: () => Promise<McpToolResult>): Promise<McpToolResult> {
+  const result = await guarded(tool, args, fn);
+  if (result.isError || (result.structuredContent as { refused?: boolean } | undefined)?.refused) return result;
+  const status = await dependencyStatusFor(scope.userId).catch(() => null);
+  if (!status?.line) return result;
+  const first = result.content[0];
+  if (first && first.type === "text") first.text = `${status.line}\n\n${first.text}`;
+  result.structuredContent = { ...(result.structuredContent ?? {}), dependencyRequests: status.requests };
+  return result;
+}
+
+export function dependencyRequest(scope: McpScope, input: { demoId: string; name: string; reason: string }): Promise<McpToolResult> {
+  return guarded("garden_dependency_request", input, async () => {
+    const demo = await demoInScope(scope, input.demoId);
+    if (!demo) return refuse(NOT_A_DEMO);
+    const outcome = await requestDependency({ name: input.name, reason: input.reason, demo: { id: demo.contentId, title: demo.title }, userId: scope.userId });
+    if (outcome.status === "refused") return refuse(outcome.message);
+    return ok(outcome.message, { name: input.name, status: outcome.status, autoClass: outcome.autoClass ?? null, lookAlike: outcome.lookAlike ?? null });
+  });
+}
+
+export function dependencyStatusTool(scope: McpScope, input: { name?: string }): Promise<McpToolResult> {
+  return guarded("garden_dependency_status", input, async () => {
+    const status = await dependencyStatus(scope.userId, input.name);
+    return ok(status.text, status.data);
+  });
+}
+
 export function demoFiles(scope: McpScope, input: { demoId: string }): Promise<McpToolResult> {
-  return guarded("garden_demo_files", input, async () => {
+  return guardedDemo(scope, "garden_demo_files", input, async () => {
     const demo = await demoInScope(scope, input.demoId);
     if (!demo) return refuse(NOT_A_DEMO);
     const listing = await listDemoSite(demo);
@@ -87,7 +120,7 @@ export function demoFiles(scope: McpScope, input: { demoId: string }): Promise<M
 }
 
 export function demoRead(scope: McpScope, input: { demoId: string; path: string; offset?: number; limit?: number }): Promise<McpToolResult> {
-  return guarded("garden_demo_read", input, async () => {
+  return guardedDemo(scope, "garden_demo_read", input, async () => {
     const demo = await demoInScope(scope, input.demoId);
     if (!demo) return refuse(NOT_A_DEMO);
     const file = await readDemoFile(demo, input.path);
@@ -115,7 +148,7 @@ export function demoRead(scope: McpScope, input: { demoId: string; path: string;
 }
 
 export function demoSearch(scope: McpScope, input: { demoId: string; query: string; regex?: boolean; caseSensitive?: boolean }): Promise<McpToolResult> {
-  return guarded("garden_demo_search", input, async () => {
+  return guardedDemo(scope, "garden_demo_search", input, async () => {
     const demo = await demoInScope(scope, input.demoId);
     if (!demo) return refuse(NOT_A_DEMO);
     const result = await searchDemoSite(demo, input.query, { regex: input.regex, caseSensitive: input.caseSensitive });
@@ -131,7 +164,7 @@ export function demoEdit(
   scope: McpScope,
   input: { demoId: string; path: string; expectUpdatedAt: string; edits: Array<{ oldText: string; newText: string }> },
 ): Promise<McpToolResult> {
-  return guarded("garden_demo_edit", input, async () => {
+  return guardedDemo(scope, "garden_demo_edit", input, async () => {
     const demo = await demoInScope(scope, input.demoId);
     if (!demo) return refuse(NOT_A_DEMO);
     const result = await editDemoFile(demo, input.path, input.edits, input.expectUpdatedAt);
@@ -148,7 +181,7 @@ export function demoWrite(
   scope: McpScope,
   input: { demoId: string; files: Array<{ path: string; content: string; expectUpdatedAt?: string }> },
 ): Promise<McpToolResult> {
-  return guarded("garden_demo_write", input, async () => {
+  return guardedDemo(scope, "garden_demo_write", input, async () => {
     const demo = await demoInScope(scope, input.demoId);
     if (!demo) return refuse(NOT_A_DEMO);
     const results = await writeDemoFiles(demo, input.files);
@@ -164,7 +197,7 @@ export function demoWrite(
 }
 
 export function demoDelete(scope: McpScope, input: { demoId: string; paths: string[] }): Promise<McpToolResult> {
-  return guarded("garden_demo_delete", input, async () => {
+  return guardedDemo(scope, "garden_demo_delete", input, async () => {
     const demo = await demoInScope(scope, input.demoId);
     if (!demo) return refuse(NOT_A_DEMO);
     const results = await deleteDemoPaths(demo, input.paths);
@@ -179,7 +212,7 @@ export function demoCreate(
   scope: McpScope,
   input: { parentId: string; title: string; slugPrefix?: string; expiresInDays?: number; starter?: boolean },
 ): Promise<McpToolResult> {
-  return guarded("garden_demo_create", input, async () => {
+  return guardedDemo(scope, "garden_demo_create", input, async () => {
     if (!(await scope.nodeInScope(input.parentId))) {
       return refuse("That parent isn't reachable with this token. Use garden_list_tree to choose a folder.");
     }
@@ -211,7 +244,7 @@ export function demoPublish(
   scope: McpScope,
   input: { demoId: string; action: "publish" | "unpublish" | "extend" | "status" | "toolchain"; days?: number; enabled?: boolean },
 ): Promise<McpToolResult> {
-  return guarded("garden_demo_publish", input, async () => {
+  return guardedDemo(scope, "garden_demo_publish", input, async () => {
     const demo = await demoInScope(scope, input.demoId);
     if (!demo) return refuse(NOT_A_DEMO);
     if (input.action === "toolchain") {
@@ -252,7 +285,7 @@ function checkText(result: { files: number; issues: Array<{ path: string; severi
 }
 
 export function demoCheck(scope: McpScope, input: { demoId: string }): Promise<McpToolResult> {
-  return guarded("garden_demo_check", input, async () => {
+  return guardedDemo(scope, "garden_demo_check", input, async () => {
     const demo = await demoInScope(scope, input.demoId);
     if (!demo) return refuse(NOT_A_DEMO);
     const result = await checkDemoFiles(demo);
@@ -264,7 +297,7 @@ export function demoRender(
   scope: McpScope,
   input: { demoId: string; path?: string; width?: DemoRenderWidth; fullPage?: boolean },
 ): Promise<McpToolResult> {
-  return guarded("garden_demo_render", input, async () => {
+  return guardedDemo(scope, "garden_demo_render", input, async () => {
     const demo = await demoInScope(scope, input.demoId);
     if (!demo) return refuse(NOT_A_DEMO);
     const shot = await renderDemoDraft(demo, scope.userId, input);
@@ -336,7 +369,7 @@ export function demoRun(
   scope: McpScope,
   input: { demoId: string; command?: string; timeoutSeconds?: number; publish?: boolean; serve?: boolean; stop?: boolean },
 ): Promise<McpToolResult> {
-  return guarded("garden_demo_run", input, async () => {
+  return guardedDemo(scope, "garden_demo_run", input, async () => {
     const demo = await demoInScope(scope, input.demoId);
     if (!demo) return refuse(NOT_A_DEMO);
     if (!demo.settings.toolchain && !input.stop) {
@@ -372,7 +405,7 @@ function actionsText(state: { declared: boolean; actions: Array<{ alias: string;
 }
 
 export function demoData(scope: McpScope, input: Omit<DemoDataInput, "op"> & { demoId: string; op: DemoDataInput["op"] | "list" }): Promise<McpToolResult> {
-  return guarded("garden_demo_data", input, async () => {
+  return guardedDemo(scope, "garden_demo_data", input, async () => {
     const demo = await demoInScope(scope, input.demoId);
     if (!demo) return refuse(NOT_A_DEMO);
     if (input.op === "list") {

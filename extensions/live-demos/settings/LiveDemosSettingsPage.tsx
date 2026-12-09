@@ -10,6 +10,7 @@
 import { useEffect, useState } from "react";
 import { SettingSection } from "@/components/settings/ui/SettingSection";
 import { liveDemosApi, type DemosOverviewDto } from "../lib/api";
+import { TestAccountsSection } from "./TestAccountsSection";
 
 function usd(value: number): string {
   return `$${value.toFixed(2)}`;
@@ -130,6 +131,8 @@ export default function LiveDemosSettingsPage() {
           {usd(overview.sandboxSpend.spentUsd)} of {usd(overview.sandboxSpend.capUsd)}
         </p>
       </SettingSection>
+
+      <TestAccountsSection />
     </div>
   );
 }

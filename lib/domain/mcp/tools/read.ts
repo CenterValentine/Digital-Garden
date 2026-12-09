@@ -311,6 +311,13 @@ export async function read(
           ].join("\n");
           break;
         }
+        case "env": {
+          // Names only — a value never reaches an MCP client (lib/domain/env, env:secrets:check).
+          const { loadEnvNames } = await import("@/lib/domain/env/server/secrets");
+          const { describeEnvForReader } = await import("@/lib/domain/env/entries");
+          body = describeEnvForReader(await loadEnvNames(node.id));
+          break;
+        }
         default:
           body = `(${node.contentType} content has no text rendering yet)`;
       }

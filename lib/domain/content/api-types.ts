@@ -451,4 +451,5 @@ export type CreatePayloadData =
   | { workflowPayload: { create: Prisma.WorkflowPayloadCreateWithoutContentInput } }
   | { dataPayload: { create: Prisma.DataPayloadCreateWithoutContentInput } }
   | { shortcutPayload: { create: Prisma.ShortcutPayloadCreateWithoutContentInput } }
+  | { envPayload: { create: Prisma.EnvPayloadCreateWithoutContentInput } }
   | Record<string, never>; // Empty object for backward compatibility only

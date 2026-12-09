@@ -8,6 +8,14 @@ import type { DemoChangeSource } from "./demo-settings";
 import type { WorkspaceView } from "./workspace-policy";
 import type { DemoBackendSummary } from "./actions";
 
+/** One vendor account the owner vouches for as a test account (Settings → Live Demos). */
+export interface TestAccountDto {
+  vendor: "stripe" | "hubspot" | "intercom";
+  accountId: string;
+  label: string;
+  addedAt: string;
+}
+
 export interface DemoSummaryDto {
   contentId: string;
   title: string;
@@ -119,6 +127,13 @@ export const liveDemosApi = {
       : { error: body.error?.message ?? `Request failed (${response.status})`, status: response.status };
   },
   overview: () => call<DemosOverviewDto>("/api/live-demos/overview"),
+  linkEnv: (id: string, envIds: string[]) =>
+    call<{ linkedEnvIds: string[] }>(`/api/live-demos/${id}/env-links`, { method: "PUT", body: JSON.stringify({ envIds }) }),
+  deleteRecords: (id: string, eventIds: string[]) =>
+    call<{ deleted: number; failed: Array<{ id: string; error: string }> }>(`/api/live-demos/${id}/records`, { method: "POST", body: JSON.stringify({ eventIds }) }),
+  testAccounts: () => call<TestAccountDto[]>("/api/live-demos/test-accounts"),
+  saveTestAccounts: (accounts: TestAccountDto[]) =>
+    call<TestAccountDto[]>("/api/live-demos/test-accounts", { method: "PUT", body: JSON.stringify({ accounts }) }),
   suggestSlug: (name: string) => call<SlugCheckDto>(`/api/live-demos/slug?name=${encodeURIComponent(name)}`),
   location: (parentId: string | null) =>
     call<{ id: string | null; title: string; movedBesideDemo: string | null }>(

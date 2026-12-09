@@ -16,6 +16,9 @@
  * body fits → limits (per visitor per action, per demo per hour) → the
  * database is still INSIDE the demo (`demoOwnsDatabase`) → run → log a
  * `DemoEvent`. Pinned by `pnpm demos:gateway:check`.
+ *
+ * L4: email / workflow / vendor actions run in ./outbound.ts after the same
+ * shared checks; POST /_dg/hooks/<name> (inbound webhooks) runs in ./hooks.ts.
  */
 
 import { prisma } from "@/lib/database/client";
@@ -32,6 +35,7 @@ import {
   GATEWAY_LIMITS,
   gatewayCellOut,
   gatewayInsertCells,
+  isDatabaseKind,
   isDemoActionAlias,
   type GatewayColumn,
   type GatewayOutcome,
@@ -45,6 +49,9 @@ import { areDemosDisabled } from "./config";
 import { loadDraftDemo, loadLiveDemo, requestIpHash, visitorFor } from "./demo-lookup";
 import { demoOwnsDatabase, resolveDemoActions } from "./actions";
 import { planDemoSite } from "./service";
+import { DG_HOOKS_PREFIX, type ResolvedHook } from "../lib/outbound";
+import { logVendorRecord, runEmail, runVendor, runWorkflow, type RunResult } from "./outbound";
+import { serveDemoHook } from "./hooks";
 
 interface GatewayDemo {
   contentId: string;
@@ -52,6 +59,7 @@ interface GatewayDemo {
   slug: string;
   draft: boolean;
   actions: ResolvedAction[];
+  hooks: ResolvedHook[];
   settings: DemoSettings;
 }
 
@@ -62,7 +70,7 @@ function json(status: number, body: unknown, extra?: Record<string, string>): Re
   });
 }
 
-function logEvent(demo: GatewayDemo, kind: "action" | "track", path: string, request: Request, visitorId: string, outcome: GatewayOutcome, reason?: string): void {
+function logEvent(demo: GatewayDemo, kind: "action" | "track", path: string, request: Request, visitorId: string, outcome: GatewayOutcome, reason?: string, latencyMs?: number): void {
   prisma.demoEvent
     .create({
       data: {
@@ -74,6 +82,7 @@ function logEvent(demo: GatewayDemo, kind: "action" | "track", path: string, req
         outcome,
         reason: reason?.slice(0, 255) ?? null,
         draft: demo.draft,
+        latencyMs: latencyMs ?? null,
       },
     })
     .catch(() => undefined);
@@ -89,7 +98,7 @@ async function resolveGatewayDemo(match: DemoHostMatch): Promise<{ demo?: Gatewa
       const error = state.reason === "expired" ? "This demo has ended." : state.reason === "paused" ? "This demo is paused." : "This demo isn't available.";
       return { refusal: { status: state.reason === "expired" ? 410 : 503, error } };
     }
-    return { demo: { contentId: demo.contentId, ownerId: demo.ownerId, slug: demo.slug, draft: false, actions: demo.actions, settings: demo.settings } };
+    return { demo: { contentId: demo.contentId, ownerId: demo.ownerId, slug: demo.slug, draft: false, actions: demo.actions, hooks: demo.hooks, settings: demo.settings } };
   }
   if (match.kind === "draft" && match.token) {
     const demo = await loadDraftDemo(match.token);
@@ -99,7 +108,7 @@ async function resolveGatewayDemo(match: DemoHostMatch): Promise<{ demo?: Gatewa
     // Drafts run the actions file AS IT STANDS, so the owner sees a change before publishing it.
     const state = await resolveDemoActions(demo, await planDemoSite(demo));
     return {
-      demo: { contentId: demo.contentId, ownerId: demo.ownerId, slug: demo.slug, draft: true, actions: state.errors.length ? [] : state.actions, settings: demo.settings },
+      demo: { contentId: demo.contentId, ownerId: demo.ownerId, slug: demo.slug, draft: true, actions: state.errors.length ? [] : state.actions, hooks: state.errors.length ? [] : state.hooks, settings: demo.settings },
       ...(state.errors.length ? { refusal: { status: 409, error: `garden.actions.json has problems: ${state.errors.join(" ")}` } } : {}),
     };
   }
@@ -155,7 +164,7 @@ async function readBody(request: Request): Promise<{ body?: unknown; error?: str
   }
 }
 
-async function runRead(demo: GatewayDemo, action: ResolvedAction, visitorId: string): Promise<{ status: number; body: unknown; outcome: GatewayOutcome; reason?: string }> {
+async function runRead(demo: GatewayDemo, action: ResolvedAction, visitorId: string): Promise<RunResult> {
   const table = await loadTable(action.databaseId);
   if (!table) return { status: 409, body: { error: "This action's database is gone." }, outcome: "error", reason: "database missing" };
   const byKey = new Map(table.columns.filter((c) => !c.deletedAt).map((c) => [c.key, c]));
@@ -193,7 +202,7 @@ async function runRead(demo: GatewayDemo, action: ResolvedAction, visitorId: str
   return { status: 200, body: { rows, total: page.total }, outcome: "ok" };
 }
 
-async function runInsert(demo: GatewayDemo, action: ResolvedAction, body: unknown, visitorId: string): Promise<{ status: number; body: unknown; outcome: GatewayOutcome; reason?: string }> {
+async function runInsert(demo: GatewayDemo, action: ResolvedAction, body: unknown, visitorId: string): Promise<RunResult> {
   const table = await loadTable(action.databaseId);
   if (!table) return { status: 409, body: { error: "This action's database is gone." }, outcome: "error", reason: "database missing" };
   const live = table.columns.filter((c) => !c.deletedAt);
@@ -222,6 +231,20 @@ export async function serveGatewayRequest(request: Request, match: DemoHostMatch
       status: 200,
       headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff" },
     });
+  }
+
+  if (pathname.startsWith(DG_HOOKS_PREFIX)) {
+    if (method !== "POST") return json(405, { error: "Use POST." }, { Allow: "POST" });
+    const name = decodeURIComponent(pathname.slice(DG_HOOKS_PREFIX.length));
+    if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(name)) return json(404, { error: "No such hook." });
+    try {
+      const resolved = await resolveGatewayDemo(match);
+      if (!resolved.demo || resolved.refusal) return json(resolved.refusal?.status ?? 404, { error: resolved.refusal?.error ?? "No demo here." });
+      return await serveDemoHook(request, resolved.demo, name);
+    } catch (error) {
+      logger.warn({ layer: "content", event: "live-demos:hook_failed", summary: "demo hook failed", error });
+      return json(500, { error: "Something went wrong." });
+    }
   }
 
   const isTrack = pathname === DG_TRACK_PATH;
@@ -278,13 +301,25 @@ export async function serveGatewayRequest(request: Request, match: DemoHostMatch
       return json(429, { error: "Too many requests. Wait a minute and try again." }, { "Retry-After": "60" });
     }
     // The fence, on every call: a database moved out of the demo stops answering.
-    if (!(await demoOwnsDatabase(demo, action.databaseId))) {
+    // Only database kinds HAVE a database; a workflow action re-checks its own
+    // fence (demoOwnsWorkflow) in runWorkflow, and email / vendor touch no item.
+    if (isDatabaseKind(action.kind) && !(await demoOwnsDatabase(demo, action.databaseId))) {
       logEvent(demo, "action", alias, request, visitor.id, "denied", "database outside the demo");
       return json(403, { error: "This action's database isn't inside the demo any more." });
     }
 
-    const result = action.kind === "db.read" ? await runRead(demo, action, visitor.id) : await runInsert(demo, action, body, visitor.id);
-    logEvent(demo, "action", alias, request, visitor.id, result.outcome, result.reason);
+    const result: RunResult =
+      action.kind === "db.read"
+        ? await runRead(demo, action, visitor.id)
+        : action.kind === "db.insert"
+          ? await runInsert(demo, action, body, visitor.id)
+          : action.kind === "email"
+            ? await runEmail(demo, action, body, visitor.id)
+            : action.kind === "workflow"
+              ? await runWorkflow(demo, action, body, visitor.id)
+              : await runVendor(demo, action, body);
+    logEvent(demo, "action", alias, request, visitor.id, result.outcome, result.reason, result.latencyMs);
+    if (result.record) logVendorRecord(demo, alias, result.record);
     if (result.outcome === "error") await noteError(demo);
     const response = json(result.status, result.body);
     if (visitor.isNew && !demo.draft) {

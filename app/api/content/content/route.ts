@@ -1025,6 +1025,13 @@ export async function POST(request: NextRequest) {
       }
       contentType = "demo";
       payloadData = demo.payload as unknown as CreatePayloadData;
+    } else if (requestedContentType === "env") {
+      // `.env` (LIVE-DEMOS-PLAN L4): created EMPTY. Values only ever arrive
+      // through the owner's .env editor (PATCH /api/live-demos/env/[id]), never
+      // through this generic create body, so no secret rides a create request.
+      const { emptyEnvPayloadCreate } = await import("@/lib/domain/env/server/secrets");
+      contentType = "env";
+      payloadData = { envPayload: { create: emptyEnvPayloadCreate() } };
     } else if (shortcutTargetId !== undefined) {
       // A pointer at another ContentNode. The shortcut is its own row, so it
       // carries its own title, parent, order and icon — renaming or moving it

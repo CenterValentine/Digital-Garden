@@ -26,6 +26,16 @@ last_updated: 2026-12-08
 - ⚪ DG's own chat gets the same demo operations as chat tools (the functions in `extensions/live-demos/server/ai-files.ts` are surface-neutral).
 - ⚪ `garden_demo_upload` for binaries into a demo by path (today: `garden_upload_file` with the demo or a folder in it as parent).
 
+## Live Demos — after L4 part 1 + L2e (2026-12-09)
+
+- ✅ **L4 part 1 + L2e (2026-12-09, `feat/live-demos-l4`)** — `.env`, email / workflow / vendor actions, inbound hooks, dependency trust list. Owner: migration + `DEMO_DEPS_SIGNING_KEY`.
+- ⚪ **Per-app vendor receivers** (HubSpot, Intercom): webhooks signed per app need an app-registration store and routing to pinned demos (D45). Until then the per-demo URL refuses those verifiers.
+- ⚪ **Standard Webhooks verifier** for vendors that use it (only the three profiles' verifiers exist).
+- ⚪ **`sms` action kind** — waits for the SMS work in comms.
+- ⚪ **Chat dependency tools** — when DG's chat gets demo tools, reuse `requestDependency` (D48).
+- ⚪ **yarn / bun lockfile parsers** — toolchain publish refuses them today; add only if a demo needs one.
+- ⚪ **Unpinned CDN imports:** warn today; block once the owner wants it.
+
 ## Live Demos — L2 onward (2026-12-03, plan `LIVE-DEMOS-PLAN.md`, branch `feat/live-demos`)
 
 - ⚪ **L2 getting code in:** dialog Upload (.zip / folder), Ask AI (chat targeted at the demo), From Claude Code; MCP `garden_sync_folder` + `garden_publish_demo` (`garden:demos` grant) and matching chat tools; source tracking + Check for updates.

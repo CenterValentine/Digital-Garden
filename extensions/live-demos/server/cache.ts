@@ -9,6 +9,7 @@
  */
 
 import type { ResolvedAction } from "../lib/actions";
+import type { ResolvedHook } from "../lib/outbound";
 import type { DemoSettings } from "../lib/demo-settings";
 
 export const DEMO_CACHE_TTL_MS = 15_000;
@@ -22,6 +23,8 @@ export interface CachedDemo {
   manifest: Record<string, { key: string; contentType: string; size: number }> | null;
   /** The current release's frozen actions (L3); empty when it declared none. */
   actions: ResolvedAction[];
+  /** The current release's frozen hooks (L4). */
+  hooks: ResolvedHook[];
   /** Live switches (actions on/off) — settings, not the release. */
   settings: DemoSettings;
   slug: string;

@@ -8,6 +8,7 @@ import { createHmac, randomBytes } from "node:crypto";
 import { prisma } from "@/lib/database/client";
 import { readDemoSettings } from "../lib/demo-settings";
 import type { ResolvedAction } from "../lib/actions";
+import type { ResolvedHook } from "../lib/outbound";
 import { draftTokenUsable } from "../lib/servability";
 import { readDemoSlug, rememberDemoSlug, type CachedDemo } from "./cache";
 import type { DemoRecord } from "./service";
@@ -33,7 +34,7 @@ export async function loadLiveDemo(slug: string): Promise<CachedDemo | null> {
     const release = row.currentReleaseId
       ? await prisma.demoRelease.findUnique({ where: { id: row.currentReleaseId }, select: { manifest: true } })
       : null;
-    const manifest = release?.manifest as { files?: CachedDemo["manifest"]; actions?: ResolvedAction[] } | null;
+    const manifest = release?.manifest as { files?: CachedDemo["manifest"]; actions?: ResolvedAction[]; hooks?: ResolvedHook[] } | null;
     value = {
       contentId: row.contentId,
       ownerId: row.content.ownerId,
@@ -43,6 +44,7 @@ export async function loadLiveDemo(slug: string): Promise<CachedDemo | null> {
       currentReleaseId: row.currentReleaseId,
       manifest: manifest?.files ?? null,
       actions: Array.isArray(manifest?.actions) ? manifest.actions : [],
+      hooks: Array.isArray(manifest?.hooks) ? manifest.hooks : [],
       settings: readDemoSettings(row.settings),
     };
   }
