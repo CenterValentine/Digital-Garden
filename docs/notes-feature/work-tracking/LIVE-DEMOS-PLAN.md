@@ -705,6 +705,7 @@ All new gates go into `build` and `ci:gates` and are mutation-tested before merg
 | D46 | **Demo email is its own `EmailCategory` (`demo`)**, and every outbound kill switch (email, Stripe, HubSpot, Intercom) **defaults ON**: off answers 503 at once. They are emergency brakes, not opt-ins; the paid sandbox switches stay default OFF (2026-12-09) |
 | D47 | **"Fresh sign-in" = a session created in the last 30 minutes** (`Session.createdAt`, which renewals never move). The admin panel offers *Sign in again* through Google; the writer re-checks it, so a stolen older cookie can't change the list (2026-12-09) |
 | D48 | **L2e details:** lockfiles are read as text with no YAML dependency (pnpm 9 and npm v2+; yarn/bun refused for a toolchain publish); a locked version whose publish time can't be confirmed BLOCKS; the registry's small metadata format is used first (`modified` older than 7 days proves every version old enough), the full document only for packages changed this week; a trusted name is never its own look-alike; chat dependency tools wait for chat demo tools (2026-12-09) |
+| D49 | **The spend webhook trips at 100% only.** Vercel's `budget.reached` also fires at 50% and 75% (and every 100% step past the budget); those are left to Vercel's own notifications and DG's ledger emails. A body without a readable threshold still trips. The budget is a `dg-sandboxes` project budget of $5, matching D19 (2026-12-09) |
 | Open | §4 interface details (dialog wording, viewer layout, what the tree shows) — owner refinement |
 | Open | Do support items (databases, workflows) appear in the publish preview's "not published" list, or stay silent? |
 | V1 ✓ | **One generic `vendor` action kind** with per-vendor profiles (host, auth, key shapes, probe, verifiers) as data, rather than a kind per vendor. Recommended (§15.3) |
@@ -806,7 +807,9 @@ Layers, so no single failure (DG crashing included) leaves a machine running:
    **$5/month** → refuse starts, stop the running session, email the owner; email at 50%.
 4. Cleanup cron every 10 min (**must answer GET** — Vercel crons send GET): stop sessions
    with no recent DG activity, delete snapshots of deleted demos.
-5. Vercel Spend Management budget with a **webhook only** → DG switches sandbox starts off.
+5. Vercel Spend Management budget with a **webhook only** → DG switches sandbox starts off
+   at **100%** of the budget (D49). Scope it to the `dg-sandboxes` **project**: Vercel's
+   product scopes split Sandbox into separate line items (CPU, memory, creations, transfer).
    Its "pause production" option would take DG and every demo offline, so it stays off.
 
 ### 14.7 Guidance that reaches the AI
