@@ -10,6 +10,11 @@ last_updated: 2026-12-09
 
 ---
 
+## Tab switching — after the stuck-skeleton fix (2026-12-09, branch `fix/pane-skeleton-and-scroll`)
+
+- ⚪ **Warm note paint past provider eviction.** Notes stop painting from cache after 5 min because the cached payload becomes the rebuilt collaboration runtime's `initialContent`, and its bootstrap blocks editing when "payload has text, server copy is empty" — a payload older than the runtime can carry text the note has since lost. Make the bootstrap consult the revalidated payload (or the server's stamp) instead of the painted one, then raise the note limit in `maxPaintAgeMs`. Gate: extend `pane:paint:check`'s age pins.
+- ⚪ **Mint content ids in the browser; retire `temp-` ids.** The tree's inline create shows a `temp-<ts>-<rand>` placeholder until `POST /api/content` returns the database's UUID, then swaps it in the tree, tab, selection and caches — every miss of that swap has been a bug (`865ab132`, `3b9892f9`, the chat-cache 500s, the temp-pane timeout). With `crypto.randomUUID()` on the client and the create routes accepting a well-formed, unused id, the placeholder IS the real id and there is nothing to swap.
+
 ## Logging — a signed-out request isn't a failure (2026-12-08, found on PR #343's CI)
 
 - ⚪ **Quiet the `auth:session:failed` noise for signed-out visitors.** Every publishing-visual CI run logs ~190 `✗ auth:session:failed  session lookup … Authentication required` lines (188 on PR #343's green run, 189 on `main`). The tests are signed out by design; a public page (NavBar or a client component) calls an authenticated API route, and the shared `withSpan({ layer: "auth", name: "session" })` pattern — in **105 routes** — records `requireAuth`'s "Authentication required" as a failed span. It reads like an auth outage and buried the real failure (a cold-compile race) when triaging. Do: (1) find which route the public pages call while signed out and stop calling it when there's no session; (2) make "no session" an expected outcome — the 401 still returned, the span marked `outcome: unauthenticated` at info level instead of `✗ failed` — in one shared helper rather than 105 call sites. Gate: the publishing-visual job's log has no `auth:session:failed` for signed-out page loads.

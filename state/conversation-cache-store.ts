@@ -27,6 +27,7 @@
 
 import { create } from "zustand";
 import { getEngagement, subscribeEngagement } from "@/lib/core/engagement";
+import { isUuid } from "@/lib/domain/content/uuid";
 import type {
   ConversationEvent,
   ConversationAssociationSourceLiteral,
@@ -168,6 +169,10 @@ export const useConversationCacheStore = create<ConversationCacheState>(
     loadingAssociations: {},
 
     loadTabs: async (contentNodeId, force = false) => {
+      // Never key the cache on something that cannot be content (a `temp-…`
+      // placeholder mid-create, a virtual tab id): it would be remembered
+      // forever and re-requested on every window focus by refetchAllCached.
+      if (!isUuid(contentNodeId)) return [];
       if (!force) {
         const cached = get().tabsByContent[contentNodeId];
         if (cached) return cached;
