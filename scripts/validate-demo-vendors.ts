@@ -139,7 +139,8 @@ check("responses pass declared scalar leaves only; error text is scrubbed of key
 
 // ── 3. Verifiers against the documented schemes ────────────────────────────
 console.log("3. verifiers");
-const SECRET = "whsec_test_secret_value_1234567890";
+// Vendor-shaped fixtures are built at runtime so secret scanning never reads one as a leaked key.
+const SECRET = "whsec_" + "test_secret_value_1234567890";
 const BODY = JSON.stringify({ id: "evt_1", type: "customer.created", data: { object: { email: "a@b.co" } } });
 const NOW = Date.UTC(2026, 11, 9, 12, 0, 0);
 const T = Math.floor(NOW / 1000);
@@ -211,7 +212,7 @@ check("no hook without a verifier; a database OR a workflow; secrets are names",
   assert.match(errs({ verifier: "stripe", secret: "HOOK" }), /not both/);
   assert.match(errs({ verifier: "shared-header", secret: "HOOK", workflow: "W" }), /needs "header"/);
   assert.match(errs({ verifier: "stripe", secret: "whsec abc", workflow: "W" }), /NAME of the .env entry/);
-  assert.match(errs({ verifier: "stripe", secret: "whsec_abcdefghijklmnop", workflow: "W" }), /NAME of the .env entry/, "a pasted signing secret is not a name");
+  assert.match(errs({ verifier: "stripe", secret: "whsec_" + "abcdefghijklmnop", workflow: "W" }), /NAME of the .env entry/, "a pasted signing secret is not a name");
   assert.match(errs({ verifier: "stripe", secret: "HOOK", database: "Leads", fields: { Email: "data[].x" } }), /dotted path/);
   assert.equal(readEventPath(JSON.parse(BODY), "data.object.email"), "a@b.co");
   assert.equal(readEventPath(JSON.parse(BODY), "data.object"), null, "objects never land in a cell whole");
@@ -282,7 +283,7 @@ check("vendor secrets in a site file block publishing; a live publishable key wa
   const plan = { entries: [{ path: "index.html" }], collisions: [], invalid: [], skipped: [] } as unknown as Parameters<typeof preflightDemo>[0];
   const issues = (text: string) => preflightDemo(plan, [{ path: "index.html", size: text.length, text }]).issues;
   const blocked = (text: string) => issues(text).some((i) => i.code === "secret-in-file");
-  assert.ok(blocked("const k = 'whsec_abcdefghijklmnopqrstuvwxyz12'"));
+  assert.ok(blocked("const k = '" + "whsec_" + "abcdefghijklmnopqrstuvwxyz12'"));
   assert.ok(blocked("token: pat-na1-" + "12345678-aaaa-bbbb-cccc-1234567890ab"));
   assert.ok(blocked("Bearer dG9rOjEyMzQ1Njc4OTBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2"));
   assert.ok(blocked("sk_test_51Habcdefghijklmnopqrst"));

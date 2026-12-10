@@ -30,6 +30,7 @@ import { demoEnvSources, revealEnvValue, saveEnvEdits } from "../extensions/live
 import { signForTest } from "../extensions/live-demos/lib/verifiers";
 import { simulateReadableStream } from "ai";
 import { MockLanguageModelV3 } from "ai/test";
+type MockStreamPart = Awaited<ReturnType<MockLanguageModelV3["doStream"]>>["stream"] extends ReadableStream<infer P> ? P : never;
 import { serveAssistant } from "../extensions/live-demos/server/assistant";
 import type { RunResult } from "../extensions/live-demos/server/outbound";
 import { listDemoTranscripts, readDemoTranscript, deleteDemoTranscript, sweepDemoData } from "../extensions/live-demos/server/transcripts";
@@ -493,7 +494,7 @@ async function main() {
         doStream: async (options) => {
           prompts.push(JSON.stringify(options.prompt));
           const toolTurn = mode === "tool" && toolStep++ === 0;
-          const chunks = toolTurn
+          const chunks: MockStreamPart[] = toolTurn
             ? [
                 { type: "stream-start" as const, warnings: [] },
                 { type: "tool-call" as const, toolCallId: "call-1", toolName: "featured", input: "{}" },
