@@ -34,9 +34,9 @@ last_updated: 2026-12-09
 ## Live Demos — after L5 (2026-12-09)
 
 - ✅ **L5 AI in demos (2026-12-09, `feat/live-demos-l5`)** — `ai` action, `dg.chat()`, budgets, transcripts, `OWNER_CONVERSATION`, demo-sweep cron. Owner: migration + route + switch.
-- ⚪ **Model fallback while streaming** — today the route's primary model only (D50); a fallback needs a reply that hasn't streamed yet, or a non-streaming first token check.
+- ⚪ **Model fallback while streaming** — today the route's primary model only (D51); a fallback needs a reply that hasn't streamed yet, or a non-streaming first token check.
 - ⚪ **Per-demo model choice** — an optional `model` in the `ai` action, limited to the owner's priced models.
-- ⚪ **Transcripts through the full chat renderer** — today plain bubbles in the Live Demo tab (D53).
+- ⚪ **Transcripts through the full chat renderer** — today plain bubbles in the Live Demo tab (D54).
 - ⚪ **Tool calls shown in transcripts** — recorded in message metadata, not yet displayed.
 
 ## Live Demos — after L4 part 1 + L2e (2026-12-09)
