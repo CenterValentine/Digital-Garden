@@ -38,6 +38,7 @@ import {
   Users,
   Ban,
   Globe,
+  KeyRound,
 } from "lucide-react";
 import { format } from "date-fns";
 import { useLongPress } from "@/components/common/useLongPress";
@@ -466,6 +467,8 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
         return <GitBranch className={`${iconSize} ${iconColor}`} />;
       case "demo":
         return <Globe className={`${iconSize} ${iconColor}`} />;
+      case "env":
+        return <KeyRound className={`${iconSize} ${iconColor}`} />;
       case "hope":
         return <Target className={`${iconSize} ${iconColor}`} />;
       case "visualization":

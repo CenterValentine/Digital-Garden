@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-12-05
+last_updated: 2026-12-09
 ---
 
 # Sprint Backlog
@@ -10,23 +10,50 @@ last_updated: 2026-12-05
 
 ---
 
+## Tab switching — after the stuck-skeleton fix (2026-12-09, branch `fix/pane-skeleton-and-scroll`)
+
+- ⚪ **Warm note paint past provider eviction.** Notes stop painting from cache after 5 min because the cached payload becomes the rebuilt collaboration runtime's `initialContent`, and its bootstrap blocks editing when "payload has text, server copy is empty" — a payload older than the runtime can carry text the note has since lost. Make the bootstrap consult the revalidated payload (or the server's stamp) instead of the painted one, then raise the note limit in `maxPaintAgeMs`. Gate: extend `pane:paint:check`'s age pins.
+- ⚪ **Mint content ids in the browser; retire `temp-` ids.** The tree's inline create shows a `temp-<ts>-<rand>` placeholder until `POST /api/content` returns the database's UUID, then swaps it in the tree, tab, selection and caches — every miss of that swap has been a bug (`865ab132`, `3b9892f9`, the chat-cache 500s, the temp-pane timeout). With `crypto.randomUUID()` on the client and the create routes accepting a well-formed, unused id, the placeholder IS the real id and there is nothing to swap.
+
+## Logging — a signed-out request isn't a failure (2026-12-08, found on PR #343's CI)
+
+- ⚪ **Quiet the `auth:session:failed` noise for signed-out visitors.** Every publishing-visual CI run logs ~190 `✗ auth:session:failed  session lookup … Authentication required` lines (188 on PR #343's green run, 189 on `main`). The tests are signed out by design; a public page (NavBar or a client component) calls an authenticated API route, and the shared `withSpan({ layer: "auth", name: "session" })` pattern — in **105 routes** — records `requireAuth`'s "Authentication required" as a failed span. It reads like an auth outage and buried the real failure (a cold-compile race) when triaging. Do: (1) find which route the public pages call while signed out and stop calling it when there's no session; (2) make "no session" an expected outcome — the 401 still returned, the span marked `outcome: unauthenticated` at info level instead of `✗ failed` — in one shared helper rather than 105 call sites. Gate: the publishing-visual job's log has no `auth:session:failed` for signed-out page loads.
+
 ## Live Demos — after L2a (2026-12-06)
 
 - ✅ **Vercel Sandbox render backend (2026-12-07, `feat/sandbox-render`)** — built: admin switch default OFF, fork-per-render from `dg-render-base`, `SandboxUsage` ledger + $5 wall. Owner: migration + `DEMO_SANDBOX_*` env. Follow-ups: a GET cleanup cron for stray render VMs (each has a 2-min Vercel-side timeout, so low priority); fold snapshot storage (~cents/month) into the ledger if it ever matters.
 - ⚪ **Run Browserless on the home server** (`ghcr.io/browserless/chromium`, env `TOKEN`, port 3000) and set `DEMO_RENDER_URL` / `DEMO_RENDER_TOKEN` in Vercel; then verify the HTTP render path end to end (built to the documented `POST /function` API, not yet exercised).
 - ⚪ **Vercel build costs:** ignored build step for docs/scripts-only pushes; consider `vercel build` in GitHub Actions + `vercel deploy --prebuilt`; keep on-demand concurrent builds off; Spend Management alert (notify only). Context: a past ~$80 surprise from enhanced builds.
+- ✅ **L2 leftovers + L2c + L2d (2026-12-08, `feat/live-demos-l2-finish`)** — toolchain mode, desktop build publishing + Connect Claude Code, cloud workspaces behind the wall. Follow-ups below.
+- ⚪ **Finder: say why a demo-into-demo move snapped back.** The server refuses (D24) and the extension puts the folder back silently; File Provider has no message channel, so a Desktop-app notification is the likely route. Only if the silent snap-back confuses.
+- ⚪ **Cloud workspace live reload:** the draft proxy is plain HTTP (GET/HEAD), so Vite's HMR websocket doesn't connect — the owner reloads to see changes (D23). Proxy the websocket if reload-on-save isn't enough.
+- ⚪ **Workspace output folders beyond the defaults:** `buildCommand` / `outputDir` / `devCommand` are settings with defaults (`npm run build` / `dist` / `npm run dev`) but no UI to change them yet.
 - ⚪ DG's own chat gets the same demo operations as chat tools (the functions in `extensions/live-demos/server/ai-files.ts` are surface-neutral).
 - ⚪ `garden_demo_upload` for binaries into a demo by path (today: `garden_upload_file` with the demo or a folder in it as parent).
+
+## Live Demos — after L4 part 1 + L2e (2026-12-09)
+
+- ✅ **L4 part 1 + L2e (2026-12-09, `feat/live-demos-l4`)** — `.env`, email / workflow / vendor actions, inbound hooks, dependency trust list. Owner: migration + `DEMO_DEPS_SIGNING_KEY`.
+- ⚪ **Per-app vendor receivers** (HubSpot, Intercom): webhooks signed per app need an app-registration store and routing to pinned demos (D45). Until then the per-demo URL refuses those verifiers.
+- ⚪ **Standard Webhooks verifier** for vendors that use it (only the three profiles' verifiers exist).
+- ⚪ **`sms` action kind** — waits for the SMS work in comms.
+- ⚪ **Chat dependency tools** — when DG's chat gets demo tools, reuse `requestDependency` (D48).
+- ⚪ **yarn / bun lockfile parsers** — toolchain publish refuses them today; add only if a demo needs one.
+- ⚪ **Unpinned CDN imports:** warn today; block once the owner wants it.
 
 ## Live Demos — L2 onward (2026-12-03, plan `LIVE-DEMOS-PLAN.md`, branch `feat/live-demos`)
 
 - ⚪ **L2 getting code in:** dialog Upload (.zip / folder), Ask AI (chat targeted at the demo), From Claude Code; MCP `garden_sync_folder` + `garden_publish_demo` (`garden:demos` grant) and matching chat tools; source tracking + Check for updates.
-- ⚪ **L3 gateway:** `/api/demo-gateway/<slug>/<alias>`, SDK at `/_dg/sdk.js`, `db.read` (saved view + private-content seam) / `db.insert`, Firewall rules, limits, Demos overview, `demos:gateway:check`.
+- ✅ **L3 gateway (2026-12-08, `feat/live-demos-l3`)** — built on the demo host (`/_dg/…`, D35), actions file frozen per release, `db.read` / `db.insert`, limits, alerts, Demos overview, demo databases, draft CSP, `demos:gateway:check` + `:smoke`. Owner: Firewall rule on `/_dg/api/*`, Public Suffix List. Follow-ups:
+  - ⚪ **Actions on resources linked from outside the demo** (an explicit link list in `garden.actions.json`, each confirmed in the tab). Today: inside the demo only.
+  - ⚪ **`dg.track` props** are dropped (only the event name is logged); store a small capped JSON if the overview needs them.
+  - ⚪ **Reset to seed restores values, not relations** — fine while demo databases are plain-column only.
+  - ⚪ **`db.update` / `db.delete` for a visitor's own rows** (e.g. edit a submitted form) — needs a visitor-scope rule like `rows: "visitor"`.
+  - ⚪ Creating a `phone` column through `garden_demo_data` create may be refused (phone isn't a proposable type in `applyLinkedSchema`).
 - ⚪ **L4 secrets + outbound:** `env` content type (names-only egress gate), n8n, Resend email (shared send module), inbound webhooks, Stripe test mode.
 - ⚪ **L5 AI in demos** (budgets via `pricing.ts`; transcripts on `Conversation` + `demoId`/`expiresAt`, daily `demo-sweep` cron). **L6** fake logins, esbuild. **L7** split host project, export to GitHub.
 - ⚪ Settings page for Live Demos (read-only origin + verification status, defaults). L1 reads `LIVE_DEMOS_ORIGIN` / `LIVE_DEMOS_DISABLED` from env.
 - ⚪ Slug → release cache is per instance (15 s TTL); move to tag invalidation if publish-to-visible lag matters across instances.
-- ⚪ **Live Demos in Finder:** `demo` isn't a `FINDER_KINDS` type, so a demo and its site files don't appear in My Garden. Showing a demo as a folder would let a mock be edited in any local editor (VS Code, Claude Code on the Mac) and sync back. Needs a Finder kind + a `DemoPayload` decision in `synced-models.ts` (today: NOT_SYNCED).
 - ⚪ **Make Live Demo from this folder** (right-click a folder): the server already supports serving a folder in place (`DemoPayload.siteRootId`); the dialog no longer offers it (owner, 2026-12-05: "+" decides location).
 - ⚪ Restore from trash doesn't re-check the demo-nesting rule (an item's old parent may have moved into a demo meanwhile). Rare; check in `trash-content.ts` restore if it bites.
 - ⚪ Release storage cleanup: releases are never deleted (rollback history). Add a retention rule (keep last N) and delete orphaned objects with the demo.

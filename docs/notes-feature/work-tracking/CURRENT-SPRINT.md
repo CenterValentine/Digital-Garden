@@ -4,16 +4,16 @@ epoch: 12 (Main Panel Tabs + Split Workspace)
 duration: multi-session
 branch: epoch-12/sprint-55-wire-blocks
 status: complete
-last_updated: 2026-12-08
+last_updated: 2026-12-09
 ---
 
 # Current Sprint Addendum
 
 ## October 21, 2026 — Sprint 65: Research V1.0 + V1.1 (`feat/research-v1`)
 
-**Tree**: worktree `.claude/worktrees/reader`, branch `feat/research-v1` (17 commits on `origin/main`)
+**Tree**: worktree `.claude/worktrees/reader`, branch `feat/research-v1` (20 commits; merged up to `main` 2026-12-09)
 **Plan**: `work-tracking/RESEARCH-READER-PLAN.md` — §10 is the build record (what shipped, what moved, why)
-**Status**: all gates green (research:check 52, ai:drift 80 tools); live API smoke 21/21; migration `20261208120000_research_runs_follows_chunks` applied locally, **prod deploy after merge**; new daily cron; PR pending
+**Status**: all gates green (research:check 52, ai:drift 80 tools); live API smoke 21/21; migration `20261209180000_research_runs_follows_chunks` applied locally, **prod deploy after merge**; new daily cron; PR pending
 
 ### Shipped
 - Reading: PDFs in the reader; reflowed papers / CFR sections / opinions; text-quote anchoring; connections views.
@@ -32,6 +32,75 @@ last_updated: 2026-12-08
 - Highlight in a paper → Notes → **Add to Claims** → a Claims table beside it; `+ → Reader → Papers table`.
 - Settings → Reader: connect Zotero (key with library + write access) → Import → **Sync now**; connect Hypothesis → **Import now**; set "Your library" links.
 - Law (US) scope: paste `12 CFR 1026.19` → Read here (eCFR text); paste `410 U.S. 113` → Roe v. Wade.
+## December 9, 2026 — Stuck tab skeleton + scroll memory (branch `fix/pane-skeleton-and-scroll`)
+
+### Shipped
+- Render-time warm paint gates on `contentTypeFor`, never the stale `warmAppliedFor` marker — the stuck-skeleton bug (`lib/domain/content/pane-paint.ts`)
+- Gate `pane:paint:check` (in `build`): exhaustive model check over the real cache, repro + third-tab scenarios, cache-age pins, source pins; mutation-tested ×2
+- Scroll memory waits for the editor to hold THIS note (`ready`), stops recording synchronously on change, restores for up to 5 s (reader input wins), callback ref for late-mounting regions
+- Cache age per type: non-note 30 min, notes 5 min (coupled to runtime idle eviction)
+- `by-content` drops non-UUID ids; chat cache never stores `temp-` ids; temp-id panes give up after 15 s with Close tab
+
+### Owner smoke (local, passed 2026-12-09)
+- [x] A → B → A, type in B until saved, A → B → A — A loads every time
+- [x] Scroll partway down a long note, switch away and back (quickly, and again after 6+ min) — same spot
+- [x] Open a folder or database, leave it 10 min, come back — opens instantly (no skeleton) — run at 7 min
+
+## December 9, 2026 — Live Demos L4 part 1 + L2e: secrets, outbound actions, dependency trust (branch `feat/live-demos-l4`)
+
+### Shipped
+- `.env` content type: encrypted `EnvPayload`, form editor, logged reveal, names-only egress (gate `env:secrets:check`)
+- Outbound actions `email` / `workflow` / `vendor` (Stripe, HubSpot, Intercom test accounts); kill switches; created-record bulk delete (gate `demos:vendors:check`)
+- Inbound hooks `/_dg/hooks/<name>` with signature checks, replay + event-id dedupe, hook → database
+- Dependency trust list: signed list failing closed to a code seed, one writer, Admin → Live Demos → Dependencies, MCP request/status tools, publish + cloud-command checks, registry-only cloud workspaces (gate `demos:deps:check`, smoke `demos:deps:smoke` 26/26)
+
+### Smoke (production, after deploy)
+- [ ] Create a `.env` in a demo with a Resend-style test value → `garden_read` on it shows names only; searching the value finds nothing
+- [ ] Form → `workflow` action → `email` action → the email arrives (category `demo`)
+- [ ] Stripe test checkout from a demo completes; a live key is refused on save
+- [ ] HubSpot developer test account: a form creates a contact and the response carries only the declared fields; a `STANDARD` token is refused
+- [ ] A Stripe webhook to `/_dg/hooks/<name>` lands as a row in the demo's database; a replayed copy doesn't
+- [ ] Ask the AI to add `chart.js` → the request appears in Admin → Live Demos → Dependencies → approve → the next tool result says so → publish passes
+- [ ] Request a look-alike name (e.g. `reactt`) → flagged in the panel
+- [ ] Write a list row straight into the database → it is ignored and the owner is emailed
+- [ ] A package version published yesterday is refused at publish
+
+## December 8, 2026 — Live Demos L3: gateway, demo databases (branch `feat/live-demos-l3`)
+
+### Shipped
+- Gateway on the demo host (`/_dg/sdk.js`, `/_dg/api/<alias>`, `/_dg/track`); `garden.actions.json` frozen per release; per-action switches
+- `db.read` (all / shared view / visitor's own) + `db.insert` (strict input, visitor-stamped rows); private text stripped
+- Limits, `DemoEvent` per call, owner email on 429s / error spikes, Demos overview in the extension settings
+- Demo databases: `garden_demo_data` + the tab's Demo data section (create / clear / save-seed / reset / delete, inside-the-demo only)
+- Draft CSP blocks third-party scripts; per-demo switch; `garden:demos-run` grant for `garden_demo_run`
+- Gate `demos:gateway:check` (22 checks, 23/23 mutations) + smoke `demos:gateway:smoke` (66/66 local)
+
+### Smoke (production, after deploy)
+- [ ] Ask an AI to add a lead form backed by a "Leads" database inside a demo → the database appears under the demo; publish; submit the form from a private window → a row lands in Leads
+- [ ] A list on the page renders from a saved view (`dg.call("<read action>")`)
+- [ ] Submit the form 11 times in a minute → the 11th is refused (429) and shows in Settings → Extensions → Live Demos
+- [ ] Switch the insert action off in the Live Demo tab → the form gets 403; back on → works
+- [ ] Paste a HubSpot tracking tag into a draft → blocked (console CSP error); switch "Load third-party scripts in drafts" on → loads
+- [ ] Demo data: Save as seed → add a row → Reset → the extra row is gone
+- [ ] Ask the MCP to clear a database that is NOT in a demo → refused
+- [ ] Reconnect a connector with "Run demo commands" → `garden_demo_run` works; without it → refused naming the grant
+
+## December 8, 2026 — Live Demos: the rest of L2 (branch `feat/live-demos-l2-finish`)
+
+### Shipped
+- Toolchain mode per demo (tab switch + `garden_demo_publish` action `toolchain`); sources never publish; Finder keeps toolchain demos downloaded; "last changed from …" in the tab
+- `garden-fp --publish-demo` / `--locate`; `garden` CLI + Digital Garden Claude Code plugin via **Connect Claude Code…**; skill generated from `ai-guidance.ts` (`demos:guidance:check`)
+- `garden_demo_run`: per-demo persistent Vercel Sandbox, push/pull sync, publish from the workspace, dev server behind a secret gate for the draft; status line + first-start message
+- Cost wall: running sessions in the $5 wall, `/api/cron/demo-workspaces` every 10 min (GET), `/api/live-demos/spend-webhook`; Admin → Live Demos switch (default OFF)
+- `demos:tools:check` 50 checks (18/18 mutations caught)
+
+### Owner smoke (pending)
+- [ ] Check `SandboxUsage` in production after testing (Claude reads it via `scripts/pg-read.sh`)
+- [ ] Vercel → Settings → Spend Management → webhook to `https://<app>/api/live-demos/spend-webhook`; put its secret in `DEMO_SPEND_WEBHOOK_SECRET` (Production) and redeploy
+- [ ] Live Demo tab: a demo with a `package.json` build script suggests toolchain mode; turning it on makes Publish refuse the sources
+- [ ] Desktop (new build): Connect Claude Code… → `garden status` in a new terminal → Claude Code builds a Vite demo in its Finder folder → `garden publish-demo <id> ./dist` → the address serves it
+- [ ] Drag a demo into another demo in Finder → it snaps back (no message expected)
+- [ ] Switch on Cloud workspaces → from a phone chat: `npm install`, build with publish, `serve` → the draft shows the dev server; leave it 5+ min → paused; the next run says "resumed"
 
 ## December 7, 2026 — Sandbox rendering + "a website is a Live Demo" (branch `feat/sandbox-render`)
 

@@ -13,6 +13,8 @@ struct FeedItem: Codable, Equatable {
     var size: Int?
     var modifiedAt: String
     var pairedNoteId: String?
+    /// A toolchain Live Demo: keep everything inside downloaded (a build needs real files).
+    var keepDownloaded: Bool?
 }
 
 struct FeedResponse: Codable {

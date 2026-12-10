@@ -33,6 +33,46 @@ export const PLATFORM_SETTINGS = {
     schema: z.boolean(),
     defaultValue: false,
   }),
+  "liveDemos.sandboxWorkspace": spec({
+    label: "Cloud workspaces for Live Demos (Vercel Sandbox)",
+    description:
+      "garden_demo_run runs a toolchain demo's commands (npm install, build, dev server) in a per-demo Vercel Sandbox when the AI has no desktop to work on — a phone chat. Paid per use, inside the same monthly sandbox wall; sessions pause after 5 idle minutes.",
+    section: "live-demos",
+    schema: z.boolean(),
+    defaultValue: false,
+  }),
+  // Kill switches for Live Demo outbound calls (LIVE-DEMOS-PLAN §15.8). ON by
+  // default: these spend the owner's own TEST accounts, not DG money, and the
+  // per-demo / per-account caps still apply. Off = every demo's calls to that
+  // vendor answer 503 on the next request.
+  "liveDemos.vendor.stripe": spec({
+    label: "Live Demos may call Stripe (test mode)",
+    description: "Demo actions with \"profile\": \"stripe\". Test-mode keys only; live keys are refused on save and on every call.",
+    section: "live-demos",
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
+  "liveDemos.vendor.hubspot": spec({
+    label: "Live Demos may call HubSpot (test accounts)",
+    description: "Demo actions with \"profile\": \"hubspot\". Developer test accounts and sandboxes only, or accounts you list under Test accounts.",
+    section: "live-demos",
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
+  "liveDemos.vendor.intercom": spec({
+    label: "Live Demos may call Intercom (listed workspaces)",
+    description: "Demo actions with \"profile\": \"intercom\". Intercom can't tell a test workspace from a real one, so only workspaces you list under Test accounts are called.",
+    section: "live-demos",
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
+  "liveDemos.emailActions": spec({
+    label: "Live Demos may send email",
+    description: "Demo actions with \"kind\": \"email\" send through Resend from the notifications domain, within each demo's daily cap. Off = they answer 503.",
+    section: "live-demos",
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
 } as const;
 
 export type PlatformSettingKey = keyof typeof PLATFORM_SETTINGS;

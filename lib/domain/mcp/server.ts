@@ -39,6 +39,10 @@ import {
   demoPublishInput,
   demoReadInput,
   demoRenderInput,
+  demoRunInput,
+  dependencyRequestInput,
+  dependencyStatusInput,
+  demoDataInput,
   demoSearchInput,
   demoWriteInput,
   deleteRowsInput,
@@ -69,7 +73,7 @@ import { recordSitting } from "./tools/sitting";
 import { deleteColumns, renameColumns } from "./tools/restructure";
 import { chatInScope, readChat, searchChats } from "./tools/chats";
 import { reportIssue } from "./tools/issues";
-import { demoCheck, demoCreate, demoDelete, demoEdit, demoFiles, demoPublish, demoRead, demoRender, demoSearch, demoWrite } from "./tools/demos";
+import { demoCheck, demoCreate, demoData, demoDelete, demoEdit, demoFiles, demoPublish, demoRead, demoRender, demoRun, demoSearch, demoWrite, dependencyRequest, dependencyStatusTool } from "./tools/demos";
 import { DEMO_SERVER_INSTRUCTIONS } from "@/extensions/live-demos/lib/ai-guidance";
 import { REPORT_ISSUE_PROMPT, listCharterPrompts, renderCharter } from "./prompts";
 import {
@@ -387,11 +391,66 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_demo_publish",
     {
       title: "Publish a Live Demo",
-      description: "publish (checks run first: a missing index.html or an API key in a file blocks it), unpublish, extend the expiry, or report status. Publishing makes the site public at its address until it expires.",
+      description: "publish (checks run first: a missing index.html or an API key in a file blocks it), unpublish, extend the expiry, report status, or switch toolchain mode on/off (a demo with a package.json build script publishes a BUILD). Publishing makes the site public at its address until it expires.",
       inputSchema: demoPublishInput,
       annotations: WRITE,
     },
     withSession(async (s, args) => requireCapability(s, "garden:demos", "publish Live Demos") ?? demoPublish(s.scope, args))
+  );
+
+  server.registerTool(
+    "garden_demo_data",
+    {
+      title: "Manage a Live Demo's databases",
+      description:
+        "The backend data of a Live Demo. list shows the demo's databases, their saved seeds, and how its garden.actions.json resolves (the actions a page calls with dg.call). create makes a database INSIDE the demo; clear, save-seed, reset (back to the saved seed, e.g. between pitches) and delete (to the trash) work only on databases inside this demo — never on any other database. Rows themselves: garden_query_rows / garden_insert_rows.",
+      inputSchema: demoDataInput,
+      annotations: DESTRUCTIVE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:demos", "manage Live Demo databases") ?? demoData(s.scope, args))
+  );
+
+  server.registerTool(
+    "garden_demo_run",
+    {
+      title: "Run a command in a Live Demo's cloud workspace",
+      description:
+        "For toolchain demos when NO desktop is available (on a Mac, run commands in the demo's Finder folder and publish with the `garden` command instead). Runs a shell command (npm install, npm run build) in a paid cloud workspace holding the demo's files; changed sources are saved back to the garden after it. publish: true publishes the build output; serve: true runs the dev server so the garden's draft shows it live; stop: true pauses it. Starts on first use and pauses itself after 5 idle minutes.",
+      inputSchema: demoRunInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) =>
+      // Both: the run edits the demo's files (garden:demos) AND spends money (garden:demos-run, D16).
+      requireCapability(s, "garden:demos", "run commands for Live Demos") ??
+      requireCapability(s, "garden:demos-run", "run commands in a cloud workspace") ??
+      demoRun(s.scope, args),
+    )
+  );
+
+  // Demo dependencies (LIVE-DEMOS-PLAN §16.3): the AI can ASK; only a person
+  // approves, in Admin → Live Demos → Dependencies. No tool here approves.
+  server.registerTool(
+    "garden_dependency_request",
+    {
+      title: "Ask for an npm package for a Live Demo",
+      description:
+        "Demos may use only packages on the garden's trusted list (publish and the cloud workspace refuse others). For a package not on it, ask here with the demo and a reason. Type declarations and very established packages may be trusted at once; otherwise it waits for the owner and they get an email. Don't poll: later demo tool results start with a 'Dependency requests:' line once it's decided. A denial carries the owner's reason — pick another package rather than asking again.",
+      inputSchema: dependencyRequestInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:demos", "request demo dependencies") ?? dependencyRequest(s.scope, args))
+  );
+
+  server.registerTool(
+    "garden_dependency_status",
+    {
+      title: "Check a demo dependency",
+      description:
+        "Is an npm package trusted for Live Demos, denied (with the owner's reason) or waiting? Omit name for your recent requests. Use it when the user says they approved something.",
+      inputSchema: dependencyStatusInput,
+      annotations: READ,
+    },
+    withSession(async (s, args) => dependencyStatusTool(s.scope, args))
   );
 
   // ── files ─────────────────────────────────────────────────────────────

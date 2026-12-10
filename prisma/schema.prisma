@@ -25,6 +25,7 @@ enum ContentType {
   workflow // WorkflowPayload - automation workflows (stub, inert)
   shortcut // ShortcutPayload - pointer to another ContentNode (alias/"graft")
   demo // DemoPayload - Live Demo: a site published at <slug>.<demo origin> (LIVE-DEMOS-PLAN.md)
+  env // EnvPayload - encrypted secrets; only entry NAMES ever leave the server (LIVE-DEMOS-PLAN L4)
 }
 
 enum ContentRole {
@@ -149,6 +150,7 @@ model ContentNode {
   researchFollow       ResearchFollow?
   workChunks           WorkChunk[]
   demoPayload          DemoPayload?          @relation("DemoOwner")
+  envPayload           EnvPayload?
   // Live Demos whose site files live in THIS folder (DemoPayload.siteRoot).
   demoSiteRootOf       DemoPayload[]         @relation("DemoSiteRoot")
 
@@ -2652,6 +2654,7 @@ enum EmailCategory {
   invite
   owner_alert
   test
+  demo // a Live Demo's email action (LIVE-DEMOS-PLAN L4)
 }
 
 enum EmailDeliveryStatus {
@@ -3015,10 +3018,29 @@ model DemoEvent {
   reason    String?  @db.VarChar(255)
   draft     Boolean  @default(false)
   at        DateTime @default(now()) @db.Timestamptz(6)
+  /// L4: how long an outbound call took (vendor, email, n8n).
+  latencyMs Int?
+  /// L4: a webhook's event id, so retries and replays write once (unique per demo; NULLs repeat).
+  dedupeKey String?  @db.VarChar(128)
 
   demo DemoPayload @relation(fields: [demoId], references: [contentId], onDelete: Cascade)
 
+  @@unique([demoId, dedupeKey])
   @@index([demoId, at])
+}
+
+/// A `.env` item (LIVE-DEMOS-PLAN L4, §15.3). Values are AES-256-GCM ciphertext
+/// (`lib/infrastructure/crypto/encryption.ts`); only `names` may leave the server.
+/// The ciphertext holds typed entries ({ type: "value", value, pin? }); reads go
+/// through `lib/domain/env/server/secrets.ts` alone (`pnpm env:secrets:check`).
+model EnvPayload {
+  contentId  String   @id @db.Uuid
+  ciphertext String
+  names      String[]
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(6)
+
+  content ContentNode @relation(fields: [contentId], references: [id], onDelete: Cascade)
 }
 
 /// Instance-wide switches the owner sets in the admin panel. One row per key;

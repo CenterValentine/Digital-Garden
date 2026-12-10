@@ -20,6 +20,7 @@ export const MCP_CAP_LABELS: Record<McpCapability, { label: string; hint: string
   "garden:write-schema": { label: "Change columns", hint: "Add columns, edit column descriptions, add select options and reorder columns, when you ask. Databases you own only." },
   "garden:rename-delete-columns": { label: "Rename & delete columns", hint: "Rename or delete columns when you ask, in databases you own. Deleted columns keep their values and restore from the database's side panel. Protected columns are never touched." },
   "garden:demos": { label: "Live Demos", hint: "Create Live Demos, edit their files, and publish, unpublish or extend them. Publishing makes the site public at its address until it expires." },
+  "garden:demos-run": { label: "Run demo commands", hint: "Run commands like npm install and builds for Live Demos in a cloud workspace, when you have no desktop. Uses paid Vercel Sandbox time, capped at $5 a month; needs Live Demos too." },
   "garden:report-issues": { label: "File issues", hint: "Report bugs and feature requests to the public repository." },
   "garden:sync": { label: "Sync to Finder", hint: "Lets the Digital Garden Mac app list and download your garden in Finder. Read-only for now." },
 };

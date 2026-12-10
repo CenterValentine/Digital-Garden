@@ -67,7 +67,7 @@ for (const [name, schema] of TOOL_SCHEMAS) {
 // ── B. registration ───────────────────────────────────────────────────
 
 const server = src("lib/domain/mcp/server.ts");
-const READ_TOOLS = ["garden_search", "garden_list_tree", "garden_read", "garden_query_rows", "garden_chats_search", "garden_chat_read", "search", "fetch", "garden_demo_files", "garden_demo_read", "garden_demo_search", "garden_demo_render", "garden_demo_check"];
+const READ_TOOLS = ["garden_search", "garden_list_tree", "garden_read", "garden_query_rows", "garden_chats_search", "garden_chat_read", "search", "fetch", "garden_demo_files", "garden_demo_read", "garden_demo_search", "garden_demo_render", "garden_demo_check", "garden_dependency_status"];
 const WRITE_TOOLS: Record<string, string> = {
   garden_insert_rows: "garden:write-rows",
   garden_update_rows: "garden:write-rows",
@@ -90,6 +90,11 @@ const WRITE_TOOLS: Record<string, string> = {
   garden_demo_delete: "garden:demos",
   garden_demo_create: "garden:demos",
   garden_demo_publish: "garden:demos",
+  garden_demo_data: "garden:demos",
+  // Starts a paid machine: its own grant on top of garden:demos (D16; both checked in demos:tools:check).
+  garden_demo_run: "garden:demos",
+  // Asking only — approval is a person in the admin panel (§16.3, demos:deps:check).
+  garden_dependency_request: "garden:demos",
 };
 
 function toolBlock(name: string): string | null {

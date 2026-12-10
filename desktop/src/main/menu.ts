@@ -17,6 +17,7 @@ import { BrowserWindow, Menu, app, shell, type MenuItemConstructorOptions } from
 import { getAppUrl, isAppOrigin } from "../shared/config";
 import { startBrowserSignIn } from "./auth-handoff";
 import { finderHelperAvailable, unlinkFinder } from "./finder";
+import { connectClaudeCode } from "./claude-code";
 
 export function installAppMenu(openWindow: (url: string) => void): void {
   const focused = () => BrowserWindow.getFocusedWindow();
@@ -35,6 +36,11 @@ export function installAppMenu(openWindow: (url: string) => void): void {
           label: "Remove My Garden from Finder…",
           enabled: finderHelperAvailable(),
           click: () => void unlinkFinder(),
+        },
+        {
+          // LIVE-DEMOS-PLAN §14.7: the `garden` command + the Digital Garden Claude Code plugin.
+          label: "Connect Claude Code…",
+          click: () => void connectClaudeCode().catch((e: unknown) => console.error("[menu] connect claude code:", e)),
         },
         { type: "separator" },
         { role: "services" },

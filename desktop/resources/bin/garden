@@ -1,0 +1,75 @@
+#!/bin/bash
+# garden — Digital Garden on the command line (LIVE-DEMOS-PLAN §14.7).
+# Installed by the Digital Garden app (menu: Connect Claude Code…). Every command
+# prints one JSON object and exits 0 on success, 1 on failure.
+#
+#   garden status                           is this Mac linked? is the Finder location on?
+#   garden locate <content-id>              the item's folder/file path in Finder
+#   garden publish-demo <demo-id> <dir>     publish a Live Demo's build (e.g. ./dist)
+#
+# It finds the app by bundle id, not by name, so it survives the app being renamed.
+set -euo pipefail
+
+BUNDLE_ID="is.thinketh.garden"
+
+find_helper() {
+  if [ -n "${GARDEN_FP:-}" ] && [ -x "${GARDEN_FP}" ]; then
+    printf '%s\n' "${GARDEN_FP}"
+    return 0
+  fi
+  local app
+  # An installed copy first, then any other (a build folder).
+  while IFS= read -r app; do
+    [ -n "${app}" ] || continue
+    if [ -x "${app}/Contents/MacOS/garden-fp" ]; then
+      printf '%s\n' "${app}/Contents/MacOS/garden-fp"
+      return 0
+    fi
+  done < <(
+    found="$(mdfind "kMDItemCFBundleIdentifier == '${BUNDLE_ID}'" 2>/dev/null || true)"
+    printf '%s\n' "${found}" | grep -E "^(/Applications|${HOME}/Applications)/" || true
+    printf '%s\n' "${found}"
+  )
+  return 1
+}
+
+usage() {
+  sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+command="${1:-help}"
+case "${command}" in
+  help|-h|--help)
+    usage
+    exit 0
+    ;;
+esac
+
+if ! helper="$(find_helper)"; then
+  printf '{"ok":false,"error":"The Digital Garden app (with Finder integration) is not installed on this Mac."}\n'
+  exit 1
+fi
+
+case "${command}" in
+  status|--status)
+    exec "${helper}" --status
+    ;;
+  locate|--locate)
+    [ $# -ge 2 ] || { printf '{"ok":false,"error":"usage: garden locate <content-id>"}\n'; exit 1; }
+    exec "${helper}" --locate "$2"
+    ;;
+  publish-demo|--publish-demo)
+    [ $# -ge 3 ] || { printf '{"ok":false,"error":"usage: garden publish-demo <demo-id> <dir>"}\n'; exit 1; }
+    [ -d "$3" ] || { printf '{"ok":false,"error":"not a folder: %s (build first, e.g. npm run build)"}\n' "$3"; exit 1; }
+    dir="$(cd "$3" && pwd)"
+    # Claude Code sets CLAUDECODE=1 for the commands it runs: the release is then shown as AI-published.
+    if [ -n "${CLAUDECODE:-}" ] || [ "${4:-}" = "--ai" ]; then
+      exec "${helper}" --publish-demo "$2" "${dir}" --ai
+    fi
+    exec "${helper}" --publish-demo "$2" "${dir}"
+    ;;
+  *)
+    printf '{"ok":false,"error":"unknown command: %s (garden help)"}\n' "${command}"
+    exit 1
+    ;;
+esac

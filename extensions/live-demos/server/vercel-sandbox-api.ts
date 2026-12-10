@@ -2,7 +2,7 @@ import "server-only";
 
 /**
  * A small client for the Vercel Sandbox REST API (https://vercel.com/docs/rest-api/sandboxes),
- * covering the seven calls the render backend makes.
+ * covering the calls the render backend and the cloud workspace (L2d) make.
  *
  * Why not `@vercel/sandbox` (the reputable SDK we first used): its methods are
  * Workflow SDK steps (`"use step"` inside the SDK's own files, and
@@ -17,10 +17,16 @@ import "server-only";
  * plain fetch: no dependency, nothing for the Workflow builder to find.
  *
  * The request shapes mirror the SDK's own API client (v5.2.0):
- * `/v3/sandboxes`, `/v2/sandboxes/{name}`, `/fork`, `/sessions/{id}/cmd`
- * (an NDJSON stream when `wait: true`; output only with `logs: true`),
- * `/sessions/{id}/stop`.
+ * `/v3/sandboxes`, `/v2/sandboxes/{name}` (`resume=true` starts a session),
+ * `/fork`, `/sessions/{id}/cmd` (an NDJSON stream when `wait: true`; output
+ * only with `logs: true`; without `wait` it answers the started command),
+ * `/sessions/{id}/fs/write` (a gzipped tar, `x-cwd` = where to extract),
+ * `/sessions/{id}/fs/read`, `/sessions/{id}/extend-timeout`,
+ * `/sessions/{id}/stop`, and `GET /v2/sandboxes` (list).
  */
+
+import { gzipSync } from "node:zlib";
+import { tarFiles, type TarFile } from "../lib/tar";
 
 import { getVercelOidcToken } from "@vercel/functions/oidc";
 
@@ -57,11 +63,32 @@ export interface SandboxInfo {
   status?: string;
   tags?: Record<string, string>;
   currentSnapshotId?: string;
+  currentSessionId?: string;
+}
+
+/** A public route to a port the sandbox exposes. */
+export interface SandboxRoute {
+  url: string;
+  subdomain: string;
+  port: number;
 }
 
 export interface SandboxAndSession {
   sandbox: SandboxInfo;
   session: SandboxSession;
+  routes?: SandboxRoute[];
+  /** Set when this request started a new session from the snapshot. */
+  resumed?: boolean;
+}
+
+/**
+ * Egress for a sandbox (REST shape: `{ mode: "custom", allowedDomains }`).
+ * Cloud workspaces start deny-by-default with only the npm registry allowed
+ * (LIVE-DEMOS-PLAN §16.1, D40): a demo package that phones home gets no route.
+ */
+export interface SandboxNetworkPolicy {
+  mode: "allow-all" | "deny-all" | "custom";
+  allowedDomains?: string[];
 }
 
 export interface SandboxCommandResult {
@@ -151,6 +178,8 @@ export async function createSandbox(
     snapshotExpiration?: number;
     keepLastSnapshots?: { count: number; expiration?: number };
     tags?: Record<string, string>;
+    ports?: number[];
+    networkPolicy?: SandboxNetworkPolicy;
   },
 ): Promise<SandboxAndSession> {
   return json(
@@ -165,22 +194,63 @@ export async function createSandbox(
         snapshotExpiration: params.snapshotExpiration,
         keepLastSnapshots: params.keepLastSnapshots,
         tags: params.tags,
+        ports: params.ports,
+        networkPolicy: params.networkPolicy,
       },
     }),
   );
 }
 
+/** Resume a stopped (persistent) sandbox: starts a session from its snapshot, or returns the running one. */
+export async function resumeSandbox(auth: SandboxAuth, name: string): Promise<SandboxAndSession> {
+  return json(await call(auth, "GET", `/v2/sandboxes/${encodeURIComponent(name)}`, { query: { projectId: auth.projectId, resume: "true" }, timeoutMs: 120_000 }));
+}
+
+/** Sandboxes in the project whose names start with `namePrefix` (one page; DG keeps few). */
+export async function listSandboxes(auth: SandboxAuth, namePrefix: string, limit = 100): Promise<SandboxInfo[]> {
+  const body = await json<{ sandboxes?: SandboxInfo[] }>(
+    await call(auth, "GET", "/v2/sandboxes", { query: { project: auth.projectId, namePrefix, limit: String(limit) } }),
+  );
+  return body.sandboxes ?? [];
+}
+
 export async function forkSandbox(
   auth: SandboxAuth,
   sourceSandbox: string,
-  params: { persistent: boolean; timeoutMs: number; tags?: Record<string, string> },
+  params: {
+    persistent: boolean;
+    timeoutMs: number;
+    tags?: Record<string, string>;
+    name?: string;
+    ports?: number[];
+    snapshotExpiration?: number;
+    keepLastSnapshots?: { count: number; expiration?: number };
+    networkPolicy?: SandboxNetworkPolicy;
+  },
 ): Promise<SandboxAndSession> {
   return json(
     await call(auth, "POST", `/v2/sandboxes/${encodeURIComponent(sourceSandbox)}/fork`, {
       query: { projectId: auth.projectId },
-      body: { persistent: params.persistent, timeout: params.timeoutMs, tags: params.tags },
+      body: {
+        name: params.name,
+        persistent: params.persistent,
+        timeout: params.timeoutMs,
+        tags: params.tags,
+        ports: params.ports,
+        snapshotExpiration: params.snapshotExpiration,
+        keepLastSnapshots: params.keepLastSnapshots,
+        networkPolicy: params.networkPolicy,
+      },
     }),
   );
+}
+
+/**
+ * Replace the sandbox's egress policy. Applies to the attached session at once
+ * and is saved for future sessions; never resumes a stopped sandbox.
+ */
+export async function updateSandboxNetworkPolicy(auth: SandboxAuth, name: string, networkPolicy: SandboxNetworkPolicy): Promise<void> {
+  await call(auth, "PATCH", `/v2/sandboxes/${encodeURIComponent(name)}`, { query: { projectId: auth.projectId }, body: { networkPolicy } });
 }
 
 export async function updateSandboxTags(auth: SandboxAuth, name: string, tags: Record<string, string>): Promise<void> {
@@ -199,6 +269,65 @@ export async function stopSession(auth: SandboxAuth, sessionId: string): Promise
     await call(auth, "POST", `/v2/sandboxes/sessions/${sessionId}/stop`, { timeoutMs: 120_000 }),
   );
   return body.session;
+}
+
+/** Keep a session alive `durationMs` longer (Vercel stops it at its timeout otherwise). */
+export async function extendSessionTimeout(auth: SandboxAuth, sessionId: string, durationMs: number): Promise<void> {
+  await call(auth, "POST", `/v2/sandboxes/sessions/${sessionId}/extend-timeout`, { body: { duration: durationMs } });
+}
+
+/**
+ * Write files into a running session: one gzipped tar, extracted under
+ * `extractDir` (file paths are relative to it). The SDK's writeFiles does
+ * exactly this with tar-stream; ../lib/tar.ts is the dependency-free version.
+ */
+export async function writeSandboxFiles(auth: SandboxAuth, sessionId: string, extractDir: string, files: TarFile[]): Promise<void> {
+  if (files.length === 0) return;
+  const url = new URL(`${API_BASE}/v2/sandboxes/sessions/${sessionId}/fs/write`);
+  url.searchParams.set("teamId", auth.teamId);
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { authorization: `Bearer ${auth.token}`, "content-type": "application/gzip", "x-cwd": extractDir },
+    body: new Uint8Array(gzipSync(tarFiles(files))),
+    signal: AbortSignal.timeout(120_000),
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    const detail = (await response.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null;
+    throw new SandboxApiError(response.status, `Vercel Sandbox fs/write → ${response.status}${detail?.error?.message ? `: ${detail.error.message}` : ""}`, detail?.error?.code);
+  }
+}
+
+/** Read one file from a running session; null when it doesn't exist. */
+export async function readSandboxFile(auth: SandboxAuth, sessionId: string, path: string, cwd?: string): Promise<Buffer | null> {
+  const url = new URL(`${API_BASE}/v2/sandboxes/sessions/${sessionId}/fs/read`);
+  url.searchParams.set("teamId", auth.teamId);
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { authorization: `Bearer ${auth.token}`, "content-type": "application/json" },
+    body: JSON.stringify({ path, cwd }),
+    signal: AbortSignal.timeout(60_000),
+    cache: "no-store",
+  });
+  if (response.status === 404) return null;
+  if (!response.ok || !(response.headers.get("content-type") ?? "").includes("application/octet-stream")) {
+    throw new SandboxApiError(response.status, `Vercel Sandbox fs/read → ${response.status}`);
+  }
+  return Buffer.from(await response.arrayBuffer());
+}
+
+/** Start a command and return at once (a server that keeps running: the dev server, the gate). */
+export async function startSandboxCommand(
+  auth: SandboxAuth,
+  sessionId: string,
+  params: { command: string; args: string[]; cwd?: string; env?: Record<string, string> },
+): Promise<string | undefined> {
+  const body = await json<{ command?: { id?: string } }>(
+    await call(auth, "POST", `/v2/sandboxes/sessions/${sessionId}/cmd`, {
+      body: { command: params.command, args: params.args, cwd: params.cwd, env: params.env },
+    }),
+  );
+  return body.command?.id;
 }
 
 /** Split an NDJSON body into parsed records (a trailing partial line is ignored). */

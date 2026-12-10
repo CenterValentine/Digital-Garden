@@ -21,6 +21,10 @@ final class RemoteItem: NSObject, NSFileProviderItem, NSFileProviderItemDecorati
     private let holdsContents: Bool
     /// "Keep Downloaded" on this Mac (Pins).
     private let pinned: Bool
+    /// The server asks for it: a toolchain Live Demo, whose `npm run build` needs every
+    /// source file on disk, not a placeholder. Not a pin: Finder's menu still shows the
+    /// user's own choice, and turning toolchain mode off lets the files go again.
+    private let keepDownloaded: Bool
 
     convenience init(_ stored: SyncStore.Stored) {
         self.init(stored, downloadedSize: nil)
@@ -33,6 +37,7 @@ final class RemoteItem: NSObject, NSFileProviderItem, NSFileProviderItemDecorati
         self.downloadedSize = downloadedSize
         holdsContents = !stored.item.isFolder && SyncStore.shared.stored("\(stored.item.id):contents") != nil
         pinned = Pins.shared.contains(stored.item.id)
+        keepDownloaded = stored.item.keepDownloaded == true
     }
 
     private init(root: Void) {
@@ -44,6 +49,7 @@ final class RemoteItem: NSObject, NSFileProviderItem, NSFileProviderItemDecorati
         downloadedSize = nil
         holdsContents = false
         pinned = false
+        keepDownloaded = false
     }
 
     static let root = RemoteItem(root: ())
@@ -90,7 +96,7 @@ final class RemoteItem: NSObject, NSFileProviderItem, NSFileProviderItemDecorati
 
     var contentPolicy: NSFileProviderContentPolicy {
         if isRoot { return .downloadLazily }
-        return pinned ? .downloadEagerlyAndKeepDownloaded : .inherited
+        return pinned || keepDownloaded ? .downloadEagerlyAndKeepDownloaded : .inherited
     }
 
     var itemVersion: NSFileProviderItemVersion {

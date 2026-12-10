@@ -20,6 +20,7 @@ import {
   parseDgIgnore,
   type DemoTextItem,
 } from "../lib/sync-rules";
+import { readDemoSettings, TOOLCHAIN_IGNORE_LINES } from "../lib/demo-settings";
 
 const MAX_DEPTH = 64;
 const LIMIT_ALERT_EVERY_MS = 60 * 60 * 1000;
@@ -31,6 +32,8 @@ export interface DemoSyncContext {
   rootId: string;
   /** Folder names from the root down to the parent, for `.dgignore` paths. */
   relativeDir: string[];
+  /** Toolchain mode: build output (dist/, build/, out/) stays on the Mac too. */
+  toolchain: boolean;
 }
 
 /** The demo (if any) whose site contains `parentId`. */
@@ -47,17 +50,25 @@ export async function demoSyncContext(parentId: string): Promise<DemoSyncContext
     SELECT id, title, "contentType", depth FROM up ORDER BY depth
   `;
   if (chain.length === 0) return null;
-  const pointed = await prisma.demoPayload.findMany({
-    where: { siteRootId: { in: chain.map((row) => row.id) }, content: { deletedAt: null } },
-    select: { contentId: true, siteRootId: true, content: { select: { title: true } } },
+  const chainIds = chain.map((row) => row.id);
+  const payloads = await prisma.demoPayload.findMany({
+    where: { OR: [{ siteRootId: { in: chainIds } }, { contentId: { in: chainIds } }], content: { deletedAt: null } },
+    select: { contentId: true, siteRootId: true, settings: true, content: { select: { title: true } } },
   });
+  const toolchainOf = (demoId: string) => readDemoSettings(payloads.find((p) => p.contentId === demoId)?.settings).toolchain;
   for (const row of chain) {
     if (row.contentType === "demo") {
-      return { demoId: row.id, demoTitle: row.title, rootId: row.id, relativeDir: relativeTo(chain, row.depth) };
+      return { demoId: row.id, demoTitle: row.title, rootId: row.id, relativeDir: relativeTo(chain, row.depth), toolchain: toolchainOf(row.id) };
     }
-    const target = pointed.find((p) => p.siteRootId === row.id);
+    const target = payloads.find((p) => p.siteRootId === row.id);
     if (target) {
-      return { demoId: target.contentId, demoTitle: target.content.title, rootId: row.id, relativeDir: relativeTo(chain, row.depth) };
+      return {
+        demoId: target.contentId,
+        demoTitle: target.content.title,
+        rootId: row.id,
+        relativeDir: relativeTo(chain, row.depth),
+        toolchain: readDemoSettings(target.settings).toolchain,
+      };
     }
   }
   return null;
@@ -84,6 +95,12 @@ async function readDgIgnore(rootId: string): Promise<string | null> {
     select: { codePayload: { select: { code: true } } },
   });
   return node?.codePayload?.code ?? null;
+}
+
+/** The demo's ignore rules as Finder applies them: toolchain defaults + its own `.dgignore`. */
+export async function demoIgnoreRules(rootId: string, toolchain: boolean) {
+  const own = await readDgIgnore(rootId);
+  return parseDgIgnore(toolchain ? `${TOOLCHAIN_IGNORE_LINES.join("\n")}\n${own ?? ""}` : own);
 }
 
 async function siteUsage(rootId: string): Promise<{ files: number; bytes: number; recent: number }> {
@@ -139,7 +156,7 @@ export async function demoSyncDecision(
   const size = declaredSize ?? bytes.length;
   const relativePath = [...ctx.relativeDir, name].join("/");
   if (name !== DGIGNORE_NAME) {
-    const rules = parseDgIgnore(await readDgIgnore(ctx.rootId));
+    const rules = await demoIgnoreRules(ctx.rootId, ctx.toolchain);
     if (rules.ignores(relativePath, isFolder)) return { excluded: `"${relativePath}" matches the demo's .dgignore` };
   }
 

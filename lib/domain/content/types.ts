@@ -27,7 +27,8 @@ export type ContentType =
   | "hope" // HopePayload exists
   | "workflow" // WorkflowPayload exists
   | "shortcut" // ShortcutPayload exists — pointer to another ContentNode
-  | "demo"; // DemoPayload exists — Live Demo, a site published from its children (LIVE-DEMOS-PLAN.md)
+  | "demo" // DemoPayload exists — Live Demo, a site published from its children (LIVE-DEMOS-PLAN.md)
+  | "env"; // EnvPayload exists — encrypted secrets; only entry NAMES leave the server (lib/domain/env)
 
 export type PayloadType = Exclude<ContentType, "folder" | "template">;
 
@@ -632,6 +633,7 @@ export function getContentTypeLabel(type: ContentType): string {
     workflow: "Workflow",
     shortcut: "Shortcut",
     demo: "Live Demo",
+    env: "Environment",
   };
   return labels[type];
 }
@@ -659,6 +661,7 @@ export function getContentTypeIcon(type: ContentType): string {
     // type is unknown, i.e. the shortcut is broken.
     shortcut: "ArrowUpRight",
     demo: "Globe",
+    env: "KeyRound",
   };
   return icons[type];
 }
