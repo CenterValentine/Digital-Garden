@@ -7,6 +7,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { displayOrderForTop } from "@/lib/domain/content/sibling-order";
+import { placeExistingRow } from "@/lib/domain/content/sibling-slot";
 import { after } from "next/server";
 import { markContextDirty } from "@/lib/domain/ai-context/context-dirty";
 import { prisma } from "@/lib/database/client";
@@ -1009,6 +1010,21 @@ export async function POST(request: NextRequest) {
           },
         },
       };
+    } else if (requestedContentType === "demo") {
+      // Live Demo (LIVE-DEMOS-PLAN.md §4): a holder whose children are the
+      // site. Validated in full before the node exists (see create.ts).
+      const { buildDemoPayloadCreate } = await import(
+        "@/extensions/live-demos/server/create"
+      );
+      const demo = await buildDemoPayloadCreate(session.user.id, body.demo, parentId || null);
+      if (demo.error || !demo.payload) {
+        return NextResponse.json(
+          { success: false, error: demo.error ?? { code: "VALIDATION_ERROR", message: "Invalid demo." } },
+          { status: demo.error?.code === "SLUG_TAKEN" ? 409 : demo.error?.code === "NOT_FOUND" ? 404 : 400 }
+        );
+      }
+      contentType = "demo";
+      payloadData = demo.payload as unknown as CreatePayloadData;
     } else if (shortcutTargetId !== undefined) {
       // A pointer at another ContentNode. The shortcut is its own row, so it
       // carries its own title, parent, order and icon — renaming or moving it
@@ -1165,6 +1181,27 @@ export async function POST(request: NextRequest) {
     }
     if (!content) {
       throw new Error("Could not resolve unique slug after retries");
+    }
+
+    // "+" made beside a row (an image, a file): file it right after that row
+    // (create-target.ts resolveCreateAnchor). Same slot logic every other
+    // arrival uses; the row exists now, so it is placed, not pre-numbered.
+    const afterId =
+      position && typeof position === "object" && typeof position.afterId === "string" && UUID_RE.test(position.afterId)
+        ? position.afterId
+        : null;
+    if (afterId) {
+      await placeExistingRow({
+        ownerId: session.user.id,
+        rowId: content.id,
+        parentId: parentId || null,
+        placement: { afterId },
+      });
+      const placed = await prisma.contentNode.findUnique({
+        where: { id: content.id },
+        select: { displayOrder: true },
+      });
+      if (placed) content = { ...content, displayOrder: placed.displayOrder };
     }
 
     if (content.externalPayload) {

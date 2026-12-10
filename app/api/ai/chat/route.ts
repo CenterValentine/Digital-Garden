@@ -82,7 +82,9 @@ import {
   PROVIDER_CATALOG,
   getModelMeta,
 } from "@/lib/domain/ai/providers/catalog";
+import { measureToolDefinitionChars } from "@/lib/domain/ai/tool-definition-size";
 import {
+  applyUserContextMarks,
   dedupeRepeatedToolParts,
   stripOpenAIItemIdsFromModelMessages,
   stripOpenAIItemReferences,
@@ -318,6 +320,8 @@ import { CHARTER_SCHEMA_PREFLIGHT } from "@/lib/domain/ai/charters/schema-prefli
 import { collectColumnLinkIds, parseColumnAnchor } from "@/lib/domain/data/column-anchor";
 import { isUuid, onlyUuids } from "@/lib/domain/content/uuid";
 import { describeLinkedColumns } from "@/lib/domain/data/server/column-links";
+import { describeHeldContent } from "@/lib/domain/ai-context/holds-index";
+import { resolveCharterLinks } from "@/lib/domain/ai/charters/references";
 import { buildCharterIngest } from "@/lib/domain/ai/charters/ingest";
 import { autoApprovedToolsFrom } from "@/lib/domain/ai/tools/approval-policy";
 import type { ParsedCharter } from "@/lib/domain/ai/charters/parse";
@@ -437,50 +441,37 @@ async function resolveCharterReferenceContext(
     return { manifest: "", activeReferenceContentIds: [] };
   }
 
-  const uniqueTitles = Array.from(
-    new Set(references.map((reference) => reference.targetTitle)),
-  );
   // Databases resolve too (ITERATION-RUN-HARNESS-FIXES P1): a charter that
   // says "look at everything in [[Career Evidence Library]]" used to get
   // "not found in your notes" back — true of notes, false of the vault —
   // and the tools then refused the table. Now the manifest names the tool
-  // and the id, and jurisdiction admits it (resolve.ts).
-  const referenceNodes = await prisma.contentNode.findMany({
-    where: {
-      ownerId: userId,
-      title: { in: uniqueTitles },
-      contentType: { in: ["note", "folder", "data"] },
-      deletedAt: null,
-    },
-    select: {
-      id: true,
-      title: true,
-      contentType: true,
-      notePayload: { select: { metadata: true } },
-    },
-  });
-  const byTitle = new Map(referenceNodes.map((node) => [node.title, node]));
+  // and the id, and jurisdiction admits it (resolve.ts). Resolution is
+  // shared with the MCP server (charters/references.ts); the phrasing
+  // below is chat's.
+  const links = await resolveCharterLinks(userId, references);
+  const byTitle = new Map(links.map((link) => [link.title, link]));
   const activeTitles = new Set(
     activePhaseReferences.map((reference) => reference.targetTitle),
   );
   const activeReferenceContentIds = Array.from(
     new Set(
-      referenceNodes
+      links
         // Folders are capsule-consumed (below) and databases are
         // query_database-read — never read_content-read; keep both out of
         // the checkpoint gate's reference expectations.
         .filter(
-          (node) =>
-            activeTitles.has(node.title) &&
-            node.contentType !== "folder" &&
-            node.contentType !== "data",
+          (link) =>
+            !!link.id &&
+            activeTitles.has(link.title) &&
+            link.contentType !== "folder" &&
+            link.contentType !== "data",
         )
-        .map((node) => node.id),
+        .map((link) => link.id!),
     ),
   );
-  const lines = uniqueTitles.map((title) => {
-    const found = byTitle.get(title);
-    if (!found) return `- [[${title}]] — not found in your notes or databases`;
+  const lines = links.map((found) => {
+    const title = found.title;
+    if (!found.id) return `- [[${title}]] — not found in your notes or databases`;
     if (found.contentType === "data") {
       return `- [[${title}]] — DATABASE (query_database databaseId: ${found.id}; reachable in this charter's runs without a mention)`;
     }
@@ -492,8 +483,7 @@ async function resolveCharterReferenceContext(
         ? `- [[${title}]] — FOLDER (context capsule injected below)`
         : `- [[${title}]] — FOLDER (call read_folder_context with folderId: ${found.id} when the current phase needs it)`;
     }
-    const isSubCharter = isCharterMetadata(found.notePayload?.metadata);
-    return isSubCharter
+    return found.kind === "sub-charter"
       ? `- [[${title}]] (read_content contentId: ${found.id}) — SUB-CHARTER: has its own standing rules/phases; follow its directives once read`
       : `- [[${title}]] (read_content contentId: ${found.id})`;
   });
@@ -501,16 +491,16 @@ async function resolveCharterReferenceContext(
   // Active-phase folder refs get the full mention treatment (gate +
   // capsule), capped so a link-heavy phase can't flood context. Same D5
   // ladder and 3s budget as the walk tool.
-  const activeFolders = referenceNodes
+  const activeFolders = links
     .filter(
-      (node) => node.contentType === "folder" && activeTitles.has(node.title),
+      (link) => !!link.id && link.contentType === "folder" && activeTitles.has(link.title),
     )
     .slice(0, 3);
   let folderCapsules = "";
   if (activeFolders.length > 0) {
     const sections = await Promise.all(
       activeFolders.map((folder) =>
-        buildFolderMentionSection(userId, folder.id, folder.title, 3000),
+        buildFolderMentionSection(userId, folder.id!, folder.title, 3000),
       ),
     );
     folderCapsules =
@@ -532,7 +522,7 @@ async function resolveCharterReferenceContext(
           reference.column && !reference.column.id
             ? [
                 {
-                  databaseId: byTitle.get(reference.targetTitle)!.id,
+                  databaseId: byTitle.get(reference.targetTitle)!.id!,
                   databaseTitle: reference.targetTitle,
                   name: reference.column.name,
                 },
@@ -2050,7 +2040,14 @@ export async function POST(request: Request) {
               // AI-BULK-ROW-READING §4.6; pinned reads survive, `turn`
               // reads collapse once a newer user message exists.
               supersedeBulkReads(
-                supersedeWriteInputs(supersedePerceptionHistory(repairedMessages)),
+                supersedeWriteInputs(
+                  supersedePerceptionHistory(
+                    // User context marks go FIRST (CONTEXT-WINDOW-EDITOR-PLAN
+                    // §5): they stub, never remove, so every index-keyed
+                    // fold map below still describes the shape the UI sees.
+                    applyUserContextMarks(repairedMessages, executedVendorId),
+                  ),
+                ),
                 { pinnedAllowanceTokens: bulkReadPinnedAllowance },
               ),
               executedVendorId,
@@ -2365,6 +2362,13 @@ export async function POST(request: Request) {
             ),
           );
           if (mentionedColumns) sections.push(mentionedColumns);
+          // What each mentioned NOTE holds (holds-index.ts): every note can
+          // hold content like a folder, and its text alone doesn't say so.
+          for (const node of mentionedNodes) {
+            if (node.contentType !== "note" || folderSections.has(node.id) || dataSections.has(node.id)) continue;
+            const held = await describeHeldContent(session.user.id, node.id);
+            if (held) sections.push(`### ${node.title} — what it holds\n${held}`);
+          }
           mentionedContext = `\n\nThe user has referenced the following content:\n\n${sections.join("\n\n")}`;
         }
       }
@@ -3984,6 +3988,21 @@ export async function POST(request: Request) {
               reasoningConfig: reasoningConfigSummary,
               toolCount: activeToolCount,
               finalStepReserved: stepsTracker.finalStepReserved,
+              // Measured fixed cost for the context ledger (CONTEXT-WINDOW-
+              // EDITOR-PLAN §6): the prompt as built for this request, its
+              // dynamic sections, and the advertised tool definitions.
+              promptChars: systemPromptForDiag.length,
+              promptBreakdown: {
+                charter: charterContext.length,
+                mentions: mentionedContext.length,
+                rooted: rootedContentSection.length,
+                page: pageContextSection.length,
+                userContext: userContextSection.length,
+              },
+              toolDefinitionChars: measureToolDefinitionChars(
+                tools as Record<string, unknown>,
+                advertised,
+              ),
             };
             const finishMeta = {
               ...routeMeta,

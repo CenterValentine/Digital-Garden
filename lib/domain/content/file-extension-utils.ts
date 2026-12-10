@@ -162,27 +162,7 @@ export function splitFilenameForDisplay(
 }
 
 /**
- * Check if content type supports custom icons
- * Only notes (.md), docs (.docx), sheets (.xlsx), and JSON (.json)
+ * Whether the user may give this content a custom icon — ONE rule, in
+ * document-icons.ts (owner D3b, 2026-12-02: never documents; folders yes).
  */
-export function supportsCustomIcon(content: {
-  contentType: string;
-  file?: { mimeType?: string } | null;
-}): boolean {
-  // Notes always support custom icons
-  if (content.contentType === 'note') {
-    return true;
-  }
-
-  // Specific file types support custom icons
-  if (content.contentType === 'file' && content.file?.mimeType) {
-    const mimeType = content.file.mimeType.toLowerCase();
-    return (
-      mimeType === 'application/json' ||
-      mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
-      mimeType === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-    );
-  }
-
-  return false;
-}
+export { supportsCustomIcon } from "./document-icons";

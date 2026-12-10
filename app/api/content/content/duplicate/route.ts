@@ -63,6 +63,11 @@ export async function POST(request: NextRequest) {
 
       const body = await request.json();
       const { ids } = body;
+      // A note (or any non-folder) that holds content: copy just the item
+      // (default) or the item with everything nested under it — the user
+      // chooses in the duplicate dialog (owner, 2026-12-02). A folder always
+      // copies what it holds; that is what duplicating a folder means.
+      const includeNested = body?.includeNested === true;
 
       if (!Array.isArray(ids) || ids.length === 0) {
         return NextResponse.json(
@@ -91,6 +96,7 @@ export async function POST(request: NextRequest) {
                 codePayload: true,
                 externalPayload: true,
                 shortcutPayload: true,
+                demoPayload: true,
                 chatPayload: true,
               },
             });
@@ -105,7 +111,7 @@ export async function POST(request: NextRequest) {
               continue;
             }
 
-            const duplicate = await duplicateNode(original, userId);
+            const duplicate = await duplicateNode(original, userId, null, true, includeNested);
             duplicatedNodes.push({
               originalId: id,
               newId: duplicate.id,
@@ -178,6 +184,9 @@ async function duplicateNode(
    *  duplicated folder keep their exact titles (their parent is new, so
    *  there is nothing to collide with). */
   rename = true,
+  /** Copy what a non-folder holds too. Below the top, everything nested
+   *  is copied: a deep copy stays deep. */
+  withNested = false,
 ): Promise<any> {
 /* eslint-enable @typescript-eslint/no-explicit-any */
   const newTitle = rename
@@ -187,6 +196,16 @@ async function duplicateNode(
         userId,
       )
     : original.title;
+
+  // A duplicated Live Demo is a new draft at its own fresh address — never a
+  // second claim on the original's public site (LIVE-DEMOS-PLAN.md).
+  const demoPayloadCreate = original.demoPayload
+    ? await (await import("@/extensions/live-demos/server/create")).duplicateDemoPayloadCreate(
+        original.demoPayload,
+        original.id,
+        newTitle,
+      )
+    : null;
 
   const duplicate = await prisma.contentNode.create({
     data: {
@@ -252,13 +271,19 @@ async function duplicateNode(
         },
       }),
 
+      // HtmlPayload's real columns. The copy used to write htmlContent /
+      // rawHtml / sanitizedHtml (no such fields; hidden by the `as never`
+      // below), so duplicating any HTML item failed.
       ...(original.htmlPayload && {
         htmlPayload: {
           create: {
-            htmlContent: original.htmlPayload.htmlContent,
-            rawHtml: original.htmlPayload.rawHtml,
-            sanitizedHtml: original.htmlPayload.sanitizedHtml,
-            metadata: original.htmlPayload.metadata || {},
+            html: original.htmlPayload.html,
+            searchText: original.htmlPayload.searchText,
+            isTemplate: original.htmlPayload.isTemplate,
+            templateSchema: original.htmlPayload.templateSchema ?? undefined,
+            templateMetadata: original.htmlPayload.templateMetadata || {},
+            renderMode: original.htmlPayload.renderMode,
+            templateEngine: original.htmlPayload.templateEngine,
           },
         },
       }),
@@ -268,10 +293,13 @@ async function duplicateNode(
           create: {
             code: original.codePayload.code,
             language: original.codePayload.language,
+            searchText: original.codePayload.searchText,
             metadata: original.codePayload.metadata || {},
           },
         },
       }),
+
+      ...(demoPayloadCreate && { demoPayload: { create: demoPayloadCreate } }),
 
       ...(original.externalPayload && {
         externalPayload: {
@@ -335,9 +363,11 @@ async function duplicateNode(
     }
   }
 
-  if (original.contentType === "folder") {
+  if (original.contentType === "folder" || withNested) {
+    // Live children only: copying a folder used to copy what was in the
+    // trash under it as well, resurrecting deleted items in the copy.
     const children = await prisma.contentNode.findMany({
-      where: { parentId: original.id },
+      where: { parentId: original.id, deletedAt: null },
       include: {
         folderPayload: true,
         notePayload: true,
@@ -347,11 +377,12 @@ async function duplicateNode(
         externalPayload: true,
         shortcutPayload: true,
         chatPayload: true,
+        demoPayload: true,
       },
     });
 
     for (const child of children) {
-      await duplicateNode(child, userId, duplicate.id, false);
+      await duplicateNode(child, userId, duplicate.id, false, true);
     }
   }
 

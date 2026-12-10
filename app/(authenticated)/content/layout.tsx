@@ -13,6 +13,7 @@ import { PageLifecycle, WebVitalsReporter } from "@/lib/features/observability";
 import { DeferredStoreHydrator } from "@/lib/features/stores/deferred-store-hydrator";
 import { ReadAloudMiniPlayer } from "@/components/content/tts/ReadAloudMiniPlayer";
 import { PdfTextReader } from "@/components/content/tts/PdfTextReader";
+import { EmailVerificationBanner } from "@/components/content/EmailVerificationBanner";
 
 export default function NotesLayout({
   children,
@@ -52,6 +53,9 @@ export default function NotesLayout({
 
         {/* Draggable extracted-text reader for PDFs/docs (select → Speak) */}
         <PdfTextReader />
+
+        {/* "Confirm your email" card — unverified password accounts only */}
+        <EmailVerificationBanner />
       </div>
     </>
   );

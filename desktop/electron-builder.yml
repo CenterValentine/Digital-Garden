@@ -1,0 +1,97 @@
+# Digital Garden for Mac — packaging (DESKTOP-APP-PLAN M1, D6–D8).
+#
+#   npm run package   → dist/mac-*/Digital Garden.app (signed, no DMG)
+#   npm run dist      → also a DMG
+#
+# Signing (D6): Apple Development, team NL5KNKV4FU, NO provisioning profile. The
+# App Group entitlement is team-prefixed, which macOS accepts without a profile.
+# Not notarized (owner-only until M5).
+#
+# The File Provider extension and its helper (desktop/native/file-provider/) are
+# embedded by build/after-pack.cjs when DG_FP_PRODUCTS points at a RELEASE build
+# of that project, and signed there BEFORE the app (the app's seal covers them).
+appId: is.thinketh.garden
+productName: Digital Garden
+copyright: Copyright © 2026 David Valentine
+
+directories:
+  output: dist
+  buildResources: build
+
+files:
+  - out/**/*
+  - package.json
+
+afterPack: build/after-pack.cjs
+
+# Electron fuses, flipped in the binary at package time. Without these, any local
+# process could run `ELECTRON_RUN_AS_NODE=1 "Digital Garden"` (or NODE_OPTIONS /
+# --inspect) and execute arbitrary code AS this app, inheriting its microphone
+# grant and its App Group (the Finder sync token). Found in M1: an inherited
+# ELECTRON_RUN_AS_NODE turned the packaged app into plain Node.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  # session_token at rest: Chromium encrypts the cookie store with a Keychain key.
+  enableCookieEncryption: true
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+
+protocols:
+  - name: Digital Garden
+    schemes:
+      - digitalgarden
+
+mac:
+  category: public.app-category.productivity
+  target:
+    - target: dir
+  type: development
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  notarize: false
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.inherit.plist
+  # Signed by after-pack.cjs with their own entitlements; re-signing them here
+  # would replace the extension's sandbox entitlements with the app's.
+  signIgnore:
+    - "Contents/PlugIns/.*\\.appex"
+    - "Contents/MacOS/garden-fp$"
+  extendInfo:
+    NSMicrophoneUsageDescription: Digital Garden uses the microphone for dictation and speech-to-text.
+    # D8 — garden-exclusive document types. UTIs agreed with the File Provider work.
+    CFBundleDocumentTypes:
+      - CFBundleTypeName: Digital Garden Note
+        CFBundleTypeRole: Editor
+        LSHandlerRank: Owner
+        LSItemContentTypes: [is.thinketh.garden.note]
+      - CFBundleTypeName: Digital Garden Chat
+        CFBundleTypeRole: Viewer
+        LSHandlerRank: Owner
+        LSItemContentTypes: [is.thinketh.garden.chat]
+      - CFBundleTypeName: Digital Garden Workflow
+        CFBundleTypeRole: Editor
+        LSHandlerRank: Owner
+        LSItemContentTypes: [is.thinketh.garden.workflow]
+    UTExportedTypeDeclarations:
+      # Conforms to Markdown + plain text, so Markdown editors still offer to open it.
+      - UTTypeIdentifier: is.thinketh.garden.note
+        UTTypeDescription: Digital Garden Note
+        UTTypeConformsTo: [net.daringfireball.markdown, public.plain-text]
+        UTTypeTagSpecification:
+          public.filename-extension: [dgnote]
+      # Content not settled yet: public.data for now, narrowed later.
+      - UTTypeIdentifier: is.thinketh.garden.chat
+        UTTypeDescription: Digital Garden Chat
+        UTTypeConformsTo: [public.data]
+        UTTypeTagSpecification:
+          public.filename-extension: [dgchat]
+      - UTTypeIdentifier: is.thinketh.garden.workflow
+        UTTypeDescription: Digital Garden Workflow
+        UTTypeConformsTo: [public.data]
+        UTTypeTagSpecification:
+          public.filename-extension: [dgworkflow]
+
+dmg:
+  title: Digital Garden

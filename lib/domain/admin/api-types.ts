@@ -13,6 +13,7 @@ export interface AdminUserListItem {
   username: string;
   email: string;
   role: "owner" | "admin" | "member" | "guest";
+  emailVerifiedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
   contentCount: number;
@@ -185,6 +186,13 @@ export const AUDIT_ACTIONS = {
   CONNECTION_REMOVED: "CONNECTION_REMOVED",
   USER_BLOCKED: "USER_BLOCKED",
   USER_UNBLOCKED: "USER_UNBLOCKED",
+
+  // Outbound email
+  EMAIL_TEST_SENT: "EMAIL_TEST_SENT",
+  VERIFICATION_EMAIL_RESENT: "VERIFICATION_EMAIL_RESENT",
+
+  // Instance-wide switches (lib/domain/platform-settings)
+  PLATFORM_SETTING_CHANGED: "PLATFORM_SETTING_CHANGED",
 } as const;
 
 export type AuditAction = typeof AUDIT_ACTIONS[keyof typeof AUDIT_ACTIONS];

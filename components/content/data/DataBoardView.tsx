@@ -20,7 +20,7 @@
  */
 
 import { useCallback, useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { Eye, EyeOff, Plus } from "lucide-react";
 import { cn } from "@/lib/core/utils";
 import {
   cellToDisplayText,
@@ -30,10 +30,17 @@ import {
   type DataRow,
   type DataView,
   type SelectOption,
+  AUTO_CARD_FIELDS,
+  boardLaneOrder,
+  resolveBoardGroupColumn,
+  planCardFields,
+  NO_VALUE_LANE,
+  toggleHiddenLane,
+  type DataViewConfig,
 } from "@/lib/domain/data";
 
 /** The synthetic group for rows whose group cell is absent. */
-const UNGROUPED = "__ungrouped__";
+const UNGROUPED = NO_VALUE_LANE;
 /** Checkbox grouping: two synthetic groups. Absent counts as unchecked —
  * same two-state doctrine as the checkbox filter. Exported so the
  * viewer's addRowInGroup can translate the group id to a boolean stamp. */
@@ -48,6 +55,12 @@ interface DataBoardViewProps {
   onCommitCell: (rowId: string, columnKey: string, value: unknown) => void;
   onAddRowInGroup: (optionId: string | null) => Promise<void>;
   onOpenRow: (rowId: string) => void;
+  /**
+   * Save this view's config (hidden lanes) without a table reload. Omitted,
+   * or `canArrange` false, = lanes can't be hidden here (read-only, locked).
+   */
+  onSaveConfig?: (config: DataViewConfig) => void;
+  canArrange?: boolean;
 }
 
 export function DataBoardView({
@@ -58,26 +71,19 @@ export function DataBoardView({
   onCommitCell,
   onAddRowInGroup,
   onOpenRow,
+  onSaveConfig,
+  canArrange = false,
 }: DataBoardViewProps) {
   const [dragRowId, setDragRowId] = useState<string | null>(null);
   const [dropGroup, setDropGroup] = useState<string | null>(null);
   /** Click selects (a card should FEEL selectable); double-click opens. */
   const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
 
+  // Shared with the View as panel (board-lanes.ts): the view's choice, else
+  // the first Status, then the first Select — so switching a view to board
+  // mode works before groupBy is chosen.
   const groupColumn = useMemo(
-    () =>
-      columns.find(
-        (c) =>
-          c.id === view.groupByColumnId &&
-          (c.type === "status" || c.type === "select" || c.type === "checkbox")
-      ) ??
-      // Sensible default: the first status column, then the first select —
-      // so switching a view to board mode works before groupBy is chosen.
-      // Checkbox grouping is explicit-only: a two-column board is rarely
-      // what someone meant by "board" unless they asked for it.
-      columns.find((c) => c.type === "status") ??
-      columns.find((c) => c.type === "select") ??
-      null,
+    () => resolveBoardGroupColumn(columns, view.groupByColumnId),
     [columns, view.groupByColumnId]
   );
 
@@ -87,12 +93,16 @@ export function DataBoardView({
   );
 
   /** Up to two non-empty context fields per card, beyond title + group. */
-  const cardColumns = useMemo(
+  /** The card's fields: the view's choice, or up to two non-empty. */
+  const cardPlan = useMemo(
     () =>
-      columns.filter(
-        (c) => !c.isPrimary && c.id !== groupColumn?.id && !c.deletedAt
+      planCardFields(
+        columns,
+        view.config.cardFields,
+        AUTO_CARD_FIELDS.board,
+        groupColumn ? [groupColumn.id] : []
       ),
-    [columns, groupColumn]
+    [columns, view.config.cardFields, groupColumn]
   );
 
   const groups = useMemo(() => {
@@ -154,8 +164,34 @@ export function DataBoardView({
     if (ungrouped.length > 0) {
       result.push({ id: UNGROUPED, option: null, rows: ungrouped });
     }
-    return result;
+    // Lane order = option order, with "No <column>" where the column editor
+    // placed it (board-lanes.ts).
+    const order = boardLaneOrder(
+      options.map((o) => o.id),
+      groupColumn.config.noValueAfter
+    );
+    return [...result].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   }, [groupColumn, rows]);
+
+  // Lanes hidden in this view. Their rows still exist — this view just
+  // doesn't show them (counted in the "Hidden" control).
+  const hiddenIds = useMemo(
+    () => new Set(view.config.hiddenGroups ?? []),
+    [view.config.hiddenGroups]
+  );
+  const shownGroups = groups.filter((g) => !hiddenIds.has(g.id));
+  const hiddenGroups = groups.filter((g) => hiddenIds.has(g.id));
+  const canHide = canArrange && !!onSaveConfig;
+  const [hiddenOpen, setHiddenOpen] = useState(false);
+  const toggleLane = (laneId: string) => {
+    if (!onSaveConfig) return;
+    onSaveConfig({
+      ...view.config,
+      hiddenGroups: toggleHiddenLane(view.config.hiddenGroups, laneId),
+    });
+  };
+  const laneLabel = (group: { option: SelectOption | null }) =>
+    group.option?.label ?? `No ${groupColumn?.name ?? "value"}`;
 
   const handleDrop = useCallback(
     (e: React.DragEvent, groupId: string) => {
@@ -192,7 +228,7 @@ export function DataBoardView({
 
   return (
     <div className="flex h-full gap-3 overflow-x-auto p-3">
-      {groups.map((group) => (
+      {shownGroups.map((group) => (
         <div
           key={group.id}
           className={cn(
@@ -212,13 +248,24 @@ export function DataBoardView({
           }}
           onDrop={(e) => handleDrop(e, group.id)}
         >
-          <div className="flex items-center gap-2 px-2 py-1.5">
+          <div className="group/lane flex items-center gap-2 px-2 py-1.5">
             <span className="truncate rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium">
-              {group.option?.label ?? `No ${groupColumn.name}`}
+              {laneLabel(group)}
             </span>
             <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
               {group.rows.length}
             </span>
+            {canHide && (
+              <button
+                type="button"
+                onClick={() => toggleLane(group.id)}
+                title="Hide this column in this view"
+                aria-label={`Hide ${laneLabel(group)} in this view`}
+                className="ml-auto rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover/lane:opacity-100"
+              >
+                <EyeOff className="h-3 w-3" />
+              </button>
+            )}
           </div>
 
           <div className="flex min-h-8 flex-col gap-1.5 px-1.5 pb-1.5">
@@ -227,7 +274,8 @@ export function DataBoardView({
                 key={row.id}
                 row={row}
                 primary={primary}
-                cardColumns={cardColumns}
+                cardColumns={cardPlan.columns}
+                cardLimit={cardPlan.limit}
                 editable={editable}
                 dragging={dragRowId === row.id}
                 selected={selectedRowId === row.id}
@@ -260,6 +308,40 @@ export function DataBoardView({
           </div>
         </div>
       ))}
+      {hiddenGroups.length > 0 && (
+        <div className="relative shrink-0 self-start">
+          <button
+            type="button"
+            onClick={() => setHiddenOpen((v) => !v)}
+            aria-expanded={hiddenOpen}
+            className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <EyeOff className="h-3 w-3" />
+            Hidden ({hiddenGroups.length})
+          </button>
+          {hiddenOpen && (
+            <ul className="mt-1 w-48 rounded-md border border-border bg-background p-1 shadow-lg">
+              {hiddenGroups.map((group) => (
+                <li key={group.id}>
+                  <button
+                    type="button"
+                    disabled={!canHide}
+                    onClick={() => toggleLane(group.id)}
+                    title={canHide ? "Show this column again" : undefined}
+                    className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-xs hover:bg-muted disabled:cursor-default disabled:hover:bg-transparent"
+                  >
+                    <Eye className="h-3 w-3 shrink-0 text-muted-foreground" />
+                    <span className="min-w-0 flex-1 truncate">{laneLabel(group)}</span>
+                    <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+                      {group.rows.length}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -270,6 +352,8 @@ interface BoardCardProps {
   row: DataRow;
   primary: DataColumn | null;
   cardColumns: DataColumn[];
+  /** Non-empty fields to show, at most (Infinity when the view chose). */
+  cardLimit: number;
   editable: boolean;
   dragging: boolean;
   selected: boolean;
@@ -283,6 +367,7 @@ function BoardCard({
   row,
   primary,
   cardColumns,
+  cardLimit,
   editable,
   dragging,
   selected,
@@ -298,7 +383,7 @@ function BoardCard({
   const context = cardColumns
     .map((c) => ({ column: c, text: cellToDisplayText(c, row.data[c.key]) }))
     .filter((e) => e.text)
-    .slice(0, 2);
+    .slice(0, cardLimit);
 
   return (
     <div

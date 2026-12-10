@@ -56,6 +56,14 @@ interface ExpandableEditorProps {
   createTag?: (tagName: string) => Promise<{ id: string; name: string; slug: string; color: string | null; usageCount: number }>;
   /** Callback to open Save as Page Template dialog */
   onSaveAsPageTemplate?: () => void;
+  /**
+   * Take the panel's free height instead of the 35vh drawer cap — used when
+   * the content below (a folder's Contents section) is collapsed, so the
+   * notes don't sit in a short box over empty space.
+   */
+  fill?: boolean;
+  /** The layout fixes where notes go (folders: notes on top); hide the toggle. */
+  positionLocked?: boolean;
 }
 
 /** Extract word count from TipTap JSON content */
@@ -98,6 +106,8 @@ export function ExpandableEditor({
   onPersonMentionClick,
   createTag,
   onSaveAsPageTemplate,
+  fill = false,
+  positionLocked = false,
 }: ExpandableEditorProps) {
   const { isExpanded, toggleExpanded, position, togglePosition } = useNotesPanelStore();
 
@@ -124,7 +134,13 @@ export function ExpandableEditor({
   return (
     // `id` here is the scroll target for the AI's "click to view" link
     // on self-edit `NotePayloadCard`s — see ChatMessage.tsx.
-    <div id="notes-panel-anchor" className="border-t border-white/10">
+    <div
+      id="notes-panel-anchor"
+      className={cn(
+        "border-t border-white/10",
+        fill && isExpanded && "flex min-h-0 flex-1 flex-col"
+      )}
+    >
       {/* Collapsible Header */}
       <div
         className={cn(
@@ -176,6 +192,7 @@ export function ExpandableEditor({
                 <span className="hidden sm:inline">Save as page template</span>
               </button>
             )}
+            {!positionLocked && (
             <button
               onClick={(e) => { e.stopPropagation(); togglePosition(); }}
               className="rounded p-1 text-gray-500 hover:bg-white/5 hover:text-gray-300 transition-colors"
@@ -188,6 +205,7 @@ export function ExpandableEditor({
                 <ArrowDown className="h-3 w-3" />
               )}
             </button>
+            )}
           </div>
         )}
       </div>
@@ -196,8 +214,8 @@ export function ExpandableEditor({
       {isExpanded && (
         <div
           ref={notesViewportRef}
-          className="overflow-y-auto px-2 pb-1 pt-0"
-          style={{ maxHeight: "35vh" }}
+          className={cn("overflow-y-auto px-2 pb-1 pt-0", fill && "min-h-0 flex-1")}
+          style={fill ? undefined : { maxHeight: "35vh" }}
           onKeyDown={(e) => e.stopPropagation()}
         >
           <MarkdownEditor

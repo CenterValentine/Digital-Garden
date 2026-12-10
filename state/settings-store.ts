@@ -17,6 +17,13 @@ interface SettingsStore extends UserSettings {
   lastSyncedAt: Date | null;
   hasPendingChanges: boolean;
   error: string | null;
+  /**
+   * True once THIS page session has the server's copy. Never persisted:
+   * localStorage is a cache that may belong to a different account or an
+   * older session, so anything that ACTS on settings (periodic-note
+   * auto-create) waits for this instead of trusting the cache.
+   */
+  syncedThisSession: boolean;
 
   // Actions
   fetchFromBackend: () => Promise<void>;
@@ -54,6 +61,7 @@ export const useSettingsStore = create<SettingsStore>()(
       lastSyncedAt: null,
       hasPendingChanges: false,
       error: null,
+      syncedThisSession: false,
 
       // Fetch from backend
       fetchFromBackend: async () => {
@@ -76,6 +84,7 @@ export const useSettingsStore = create<SettingsStore>()(
               hasPendingChanges: false,
               isSyncing: false,
               error: null,
+              syncedThisSession: true,
             });
           } else {
             throw new Error(data.error || "Failed to fetch settings");
@@ -288,6 +297,10 @@ export const useSettingsStore = create<SettingsStore>()(
               ...state.notifications?.kinds,
               ...notifications.kinds,
             },
+            emailKinds: {
+              ...state.notifications?.emailKinds,
+              ...notifications.emailKinds,
+            },
           },
           hasPendingChanges: true,
         }));
@@ -321,6 +334,25 @@ export const useSettingsStore = create<SettingsStore>()(
       version: 1,
       // localStorage as cache
       // Always fetch from backend on mount
+      partialize: (state) => {
+        const { syncedThisSession: _session, ...cached } = state;
+        return cached;
+      },
     }
   )
 );
+
+/**
+ * Drop the cached settings of the account that is signing out, so the next
+ * account in this browser starts from defaults until its own copy arrives.
+ */
+export function forgetCachedSettings(): void {
+  useSettingsStore.persist.clearStorage();
+  useSettingsStore.setState({
+    ...DEFAULT_SETTINGS,
+    lastSyncedAt: null,
+    hasPendingChanges: false,
+    error: null,
+    syncedThisSession: false,
+  });
+}

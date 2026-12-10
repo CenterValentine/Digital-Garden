@@ -15,6 +15,7 @@ export const DATA_TOOL_IDS = [
   "delete_rows",
   "propose_column_options",
   "propose_database_columns",
+  "propose_column_changes",
   "propose_output_database",
   "propose_linked_databases",
 ] as const;
@@ -53,7 +54,7 @@ export const DATA_TOOL_METADATA: Record<
   delete_rows: {
     name: "Delete Database Rows",
     description:
-      "Soft-delete rows the user named, under each database's own AI deletion policy (schema rail → \"AI deletes rows\"): Ask me pauses on an approval card you answer, Allowed deletes and posts an inbox notice, Never refuses. Deleted rows restore from the grid's Undo (≤25 per call)",
+      "Soft-delete rows the user named, under each database's own AI deletion policy (schema rail → \"AI deletes rows\"): Ask me pauses on an approval card you answer (rows the assistant inserted itself skip the card and post an inbox notice), Allowed deletes and posts an inbox notice, Never refuses. Deleted rows restore from the grid's Undo (≤25 per call)",
   },
   propose_column_options: {
     name: "Propose Column Options",
@@ -63,7 +64,12 @@ export const DATA_TOOL_METADATA: Record<
   propose_database_columns: {
     name: "Propose Database Columns",
     description:
-      "Suggest NEW columns for an existing database as a review card — add-only (never renames, retypes, or deletes), and nothing is written until you click Apply",
+      "Suggest NEW columns for an existing database as a review card — add-only (renaming and removing is Propose Column Changes), and nothing is written until you click Apply",
+  },
+  propose_column_changes: {
+    name: "Propose Column Changes",
+    description:
+      "Rename or remove columns you asked to change, as a review card — only ever on your request, removals arrive unchecked and are restorable, system columns of a charter ledger are refused, and nothing changes until you click Apply",
   },
   propose_output_database: {
     name: "Propose Output Database",

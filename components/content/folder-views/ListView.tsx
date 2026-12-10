@@ -7,7 +7,8 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { useContentTreeVersionStore } from "@/state/content-tree-version-store";
 import { Folder, FileText, File as FileIcon, Code, FileCode, ExternalLink, Table, MessageCircle, BarChart3, Target, GitBranch, ArrowUpRight } from "lucide-react";
 import { toast } from "sonner";
 import { getSurfaceStyles } from "@/lib/design/system";
@@ -41,14 +42,20 @@ export function ListView({
   const selectedContentId = useContentStore((state) => state.selectedContentId);
   const setSelectedContentId = useContentStore((state) => state.setSelectedContentId);
   const contentQueryKey = JSON.stringify(contentQuery ?? { parentId: folderId });
+  // A tree change (rename, create, move, delete anywhere) refetches quietly;
+  // "loading" shows only for a different folder or query, never for a refresh
+  // of the one on screen (state/content-tree-version-store.ts).
+  const treeVersion = useContentTreeVersionStore((s) => s.version);
+  const shownQueryRef = useRef<string | null>(null);
 
   useEffect(() => {
     loadChildren();
-  }, [folderId, contentQueryKey, sortMode, includeReferencedContent]);
+  }, [folderId, contentQueryKey, sortMode, includeReferencedContent, treeVersion]);
 
   const loadChildren = async () => {
     try {
-      setLoading(true);
+      if (shownQueryRef.current !== contentQueryKey) setLoading(true);
+      shownQueryRef.current = contentQueryKey;
       const response = await fetch(
         buildContentListUrl(contentQuery ?? { parentId: folderId }),
         { credentials: "include" }

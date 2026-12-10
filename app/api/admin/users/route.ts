@@ -72,6 +72,7 @@ export async function GET(request: NextRequest) {
           username: true,
           email: true,
           role: true,
+          emailVerifiedAt: true,
           createdAt: true,
           updatedAt: true,
           _count: {
@@ -133,6 +134,7 @@ export async function GET(request: NextRequest) {
       username: user.username,
       email: user.email,
       role: user.role,
+      emailVerifiedAt: user.emailVerifiedAt,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
       contentCount: user._count.contentNodes,

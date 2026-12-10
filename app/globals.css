@@ -161,6 +161,23 @@ body:has(.embed-layout-page) {
   overflow: hidden !important;
 }
 
+/* Desktop-app windows (/desktop/*: quick capture, Link this Mac, Today's
+ * Note): same treatment as the embed. app/desktop/layout.tsx renders the
+ * .desktop-shell-page marker and fixed-positions itself over the window. */
+body:has(.desktop-shell-page) .notes-route-hides-default-nav,
+body:has(.desktop-shell-page) > header,
+body:has(.desktop-shell-page) > nav {
+  display: none !important;
+}
+
+body:has(.desktop-shell-page) main {
+  padding: 0 !important;
+}
+
+body:has(.desktop-shell-page) {
+  overflow: hidden !important;
+}
+
 /* Panel embed (/embed/panel): the RightSidebar sits in a short bottom strip, so
  * trim the tab-strip's vertical fat to hand more height to the chat/tools below.
  * Scoped to the embed so the main app's sidebar keeps its full padding. Modest
@@ -8416,9 +8433,14 @@ mark {
 }
 
 /* Scoped reset for the garden's internal layout math (border-box sizing +
-   zeroed default margins) — the prototype's own `*{...}` reset, rescoped. */
-.personal-home:not(.personal-page),
-.personal-home:not(.personal-page) * {
+   zeroed default margins) — the prototype's own `*{...}` reset, rescoped.
+   `:where()` is load-bearing: the prototype's bare `*` had ZERO specificity,
+   so every m44 rule (`.nav-item{padding:6px 10px}`) beat it. Written as
+   `.personal-home:not(.personal-page) *` the reset is (0,2,0) and zeroes
+   every single-class margin/padding in m44-home.css — the nav pills, hero
+   spacing and CTA buttons all collapsed that way. */
+:where(.personal-home:not(.personal-page)),
+:where(.personal-home:not(.personal-page)) * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -8489,7 +8511,11 @@ html[data-theme="dark"] .personal-home {
   background-image:
     radial-gradient(120% 90% at 50% 6%, rgba(255,255,255,.5), transparent 60%),
     radial-gradient(120% 120% at 50% 122%, rgba(120,96,52,.11), transparent 55%);
-  transition: background-color .5s ease, color .5s ease;
+  /* background only — NOT `color`. The garden holds ~16k nodes; transitioning an
+     inherited property on its root restyles every one of them per frame (~100ms
+     frames), which starved the monarch/rain rAF loops after every theme flip.
+     Text that reads var(--text) snaps regardless (custom props don't interpolate). */
+  transition: background-color .5s ease;
 }
 /* The m44 garden is a fixed full-viewport experience with its own internal
    .scroller — the outer page must not also scroll. About/Résumé/etc are
@@ -8527,3 +8553,42 @@ html[data-theme="dark"] .personal-home::before { opacity: 1; }
   transition: opacity .5s;
 }
 html[data-theme="dark"] .personal-home::after { opacity: .5; }
+
+/* File tree: a note that holds nothing yet fills while the pointer rests on
+   it during a drag; when the fill completes, a drop nests inside it
+   (FileNode.tsx, drop-rules.ts NEST_DWELL_MS). Duration is set inline from
+   the same constant. */
+@keyframes dg-nest-arm {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.dg-nest-arming {
+  animation-name: dg-nest-arm;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Still tell the user it's arming, without motion. */
+  .dg-nest-arming { animation: none; transform: none; opacity: 0.6; }
+}
+
+/* File tree: the row under the pointer refuses this drop (e.g. a note dragged
+   onto its own child). A brief shake + a "no" badge, never a landing hint
+   (FileNode.tsx `dropRefusedHere`). */
+@keyframes dg-drop-refused-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-2px); }
+  75% { transform: translateX(2px); }
+}
+.dg-drop-refused {
+  background: rgb(239 68 68 / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(239 68 68 / 0.45);
+  animation: dg-drop-refused-shake 180ms ease-in-out 2;
+}
+.dark .dg-drop-refused {
+  background: rgb(248 113 113 / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(248 113 113 / 0.5);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dg-drop-refused { animation: none; }
+}

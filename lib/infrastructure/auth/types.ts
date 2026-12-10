@@ -11,6 +11,8 @@ export type User = {
   passwordHash: string | null;
   email: string;
   role: UserRole;
+  // Null = unverified (password sign-ups until they click the link).
+  emailVerifiedAt: Date | null;
 };
 
 export type Session = {

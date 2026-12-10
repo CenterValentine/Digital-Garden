@@ -21,6 +21,7 @@
  */
 import type { TreeNode } from "@/lib/domain/content/types";
 import { isUuid } from "@/lib/domain/content/uuid";
+import { canHoldContent, isHolderType } from "@/lib/domain/content/containers";
 import { resolveDropForwardTarget } from "./shortcut-mirror";
 
 /** The fields of a row these rules read. */
@@ -28,6 +29,7 @@ export type DropRuleRow = Pick<
   TreeNode,
   | "id"
   | "contentType"
+  | "note"
   | "role"
   | "isShortcutMirror"
   | "windowRef"
@@ -56,7 +58,9 @@ export function isUndraggableRow(row: Pick<DropRuleRow, "id" | "isShortcutMirror
  *    `temp-`, people mount) takes nothing — its id names no content;
  *  - a shortcut that isn't a live folder pointer takes nothing;
  *  - a shortcut may be stored under any content;
- *  - a note takes referenced content;
+ *  - anything that holds content takes anything (containers.ts — folders
+ *    and, since 2026-12-02, every note; referenced media dropped on a note
+ *    still files as a reference, which the move route decides);
  *  - a database takes its own promoted rows back, and other databases.
  */
 export function acceptsDropInto(parent: DropRuleRow, drags: readonly DropRuleRow[]): boolean {
@@ -67,9 +71,7 @@ export function acceptsDropInto(parent: DropRuleRow, drags: readonly DropRuleRow
   if (parent.contentType === "shortcut") return false;
   if (parent.contentType === "folder") return true;
   if (drags.every((drag) => drag.contentType === "shortcut")) return true;
-  if (parent.contentType === "note") {
-    return drags.every((drag) => drag.role === "referenced");
-  }
+  if (canHoldContent(parent)) return true;
   if (parent.contentType === "data") {
     return drags.every(
       (drag) => drag.promotedFromTableId === parent.id || drag.contentType === "data",
@@ -184,3 +186,33 @@ export function dropEdgeAt(clientY: number, top: number, height: number): DropEd
 export function besideRowIndex(rowIndex: number, edge: DropEdge): number {
   return edge === "above" ? rowIndex : rowIndex + 1;
 }
+
+/**
+ * How long the pointer must rest on a note that holds nothing yet before a
+ * drop there nests inside it (owner D2, 2026-12-02). Every note can hold
+ * content now, so without this a reorder that wobbles over a row's middle
+ * would nest the item. Until it arms, the row behaves like one that can't
+ * take the drop: a line on the half the pointer is in, and the drop lands
+ * beside it. Folders, and notes that already hold content, take a drop at
+ * once — there, nesting is clearly what the row is for.
+ */
+export const NEST_DWELL_MS = 600;
+
+/**
+ * Whether a drop over the middle of `row` must wait for the dwell before it
+ * nests: a holder (a note) with no primary children, receiving at least one
+ * non-referenced item. Referenced media filing onto a note is the reference
+ * grammar and stays immediate, as before.
+ */
+export function needsNestDwell(
+  row: Pick<TreeNode, "contentType" | "children">,
+  drags: readonly Pick<DropRuleRow, "role">[],
+): boolean {
+  if (!isHolderType(row)) return false;
+  if (drags.every((drag) => drag.role === "referenced")) return false;
+  const holdsPrimary = (row.children ?? []).some(
+    (child) => child.role !== "referenced" && !child.isNestedReference,
+  );
+  return !holdsPrimary;
+}
+

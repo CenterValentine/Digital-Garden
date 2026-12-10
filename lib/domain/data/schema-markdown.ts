@@ -13,6 +13,7 @@
  */
 
 import type { DataColumnConfig, DataColumnType } from "./types";
+import { describeColumnDefault } from "./defaults";
 
 export interface SchemaExportColumn {
   id?: string;
@@ -110,6 +111,12 @@ export function describeColumnDetails(
     parts.push(`max ${config.maxLength} chars`);
   }
   if (config.system) parts.push("system-locked");
+  const start = describeColumnDefault({
+    name: column.name,
+    type: column.type as DataColumnType,
+    config,
+  });
+  if (start) parts.push(`new rows start as ${start}`);
   return parts.join("; ");
 }
 

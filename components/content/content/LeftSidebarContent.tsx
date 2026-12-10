@@ -34,15 +34,22 @@ import { useSettingsStore } from "@/state/settings-store";
 import { useSearchStore } from "@/state/search-store";
 import { useTreeStateStore } from "@/state/tree-state-store";
 import { useCharterIdsStore } from "@/state/charter-ids-store";
+import { useHolderIdsStore } from "@/state/holder-ids-store";
+import { takeCreateAnchorHint } from "@/lib/features/content/create-anchor-hint";
+import { DuplicateNestedDialog, type DuplicateNestedAsk } from "@/components/content/dialogs/DuplicateNestedDialog";
+import { useContentTreeVersionStore } from "@/state/content-tree-version-store";
 import { useWorkspaceStore } from "@/extensions/workplaces/state/workspace-store";
 import { useContextMenuStore } from "@/state/context-menu-store";
 import { usePageTemplateStore } from "@/state/page-template-store";
 import type { TreeNode, ContentType } from "@/lib/domain/content/types";
 import { findTreeNodeById } from "@/lib/domain/content/tree-drop-target";
+import { canHoldContent } from "@/lib/domain/content/containers";
 import { recordCreateDestination } from "@/state/create-destination-store";
 import { useTreeRevealStore } from "@/state/tree-reveal-store";
 import {
+  registerCreateAncestryResolver,
   registerCreateTargetResolver,
+  resolveCreateAnchor,
   resolveCreateParent,
   toServerParent,
   type TreeLevelTarget,
@@ -322,6 +329,22 @@ export function LeftSidebarContent({
   onCreateAiImage,
 }: LeftSidebarContentProps) {
   const [treeData, setTreeData] = useState<TreeNode[] | null>(null);
+  // Tell folder views the tree changed (state/content-tree-version-store.ts).
+  // Debounced: a mutation lands as an optimistic edit then a refetch, and one
+  // quiet refetch in the view should cover both.
+  useEffect(() => {
+    if (!treeData) return;
+    const timer = window.setTimeout(() => {
+      useContentTreeVersionStore.getState().bump();
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [treeData]);
+  // Which items hold content, for the main panel's Contents section
+  // (state/holder-ids-store.ts). Immediate, not debounced: the section
+  // should appear with the optimistic drop that gave a note its first child.
+  useEffect(() => {
+    if (treeData) useHolderIdsStore.getState().setFromTree(treeData);
+  }, [treeData]);
   // What shortcuts in a view-scoped tree mirror when their target folder is
   // outside the view (tree API `shortcutTargets`). Applied with the tree, by
   // the same guarded load, so the two can never disagree about freshness.
@@ -340,6 +363,8 @@ export function LeftSidebarContent({
     parentId: string | null;
     tempId: string; // Temporary ID for the placeholder node
     fromTemplateId?: string;
+    /** File the new row right after this sibling (create-target.ts resolveCreateAnchor). */
+    afterId?: string;
   } | null>(null);
   const [expandNodeId, setExpandNodeId] = useState<string | null>(null);
   // Reveal requests (toolbar "show in file tree", breadcrumb, and the tree
@@ -352,6 +377,7 @@ export function LeftSidebarContent({
   // content reveal skips it: the user is already looking at that row, and a
   // shortcut click must not drag the tree off to the target's real home.
   const treeOpenedIdRef = useRef<string | null>(null);
+  const [duplicateAsk, setDuplicateAsk] = useState<DuplicateNestedAsk | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<{
     ids: string[];
     title: string;
@@ -558,6 +584,30 @@ export function LeftSidebarContent({
     );
     return () => registerCreateTargetResolver(null);
   }, [treeData, scopedRootParentId]);
+  // …and the ancestry of any row, so "+ New" can tell it is inside a Live
+  // Demo (lib/domain/content/demo-nesting.ts).
+  useEffect(() => {
+    const rows = new Map<string, { parentId: string | null; contentType: string }>();
+    const walk = (nodes: TreeNode[] | undefined) => {
+      for (const node of nodes ?? []) {
+        rows.set(node.id, { parentId: node.parentId, contentType: node.contentType });
+        walk(node.children);
+      }
+    };
+    walk(treeData ?? []);
+    registerCreateAncestryResolver((id) => {
+      const types: string[] = [];
+      let current: string | null = id;
+      for (let depth = 0; current && depth < 64; depth += 1) {
+        const row = rows.get(current);
+        if (!row) break;
+        types.push(row.contentType);
+        current = row.parentId;
+      }
+      return types;
+    });
+    return () => registerCreateAncestryResolver(null);
+  }, [treeData]);
   // …and publishes it for the header's "+" and sort menu, which name it in
   // their tooltips and show the sort it keeps (state/tree-target-store.ts).
   const treeSelectedIds = useTreeStateStore((state) => state.selectedIds);
@@ -1373,7 +1423,19 @@ export function LeftSidebarContent({
     // array, because there is no row there to host a block. A reference
     // dropped at root is meant to sit ungrouped, which is the "unassigned"
     // state the root drop deliberately produces.
-    const relocated = movedNode as TreeNode;
+    let relocated = movedNode as TreeNode;
+    // A database dropped into a note comes out from behind its old table's
+    // reference chip (the move route makes it primary) — mirror that, or it
+    // would land in the note's reference block.
+    const target = newParentId ? findTreeNodeById(tree, newParentId) : null;
+    if (
+      target &&
+      canHoldContent(target) &&
+      relocated.contentType === "data" &&
+      relocated.role === "referenced"
+    ) {
+      relocated = { ...relocated, role: "primary" };
+    }
     const landsInReferences =
       newParentId !== null && relocated.role === "referenced";
 
@@ -1808,6 +1870,9 @@ export function LeftSidebarContent({
       const queued = moveRequestChainRef.current.then(sendMoves);
       moveRequestChainRef.current = queued.catch(() => undefined);
       await queued;
+      // The server has the moves now; folder views refetch (their optimistic
+      // tick ran before these writes landed).
+      useContentTreeVersionStore.getState().bump();
 
       if (failures.length > 0) {
         clientLogger.error({
@@ -2309,7 +2374,7 @@ export function LeftSidebarContent({
       return;
     }
 
-    const { type, parentId, tempId, fromTemplateId } = creatingItem;
+    const { type, parentId, tempId, fromTemplateId, afterId } = creatingItem;
     const createTarget = treeData ? getCreateTarget(parentId, treeData) : {
       treeParentId: parentId,
       requestParentId: parentId,
@@ -2447,9 +2512,9 @@ export function LeftSidebarContent({
       const requestBody: Record<string, unknown> = {
         title: config.title,
         parentId: requestParentId,
-        // Where the placeholder row already is (insertTempNode puts it first),
-        // so the real row doesn't jump to its alphabetical spot on reconcile.
-        position: "top",
+        // Where the placeholder row already is (right after the anchor, else
+        // first), so the real row doesn't jump to another spot on reconcile.
+        position: afterId ? { afterId } : "top",
       };
       if (createTarget.peopleGroupId) {
         requestBody.peopleGroupId = createTarget.peopleGroupId;
@@ -2469,6 +2534,7 @@ export function LeftSidebarContent({
             fileName: config.title,
             fileType: config.fileType,
             parentId: requestParentId,
+            afterId: afterId ?? null,
           }),
         });
 
@@ -2823,7 +2889,10 @@ export function LeftSidebarContent({
         return;
       }
 
-      // Success! The optimistic update is already visible.
+      // Success! The optimistic update is already visible. Folder views
+      // refetched on the optimistic tick — before this write landed — so
+      // tick again now the server agrees.
+      useContentTreeVersionStore.getState().bump();
       // Notify other components (e.g., MainPanel) that content was updated
       window.dispatchEvent(new CustomEvent('content-updated', {
         detail: {
@@ -2963,7 +3032,10 @@ export function LeftSidebarContent({
       const node = nodesToDelete[0];
       const nestedCount = countNestedItems(node) - 1;
       if (nestedCount > 0) {
-        confirmMessage = `This folder contains ${nestedCount} nested item${nestedCount === 1 ? '' : 's'}.`;
+        // Any item can hold content now (notes too): name what goes with it
+        // and how it comes back (lib/features/trash/subtree.ts).
+        const kind = node.contentType === "folder" ? "folder" : node.contentType === "note" ? "note" : "item";
+        confirmMessage = `This ${kind} holds ${nestedCount} nested item${nestedCount === 1 ? '' : 's'}.`;
       } else {
         confirmMessage = "";
       }
@@ -3243,6 +3315,8 @@ ${workbenchWarning}`
 
       // Wait for all deletes to complete
       const results = await Promise.all(deletePromises);
+      // Server-confirmed: folder views refetch (see the rename handler).
+      useContentTreeVersionStore.getState().bump();
 
       // Separate successes and failures
       const failures = results.filter(r => !r.success);
@@ -3358,13 +3432,30 @@ ${workbenchWarning}`
   // Handler: Duplicate content node(s) (supports batch duplicate)
   const handleDuplicate = async (idsToDuplicate: string[]) => {
     if (idsToDuplicate.length === 0) return;
+    // A note (any non-folder) that holds content: ask whether to copy what's
+    // inside (owner D4, default no). A folder always copies its contents.
+    const countNested = (node: TreeNode): number =>
+      (node.children ?? []).reduce((sum, child) => sum + 1 + countNested(child), 0);
+    const holders = (treeData ? idsToDuplicate.map((id) => findTreeNodeById(treeData, id)) : [])
+      .filter((node): node is TreeNode => !!node && node.contentType !== "folder" && (node.children?.length ?? 0) > 0);
+    if (holders.length > 0) {
+      setDuplicateAsk({
+        ids: idsToDuplicate,
+        label: idsToDuplicate.length === 1 ? `“${holders[0].title}”` : `${idsToDuplicate.length} items`,
+        nestedCount: holders.reduce((sum, node) => sum + countNested(node), 0),
+      });
+      return;
+    }
+    await runDuplicate(idsToDuplicate, false);
+  };
 
+  const runDuplicate = async (idsToDuplicate: string[], includeNested: boolean) => {
     try {
       const response = await fetch("/api/content/content/duplicate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ ids: idsToDuplicate }),
+        body: JSON.stringify({ ids: idsToDuplicate, includeNested }),
       });
 
       const result = await response.json();
@@ -3419,11 +3510,10 @@ ${workbenchWarning}`
       }
 
       await response.json();
+      useContentTreeVersionStore.getState().bump();
 
       // Show success toast
-      toast.success(`Folder view changed to ${viewMode}`, {
-        description: "Folder view mode has been saved",
-      });
+      toast.success(`View changed to ${viewMode}`);
 
       // Refresh tree to reflect changes in main panel
       await fetchTree();
@@ -3566,6 +3656,10 @@ ${workbenchWarning}`
     requestedParentId: string | null,
     type: "folder" | "note" | "file" | "code" | "html" | "docx" | "xlsx" | "json" | "external" | "shortcut" | "chat" | "visualization" | "data" | "hope" | "workflow"
   ) => {
+    // First, synchronously: the row a context-menu Add was opened on (a
+    // one-shot hint; create-anchor-hint.ts). Taken before any branch so it
+    // never lingers.
+    const hintedAnchorId = takeCreateAnchorHint();
     // File upload requires special two-phase flow - open upload dialog
     if (type === "file") {
       // Scoped views default the upload destination to the view root.
@@ -3610,6 +3704,17 @@ ${workbenchWarning}`
     // else the top of the current tree. Tree space: server writes remap null
     // to the view root below.
     const parentId = resolveTreeParent(requestedParentId, treeData, scopedRootParentId);
+    // Land right after the row the create was made beside (an image, a file
+    // — create-target.ts resolveCreateAnchor), not at the top of the list.
+    const selectionNow = useTreeStateStore.getState().selectedIds.map(targetRowOfSelection);
+    const anchorId = resolveCreateAnchor({
+      candidateId:
+        hintedAnchorId ??
+        (requestedParentId == null && selectionNow.length === 1 ? selectionNow[0] : null),
+      resolvedParentId: parentId,
+      findNode: (id) => findTreeNodeById(treeData, id),
+      viewRootId: scopedRootParentId,
+    });
 
     const createTarget = getCreateTarget(parentId, treeData);
     if ((createTarget.peopleGroupId || createTarget.personId) && !["folder", "note"].includes(type)) {
@@ -3655,19 +3760,22 @@ ${workbenchWarning}`
       } : undefined,
     };
 
-    // Insert temporary node into tree data
+    // Insert temporary node into tree data: right after the anchor when
+    // there is one, else first — where the server will file it.
+    const placeIn = (list: TreeNode[]): TreeNode[] => {
+      const at = anchorId ? list.findIndex((node) => node.id === anchorId) : -1;
+      return at >= 0 ? [...list.slice(0, at + 1), tempNode, ...list.slice(at + 1)] : [tempNode, ...list];
+    };
     const insertTempNode = (nodes: TreeNode[]): TreeNode[] => {
       if (createTarget.treeParentId === null) {
-        // Insert at root level (at the beginning)
-        return [tempNode, ...nodes];
+        return placeIn(nodes);
       }
 
       return nodes.map((node) => {
         if (node.id === createTarget.treeParentId) {
-          // Found parent - insert temp node as first child
           return {
             ...node,
-            children: [tempNode, ...(node.children || [])],
+            children: placeIn(node.children || []),
           };
         }
         if (node.children) {
@@ -3694,6 +3802,7 @@ ${workbenchWarning}`
       type,
       parentId: createTarget.treeParentId,
       tempId,
+      afterId: anchorId ?? undefined,
     });
 
     // IMPORTANT: If creating inside a folder, we need to auto-expand it
@@ -3864,6 +3973,16 @@ ${workbenchWarning}`
         /> */}
       </div>
 
+      <DuplicateNestedDialog
+        ask={duplicateAsk}
+        onCancel={() => setDuplicateAsk(null)}
+        onChoose={(includeNested) => {
+          const ask = duplicateAsk;
+          setDuplicateAsk(null);
+          if (ask) void runDuplicate(ask.ids, includeNested);
+        }}
+      />
+
       {/* Delete confirmation dialog */}
       <ConfirmDialog
         open={deleteConfirm !== null}
@@ -3873,11 +3992,11 @@ ${workbenchWarning}`
           deleteConfirm?.message
             ? `${deleteConfirm.message}\n\n${
                 deleteConfirm.hasChildren
-                  ? "This will move the selected item(s) and all nested content to trash."
+                  ? "This will move the selected item(s) and all nested content to trash. Restoring from the trash brings the nested content back too."
                   : "This will move the selected item(s) to trash."
               }`
             : deleteConfirm?.hasChildren
-            ? "This will move the selected item(s) and all nested content to trash."
+            ? "This will move the selected item(s) and all nested content to trash. Restoring from the trash brings the nested content back too."
             : "This will move the selected item(s) to trash."
         }
         confirmLabel="Delete"

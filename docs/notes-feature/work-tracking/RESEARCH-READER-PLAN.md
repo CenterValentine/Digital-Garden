@@ -1,5 +1,5 @@
 ---
-status: approved 2026-10-01 — V1.0 slice 1 merged (PR #307, 2026-10-20); V1.0 + V1.1 built 2026-10-21 on feat/research-v1 (§10); V1.2 next
+status: approved 2026-10-01 — V1.0 slice 1 merged (PR #307, 2026-10-20); V1.0 + V1.1 built 2026-10-21 on feat/research-v1 (§10), merged up to main 2026-12-08; V1.2 next
 created: 2026-09-30
 parent: EREADER-PLAN.md (R-Research — the third reader source after Books and Scriptures)
 scope: research discovery, open-access full text, library import, paper reading, AI research, domain packs
@@ -892,6 +892,13 @@ checked on open and by a daily cron; "new" = unseen and recent.
   a generated column can't pass the migration drift check).
 
 **Schema.** `20261015120000_research_works` (WorkMeta, WorkCache — merged)
-and `20261021120000_research_runs_follows_chunks` (ResearchRun,
-ResearchFollow, WorkChunk). Both additive.
+and `20261208120000_research_runs_follows_chunks` (ResearchRun,
+ResearchFollow, WorkChunk). Both additive. The second was built as
+`20261021120000_…` and re-dated when the branch merged up to `main` on
+2026-12-08, so it sorts after every migration `main` shipped meanwhile
+(through `20261207120000_sandbox_render`); its SQL is unchanged. The same merge
+met the desktop sync gate (`sync:check`, #334): ResearchFollow and WorkChunk
+are classified NOT_SYNCED in `lib/domain/sync/synced-models.ts` — follow
+bookkeeping and a derived passage index; the nodes and paper files they belong
+to sync on their own.
 

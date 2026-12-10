@@ -1,4 +1,5 @@
 import type { KeptSort } from "./sibling-order";
+import { holdsContent } from "./charter-container";
 
 /**
  * Where does a "+" create land? One rule for every create path.
@@ -12,9 +13,13 @@ import type { KeptSort } from "./sibling-order";
  * Rule (tree space):
  *   1. An explicit target (a folder's own Add menu) wins. A shortcut target
  *      resolves to the shortcut's parent (nothing is stored under a
- *      shortcut); a non-folder target makes the new item its sibling.
- *   2. Otherwise the single tree selection: a folder → inside it; anything
- *      else → beside it (its parent).
+ *      shortcut); a target that holds no content makes the new item its
+ *      sibling.
+ *   2. Otherwise the single tree selection: something that holds content →
+ *      inside it; anything else → beside it (its parent).
+ *
+ * "Holds content" = a folder or any note (containers.ts; owner D1,
+ * 2026-12-02: "+ New" with a note selected lands inside the note).
  *   3. Otherwise — nothing selected, a stale/virtual selection, or a parent
  *      that no longer exists in the tree (orphan of a trashed folder) — the
  *      top of the current tree. Never a dangling id, never "nothing".
@@ -24,6 +29,8 @@ export interface CreateTargetNode {
   id: string;
   contentType: string;
   parentId: string | null;
+  /** NotePayload.metadata (unused by the holding rule since 2026-12-02). */
+  note?: unknown;
 }
 
 export interface ResolveCreateParentInput {
@@ -48,7 +55,7 @@ function toTreeSpace(
   if (isVirtualParent(parentId)) return parentId;
   const node = input.findNode(parentId);
   if (!node) return null; // orphaned parent (trashed folder) or outside the view
-  if (node.contentType === "folder") return node.id;
+  if (holdsContent(node)) return node.id;
   // Shortcuts and leaf items can't hold children: become a sibling.
   return toTreeSpace(node.parentId, input);
 }
@@ -60,7 +67,37 @@ export function resolveCreateParent(input: ResolveCreateParentInput): string | n
   if (isVirtualParent(selectedId)) return null;
   const node = input.findNode(selectedId);
   if (!node) return null;
-  return node.contentType === "folder" ? node.id : toTreeSpace(node.parentId, input);
+  return holdsContent(node) ? node.id : toTreeSpace(node.parentId, input);
+}
+
+/**
+ * WHERE among its siblings a "+" create lands: right after the item it was
+ * made "beside" (owner, 2026-12-02: select an image, "+ New" → the new item
+ * appears next to the image, not at the top of its folder).
+ *
+ * The anchor is the candidate — the row a context-menu Add was opened on, or
+ * else the single selection — when that row can't hold content and so sent
+ * the create to its parent. Anything else (a folder or note that takes the
+ * create inside, no selection, a virtual or stale row, a row in another list)
+ * has no anchor: the new item goes first, as before.
+ *
+ * `resolvedParentId` is the tree-space parent `resolveCreateParent` chose.
+ */
+export function resolveCreateAnchor(input: {
+  candidateId: string | null | undefined;
+  resolvedParentId: string | null;
+  findNode: (id: string) => CreateTargetNode | null;
+  viewRootId: string | null;
+}): string | null {
+  const { candidateId, resolvedParentId, findNode, viewRootId } = input;
+  if (!candidateId || isVirtualParent(candidateId)) return null;
+  if (resolvedParentId && isVirtualParent(resolvedParentId)) return null;
+  const node = findNode(candidateId);
+  if (!node || holdsContent(node)) return null;
+  // The anchor must sit in the list the create lands in (tree space: the
+  // view root's children are the top level).
+  const nodeParent = !node.parentId || node.parentId === viewRootId ? null : node.parentId;
+  return nodeParent === resolvedParentId ? node.id : null;
 }
 
 /** Tree-space parent → the parentId a server write should use. */
@@ -89,6 +126,28 @@ export function registerCreateTargetResolver(resolver: ServerParentResolver | nu
  */
 export function resolveServerCreateParent(explicitParentId: string | null): string | null {
   return activeResolver ? activeResolver(explicitParentId) : explicitParentId;
+}
+
+/** Content types from a server id up to the root, read from the live tree. */
+type CreateAncestryResolver = (serverParentId: string) => string[];
+
+let ancestryResolver: CreateAncestryResolver | null = null;
+
+/** The file tree registers this beside its create-target resolver. */
+export function registerCreateAncestryResolver(resolver: CreateAncestryResolver | null): void {
+  ancestryResolver = resolver;
+}
+
+/**
+ * Would a "+" here create inside a Live Demo (the demo itself or anything
+ * under it)? "+ New" hides what doesn't belong in a demo (demo-nesting.ts).
+ * Unknown (tree not mounted, id not in the tree) → false: the server's own
+ * rule still refuses a demo inside a demo.
+ */
+export function isCreateTargetInsideDemo(explicitParentId: string | null): boolean {
+  const serverParent = resolveServerCreateParent(explicitParentId);
+  if (!serverParent || !ancestryResolver) return false;
+  return ancestryResolver(serverParent).includes("demo");
 }
 
 // ── What the header's "+" and sort act on ──────────────────────────────────

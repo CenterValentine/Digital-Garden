@@ -9,6 +9,7 @@
  * The model decides when to invoke them based on conversation context.
  */
 
+import { holdingContentTypes, holdingTypesPhrase } from "@/lib/domain/content/containers";
 import { tool, generateObject } from "ai";
 import { z } from "zod/v4";
 import { prisma } from "@/lib/database/client";
@@ -111,6 +112,7 @@ import { stripPrivateContent } from "@/lib/domain/content/private-content";
 import { ALL_SEARCH_FIELDS, buildSearchWhere } from "@/lib/domain/content/search-service";
 import { collectColumnLinkIds } from "@/lib/domain/data/column-anchor";
 import { describeLinkedColumns } from "@/lib/domain/data/server/column-links";
+import { describeHeldContent } from "@/lib/domain/ai-context/holds-index";
 import { listCharters, isCharterMetadata } from "@/lib/domain/ai/charters/registry";
 import {
   generateUniqueSlug,
@@ -408,6 +410,7 @@ const AI_CONTENT_TYPE_NAMES: Record<ContentType, string> = {
   hope: "goal",
   workflow: "workflow",
   shortcut: "shortcut",
+  demo: "live demo",
 };
 
 function describeContentType(type: ContentType): string {
@@ -2427,7 +2430,7 @@ export function createBaseTools(ctx: ToolExecuteContext) {
           .string()
           .optional()
           .describe(
-            "Parent folder id. Omit to use the conversation's target folder.",
+            "Parent id: a folder, or a note (notes hold content too). Omit to use the conversation's target folder.",
           ),
       }),
       execute: async ({ name, parentId }) => {
@@ -2438,13 +2441,13 @@ export function createBaseTools(ctx: ToolExecuteContext) {
             where: {
               id: parentId,
               ownerId: ctx.userId,
-              contentType: "folder",
+              contentType: { in: holdingContentTypes() },
               deletedAt: null,
             },
             select: { id: true },
           });
           if (!owned) {
-            return `Parent folder ${parentId} was not found. Use create_folder without parentId, or search_content to locate the right folder.`;
+            return `Parent ${parentId} was not found or can't hold content (it must be ${holdingTypesPhrase()}). Use create_folder without parentId, or search_content to locate the right place.`;
           }
         }
         try {
@@ -2649,13 +2652,14 @@ export function createBaseTools(ctx: ToolExecuteContext) {
           where: {
             id: destination,
             ownerId: ctx.userId,
-            contentType: "folder",
+            // A folder or a note (containers.ts): notes hold content too.
+            contentType: { in: holdingContentTypes() },
             deletedAt: null,
           },
           select: { id: true },
         });
         if (!owned) {
-          return `Destination folder ${destination} was not found or is not a folder.`;
+          return `Destination ${destination} was not found or can't hold content (it must be ${holdingTypesPhrase()}).`;
         }
         try {
           const result = await createDocxDocument(ctx.userId, {
@@ -2951,10 +2955,10 @@ export function createBaseTools(ctx: ToolExecuteContext) {
           return "No destination folder: this chat has no target folder set. Ask the user to pick a target (the folder chip in the header) or to name a folder, then use create_folder.";
         }
         const owned = await prisma.contentNode.findFirst({
-          where: { id: destination, ownerId: ctx.userId, contentType: "folder", deletedAt: null },
+          where: { id: destination, ownerId: ctx.userId, contentType: { in: holdingContentTypes() }, deletedAt: null },
           select: { id: true },
         });
-        if (!owned) return `Destination folder ${destination} was not found or is not a folder.`;
+        if (!owned) return `Destination ${destination} was not found or can't hold content (it must be ${holdingTypesPhrase()}).`;
         try {
           const result = await storeDocxDocument(ctx.userId, {
             ...stored,
@@ -3277,7 +3281,11 @@ export function createBaseTools(ctx: ToolExecuteContext) {
                 ),
               )
             : "";
-          return `${header}\nContent:\n${text}${images ? `\n\n${images}` : ""}${columns ? `\n\n${columns}` : ""}`;
+          // What the note holds (holds-index.ts): every note can hold
+          // content like a folder; its text alone doesn't say so.
+          const held =
+            content.contentType === "note" ? await describeHeldContent(ctx.userId, contentId) : "";
+          return `${header}\nContent:\n${text}${images ? `\n\n${images}` : ""}${columns ? `\n\n${columns}` : ""}${held ? `\n\n${held}` : ""}`;
         };
 
         /**
@@ -3423,6 +3431,18 @@ export function createBaseTools(ctx: ToolExecuteContext) {
             `${header}\n\nThis is a goal. It carries no text body of its own.`,
           workflow: async () =>
             `${header}\n\nThis is a workflow. Read its definition with get_workflow.`,
+
+          demo: async () => {
+            const d = await prisma.demoPayload.findUnique({
+              where: { contentId },
+              select: { slug: true, status: true, expiresAt: true, siteRootId: true, publishedAt: true },
+            });
+            if (!d) return `${header}\n\n(live demo record missing)`;
+            const filesAt = d.siteRootId
+              ? `Its site files are the children of the folder ${d.siteRootId}.`
+              : "Its site files are its own children (index.html, scripts, styles, images); list them with list_folder on this id.";
+            return `${header}\n\nThis is a Live Demo: a website published from garden items. Address label: ${d.slug}. Status: ${d.status}${d.expiresAt ? `, expires ${d.expiresAt.toISOString()}` : ", no expiry"}${d.publishedAt ? `, last published ${d.publishedAt.toISOString()}` : ", never published"}. ${filesAt} Databases, workflows and notes inside it are resources, never published files.`;
+          },
         };
 
         return renderers[content.contentType]();
@@ -3516,7 +3536,8 @@ export function createBaseTools(ctx: ToolExecuteContext) {
               id: parentId,
               ownerId: ctx.userId,
               deletedAt: null,
-              contentType: "folder",
+              // A folder or a note (containers.ts): notes hold content too.
+              contentType: { in: holdingContentTypes() },
             },
             select: { id: true },
           });

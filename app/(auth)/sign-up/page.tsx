@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type FormEvent, type MouseEvent } from 'react'
+import { useEffect, useState, type FormEvent, type MouseEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type {
@@ -9,6 +9,7 @@ import type {
   SessionData,
 } from '@/lib/infrastructure/auth/types'
 import { navigateAfterAuth } from '../navigate-after-auth'
+import { forgetAccountBrowserState } from '@/state/account-browser-state'
 
 function safeRedirectPath(value: string | null): string {
   if (!value || !value.startsWith('/') || value.startsWith('//')) return '/content'
@@ -29,6 +30,9 @@ export default function SignUpPage() {
   })
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  // Set once the account exists and a confirmation email went out: the page
+  // turns into "check your inbox" instead of dropping straight into the app.
+  const [checkInboxFor, setCheckInboxFor] = useState<string | null>(null)
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -57,7 +61,8 @@ export default function SignUpPage() {
         body: JSON.stringify(formData),
       })
 
-      const data: ApiResponse<SessionData> = await response.json()
+      const data: ApiResponse<SessionData & { verificationEmail?: 'sent' | 'unavailable' }> =
+        await response.json()
 
       if (!data.success) {
         setError((data as { success: false; error: { message: string } }).error.message)
@@ -65,6 +70,14 @@ export default function SignUpPage() {
         return
       }
 
+      // A brand-new account starts with an empty workspace, not whatever the
+      // last account in this browser had open.
+      forgetAccountBrowserState()
+      if (data.data.verificationEmail === 'sent') {
+        setCheckInboxFor(formData.email)
+        setIsLoading(false)
+        return
+      }
       navigateAfterAuth(getRedirectPathFromLocation(), router)
     } catch {
       setError('An unexpected error occurred')
@@ -81,6 +94,15 @@ export default function SignUpPage() {
     event.preventDefault()
     const redirectTo = getRedirectPathFromLocation()
     router.push(`/sign-in?redirect=${encodeURIComponent(redirectTo)}`)
+  }
+
+  if (checkInboxFor) {
+    return (
+      <CheckYourInbox
+        email={checkInboxFor}
+        onContinue={() => navigateAfterAuth(getRedirectPathFromLocation(), router)}
+      />
+    )
   }
 
   return (
@@ -211,6 +233,109 @@ export default function SignUpPage() {
             </button>
           </div>
         </form>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Step two of sign-up: the account exists and is signed in; ask the person to
+ * confirm their address. Continuing without confirming is allowed (the app
+ * works; it just sends them no email) — the in-app "Confirm your email" card
+ * picks up from there. Returning to this tab after clicking the link moves on
+ * automatically.
+ */
+function CheckYourInbox({ email, onContinue }: { email: string; onContinue: () => void }) {
+  const [resendState, setResendState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
+  const [resendMessage, setResendMessage] = useState<string | null>(null)
+  const [confirmed, setConfirmed] = useState(false)
+
+  useEffect(() => {
+    let stopped = false
+    const check = async () => {
+      if (stopped || document.visibilityState !== 'visible') return
+      try {
+        const res = await fetch('/api/account/email', { credentials: 'include' })
+        const body = (await res.json()) as { success?: boolean; data?: { verified?: boolean } }
+        if (!stopped && body.success && body.data?.verified) {
+          setConfirmed(true)
+          window.setTimeout(onContinue, 1200)
+        }
+      } catch {
+        // Offline or signed out: the buttons still work.
+      }
+    }
+    // The link opens in a new tab; coming back to this one is the cue to look.
+    window.addEventListener('focus', check)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      stopped = true
+      window.removeEventListener('focus', check)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [onContinue])
+
+  const resend = async () => {
+    setResendState('sending')
+    try {
+      const res = await fetch('/api/auth/verify-email/send', { method: 'POST', credentials: 'include' })
+      const body = (await res.json()) as { success?: boolean; data?: { reason?: string }; error?: { message?: string } }
+      if (body.success) {
+        setResendState('sent')
+        setResendMessage('Sent again. It can take a minute; check spam too.')
+      } else {
+        setResendState('error')
+        setResendMessage(body.error?.message ?? body.data?.reason ?? 'Could not send the email.')
+      }
+    } catch {
+      setResendState('error')
+      setResendMessage('Could not reach the server.')
+    }
+  }
+
+  return (
+    <div className="flex min-h-dvh items-center justify-center bg-gray-50 dark:bg-[#1a2530] px-4 py-12 sm:px-6 lg:px-8">
+      <div className="w-full max-w-md space-y-6 text-center">
+        <h2 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-gray-100">
+          {confirmed ? 'Email confirmed' : 'Check your inbox'}
+        </h2>
+        {confirmed ? (
+          <p className="text-sm text-gray-600 dark:text-gray-400">Thanks! Taking you to Digital Garden…</p>
+        ) : (
+          <>
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              We sent a confirmation link to{' '}
+              <span className="font-medium text-gray-900 dark:text-gray-100">{email}</span>. Open it to finish
+              setting up your account. The link works for 48 hours.
+            </p>
+            <div className="space-y-3">
+              <button
+                type="button"
+                onClick={onContinue}
+                className="flex w-full justify-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500"
+              >
+                Continue to Digital Garden
+              </button>
+              <button
+                type="button"
+                onClick={resend}
+                disabled={resendState === 'sending' || resendState === 'sent'}
+                className="flex w-full justify-center rounded-md border border-gray-300 dark:border-white/15 bg-white dark:bg-black/30 px-3 py-2 text-sm font-semibold text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/10 disabled:opacity-60"
+              >
+                {resendState === 'sending' ? 'Sending…' : 'Resend the email'}
+              </button>
+              {resendMessage && (
+                <p className="text-xs text-gray-600 dark:text-gray-400" role="status">
+                  {resendMessage}
+                </p>
+              )}
+            </div>
+            <p className="text-xs text-gray-500 dark:text-gray-500">
+              Until you confirm, Digital Garden won&apos;t send you email. Wrong address? Change it any time in
+              Settings → Account.
+            </p>
+          </>
+        )}
       </div>
     </div>
   )

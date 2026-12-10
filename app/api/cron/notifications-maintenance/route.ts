@@ -8,6 +8,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { runCronJob } from "@/lib/infrastructure/email";
 import { prisma } from "@/lib/database/client";
 import { runMaintenance } from "@/lib/domain/notifications";
 import { logger } from "@/lib/core/logger";
@@ -29,14 +30,16 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
       }
 
-      const result = await runMaintenance(prisma);
-      logger.info({
-        layer: "content",
-        event: "cron_notifications_maintenance:completed",
-        summary: "notification maintenance sweep finished",
-        attrs: { ...result },
+      return runCronJob("notifications-maintenance", async () => {
+        const result = await runMaintenance(prisma);
+        logger.info({
+          layer: "content",
+          event: "cron_notifications_maintenance:completed",
+          summary: "notification maintenance sweep finished",
+          attrs: { ...result },
+        });
+        return NextResponse.json({ success: true, data: result });
       });
-      return NextResponse.json({ success: true, data: result });
     },
   );
 }

@@ -609,20 +609,33 @@ const IMPLEMENTED_NOT_PROPOSABLE = new Set(["person"]);
   );
 
   // No tool may re-declare the list. `longText` is the tell: it appears in
-  // every hand-copied column-type enum and nowhere else.
+  // every hand-copied column-type enum and nowhere else. The shared
+  // `proposedColumn` schema lives in the pure column planner
+  // (MCP-CHARTERS-AND-SCHEMA-PLAN §B3) so chat and MCP describe columns
+  // with ONE schema.
+  const SCHEMA_FILE = "lib/domain/data/column-adds.ts";
+  const schemaSource = read(SCHEMA_FILE);
   const dataToolsSource = read("lib/domain/ai/tools/data-tools.ts");
-  if (!/z\s*\.enum\(\s*AI_PROPOSABLE_COLUMN_TYPES\s*\)/.test(dataToolsSource)) {
+  if (!/z\s*\.enum\(\s*AI_PROPOSABLE_COLUMN_TYPES\s*\)/.test(schemaSource)) {
     fail(
       "gate6",
-      "lib/domain/ai/tools/data-tools.ts no longer builds its column-type enum from AI_PROPOSABLE_COLUMN_TYPES — the proposal tools and the product must not keep separate lists",
+      `${SCHEMA_FILE} no longer builds its column-type enum from AI_PROPOSABLE_COLUMN_TYPES — the proposal tools and the product must not keep separate lists`,
     );
   }
-  for (const match of dataToolsSource.matchAll(/z\s*\.enum\(\[([\s\S]{0,600}?)\]\)/g)) {
-    if (match[1].includes('"longText"')) {
-      fail(
-        "gate6",
-        "lib/domain/ai/tools/data-tools.ts declares a literal column-type enum — use the shared `proposedColumn` schema so the tools and the product cannot diverge",
-      );
+  if (!/export const proposedColumn\s*=/.test(schemaSource)) {
+    fail("gate6", `${SCHEMA_FILE} no longer exports the shared \`proposedColumn\` schema`);
+  }
+  for (const [file, source] of [
+    [SCHEMA_FILE, schemaSource],
+    ["lib/domain/ai/tools/data-tools.ts", dataToolsSource],
+  ] as const) {
+    for (const match of source.matchAll(/z\s*\.enum\(\[([\s\S]{0,600}?)\]\)/g)) {
+      if (match[1].includes('"longText"')) {
+        fail(
+          "gate6",
+          `${file} declares a literal column-type enum — use the shared \`proposedColumn\` schema so the tools and the product cannot diverge`,
+        );
+      }
     }
   }
 
@@ -654,8 +667,11 @@ const IMPLEMENTED_NOT_PROPOSABLE = new Set(["person"]);
   const proposedColumnUses = (
     dataToolsSource.match(/\bproposedColumn\b/g) ?? []
   ).length;
-  // One definition, one type alias, and at least one use per proposal tool.
-  if (proposedColumnUses < proposalTools.length + 2) {
+  // One import from the shared schema file, and at least one use per proposal tool.
+  if (!/import\s*\{[^}]*\bproposedColumn\b[^}]*\}\s*from\s*"@\/lib\/domain\/data\/column-adds"/.test(dataToolsSource)) {
+    fail("gate6", "data-tools.ts does not import `proposedColumn` from lib/domain/data/column-adds — a local copy would drift");
+  }
+  if (proposedColumnUses < proposalTools.length + 1) {
     fail(
       "gate6",
       `only ${proposedColumnUses} references to \`proposedColumn\` in data-tools.ts — every propose_* tool that takes columns must use the shared schema`,

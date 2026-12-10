@@ -17,6 +17,7 @@
 import { useCallback, useState } from "react";
 import { Check, Loader2, Table2 } from "lucide-react";
 import { toast } from "sonner";
+import type { StatusGroup } from "@/lib/domain/data";
 import { useContentStore } from "@/state/content-store";
 import {
   dispatchProposalApplied,
@@ -45,7 +46,7 @@ export interface OutputDatabaseProposalPayload {
     options?: Array<{
       label: string;
       color?: string;
-      group?: "todo" | "active" | "done";
+      group?: StatusGroup;
     }>;
     primary?: boolean;
     /** relation — the existing database this column links to (title or id). */

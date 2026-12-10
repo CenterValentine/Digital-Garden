@@ -8,6 +8,7 @@
  */
 
 import { prisma } from "@/lib/database/client";
+import { notifyOwnersInBackground } from "@/lib/infrastructure/email/owner-alerts";
 import type { PrismaClient, Prisma } from "@/lib/database/generated/prisma";
 
 type RateLimitPrismaClient = PrismaClient | Prisma.TransactionClient;
@@ -20,6 +21,12 @@ export interface ConsumeRateLimitOptions {
   /** Window length in seconds */
   windowSeconds: number;
   db?: RateLimitPrismaClient;
+  /**
+   * Don't raise the owner abuse alert when this counter trips. For counters
+   * that are throttles rather than abuse signals (e.g. "one invitation
+   * email per address per week" — two friends inviting the same person is normal).
+   */
+  quiet?: boolean;
 }
 
 export interface RateLimitResult {
@@ -38,6 +45,22 @@ export const RATE_LIMITS = {
   FEEDBACK_ISSUES_PER_DAY: { limit: 15, windowSeconds: 86_400 },
   // Comment threads + replies on notes (every collaborator can comment).
   COMMENTS_PER_HOUR: { limit: 60, windowSeconds: 3_600 },
+  // Owner-only test email. Low on purpose: the free tier allows 100/day per
+  // ACCOUNT, shared by every environment, so a stuck button must not eat it.
+  EMAIL_TEST_SENDS_PER_HOUR: { limit: 5, windowSeconds: 3_600 },
+  // Account email. Reset requests are limited per ADDRESS (stops someone
+  // flooding a victim's inbox) and per IP (stops address enumeration sprays).
+  PASSWORD_RESET_PER_ADDRESS_HOUR: { limit: 3, windowSeconds: 3_600 },
+  PASSWORD_RESET_PER_IP_HOUR: { limit: 10, windowSeconds: 3_600 },
+  VERIFY_EMAIL_SENDS_PER_HOUR: { limit: 3, windowSeconds: 3_600 },
+  // Each request mails a stranger-supplied address, so it's capped like an invite.
+  EMAIL_CHANGE_REQUESTS_PER_HOUR: { limit: 3, windowSeconds: 3_600 },
+  // "Link this Mac" (desktop browser sign-in). Each link mints a web session and
+  // a sync token, so repeated links from one account are worth an alert.
+  DESKTOP_LINKS_PER_HOUR: { limit: 10, windowSeconds: 3_600 },
+  // Code redemption is unauthenticated (the code IS the credential, 256-bit and
+  // PKCE-bound), so it's capped per IP against blind guessing.
+  DESKTOP_EXCHANGES_PER_IP_HOUR: { limit: 30, windowSeconds: 3_600 },
 } as const;
 
 export async function consumeRateLimit(
@@ -58,6 +81,11 @@ export async function consumeRateLimit(
   });
 
   const ok = counter.count <= limit;
+  // Abuse alert #1 (OUTBOUND-EMAIL-PLAN.md): the FIRST over-limit hit in a
+  // window tells the owners once; later hits in the same window stay quiet.
+  if (counter.count === limit + 1 && !options.quiet) {
+    alertOwnersOfTrip(key, limit, windowSeconds);
+  }
   return {
     ok,
     remaining: Math.max(0, limit - counter.count),
@@ -65,6 +93,29 @@ export async function consumeRateLimit(
       ? 0
       : Math.ceil((windowStartMs + windowMs - nowMs) / 1_000),
   };
+}
+
+const UUID_IN_KEY = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+
+function describeWindow(windowSeconds: number): string {
+  if (windowSeconds % 86_400 === 0) return `${windowSeconds / 86_400} day(s)`;
+  if (windowSeconds % 3_600 === 0) return `${windowSeconds / 3_600} hour(s)`;
+  return `${Math.round(windowSeconds / 60)} minute(s)`;
+}
+
+function alertOwnersOfTrip(key: string, limit: number, windowSeconds: number): void {
+  const userId = key.match(UUID_IN_KEY)?.[0];
+  const scope = key.split(":")[0] ?? key;
+  notifyOwnersInBackground({
+    kind: "rate_limit_tripped",
+    subject: `Rate limit hit: ${scope}`,
+    heading: "An account went over a rate limit",
+    paragraphs: [
+      `Limit: ${limit} per ${describeWindow(windowSeconds)}\nCounter: ${key}${userId ? `\nUser id: ${userId}` : ""}`,
+      "Further requests are refused until the window resets, and you won't get another alert for this counter in this window. One trip is usually a heavy user; repeated trips from the same account are worth a look.",
+    ],
+    triggeredByUserId: userId,
+  });
 }
 
 /** Delete counter rows whose window ended more than `olderThanSeconds` ago. */

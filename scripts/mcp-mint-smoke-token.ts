@@ -21,7 +21,7 @@ async function main() {
     console.error("refusing: DATABASE_URL looks like production");
     process.exit(2);
   }
-  const caps = parseMcpCapabilities(process.argv[3] ? process.argv[3].split(",") : ["garden:read", "garden:read-chats", "garden:write-rows", "garden:delete-rows", "garden:write-files", "garden:report-issues"]);
+  const caps = parseMcpCapabilities(process.argv[3] ? process.argv[3].split(",") : ["garden:read", "garden:read-chats", "garden:write-rows", "garden:delete-rows", "garden:write-files", "garden:write-schema", "garden:rename-delete-columns", "garden:report-issues"]);
   if (!caps.ok) {
     console.error(caps.reason);
     process.exit(2);

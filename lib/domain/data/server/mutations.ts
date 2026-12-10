@@ -13,11 +13,15 @@
  */
 
 import { prisma } from "@/lib/database/client";
+import { onlyUuids } from "@/lib/domain/content/uuid";
 import { canonicalJson } from "@/lib/domain/data/digest-hash";
+import { draftedRowFields, type RowDrafter } from "@/lib/domain/data/authorship";
 import type { Prisma } from "@/lib/database/generated/prisma";
 import {
   applyCell,
-  buildDefaultStatusOptions,
+  buildDefaultStatusConfig,
+  resolveColumnDefault,
+  type DefaultContext,
   cellsEqual,
   deriveRowSearchText,
   deriveRowTitle,
@@ -175,6 +179,18 @@ export async function writeCells(
   const rowIds = [...new Set(writes.map((w) => w.rowId))];
 
   return prisma.$transaction(async (tx) => {
+    // Lock the rows BEFORE reading them. Each row's `data` is written back
+    // as a whole document, and `expect` is checked against what this
+    // transaction reads — without the lock, two concurrent writers both
+    // read the old row, both pass, and the second silently overwrites the
+    // first (a lost update under READ COMMITTED: a compare-and-set that
+    // does not compare, and a cell edit that erases a neighbour's). Locked
+    // in id order so two multi-row writers can never deadlock. Found by the
+    // MCP sittings smoke (2026-12-01): three concurrent counter adds kept 1.
+    const lockIds = onlyUuids(rowIds).sort();
+    if (lockIds.length > 0) {
+      await tx.$queryRaw`SELECT id FROM "DataRow" WHERE id = ANY(${lockIds}::uuid[]) ORDER BY id FOR UPDATE`;
+    }
     const rows = await tx.dataRow.findMany({
       where: { id: { in: rowIds }, tableId, deletedAt: null },
       select: { id: true, data: true, contentId: true },
@@ -462,22 +478,31 @@ export async function createRows(
   columns: DataColumn[],
   count: number,
   createdBy: string,
-  afterSortKey: string | null = null
+  afterSortKey: string | null = null,
+  /**
+   * Set by the AI insert paths only (chat `insert_rows`, MCP
+   * `garden_insert_rows`): records that an assistant drafted these rows, so
+   * it may later delete them without asking (lib/domain/data/authorship.ts).
+   * The grid, forms, duplicates and quest ledgers leave it unset.
+   */
+  drafter: RowDrafter | null = null,
+  /**
+   * Resolves time-relative defaults ("Today"). The grid passes the
+   * browser's local day; paths with no browser behind them leave it unset
+   * and get the UTC day.
+   */
+  defaultContext: DefaultContext = {}
 ): Promise<string[]> {
   if (count <= 0) return [];
+  const drafted = draftedRowFields(drafter);
 
   // Column defaults stamped at creation — HERE, so every creation path
   // (grid add-row, board "+ New", forms, AI insert_rows) agrees. A caller
   // that then writes its own value simply overwrites the stamp.
-  const defaults: Record<string, boolean> = {};
+  const defaults: RowData = {};
   for (const column of columns) {
-    if (
-      !column.deletedAt &&
-      column.type === "checkbox" &&
-      column.config?.defaultChecked === true
-    ) {
-      defaults[column.key] = true;
-    }
+    const value = resolveColumnDefault(column, defaultContext);
+    if (value !== null) defaults[column.key] = value;
   }
 
   return prisma.$transaction(async (tx) => {
@@ -503,6 +528,7 @@ export async function createRows(
           data: defaults as unknown as Prisma.InputJsonValue,
           searchText: deriveRowSearchText(columns, defaults),
           createdBy,
+          ...drafted,
         },
         select: { id: true },
       });
@@ -765,9 +791,7 @@ export async function createColumnTx(
 
     const config: DataColumnConfig =
       input.config ??
-      (input.type === "status"
-        ? { options: buildDefaultStatusOptions() }
-        : {});
+      (input.type === "status" ? buildDefaultStatusConfig() : {});
 
     const created = await tx.dataColumn.create({
       data: {

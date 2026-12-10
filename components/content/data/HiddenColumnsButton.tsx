@@ -12,7 +12,7 @@ import { useState } from "react";
 import { EyeOff } from "lucide-react";
 import type { DataColumn } from "@/lib/domain/data";
 import { PanelPortal } from "./PanelPortal";
-import { TYPE_GLYPH } from "./DataColumnHeader";
+import { columnGlyph } from "./DataColumnHeader";
 
 interface HiddenColumnsButtonProps {
   hidden: DataColumn[];
@@ -41,7 +41,7 @@ export function HiddenColumnsButton({ hidden, viewName, onShow }: HiddenColumnsB
           {hidden.map((column) => (
             <li key={column.id} className="flex items-center gap-2 rounded px-1 py-1 text-xs hover:bg-muted">
               <span aria-hidden="true" className="w-4 shrink-0 font-mono text-[10px] opacity-60">
-                {TYPE_GLYPH[column.type] ?? "·"}
+                {columnGlyph(column)}
               </span>
               <span className="min-w-0 flex-1 truncate">{column.name}</span>
               <button

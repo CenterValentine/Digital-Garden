@@ -128,6 +128,12 @@ export interface ExtensionCreateMenuItem {
   disabled?: boolean;
   onSelect?: (context: { parentId: string | null }) => void;
   submenu?: ExtensionCreateMenuItem[];
+  /**
+   * Put this item inside a core submenu instead of at the top level. The id
+   * is the core submenu's (`lib/extensions/menu-slots.ts`). Unknown ids
+   * fall back to the top level, so an item is never lost.
+   */
+  parentMenuId?: string;
 }
 
 /**

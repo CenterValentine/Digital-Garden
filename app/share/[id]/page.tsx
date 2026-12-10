@@ -52,7 +52,9 @@ export default async function SharePage({ params }: { params: SharePageParams })
   // to render here. Following one to its target would be worse than useless:
   // it would publish whatever the target is, bypassing that target's own
   // isPublished and access checks. Sharing is a property of real content.
-  if (content.contentType === "shortcut") {
+  // A Live Demo's public face is its own address on the demo origin. Never
+  // render it here, on DG's origin (LIVE-DEMOS-PLAN.md §0).
+  if (content.contentType === "shortcut" || content.contentType === "demo") {
     notFound();
   }
 

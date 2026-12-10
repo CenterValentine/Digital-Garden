@@ -31,6 +31,7 @@ import {
   AI_PROPOSABLE_COLUMN_TYPES,
   ROLLUP_FNS,
   generateColumnKey,
+  isStatusGroup,
   type DataColumnConfig,
   type DataColumnType,
   type RollupFn,
@@ -43,11 +44,12 @@ import {
   refreshTableSearchText,
 } from "./mutations";
 import { generateUniqueSlug } from "@/lib/domain/content";
+import { NEW_TABLE_REF_PREFIX } from "../types";
 
 // ── Spec ─────────────────────────────────────────────────────────────────
 
-/** Prefix marking a relation target that is another table in the SAME spec. */
-export const NEW_TABLE_REF_PREFIX = "$new:";
+/** Prefix marking a relation target that is another table in the SAME spec (defined in `../types`). */
+export { NEW_TABLE_REF_PREFIX };
 
 export interface LinkedColumnSpec {
   name: string;
@@ -145,9 +147,7 @@ function normaliseOptions(
       ...(typeof o.color === "string" && /^[a-z][a-z0-9-]{0,23}$/.test(o.color)
         ? { color: o.color }
         : {}),
-      ...(o.group === "todo" || o.group === "active" || o.group === "done"
-        ? { group: o.group }
-        : {}),
+      ...(isStatusGroup(o.group) ? { group: o.group } : {}),
     }));
 }
 

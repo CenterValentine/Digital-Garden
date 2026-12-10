@@ -384,6 +384,9 @@ const flashcardsSettingsSchema = z
 const notificationsSettingsSchema = z
   .object({
     kinds: z.record(z.string(), z.boolean()).optional(),
+    // Email channel, per kind. Absent key = the kind's default in
+    // lib/domain/notifications/email-preferences.ts (EMAIL_KIND_DEFAULTS).
+    emailKinds: z.record(z.string(), z.boolean()).optional(),
     aiNotificationsEnabled: z.boolean().optional(),
   })
   .optional();

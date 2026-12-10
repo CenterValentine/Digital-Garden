@@ -4,7 +4,7 @@ epoch: 12 (Main Panel Tabs + Split Workspace)
 duration: multi-session
 branch: epoch-12/sprint-55-wire-blocks
 status: complete
-last_updated: 2026-10-21
+last_updated: 2026-12-08
 ---
 
 # Current Sprint Addendum
@@ -13,7 +13,7 @@ last_updated: 2026-10-21
 
 **Tree**: worktree `.claude/worktrees/reader`, branch `feat/research-v1` (17 commits on `origin/main`)
 **Plan**: `work-tracking/RESEARCH-READER-PLAN.md` — §10 is the build record (what shipped, what moved, why)
-**Status**: all gates green (research:check 52, ai:drift 80 tools); live API smoke 21/21; migration `20261021120000_research_runs_follows_chunks` applied locally, **prod deploy after merge**; new daily cron; PR pending
+**Status**: all gates green (research:check 52, ai:drift 80 tools); live API smoke 21/21; migration `20261208120000_research_runs_follows_chunks` applied locally, **prod deploy after merge**; new daily cron; PR pending
 
 ### Shipped
 - Reading: PDFs in the reader; reflowed papers / CFR sections / opinions; text-quote anchoring; connections views.
@@ -33,6 +33,316 @@ last_updated: 2026-10-21
 - Settings → Reader: connect Zotero (key with library + write access) → Import → **Sync now**; connect Hypothesis → **Import now**; set "Your library" links.
 - Law (US) scope: paste `12 CFR 1026.19` → Read here (eCFR text); paste `410 U.S. 113` → Roe v. Wade.
 
+## December 7, 2026 — Sandbox rendering + "a website is a Live Demo" (branch `feat/sandbox-render`)
+
+### Shipped
+- `garden_demo_render` Vercel Sandbox backend behind Admin → Live Demos (default OFF); fork per render; `SandboxUsage` ledger; $5/month wall with 50%/90%/daily alerts
+- `PlatformSetting` (instance-wide switches, registry in `lib/domain/platform-settings/`) + migration `20261207120000_sandbox_render`
+- Routing: `DEMO_ROUTING_RULE` in server instructions + tool descriptions; live result notice on web pages written outside a demo (reaches clients with a stale tool list)
+- `demos:tools:check` 36 checks; `demos:sandbox:smoke` (live, real Vercel) 10/10; `mcp:demos:smoke` 39/39
+
+### Owner smoke (pending)
+- [ ] Apply the migration in production
+- [ ] Set `DEMO_SANDBOX_TOKEN` / `DEMO_SANDBOX_TEAM_ID` / `DEMO_SANDBOX_PROJECT_ID` (dg-sandboxes) in Vercel, redeploy, switch it on in Admin → Live Demos, render a demo from a phone chat
+- [ ] Refresh the ChatGPT connector, then ask it to mock up a website → it uses garden_demo_create
+
+## December 6, 2026 — Live Demos L2a: AI builds demos over MCP (branch `feat/live-demos-l2`)
+
+### Shipped
+- Nine `garden_demo_*` MCP tools (files, read, search, edit, write, delete, create, publish, render) behind the new `garden:demos` grant
+- One-source AI guidance (server instructions + per-result block), desktop wording gated on Finder sync
+- MCP route runs inside `withRouteTrace` (span-using services no longer throw)
+- Gate `demos:tools:check`; `mcp:demos:smoke` 36/36
+
+### Owner smoke (pending)
+- [ ] Settings → MCP: mint a token with **Live Demos**; connect Claude (Desktop or claude.ai)
+- [ ] Ask Claude to "create a Live Demo for a coffee shop landing page" → a draft appears in the tree with index.html and styles.css
+- [ ] Ask it to change the headline → it reads, patches (not rewrites) index.html, then renders the draft and describes what it sees
+- [ ] Ask it to add a script with a deliberate error → its render reports the error; it fixes it
+- [ ] Ask it to publish → it gives you the address (after the notetrellis wildcard is live)
+- [ ] A token WITHOUT Live Demos can list and read a demo but is refused writing, with the grant named
+
+### L2b — demos in Finder (same branch)
+- [ ] My Garden in Finder: a Live Demo shows as a folder; its index.html / styles.css open in any editor
+- [ ] Edit styles.css in VS Code → the demo's draft shows the change; the file is still a code item in DG (opens in the code editor)
+- [ ] Create a new app.js in the demo's Finder folder → it appears in DG as a code item; drop a PNG in → it's a file
+- [ ] `npm install` something inside a demo folder → node_modules shows as "not synced" and stays on the Mac
+- [ ] Add a .dgignore with `dist/` → a dist folder stays on the Mac; `!node_modules` in it changes nothing
+- [ ] Drag one demo folder into another in Finder → refused; note what the extension shows
+
+### Owner decisions
+- [ ] Production rendering backend (`DEMO_RENDER_CDP_URL`): home-server browserless, `@sparticuz/chromium` in a function, or a hosted service
+
+## December 3, 2026 — DG sends email
+
+Branch `feat/outbound-email` (worktree `.claude/worktrees/email`, DB `dg_email`). Plan: [OUTBOUND-EMAIL-PLAN.md](OUTBOUND-EMAIL-PLAN.md). Migration `20261203120000_outbound_email`; no TipTap change → no Hocuspocus redeploy.
+
+### Shipped
+- ✅ Email seam (Resend): categories, suppression, delivery log, webhook, unsubscribe, React Email layout.
+- ✅ Account mail 1–5: verify, password reset (new — none existed), new-device sign-in, app connected, role changed / deleted; admin test send + resend verification.
+- ✅ Owner alerts 18–21: new user, failed job, feedback (not owners'), first rate-limit trip.
+- ✅ Notification emails 7–10, 13 via `publishEvent`; invitations to non-users (6) + attach on verification.
+
+### Found
+- ⚠ All four Vercel crons 405 on GET and have never run in prod. Not changed here — enabling them starts the trash purge (run `scripts/trash-subtree-backfill.ts` dry run first).
+
+### Owner smoke (pending — domains verified 2026-12-03; add `notify.thinketh.is` in Resend and set `EMAIL_FROM` to it first)
+See the checklist at the end of OUTBOUND-EMAIL-PLAN.md.
+
+### Owner-run after deploy (prod)
+- `npx prisma migrate deploy` (adds 4 tables, 4 enums, `User.emailVerifiedAt`; backfills Google users as verified).
+- Resend → Webhooks → `https://www.davidvalentine.org/api/email/webhook` (email.delivered, email.bounced, email.complained) → `RESEND_WEBHOOK_SECRET` on Production.
+
+## December 3, 2026 — Live Demos L1 (branch `feat/live-demos`)
+
+Plan: `LIVE-DEMOS-PLAN.md`. Platform domain moved to thinketh.is (DNS verified 2026-12-03, `PLATFORM_DOMAIN` switched and redeployed).
+
+### Shipped (local, not pushed)
+- `demo` content type + `DemoPayload` / `DemoRelease` / `DemoPreviewToken` / `DemoEvent` (migration `20261205120000_live_demos`)
+- + New → Code submenu (Code Snippet, HTML Document, Live Demo…); New Live Demo dialog (blank starter, or point at an existing folder)
+- Publish → immutable releases with preflight (secret scan blocks); rollback; unpublish; pause; expiry
+- Demo host (`proxy.ts` first branch → `app/demo-host`), draft token hosts, page-view logging
+- Viewer (iframe, widths, Draft/Live) + right-sidebar Live Demo tab
+- Gate `demos:host:check` (27 checks, mutation-tested)
+
+### Owner smoke (pending)
+- [ ] + New → Code → Live Demo… → Blank starter → the draft preview shows the starter page
+- [ ] Publish → open the address in a private window → page loads; the sidebar counts the view
+- [ ] Add a file containing `sk_live_…` → Publish is blocked and names the file
+- [ ] Set expiry to yesterday → the address shows "This preview has ended"; +7 days → it's back
+- [ ] Select a demo, press "+" → New Live Demo shows Location "beside the demo" and creates it there, not inside
+- [ ] Drag a demo (or a folder holding one) into another demo → refused with "A Live Demo can't go inside another Live Demo"
+- [ ] "+" inside a demo → no Person / Group, Reader, AI image or Live Demo…; File Upload is there
+- [ ] Duplicate a demo → the copy is a Draft at a new address; the original's live site is unchanged
+
+### Owner-run (prod)
+- [ ] `prisma migrate deploy` (migration `20261205120000_live_demos`)
+- [ ] Vercel env `LIVE_DEMOS_ORIGIN=notetrellis.com` (Production)
+- [ ] notetrellis.com nameservers → `ns1.vercel-dns.com` / `ns2.vercel-dns.com`; apex + www → 308 redirect to thinketh.is; then `*.notetrellis.com` added to the project (agent can add it once the nameservers move)
+
+## December 2, 2026 (night) — Every note holds content; the trash works again
+
+Branch `feat/note-nesting` (worktree `.claude/worktrees/note-nesting`). Plan + every finding: [NOTE-NESTING-PLAN.md](NOTE-NESTING-PLAN.md). No migration, no TipTap change → no Hocuspocus redeploy.
+
+### Shipped
+- **Trash works on subtrees.** Delete stamps the item and everything inside it with one instant; restore brings back exactly that; purge removes the subtree in one statement, rows before blobs. The nightly purge had failed since ~Jan (prod: 463 rows past the window) on the parent→child FK, deleting file blobs before the failing row delete.
+- **Every note holds content** (`lib/domain/content/containers.ts`): drop, "+ New", paste, Add inside, move, uploads, MCP and AI tools. A note holding nothing yet nests a drop after a 600 ms hover (arming fill); the preview is always where the item lands.
+- A note's **Contents** section shows once it holds something (collapsed). **Duplicate** asks: only the item, or with everything inside.
+- AI: every note read lists what the note holds (live, no model call); the context refresh reaches notes' children; charter quest artifacts home inside the charter.
+- **Icons:** folders take custom icons (view icons carried over); documents never do, and each kind (Word, Excel, PowerPoint, PDF, Markdown, text, code…) has its own glyph and tint.
+- #327 follow-ups: Add › document inside a charter no longer 400s; moved / re-viewed items no longer re-read stale for 30 s.
+
+### Owner smoke (pending)
+- [ ] Select a note, press "+" → New note: it lands inside the selected note. Select a PDF, press "+": it lands beside the PDF (in its folder).
+- [ ] Drag a note slowly onto the middle of a note that holds nothing: a line shows beside, the row fills, then highlights; release → nested. Release before the fill completes → placed beside.
+- [ ] Drag onto a note that already holds items, or onto a folder: it highlights at once. Drag onto a file's middle: only a line, never a highlight; it lands beside.
+- [ ] Open a note that holds items: a collapsed "Contents" bar under the body; a note holding nothing shows no bar. Drop the first item into a note while it's open → the bar appears.
+- [ ] Right-click a note → Add → Word document: created inside the note.
+- [ ] Duplicate a note that holds items → the dialog defaults to "Only this item"; both choices do what they say.
+- [ ] Delete a note that holds items → the dialog says how many go with it; Settings → Trash shows one entry "with N items inside"; Restore → all of it back, nested.
+- [ ] Search for a word in a child of a trashed note → not found; restore → found.
+- [ ] Right-click a folder → Change Icon works; a gallery/kanban folder keeps its old icon (after the backfill); switching its view no longer changes the icon.
+- [ ] A Word file, an Excel file, a PowerPoint, a PDF and a note side by side: five different icons; no Change Icon on the documents.
+- [ ] Ask the chat about a note that holds items ("what's under this note?"): it lists them without opening each.
+- [ ] Change a note's Contents view to Kanban, reopen within 30 s → Kanban (not the old view).
+
+### Owner-run after deploy (prod)
+1. `DATABASE_URL=… npx tsx scripts/trash-subtree-backfill.ts`: read the dry run. **It lists what the next nightly purge will permanently delete** (~463 trashed items plus everything under them); restore anything you want first, then `--apply`.
+2. `DATABASE_URL=… npx tsx scripts/backfill-folder-view-icons.ts` → `--apply`.
+
+## December 5, 2026 — The Finder helper for the Desktop app (on #336)
+
+Three commits on `feat/desktop-m1` (PR #336, Desktop M1). Details: `FILE-PROVIDER-PLAN.md` Phase 3.
+
+### Shipped (on the PR)
+- ✅ Shipping IDs `is.thinketh.garden` / `.FileProvider` / App Group `NL5KNKV4FU.is.thinketh.garden`; token in the App Group (Keychain code removed).
+- ✅ Helper commands Electron execs: `--configure`, `--register-domain`, `--resolve`, `--status`, `--signal`, `--remove-domain`, pollers.
+- ✅ Debug builds = `is.thinketh.garden.dev` dev host; Release (embedded) = shipping IDs at version 0.
+
+### Owner (pending)
+- ⚪ #336 smoke: install to /Applications, sign in, switch My Garden on in System Settings, note the sidebar label, open a `.dgnote`, Remove My Garden.
+- ⚪ After 2026-12-11: confirm a build with no provisioning profile still loads after a week.
+- ⚪ Decide: tag sync between Finder and the garden.
+
+## December 4, 2026 — The garden in Finder, writable (File Provider 1b + Phase 2)
+
+Merged as PR #334. Details: `FILE-PROVIDER-PLAN.md` (1b finished, Phase 2 built).
+
+### Shipped (local)
+- ✅ Shared move / rename / trash / store-file services; the web routes and Finder use the same rules.
+- ✅ Finder writes: rename, move, trash ↔ Put Back, delete, create, saves, large files (presigned); owner smoke 7/7 on the first set.
+- ✅ Three-way block-level `.dgnote` merge (live-document-safe), keep-both on conflict; `sync:merge:check`.
+- ✅ Helper (adaptive poll, Redis-only peek), web tree self-refresh, Keep Downloaded.
+- ✅ Keychain token — dropped 2026-12-05 (decision D6): the token stays in the App Group file.
+
+- ✅ Owner smoke: read-only 15/15, writes 7/7, combined writes + Phase 2 PASS (2026-12-04).
+
+### Owner (pending)
+- ✅ After merge (2026-12-04): Secret Manager `digital-garden-redis-url` → Hocuspocus redeploy (revision 00016-czf) → prod `prisma migrate deploy` (both sync migrations; 1981 sync rows, 47 triggers).
+- ✅ Xcode re-sign-in no longer needed (Keychain dropped).
+
+## December 2, 2026 (night) — The garden in Finder (File Provider 0 → 1a)
+
+Branch `feat/file-provider-spike` (unpushed). Plan: `FILE-PROVIDER-PLAN.md`; server design: `FILE-PROVIDER-SYNC-API.md`.
+
+### Shipped (local)
+- ✅ Phase 0 spike: placeholders, eviction, CRUD, remote change, offline retry, keep-both conflicts, `.dgnote` UTI/Open With/Quick Look.
+- ✅ Layout B spike (notes that hold content): pair follow, clash rule, trash/drag-out recovery, cycles, tags, offline; owner Finder checks 4/4.
+- ✅ 1a read API: trigger cursor + purge log, Redis counter, `garden:sync`, change feed, downloads, `sync:check` gate, trigger smoke.
+
+### Owner (pending)
+- ✅ Migration 2 `20261202130000_content_sync_row_links` committed (`9d692ff0`); 22/22 trigger cases, drift clean.
+- ✅ Secret Manager secret `digital-garden-redis-url` created (2026-12-04).
+- ✅ Production `prisma migrate deploy` for both migrations (2026-12-04).
+
+### Next
+- ✅ Read-first: extension on the real API ("Digital Garden (dev)"): browse + download read-only; exact sizes in the feed.
+- ⚪ 1b writes (create/upload/rename/move/trash ↔ Put Back, cycles, `:contents` translation, delete-rule setting).
+- ⚪ Separate bug PR: OnlyOffice save-back never uploads the edited bytes — filed as **#331**.
+
+## December 2, 2026 — Charters hold content
+
+Branch `feat/charter-nesting` (worktree `.claude/worktrees/charter-nesting`). No migration, no TipTap change.
+
+### Shipped
+- Drop / create / paste inside a charter note; children are ordinary primary content (`parentId` = charter), free to drag in and out.
+- Collapsible "Contents" section (the folder view) under a folder's notes (default open) and a charter's body (default collapsed), remembered per item.
+- Set View on a charter's context menu; the charter's view lives in its own `FolderPayload`.
+
+### Owner smoke (pending)
+- [ ] Right-click a charter → Add → Note: the note appears nested under the charter.
+- [ ] Drag a note onto the middle of a charter row: it highlights and the note nests; drag it back to a folder: it leaves.
+- [ ] Open a charter: a collapsed "Contents" bar under the body; open it → children in list view; switch to Kanban → persists on reload.
+- [ ] Open a folder: notes bar on top, Contents open below; collapse Contents → the notes take the panel.
+- [ ] Unmark a charter that holds items: the items stay under it and can be dragged out.
+- [ ] Kanban: each card is one even surface — no darker box behind the title; an empty note shows no blank line.
+- [ ] With a folder open in any view, rename / move / delete one of its items from the tree: the view updates within a few seconds, without flashing "Loading".
+- [ ] Open a database: one "View as" button at the right of the view tabs; click it → the same icon strip folders use.
+- [ ] Pick Kanban on a table with a Status column → a "Kanban" tab opens grouped by status; drag a card to another column → the cell changes in Grid.
+- [ ] Pick Kanban again from Grid → it reopens the same Kanban tab (no second one); your Grid view is unchanged.
+- [ ] Pick Dashboard → one tile per row with its fields; drag and resize a tile, reload → it stays put.
+- [ ] Pick Canvas → one node per row; drag a node, reload → it stays; a relation to rows of the same table draws as a labelled arrow.
+- [ ] View as on a Kanban: the panel shows Group by (only Status/Select/Checkbox columns, with their types) and Card fields; tick fields → cards show exactly those, drag to reorder; Automatic resets.
+- [ ] Gallery shows Cover (File/URL columns); Dashboard shows Tile fields; Canvas shows Lines from (its relation columns).
+- [ ] Option order in the column editor = Kanban column order; the dashed "No ‹column›" row places the no-value column; hide/unhide a Kanban column from its header.
+
+## December 2, 2026 (evening) — Database AI summaries follow the schema
+
+Branch `feat/database-summaries-follow-schema` (worktree `.claude/worktrees/db-summary-hash`).
+
+### Shipped
+- `computeSourceHash` hashes a database's schema inputs (`schemaSemantics`), so schema edits make its stored AI summary stale instead of being cleared as over-marked.
+- Legacy hashes re-baselined without spend unless a column changed after generation.
+- New gate `data:summary-hash:check` (in `build`).
+- Owner-run `scripts/mark-stale-database-summaries.ts` for summaries the bug already left behind.
+
+### Deploy
+- Vercel only. No migration. No Hocuspocus redeploy.
+- Then, once, against production (owner): dry run, review the list, `--apply`.
+
+## December 2, 2026 (later) — The assistant knows what new rows start with
+
+Branch `feat/defaults-reach-the-assistant` (worktree `.claude/worktrees/defaults-followup`). Follow-up to PR #325.
+
+### Shipped
+- The AI schema digest (chat and MCP) names each column's default; #325 had put it only in the schema export.
+- `insert_rows` / `garden_insert_rows` report the defaults that filled left-out columns, read back from the database; rejected cells are described truthfully.
+- MCP insert receipt in `structuredContent` as well as text (Claude Code shows only the structured channel).
+- BACKLOG: deferred defaults (person, note link, file, relation, stored timezone).
+
+### Deploy
+- Vercel only. No migration. No Hocuspocus redeploy.
+
+## December 2, 2026 — Database polish: starting values, a Canceled state, format-aware marks
+
+**PR #325 merged `03ee93eb`; Vercel deployed.** Branch `feat/status-defaults-and-number-icons` (worktree removed).
+
+### Shipped
+- Every simple value type chooses what new rows start with — text, long text, number, date (a fixed date, or **Today**/**Now** resolved on the creator's device), URL, email, phone, plus status, select and lists (`config.defaultValue` / `defaultToday`; checkbox keeps `defaultChecked`). One resolver, `resolveColumnDefault`, stamped in `createRows` and re-encoded there. New status columns start at their first To-do option. Person, note-link, file and relation defaults deferred.
+- Fourth status group, **Canceled** (closed without finishing); one `STATUS_GROUPS` list replaces seven hand-copied unions.
+- Number columns show `$ € £ … ¤` / `%` as their mark (header, schema rail, hidden-columns list) through one `columnGlyph()`.
+- Fix: "+ New option" from a cell applies instead of erroring; pasting several new values into a free-form list no longer erases all but the last.
+- Database notices clear themselves (7s; 12s with Undo; paused while hovered or focused).
+
+### Deploy
+- Vercel only. No migration (column config is JSON). No Hocuspocus redeploy.
+
+## December 1, 2026 — MCP: charters and schema editing
+
+Branch `feat/mcp-charters-schema` (worktree `.claude/worktrees/mcp-charters`). Plan: `MCP-CHARTERS-AND-SCHEMA-PLAN.md`.
+
+### Shipped
+- `garden_change_columns` — add / describe / options / move, plan → apply with `expectSchema`, read-back outcomes; `garden:write-schema` grant (Settings → MCP shows "Change columns").
+- Charters over MCP: compiled default read with banner (both channels), `parts: ["source"]`, `CHARTER ·` in search and tree, `types: ["charter"]`, MCP-phrased manifest + preflight; chat's manifest resolves through the same resolver.
+- `garden_record_sitting`; a charter in reach brings its own ledgers.
+- `writeCells` row lock (lost-update fix); grid select-all, row numbers, URL links open.
+- PR #306 merged into this branch. Renames and deletes over MCP are ISOLATED tools (`garden_rename_columns`, `garden_delete_columns`) with their own grant and the user's request required; deleted columns restore from the side panel.
+- Column protection ("Protect from AI changes"); new-quest race closed with an advisory lock.
+- Sort and filter from the column header: hover ⌄ (and right-click) → Sort ascending / descending / Remove sort / Filter by this column…; header arrow and filter marks; a table with no view gets its first view on the first header sort or filter. The Sort and Filter bar is unchanged.
+
+### Deploy
+- Vercel only. No migration. No Hocuspocus redeploy.
+- Existing MCP tokens lack `garden:write-schema`: mint a new token or reconnect through OAuth consent to use column editing.
+
+### Smoke (owner, production)
+- [ ] From Claude Code, `garden_read` a charter with no `parts` → the visible result opens with the CHARTER banner and the compiled phases
+- [ ] `garden_search` for a word in a charter's title → the hit reads `CHARTER · "<title>"`
+- [ ] `garden_read` a charter with `parts: ["source"]` → the raw note and its `updatedAt`
+- [ ] An existing token calls `garden_change_columns` → refusal names `garden:write-schema`
+- [ ] New token: `plan` adding a column that already exists → `already_present`, nothing written
+- [ ] Rename a column in the grid between `plan` and `apply` → apply refused with a fresh plan; nothing written
+- [ ] "Add Salary after Company" → plan, apply → Salary sits after Company; inbox notice arrives
+- [ ] A charter whose manifest marks a column missing → ask the client to add it → `garden_read` the charter again resolves it
+- [ ] `garden_record_sitting` on an existing quest → Sittings +1, Items added, master ledger shows the same numbers
+- [ ] Grid: header checkbox selects all loaded rows; row numbers show at rest; clicking a URL cell's text opens the link
+- [ ] A token with only "Change columns" calls `garden_rename_columns` → refusal names `garden:rename-delete-columns`
+- [ ] "Rename Stage to Pipeline" from a client → plan, apply → renamed; the inbox notice quotes the request and warns about hand-typed links
+- [ ] "Delete the Notes column" → plan, apply → gone; side panel → Deleted columns → Restore brings it back with its values
+- [ ] Protect a column in its editor → shield appears; ask a client to rename, delete, move or re-describe it → refused, naming the protection; its cells still accept writes
+- [ ] Two clients record the first sitting of the same new quest at once → one quest row, one quest ledger
+- [ ] Hover a column header → ⌄ appears; Sort descending → rows reorder, an ↓ shows on the header, the Sort bar reads 1
+- [ ] Right-click another header → Sort ascending → it becomes sort 1, the first column's arrow reads 2
+- [ ] ⌄ → Filter by this column… → the Filter panel opens with that column chosen; Apply → a filter mark shows on the header
+- [ ] A brand-new table (no view) → header sort → a "View 1" appears and the rows sort
+
+## November 21, 2026 — Hosted apps can find the garden's sign-in (MCP OAuth)
+
+Branch `feat/mcp-oauth-discovery`. The 401 from `/api/mcp` pointed hosted clients at `/.well-known/oauth-protected-resource`, which 307'd to `/` through the public catch-all; behind it there was no issuer at all.
+
+### Shipped
+- RFC 9728 protected-resource metadata (bare + `/api/mcp` suffixed) and RFC 8414 issuer metadata, anonymous 200 JSON on the request's public origin; `proxy.ts` passes `/.well-known/oauth-*` through.
+- Dynamic client registration, consent at `/oauth/authorize` (the Settings → MCP grant form, extracted to `components/settings/mcp/McpGrantFields.tsx`), PKCE token endpoint minting an `McpToken` (`issuedVia: "oauth"`).
+- `pnpm mcp:oauth:check` (build ⇒ CI) + `--live <url>`; `pnpm mcp:oauth:smoke` (full flow + PAT still works).
+
+### Migration (owner-run, before deploy)
+- `20261121120000_mcp_oauth` — two new tables (`McpOAuthClient`, `McpOAuthCode`); additive.
+
+### Smoke (owner, production, after the migration)
+- `pnpm mcp:oauth:check -- --live https://davidvalentine.org` green.
+- claude.ai custom connector → consent → tools listed; Codex PAT still connects.
+
+## October 21, 2026 — Every row shows up, and the assistant can take back what it wrote
+
+**Tree**: worktree `.claude/worktrees/db-rows`, branch `feat/database-rows-paging-and-ai-delete` (off `origin/main` at `00cf6377`)
+**Plan**: `MCP-DATABASE-REACH-PLAN.md` §2.8 revision note (2026-10-21)
+**Status**: typecheck / lint 149 (0 errors, none new) / `data:delete-policy:check` (section C new) / `mcp:surface:check` (6 new checks) green; migration `20261021180000_data_row_drafted_by` applied to the local dev DB, **prod deploy owner-run after merge**; `pnpm mcp:rows:smoke` 24/24 against a dev server; headless grid smoke green
+
+### Shipped
+- **Row paging in the grid.** The table route pages at 100 and always said so (`total`, `nextCursor`), but no client ever asked for page two: a 333-row production table read as "100 rows". The grid now shows `100 of 333 rows`, fetches the next page as you near the bottom, and offers **Load more** under the board, list and gallery layouts; a reload (undo, view switch) keeps however many rows you had; **New row** loads up to the row it just made. Sorted views, which had no continuation at all, page by offset (`RowPageCursor.offset`, the one accepted offset path). `garden_query_rows` follows the same cursor in both orders.
+- **Row authorship.** `DataRow.draftedBy / draftedByRef / draftedAt`, stamped by chat `insert_rows` (conversation) and MCP `garden_insert_rows` (token); `lib/domain/data/authorship.ts` is the rule, `server/authorship.ts` the one query.
+- **"Ask me" asks only about the user's rows.** Chat: `needsApproval` is false when every row is AI-drafted (inbox notice instead). MCP: the assistant's own rows go at once; a mixed set asks when the client declared elicitation and otherwise holds the user's rows, naming them; a user-only set on a client that cannot ask is refused with the remedy.
+- **The MCP reads what the client declared** (`clientCanElicit`): the request envelope on the 2026 era, `initialize` on the 2025 era — which this stateless route never sees, so the ChatGPT wall was every 2025-era client's wall. The dead `era === "legacy"` branch is gone; the two gates now forbid it.
+
+### Migration (owner-run, before deploy)
+- `20261021180000_data_row_drafted_by` — additive: three nullable columns on `DataRow`. Deploys ahead of code safely.
+
+### Smoke (owner, production, after the migration)
+- [ ] **Smoke paging:** open the Job Opportunities Library → header reads `100 of 333 rows` → scroll to the bottom → rows keep loading until the header reads `333 rows` and no Load more footer remains.
+- [ ] **Smoke paging-sorted:** sort a view by a column → scroll to the bottom → the rest loads in that order.
+- [ ] **Smoke paging-new-row:** on the full table click New row → the new last row is visible and editable.
+- [ ] **Smoke ai-delete-own:** from ChatGPT (or any MCP client), insert two rows with `garden_insert_rows`, then delete them → deleted without a prompt; an inbox notice names them.
+- [ ] **Smoke ai-delete-held:** ask the same client to delete one of those plus a hand-written row → the AI row goes, the result names the held row and the remedy.
+- [ ] **Smoke ai-delete-chat:** in the in-app chat, `insert_rows` two rows then ask to delete them → no approval card, inbox notice posted; ask to delete a hand-written row → the card appears.
 
 ## October 15, 2026 — Research in the reader, slice 1: find, resolve, save (`+ → Reader → Research`)
 

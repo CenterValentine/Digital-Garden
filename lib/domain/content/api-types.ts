@@ -108,6 +108,8 @@ export interface ContentDetailResponse {
     id: string;
     title: string;
   } | null;
+  /** Live children that aren't references — what this item holds. */
+  heldCount?: number;
 
   // Full payload data (one of these will be present)
   note?: {
@@ -158,12 +160,18 @@ export interface ContentDetailResponse {
     templateMetadata: Record<string, unknown>;
     renderMode: string;
     templateEngine: string | null;
+    /** `textBodyHash(html)` — echo it in `X-Body-Hash` when saving. */
+    bodyHash?: string;
   };
   code?: {
     code: string;
     language: string;
     metadata: Record<string, unknown>;
+    /** `textBodyHash(code)` — echo it in `X-Body-Hash` when saving. */
+    bodyHash?: string;
   };
+  /** Code and HTML items inside a Live Demo: the (outermost) demo, so the viewer can link to its preview. */
+  enclosingDemo?: { id: string; title: string } | null;
   // Phase 2: Folder payload
   folder?: {
     viewMode: string;
@@ -228,8 +236,12 @@ export interface CreateContentRequest {
    * whose placeholder row is at the top. Absent = the default displayOrder
    * (0), so other callers — imports, AI tools, the extension — keep the order
    * they had (a bulk import placed "top" would reverse itself).
+   *
+   * `{ afterId }` = right after that sibling (the row a "+" create was made
+   * beside — create-target.ts resolveCreateAnchor). Falls back to "top" when
+   * the sibling isn't in the list.
    */
-  position?: "top";
+  position?: "top" | { afterId: string };
   categoryId?: string | null;
   peopleGroupId?: string | null;
   personId?: string | null;
@@ -285,6 +297,14 @@ export interface CreateContentRequest {
    * than chaining, so a shortcut always points at real content.
    */
   shortcutTargetId?: string;
+
+  /** Live Demo fields, used with `contentType: "demo"` (extensions/live-demos/server/create.ts). */
+  demo?: {
+    slug?: string;
+    expiresAt?: string | null;
+    siteRootId?: string | null;
+    source?: Record<string, unknown>;
+  };
 }
 
 export interface UpdateContentRequest {

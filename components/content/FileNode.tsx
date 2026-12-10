@@ -27,17 +27,7 @@ import {
   ExternalLink,
   ChevronRight,
   ChevronDown,
-  Image as ImageIcon,
-  Columns3,
-  LayoutDashboard,
   Network,
-  FileVideo,
-  FileAudio,
-  FileImage,
-  FileSpreadsheet,
-  Braces,
-  Archive,
-  FileType,
   Pencil,
   GitBranch,
   Target,
@@ -46,6 +36,8 @@ import {
   MessageCircle,
   User,
   Users,
+  Ban,
+  Globe,
 } from "lucide-react";
 import { format } from "date-fns";
 import { useLongPress } from "@/components/common/useLongPress";
@@ -76,9 +68,13 @@ import {
 import {
   acceptsDropInto,
   dropEdgeAt,
+  needsNestDwell,
+  NEST_DWELL_MS,
   type DropEdge,
 } from "@/lib/features/content/drop-rules";
-import { noteDropEdge } from "@/lib/features/content/drop-edge";
+import { clearDropHover, noteDropEdge } from "@/lib/features/content/drop-edge";
+import { documentIconFor, supportsCustomIcon } from "@/lib/domain/content/document-icons";
+import { holdsContent } from "@/lib/domain/content/charter-container";
 import { useTreeStandInStore } from "@/state/tree-stand-in-store";
 
 /**
@@ -289,9 +285,37 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
   // one that can't shows a line on the half the pointer is in — where
   // FileTree will place the drop, beside this row.
   const [dropEdge, setDropEdge] = useState<DropEdge>("below");
-  const willReceiveDrop = node.state.willReceiveDrop;
-  const takesDropInside =
-    willReceiveDrop && acceptsDropInto(data, tree.dragNodes.map((dragNode) => dragNode.data));
+  const hoveredForDrop = node.state.willReceiveDrop;
+  // react-arborist marks the row under the pointer whether or not the drop
+  // is allowed; `tree.canDrop()` is its verdict (our disableDrop included —
+  // drop-rules / FileTree). A drop into the dragged item's own subtree, or
+  // anything else it refuses, must never preview a landing: the row shows
+  // that it won't go here instead (owner report, 2026-12-02: a note dragged
+  // onto its own child previewed a nest that then didn't happen).
+  const dropRefusedHere = hoveredForDrop && !tree.canDrop();
+  const willReceiveDrop = hoveredForDrop && !dropRefusedHere;
+  const dragRows = tree.dragNodes.map((dragNode) => dragNode.data);
+  const acceptsHere = willReceiveDrop && acceptsDropInto(data, dragRows);
+  // A note that holds nothing yet nests only after the pointer rests on it
+  // (drop-rules.ts NEST_DWELL_MS). `hoverSince` is when the pointer arrived
+  // on this row (drop-edge.ts — the same clock FileTree's release reads);
+  // the timer flips `armedSince` to it once the dwell has passed.
+  const waitsToNest = acceptsHere && needsNestDwell(data, dragRows);
+  const [hoverSince, setHoverSince] = useState<number | null>(null);
+  const [armedSince, setArmedSince] = useState<number | null>(null);
+  useEffect(() => {
+    if (!waitsToNest || hoverSince === null) return;
+    const timer = window.setTimeout(
+      () => setArmedSince(hoverSince),
+      Math.max(0, hoverSince + NEST_DWELL_MS - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [waitsToNest, hoverSince]);
+  const armed = hoverSince !== null && armedSince === hoverSince;
+  const takesDropInside = acceptsHere && (!waitsToNest || armed);
+  // Arming: the row shows where the drop lands NOW (the beside line) and a
+  // fill growing toward "inside", so the switch is never a surprise.
+  const nestArming = waitsToNest && !armed;
   const dropBesideEdge: DropEdge | null = willReceiveDrop && !takesDropInside ? dropEdge : null;
   const isMultiSelected = isSelected && tree.selectedNodes && tree.selectedNodes.length > 1;
 
@@ -334,7 +358,12 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
   // Get icon based on content type or custom icon
   const getIcon = () => {
     const iconSize = "h-4 w-4";
-    const iconColor = data.iconColor || "text-gray-600 dark:text-gray-400";
+    // A custom icon or colour applies only where the user may set one
+    // (document-icons.ts, owner D3b): a document always looks like itself,
+    // even if an icon was stored on it before the rule.
+    const customizable = supportsCustomIcon(data);
+    const iconColor =
+      (customizable && data.iconColor) || "text-gray-600 dark:text-gray-400";
 
     // A shortcut has no content of its own, so it borrows the target's icon —
     // the corner arrow is what marks it as a pointer. A generic icon would
@@ -358,7 +387,7 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
     }
 
     // Render custom icon if set
-    if (data.customIcon) {
+    if (customizable && data.customIcon) {
       if (data.customIcon.startsWith("emoji:")) {
         const emoji = data.customIcon.replace("emoji:", "");
         return <span className="text-base">{emoji}</span>;
@@ -396,94 +425,28 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
         return <User className={`${iconSize} text-blue-500`} />;
       }
 
-      // Show different icon based on folder view mode
-      const viewMode = data.folder?.viewMode;
-
-      switch (viewMode) {
-        case "gallery":
-          return <ImageIcon className={`${iconSize} ${iconColor}`} />;
-        case "kanban":
-          return <Columns3 className={`${iconSize} ${iconColor}`} />;
-        case "dashboard":
-          return <LayoutDashboard className={`${iconSize} ${iconColor}`} />;
-        case "canvas":
-          return <Network className={`${iconSize} ${iconColor}`} />;
-        case "list":
-        default:
-          // Default folder icon (open/closed)
-          return isOpen ? (
-            <FolderOpen className={`${iconSize} ${iconColor}`} />
-          ) : (
-            <Folder className={`${iconSize} ${iconColor}`} />
-          );
-      }
+      // A folder's icon is its own (owner D3a, 2026-12-02): a custom icon
+      // (above) or the folder glyph — its VIEW no longer picks it. Folders
+      // that showed a view icon got it as a custom icon by backfill
+      // (scripts/backfill-folder-view-icons.ts).
+      return isOpen ? (
+        <FolderOpen className={`${iconSize} ${iconColor}`} />
+      ) : (
+        <Folder className={`${iconSize} ${iconColor}`} />
+      );
     }
 
     switch (data.contentType) {
       case "note":
         return <FileText className={`${iconSize} ${iconColor}`} />;
-      case "file":
-        // Check mimeType for specific file type icons
-        if (data.file?.mimeType) {
-          const mimeType = data.file.mimeType.toLowerCase();
-
-          // Video files
-          if (mimeType.startsWith("video/")) {
-            return <FileVideo className={`${iconSize} ${iconColor}`} />;
-          }
-
-          // Audio files
-          if (mimeType.startsWith("audio/")) {
-            return <FileAudio className={`${iconSize} ${iconColor}`} />;
-          }
-
-          // Image files
-          if (mimeType.startsWith("image/")) {
-            return <FileImage className={`${iconSize} ${iconColor}`} />;
-          }
-
-          // JSON files
-          if (mimeType === "application/json") {
-            return <Braces className={`${iconSize} ${iconColor}`} />;
-          }
-
-          // Spreadsheet files
-          if (
-            mimeType === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
-            mimeType === "application/vnd.ms-excel" ||
-            mimeType === "text/csv"
-          ) {
-            return <FileSpreadsheet className={`${iconSize} ${iconColor}`} />;
-          }
-
-          // Word documents
-          if (
-            mimeType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
-            mimeType === "application/msword"
-          ) {
-            return <FileText className={`${iconSize} ${iconColor}`} />;
-          }
-
-          // PDF files
-          if (mimeType === "application/pdf") {
-            return <FileType className={`${iconSize} ${iconColor}`} />;
-          }
-
-          // Archive files
-          if (
-            mimeType === "application/zip" ||
-            mimeType === "application/x-zip-compressed" ||
-            mimeType === "application/x-rar-compressed" ||
-            mimeType === "application/x-7z-compressed" ||
-            mimeType === "application/gzip" ||
-            mimeType === "application/x-tar"
-          ) {
-            return <Archive className={`${iconSize} ${iconColor}`} />;
-          }
-        }
-
-        // Default file icon
-        return <File className={`${iconSize} ${iconColor}`} />;
+      case "file": {
+        // Every document kind has its own glyph and tint (document-icons.ts).
+        const doc = documentIconFor({ mimeType: data.file?.mimeType, fileName: data.file?.fileName });
+        const DocIcon =
+          (LucideIcons as unknown as Record<string, React.ComponentType<{ className?: string }> | undefined>)[doc.icon] ??
+          File;
+        return <DocIcon className={`${iconSize} ${doc.tone}`} />;
+      }
       case "html":
       case "template":
         return <FileCode className={`${iconSize} ${iconColor}`} />;
@@ -501,6 +464,8 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
       // that put enough of them side by side to notice.
       case "workflow":
         return <GitBranch className={`${iconSize} ${iconColor}`} />;
+      case "demo":
+        return <Globe className={`${iconSize} ${iconColor}`} />;
       case "hope":
         return <Target className={`${iconSize} ${iconColor}`} />;
       case "visualization":
@@ -881,7 +846,8 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
           await pasteTreeClipboard({
             id: data.id,
             parentId: data.parentId ?? null,
-            isFolder,
+            // A charter takes a paste inside it, as a folder does.
+            isFolder: holdsContent(data),
           });
         } : undefined,
         hasClipboard: hasTreeClipboard(),
@@ -1132,14 +1098,18 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
             : [primary];
         useTreeDragStore.getState().setDraggingNode(primary, draggedNodes);
       }}
-      onDragEnd={() => useTreeDragStore.getState().setDraggingNode(null)}
+      onDragEnd={() => {
+        useTreeDragStore.getState().setDraggingNode(null);
+        clearDropHover();
+      }}
       onDragOver={(event) => {
         // Which half of this row the pointer is in — where a drop beside it
         // lands (FileTree reads the same value through noteDropEdge).
         const rect = event.currentTarget.getBoundingClientRect();
         const edge = dropEdgeAt(event.clientY, rect.top, rect.height);
-        noteDropEdge(data.id, edge);
+        const since = noteDropEdge(data.id, edge);
         if (edge !== dropEdge) setDropEdge(edge);
+        if (since !== hoverSince) setHoverSince(since);
       }}
       onPointerEnter={() => {
         // Best-effort prefetch — warms the server-side content cache so
@@ -1152,6 +1122,22 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
         prefetchContent(contentIdOfRowId(node.id));
       }}
     >
+      {dropRefusedHere && (
+        <span
+          aria-hidden
+          className="dg-drop-refused pointer-events-none absolute inset-0 flex items-center justify-end rounded-md pr-2"
+        >
+          <Ban className="h-3.5 w-3.5 text-red-500 dark:text-red-400" />
+        </span>
+      )}
+      {nestArming && (
+        <span
+          aria-hidden
+          key={hoverSince ?? 0}
+          className="dg-nest-arming pointer-events-none absolute inset-0 origin-left rounded-md bg-primary/15"
+          style={{ animationDuration: `${NEST_DWELL_MS}ms` }}
+        />
+      )}
       {dropBesideEdge && (
         <span
           aria-hidden

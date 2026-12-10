@@ -104,8 +104,10 @@ export class NoteEditRefused extends Error {
      * `shrink` — would destroy most of the document without approval.
      * `collaboration-unavailable` — a collaborative copy exists but could not be
      * reached, so the change cannot be applied where it would survive.
+     * `finder-conflict` — a Finder `.dgnote` save overlaps a change in the live
+     * document (lib/domain/sync/note-merge.ts); the caller keeps both copies.
      */
-    readonly reason: "shrink" | "collaboration-unavailable",
+    readonly reason: "shrink" | "collaboration-unavailable" | "finder-conflict",
     message: string,
   ) {
     super(message);
@@ -147,6 +149,14 @@ export function buildNoteEditTarget(
   };
 }
 
+/** The live document as TipTap JSON — what every edit and merge starts from. */
+export function readNoteDocument(ydoc: Y.Doc): JSONContent {
+  return sanitizeTipTapJsonWithExtensions(
+    TiptapTransformer.fromYdoc(ydoc, COLLAB_FRAGMENT_FIELD) as JSONContent,
+    getCollaborationServerExtensions(),
+  ).json;
+}
+
 /**
  * Apply an edit to a live Y.Doc via a minimal diff.
  *
@@ -164,10 +174,7 @@ export function applyNoteEdit(
   const extensions = getCollaborationServerExtensions();
   const schema = getSchema(extensions);
 
-  const before = sanitizeTipTapJsonWithExtensions(
-    TiptapTransformer.fromYdoc(ydoc, COLLAB_FRAGMENT_FIELD) as JSONContent,
-    extensions,
-  ).json;
+  const before = readNoteDocument(ydoc);
 
   const { target, appendedIntoEmptyDocument } = buildNoteEditTarget(
     before,
