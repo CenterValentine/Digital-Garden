@@ -17,6 +17,7 @@ import { logger, spanPayload, withRouteTrace, withSpan } from "@/lib/core/logger
 import { regenerateAllBlockIds } from "@/lib/domain/blocks/block-id-walk";
 import { stripCommentMarks } from "@/lib/domain/content/comments";
 import { forkConversation } from "@/lib/features/conversations";
+import { OWNER_CONVERSATION } from "@/lib/features/conversations/owner-scope";
 
 /**
  * Mac-style duplicate naming (owner, 2026-09-04): "T" → "T 2" → "T 3";
@@ -350,7 +351,7 @@ async function duplicateNode(
   if (original.contentType === "chat") {
     try {
       const backing = await prisma.conversation.findFirst({
-        where: { archivedToContentNodeId: original.id },
+        where: { ...OWNER_CONVERSATION, archivedToContentNodeId: original.id },
         select: { id: true },
       });
       if (backing) {

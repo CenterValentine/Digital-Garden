@@ -49,8 +49,12 @@ export const DEMO_BACKEND_GUIDANCE =
 export const DEMO_OUTBOUND_GUIDANCE =
   'More action kinds in garden.actions.json, each with typed "input" (text, longText, email, url, number, boolean, or a list of choices; "?" = optional): "email" sends to fixed recipients — {"kind": "email", "to": ["sales@acme.test"], "subject": "Lead: {name}", "input": {"name": "text", "email": "email"}, "replyTo": "email"} (a visitor-chosen "toInput" needs "allowDomains"); "workflow" runs a workflow item INSIDE the demo — {"kind": "workflow", "workflow": "Signup flow", "input": {...}}; "vendor" calls Stripe, HubSpot or Intercom in a TEST account — {"kind": "vendor", "profile": "stripe", "secret": "STRIPE_KEY", "method": "POST", "path": "/v1/customers", "input": {...}, "body": {...}, "response": ["id"]}. "secret" is the NAME of an entry in the demo\'s .env item (create one inside the demo; live keys are refused). Inbound webhooks: "hooks": {"payments": {"verifier": "stripe", "secret": "STRIPE_WEBHOOK_SECRET", "database": "Payments", "fields": {"Event": "type"}}} receives signed events at /_dg/hooks/payments on the demo\'s address.';
 
+/** The demo assistant (L5, §7): one "ai" action per demo, a charter note, read-only tools. */
+export const DEMO_ASSISTANT_GUIDANCE =
+  'A demo can have ONE chat assistant: {"kind": "ai", "charter": "Assistant", "tools": ["quotes"], "dailyBudgetUsd": 1} in garden.actions.json. "charter" names a NOTE inside the demo (create it, then write who the assistant is, what it knows and what it must not discuss); "tools" may list only this file\'s db.read actions or vendor actions with "method": "GET" — the assistant can read, never write or send. The page talks to it with dg.chat("assistant", text, { onText: (soFar) => … }), which streams the reply and resolves with { reply, conversation, resting }; dg.chat.reset("assistant") starts over. A resting reply (budget used up, assistants switched off, no model chosen) is normal: show it like any reply. The owner picks the model (Settings → AI → Feature Routing → Live Demo Assistant) and switches assistants on in Admin → Live Demos; visitors\' chats appear in the demo\'s Live Demo tab.';
+
 /** The paragraph appended to the MCP server instructions. */
-export const DEMO_SERVER_INSTRUCTIONS = `Live Demos (content type "demo") are websites kept in the garden and published at their own address. ${DEMO_ROUTING_RULE} ${DESKTOP_FIRST}garden_demo_files to see the site, garden_demo_read / garden_demo_search, garden_demo_edit for exact-text patches (read first; pass the updatedAt you read), garden_demo_write for new or whole files, garden_demo_delete, garden_demo_render to SEE the draft (screenshot, console errors, failed requests) after changes — garden_demo_check is the quick browser-free check — and garden_demo_publish to publish, unpublish, extend, check status or switch toolchain mode. garden_demo_create starts a new demo. A demo with a build step (toolchain mode: a package.json with a build script) needs a command to run: on a desktop run it there and publish the build with the \`garden\` command; only when no desktop is available, garden_demo_run runs it in a paid cloud workspace. Never put API keys in a demo's files: anyone can read a published site, and publishing refuses files that contain them. ${DEMO_BACKEND_GUIDANCE} ${DEMO_OUTBOUND_GUIDANCE} ${DEPENDENCY_RULES_TEXT}`;
+export const DEMO_SERVER_INSTRUCTIONS = `Live Demos (content type "demo") are websites kept in the garden and published at their own address. ${DEMO_ROUTING_RULE} ${DESKTOP_FIRST}garden_demo_files to see the site, garden_demo_read / garden_demo_search, garden_demo_edit for exact-text patches (read first; pass the updatedAt you read), garden_demo_write for new or whole files, garden_demo_delete, garden_demo_render to SEE the draft (screenshot, console errors, failed requests) after changes — garden_demo_check is the quick browser-free check — and garden_demo_publish to publish, unpublish, extend, check status or switch toolchain mode. garden_demo_create starts a new demo. A demo with a build step (toolchain mode: a package.json with a build script) needs a command to run: on a desktop run it there and publish the build with the \`garden\` command; only when no desktop is available, garden_demo_run runs it in a paid cloud workspace. Never put API keys in a demo's files: anyone can read a published site, and publishing refuses files that contain them. ${DEMO_BACKEND_GUIDANCE} ${DEMO_OUTBOUND_GUIDANCE} ${DEMO_ASSISTANT_GUIDANCE} ${DEPENDENCY_RULES_TEXT}`;
 
 export interface DemoGuidanceInput {
   demoId: string;
@@ -94,6 +98,7 @@ export function demoWorkflowGuidance(input: DemoGuidanceInput): string {
   lines.push("- Changes go to the DRAFT; the public address only changes when you publish. The draft has no shareable address: never give the public address as \"the draft\".");
   lines.push(`- Backend: ${DEMO_BACKEND_GUIDANCE}`);
   lines.push(`- Outbound and webhooks: ${DEMO_OUTBOUND_GUIDANCE}`);
+  lines.push(`- Assistant: ${DEMO_ASSISTANT_GUIDANCE}`);
   lines.push(`- ${DEPENDENCY_RULES_TEXT}`);
   return lines.join("\n");
 }
@@ -149,6 +154,10 @@ export function claudeCodeSkillMarkdown(): string {
     DEMO_BACKEND_GUIDANCE,
     "",
     DEMO_OUTBOUND_GUIDANCE,
+    "",
+    "## A chat assistant",
+    "",
+    DEMO_ASSISTANT_GUIDANCE,
     "",
     "## Dependencies",
     "",

@@ -18,6 +18,7 @@ import {
 import { logger } from "@/lib/core/logger";
 import type { ConversationAssociationView } from "./types";
 import { publishConversationEvent } from "./events";
+import { OWNER_CONVERSATION } from "@/lib/features/conversations/owner-scope";
 
 /** Per-conversation cap on auto-source associations. */
 export const CONVERSATION_AUTO_ASSOC_CAP = 20;
@@ -41,7 +42,7 @@ export async function listAssociations(
   const rows = await prisma.conversationAssociation.findMany({
     where: {
       conversationId,
-      conversation: { ownerId: userId, deletedAt: null },
+      conversation: { ownerId: userId, deletedAt: null, ...OWNER_CONVERSATION },
     },
     include: {
       contentNode: {
@@ -86,7 +87,7 @@ export async function listConversationsByContent(
   // existing (conversationId, createdAt) index; filtering on non-null
   // stamps skips unhelpful legacy/system rows.
   const rows = await prisma.conversation.findMany({
-    where: {
+    where: { ...OWNER_CONVERSATION,
       ownerId: userId,
       deletedAt: null,
       associations: { some: { contentNodeId: { in: contentNodeIds } } },
@@ -354,7 +355,7 @@ async function assertConversationOwned(
   conversationId: string,
 ): Promise<void> {
   const conv = await prisma.conversation.findFirst({
-    where: { id: conversationId, ownerId: userId, deletedAt: null },
+    where: { ...OWNER_CONVERSATION, id: conversationId, ownerId: userId, deletedAt: null },
     select: { id: true },
   });
   if (!conv) {

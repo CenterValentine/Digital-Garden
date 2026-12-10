@@ -118,6 +118,9 @@ const SEAMS: Array<[string, RegExp]> = [
   // The Live Demo gateway seam (LIVE-DEMOS-PLAN §6, L3): every text cell a
   // published demo's db.read returns passes through the plain-text twin.
   ["extensions/live-demos/lib/actions.ts", /stripPrivateText\(/],
+  // The demo assistant seam (LIVE-DEMOS-PLAN §7, L5): the charter note reaches
+  // a model a stranger is talking to, rendered through this one function.
+  ["extensions/live-demos/lib/assistant-prompt.ts", /stripPrivateContent\(/],
 ];
 for (const [file, pattern] of SEAMS) {
   const source = readFileSync(resolve(process.cwd(), file), "utf8");

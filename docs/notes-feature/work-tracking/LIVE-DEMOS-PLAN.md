@@ -1,5 +1,5 @@
 ---
-status: building — **L1 MERGED (PR #340, `586abf1c`, 2026-12-06)**, prod migration applied. P0 done: thinketh.is live, notetrellis.com on Vercel nameservers with apex + www 308 → thinketh.is; `*.notetrellis.com` waits on a green production deploy (blocked 2026-12-06 by the Google-fonts build failure, fixed on `fix/self-hosted-fonts`). **L2a BUILT 2026-12-06** on `feat/live-demos-l2` (9 MCP tools incl. `garden_demo_render`; `mcp:demos:smoke` 36/36). **L2b BUILT** same branch (demos in Finder, server-side). **L2b leftovers + L2c + L2d BUILT 2026-12-08** on `feat/live-demos-l2-finish` (toolchain mode, `garden` CLI + Claude Code plugin, cloud workspaces behind the cost wall) — unsmoked; the workspace switch is default OFF. §14 holds the AI-workflow design decided 2026-12-05/06. **§15 (third-party services: HubSpot, Intercom, Salesforce, …) drafted 2026-12-08**; it extends L4–L7 and adds L4b; V1–V11 in §11 are Open; V12–V18 decided 2026-12-08. **§16 (demo dependency trust list) decided 2026-12-08** (D40–D43); it adds L2e. **L4 part 1 + L2e BUILT 2026-12-09** on `feat/live-demos-l4` (one PR, D44–D48): `.env` items, email/workflow/vendor actions (Stripe, HubSpot, Intercom test accounts), signed inbound hooks, the dependency trust list with its admin panel, MCP tools, publish/command checks and deny-by-default cloud workspaces — unsmoked in production.
+status: building — **L1 MERGED (PR #340, `586abf1c`, 2026-12-06)**, prod migration applied. P0 done: thinketh.is live, notetrellis.com on Vercel nameservers with apex + www 308 → thinketh.is; `*.notetrellis.com` waits on a green production deploy (blocked 2026-12-06 by the Google-fonts build failure, fixed on `fix/self-hosted-fonts`). **L2a BUILT 2026-12-06** on `feat/live-demos-l2` (9 MCP tools incl. `garden_demo_render`; `mcp:demos:smoke` 36/36). **L2b BUILT** same branch (demos in Finder, server-side). **L2b leftovers + L2c + L2d BUILT 2026-12-08** on `feat/live-demos-l2-finish` (toolchain mode, `garden` CLI + Claude Code plugin, cloud workspaces behind the cost wall) — unsmoked; the workspace switch is default OFF. §14 holds the AI-workflow design decided 2026-12-05/06. **§15 (third-party services: HubSpot, Intercom, Salesforce, …) drafted 2026-12-08**; it extends L4–L7 and adds L4b; V1–V11 in §11 are Open; V12–V18 decided 2026-12-08. **§16 (demo dependency trust list) decided 2026-12-08** (D40–D43); it adds L2e. **L4 part 1 + L2e BUILT 2026-12-09** on `feat/live-demos-l4` (one PR, D44–D48): `.env` items, email/workflow/vendor actions (Stripe, HubSpot, Intercom test accounts), signed inbound hooks, the dependency trust list with its admin panel, MCP tools, publish/command checks and deny-by-default cloud workspaces — unsmoked in production. **L5 BUILT 2026-12-09** on `feat/live-demos-l5` (D50–D54): the demo assistant (`ai` action + `dg.chat()`), budgets, transcripts in the Live Demo tab, the owner-chat predicate, `/api/cron/demo-sweep`; switch default OFF; live smoke 25/25 on a mock model.
 created: 2026-12-02
 updated: 2026-12-08
 owner_decisions: one demo origin for all demos — **notetrellis.com**, freed when the platform rebrands to **thinketh.is**; a subdomain per demo with a random suffix; demos are public and expire; cross-demo isolation is not a concern; the demo domain talks to DG only through fixed gateway endpoints; DG publishes one-way; everything stays in this repo; **Live Demo is a content type under + New → Code**; expiry lives on that item; no approval workflow for gateway actions; AI may publish and unpublish; drafts are visible only to their signed-in creator; prospect AI chats live 30 days; email goes through Resend (shared with notifications).
@@ -380,6 +380,9 @@ Vercel Firewall rules in front are an **owner dashboard step** (see L3).
   `Conversation` owned by the demo's creator, with `demoId`, `visitorId` and
   `expiresAt = createdAt + 30 days`. Messages, rendering and persistence are all reused,
   and you read them in the demo's AI section with the normal chat renderer.
+  *(As built, D51/D54: the model is the owner's "Live Demo Assistant" feature route, not
+  chosen per demo, and transcripts show as plain bubbles in the Live Demo tab; both
+  upgrades are in the backlog.)*
   - **One predicate keeps them out of your own chat surfaces:** `isOwnerConversation`
     (`demoId IS NULL`), applied to the chat list, chat search, `garden_chats_search` /
     `garden_chat_read`, AI context and associations. Pinned by `demos:gateway:check`.
@@ -602,10 +605,16 @@ Part 1 built 2026-12-09 with L2e (D44–D48).
 
 ### L5 — AI in demos 🗄
 
-- [ ] `ai` action + `dg.chat()` widget helper; charter; budgets; `Conversation` columns;
+Built 2026-12-09 (D50–D54). Migration `20261210120000_live_demos_assistant`.
+
+- [x] `ai` action + `dg.chat()` widget helper; charter; budgets; `Conversation` columns;
       `isOwnerConversation` predicate at the chat seams; `/api/cron/demo-sweep`.
-- [ ] If V8 is accepted: the assistant may call the demo's **read-only** `vendor` actions
-      as tools, under the same caps.
+      The predicate is `OWNER_CONVERSATION` (`lib/features/conversations/owner-scope.ts`),
+      spread into every owner-side `prisma.conversation` query (chat list/read/search,
+      associations, MCP chat tools, AI context, trash, admin AI runs, rename/duplicate).
+- [x] V8 accepted: the assistant may call the demo's **read-only** actions (`db.read`, a
+      `vendor` GET) as tools, run through the gateway's own runner (switches, fences,
+      limits, events). Writes are refused when the actions file resolves.
 - Smoke: a chatbot demo answers from its charter; the transcript appears in the demo tab,
   **not** in your chat list or MCP chat search; the budget trips; the sweep deletes a
   backdated transcript.
@@ -641,9 +650,9 @@ Part 1 built 2026-12-09 with L2e (D44–D48).
 | Gate | Phase | Pins |
 |---|---|---|
 | `demos:host:check` | L1 | Host allowlist, expiry/pause/kill per request, draft tokens, what never publishes |
-| `demos:gateway:check` | L3 (+L5) | Actions file parsing, frozen releases, the order of checks, the inside-the-demo fence (gateway + data ops), strict input, visitor scope, SDK same-origin, draft CSP; later `isOwnerConversation` seams |
-| `demos:gateway:smoke` (not in `build`; needs the local DB) | L3 | 66 end-to-end checks through `serveDemoRequest` |
-| `private:content:check` (extended) | L3 | The `db.read` egress seam |
+| `demos:gateway:check` | L3 (+L5) | Actions file parsing, frozen releases, the order of checks, the inside-the-demo fence (gateway + data ops), strict input, visitor scope, SDK same-origin, draft CSP; **L5:** read-only tools only, the assistant's order of checks, both budgets and the reservation, the limits pinned to §7, the charter render run for real (private text gone, markdown not fences), `OWNER_CONVERSATION` at every owner chat query, the sweep's kinds, the switch default OFF (mutation-tested: 12/12) |
+| `demos:gateway:smoke` (not in `build`; needs the local DB) | L3 (+L4, L5) | 115 end-to-end checks through `serveDemoRequest`; L5 drives `serveAssistant` with a mock model (no spend). Preloads `scripts/lib/tiptap-cjs-interop.mjs` so `tiptapToMarkdown` loads under tsx as it does in Next |
+| `private:content:check` (extended) | L3 (+L5) | The `db.read` egress seam; the assistant's charter render (`assistant-prompt.ts`) |
 | `env:secrets:check` | L4 | Names-only at every egress seam; live Stripe keys refused; **every profile's live key shapes refused; `oauth` entries names-only (L4b)** |
 | `demos:vendors:check` | L4 (+L4b, L6) | Host and path outside the action refused; redirects refused; no action can name a host outside a vetted profile; responses stripped to the declared shape; the secret never in a response or log; production probes refuse per profile (fixtures); each verifier accepts the vendor's documented example and rejects a changed body, an old timestamp and a replay; per-app receivers route only to pinned demos; `sign` ignores a subject in the request |
 | `containers:check` (existing) | L1 | `demo` classified as a holder |
@@ -705,6 +714,11 @@ All new gates go into `build` and `ci:gates` and are mutation-tested before merg
 | D46 | **Demo email is its own `EmailCategory` (`demo`)**, and every outbound kill switch (email, Stripe, HubSpot, Intercom) **defaults ON**: off answers 503 at once. They are emergency brakes, not opt-ins; the paid sandbox switches stay default OFF (2026-12-09) |
 | D47 | **"Fresh sign-in" = a session created in the last 30 minutes** (`Session.createdAt`, which renewals never move). The admin panel offers *Sign in again* through Google; the writer re-checks it, so a stolen older cookie can't change the list (2026-12-09) |
 | D48 | **L2e details:** lockfiles are read as text with no YAML dependency (pnpm 9 and npm v2+; yarn/bun refused for a toolchain publish); a locked version whose publish time can't be confirmed BLOCKS; the registry's small metadata format is used first (`modified` older than 7 days proves every version old enough), the full document only for packages changed this week; a trusted name is never its own look-alike; chat dependency tools wait for chat demo tools (2026-12-09) |
+| D50 | **The demo assistant is off until the owner turns it on.** `liveDemos.assistant` defaults OFF (it spends the owner's money, unlike the D46 emergency brakes); `liveDemos.assistantDailyUsd` caps all assistants together (default $2/UTC day); each `ai` action has its own `dailyBudgetUsd` (0.05–5, default 1). Over a budget, off, unrouted or unpriced → a 200 "resting" reply, the reason logged for the owner (2026-12-09) |
+| D51 | **The model is the owner's "Live Demo Assistant" feature route, primary model only** — no fallback chain mid-stream (a stream can't be replayed on a second model without double billing). A model with no price row can't be budgeted, so the assistant rests. A per-demo model choice is deferred (2026-12-09) |
+| D52 | **The budget ledger is `DemoEvent.costUsd` (kind `ai`).** Before the model runs, the reply's worst case (every step resends the prompt + full output) is reserved under a per-owner advisory lock, global checked first; the actual cost replaces it after. Usage telemetry counts demo spend on purpose — it is the owner's money (2026-12-09) |
+| D53 | **The charter is a note inside the demo, read live and fenced on every call**; private text and comment anchors are stripped before it becomes markdown (a private-content seam). A conversation belongs to the visitor cookie that started it; anyone else naming it gets a new one (2026-12-09) |
+| D54 | **Transcripts are the owner's, never in their chat surfaces.** `OWNER_CONVERSATION` (`demoId: null`) is spread into every owner-side conversation query, admin AI runs and trash included; the Live Demo tab reads them as plain bubbles (the full chat renderer is deferred). The daily sweep hard-deletes expired transcripts and prunes only LOG event kinds older than 90 days — `record`/`change` stay (2026-12-09) |
 | Open | §4 interface details (dialog wording, viewer layout, what the tree shows) — owner refinement |
 | Open | Do support items (databases, workflows) appear in the publish preview's "not published" list, or stay silent? |
 | V1 ✓ | **One generic `vendor` action kind** with per-vendor profiles (host, auth, key shapes, probe, verifiers) as data, rather than a kind per vendor. Recommended (§15.3) |

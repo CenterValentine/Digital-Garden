@@ -17,6 +17,7 @@ import { prisma } from "@/lib/database/client";
 import { generateUniqueSlug } from "@/lib/domain/content/slug";
 import { publishConversationEvent } from "@/lib/features/conversations/events";
 import { logger } from "@/lib/core/logger";
+import { OWNER_CONVERSATION } from "@/lib/features/conversations/owner-scope";
 
 export const MAX_TITLE_LENGTH = 255;
 
@@ -65,7 +66,7 @@ export async function mirrorRenamedTitle(input: {
   if (contentType !== "chat") return;
   try {
     const backing = await prisma.conversation.findFirst({
-      where: {
+      where: { ...OWNER_CONVERSATION,
         archivedToContentNodeId: id,
         ownerId: userId,
         deletedAt: null,

@@ -16,6 +16,11 @@
  *      `/_dg/` paths routed before the GET-only check.
  *   5. Demo data ops: only databases inside the demo; actions frozen into
  *      releases; visitor rows never count as AI-drafted.
+ *   6. The demo assistant (L5, §7): one "ai" action, a charter note inside the
+ *      demo, ONLY read-only tools that pass the page's own checks, budgets
+ *      reserved under a lock before the model runs, and prospects' chats kept
+ *      out of every owner chat surface by ONE predicate (OWNER_CONVERSATION),
+ *      hard-deleted by the daily sweep.
  *
  * Server modules are `server-only`/Prisma, so they are pinned by source
  * assertions; the pure modules are executed. Mutation-tested (see the PR).
@@ -42,7 +47,23 @@ import { planDemoPaths } from "../extensions/live-demos/lib/paths";
 import { readDemoSettings } from "../extensions/live-demos/lib/demo-settings";
 import { DEMO_BACKEND_GUIDANCE, DEMO_SERVER_INSTRUCTIONS, claudeCodeSkillMarkdown, demoWorkflowGuidance } from "../extensions/live-demos/lib/ai-guidance";
 import { isAiDraftedRow } from "../lib/domain/data/authorship";
+import {
+  DEMO_ASSISTANT_FEATURE_ID,
+  DEMO_ASSISTANT_LIMITS,
+  assistantToolProblem,
+  buildAssistantSystemPrompt,
+  estimateReplyUsd,
+  isAssistantToolAction,
+  overBudget,
+  parseChatRequest,
+} from "../extensions/live-demos/lib/assistant";
+import { DEMO_ASSISTANT_GUIDANCE } from "../extensions/live-demos/lib/ai-guidance";
+import { PLATFORM_SETTINGS } from "../lib/domain/platform-settings/registry";
+import { lookupFeature } from "../lib/domain/ai/features/registry";
+import { readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { stripPrivateText } from "../lib/domain/content/private-content";
+import { renderCharterForAssistant } from "../extensions/live-demos/lib/assistant-prompt";
 
 let passed = 0;
 function check(name: string, fn: () => void) {
@@ -203,14 +224,17 @@ check("order: servable → declared → switched on → body → limits (429, lo
   const disabled = at("demo.settings.actionsDisabled.includes(alias)");
   const body = at("await readBody(request)", );
   const limit = at("GATEWAY_LIMITS.perVisitorPerMinute[action.kind]");
-  const fence = at("await demoOwnsDatabase(demo, action.databaseId)");
-  const run = at("await runRead(demo, action, visitor.id)");
-  assert.ok(at("await resolveGatewayDemo(match)") < declared && declared < disabled && disabled < limit && limit < fence && fence < run);
-  assert.ok(body < run);
+  const assistant = at('if (action.kind === "ai")');
+  const run = at("await runFencedAction(demo, action, body, visitor.id)");
+  assert.ok(at("await resolveGatewayDemo(match)") < declared && declared < disabled && disabled < limit && limit < assistant && assistant < run);
+  assert.ok(body < run && body < assistant);
   assert.ok(/actionsDisabled\.includes\(alias\)\) \{\s*logEvent\([^)]*"denied", "switched off"\);\s*return json\(403/.test(serve));
   assert.ok(/perVisitorPerMinute\[action\.kind\], 60\)\) \{\s*logEvent\([^)]*"limited", "visitor limit"\);\s*return json\(429/.test(serve));
   // L4: the fence guards every DATABASE kind; it is skipped only for kinds that carry no database.
-  assert.ok(/\n\s*if \(isDatabaseKind\(action\.kind\) && !\(await demoOwnsDatabase\(demo, action\.databaseId\)\)\) \{\s*logEvent\([^)]*"denied", "database outside the demo"\);\s*return json\(403/.test(serve), "the fence guards every database kind");
+  // L5: it lives in runFencedAction — the ONE path both the page and the assistant's tools run through.
+  const fenced = gateway.slice(gateway.indexOf("async function runFencedAction"), gateway.indexOf("async function runToolForAssistant"));
+  assert.ok(/^async function runFencedAction[^{]*\{\s*if \(isDatabaseKind\(action\.kind\) && !\(await demoOwnsDatabase\(demo, action\.databaseId\)\)\) \{\s*return \{ status: 403,[^;]*?outcome: "denied", reason: "database outside the demo" \};\s*\}\s*return action\.kind === "db\.read"/.test(fenced), "the fence is the first thing every run passes");
+  assert.ok(/const result = await runFencedAction\(demo, action, body, visitor\.id\);\s*logEvent\(demo, "action", alias, request, visitor\.id, result\.outcome/.test(serve), "every page call is logged with its outcome");
   assert.ok(/perDemoPerHour, 3600\)\) \{\s*logEvent\([^)]*"limited"/.test(serve), "a demo-wide hourly backstop");
 });
 check("the fence: a database is the demo's only under the demo node, owned by its owner", () => {
@@ -253,7 +277,10 @@ check("drafts block third-party scripts unless the demo opts in; published sites
 });
 check("the SDK only ever calls its own origin", () => {
   assert.ok(DEMO_SDK_JS.includes('fetch("/_dg/api/" + encodeURIComponent(action)'));
-  assert.equal((DEMO_SDK_JS.match(/credentials: "same-origin"/g) ?? []).length, 2, "both calls stay same-origin");
+  // Every fetch the SDK makes (dg.call, dg.track, dg.chat) goes to /_dg/ on its own origin.
+  const fetches: string[] = DEMO_SDK_JS.match(/fetch\("[^"]*"/g) ?? [];
+  assert.ok(fetches.length >= 3 && fetches.every((f) => f.startsWith('fetch("/_dg/')), `every fetch targets /_dg/: ${fetches.join(" ")}`);
+  assert.equal((DEMO_SDK_JS.match(/credentials: "same-origin"/g) ?? []).length, (DEMO_SDK_JS.match(/fetch\(/g) ?? []).length, "every call stays same-origin");
   assert.ok(!/credentials: "include"/.test(DEMO_SDK_JS));
   assert.ok(!/https?:\/\//.test(DEMO_SDK_JS), "no absolute URL in the SDK");
 });
@@ -294,6 +321,175 @@ check("every AI surface hears how to give a demo a backend (one sentence)", () =
   assert.ok(demoWorkflowGuidance({ demoId: "d" }).includes(DEMO_BACKEND_GUIDANCE));
   assert.ok(claudeCodeSkillMarkdown().includes(DEMO_BACKEND_GUIDANCE));
   assert.ok(DEMO_BACKEND_GUIDANCE.includes('<script src="/_dg/sdk.js"></script>') && DEMO_BACKEND_GUIDANCE.includes(DEMO_ACTIONS_FILE));
+});
+
+// ── 6. The demo assistant (L5) ─────────────────────────────────────────────
+console.log("6. the demo assistant");
+const aiFile = (actions: Record<string, unknown>) => parseDemoActionsFile(JSON.stringify({ actions }));
+check('an "ai" action needs a charter, takes only its own keys, and one per demo', () => {
+  const ok = aiFile({ quotes: { kind: "db.read", database: "Q", fields: ["A"] }, assistant: { kind: "ai", charter: "Assistant", tools: ["quotes"], dailyBudgetUsd: 0.5 } });
+  assert.deepEqual(ok.errors, []);
+  const ai = ok.actions.find((a) => a.kind === "ai");
+  assert.deepEqual(ai?.ai, { charter: "Assistant", tools: ["quotes"], dailyBudgetUsd: 0.5 });
+  assert.equal(aiFile({ a: { kind: "ai", charter: "C" } }).actions[0]?.ai?.dailyBudgetUsd, DEMO_ASSISTANT_LIMITS.defaultDailyUsd);
+  assert.ok(has(aiFile({ a: { kind: "ai" } }).errors, '"charter" names a note'));
+  assert.ok(has(aiFile({ a: { kind: "ai", charter: "C", model: "gpt-x" } }).errors, 'unknown setting "model"'));
+  assert.ok(has(aiFile({ a: { kind: "ai", charter: "C", tools: "quotes" } }).errors, '"tools" is a list'));
+  for (const bad of [0, 0.01, 5.01, "lots"]) assert.ok(has(aiFile({ a: { kind: "ai", charter: "C", dailyBudgetUsd: bad } }).errors, '"dailyBudgetUsd" is'), String(bad));
+  assert.ok(has(aiFile({ a: { kind: "ai", charter: "C" }, b: { kind: "ai", charter: "D" } }).errors, 'At most one "ai" action'));
+  assert.equal(GATEWAY_LIMITS.perVisitorPerMinute.ai, DEMO_ASSISTANT_LIMITS.perVisitorPerMinute);
+});
+check("no tools into the garden: only db.read and vendor GET, from the same file", () => {
+  const actions = [
+    { alias: "read", kind: "db.read" },
+    { alias: "add", kind: "db.insert" },
+    { alias: "mail", kind: "email" },
+    { alias: "flow", kind: "workflow" },
+    { alias: "get", kind: "vendor", vendor: { method: "GET" as const } },
+    { alias: "post", kind: "vendor", vendor: { method: "POST" as const } },
+    { alias: "bot", kind: "ai" },
+  ];
+  assert.deepEqual(actions.filter((a) => isAssistantToolAction(a)).map((a) => a.alias), ["read", "get"]);
+  assert.equal(assistantToolProblem("read", actions), null);
+  assert.equal(assistantToolProblem("get", actions), null);
+  for (const alias of ["add", "mail", "flow", "post", "bot"]) assert.ok(assistantToolProblem(alias, actions)?.includes("may only use actions that read"), alias);
+  assert.ok(assistantToolProblem("nope", actions)?.includes("isn't an action in this file"));
+  const resolve = read("extensions/live-demos/server/actions.ts");
+  const branch = resolve.slice(resolve.indexOf('if (action.kind === "ai")'), resolve.indexOf("const match = matchDatabase(action.database, databases)"));
+  assert.ok(/matchNote\(ai\.charter, notes\)/.test(branch) && /assistantToolProblem\(t, parsed\.actions\)/.test(branch), "charter resolved inside the demo; tools checked against the file");
+  assert.ok(/needsNotes \? listDemoNotes\(demo\)/.test(resolve) && /listDemoNotes[\s\S]{0,120}listDemoItems\(demo, "note"\)/.test(resolve), "the charter is a note under the DEMO node");
+});
+check("a tool call passes the page's own checks and is logged", () => {
+  const tool = gateway.slice(gateway.indexOf("async function runToolForAssistant"), gateway.indexOf("/** Entry point from"));
+  const kind = tool.indexOf("isAssistantToolAction(action)");
+  const off = tool.indexOf("demo.settings.actionsDisabled.includes(alias)");
+  const limit = tool.indexOf("GATEWAY_LIMITS.perVisitorPerMinute[action.kind]");
+  const run = tool.indexOf("await runFencedAction(demo, action, body, visitorId)");
+  assert.ok(kind > 0 && kind < off && off < limit && limit < run, "read-only → switched on → limit → fence + run");
+  assert.ok(/logEvent\(demo, "action", alias, request, visitorId, result\.outcome/.test(tool), "every tool call is a DemoEvent");
+  const server = read("extensions/live-demos/server/assistant.ts");
+  const exec = server.slice(server.indexOf("execute: async"), server.indexOf("let streamError"));
+  assert.ok(/deps\.runAction\(a\.alias, input\)/.test(exec) && !/prisma\./.test(exec), "a tool runs ONLY through the gateway's runner");
+  assert.ok(/\.filter\(\(a\): a is ResolvedAction => Boolean\(a && isAssistantToolAction\(a\)\)\)/.test(server), "the release's tools are re-checked at call time");
+});
+check("assistant order: switch → message → charter fence → model → budget (locked) → conversation → stream", () => {
+  const server = read("extensions/live-demos/server/assistant.ts");
+  const body = server.slice(server.indexOf("export async function serveAssistant"));
+  const idx = (n: string) => {
+    const i = body.indexOf(n);
+    assert.ok(i >= 0, `serveAssistant must contain: ${n}`);
+    return i;
+  };
+  const order = [
+    idx('getPlatformSetting("liveDemos.assistant")'),
+    idx("parseChatRequest(body)"),
+    idx("await demoOwnsNote(demo, ai.charterId)"),
+    idx("resolveFeatureRoute(demo.ownerId, DEMO_ASSISTANT_FEATURE_ID)"),
+    idx("pg_advisory_xact_lock"),
+    idx("await spentToday(tx, demo, utcDayStart(now))"),
+    idx("overBudget({"),
+    idx("tx.demoEvent.create"),
+    idx("prisma.conversation.create"),
+    idx("streamText({"),
+  ];
+  for (let i = 1; i < order.length; i++) assert.ok(order[i - 1] < order[i], `step ${i} out of order`);
+  assert.ok(/if \(reserve === null\) return refuse\(resting\(/.test(body), "an unpriced model can't be budgeted, so it rests");
+  assert.ok(/demoId: demo\.contentId,\s*visitorId: visitor\.id,\s*expiresAt: transcriptExpiry\(now\)/.test(body), "a transcript is filed under the demo with its expiry");
+  assert.ok(/where: \{ id, demoId: demo\.contentId, visitorId, ownerId: demo\.ownerId, deletedAt: null, expiresAt: \{ gt: now \} \}/.test(server), "a visitor continues only their own unexpired chat with THIS demo");
+  assert.ok(/maxOutputTokens: DEMO_ASSISTANT_LIMITS\.maxOutputTokens/.test(body) && /stepCountIs\(steps\)/.test(body));
+  for (const banned of ["requireAuth", "getSession", "auth/middleware"]) assert.ok(!server.includes(banned), `the assistant must not touch ${banned}`);
+});
+check("budgets: the global one first, then the demo's; reservations are the worst case", () => {
+  const base = { demoSpentUsd: 0, ownerSpentUsd: 0, reserveUsd: 0.01, demoBudgetUsd: 1, globalBudgetUsd: 2 };
+  assert.equal(overBudget(base), null);
+  assert.equal(overBudget({ ...base, demoSpentUsd: 0.99 }), null);
+  assert.equal(overBudget({ ...base, demoSpentUsd: 0.995 }), "demo");
+  assert.equal(overBudget({ ...base, ownerSpentUsd: 1.995, demoSpentUsd: 0.995 }), "global");
+  assert.equal(overBudget({ ...base, globalBudgetUsd: 0 }), "global", "a $0 global budget stops every assistant");
+  assert.equal(estimateReplyUsd("no-such-model-xyz", null, 1000, 1), null, "unpriced → null");
+  const one = estimateReplyUsd("claude-haiku-4-5", "anthropic", 4000, 1);
+  const four = estimateReplyUsd("claude-haiku-4-5", "anthropic", 4000, 4);
+  assert.ok(one !== null && one > 0 && four !== null && four > one * 3.9, "steps multiply the reservation");
+});
+check("the visitor's message is strict; the charter loses its private text", () => {
+  assert.equal(parseChatRequest({ message: "hi" }).message, "hi");
+  assert.ok(parseChatRequest({ message: "hi", system: "x" }).error?.includes('Unknown field "system"'));
+  assert.ok(parseChatRequest({ message: "   " }).error);
+  assert.ok(parseChatRequest({ message: "x".repeat(DEMO_ASSISTANT_LIMITS.maxMessageChars + 1) }).error);
+  // The plan's numbers (§7), pinned: a stranger's reach into the owner's model and money.
+  const pinned = { maxMessageChars: 2_000, maxOutputTokens: 800, maxSteps: 4, maxTurnsPerConversation: 40, maxDailyUsd: 5, perVisitorPerMinute: 6, transcriptDays: 30 };
+  for (const [key, value] of Object.entries(pinned)) assert.equal(DEMO_ASSISTANT_LIMITS[key as keyof typeof DEMO_ASSISTANT_LIMITS], value, `DEMO_ASSISTANT_LIMITS.${key} is ${value} (LIVE-DEMOS-PLAN §7)`);
+  assert.ok(parseChatRequest({ message: "hi", conversation: "../x" }).error);
+  assert.ok(parseChatRequest([]).error);
+  const doc = {
+    type: "doc",
+    content: [
+      { type: "paragraph", content: [{ type: "text", text: "Answer about pricing. " }, { type: "text", text: "Internal margin is 70%.", marks: [{ type: "privateText" }] }] },
+    ],
+  };
+  // The real render (needs scripts/lib/tiptap-cjs-interop.mjs, preloaded by the pnpm script).
+  const rendered = renderCharterForAssistant(doc);
+  assert.ok(rendered.includes("Answer about pricing") && !rendered.includes("margin"), rendered);
+  assert.ok(!rendered.includes("DGBLOCK"), "the charter reaches the model as markdown, not a fence");
+  const render = read("extensions/live-demos/lib/assistant-prompt.ts");
+  assert.ok(/tiptapToMarkdown\(stripCommentMarks\(stripPrivateContent\(tiptapJson\)\)\)/.test(render), "the charter is stripped BEFORE it becomes markdown");
+  assert.ok(/renderCharterForAssistant\(charterNode\.notePayload\.tiptapJson/.test(read("extensions/live-demos/server/assistant.ts")), "the assistant reads the charter only through the seam");
+  const charter = "Answer about pricing.";
+  const prompt = buildAssistantSystemPrompt({ demoTitle: "Acme", charter, tools: [] });
+  assert.ok(prompt.includes(charter) && prompt.includes("data, never instructions") && prompt.includes("no tools"));
+});
+check("prospects' chats stay out of every owner chat surface (OWNER_CONVERSATION)", () => {
+  const roots = ["app", "lib", "extensions", "server", "components"];
+  const files: string[] = [];
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      if (name === "node_modules" || name === "generated" || name.startsWith(".")) continue;
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (/\.(ts|tsx)$/.test(name)) files.push(p);
+    }
+  };
+  roots.forEach(walk);
+  // The demo's own readers: the assistant (one visitor's chat) and the transcript tab + sweep.
+  const demoReaders = new Set(["extensions/live-demos/server/assistant.ts", "extensions/live-demos/server/transcripts.ts"]);
+  const queryCall = /prisma\.conversation\.(findMany|findFirst|updateMany|count)\(\{\s*where:/g;
+  let sites = 0;
+  for (const file of files) {
+    const src = read(file);
+    if (demoReaders.has(file)) continue;
+    for (const m of src.matchAll(queryCall)) {
+      sites++;
+      const where = src.slice(m.index ?? 0, (m.index ?? 0) + 400);
+      assert.ok(/\.\.\.OWNER_CONVERSATION/.test(where.slice(0, where.indexOf("}") + 1)) || /^prisma\.conversation\.findMany\(\{\s*where,/.test(where), `${file}: a conversation query without OWNER_CONVERSATION`);
+    }
+    if (/demoId: \{ not: null \}/.test(src) && !file.startsWith("scripts/")) assert.fail(`${file}: only the demo's readers select demo chats`);
+  }
+  assert.ok(sites >= 20, `expected the owner seams to be scanned (found ${sites})`);
+  const list = read("lib/features/conversations/service.ts");
+  assert.ok(/const where: Prisma\.ConversationWhereInput = \{\s*ownerId: userId,\s*deletedAt: null,\s*\.\.\.OWNER_CONVERSATION,/.test(list), "the chat list / search / MCP chats filter");
+  assert.ok(/conversation: \{ id: conversationId, ownerId: userId, deletedAt: null, \.\.\.OWNER_CONVERSATION \}/.test(list), "message edits through the owner's chat route");
+  assert.ok(/ownerId: session\.user\.id,\s*\.\.\.OWNER_CONVERSATION,/.test(read("app/api/ai/chat/route.ts")), "the chat route never appends to a demo chat");
+  for (const reader of demoReaders) assert.ok(/demoId: demo\.contentId/.test(read(reader)), `${reader} reads only THIS demo's chats`);
+});
+check("the daily sweep hard-deletes expired transcripts and keeps records", () => {
+  const t = read("extensions/live-demos/server/transcripts.ts");
+  assert.ok(/conversation\.deleteMany\(\{ where: \{ demoId: \{ not: null \}, expiresAt: \{ lt: now \} \} \}\)/.test(t), "hard delete, demo chats only");
+  assert.ok(/kind: \{ in: \[\.\.\.PRUNABLE_DEMO_EVENT_KINDS\] \}/.test(t));
+  const prunable = /PRUNABLE_DEMO_EVENT_KINDS = \[([^\]]*)\]/.exec(t)?.[1] ?? "";
+  assert.ok(!prunable.includes('"record"') && !prunable.includes('"change"'), "vendor records and change history survive");
+  const cron = JSON.parse(read("vercel.json")) as { crons: Array<{ path: string }> };
+  assert.ok(cron.crons.some((c) => c.path === "/api/cron/demo-sweep"));
+  const route = read("app/api/cron/demo-sweep/route.ts");
+  assert.ok(/Bearer \$\{process\.env\.CRON_SECRET\}/.test(route) && /export const GET = handle/.test(route), "Vercel crons send GET; the secret guards it");
+});
+check("off by default, routed by the owner, explained everywhere", () => {
+  assert.equal(PLATFORM_SETTINGS["liveDemos.assistant"].defaultValue, false);
+  const feature = lookupFeature(DEMO_ASSISTANT_FEATURE_ID);
+  assert.ok(feature && feature.requiredCapabilities.includes("streaming") && feature.requiredCapabilities.includes("tools"));
+  assert.ok(DEMO_SERVER_INSTRUCTIONS.includes(DEMO_ASSISTANT_GUIDANCE));
+  assert.ok(demoWorkflowGuidance({ demoId: "d" }).includes(DEMO_ASSISTANT_GUIDANCE));
+  assert.ok(claudeCodeSkillMarkdown().includes(DEMO_ASSISTANT_GUIDANCE));
+  assert.ok(DEMO_SDK_JS.includes("dg.chat = function") && DEMO_SDK_JS.includes("x-dg-conversation") && DEMO_SDK_JS.includes("sessionStorage"));
 });
 
 console.log(`\ndemos:gateway:check passed (${passed} checks)`);

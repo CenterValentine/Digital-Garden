@@ -31,6 +31,14 @@ last_updated: 2026-12-09
 - ⚪ DG's own chat gets the same demo operations as chat tools (the functions in `extensions/live-demos/server/ai-files.ts` are surface-neutral).
 - ⚪ `garden_demo_upload` for binaries into a demo by path (today: `garden_upload_file` with the demo or a folder in it as parent).
 
+## Live Demos — after L5 (2026-12-09)
+
+- ✅ **L5 AI in demos (2026-12-09, `feat/live-demos-l5`)** — `ai` action, `dg.chat()`, budgets, transcripts, `OWNER_CONVERSATION`, demo-sweep cron. Owner: migration + route + switch.
+- ⚪ **Model fallback while streaming** — today the route's primary model only (D51); a fallback needs a reply that hasn't streamed yet, or a non-streaming first token check.
+- ⚪ **Per-demo model choice** — an optional `model` in the `ai` action, limited to the owner's priced models.
+- ⚪ **Transcripts through the full chat renderer** — today plain bubbles in the Live Demo tab (D54).
+- ⚪ **Tool calls shown in transcripts** — recorded in message metadata, not yet displayed.
+
 ## Live Demos — after L4 part 1 + L2e (2026-12-09)
 
 - ✅ **L4 part 1 + L2e (2026-12-09, `feat/live-demos-l4`)** — `.env`, email / workflow / vendor actions, inbound hooks, dependency trust list. Owner: migration + `DEMO_DEPS_SIGNING_KEY`.

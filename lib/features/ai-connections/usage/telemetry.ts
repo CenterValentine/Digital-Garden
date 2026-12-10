@@ -109,6 +109,8 @@ export async function buildTelemetryReport(
       createdAt: { gte: from, lte: to },
       providerId: { not: null },
       modelId: { not: null },
+      // Demo assistant replies (Live Demos L5) are counted on purpose: they
+      // spend this owner's connection, so the usage page must show them.
       conversation: { ownerId: args.userId, deletedAt: null },
     },
     select: {
