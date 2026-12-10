@@ -62,7 +62,8 @@ import { PLATFORM_SETTINGS } from "../lib/domain/platform-settings/registry";
 import { lookupFeature } from "../lib/domain/ai/features/registry";
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { stripPrivateContent, stripPrivateText } from "../lib/domain/content/private-content";
+import { stripPrivateText } from "../lib/domain/content/private-content";
+import { renderCharterForAssistant } from "../extensions/live-demos/lib/assistant-prompt";
 
 let passed = 0;
 function check(name: string, fn: () => void) {
@@ -415,6 +416,9 @@ check("the visitor's message is strict; the charter loses its private text", () 
   assert.ok(parseChatRequest({ message: "hi", system: "x" }).error?.includes('Unknown field "system"'));
   assert.ok(parseChatRequest({ message: "   " }).error);
   assert.ok(parseChatRequest({ message: "x".repeat(DEMO_ASSISTANT_LIMITS.maxMessageChars + 1) }).error);
+  // The plan's numbers (§7), pinned: a stranger's reach into the owner's model and money.
+  const pinned = { maxMessageChars: 2_000, maxOutputTokens: 800, maxSteps: 4, maxTurnsPerConversation: 40, maxDailyUsd: 5, perVisitorPerMinute: 6, transcriptDays: 30 };
+  for (const [key, value] of Object.entries(pinned)) assert.equal(DEMO_ASSISTANT_LIMITS[key as keyof typeof DEMO_ASSISTANT_LIMITS], value, `DEMO_ASSISTANT_LIMITS.${key} is ${value} (LIVE-DEMOS-PLAN §7)`);
   assert.ok(parseChatRequest({ message: "hi", conversation: "../x" }).error);
   assert.ok(parseChatRequest([]).error);
   const doc = {
@@ -423,9 +427,10 @@ check("the visitor's message is strict; the charter loses its private text", () 
       { type: "paragraph", content: [{ type: "text", text: "Answer about pricing. " }, { type: "text", text: "Internal margin is 70%.", marks: [{ type: "privateText" }] }] },
     ],
   };
-  // tiptapToMarkdown can't load under tsx, so the render is pinned by source and the predicate is run.
-  const stripped = JSON.stringify(stripPrivateContent(doc));
-  assert.ok(stripped.includes("Answer about pricing") && !stripped.includes("margin"), stripped);
+  // The real render (needs scripts/lib/tiptap-cjs-interop.mjs, preloaded by the pnpm script).
+  const rendered = renderCharterForAssistant(doc);
+  assert.ok(rendered.includes("Answer about pricing") && !rendered.includes("margin"), rendered);
+  assert.ok(!rendered.includes("DGBLOCK"), "the charter reaches the model as markdown, not a fence");
   const render = read("extensions/live-demos/lib/assistant-prompt.ts");
   assert.ok(/tiptapToMarkdown\(stripCommentMarks\(stripPrivateContent\(tiptapJson\)\)\)/.test(render), "the charter is stripped BEFORE it becomes markdown");
   assert.ok(/renderCharterForAssistant\(charterNode\.notePayload\.tiptapJson/.test(read("extensions/live-demos/server/assistant.ts")), "the assistant reads the charter only through the seam");
