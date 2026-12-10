@@ -72,6 +72,8 @@ export const NOT_SYNCED: Record<string, string> = {
   StudioGenerationRun: "Folder Studio run history",
   BookMeta: "reader metadata; the book file syncs via FilePayload",
   WorkMeta: "research-reader metadata, not content",
+  ResearchFollow: "follow bookkeeping (seen / new result keys); the saved-search node syncs on its own",
+  WorkChunk: "derived passage index for Ask this folder, rebuilt from the Work's text; the paper file syncs via FilePayload",
   DataView: "saved filters and sorts; the exported .csv is the table, not a view",
   DataRowDigest: "AI summary of a row; not part of the exported .csv",
 };

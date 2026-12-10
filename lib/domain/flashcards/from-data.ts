@@ -145,7 +145,7 @@ export async function reconcileDataDeck(
   // one-query early-out, not a 10k-row load followed by a shrug.
   const columns =
     table.mode === "query"
-      ? buildQueryColumns()
+      ? buildQueryColumns(table.query)
       : table.columns.filter((c) => !c.deletedAt);
   const frontColumn = columns.find((c) => c.id === args.frontColumnId);
   const backColumn = columns.find((c) => c.id === args.backColumnId);

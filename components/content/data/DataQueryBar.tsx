@@ -57,6 +57,10 @@ export function DataQueryBar({ query, total, canEdit, onSave }: DataQueryBarProp
     setBusy(true);
     try {
       await onSave({
+        // Keep what this editor doesn't edit (folder scope, Papers) — a save
+        // here must never quietly widen the table.
+        ...query,
+        folderTitle: undefined,
         tags: tags
           .split(",")
           .map((t) => t.trim().toLowerCase().replace(/^#/, ""))
@@ -67,12 +71,15 @@ export function DataQueryBar({ query, total, canEdit, onSave }: DataQueryBarProp
     } finally {
       setBusy(false);
     }
-  }, [busy, tags, types, onSave, close]);
+  }, [busy, tags, types, onSave, close, query]);
 
+  const scope = query.folderId
+    ? ` in “${query.folderTitle ?? "a removed folder"}”${query.subtree ? " and below" : ""}`
+    : "";
   const summary =
-    query.tags.length > 0
-      ? query.tags.map((t) => `#${t}`).join(" ")
-      : "everything";
+    (query.works ? "papers" : query.tags.length > 0 ? query.tags.map((t) => `#${t}`).join(" ") : "everything") +
+    (query.works && query.tags.length > 0 ? ` ${query.tags.map((t) => `#${t}`).join(" ")}` : "") +
+    scope;
 
   return (
     <div className="relative flex items-center gap-2 border-b border-border/60 px-3 py-1.5">

@@ -27,7 +27,11 @@ import {
 } from "@/state/workspace-tab-filter-store";
 import { getTabIcon, getTabIconGroupKey } from "./tab-icons";
 import { PaneTabAddButton } from "./PaneTabAddButton";
-import { useExtensionShellTabMenuSections } from "@/lib/extensions/client-registry";
+import {
+  resolveExtensionVirtualContentType,
+  resolveExtensionVirtualTitle,
+  useExtensionShellTabMenuSections,
+} from "@/lib/extensions/client-registry";
 import { getCollaborationBrowserSessionId } from "@/lib/domain/collaboration/runtime";
 import { registerPollingTask } from "@/lib/core/polling/scheduler";
 import { prefetchContent } from "@/lib/domain/content/prefetch";
@@ -739,7 +743,15 @@ export function MainPanelHeader({
     // contentMeta, which resolves the common case without a fetch. Only tabs
     // genuinely uncovered by the snapshot fall through to this per-tab fetch.
     if (!workspaceStoreReady) return;
-    const pendingTabs = tabs.filter((tab) => tab.title === "Loading...");
+    const loading = tabs.filter((tab) => tab.title === "Loading...");
+    // Virtual tabs (an extension's "reader:research") have no node to fetch:
+    // their owner names them.
+    for (const tab of loading) {
+      if (!resolveExtensionVirtualContentType(tab.contentId)) continue;
+      const title = resolveExtensionVirtualTitle(tab.contentId);
+      if (title) updateContentTab(tab.contentId, { title });
+    }
+    const pendingTabs = loading.filter((tab) => !resolveExtensionVirtualContentType(tab.contentId));
     if (pendingTabs.length === 0) return;
 
     let isCancelled = false;

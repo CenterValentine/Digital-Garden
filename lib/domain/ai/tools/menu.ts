@@ -32,6 +32,7 @@ export type ToolFamily =
   | "runs"
   | "flashcards"
   | "workflows"
+  | "papers"
   | "media"
   | "dialog";
 
@@ -114,6 +115,14 @@ export const TOOL_MENU: Readonly<Record<string, ToolMenuEntry>> = {
   record_iteration_findings: { family: "runs", selectWhen: "Close an approved run after every item is recorded" },
   add_quest_ledger_column: { family: "runs", selectWhen: "Add a ledger column mid-run when the data needs one" },
   phase_checkpoint: { family: "runs", selectWhen: "Mark a charter phase complete and report what it produced" },
+
+  // ── papers (research reader) ──────────────────────────────────────────
+  search_papers: { family: "papers", selectWhen: "Find scholarly papers, preprints or trials on a topic (federated scholarly search)" },
+  get_paper: { family: "papers", selectWhen: "Details of one paper by DOI, arXiv id, citation or key — abstract, retractions, access" },
+  read_paper_text: { family: "papers", selectWhen: "Read a paper's open full text, section by section" },
+  list_paper_connections: { family: "papers", selectWhen: "A paper's references, the papers citing it, or related papers" },
+  add_paper: { family: "papers", selectWhen: "Save a paper into the user's tree (only when they asked)" },
+  search_saved_papers: { family: "papers", selectWhen: "Answer from the user's OWN saved papers (a folder or the library) — ranked passages to cite" },
 
   // ── flashcards ─────────────────────────────────────────────────────────
   list_decks: { family: "flashcards", selectWhen: "See what decks exist" },
@@ -211,6 +220,7 @@ const FAMILY_ORDER: readonly ToolFamily[] = [
   "editor",
   "runs",
   "media",
+  "papers",
   "flashcards",
   "workflows",
   "dialog",
@@ -225,6 +235,7 @@ const FAMILY_LABELS: Readonly<Record<ToolFamily, string>> = {
   editor: "The open document",
   runs: "Bounded runs",
   flashcards: "Flashcards",
+  papers: "Scholarly papers",
   workflows: "Workflows",
   media: "Media",
   dialog: "Talking to the user",

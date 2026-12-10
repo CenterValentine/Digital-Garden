@@ -1,4 +1,4 @@
-import type { LinkAnchorLister, LinkAnchorSuggester } from "@/lib/domain/content/link-anchor";
+import type { LinkAnchorLister, LinkAnchorSuggester, LinkTargetCreator } from "@/lib/domain/content/link-anchor";
 import type { Extensions } from "@tiptap/core";
 import type { ComponentType } from "react";
 import type { ToolDefinition } from "@/lib/domain/tools";
@@ -144,6 +144,11 @@ export interface ExtensionCreateMenuItem {
 export interface ExtensionVirtualContent {
   prefix: string;
   contentType: string;
+  /**
+   * The tab title for a virtual id (there is no node to fetch one from) —
+   * used when a tab opens from a link or a restored layout with no title.
+   */
+  title?: (contentId: string) => string | null;
 }
 
 export interface ExtensionContentViewerProps
@@ -157,6 +162,12 @@ export interface ExtensionContentSidebarPanel {
   /** 24×24 stroke path for the tab icon (RightSidebarHeader draws inline SVG). */
   svgPath: string;
   component: ComponentType<{ contentId: string }>;
+}
+
+export interface ExtensionAiContext {
+  title: string;
+  /** Plain text, kept short (the server caps it at 6,000 characters). */
+  summary: string;
 }
 
 export interface ExtensionRuntime {
@@ -184,6 +195,11 @@ export interface ExtensionRuntime {
    * `LinkAnchorSuggester` in lib/domain/content/link-anchor.ts.
    */
   linkAnchorSuggestions?: LinkAnchorSuggester;
+  /**
+   * Link targets this extension can create from what's typed after `[[`
+   * (the reader: a pasted DOI or arXiv id → the paper, added on pick).
+   */
+  linkTargetCreators?: LinkTargetCreator;
   virtualContent?: ExtensionVirtualContent[];
   shellNavigationControls?: ComponentType<ExtensionShellNavigationProps>[];
   shellNavigationTrailingControls?: ComponentType<ExtensionShellNavigationProps>[];
@@ -195,6 +211,13 @@ export interface ExtensionRuntime {
    * yours. Unanswered virtual tabs get nothing; real content gets everything.
    */
   tabMenuCapabilities?: (contentId: string) => TabMenuCapabilities | null;
+  /**
+   * What the AI should know is open in this extension's viewer for
+   * `contentId` (read at chat send time): a title and a short plain-text
+   * summary — where the user is, what's selected. Null for content that
+   * isn't yours. Sent as `viewedReader`; the server fences it as data.
+   */
+  aiContext?: (contentId: string) => ExtensionAiContext | null;
   headerNavActions?: Record<
     string,
     ComponentType<ExtensionHeaderNavActionProps>

@@ -185,6 +185,42 @@ export const FEATURE_REGISTRY: FeatureSpec[] = [
     },
   },
   {
+    id: "research-ask",
+    label: "Research Ask Mode",
+    description:
+      "Answers a research question in the reader's Research tab: plans searches, reads the best sources and writes a short cited brief into your tree. A capable model works best; it runs only when you ask.",
+    requiredCapabilities: ["text"],
+    preferredCapabilities: ["reasoning"],
+    defaultSuggestion: {
+      presetId: "anthropic",
+      modelId: "claude-sonnet-4",
+    },
+  },
+  {
+    id: "research-screen",
+    label: "Research Screening",
+    description:
+      "Marks Research results include / exclude / maybe against your criteria, from titles and abstracts — the first pass of a review. Low-cost models work well.",
+    requiredCapabilities: ["text"],
+    preferredCapabilities: ["low-cost"],
+    defaultSuggestion: {
+      presetId: "anthropic",
+      modelId: "claude-haiku-4-5",
+    },
+  },
+  {
+    id: "research-query",
+    label: "Research Search Assistant",
+    description:
+      "Turns a plain-English description into Research filters (scope + fielded query) in the reader's Research tab. Runs only when you ask; low-cost models work well.",
+    requiredCapabilities: ["text"],
+    preferredCapabilities: ["low-cost"],
+    defaultSuggestion: {
+      presetId: "anthropic",
+      modelId: "claude-haiku-4-5",
+    },
+  },
+  {
     id: "folder-assistant",
     label: "Folder Assistant",
     description:

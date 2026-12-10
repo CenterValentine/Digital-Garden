@@ -52,6 +52,7 @@ import { useTreeStateStore } from "@/state/tree-state-store";
 import {
   listExtensionLinkAnchors,
   suggestExtensionLinkAnchors,
+  suggestExtensionLinkTargets,
   resolveExtensionVirtualContentType,
   useExtensionContentViewer,
   useExtensionMainWorkspace,
@@ -161,7 +162,7 @@ import { useContentAnchorStore } from "@/state/content-anchor-store";
 import { usePanelStore } from "@/state/panel-store";
 import { useIsMobile } from "@/components/common/useIsMobile";
 
-import { setLinkAnchorLister, setLinkAnchorSuggester } from "@/lib/domain/content/link-anchor";
+import { setLinkAnchorLister, setLinkAnchorSuggester, setLinkTargetCreator } from "@/lib/domain/content/link-anchor";
 import { listCommentAnchors } from "@/lib/domain/content/comment-link-anchors";
 import {
   noteAdoptServerVersion,
@@ -1831,6 +1832,7 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
         listExtensionLinkAnchors(target, query)
     );
     setLinkAnchorSuggester(suggestExtensionLinkAnchors);
+    setLinkTargetCreator(suggestExtensionLinkTargets);
   }, []);
 
   // Wiki-link click handler — resolves by stable id first, then by title.

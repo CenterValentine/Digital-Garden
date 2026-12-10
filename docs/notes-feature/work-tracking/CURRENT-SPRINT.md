@@ -9,6 +9,29 @@ last_updated: 2026-12-09
 
 # Current Sprint Addendum
 
+## October 21, 2026 — Sprint 65: Research V1.0 + V1.1 (`feat/research-v1`)
+
+**Tree**: worktree `.claude/worktrees/reader`, branch `feat/research-v1` (20 commits; merged up to `main` 2026-12-09)
+**Plan**: `work-tracking/RESEARCH-READER-PLAN.md` — §10 is the build record (what shipped, what moved, why)
+**Status**: all gates green (research:check 52, ai:drift 80 tools); live API smoke 21/21; migration `20261209180000_research_runs_follows_chunks` applied locally, **prod deploy after merge**; new daily cron; PR pending
+
+### Shipped
+- Reading: PDFs in the reader; reflowed papers / CFR sections / opinions; text-quote anchoring; connections views.
+- 13 sources (Biomedicine, CS & ML, Law (US) packs live; Google Scholar paid probe); host-keyed caps; text-weighted fusion.
+- Imports: BibTeX/RIS/CSL-JSON, Zotero (sync + Save to), Hypothesis; source keys; library (OpenURL/EZproxy).
+- Structure: Papers table, highlight → Claims, paste-a-DOI-to-cite.
+- AI: chat on reader tabs + context, Ask AI on selections, `papers` tools (6), Describe-it, Ask mode, screening, following.
+
+### Smoke (owner, signed in, dev stack + `pnpm dev:collab`)
+- Settings → AI → Feature routing: pick models for **Research Ask Mode**, **Research Screening**, **Research Search Assistant**.
+- Research → type "Do statins cause muscle symptoms when patients are rechallenged?" → **Ask** → a run card shows progress → **Open brief**: a folder named for the question with the brief and its cited papers, citations linking to them.
+- Research → search "statin rechallenge" → filters pane → Screen with "randomized trials in adults" → include / exclude / maybe badges; **Hide excluded**.
+- Results header → **Follow** → open the new "Following: …" node → **Check now** / **Mark seen**.
+- Open a saved paper → **Read here** → select text → ✨ → a new chat with the passage quoted; in chat ask "what do the papers in this folder say about X" → `search_saved_papers`.
+- A note: type `[[` and paste `10.1371/journal.pone.0295857` → "＋ … Add paper" → Enter → linked.
+- Highlight in a paper → Notes → **Add to Claims** → a Claims table beside it; `+ → Reader → Papers table`.
+- Settings → Reader: connect Zotero (key with library + write access) → Import → **Sync now**; connect Hypothesis → **Import now**; set "Your library" links.
+- Law (US) scope: paste `12 CFR 1026.19` → Read here (eCFR text); paste `410 U.S. 113` → Roe v. Wade.
 ## December 9, 2026 — Stuck tab skeleton + scroll memory (branch `fix/pane-skeleton-and-scroll`)
 
 ### Shipped
@@ -394,7 +417,7 @@ Branch `feat/mcp-oauth-discovery`. The 401 from `/api/mcp` pointed hosted client
 
 **Tree**: worktree `.claude/worktrees/reader`, branch `claude/inspiring-franklin-2g7h8l` (merged with `origin/main` at `809f74a7`)
 **Plan**: `work-tracking/RESEARCH-READER-PLAN.md` (V1.0–V1.2; V1.3+ in BACKLOG)
-**Status**: typecheck / lint 149 (0 errors) / `research:check` 20 / `research:matrix:check` / `reader:check` 20 / `extensions:check` green; `pnpm research:live:smoke` 9/9 live; migration `20261015120000_research_works` applied locally, **prod deploy owner-run after merge**; PR pending
+**Status**: typecheck / lint 149 (0 errors) / `research:check` 20 / `research:matrix:check` / `reader:check` 20 / `extensions:check` green; `pnpm research:live:smoke` 9/9 live; migration `20261015120000_research_works` applied locally and to prod (2026-10-20); **merged as PR #307 (2026-10-20, `ac9cd106`)**
 
 ### Shipped
 - `lib/domain/research/` — Work model, identifiers, faces, adapter contract, 4 adapters (OpenAlex, Semantic Scholar, Crossref, Unpaywall), merge, federation; `server/` context (keys, quotas, guarded fetch), cache, service, save.

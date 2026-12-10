@@ -147,6 +147,8 @@ model ContentNode {
   shortcutsToThis      ShortcutPayload[]     @relation("ShortcutTarget")
   bookMeta             BookMeta?
   workMeta             WorkMeta?
+  researchFollow       ResearchFollow?
+  workChunks           WorkChunk[]
   demoPayload          DemoPayload?          @relation("DemoOwner")
   envPayload           EnvPayload?
   // Live Demos whose site files live in THIS folder (DemoPayload.siteRoot).
@@ -640,7 +642,10 @@ model User {
   readerConnections   ReaderConnection[]
   scriptureCorpora    UserScriptureCorpus[]
   workMetas           WorkMeta[]
-  commentThreads      CommentThread[]          @relation("CommentThreadsCreated")
+  researchRuns        ResearchRun[]
+  researchFollows     ResearchFollow[]
+  workChunks          WorkChunk[]
+  commentThreads      CommentThread[]       @relation("CommentThreadsCreated")
   comments            Comment[]
 
   @@index([email])
@@ -3193,20 +3198,20 @@ model ReaderAnnotation {
 /// copied per user. `id` is a stable slug ("lds-standard-works").
 /// Plan: docs/notes-feature/work-tracking/SCRIPTURES-INTEGRATION-PLAN.md §11.
 model ScriptureCorpus {
-  id            String   @id @db.VarChar(80)
+  id            String                @id @db.VarChar(80)
   // "lds" | "jewish" | "buddhist" | "islamic" | "christian" | "sikh" | …
-  tradition     String   @db.VarChar(40)
-  title         String   @db.VarChar(255)
-  language      String   @db.VarChar(20)
+  tradition     String                @db.VarChar(40)
+  title         String                @db.VarChar(255)
+  language      String                @db.VarChar(20)
   // Where the text came from (pinned repo/URL) and its licence.
   sourceUrl     String
-  license       String   @db.VarChar(80)
+  license       String                @db.VarChar(80)
   // "chapter-verse" | "surah-ayah" | "sutta-segment" | … (how references read)
-  versification String   @default("chapter-verse") @db.VarChar(40)
-  version       String   @db.VarChar(80)
+  versification String                @default("chapter-verse") @db.VarChar(40)
+  version       String                @db.VarChar(80)
   // Written last by the installer: 0 means a half-finished install.
-  verseCount    Int      @default(0)
-  installedAt   DateTime @default(now()) @db.Timestamptz(6)
+  verseCount    Int                   @default(0)
+  installedAt   DateTime              @default(now()) @db.Timestamptz(6)
   books         ScriptureBook[]
   verses        ScriptureVerse[]
   users         UserScriptureCorpus[]
@@ -3235,20 +3240,20 @@ model ScriptureBook {
 
 /// One verse (or equivalent unit). ~42k rows for the LDS standard works.
 model ScriptureVerse {
-  id       String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  corpusId String          @db.VarChar(80)
-  bookSlug String          @db.VarChar(40)
-  chapter  Int
-  verse    Int
+  id            String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  corpusId      String                   @db.VarChar(80)
+  bookSlug      String                   @db.VarChar(40)
+  chapter       Int
+  verse         Int
   // Global reading order within the corpus (navigation, ranges, search order).
-  ordinal  Int
-  text     String
+  ordinal       Int
+  text          String
   // Full-text search vectors, filled on install (and backfilled by the
   // migration): "english" stems word forms (smart search), "simple" keeps
   // exact whole words (exact / all / any). GIN-indexed.
   searchEnglish Unsupported("tsvector")?
   searchSimple  Unsupported("tsvector")?
-  corpus   ScriptureCorpus @relation(fields: [corpusId], references: [id], onDelete: Cascade)
+  corpus        ScriptureCorpus          @relation(fields: [corpusId], references: [id], onDelete: Cascade)
 
   @@unique([corpusId, bookSlug, chapter, verse])
   @@index([corpusId, ordinal])
@@ -3360,4 +3365,76 @@ model WorkCache {
 
   @@index([workKey])
   @@index([fetchedAt])
+}
+
+/// A research job that outlives its request (RESEARCH-READER-PLAN.md §8):
+/// Ask mode's search → read → write loop, a screening pass, an "Ask this
+/// folder" answer. It runs after the response (`after()`); progress and the
+/// outcome live here so the user can leave the tab and come back.
+model ResearchRun {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerId    String    @db.Uuid
+  /// "ask" | "screen" | "folder"
+  kind       String    @db.VarChar(20)
+  /// "queued" | "running" | "done" | "failed" | "cancelled"
+  status     String    @default("queued") @db.VarChar(20)
+  question   String
+  scopeId    String?   @db.VarChar(60)
+  /// Where the report lands / the folder asked about.
+  folderId   String?   @db.Uuid
+  /// Steps so far: [{ at, label, detail? }].
+  progress   Json      @default("[]")
+  /// The outcome: { noteContentId, citations[] } | { verdicts[] } | { answer, citations[] }.
+  result     Json?
+  error      String?
+  createdAt  DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(6)
+  finishedAt DateTime? @db.Timestamptz(6)
+  owner      User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, createdAt])
+}
+
+/// Something the user follows for "new since" (RESEARCH-READER-PLAN.md §2.3):
+/// a saved search node, or a saved Work's citations. Checked when opened,
+/// with a daily cron as the backstop (no webhooks to listen to).
+model ResearchFollow {
+  id            String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerId       String      @db.Uuid
+  /// The saved-search node, or the Work node whose citations are followed.
+  contentId     String      @unique @db.Uuid
+  /// "search" | "citations"
+  kind          String      @db.VarChar(20)
+  /// { scopeId, text } for a search; { identifiers } for citations.
+  query         Json
+  /// Work keys already seen — anything else is new.
+  seenKeys      String[]
+  newKeys       String[]
+  lastCheckedAt DateTime?   @db.Timestamptz(6)
+  createdAt     DateTime    @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime    @updatedAt @db.Timestamptz(6)
+  owner         User        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  content       ContentNode @relation(fields: [contentId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
+  @@index([lastCheckedAt])
+}
+
+/// A saved Work's full text in passages, for "Ask this folder" (§8): fetched
+/// once (JATS, arXiv HTML, eCFR, a stored PDF's text) and ranked in memory
+/// per question. Only for Works whose text the user may read here.
+model WorkChunk {
+  id        String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerId   String      @db.Uuid
+  contentId String      @db.Uuid
+  ordinal   Int
+  /// Section title ("3 Model Architecture", "(a) Mortgage transactions…").
+  section   String?     @db.VarChar(300)
+  text      String
+  createdAt DateTime    @default(now()) @db.Timestamptz(6)
+  owner     User        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  content   ContentNode @relation(fields: [contentId], references: [id], onDelete: Cascade)
+
+  @@unique([contentId, ordinal])
+  @@index([ownerId])
 }

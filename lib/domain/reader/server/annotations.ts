@@ -18,6 +18,7 @@ import { writeNoteContent } from "@/lib/domain/content/write-note-content";
 import { readerDb, type ReaderAnnotationRow, type ReadingProgressRow } from "../db";
 import {
   parseContentTargetKey,
+  READ_ONLY_ANNOTATION_SOURCES,
   type ReaderAnnotationDto,
   type ReaderAnnotationKind,
   type ReaderAnnotationSource,
@@ -37,7 +38,18 @@ export const locatorSchema = z.object({
     position: z.number().int().min(0).optional(),
     start: z.number().int().min(0).optional(),
     end: z.number().int().min(0).optional(),
+    /** 0-based page for fixed-layout sources (PDF). */
+    page: z.number().int().min(0).optional(),
   }),
+  /** An area rather than a text range (scanned pages, figures, images). */
+  region: z
+    .object({
+      page: z.number().int().min(0).optional(),
+      rects: z
+        .array(z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1), w: z.number().min(0).max(1), h: z.number().min(0).max(1) }))
+        .max(200),
+    })
+    .optional(),
   text: z
     .object({
       before: z.string().max(2000).optional(),
@@ -63,6 +75,11 @@ export const createAnnotationSchema = z.object({
 });
 
 export const updateAnnotationSchema = z.object({
+  /**
+   * A resolved locator — set when a reader re-anchors a mark by its quote
+   * (an import that only knew the text gains its CFI / page).
+   */
+  locator: locatorSchema.optional(),
   color: z.string().max(20).nullish(),
   body: z.string().max(20000).nullish(),
 });
@@ -144,19 +161,27 @@ export async function updateAnnotation(
   id: string,
   input: z.infer<typeof updateAnnotationSchema>
 ): Promise<ReaderAnnotationDto> {
-  await ownedAnnotation(ownerId, id);
+  const existing = await ownedAnnotation(ownerId, id);
+  // A mirrored annotation (Zotero) is the other system's: only its anchor — found here — may be written.
+  if ((READ_ONLY_ANNOTATION_SOURCES as readonly string[]).includes(existing.source) && (input.color !== undefined || input.body !== undefined)) {
+    throw new ReaderFetchError(`This annotation comes from ${existing.source === "zotero" ? "Zotero" : existing.source} — edit it there`, 409);
+  }
   const row = await readerDb.readerAnnotation.update({
     where: { id },
     data: {
       ...(input.color !== undefined ? { color: input.color } : {}),
       ...(input.body !== undefined ? { body: input.body } : {}),
+      ...(input.locator !== undefined ? { locator: input.locator as unknown as Prisma.InputJsonValue } : {}),
     },
   });
   return toAnnotationDto(row);
 }
 
 export async function deleteAnnotation(ownerId: string, id: string): Promise<void> {
-  await ownedAnnotation(ownerId, id);
+  const existing = await ownedAnnotation(ownerId, id);
+  if ((READ_ONLY_ANNOTATION_SOURCES as readonly string[]).includes(existing.source)) {
+    throw new ReaderFetchError("This annotation comes from Zotero — delete it there and sync", 409);
+  }
   await readerDb.readerAnnotation.delete({ where: { id } });
 }
 

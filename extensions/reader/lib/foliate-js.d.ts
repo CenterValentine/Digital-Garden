@@ -13,9 +13,14 @@ declare module "foliate-js/view.js" {
   export interface FoliateBook {
     metadata?: Record<string, unknown>;
     toc?: FoliateTocItem[];
-    sections: Array<{ id: unknown; cfi?: string; linear?: string }>;
+    sections: Array<{ id: unknown; cfi?: string; linear?: string; createDocument?: () => Promise<Document>; load?: () => Promise<string> | string; unload?: () => void; size?: number }>;
     dir?: string;
     transformTarget?: EventTarget;
+    /** Synthetic books supply these themselves (EPUBs get them from foliate's parser). */
+    resolveHref?: (href: string) => { index: number; anchor: (doc: Document) => Element | number | Range } | null;
+    splitTOCHref?: (href: string) => [string | number, string | null];
+    getTOCFragment?: (doc: Document, id: string) => Element | null;
+    isExternal?: (uri: string) => boolean;
   }
 
   export interface FoliateRelocateDetail {

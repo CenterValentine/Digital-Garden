@@ -49,6 +49,7 @@ interface SettingsStore extends UserSettings {
   setFlashcardSettings: (flashcards: Partial<NonNullable<UserSettings["flashcards"]>>) => Promise<void>;
   setNotificationsSettings: (notifications: Partial<NonNullable<UserSettings["notifications"]>>) => Promise<void>;
   setStudioSettings: (studio: Partial<NonNullable<UserSettings["studio"]>>) => Promise<void>;
+  setResearchSettings: (research: Partial<NonNullable<UserSettings["research"]>>) => Promise<void>;
 }
 
 export const useSettingsStore = create<SettingsStore>()(
@@ -122,6 +123,7 @@ export const useSettingsStore = create<SettingsStore>()(
               flashcards: current.flashcards,
               notifications: current.notifications,
               studio: current.studio,
+              research: current.research,
             };
 
         set({ isSyncing: true, error: null });
@@ -310,6 +312,17 @@ export const useSettingsStore = create<SettingsStore>()(
           studio: {
             ...state.studio,
             ...studio,
+          },
+          hasPendingChanges: true,
+        }));
+        await get().saveToBackend();
+      },
+
+      setResearchSettings: async (research) => {
+        set((state) => ({
+          research: {
+            ...state.research,
+            ...research,
           },
           hasPendingChanges: true,
         }));

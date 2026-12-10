@@ -16,11 +16,11 @@ import "server-only";
 import { prisma } from "@/lib/database/client";
 import { decrypt } from "@/lib/infrastructure/crypto/encryption";
 import { consumeRateLimit } from "@/lib/infrastructure/rate-limiting";
-import { ReaderFetchError, readerFetchJson } from "@/lib/domain/reader/server/http";
+import { ReaderFetchError, readerFetch, readerFetchJson } from "@/lib/domain/reader/server/http";
 import type { AdapterContext } from "../adapter";
 import { backoffDelay, parseRetryAfter } from "../backoff";
 import { DEFAULT_SOURCE_TIMEOUT_MS } from "../federate";
-import { RESEARCH_SOURCES, researchSource, type ResearchSourceInfo } from "../sources";
+import { RESEARCH_SOURCES, researchSource, sourceForHost, type ResearchSourceInfo } from "../sources";
 
 /** Per-user calls per source per hour on the app's shared keys. */
 const SHARED_KEY_CALLS_PER_HOUR = 300;
@@ -29,17 +29,11 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 
 /** The source an outbound URL belongs to, by host — for the per-source cap. */
 function sourceForUrl(url: string): ResearchSourceInfo | null {
-  let host: string;
   try {
-    host = new URL(url).hostname;
+    return sourceForHost(new URL(url).hostname) ?? null;
   } catch {
     return null;
   }
-  if (host.endsWith("openalex.org")) return researchSource("openalex") ?? null;
-  if (host.endsWith("semanticscholar.org")) return researchSource("semantic-scholar") ?? null;
-  if (host.endsWith("crossref.org")) return researchSource("crossref") ?? null;
-  if (host.endsWith("unpaywall.org")) return researchSource("unpaywall") ?? null;
-  return null;
 }
 
 /**
@@ -106,8 +100,14 @@ export async function researchContext(ownerId: string): Promise<ResearchContext>
     }
   };
 
-  return {
+  const context: ResearchContext = {
     credential,
+
+    async fetchText(url: string, options?: { headers?: Record<string, string>; timeoutMs?: number }) {
+      // Same caps, backoff and guards as JSON; the marker header asks for the raw body.
+      const raw = (await context.fetchJson(url, { ...options, headers: { ...options?.headers, "x-dg-raw-text": "1" } })) as { __text: string } | null;
+      return raw ? raw.__text : null;
+    },
 
     async fetchJson<T>(url: string, options?: { headers?: Record<string, string>; timeoutMs?: number }) {
       const budgetMs = options?.timeoutMs ?? DEFAULT_SOURCE_TIMEOUT_MS;
@@ -121,10 +121,13 @@ export async function researchContext(ownerId: string): Promise<ResearchContext>
       // inside this call's share of the per-source timeout.
       for (let attempt = 0; ; attempt++) {
         try {
-          return await readerFetchJson<T>(url, {
-            headers: options?.headers,
-            timeoutMs: Math.max(1_000, budgetMs - (Date.now() - started)),
-          });
+          const { "x-dg-raw-text": rawText, ...headers } = options?.headers ?? {};
+          const timeoutMs = Math.max(1_000, budgetMs - (Date.now() - started));
+          if (rawText) {
+            const result = await readerFetch(url, { headers, timeoutMs, accept: "application/atom+xml, application/xml, text/xml, text/html" });
+            return { __text: result.body.toString("utf8") } as T;
+          }
+          return await readerFetchJson<T>(url, { headers, timeoutMs });
         } catch (error) {
           if (error instanceof ReaderFetchError && error.upstreamStatus === 404) return null;
           const throttled = error instanceof ReaderFetchError && (error.upstreamStatus === 429 || error.upstreamStatus === 503);
@@ -169,4 +172,5 @@ export async function researchContext(ownerId: string): Promise<ResearchContext>
         : `Hourly ${source.label} allowance used — try again in ${Math.ceil(verdict.retryAfterSeconds / 60)} min, or connect your own key`;
     },
   };
+  return context;
 }

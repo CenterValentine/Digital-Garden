@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Bookmark, FileText, Highlighter, NotebookPen, Send, Trash2, Underline } from "lucide-react";
+import { Bookmark, FileText, Highlighter, ListPlus, NotebookPen, Send, Trash2, Underline } from "lucide-react";
 import { syncTreeQuietly } from "@/lib/features/content/tree-optimistic";
 import { useContentStore } from "@/state/content-store";
 import {
   READER_HIGHLIGHT_COLORS,
+  READ_ONLY_ANNOTATION_SOURCES,
   type ReaderAnnotationDto,
 } from "@/lib/domain/reader/types";
 import { readerApi } from "../lib/api";
@@ -26,6 +27,18 @@ interface AnnotationsPanelProps {
 
 function position(annotation: ReaderAnnotationDto): number {
   return annotation.locator.locations.totalProgression ?? Number.POSITIVE_INFINITY;
+}
+
+const SOURCE_LABEL: Record<string, string> = {
+  kindle: "Kindle",
+  readwise: "Readwise",
+  hypothesis: "Hypothesis",
+  zotero: "Zotero · read-only",
+};
+
+/** Mirrored from another system (Zotero): shown and anchored here, edited there. */
+function readOnly(annotation: ReaderAnnotationDto): boolean {
+  return (READ_ONLY_ANNOTATION_SOURCES as readonly string[]).includes(annotation.source);
 }
 
 export function AnnotationsPanel({
@@ -57,6 +70,25 @@ export function AnnotationsPanel({
         .sort((a, b) => position(a) - position(b)),
     [annotations, filter, styleFilter]
   );
+
+  const claim = async (annotation: ReaderAnnotationDto) => {
+    setSending(annotation.id);
+    try {
+      const result = await readerApi.sendToClaims(annotation.id);
+      syncTreeQuietly();
+      const where = result.folderTitle ? `Claims in “${result.folderTitle}”` : "Claims";
+      toast.success(result.status === "updated" ? `Updated in ${where}` : result.tableCreated ? `Started ${where}` : `Added to ${where}`, {
+        action: {
+          label: "Open",
+          onClick: () => useContentStore.getState().setSelectedContentId(result.tableId, { contentType: "data", pin: true }),
+        },
+      });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't add the claim");
+    } finally {
+      setSending(null);
+    }
+  };
 
   const send = async (annotation: ReaderAnnotationDto) => {
     setSending(annotation.id);
@@ -170,9 +202,9 @@ export function AnnotationsPanel({
             <div className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground">
               <span className="mr-auto truncate">
                 {annotation.locator.label ?? ""}
-                {annotation.source !== "reader" ? ` · ${annotation.source}` : ""}
+                {annotation.source !== "reader" ? ` · ${SOURCE_LABEL[annotation.source] ?? annotation.source}` : ""}
               </span>
-              {annotation.kind !== "bookmark" &&
+              {!readOnly(annotation) && annotation.kind !== "bookmark" &&
                 READER_HIGHLIGHT_COLORS.map((color) => (
                   <button
                     key={color}
@@ -183,6 +215,7 @@ export function AnnotationsPanel({
                     style={{ background: MARK_SWATCH[color] }}
                   />
                 ))}
+              {!readOnly(annotation) && (
               <button
                 type="button"
                 title="Edit note"
@@ -194,6 +227,7 @@ export function AnnotationsPanel({
               >
                 <NotebookPen className="h-3 w-3" />
               </button>
+              )}
               {annotation.kind !== "bookmark" && (
                 <button
                   type="button"
@@ -205,9 +239,22 @@ export function AnnotationsPanel({
                   {annotation.noteContentId ? <FileText className="h-3 w-3 text-primary" /> : <Send className="h-3 w-3" />}
                 </button>
               )}
-              <button type="button" title="Delete" onClick={() => onDelete(annotation)} className="rounded p-0.5 hover:text-red-500">
-                <Trash2 className="h-3 w-3" />
-              </button>
+              {annotation.kind !== "bookmark" && annotation.targetKey.startsWith("content:") && (
+                <button
+                  type="button"
+                  title="Add to Claims — a row in the Claims table beside this book or paper"
+                  disabled={sending === annotation.id}
+                  onClick={() => void claim(annotation)}
+                  className="rounded p-0.5 hover:text-foreground"
+                >
+                  <ListPlus className="h-3 w-3" />
+                </button>
+              )}
+              {!readOnly(annotation) && (
+                <button type="button" title="Delete" onClick={() => onDelete(annotation)} className="rounded p-0.5 hover:text-red-500">
+                  <Trash2 className="h-3 w-3" />
+                </button>
+              )}
             </div>
           </div>
         ))}

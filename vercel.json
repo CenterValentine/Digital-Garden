@@ -17,6 +17,10 @@
       "schedule": "0 6 * * *"
     },
     {
+      "path": "/api/cron/research-follows",
+      "schedule": "0 6 * * *"
+    },
+    {
       "path": "/api/cron/demo-workspaces",
       "schedule": "*/10 * * * *"
     }

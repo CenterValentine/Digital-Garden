@@ -28,6 +28,7 @@ import {
   parseKindleClippings,
 } from "../kindle-clippings";
 import {
+  READER_CONNECTION_PROVIDERS,
   contentTargetKey,
   type HighlightImportSummary,
   type ReaderConnectionDto,
@@ -50,32 +51,76 @@ async function tokenFor(
   return token ?? null;
 }
 
+/** The decrypted state stored with a connection: `{ token, …whatever the provider keeps }`. */
+export async function connectionState<T extends Record<string, unknown> = Record<string, unknown>>(
+  ownerId: string,
+  provider: ReaderConnectionProvider
+): Promise<({ token: string } & T) | null> {
+  const row = await readerDb.readerConnection.findFirst({ where: { ownerId, provider } });
+  if (!row) return null;
+  try {
+    const state = decrypt(row.tokenEncrypted) as { token?: string } & T;
+    return state.token ? (state as { token: string } & T) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Merge into a connection's stored state (sync cursors, folder maps) and stamp the sync time. */
+export async function updateConnectionState(
+  ownerId: string,
+  provider: ReaderConnectionProvider,
+  patch: Record<string, unknown>,
+  options: { synced?: boolean } = {}
+): Promise<void> {
+  const current = await connectionState(ownerId, provider);
+  if (!current) return;
+  await readerDb.readerConnection.update({
+    where: { ownerId_provider: { ownerId, provider } },
+    data: {
+      tokenEncrypted: encrypt({ ...current, ...patch }),
+      ...(options.synced ? { lastSyncedAt: new Date() } : {}),
+    },
+  });
+}
+
 export async function listConnections(ownerId: string): Promise<ReaderConnectionDto[]> {
   const rows = await readerDb.readerConnection.findMany({ where: { ownerId } });
-  return (["readwise", "hardcover", "google-books"] as const).map((provider) => {
+  return READER_CONNECTION_PROVIDERS.map((provider) => {
     const row = rows.find((candidate) => candidate.provider === provider);
     let hint: string | null = null;
+    let account: string | null = null;
     if (row) {
-      const { token } = decrypt(row.tokenEncrypted) as { token?: string };
-      hint = token ? maskSensitiveValue(token) : null;
+      try {
+        const state = decrypt(row.tokenEncrypted) as { token?: string; account?: string };
+        hint = state.token ? maskSensitiveValue(state.token) : null;
+        account = state.account ?? null;
+      } catch {
+        hint = null;
+      }
     }
     return {
       provider,
       connected: Boolean(row),
       lastSyncedAt: row?.lastSyncedAt?.toISOString() ?? null,
       hint,
+      account,
     };
   });
 }
 
-async function validateToken(provider: ReaderConnectionProvider, token: string): Promise<void> {
+/**
+ * Check a token with the service itself (a real call, so a typo fails here,
+ * not at the first sync) and return what's worth keeping beside it.
+ */
+async function validateToken(provider: ReaderConnectionProvider, token: string): Promise<Record<string, unknown>> {
   switch (provider) {
     case "readwise": {
       // 204 when the token is valid.
       await readerFetch("https://readwise.io/api/v2/auth/", {
         headers: { Authorization: `Token ${token}` },
       });
-      return;
+      return {};
     }
     case "hardcover": {
       const data = await hardcoverQuery<{ me?: Array<{ id: number }> | { id: number } }>(
@@ -83,13 +128,71 @@ async function validateToken(provider: ReaderConnectionProvider, token: string):
         "query { me { id } }"
       );
       if (!data.me) throw new ReaderFetchError("Hardcover rejected the token", 401);
-      return;
+      return {};
     }
     case "google-books": {
       await readerFetchJson(
         `https://www.googleapis.com/books/v1/volumes?q=isbn:9780141439518&maxResults=1&key=${encodeURIComponent(token)}`
       );
-      return;
+      return {};
+    }
+    case "zotero": {
+      // The key describes itself: whose library, and what it may do.
+      const key = await readerFetchJson<{ userID?: number; username?: string; access?: { user?: { library?: boolean; write?: boolean; files?: boolean } } }>(
+        `https://api.zotero.org/keys/${encodeURIComponent(token)}`,
+        { headers: { "Zotero-API-Version": "3" } }
+      ).catch(() => null);
+      if (!key?.userID) throw new ReaderFetchError("Zotero didn't recognise that key", 401);
+      if (!key.access?.user?.library) throw new ReaderFetchError("That key can't read your library — tick “Allow library access” when creating it", 400);
+      return {
+        userId: key.userID,
+        account: key.username ?? null,
+        canWrite: Boolean(key.access.user.write),
+        canReadFiles: Boolean(key.access.user.files),
+        libraryVersion: 0,
+        collections: {},
+      };
+    }
+    case "hypothesis": {
+      const profile = await readerFetchJson<{ userid?: string | null }>("https://api.hypothes.is/api/profile", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!profile.userid) throw new ReaderFetchError("Hypothesis didn't recognise that token", 401);
+      return { userId: profile.userid, account: profile.userid.replace(/^acct:/, "").replace(/@hypothes\.is$/, "") };
+    }
+    case "semantic-scholar": {
+      await readerFetchJson("https://api.semanticscholar.org/graph/v1/paper/DOI:10.1371/journal.pmed.0020124?fields=title", {
+        headers: { "x-api-key": token },
+      });
+      return {};
+    }
+    case "openalex": {
+      await readerFetchJson(`https://api.openalex.org/works?per_page=1&api_key=${encodeURIComponent(token)}`);
+      return {};
+    }
+    case "pubmed": {
+      // An invalid key is a 400 { error: "API key invalid" }.
+      await readerFetchJson(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/einfo.fcgi?db=pubmed&retmode=json&api_key=${encodeURIComponent(token)}`);
+      return {};
+    }
+    case "courtlistener": {
+      // An authenticated call only a valid token can make (anonymous gets 401).
+      await readerFetchJson("https://www.courtlistener.com/api/rest/v4/courts/?id=scotus&fields=id", {
+        headers: { Authorization: `Token ${token}` },
+      });
+      return {};
+    }
+    case "google-scholar": {
+      // SerpAPI's account endpoint: free to call, and it says how many searches remain.
+      const account = await readerFetchJson<{ plan_searches_left?: number; error?: string }>(
+        `https://serpapi.com/account.json?api_key=${encodeURIComponent(token)}`
+      );
+      if (account.error) throw new ReaderFetchError(`SerpAPI: ${account.error}`, 401);
+      return { account: account.plan_searches_left !== undefined ? `${account.plan_searches_left} searches left this month` : null };
+    }
+    case "core": {
+      await readerFetchJson("https://api.core.ac.uk/v3/search/works/?q=test&limit=1", { headers: { Authorization: `Bearer ${token}` } });
+      return {};
     }
   }
 }
@@ -101,17 +204,19 @@ export async function saveConnection(
 ): Promise<ReaderConnectionDto> {
   const trimmed = token.trim().replace(/^(Bearer|Token)\s+/i, "");
   if (!trimmed) throw new ReaderFetchError("Token is required", 400);
-  await validateToken(provider, trimmed);
+  const extra = await validateToken(provider, trimmed);
+  const state = encrypt({ token: trimmed, ...extra });
   await readerDb.readerConnection.upsert({
     where: { ownerId_provider: { ownerId, provider } },
-    create: { ownerId, provider, tokenEncrypted: encrypt({ token: trimmed }) },
-    update: { tokenEncrypted: encrypt({ token: trimmed }) },
+    create: { ownerId, provider, tokenEncrypted: state },
+    update: { tokenEncrypted: state, lastSyncedAt: null },
   });
   return {
     provider,
     connected: true,
     lastSyncedAt: null,
     hint: maskSensitiveValue(trimmed),
+    account: typeof extra.account === "string" ? extra.account : null,
   };
 }
 

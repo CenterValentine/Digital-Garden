@@ -11,11 +11,14 @@ interface ReaderPreferencesState {
   theme: ReaderTheme;
   flow: ReaderFlow;
   highlightColor: string;
+  /** PDFs open in the reader (marks, search, outline) unless the user chose the browser's viewer. */
+  pdfViewer: "reader" | "browser";
   setFontSizePct: (value: number) => void;
   setLineHeight: (value: number) => void;
   setTheme: (theme: ReaderTheme) => void;
   setFlow: (flow: ReaderFlow) => void;
   setHighlightColor: (color: string) => void;
+  setPdfViewer: (viewer: "reader" | "browser") => void;
 }
 
 /** Per-device reading preferences (typography is a device concern). */
@@ -27,6 +30,7 @@ export const useReaderPreferences = create<ReaderPreferencesState>()(
       theme: "system",
       flow: "paginated",
       highlightColor: "yellow",
+      pdfViewer: "reader",
       setFontSizePct: (value) =>
         set({ fontSizePct: Math.min(200, Math.max(70, Math.round(value))) }),
       setLineHeight: (value) =>
@@ -34,6 +38,7 @@ export const useReaderPreferences = create<ReaderPreferencesState>()(
       setTheme: (theme) => set({ theme }),
       setFlow: (flow) => set({ flow }),
       setHighlightColor: (highlightColor) => set({ highlightColor }),
+      setPdfViewer: (pdfViewer) => set({ pdfViewer }),
     }),
     { name: "reader:preferences", version: 1 }
   )
@@ -51,6 +56,9 @@ interface ReaderSessionState {
   /** Keyed by the tab's content id (reader:library, or a book file id). */
   sidebarSelection: Record<string, ReaderSidebarSelection>;
   setSidebarSelection: (contentId: string, selection: ReaderSidebarSelection | null) => void;
+  /** The passage last sent to "Ask AI", per tab — the AI context reports it (lib/ai-context.ts). */
+  askedSelections: Record<string, { text: string; where: string | null }>;
+  setAskedSelection: (contentId: string, selection: { text: string; where: string | null } | null) => void;
   /** Open books, keyed by book content id. */
   openBooks: Record<string, ReaderOpenBook>;
   setOpenBook: (contentId: string, book: ReaderOpenBook | null) => void;
@@ -131,6 +139,14 @@ export const useReaderSession = create<ReaderSessionState>()((set) => ({
   libraryTargetParentId: null,
   setLibraryTargetParentId: (libraryTargetParentId) => set({ libraryTargetParentId }),
   sidebarSelection: {},
+  askedSelections: {},
+  setAskedSelection: (contentId, selection) =>
+    set((state) => {
+      const next = { ...state.askedSelections };
+      if (selection) next[contentId] = selection;
+      else delete next[contentId];
+      return { askedSelections: next };
+    }),
   setSidebarSelection: (contentId, selection) =>
     set((state) => {
       const next = { ...state.sidebarSelection };

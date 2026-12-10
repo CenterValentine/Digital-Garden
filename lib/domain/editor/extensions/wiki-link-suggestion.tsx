@@ -21,6 +21,8 @@ import {
   clipAnchorLabel,
   listLinkAnchors,
   suggestLinkAnchors,
+  suggestLinkTargets,
+  type LinkTargetCreation,
   type LinkAnchorItem,
   type LinkAnchorTarget,
 } from "@/lib/domain/content/link-anchor";
@@ -46,7 +48,16 @@ interface WikiLinkAnchorItem {
   anchor: LinkAnchorItem;
 }
 
-type WikiLinkItem = WikiLinkNoteItem | WikiLinkHeadingItem | WikiLinkAnchorItem;
+/** A target that doesn't exist yet (a pasted DOI → the paper), made when picked. */
+interface WikiLinkCreateItem {
+  kind: "create";
+  creation: LinkTargetCreation;
+}
+
+type WikiLinkItem = WikiLinkNoteItem | WikiLinkHeadingItem | WikiLinkAnchorItem | WikiLinkCreateItem;
+
+/** How long the menu waits for "create" suggestions before showing what it has. */
+const CREATE_BUDGET_MS = 3_500;
 
 /** Item shape the app-layer fetcher returns (kind is added internally). */
 export interface WikiLinkSuggestionItem {
@@ -199,7 +210,9 @@ export const WikiLinkList = forwardRef<WikiLinkListRef, WikiLinkListProps>((prop
                 ? item.id
                 : item.kind === "anchor"
                   ? `^${item.target.id}#${item.anchor.anchor}`
-                  : `#${item.slug}`
+                  : item.kind === "create"
+                    ? `+${item.creation.key}`
+                    : `#${item.slug}`
             }
             onClick={() => selectItem(index)}
             className={`w-full rounded px-3 py-2 text-left text-sm transition-colors ${
@@ -208,7 +221,17 @@ export const WikiLinkList = forwardRef<WikiLinkListRef, WikiLinkListProps>((prop
                 : "text-gray-300 hover:bg-white/5"
             }`}
           >
-            {item.kind === "anchor" ? (
+            {item.kind === "create" ? (
+              <span className="flex items-start gap-2">
+                <span aria-hidden className="mt-px shrink-0 text-primary">＋</span>
+                <span className="min-w-0">
+                  <span className="line-clamp-2">{item.creation.title}</span>
+                  {item.creation.detail ? (
+                    <span className="block truncate text-[11px] text-gray-500">{item.creation.detail}</span>
+                  ) : null}
+                </span>
+              </span>
+            ) : item.kind === "anchor" ? (
               <span className="flex items-start gap-2">
                 {item.anchor.color ? (
                   <span
@@ -361,12 +384,20 @@ export function createWikiLinkSuggestion(
       latestSettled = false;
       try {
         // A reference that names a spot directly ("Alma 32:21") leads.
-        const [notes, direct] = await Promise.all([fetchNotes(query), suggestLinkAnchors(query)]);
+        // Creators may go to the network (a DOI lookup): they get a budget, so
+        // the user's own notes never wait on a slow source.
+        const budgeted = Promise.race([
+          suggestLinkTargets(query),
+          new Promise<[]>((resolve) => setTimeout(() => resolve([]), CREATE_BUDGET_MS)),
+        ]);
+        const [notes, direct, creatable] = await Promise.all([fetchNotes(query), suggestLinkAnchors(query), budgeted]);
         if (requestId === requestSeq) {
           latestSettled = true;
           latestFailed = false;
         }
         return [
+          // A pasted identifier names one thing exactly: it leads.
+          ...creatable.map((creation) => ({ kind: "create" as const, creation })),
           ...direct.map(({ target, anchor }) => ({ kind: "anchor" as const, target, anchor })),
           ...notes.map((note) => ({ kind: "note" as const, ...note })),
         ];
@@ -513,6 +544,27 @@ export function createWikiLinkSuggestion(
             },
           })
           .run();
+        return;
+      }
+
+      // A target made on pick (a pasted DOI → the paper): consume the trigger
+      // now, insert at the selection once it exists — the same selection-
+      // anchored path as an un-promoted row, for the same collab reason.
+      if (item.kind === "create") {
+        chain.run();
+        const creation = item.creation;
+        void (async () => {
+          try {
+            const made = await creation.create();
+            if (made) {
+              editor.chain().focus().insertContent({ type: "wikiLink", attrs: { targetId: made.id, targetTitle: made.title } }).run();
+              return;
+            }
+          } catch {
+            // fall through to the plain-text fallback
+          }
+          editor.chain().focus().insertContent(creation.title).run();
+        })();
         return;
       }
 

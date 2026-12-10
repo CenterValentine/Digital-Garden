@@ -31,7 +31,10 @@ export const IDENTIFIER_SCHEMES = [
   "patent",
   "openalex",
   "s2",
+  "openreview",
+  "core",
   "courtlistener",
+  "fr", // a Federal Register document number ("2025-22814")
   "zotero",
   "url",
 ] as const;
@@ -193,8 +196,14 @@ export interface CandidatePage {
 
 // ── A saved Work, as its node in the tree ────────────────────────────────
 
+/** Reflowable full-text formats (server/fulltext.ts): papers, regulations, court opinions. */
+export type ReflowFormat = "jats" | "arxiv-html" | "ecfr" | "opinion";
+
 /** External link nodes for Works carry this `resourceType` (the viewer matcher claims them). */
 export const RESEARCH_RESOURCE_TYPE = "research";
+
+/** A followed search's node (server/follows.ts): a link to the same search at OpenAlex. */
+export const RESEARCH_QUERY_RESOURCE_TYPE = "research-query";
 
 export type WorkCopyPolicy = "stored" | "on-demand" | "link";
 
@@ -208,6 +217,8 @@ export interface ResearchWorkNodeDto {
   /** The link node's own URL (landing page), for "Open at the source". */
   url: string | null;
   readingStatus: string | null;
+  /** Reflowable full text this Work may have (Europe PMC JATS, arXiv HTML) — tried before the PDF. */
+  reflow: ReflowFormat[];
 }
 
 /** A node in the user's tree that already holds a Work (any copy policy, or a shortcut to one). */

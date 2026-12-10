@@ -14,17 +14,23 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, BookOpen, ExternalLink, FlaskConical, Loader2 } from "lucide-react";
 import { useContentSidebarClaims } from "@/lib/extensions/content-sidebar";
+import { libraryLinks } from "@/lib/domain/research/institution";
+import { useSettingsStore } from "@/state/settings-store";
 import { READER_EXTENSION_ID } from "../../manifest";
 import { researchApi } from "../../lib/research-api";
 import { revealReaderSidebar } from "../../lib/sidebar";
 import { useResearchStore } from "../../state/research-store";
 import { authorLine, RETRACTION_LABELS, toneStyle, typeLabel, typeTone } from "./work-labels";
+import { PdfReader } from "../pdf/PdfReader";
+import { ReflowedPaper } from "./ReflowedPaper";
 
 export function ResearchWorkViewer({ contentId }: { contentId: string }) {
   const node = useResearchStore((state) => state.openWorks[contentId] ?? null);
   const setOpenWork = useResearchStore((state) => state.setOpenWork);
+  const institution = useSettingsStore((state) => state.research?.institution);
   const [error, setError] = useState<string | null>(null);
-  const [reading, setReading] = useState(false);
+  // How the paper is being read here: its reflowed text, its open PDF copy, or not yet.
+  const [reading, setReading] = useState<"text" | "pdf" | null>(null);
 
   // The right sidebar's Book tab shows this Work while it's open.
   useEffect(() => {
@@ -69,7 +75,10 @@ export function ResearchWorkViewer({ contentId }: { contentId: string }) {
 
   const { work } = node;
   const tone = work.retraction ? "danger" : typeTone(work.type);
-  const canReadHere = Boolean(node.copyUrl) && node.copyPolicy !== "link";
+  const hasPdf = Boolean(node.copyUrl) && node.copyPolicy !== "link";
+  const hasText = node.reflow.length > 0;
+  const canReadHere = hasPdf || hasText;
+  const authorNames = work.authors.map((author) => author.name);
 
   return (
     <div className="flex h-full flex-col" style={toneStyle(tone)}>
@@ -86,12 +95,26 @@ export function ResearchWorkViewer({ contentId }: { contentId: string }) {
           {canReadHere && (
             <button
               type="button"
-              onClick={() => setReading((value) => !value)}
+              onClick={() => setReading((value) => (value ? null : hasText ? "text" : "pdf"))}
               className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground"
             >
               <BookOpen className="h-3.5 w-3.5" />
-              {reading ? "Hide the copy" : "Read here"}
+              {reading ? "Close" : "Read here"}
             </button>
+          )}
+          {reading && hasText && hasPdf && (
+            <div className="inline-flex h-8 overflow-hidden rounded-md border border-black/10 text-xs dark:border-white/15">
+              {(["text", "pdf"] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setReading(mode)}
+                  className={`px-2.5 ${reading === mode ? "bg-black/10 font-medium dark:bg-white/15" : "hover:bg-black/5 dark:hover:bg-white/10"}`}
+                >
+                  {mode === "text" ? "Text" : "PDF"}
+                </button>
+              ))}
+            </div>
           )}
           {node.url && (
             <a
@@ -104,6 +127,22 @@ export function ResearchWorkViewer({ contentId }: { contentId: string }) {
               Open at the source
             </a>
           )}
+          {/* Nothing readable here: the user's library may have it. */}
+          {!hasText && !hasPdf &&
+            libraryLinks(node.work, institution)
+              .slice(0, 1)
+              .map((link) => (
+                <a
+                  key={link.url}
+                  href={link.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-black/10 px-3 text-xs hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  {link.label}
+                </a>
+              ))}
           <button
             type="button"
             onClick={() => revealReaderSidebar(contentId)}
@@ -116,16 +155,20 @@ export function ResearchWorkViewer({ contentId }: { contentId: string }) {
       </header>
 
       <div className="min-h-0 flex-1 overflow-auto">
-        {reading && node.copyUrl ? (
-          <div className="flex h-full flex-col">
-            <p className="border-b border-black/10 px-6 py-1.5 text-[11px] text-muted-foreground dark:border-white/10">
-              Reading the open copy at {new URL(node.copyUrl).hostname} — fetched each time, never stored (its licence doesn&apos;t allow keeping it).{" "}
-              <a href={node.copyUrl} target="_blank" rel="noreferrer" className="underline">
-                Open the PDF in a new tab
-              </a>
-            </p>
-            <iframe title={work.title} src={node.copyUrl} className="min-h-0 flex-1 w-full bg-white" />
-          </div>
+        {reading === "text" ? (
+          <ReflowedPaper
+            contentId={contentId}
+            title={work.title}
+            authors={authorNames}
+            onFallback={hasPdf ? () => setReading("pdf") : undefined}
+          />
+        ) : reading === "pdf" && node.copyUrl ? (
+          <PdfReader
+            contentId={contentId}
+            source={{ kind: "copy", url: node.copyUrl }}
+            title={work.title}
+            subtitle={`Open copy at ${new URL(node.copyUrl).hostname} — read on demand, never stored`}
+          />
         ) : (
           <div className="mx-auto max-w-3xl space-y-6 px-6 py-6">
             {work.abstract ? (

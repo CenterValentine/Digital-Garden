@@ -73,6 +73,7 @@ import {
   type ReaderSidebarView,
   type ReaderTocItem,
 } from "../state/reader-store";
+import { askAiAboutSelection } from "../lib/ask-ai";
 import { MarkPopover } from "./MarkPopover";
 import {
   ScriptureBrowse,
@@ -1431,6 +1432,11 @@ export function ScriptureReader({
                     void navigator.clipboard
                       .writeText(citation)
                       .then(() => toast.success("Copied"));
+                    clearSelection();
+                  }}
+                  onAsk={() => {
+                    const ref = selectionRef(selection);
+                    askAiAboutSelection({ contentId, text: selection.text, title, where: ref ? label(ref) : null });
                     clearSelection();
                   }}
                 />
