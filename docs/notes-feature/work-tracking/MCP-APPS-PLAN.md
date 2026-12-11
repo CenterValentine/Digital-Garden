@@ -211,6 +211,15 @@ Only the extension knows which conversation the click came from (`chatgpt.com/c/
 
 ## 5. Tasks and charters
 
+### In plain terms
+
+- A **charter** is the user's written, step-by-step procedure for a recurring job (*Upwork Job Pulse*: search the keywords → score the jobs → add the good ones to the database → write a summary).
+- **MCP Tasks** is the standard's answer to jobs too long for one request: the AI gets a **ticket number** at once and checks back ("how's ticket 42 going?"). A ticket says *working*, *waiting on you*, *done*, *failed* or *cancelled*, and **expires** so a forgotten job doesn't linger.
+- A charter can be run two ways, and the plan treats them differently:
+  - **Way A — the AI app does the work itself** (decided, D10). ChatGPT reads the charter and does every step with its own model and the garden's tools. Today it reports once, at the end, so a chat that dies at phase 3 leaves no trace and the next chat starts over. The change: it reports after each phase (`garden_record_phase`). The garden shows "ChatGPT is on phase 3 of 5", the next chat can continue from phase 3, and an unfinished run expires on its own. This borrows the Tasks *vocabulary* only; it is an ordinary tool call, not a ticket, because the garden isn't doing the work.
+  - **Way B — the garden does the work** (open, Q7). ChatGPT asks the garden to run the charter; the garden's own AI does the steps on the user's own AI keys; ChatGPT holds a ticket, and when a checkpoint needs approval the ticket says "waiting on you" with a link to approve in the garden.
+- Everyday comparison: Way A is a contractor who follows your checklist and texts you after each step. Way B is a shop that hands you a claim ticket and phones you when it needs a decision.
+
 ### 5.1 The parallel
 
 | MCP Tasks | Charters today |
@@ -231,9 +240,9 @@ The model runs its own loop, so the protocol Task does not apply. Adopt its **st
 - A dead chat leaves a resumable record: the next agent's charter read includes "a run is at phase 3 (started 14:02, expires 16:02) — continue it or start over". An abandoned run expires on its own, which removes the reason sittings were one call.
 - `garden_record_sitting` stays the closing call and the only place totals are added (server-side, compare-and-set, unchanged).
 
-### 5.3 B — the garden runs the charter (its own AI)
+### 5.3 B — the garden runs the charter (its own AI) — pending the owner (Q7)
 
-A real MCP Task:
+Not decided: the owner confirmed Way A (2026-12-10) and has not yet chosen whether Way B is built, deferred or dropped. Kept here so the choice can be made against a concrete design. If built, it is a real MCP Task:
 
 1. `garden_run_charter { charterId, quest?, budget? }` → task handle (task-augmented call where supported; a `runId` + `garden_run_status` tool otherwise).
 2. The garden's run harness executes the phases with the user's own model routing.
@@ -317,7 +326,7 @@ Scribe (SCRIBE-PLAN.md) is a policy layer over a chosen reasoning model (P7, D9)
 | **P2 — note card** | §2.1–§2.2, `garden_item_status` | P1 |
 | **P3 — approvals** | §3 record, `/approve/<id>`, URL elicitation + link fallback; wire `garden_delete_rows` and the capability upgrade | P1 |
 | **P4 — extension handoff** | §4.1 native messaging, §4.2 back-to-chat | P1 |
-| **P5 — runs** | §5.2 `garden_record_phase` + resumable runs; §5.3 `garden_run_charter` / `garden_run_status` / `garden_runs` | P3, P0 Tasks check |
+| **P5 — runs** | §5.2 `garden_record_phase` + resumable runs (Way A, decided). §5.3 `garden_run_charter` / `garden_run_status` / `garden_runs` (Way B) only if Q7 says build | §5.2: none beyond P1. §5.3: P3, P0 Tasks check |
 | **P6 — `garden_open`** | §1.5 channel + consent + the AI-open preference | P0 spike, P1 |
 | **P7 — WebMCP** | §7 phase 1; phase 2 after owner smoke of phase 1 | P1 |
 | **P8 — published site** | §8 | — (independent) |
@@ -363,7 +372,7 @@ A "working with my garden" Agent Skills pack (SKILL.md, now an open standard und
 | D7 | `garden_open` defaults to **Ask**. |
 | D8 | WebMCP: read and navigate tools first; every write needs the garden's own consent prompt. |
 | D9 | Published sites become agent-readable (`llms.txt`, Markdown alternates, per-path crawler signals). |
-| D10 | Charters × Tasks: client-run charters borrow the status model (`garden_record_phase`); garden-run charters are real Tasks (`garden_run_charter`). Spend is shown, never capped by default. |
+| D10 | Charters × Tasks, **Way A confirmed (owner, 2026-12-10, "Way A for sure")**: when an AI app runs a charter itself, it reports after every phase (`garden_record_phase`), the garden shows progress, the next chat resumes where the last stopped, and abandoned runs expire. Borrows the Tasks vocabulary; not a protocol Task. Way B (the garden runs the charter as a real Task) is open — Q7. |
 | D11 | Extension handoff by native messaging, not a scheme redirect. |
 | D12 | Discovery waits for the final spec; registry listing under a verified namespace. |
 | D13 | `garden_scribe` over MCP before any A2A card; both after Scribe ships. |
@@ -379,6 +388,7 @@ A "working with my garden" Agent Skills pack (SKILL.md, now an open standard und
 | Q2 | `garden_open` channel, after the P0 spike: Hocuspocus stateless message or SSE? |
 | Q3 | Default crawler signals for published sites (search yes; AI answers ?; AI training ?). |
 | Q6 | Edit review card (§2.3) — next after v1, or after runs? |
+| Q7 | Way B (§5.3) — build it, defer it, or drop it? It is the only way the garden can *enforce* a charter checkpoint for an outside request, and the only way a run continues after the chat closes; it spends the user's AI keys. `garden_scribe` (§10) reuses its shape, so dropping it means designing that separately. |
 
 Resolved: Q1 → D15, Q4 → D16, Q5 → D17.
 
