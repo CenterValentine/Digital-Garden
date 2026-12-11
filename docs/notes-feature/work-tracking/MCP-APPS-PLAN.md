@@ -127,7 +127,7 @@ Settings → Desktop (and mirrored where the MCP settings live):
 | Where in the app | Current pane · New tab · Opposite pane · New window | New tab |
 | Let AI open notes on its own | Off · Ask · Always | Ask |
 | Bring the app to the front | Yes · No (toast + Dock badge only) | Yes for user clicks, No for `garden_open` |
-| Remember which chat opened a note (§4.2) | On · Off | Off until the owner decides (Q4) |
+| Remember which chat opened a note (§4.2) | On · Off | On (owner, 2026-12-10), with the §4.2 guardrails |
 
 Placement maps onto `ContentSelectionOptions` (F3). Several windows open → the most recently active.
 
@@ -196,7 +196,16 @@ The URL is always on the garden's own origin; no secret in it; the page requires
 
 ### 4.2 Back to the chat
 
-Only the extension knows which conversation the click came from (`chatgpt.com/c/…`, `claude.ai/chat/…`). With the §1.6 setting on, it sends the chat URL with the open request; the note records "Opened from this ChatGPT chat" and shows **Back to chat**. Stores the URL only, only on a click. MCP itself does not tell the server which conversation called (F8), so this is the only source.
+Only the extension knows which conversation the click came from (`chatgpt.com/c/…`, `claude.ai/chat/…`). With the §1.6 setting on (the default, D16), it sends the chat URL with the open request; the note records "Opened from this ChatGPT chat" and shows **Back to chat**. MCP itself does not tell the server which conversation called (F8), so this is the only source.
+
+**Guardrails — what makes default-on safe.** A chat link is a pointer to a private conversation with another vendor; it must not travel with the note.
+
+1. **Recorded only on a click** of a garden link, and only when the page is a known chat host (ChatGPT, Claude, Copilot, Gemini). The extension sees every page; this path must never record browsing history.
+2. **Never in a private/incognito window.**
+3. **Stored beside the note, never in it** — node metadata, not the TipTap body. So it never reaches a published page, an export, the source view or a Finder `.dgnote`.
+4. **Never sent to an AI.** MCP reads, chat context and WebMCP tools omit it, so one vendor's chat link never lands in another vendor's transcript.
+5. **Bounded:** the most recent few chats per note, not an ever-growing list.
+6. **Removable:** clear it per note; turning the setting off stops recording and offers "clear all".
 
 ---
 
@@ -246,7 +255,7 @@ SDK 2.3.1 ships the 2025-11-25 task types and part of the 2026 extension. Confir
 
 - **Inbound links:** `Linking.getInitialURL` + `addEventListener("url")` in the Expo shell; `digitalgarden://open/<id>` and `https://<origin>/open/<id>` both become the same **`native:open-content`** message over the mobile bridge (`mobile/src/bridge/messages.ts`) — one message for both shells, folded into `lib/native-shell/` per DESKTOP-APP-PLAN D4.
 - **Android App Links:** `assetlinks.json` on the app origin + intent filters — free.
-- **iOS universal links:** `apple-app-site-association` + associated domains — **needs the paid Apple program** (Q5). Until then iOS uses the web fallback.
+- **iOS universal links:** `apple-app-site-association` + associated domains — **needs the paid Apple program; the owner enrolls in January 2027** (D17). Until then iOS uses the web fallback. Enrolling also makes desktop associated domains possible.
 - **No app installed:** the launcher continues to the web app's `/mobile` view.
 - **Expo Go:** custom schemes route to `exp://` there; link handling is testable only on a development or production build.
 - **ChatGPT mobile:** id in the path (F8).
@@ -337,6 +346,7 @@ A "working with my garden" Agent Skills pack (SKILL.md, now an open standard und
 | `private:content:check` (extend) | New seams: card snippets (when added), WebMCP read tools, published Markdown alternates, `llms.txt` summaries |
 | `mcp:surface:check` (extend) | New tools (`garden_open`, `garden_item_status`, `garden_record_phase`, `garden_run_charter`, `garden_run_status`, `garden_runs`) classified and described |
 | approval check (new, P3) | Records are single-use, account-bound, expire; `/approve` refuses a mismatched account |
+| chat-provenance check (new, P4) | The chat link is stored only in node metadata; no MCP read, chat context, WebMCP tool, export, published render or `.dgnote` serializer includes it; only known chat hosts are accepted |
 
 ---
 
@@ -358,17 +368,19 @@ A "working with my garden" Agent Skills pack (SKILL.md, now an open standard und
 | D12 | Discovery waits for the final spec; registry listing under a verified namespace. |
 | D13 | `garden_scribe` over MCP before any A2A card; both after Scribe ships. |
 | D14 | The skill pack is its own sprint. |
+| D15 | The launcher path is `/open/<uuid>` (Q1, owner 2026-12-10). Whether it moves to the Thinketh domain rides the rebrand. |
+| D16 | "Remember which chat opened a note" defaults **on**, with the §4.2 guardrails (Q4, owner 2026-12-10). |
+| D17 | Apple Developer Program: postponed this month, enrolling January 2027 (Q5, owner 2026-12-10). iOS universal links wait for it; everything else proceeds. |
 
 ## 15. Open questions for the owner
 
 | # | Question |
 |---|---|
-| Q1 | Launcher path name: `/open/<id>` or something shorter/branded (`/o/<id>`)? Should it live on the Thinketh domain after the rebrand? |
 | Q2 | `garden_open` channel, after the P0 spike: Hocuspocus stateless message or SSE? |
 | Q3 | Default crawler signals for published sites (search yes; AI answers ?; AI training ?). |
-| Q4 | "Remember which chat opened a note" — default on or off? |
-| Q5 | Enroll in the paid Apple Developer Program for iOS universal links (and desktop associated domains)? |
 | Q6 | Edit review card (§2.3) — next after v1, or after runs? |
+
+Resolved: Q1 → D15, Q4 → D16, Q5 → D17.
 
 ## 16. Smoke lines (carried into each phase's PR)
 
@@ -379,6 +391,7 @@ A "working with my garden" Agent Skills pack (SKILL.md, now an open standard und
 - [ ] **P2:** Claude Code shows the text result with the link (no card).
 - [ ] **P3:** ChatGPT deletes user rows → "Approve here" link → approve in the garden → "continue" deletes them; decline → nothing deleted.
 - [ ] **P4:** with the extension: the card's Open → no browser prompt, no leftover tab; "Back to chat" on the note returns to the conversation.
+- [ ] **P4:** open a garden link from a ChatGPT chat in an incognito window → no chat link recorded; from a normal window → recorded, and absent from `garden_read` of that note and from its published page.
 - [ ] **P5:** ChatGPT runs a charter, chat closed at phase 3 → a new chat's charter read offers to continue at phase 3.
 - [ ] **P6:** ChatGPT "show me the note" with Ask → toast in the garden; Open → note opens without a reload.
 - [ ] **P7:** Gemini in Chrome reads the selection and opens a linked note; an `insert_block` attempt shows the consent prompt.
