@@ -282,7 +282,7 @@ check("vendor secrets in a site file block publishing; a live publishable key wa
   const plan = { entries: [{ path: "index.html" }], collisions: [], invalid: [], skipped: [] } as unknown as Parameters<typeof preflightDemo>[0];
   const issues = (text: string) => preflightDemo(plan, [{ path: "index.html", size: text.length, text }]).issues;
   const blocked = (text: string) => issues(text).some((i) => i.code === "secret-in-file");
-  assert.ok(blocked("const k = 'whsec_abcdefghijklmnopqrstuvwxyz12'"));
+  assert.ok(blocked("const k = 'whsec_" + "abcdefghijklmnopqrstuvwxyz12'"));
   assert.ok(blocked("token: pat-na1-" + "12345678-aaaa-bbbb-cccc-1234567890ab"));
   assert.ok(blocked("Bearer dG9rOjEyMzQ1Njc4OTBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2"));
   assert.ok(blocked("sk_test_51Habcdefghijklmnopqrst"));

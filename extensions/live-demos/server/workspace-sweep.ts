@@ -21,7 +21,7 @@ import { getPlatformSetting, setPlatformSetting } from "@/lib/domain/platform-se
 import { deleteSandbox, listSandboxes, resolveSandboxAuth } from "./vercel-sandbox-api";
 import { checkSandboxWall, runningWorkspaces } from "./sandbox-ledger";
 import { stopWorkspace } from "./workspace";
-import { demoIdOfWorkspace, workspaceStopReason } from "../lib/workspace-policy";
+import { demoIdOfWorkspace, readSpendAlert, SPEND_WEBHOOK_TRIP_PERCENT, workspaceStopReason } from "../lib/workspace-policy";
 import { verifyVercelSignature } from "../lib/vercel-signature";
 
 export interface SweepReport {
@@ -106,11 +106,15 @@ export async function handleSpendWebhook(request: Request): Promise<Response> {
   if (!secret || !verifyVercelSignature(raw, request.headers.get("x-vercel-signature"), secret)) {
     return new Response("unauthorized", { status: 401 });
   }
-  let payload: Record<string, unknown> = {};
-  try {
-    payload = JSON.parse(raw) as Record<string, unknown>;
-  } catch {
-    // an empty or odd body still means "over budget"
+  const alert = readSpendAlert(raw);
+  if (!alert.trip) {
+    logger.info({
+      layer: "external",
+      event: "demo_sandbox:spend_alert_below_trip",
+      summary: `Vercel budget alert at ${alert.thresholdPercent}%; sandbox work stays on until ${SPEND_WEBHOOK_TRIP_PERCENT}%`,
+      attrs: { thresholdPercent: alert.thresholdPercent, currentSpend: alert.currentSpend, budgetAmount: alert.budgetAmount },
+    });
+    return Response.json({ ok: true, tripped: false, thresholdPercent: alert.thresholdPercent });
   }
   await setPlatformSetting("liveDemos.sandboxWorkspace", false, null);
   await setPlatformSetting("liveDemos.sandboxRender", false, null);
@@ -121,9 +125,9 @@ export async function handleSpendWebhook(request: Request): Promise<Response> {
     subject: "Vercel spend alert: sandbox work switched off",
     heading: "Vercel's spend alert fired, so DG switched sandbox work off",
     paragraphs: [
-      `Vercel Spend Management reported spending past its budget${typeof payload.currentSpend === "number" ? ` (about $${payload.currentSpend})` : ""}. DG switched off sandbox rendering and cloud workspaces, and stopped ${running.length} running workspace(s).`,
+      `Vercel Spend Management reported ${alert.scopeName ? `"${alert.scopeName}" ` : ""}spending at its budget${alert.currentSpend !== null ? ` (about $${alert.currentSpend}${alert.budgetAmount !== null ? ` of $${alert.budgetAmount}` : ""})` : ""}. DG switched off sandbox rendering and cloud workspaces, and stopped ${running.length} running workspace(s).`,
       "Production and every published demo keep running. Switch sandbox work back on in Admin → Live Demos when you're ready.",
     ],
   });
-  return Response.json({ ok: true, stopped: running.length });
+  return Response.json({ ok: true, tripped: true, stopped: running.length });
 }

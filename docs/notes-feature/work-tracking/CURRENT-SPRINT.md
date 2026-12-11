@@ -23,6 +23,13 @@ last_updated: 2026-12-09
 - [x] Scroll partway down a long note, switch away and back (quickly, and again after 6+ min) — same spot
 - [x] Open a folder or database, leave it 10 min, come back — opens instantly (no skeleton) — run at 7 min
 
+## December 10, 2026 — Live Demos production smoke, first pass
+
+- Passing: tab editing, Open demo, Admin sandbox switch, ChatGPT creating a demo, toolchain-mode suggestion, Format, the Finder behaviours of #342, Desktop reinstall from `main`. PR checklists #340–#347 updated (24 lines ticked).
+- Not demoed: phone-chat render and cloud workspaces (`SandboxUsage` 0 rows, `liveDemos.sandboxWorkspace` off).
+- No production trace yet: L3 forms / Leads / limits, L4 `.env` / Stripe / HubSpot / hooks / dependencies, Finder-origin edits, `garden publish-demo`.
+- Setup owed: merge #349 (its deploy carries `DEMO_SPEND_WEBHOOK_SECRET`), Firewall rule, Public Suffix List, rebuild the Mac app from #345's branch. Details in BACKLOG ("smoke and setup still owed").
+
 ## December 9, 2026 — Live Demos L4 part 1 + L2e: secrets, outbound actions, dependency trust (branch `feat/live-demos-l4`)
 
 ### Shipped
