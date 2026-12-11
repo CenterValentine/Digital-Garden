@@ -23,7 +23,7 @@ import {
 import { z } from "zod";
 import { hasCapability, principalFrom, type McpPrincipal } from "./auth";
 import { McpScope } from "./jurisdiction";
-import { needsCapability, ok, refuse, type McpToolResult } from "./results";
+import { linkedItemId, needsCapability, ok, refuse, withOpenUrl, withOpenUrlTemplate, type McpToolResult } from "./results";
 import {
   changeColumnsInput,
   chatReadInput,
@@ -93,6 +93,7 @@ Writes need the token's capability and are named for their consent model: garden
 Two writable text slots on every item: its NOTES (a note's body, or the notes panel of a database, folder, file or chat — garden_write_note with the item's id) and its AI CONTEXT (garden_update_ai_context). Notes are what the user reads; context is what agents read. A summary or write-up the user asks for goes in the notes unless they say "context" or "AI context"; then say in your reply that the context can be updated too. If the request names both, or you cannot tell which reader is meant, ask before writing.
 Leave any \`\`\`dg-block fences exactly as read. Never create at the garden root. Chats are a separate tool pair (garden_chats_search, garden_chat_read) and read-only.
 Items marked CHARTER are the user's operating procedures for recurring tasks. When one is involved, read it with garden_read (its default read is the compiled procedure) and follow it — standing rules always, phases in order — rather than summarising it or improvising.
+Results that name an item end with "Open in the garden: <link>" (structuredContent.openUrl; lists give one openUrlTemplate). After you create or change something, offer that link so the user can open it in the app.
 If a tool fails twice with the same internal error, or a result contradicts what you just read, file it with garden_report_issue (never paste note content), then continue on a safer path.
 ${DEMO_SERVER_INSTRUCTIONS}`;
 
@@ -149,6 +150,27 @@ function withSession<A>(
   };
 }
 
+/**
+ * MCP-APPS-PLAN §1.3: a tool whose result names ONE item ends with that item's
+ * `/open/<id>` link (text + structuredContent.openUrl), so any client can print
+ * a working link — cards or not. The list is explicit: open-link:check pins it.
+ */
+function withLinkedSession<A>(
+  fn: (s: Session, args: A, ctx: ServerContext) => Promise<ToolReturn>
+): (args: A, ctx: ServerContext) => Promise<ToolReturn> {
+  return withSession(async (s, args, ctx) => {
+    const result = await fn(s, args, ctx);
+    return withOpenUrl(result, s.principal.origin, linkedItemId(args, result));
+  });
+}
+
+/** Lists carry ONE `/open/{id}` template, not a link per entry (principle 3). */
+function withListedSession<A>(
+  fn: (s: Session, args: A, ctx: ServerContext) => Promise<ToolReturn>
+): (args: A, ctx: ServerContext) => Promise<ToolReturn> {
+  return withSession(async (s, args, ctx) => withOpenUrlTemplate(await fn(s, args, ctx), s.principal.origin));
+}
+
 function requireCapability(s: Session, cap: Parameters<typeof hasCapability>[1], action: string): McpToolResult | null {
   return hasCapability(s.principal, cap) ? null : needsCapability(cap, action);
 }
@@ -164,7 +186,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: searchInput,
       annotations: READ,
     },
-    withSession(async (s, args) => search(s.scope, args))
+    withListedSession(async (s, args) => search(s.scope, args))
   );
 
   server.registerTool(
@@ -175,7 +197,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: listTreeInput,
       annotations: READ,
     },
-    withSession(async (s, args) => tree(s.scope, args))
+    withListedSession(async (s, args) => tree(s.scope, args))
   );
 
   server.registerTool(
@@ -187,7 +209,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: readInput,
       annotations: READ,
     },
-    withSession(async (s, args) => read(s.scope, s.principal, args))
+    withLinkedSession(async (s, args) => read(s.scope, s.principal, args))
   );
 
   // ── databases ─────────────────────────────────────────────────────────
@@ -200,7 +222,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: queryRowsInput,
       annotations: READ,
     },
-    withSession(async (s, args) => queryRows(s.scope, s.principal, args))
+    withLinkedSession(async (s, args) => queryRows(s.scope, s.principal, args))
   );
 
   server.registerTool(
@@ -211,7 +233,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: insertRowsInput,
       annotations: WRITE,
     },
-    withSession(async (s, args) => requireCapability(s, "garden:write-rows", "insert rows") ?? insertRows(s.scope, s.principal, args))
+    withLinkedSession(async (s, args) => requireCapability(s, "garden:write-rows", "insert rows") ?? insertRows(s.scope, s.principal, args))
   );
 
   server.registerTool(
@@ -222,7 +244,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: updateRowsInput,
       annotations: WRITE,
     },
-    withSession(async (s, args) => requireCapability(s, "garden:write-rows", "update rows") ?? updateRows(s.scope, args))
+    withLinkedSession(async (s, args) => requireCapability(s, "garden:write-rows", "update rows") ?? updateRows(s.scope, args))
   );
 
   server.registerTool(
@@ -234,7 +256,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: deleteRowsInput,
       annotations: DESTRUCTIVE,
     },
-    withSession(async (s, args, ctx) =>
+    withLinkedSession(async (s, args, ctx) =>
       requireCapability(s, "garden:delete-rows", "delete rows")
         ?? deleteRows(s.scope, s.principal, args, ctx, { canElicit: clientCanElicit(server, ctx) })
     )
@@ -248,7 +270,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: changeColumnsInput,
       annotations: WRITE,
     },
-    withSession(async (s, args) => requireCapability(s, "garden:write-schema", "change columns") ?? changeColumns(s.scope, s.principal, args))
+    withLinkedSession(async (s, args) => requireCapability(s, "garden:write-schema", "change columns") ?? changeColumns(s.scope, s.principal, args))
   );
 
   // Renames and deletes are ISOLATED (owner directive 2026-12-01): separate
@@ -261,7 +283,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: renameColumnsInput,
       annotations: WRITE,
     },
-    withSession(async (s, args) => requireCapability(s, "garden:rename-delete-columns", "rename columns") ?? renameColumns(s.scope, s.principal, args))
+    withLinkedSession(async (s, args) => requireCapability(s, "garden:rename-delete-columns", "rename columns") ?? renameColumns(s.scope, s.principal, args))
   );
 
   server.registerTool(
@@ -272,7 +294,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: deleteColumnsInput,
       annotations: DESTRUCTIVE,
     },
-    withSession(async (s, args) => requireCapability(s, "garden:rename-delete-columns", "delete columns") ?? deleteColumns(s.scope, s.principal, args))
+    withLinkedSession(async (s, args) => requireCapability(s, "garden:rename-delete-columns", "delete columns") ?? deleteColumns(s.scope, s.principal, args))
   );
 
   server.registerTool(
@@ -463,7 +485,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: writeNoteInput,
       annotations: WRITE,
     },
-    withSession(async (s, args) => requireCapability(s, "garden:write-files", "write notes") ?? writeNote(s.scope, args))
+    withLinkedSession(async (s, args) => requireCapability(s, "garden:write-files", "write notes") ?? writeNote(s.scope, args))
   );
 
   server.registerTool(
@@ -474,7 +496,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: writeCodeInput,
       annotations: WRITE,
     },
-    withSession(async (s, args) => requireCapability(s, "garden:write-files", "write code") ?? writeCode(s.scope, args))
+    withLinkedSession(async (s, args) => requireCapability(s, "garden:write-files", "write code") ?? writeCode(s.scope, args))
   );
 
   server.registerTool(
@@ -486,7 +508,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: uploadFileInput,
       annotations: WRITE,
     },
-    withSession(async (s, args) => requireCapability(s, "garden:write-files", "upload files") ?? uploadFile(s.scope, args))
+    withLinkedSession(async (s, args) => requireCapability(s, "garden:write-files", "upload files") ?? uploadFile(s.scope, args))
   );
 
   server.registerTool(
@@ -497,7 +519,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: createFolderInput,
       annotations: WRITE,
     },
-    withSession(async (s, args) => requireCapability(s, "garden:write-files", "create folders") ?? createFolder(s.scope, args))
+    withLinkedSession(async (s, args) => requireCapability(s, "garden:write-files", "create folders") ?? createFolder(s.scope, args))
   );
 
   server.registerTool(
@@ -508,7 +530,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: insertBlockInput,
       annotations: WRITE,
     },
-    withSession(async (s, args) => requireCapability(s, "garden:write-files", "insert blocks") ?? insertBlock(s.scope, args))
+    withLinkedSession(async (s, args) => requireCapability(s, "garden:write-files", "insert blocks") ?? insertBlock(s.scope, args))
   );
 
   server.registerTool(
@@ -519,7 +541,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: updateBlockInput,
       annotations: WRITE,
     },
-    withSession(async (s, args) => requireCapability(s, "garden:write-files", "update blocks") ?? updateBlock(s.scope, args))
+    withLinkedSession(async (s, args) => requireCapability(s, "garden:write-files", "update blocks") ?? updateBlock(s.scope, args))
   );
 
   // ── AI context ────────────────────────────────────────────────────────
@@ -532,7 +554,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: updateAiContextInput,
       annotations: WRITE,
     },
-    withSession(async (s, args) => {
+    withLinkedSession(async (s, args) => {
       const gate = requireCapability(s, "garden:write-files", "update AI context");
       if (gate) return gate;
       if (!(await s.scope.nodeInScope(args.id))) return refuse("That item is not reachable with this token.");

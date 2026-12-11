@@ -10,23 +10,30 @@ import "server-only";
  */
 
 import type { AuthInfo } from "@modelcontextprotocol/server";
+import { getPublicOrigin } from "mcp-handler";
 import { validateMcpToken, type McpTokenDto } from "./tokens";
 import type { McpCapability } from "./capabilities";
 
 export interface McpPrincipal {
   userId: string;
   token: McpTokenDto;
+  /**
+   * The public origin this request reached (mcp-handler's `getPublicOrigin`,
+   * the same function that builds the OAuth challenge), so `/open/<id>` links
+   * name the host the client actually talks to — prod, a preview, localhost.
+   */
+  origin: string;
 }
 
 /** `withMcpAuth`'s verifier: undefined = 401 with the RFC 9728 challenge. */
 export async function verifyMcpBearer(
-  _req: Request,
+  req: Request,
   bearerToken?: string
 ): Promise<AuthInfo | undefined> {
   if (!bearerToken) return undefined;
   const ctx = await validateMcpToken(bearerToken, "garden:read");
   if (!ctx) return undefined;
-  const principal: McpPrincipal = { userId: ctx.userId, token: ctx.record };
+  const principal: McpPrincipal = { userId: ctx.userId, token: ctx.record, origin: getPublicOrigin(req) };
   return {
     token: bearerToken,
     clientId: ctx.record.id,

@@ -102,7 +102,12 @@ Why a launcher page rather than handing out the scheme: custom schemes are unver
 
 ### 1.3 Every MCP result that names an item carries `openUrl`
 
-Reads, search hits, tree entries and every write receipt carry `openUrl` (the launcher URL) in `structuredContent` and as one line of text. Any model can then print a working link, including clients with no card support (Claude Code, consumer Gemini). The instructions tell the model to offer it after creating or changing something.
+Reads and every write receipt carry `openUrl` (the launcher URL) in `structuredContent` and as one line of text (`Open in the garden: <url>`). Any model can then print a working link, including clients with no card support (Claude Code, consumer Gemini). The instructions tell the model to offer it after creating or changing something.
+
+**As built (2026-12-10):**
+- **Lists get one template, not a link per entry.** Search hits and tree entries carry a single `openUrlTemplate` (`<origin>/open/{id}`), and the model substitutes an entry's id. A link costs about 25 tokens, and a tree can return 100 entries; spending the user's context on that breaks principle 3.
+- **The origin is the request's.** `verifyMcpBearer` stamps `getPublicOrigin(req)` on the principal. That is the same function that builds the OAuth challenge, so a link names the host the client reached (prod, a preview, localhost), never a configured guess.
+- **The link is attached at registration, from an explicit list.** `withLinkedSession` covers read, query/insert/update/delete rows, the three column tools, write note/code, upload, create folder, insert/update block and update AI context. `withListedSession` covers search and tree. The item is the result's own id first (a created note, a database named by title), then the input's; only UUIDs count. Errors, refusals and input requests get no link. Live Demo tools are left out for now: a demo opens from its own address.
 
 ### 1.4 `garden open <id>` (local agents)
 
@@ -395,7 +400,7 @@ A "working with my garden" Agent Skills pack (SKILL.md, now an open standard und
 | Gate | Pins |
 |---|---|
 | `mcp:apps:check` (new) | Every card-enabled tool returns a text result with `openUrl`; every `ui://` URI is versioned; every card declares CSP; card-only fields stay out of `structuredContent` |
-| `open-link:check` (new) | `/open/<id>` accepts UUIDs only, reveals nothing signed-out, never redirects off-origin; every MCP item result carries `openUrl` |
+| `open-link:check` (built) | `/open/<id>` accepts UUIDs only, reveals nothing signed-out, never redirects off-origin; the id survives sign-in (one `safeRedirectPath`); the desktop opens in place when the page listens; every single-item MCP tool carries `openUrl` and lists carry `openUrlTemplate` |
 | `native-shell:contract:check` (extend) | `open-content` in both copies of the message union + the capability list |
 | `desktop:link:check` (extend) | `route()` posts `native:open-content` when the page is ready and falls back to `loadURL` otherwise |
 | `private:content:check` (extend) | New seams: card snippets (when added), WebMCP read tools, published Markdown alternates, `llms.txt` summaries |

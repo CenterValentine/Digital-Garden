@@ -19,6 +19,10 @@
  *      goes to `/sign-in?redirect=<path + query>`, the parameter the sign-in page
  *      reads, and every hop back runs ONE `safeRedirectPath`, which keeps the query
  *      and refuses anything that leaves the site (`//x`, `/\x`, tab tricks).
+ *   7. EVERY MCP RESULT THAT NAMES AN ITEM LINKS TO IT. Single-item tools end
+ *      with `openUrl` (text + structuredContent); lists carry one
+ *      `openUrlTemplate`. Errors, refusals and non-UUIDs get no link. The
+ *      origin is the request's public origin, stamped on the principal.
  *
  * Run: pnpm open-link:check  (OPEN_LINK_ROOT=<copy> to mutation-test)
  */
@@ -33,6 +37,15 @@ import {
   workspacePathFor,
 } from "@/lib/domain/content/open-link";
 import { safeRedirectPath } from "@/lib/infrastructure/auth/safe-redirect";
+import {
+  linkedItemId,
+  ok,
+  OPEN_URL_LABEL,
+  refuse,
+  withOpenUrl,
+  withOpenUrlTemplate,
+  type McpToolResult,
+} from "@/lib/domain/mcp/results";
 
 const ROOT = process.env.OPEN_LINK_ROOT || process.cwd();
 const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8");
@@ -142,8 +155,68 @@ for (const file of [
   check(!/function\s+safeRedirectPath/.test(src), `${file} has no private copy of safeRedirectPath`);
 }
 
+// ── 7. MCP results link to their item ───────────────────────────────────────
+const ORIGIN = "https://garden.example";
+const linked = withOpenUrl(ok("Read it.", { id: ID }), ORIGIN, ID.toUpperCase());
+check(linked.structuredContent?.openUrl === `${ORIGIN}/open/${ID}`, "withOpenUrl puts openUrl in structuredContent");
+const lastText = (r: McpToolResult) => {
+  const b = r.content[r.content.length - 1];
+  return b && b.type === "text" ? b.text : "";
+};
+check(lastText(linked) === `${OPEN_URL_LABEL} ${ORIGIN}/open/${ID}`, "withOpenUrl adds the link as the last text line");
+check(linked.structuredContent?.id === ID, "withOpenUrl keeps the result's own fields");
+const refused = refuse("No.");
+check(withOpenUrl(refused, ORIGIN, ID) === refused, "a refusal gets no link");
+const noId = ok("x");
+check(withOpenUrl(noId, ORIGIN, "My Table") === noId, "a non-UUID gets no link");
+const input = { inputRequired: true };
+check(withOpenUrl(input, ORIGIN, ID) === input, "an input request passes through");
+const listedResult = withOpenUrlTemplate(ok("hits", { hits: [] }), `${ORIGIN}/`);
+check(listedResult.structuredContent?.openUrlTemplate === `${ORIGIN}/open/{id}`, "lists carry one /open/{id} template");
+check(withOpenUrlTemplate(refused, ORIGIN) === refused, "a refused list gets no template");
+
+const OTHER = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
+check(linkedItemId({ id: OTHER }, ok("created", { id: ID })) === ID, "the result's own id wins over the input's");
+check(linkedItemId({ database: "Jobs" }, ok("rows", { database: ID })) === ID, "a database named by title links through its resolved id");
+check(linkedItemId({ noteId: ID.toUpperCase() }, ok("done")) === ID, "the input's id is the fallback");
+check(linkedItemId({ database: "Jobs" }, ok("done")) === null, "no UUID anywhere, no link");
+
+const auth = read("lib/domain/mcp/auth.ts");
+check(/origin:\s*getPublicOrigin\(req\)/.test(auth), "the principal carries the request's public origin");
+const mcpServer = read("lib/domain/mcp/server.ts");
+const wrappedBy = (tool: string): string | null => {
+  const at = mcpServer.indexOf(`"${tool}",`);
+  if (at < 0) return null;
+  return /(with(?:Linked|Listed)?Session)\(/.exec(mcpServer.slice(at))?.[1] ?? null;
+};
+for (const tool of [
+  "garden_read",
+  "garden_query_rows",
+  "garden_insert_rows",
+  "garden_update_rows",
+  "garden_delete_rows",
+  "garden_change_columns",
+  "garden_rename_columns",
+  "garden_delete_columns",
+  "garden_write_note",
+  "garden_write_code",
+  "garden_upload_file",
+  "garden_create_folder",
+  "garden_insert_block",
+  "garden_update_block",
+  "garden_update_ai_context",
+]) {
+  check(wrappedBy(tool) === "withLinkedSession", `${tool} result carries its item's openUrl (found ${wrappedBy(tool)})`);
+}
+for (const tool of ["garden_search", "garden_list_tree"]) {
+  check(wrappedBy(tool) === "withListedSession", `${tool} result carries the openUrlTemplate (found ${wrappedBy(tool)})`);
+}
+check(/withOpenUrl\(result, s\.principal\.origin, linkedItemId\(args, result\)\)/.test(mcpServer), "withLinkedSession links the item linkedItemId finds");
+const instructions = /SERVER_INSTRUCTIONS = `[\s\S]*?`;/.exec(mcpServer)?.[0] ?? "";
+check(/Open in the garden/.test(instructions) && /offer that link/.test(instructions), "the server instructions name the link and tell the model to offer it");
+
 if (failures > 0) {
   console.error(`\nopen-link:check — ${failures} failure(s)`);
   process.exit(1);
 }
-console.log("open-link:check — UUID-in-path links, no open redirect, nothing revealed, one scheme, in-place opens, id survives sign-in");
+console.log("open-link:check — UUID-in-path links, no open redirect, nothing revealed, one scheme, in-place opens, id survives sign-in, MCP results link");

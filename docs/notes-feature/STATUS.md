@@ -63,6 +63,9 @@ Completed work is logged **one file per entry** in [`completions/`](completions/
 
 ## Up Next
 
+### MCP Apps — open in the app, note cards, approvals, runs (planned 2026-12-10, P1 built 2026-12-13)
+Plan: [MCP-APPS-PLAN.md](work-tracking/MCP-APPS-PLAN.md) (branch `feat/mcp-apps`). Owner accepted D1–D22. **P1 (2026-12-13):** `/open/<id>` launcher, no-reload desktop opens, `openUrl` on MCP results, `garden open` and the sign-in redirect fix are built and gated (`open-link:check`); §1.6 preferences next. P0 verification and P8 (AI-readable published sites) follow. The garden skill pack is a separate sprint (BACKLOG).
+
 ### Epoch 12: Sprint 54 - Tab Drag + Adaptive Pane Reshaping
 Direct tab dragging between panes, single-pane split targets, and adaptive layout collapse are in progress. Next checkpoint is manual smoke on port `3001`.
 

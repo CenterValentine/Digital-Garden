@@ -6,6 +6,29 @@
 
 ---
 
+## MCP Apps — open in the app, note cards, approvals, runs (2026-12-10, plan `MCP-APPS-PLAN.md`, branch `feat/mcp-apps`)
+
+Owner accepted every recommendation 2026-12-10 (D1–D14). Phases in plan §11; P1 and P8 are independent.
+
+- ⚪ **P0 — verify:** `server/discover` on our route; SDK Tasks + URL-elicitation support; MCP Apps rendering for a custom connector (ChatGPT dev mode, Claude); Chrome WebMCP origin-trial token.
+- 🟡 **P1 — open in the app:** ✅ `/open/<uuid>` launcher; ✅ desktop `native:open-content` (no reload, Finder opens too); ✅ `openUrl` on MCP item results (lists: one `openUrlTemplate`); ✅ `garden open`; ✅ signed-out links keep their id through sign-in (and the `/\host` open redirect closed); ⚪ §1.6 preferences. Owner smoke owed: desktop no-reload open, the scheme handoff on `/open/`, `garden open <id>`.
+- ⚪ **P2 — note card** (`ui://garden/note-card.v1.html`) + `garden_item_status`.
+- ⚪ **P2b — edit review card** (Accept / Revert; revert deadline = snapshot retention; never wipes later user edits) — straight after P2 (D20).
+- ⚪ **P3 — approvals:** server approval record, `/approve/<id>`, URL elicitation with plain-link fallback (unblocks `garden_delete_rows` on ChatGPT).
+- ⚪ **P4 — browser extension handoff** (native messaging) + "Back to chat".
+- ⚪ **P5 — runs:** `garden_record_phase` (Way A — AI app runs the charter, reports each phase, resumable; owner-confirmed). `garden_run_charter` / `garden_run_status` / `garden_runs` (Way B — the garden runs it) waits on Q7.
+- ⚪ **P6 — `garden_open`** with Ask/Always/Off consent; channel = checked inbox, desktop main process 60 s → 3 s while an AI is active (D22).
+- ⚪ **P7 — WebMCP:** read + navigate tools; writes behind the garden's consent prompt.
+- ⚪ **P8 — AI-readable published sites:** `llms.txt`, Markdown alternates, per-path Content Signals. Defaults search on / AI answers on / AI training off, all toggleable, each with an (i) (D21) — via a new optional `info` prop on the shared `SettingRow`.
+- ⚪ **An AI's presence on an open note** (owner, 2026-12-10; plan §10.1): with a note open, see "ChatGPT is reading" / "Claude edited this 20 s ago" beside the human presence avatars. MCP tools touching an item write a short-TTL Redis entry (client name from the OAuth client or token name); the existing presence route merges it, so no new poll and no Neon writes. Later: the block being edited, Way A's phase, "Back to chat". Open: whether collaborators on a shared note see it (owner-only first).
+- ⚪ **P9 — discovery:** server card + verified registry listing, once the spec is final.
+- ⚪ **Mobile:** inbound links → `native:open-content`; Android App Links; iOS universal links wait on the paid Apple program (owner enrolls January 2027, D17).
+- ⚪ **After Scribe:** `garden_scribe` over MCP, then an A2A card if enterprise platforms matter.
+
+## Garden skill pack — its own sprint (owner, 2026-12-10)
+
+- ⚪ **Design a high-quality Agent Skills pack and its maintenance plan** — a "working with my garden" SKILL.md pack for every skills-capable agent, and *skills as folders* (a folder holding a `SKILL.md` note becomes a skill the garden serves and exports). Owner wants a dedicated sitting to design it; starting material: `desktop/resources/claude-plugin/…/live-demos/SKILL.md`, `lib/domain/ai/charters/import/skill-md.ts`. Pointer in MCP-APPS-PLAN §12.
+
 ## n8n for users — garden-gated n8n + automatic sign-in (2026-12-12, plan `N8N-FOR-USERS-PLAN.md` §0) — 🟡 decided, building
 
 - ✅ **Gate + automatic accounts + viewer** built on `feat/n8n-gate` (spike done 2026-12-12). Deploy per `infrastructure/N8N-GATE-SETUP.md` Part 3; owed at deploy: leak crawl as a test member, `/rest/push` origin on the davidvalentine host, `DELETE /rest/api-keys/:id`.
