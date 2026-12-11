@@ -1,6 +1,7 @@
 ---
 title: Scribe — plan
-status: PR 1 in progress on `feat/scribe` (build started 2026-11-04; owner decisions settled 2026-09-26, D10–D12 added 2026-11-04)
+status: PR 1 BUILT on `feat/scribe` (2026-11-05 → 2026-11-07), unpushed, no PR, 190 commits behind main as of 2026-12-10 — see "Where we are" below (owner decisions settled 2026-09-26, D10–D12 added 2026-11-04)
+last_reviewed: 2026-12-10
 created: 2026-09-26
 origin: owner brainstorm 2026-08-31 ("tutor" — a per-chat mode that closes the gap between what the user is doing and their note tree), redefined 2026-09-25 as a top-level surface named Scribe
 related: core/AI-ARCHITECTURE.md (lifecycle, resolution ladder, §9 changing things safely), AI-V3.1-PLAN.md ("Deferred to AI V4 — conversation memory bank"), FOLDER-CONTEXT-CAPSULE-PLAN.md (capsules, freshness, Chips & traceability precedent), AI-RELATIONAL-DATABASE-REACH-PLAN.md (P2 one-Apply proposals, P6 prefer the user's existing table), AI-BULK-ROW-READING-PLAN.md (§4.6 fold and lifetimes), AI-V3.4-MODEL-ROUTING-PLAN.md (feature routes, `model-routing:check`), core/PRODUCT-PRINCIPLES.md
@@ -9,6 +10,73 @@ related: core/AI-ARCHITECTURE.md (lifecycle, resolution ladder, §9 changing thi
 # Scribe — plan
 
 References are **file + symbol**, not line numbers. When this doc contradicts the code, the code wins — then fix this doc.
+
+## Where we are — 2026-12-10 (working status)
+
+Reconstituted from the planning conversations and the branch on 2026-12-10. Everything below §0 is the design; this section says how much of it exists. "Built" means committed on `feat/scribe` and passing `typecheck` / `lint` / `pnpm build` on 2026-11-05/07. **None of it is on main, and no AI turn has run end to end yet.**
+
+### How we got here
+
+| Date | Where | What happened |
+|---|---|---|
+| 2026-08-31 | session `e3043a62` (transcript gone; memory note survives) | **Magic Chat**: long-press the "+" tab → blank chat that places the question in the tree before answering. Six open questions; never written down (Appendix A reconstitutes it). |
+| 2026-08-31 | session `5e60733a` "Tutor feature" | **Tutor → Gardener**: a per-chat mode with an intensity dial. Retired in full on 2026-09-26 (D6). |
+| 2026-09-25/26 | `5e60733a` | Owner redefines it as **Scribe**, a surface. This plan written (F1–F12, P1–P10, D1–D9). |
+| 2026-09-30 | `docs/scribe-plan` (`4c08d41f`) | Plan committed alone on a docs branch, parked (no docs-only PRs). |
+| 2026-10-17 | `5e60733a` | Owner asks how Scribe helps with **meeting follow-ups**. Answer recorded in §8; not planned. |
+| 2026-11-04 | `5e60733a` | D10 (reorganize only on request) and D11 (located content is a link) added; build starts. |
+| 2026-11-05 | `bb88674c` | **PR 1 built**. Full `pnpm build` green. |
+| 2026-11-07 | `86ac4a78` → `971d7cfb` | Launcher moved to the nav bar; local migration hand-applied; rung ↔ model assignment became a setting; OpenAI / xAI / Google models added; "+" tree picker; header and composer-scroll fixes. Last activity. |
+
+### PR 1 — planned vs built
+
+| Piece | Plan | State | Notes |
+|---|---|---|---|
+| `ConversationKind`, `parentConversationId`, `lastMessageAt` + backfill | P1 | ✅ Built | Migration `20261104120000_scribe_conversation_kind`; handoff `scripts/handoff/2026-11-05-scribe-conversation-kind.md`. **Not run in production.** |
+| `kind` filter on every existing list caller | P1 | ✅ Built | Note tabs and the picker pass `note_chat`. |
+| `reasoning` as an emittable capability; `allowedPresetIds`; `scribe` feature spec | P6 | ✅ Built | `capabilities.ts`, `router.ts`, `registry.ts`; `model-routing:check` extended. |
+| Rung ladder (Quick / Standard / Deep) + `ScribeRungPicker` | P6 | ✅ Built | Plus **Settings → AI → Scribe models** (`settings.ai.scribe.rungModels`, `deriveScribeRungOptions`), added 2026-11-07, which goes beyond the plan. |
+| Catalog: OpenAI / xAI / Google reasoning models on the automatic ladder | P6, P8 | ✅ Built | `grok-3-mini`, `gemini-2.5-flash`; `AI-CAPABILITY-MATRIX.md` regenerated. |
+| Launcher in `NotesNavBar` (`Sparkles`, ⌘J), sheet (view option A), setup card | P8, D12 | ✅ Built, smoked headless | In-flight badge built; unresolved-proposal count waits for PR 2. |
+| Session rail, grouped Today / Yesterday / This week / Earlier, filter | P2, P8 | ✅ Built | Filter is the list route's `q`, over titles. |
+| Session segmentation | P2 | 🟡 Partial | Idle gap only (`SCRIBE_SESSION_IDLE_MS` = 8 h). Fold-size trigger not built. The "New session" divider is transient, not persisted. |
+| `launchedFrom` chip | P9 | 🟡 Partial | Rides the body + store; a reloaded session forgets it. |
+| Tool allowlist (`SCRIBE_TOOL_ALLOWLIST`) + whole-tree read scope | P3 | ✅ Built | `lib/domain/ai/scribe/policy.ts`; `scope: "whole-tree"` in `resolve.ts`. The list also has `read_content`, `search_web`, `read_page`, `view_image`, `notify_user` and `get_deck`, beyond the plan's. |
+| Locate ladder (ledger → exact → fuzzy → ask) | P3 | 🟡 By prompt | No `locate.ts`. The `## Scribe` section orders the steps, and ledger hits are fed into it. The ladder is model-followed, not code-enforced. Decide whether PR 2 needs it in code. |
+| Ledger (`settings.ai.scribe.ledger`) | P2 | ✅ Built | Read into the prompt each turn; `declined` overrides `landed`. |
+| Directness rule (`shouldLandDirectly`) | P3, D5 | ✅ Built | The dry run is a **column check**, not full cell validation (BACKLOG). |
+| Undo for direct landings and reorganizes | P3, P11 | 🟡 Partial | `POST /api/ai/scribe/undo` (not `/api/data/rows/undo` as P3 named it). **Undo works for inserts only**: `update_row` landings carry no previous cells. |
+| Data-tool `__contentWrites` receipts | P3, F8 | ⚪ Not built | Scribe uses its own `__rowWrites` receipt, rendered by `ChatMessage.tsx` `scribeActions`. |
+| `open_scoped_chat` delegation + seeded first turn + `parentConversationId` | P5, D4 | ✅ Built | Child gets a content node at create time. |
+| "Started by Scribe" divider in the child chat | P5 | ⚪ Not built | `metadata.seededBy` is stored; nothing renders it yet. |
+| `move_content` (approval card, receipts, `__reorganize` undo); `rename_note` | P11, D10 | ✅ Built | |
+| Link-form (`→ @[Title](id)`) lines in tool results + prompt rule | P12, D11 | ✅ Built | |
+| Gate `scribe:check` | §6 | ✅ Built | Directness (8 combinations), ledger, allowlist, prompt tool names, receipts, advertisement, rung ladder. In `build`. |
+| **Smoke** | §6 | ❌ Not done | Headless only: launcher, sheet, session create + list. **No locate / land / delegate turn has run** (the smoke user has no gateway connection). |
+
+### PR 2, PR 3, dictation — not started
+
+Nothing from P4 (`propose_landing`, `__landingProposal`, compound card, plant/bug "create a database"), PR 3 (`/scribe` route, `GET /api/conversations/search`, ledger inspector, thresholds as settings) or P10 (dictation) exists in code. The design for each is unchanged below.
+
+### What stands between PR 1 and main, in order
+
+1. **Rebase `feat/scribe` onto main.** It is 190 commits behind. `chat/route.ts`, `ChatMessage.tsx`, `registry.ts`, `catalog.ts` and `settings/validation.ts` have all moved on main since. Expect conflicts there.
+2. **Re-date the migration.** `20261104120000` now sorts before main's `20261205…`, `20261207…` and `20261209…` migrations, and before PR #350's `20261210120000_live_demos_assistant`. Rename it to a timestamp after the newest one on main at push time, and regenerate the handoff script.
+3. **Reconcile with Live Demos (PR #350, open).** It adds `Conversation.demoId` / `visitorId` / `expiresAt` and an `OWNER_CONVERSATION` filter that keeps demo transcripts out of owner chat surfaces. That is the same problem `kind` solves for Scribe sessions. **Owner decision O1** below. At minimum, every list path Scribe touches must also carry `OWNER_CONVERSATION`, and the Scribe rail must not show demo transcripts.
+4. **Unblock local smoke.** The shared dev DB's failed migration rows (P3009) must be resolved, or run Scribe on a per-worktree database (`PER-WORKTREE-DATABASES.md`).
+5. **Smoke an AI turn locally** with a gateway connection: steps 1–5 and 8–10 of §6 (6, 7 and 11 are PR 2/3).
+6. **Push, open PR 1** in sprint format, with the smoke lines as checklist items and the BACKLOG deferrals listed.
+7. **Owner runs the production migration**, then the production smoke.
+
+### Decisions owed by the owner
+
+| # | Question | Recommendation |
+|---|---|---|
+| O1 | Demo transcripts and Scribe sessions both need hiding from note chat surfaces. Keep two mechanisms (`kind` + `demoId`/`OWNER_CONVERSATION`), or fold demos into `kind` (`ConversationKind.demo`)? | Keep both for PR 1 and make Scribe's queries spread `OWNER_CONVERSATION`. Folding demos into `kind` is a later cleanup, not a blocker. |
+| O2 | Magic Chat's entry point (Appendix A): should long-pressing the "+" tab open a Scribe session? | Yes, as a second launcher into the same sheet with `launchedFrom` set to the active pane's content. Small, and it fits after PR 1. |
+| O3 | Session thresholds: 8 h idle, 40 % of context (§8). | Leave as constants until a week of real use; PR 3 makes them settings. |
+| O4 | Should the locate ladder be enforced in code (`locate.ts`) or stay in the prompt? | Stay in the prompt for PR 1. Move it to code in PR 2 if smoke shows Scribe skipping the ledger or guessing targets. |
+| O5 | Meeting follow-ups (§8): PR 4, or later? | After PR 2. The first slice is ledger resurfacing plus a due-today Inbox digest cron; it needs scheduled notifications, which do not exist yet. |
 
 ## 0. What Scribe is
 
@@ -394,9 +462,30 @@ Every Scribe turn leaves a durable line the transcript keeps; live chips settle 
 
 - **Session thresholds** — 8 h idle and 40 % of context are proposals; the owner sets them after a week of use (PR 3 makes them settings).
 - **Should Scribe outputs ever materialize?** D8 keeps transcripts off the tree. V4's seed says AI outputs persist as referenced content under the chat; for Scribe the "chat" has no node. Options: a per-user `Scribe/` reference folder, or nothing until V4. Decide when V4 starts.
-- **Launcher placement and view option** — two placements and three views in P8; chosen in PR 1 with mockups.
+- ~~**Launcher placement and view option** — two placements and three views in P8; chosen in PR 1 with mockups.~~ Settled (D12): nav bar beside Notifications, view option A for PR 1, C in PR 3.
 - **Rung labels** — Quick / Standard / Deep, or the model names verbatim. Labels hide vendor churn; names are honest. Lean labels with the model name in the chip.
 - **Direct landing scope** — D5 covers appends and single-cell updates. Whether "mark the Acme row as applied" (a status change on a located row) counts as a landing or a delegation is a judgment the first weeks decide; start strict (proposal).
 - **`open_scoped_chat` on a note, not a folder** — binding is via `originContentNodeId` (referenced placement under the note) with `targetFolderId` = the note's parent. Confirm the child inherits the note's capsule the way a side chat does today.
 - **Meeting follow-ups** (owner question, 2026-10-17) — captured as options, not planned: debrief capture into the project note or daily note, person-bound follow-ups on `Person` records, calendar events via the quick-add parser, a due-today Inbox digest cron, and contextual resurfacing from the ledger. The cheapest on-principle pair is resurfacing + digest; none of it needs a new container.
 - **The tutor idea itself** — "help the user's system grow with them" survives inside Scribe as the enhancement sections. If a per-note "grow this" affordance is ever wanted, it is a Scribe launch with `launchedFrom`, not a new mode.
+
+## Appendix A — Magic Chat (owner idea, 2026-08-31), reconstituted
+
+The session where this was proposed (`e3043a62`) no longer has a transcript, and the `MAGIC-CHAT-SHORTNOTES.md` it offered was never written. This appendix rebuilds it from that day's memory notes, then shows where Scribe answered each question.
+
+**The idea.** Long-press the **"+"** tab to open a blank chat. Before the AI answers, it works out where in the file tree the question belongs. When the target is unclear, it sends a short ambiguity message recommending candidates instead of guessing.
+
+**Why it matters.** It is the first statement of Scribe's **locate** job, and of the principle behind it: the user's existing structure is where the answer should land.
+
+**The six open questions, and where each one landed:**
+
+| # | Question (2026-08-31) | Answered by | State |
+|---|---|---|---|
+| 1 | Does the placement feed the answer? | P5 + P9: placement *is* the context. A delegated child chat inherits the folder's capsule and tools; `launchedFrom` seeds the locate step. | Answered |
+| 2 | Is targeting blocking or parallel with the answer? | P3 + §5: locate runs first, visibly (the locate chip). Scribe answers only after it has a target, or asks. | Answered (blocking) |
+| 3 | What does "placed" mean concretely? | Three outcomes, not one: a **landing** in an existing item (P3/P4), a **delegation** to a chat bound there (P5), or a **link** to what was found (P12). Scribe sessions themselves stay off the tree (D8). | Answered |
+| 4 | How do you recover from a wrong guess? | The first landing is always a proposal (D5); direct landings carry Undo; a `declined` ledger entry stops the repeat (P2). | Answered; update-undo still open (BACKLOG) |
+| 5 | Ambiguity threshold, and how is the message delivered? | P3 rung 4: two or more candidates, or none, → the model lists ≤3 candidates and may offer to create; the locate chip shows `candidates`. | Answered in the prompt; code enforcement is O4 |
+| 6 | What does long-press mean on desktop? | Not answered. Scribe's launcher is the nav-bar button + ⌘J. | **Open: decision O2** |
+
+**What is left of Magic Chat as its own thing:** only the entry point. Long-press "+" → a Scribe session with the active pane as `launchedFrom` would make "ask from where I am" a single gesture. On desktop, long-press needs a fallback: ⌥-click on "+", or a "Ask Scribe…" item in the "+" menu.
