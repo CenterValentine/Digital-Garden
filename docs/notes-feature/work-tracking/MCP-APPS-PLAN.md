@@ -1,0 +1,385 @@
+---
+title: MCP Apps — open in the app, note cards, approvals, runs and the agent-readable garden
+status: planned (owner accepted every recommendation 2026-12-10; no code yet)
+created: 2026-12-10
+branch: feat/mcp-apps (worktree .claude/worktrees/mcp-apps, off main fec5737a)
+related:
+  - MCP-PLAN.md, MCP-DATABASE-REACH-PLAN.md (§2.8 delete consent), MCP-CHARTERS-AND-SCHEMA-PLAN.md (§A4 sittings, §A5 "the client runs the turn")
+  - DESKTOP-APP-PLAN.md (M1 deep links, D4 capabilities, D8 open router)
+  - SCRIBE-PLAN.md (P7 policy not persona, D9 prompt-layer)
+  - core/PRODUCT-PRINCIPLES.md (existing structure; AI context is the user's money)
+  - guides/editor/PRIVATE-CONTENT.md (one strip predicate per egress seam)
+out_of_scope:
+  - The garden skill pack (its own sprint, §12)
+---
+
+# MCP Apps — open in the app, note cards, approvals, runs and the agent-readable garden
+
+References are **file + symbol**, not line numbers. When this doc contradicts the code, the code wins — then fix this doc.
+
+## 0. Why
+
+AI chat apps (ChatGPT, Claude, Copilot, Gemini) are where the user increasingly *starts* work; the garden is where the work *lives*. Today the two are joined only by text: an AI writes a note over MCP and says so in prose, and the user goes looking for it. This plan makes the relationship a navigable one, in both directions:
+
+- **From the chat to the note** — a card in the chat that opens the note in the Digital Garden desktop app (or the web, or the phone), in the pane the user prefers, without a page reload.
+- **From the AI to the user** — when the garden needs a human decision (delete these rows, pass this charter checkpoint, grant a capability) it sends the user to a garden page to decide, and the AI continues afterwards.
+- **From the garden to agents** — the web app, the published site and the MCP server describe themselves in the formats agents now read (WebMCP, `llms.txt`, Markdown alternates, server cards).
+
+**One idea runs through every part: a durable record on the server, delivered in whatever form the client supports.** The open request, the approval, the checkpoint and the run status each live once on the server; a card, a URL elicitation, a WebMCP tool or a plain link is only the delivery. That is what lets a stateless MCP route and 2025-era clients take part without sessions.
+
+**One route for every open.** Every way into "open note X" — the card, the launcher link, the browser extension, URL elicitation, WebMCP, `garden_open` — ends at the web app's existing open router, `useWorkspaceStore.getState().requestOpenContent(contentId, options)` (`extensions/workplaces/state/workspace-store.ts`). Preferences are therefore built once (§1.6). Per the owner rule of 2026-10-08, no path gates an open.
+
+---
+
+## Findings (F1–F8, verified on `main` fec5737a, 2026-12-10)
+
+### F1 — The MCP route is already stateless and dual-era
+
+`app/api/mcp/route.ts` mounts `createMcpHandler` from `mcp-handler` 2.x: Streamable HTTP, stateless, serving the 2026-07-28 protocol and 2025-era clients (`legacy: "stateless"`) from one route. `@modelcontextprotocol/server` is 2.3.1 and knows `server/discover`. The garden uses none of the features 2026-07-28 deprecates (Roots, Sampling, Logging). **The stateless migration is done; nothing in this plan reopens it.**
+
+The known cost (`lib/domain/mcp/tools/data.ts` `DeleteAsk` comment): a 2025-era client never sends `initialize` to this route, so the SDK's legacy shim refuses every input request — the wall ChatGPT hit on 2026-10-21. `clientCanElicit` in `lib/domain/mcp/server.ts` reads the declared capability per era. §3's approval link is the way past that wall; restoring sessions (a cross-instance session store on Vercel) is rejected (D3).
+
+### F2 — The desktop deep link exists, and reloads the page
+
+`desktop/src/main/deep-links.ts` routes `digitalgarden://open/<uuid>` and Finder `open-file` events (resolved by `garden-fp --resolve`) to one `route()`, which ends in `win.loadURL(noteUrl(contentId))` — a full page load every time. The page bridge (`desktop/src/shared/messages.ts`, `lib/native-shell/client.ts`) has no "open this content" message.
+
+### F3 — Content selection already carries placement
+
+`ContentSelectionOptions` (`state/content-store.ts`) has `paneId`, `temporary`, `pin`, `beforeTabId` and focus control. "Where in the app" (§1.6) maps onto it; no new placement code is needed.
+
+### F4 — The browser extension can already see the links
+
+`extensions/browser-bookmarks/browser-extension/manifest.json` (MV3) holds `tabs`, `scripting`, `<all_urls>` and content scripts (`dist/page-bridge.js`, `dist/overlay.js`) on every `https://*/*` page — chatgpt.com and claude.ai included. It has **no `nativeMessaging` permission**.
+
+### F5 — Mobile declares the scheme but never listens
+
+`mobile/app.config.ts` sets `scheme: "digitalgarden"`. Nothing in `mobile/App.tsx` or `mobile/src/` handles inbound links (`Linking.getInitialURL` / `addEventListener`); there are no iOS associated domains or Android intent filters. The Apple account is a free Personal Team (see the desktop memory), and **associated domains need the paid program**.
+
+### F6 — Charters over MCP are client-run; sittings are one call
+
+`lib/domain/mcp/charters.ts`: "The client runs the turn." `garden_record_sitting` (`lib/domain/mcp/tools/sitting.ts`) is a single end-of-run call *because* "a stateless server cannot clean up a sitting that a crashed routine never closed". In-app, the checkpoint gate (`lib/domain/ai/charters/checkpoint-gate.ts`) and `phase_checkpoint` (`lib/domain/ai/tools/approval-policy.ts`) hold a phase until its evidence is observed.
+
+### F7 — Nothing makes the published site agent-readable
+
+No `robots`, `sitemap`, `llms.txt` or Markdown-alternate route under `app/`. Published pages render through `app/(public)/[...path]/page.tsx` and `lib/domain/tenancy/public-render.ts`. The lossless Markdown pipeline (`tiptapToMarkdown`, guides/editor/LOSSLESS-MARKDOWN-SYSTEM.md) already exists.
+
+### F8 — The standards this plan builds on (as of 2026-12-10)
+
+| Standard | State | Where it lands |
+|---|---|---|
+| **MCP Apps** (SEP-1865, official extension 2026-01-26): a tool's `_meta.ui.resourceUri` names a `ui://` HTML resource the host renders in a sandboxed iframe | Shipped in ChatGPT, Claude (one open rendering bug report, May 2026), M365 Copilot (Mar 2026, OAuth 2.1/Entra required), Gemini Enterprise (admin-registered), VS Code, Goose. Not consumer Gemini. | §2 |
+| **OpenAI Apps SDK** extras (`window.openai.openExternal`, file download URLs) | ChatGPT only; documented as opening "vetted links in the user's browser" — custom schemes undocumented. ChatGPT mobile reportedly strips query parameters from opened URLs. | §1, §2 |
+| **URL-mode elicitation** (SEP-1036, 2025-11-25; 2026-07-28 removed the completion notification and `elicitationId` — servers correlate via `requestState`) | SDK 2.3.1 carries the URL-elicitation types | §3 |
+| **Tasks** (experimental core in 2025-11-25 → official extension `io.modelcontextprotocol/tasks` in 2026-07-28: polling via `tasks/get`, `tasks/update` added, `tasks/list` removed) | SDK 2.3.1 ships the 2025-11-25 task types (incl. `ListTasks`) and only part of the new methods — **verify before building** (P0) | §5 |
+| **WebMCP** (`navigator.modelContext`) | Chrome origin trial M149–M156, ship target M157; Firefox in the W3C group; Safari uncommitted | §7 |
+| **Server cards / `.well-known` discovery** (SEP-1649, SEP-2127, IETF draft) + MCP Registry namespace verification | Proposals, not final | §9 |
+| **`llms.txt`, Markdown alternates, Content Signals** (`search` / `ai-input` / `ai-train`) | De facto | §8 |
+
+---
+
+## 1. Open in the app (the foundation)
+
+### 1.1 The launcher link — the canonical "open this" URL
+
+`GET /open/<uuid>` on the app origin. It is the only link the garden hands out for "open this item": in MCP results, in cards, in elicitations, in notifications.
+
+1. **Reveals nothing.** No title, type or existence check before sign-in; a non-UUID is a 404. Never a redirect target taken from the query (no open redirect).
+2. **Tries the app first.** The page attempts `digitalgarden://open/<uuid>`; if the page is still visible after ~1.5 s (the app didn't take it), it continues in the web app at `/content?content=<uuid>`.
+3. **Remembers.** The outcome and the user's choice ("always open in the browser") persist locally; with a session, the preference (§1.6) wins over the guess.
+4. **The id is in the path,** never a query parameter (ChatGPT mobile strips queries, F8).
+5. **Account check.** Signed in, but the item belongs to another account → say so ("This note is in another account — switch?"), never a bare 404. (Browser storage is shared across accounts; `forgetAccountBrowserState()` is the existing seam.)
+
+Why a launcher page rather than handing out the scheme: custom schemes are unverified (any app can register `digitalgarden://`), undocumented through `openExternal`, and dead on a machine without the app. `https` works everywhere and degrades to the web.
+
+### 1.2 Open without a reload (desktop)
+
+`route()` in `desktop/src/main/deep-links.ts` stops calling `loadURL` when it doesn't have to:
+
+- If the main window is on the app origin and the page has announced itself (`native:ready` was answered by a page-side `web:ready`), send **`native:open-content { contentId, placement }`**; the web side calls `requestOpenContent`. Bring the window forward per the preference.
+- Otherwise (cold launch, error page, signed out) fall back to `loadURL(noteUrl(id))` as today.
+- New capability `"open-content"` in `DESKTOP_CAPABILITIES`; the message joins both copies of the contract (`desktop/src/shared/messages.ts`, `lib/native-shell/client.ts`), so `native-shell:contract:check` pins it.
+- Finder `open-file` takes the same path, so a double-clicked `.dgnote` stops reloading too.
+
+### 1.3 Every MCP result that names an item carries `openUrl`
+
+Reads, search hits, tree entries and every write receipt carry `openUrl` (the launcher URL) in `structuredContent` and as one line of text. Any model can then print a working link, including clients with no card support (Claude Code, consumer Gemini). The instructions tell the model to offer it after creating or changing something.
+
+### 1.4 `garden open <id>` (local agents)
+
+The `garden` CLI the desktop app installs (`desktop/resources/bin/garden`) gains `open <content-id> [--pane …]` → `open digitalgarden://open/<id>`. Claude Code and other local agents open notes with no server round trip.
+
+### 1.5 `garden_open` — the AI opens a note on its own
+
+An MCP tool for "show the user this". The server cannot reach a Mac, so:
+
+- It writes an **open request** (Redis, per user, short TTL, single-use) and returns at once.
+- Open garden pages (desktop or web) pick it up and call `requestOpenContent`. The 30-second `tree-signal` poll (`lib/features/content/use-outside-tree-changes.ts`) is too slow; the channel is a P0 spike between (a) a stateless message over the Hocuspocus connection the page already holds and (b) a small SSE route. The most recently active window wins.
+- **Consent (D7):** governed by "Let AI open notes on its own" (§1.6), default **Ask** — a toast in the garden: "ChatGPT wants to open *X* — Open". **Always** opens directly; **Off** makes the tool return the link instead.
+- Returns what actually happened (opened / asked / no garden window open + link) — tools report real outcomes.
+
+### 1.6 Preferences
+
+Settings → Desktop (and mirrored where the MCP settings live):
+
+| Setting | Options | Default |
+|---|---|---|
+| Open garden links in | Desktop app · Browser · Ask each time | Desktop app when installed, else Browser |
+| Where in the app | Current pane · New tab · Opposite pane · New window | New tab |
+| Let AI open notes on its own | Off · Ask · Always | Ask |
+| Bring the app to the front | Yes · No (toast + Dock badge only) | Yes for user clicks, No for `garden_open` |
+| Remember which chat opened a note (§4.2) | On · Off | Off until the owner decides (Q4) |
+
+Placement maps onto `ContentSelectionOptions` (F3). Several windows open → the most recently active.
+
+---
+
+## 2. The note card (MCP Apps)
+
+### 2.1 What it is
+
+One `ui://garden/note-card.v1.html` resource, linked from the tools that return an item (`garden_read`, `garden_write_note`, `garden_create_folder`, `garden_upload_file`, the row writers for a database card later). Built to the **MCP Apps standard** first, with ChatGPT's extras where ChatGPT offers them. One build covers ChatGPT, Claude, M365 Copilot and Gemini Enterprise.
+
+The card shows: type icon, title, folder breadcrumb, "edited 3 min ago by ChatGPT" (the authorship fields from the docx-props branch, when they land), and **Open** (→ the launcher URL via `openExternal` / the standard's open-link request). No body text in v1.
+
+### 2.2 Rules
+
+1. **Text fallback always.** Every card-enabled tool still returns its full text result with `openUrl`; clients without MCP Apps lose nothing.
+2. **The model gets the minimum.** `structuredContent` (model-visible, costs the user's context) carries id, title, `openUrl`. Card-only data (breadcrumb, icon, timestamps) rides in `_meta`. Principle 3: AI context is the user's money.
+3. **The vendor keeps a copy.** Whatever the card receives is stored in the vendor's transcript. Metadata only; any later snippet passes `stripPrivateContent` and is added to the private-content seam list.
+4. **Versioned URI.** ChatGPT caches tool lists (and templates) per connector and per chat; a redesign ships as `note-card.v2.html`, never an edit of v1.
+5. **Least privilege.** The card declares its CSP / connect domains; v1 needs none beyond its own assets.
+6. **Live status.** The card may call one read-only tool (`garden_item_status`: exists / trashed / renamed-to / moved-to) through the host bridge, so a card from last week says "Moved to Trash" instead of lying.
+
+### 2.3 Later cards (not v1)
+
+- **Edit review card** — after an AI edit: the diff, **Accept** / **Revert**, backed by the snapshot history the MCP write path already records (`recordNoteHistory`).
+- **Rows card** — the rows just inserted, with Undo.
+- **Run card** — live progress of a charter run (§5).
+
+---
+
+## 3. Approvals and URL-mode elicitation
+
+### 3.1 The approval record
+
+One server record per decision the garden needs from a human: `{ id, userId, tokenId, kind, subject, summary, createdAt, expiresAt, state: pending|approved|declined, decidedAt }` in Redis, short TTL, single use, bound to the user, the token and the specific request. `requestState` (the 2026-07-28 correlation mechanism) carries the approval id back.
+
+### 3.2 Delivery — whichever the client supports
+
+- **2026-era client that declared URL elicitation** → a URL elicitation to `/approve/<id>`. The client opens it; the user decides in the garden; the client retries the tool call with `requestState`; the server checks the record.
+- **Anyone else (ChatGPT today, F1)** → a normal tool result: "Approve here: <link>, then tell me to continue." Same record, same page.
+- **Form elicitation stays** where it works today (`garden_delete_rows` toward a 2026 client that declared `elicitation`); URL mode is for decisions that need the garden's own UI.
+
+### 3.3 Where it is used
+
+1. `garden_delete_rows` held rows — replaces "can't ask this client" with a link (F1).
+2. Charter checkpoints for garden-run charters (§5.3).
+3. **Capability upgrade** — a token without `garden:write-files` gets "Grant write access for this connection" instead of a refusal.
+4. Connecting Google / storage providers; Stripe checkout when billing lands.
+5. The edit-review page (§2.3).
+
+### 3.4 Security
+
+The URL is always on the garden's own origin; no secret in it; the page requires sign-in **as the token's account** (mismatch → explain, never approve); the page says in plain words what is being approved, because the AI wrote the request; decisions are recorded with the token that asked.
+
+---
+
+## 4. The browser extension hands links to the app
+
+### 4.1 Native messaging (D11)
+
+- The extension gains `nativeMessaging`. The desktop app installs a native-messaging host manifest naming the extension's id as the only `allowed_origins` (Chrome and Vivaldi each keep their own `NativeMessagingHosts` folder; install into every Chromium browser found).
+- The host is the existing helper (`garden-fp`) with one new verb that accepts exactly `{ open: <uuid>, placement? }`, forwards it to the app (which routes through §1.2), and answers `opened` / `not-running`.
+- **Two catches:** the content script intercepts clicks on links to the *configured* garden origin's `/open/<uuid>`; the background watches for tabs navigating there (this covers the card's `openExternal`, which opens a tab outside the page). On `opened`, the stray tab closes; on `not-running`, it stays on the web app.
+- No browser "Open Digital Garden?" prompt, no stray tab, and the placement preference travels along.
+- Only configured garden origins; UUIDs only.
+
+### 4.2 Back to the chat
+
+Only the extension knows which conversation the click came from (`chatgpt.com/c/…`, `claude.ai/chat/…`). With the §1.6 setting on, it sends the chat URL with the open request; the note records "Opened from this ChatGPT chat" and shows **Back to chat**. Stores the URL only, only on a click. MCP itself does not tell the server which conversation called (F8), so this is the only source.
+
+---
+
+## 5. Tasks and charters
+
+### 5.1 The parallel
+
+| MCP Tasks | Charters today |
+|---|---|
+| A long job with a status (`working`, `input_required`, `completed`, `failed`, `cancelled`) | A run ("sitting") of phases |
+| `input_required` pauses for the user | The checkpoint gate / `phase_checkpoint` |
+| A TTL — abandoned work lapses | `garden_record_sitting` is one end-of-run call *because* abandoned sittings can't be cleaned up (F6) |
+| `tasks/get` to check progress | Progress invisible until the end |
+
+The split that decides everything: **who runs the loop** (the MCP-CHARTERS-AND-SCHEMA-PLAN test, "who runs the turn?").
+
+### 5.2 A — an outside agent runs the charter (ChatGPT / Claude over MCP)
+
+The model runs its own loop, so the protocol Task does not apply. Adopt its **status model** instead:
+
+- `garden_record_phase` (sibling of `garden_record_sitting`): `{ charterId, quest, phase, status, note? }` → stamps the sitting with the current phase and a TTL.
+- The garden shows "ChatGPT is on phase 3 of 5 of *Upwork Pulse*" (charter view, and the run card §2.3).
+- A dead chat leaves a resumable record: the next agent's charter read includes "a run is at phase 3 (started 14:02, expires 16:02) — continue it or start over". An abandoned run expires on its own, which removes the reason sittings were one call.
+- `garden_record_sitting` stays the closing call and the only place totals are added (server-side, compare-and-set, unchanged).
+
+### 5.3 B — the garden runs the charter (its own AI)
+
+A real MCP Task:
+
+1. `garden_run_charter { charterId, quest?, budget? }` → task handle (task-augmented call where supported; a `runId` + `garden_run_status` tool otherwise).
+2. The garden's run harness executes the phases with the user's own model routing.
+3. The checkpoint gate trips → status `input_required` → URL elicitation / approval link (§3) to the in-garden checkpoint screen.
+4. Approved → the run continues; `tasks/get` / `garden_run_status` reports phases, spend and results.
+5. The run appears in the garden's own UI (it is the garden's job) and in the run card.
+
+**Cost (principle 3):** an outside agent spends the user's own AI keys. The tool states the expected spend before starting and reports actual spend in every status; an optional per-run `budget` is a lever the user sets, never a default cap (owner rule: levers, never caps).
+
+**Finding running jobs:** the new extension removes `tasks/list`, so a fresh chat can't enumerate tasks through the protocol. The garden's own list (`garden_runs`, backed by the charter's ledger) is the discovery path.
+
+### 5.4 Version check (P0)
+
+SDK 2.3.1 ships the 2025-11-25 task types and part of the 2026 extension. Confirm what the SDK and `mcp-handler` actually serve, and what ChatGPT / Claude / Claude Code (which already has an MCP task tool) send, before choosing the wire shape. The `runId` + status-tool fallback works on every client regardless.
+
+---
+
+## 6. Mobile (designed now, tested later)
+
+- **Inbound links:** `Linking.getInitialURL` + `addEventListener("url")` in the Expo shell; `digitalgarden://open/<id>` and `https://<origin>/open/<id>` both become the same **`native:open-content`** message over the mobile bridge (`mobile/src/bridge/messages.ts`) — one message for both shells, folded into `lib/native-shell/` per DESKTOP-APP-PLAN D4.
+- **Android App Links:** `assetlinks.json` on the app origin + intent filters — free.
+- **iOS universal links:** `apple-app-site-association` + associated domains — **needs the paid Apple program** (Q5). Until then iOS uses the web fallback.
+- **No app installed:** the launcher continues to the web app's `/mobile` view.
+- **Expo Go:** custom schemes route to `exp://` there; link handling is testable only on a development or production build.
+- **ChatGPT mobile:** id in the path (F8).
+
+---
+
+## 7. WebMCP — the garden as tools for in-browser agents
+
+The garden web app registers tools with `navigator.modelContext` so browser agents (Gemini in Chrome, agentic browsers) act through typed tools instead of clicking the DOM.
+
+**Phase 1 — read and navigate (D8):**
+
+| Tool | Does | Notes |
+|---|---|---|
+| `get_open_note` | The note in the focused pane: id, title, Markdown | `stripPrivateContent` |
+| `get_selection` | The current selection as Markdown + the containing block id | `stripPrivateContent` |
+| `search` | The shared search service | Same builder as `search_content` / MCP |
+| `open_note` | Open an item | `requestOpenContent`; never gated |
+
+**Phase 2 — writes with consent:** `insert_block` (then others). Every write shows the garden's own consent prompt — "Gemini in Chrome wants to insert a block into *X*" — Allow once / Allow for this session. An agent's assertion of consent is never accepted. Writes go through the same block catalog and write paths as chat's `insert_block` and MCP's `garden_insert_block`.
+
+**Rules:** registered only when `navigator.modelContext` exists and the user is signed in; the origin-trial token is issued for the production origin; tool output is marked as data (a note can contain text that reads like instructions — Chrome's own intent warns of prompt injection). WebMCP tools act with the user's full session — that, not the tool description, is why writes need consent.
+
+---
+
+## 8. The published site, readable by AI
+
+1. **`/llms.txt` per published site** — the site's title, a one-line description and its pages with one-line summaries, from the same path tree the public renderer uses.
+2. **Markdown alternates** — `<page>.md` and `Accept: text/markdown` on the page URL, announced with `<link rel="alternate" type="text/markdown">`. Generated by the lossless pipeline; **passes `stripPrivateContent`** (a new egress seam for `private:content:check`). Publishing blocks without a Markdown codec fall back to their text content, never a `dg-block` fence (that is for round-tripping, not for readers).
+3. **Crawler signals per path** — `robots.txt` with Content Signals (`search`, `ai-input`, `ai-train`) set in the publishing settings, per site with per-path overrides. Defaults are the owner's call (Q3).
+4. A `sitemap.xml` comes along with (1).
+
+---
+
+## 9. Discovery
+
+- **Server card** at the `.well-known` path the final spec names: name, description, endpoint, auth requirements (pointing at the existing protected-resource metadata), docs link. Public by nature: **nothing account-specific** (no per-user tools or counts).
+- **MCP Registry** listing under a domain-verified namespace (e.g. `is.thinketh/garden`). This is the security gain: clients can tell the real garden from a look-alike before sending a token. It complements the garden being its own OAuth server (#322).
+- Built only once the spec settles; a check script pins card ↔ route ↔ PRM consistency, like `mcp:oauth:check` does for the PRM today.
+- The same logic applies to links: verified app links (§6) are why the `https` launcher is canonical and the custom scheme is an implementation detail.
+
+---
+
+## 10. Later — after Scribe
+
+Scribe (SCRIBE-PLAN.md) is a policy layer over a chosen reasoning model (P7, D9). That layer — locate / land / delegate, freshness-gated directness, the declined-kinds ledger, Undo receipts — is exactly what an outside model lacks; "file this where it belongs" is worth more as one call into Scribe than as twenty raw tool calls.
+
+1. **`garden_scribe` over MCP first** — a Task (§5.3 shape); proposals reach the user through §3; spend reported (it runs on the user's AI Gateway *in addition to* the calling app's model, so it pays only when the policy saves more than the second model costs).
+2. **An A2A agent card later,** if enterprise agent platforms (Gemini Enterprise, Copilot Studio) matter — that is where A2A is used today.
+
+---
+
+## 11. Phases
+
+| Phase | Contents | Depends on |
+|---|---|---|
+| **P0 — verify** | `server/discover` answers on our route; SDK/handler Tasks + URL-elicitation support; MCP Apps rendering for a custom connector in ChatGPT (dev mode) and Claude; `garden_open` channel spike (Hocuspocus stateless vs SSE); Chrome WebMCP origin-trial registration | — |
+| **P1 — open in the app** | §1.1 launcher, §1.2 no-reload (`open-content` capability), §1.3 `openUrl` everywhere, §1.4 `garden open`, §1.6 preferences (minus the AI-open row) | — |
+| **P2 — note card** | §2.1–§2.2, `garden_item_status` | P1 |
+| **P3 — approvals** | §3 record, `/approve/<id>`, URL elicitation + link fallback; wire `garden_delete_rows` and the capability upgrade | P1 |
+| **P4 — extension handoff** | §4.1 native messaging, §4.2 back-to-chat | P1 |
+| **P5 — runs** | §5.2 `garden_record_phase` + resumable runs; §5.3 `garden_run_charter` / `garden_run_status` / `garden_runs` | P3, P0 Tasks check |
+| **P6 — `garden_open`** | §1.5 channel + consent + the AI-open preference | P0 spike, P1 |
+| **P7 — WebMCP** | §7 phase 1; phase 2 after owner smoke of phase 1 | P1 |
+| **P8 — published site** | §8 | — (independent) |
+| **P9 — discovery** | §9 | final spec |
+| **Mobile** | §6 code with P1/P4's message; testing waits for a dev build (and Q5 for iOS) | P1 |
+| **Later** | §2.3 cards, §10 `garden_scribe` / A2A | Scribe |
+
+P1 and P8 are independent and can run in parallel sessions.
+
+---
+
+## 12. Out of scope — the skill pack (its own sprint)
+
+A "working with my garden" Agent Skills pack (SKILL.md, now an open standard under the Agentic AI Foundation) and **skills as folders** (a folder holding a `SKILL.md` note becomes a skill the garden serves and exports) get their own sprint, where the owner designs the pack and its maintenance plan deliberately. The existing `desktop/resources/claude-plugin/…/live-demos/SKILL.md` and `lib/domain/ai/charters/import/skill-md.ts` are the starting material. Nothing in this plan should pre-empt that design.
+
+---
+
+## 13. Gates (each mutation-tested when added)
+
+| Gate | Pins |
+|---|---|
+| `mcp:apps:check` (new) | Every card-enabled tool returns a text result with `openUrl`; every `ui://` URI is versioned; every card declares CSP; card-only fields stay out of `structuredContent` |
+| `open-link:check` (new) | `/open/<id>` accepts UUIDs only, reveals nothing signed-out, never redirects off-origin; every MCP item result carries `openUrl` |
+| `native-shell:contract:check` (extend) | `open-content` in both copies of the message union + the capability list |
+| `desktop:link:check` (extend) | `route()` posts `native:open-content` when the page is ready and falls back to `loadURL` otherwise |
+| `private:content:check` (extend) | New seams: card snippets (when added), WebMCP read tools, published Markdown alternates, `llms.txt` summaries |
+| `mcp:surface:check` (extend) | New tools (`garden_open`, `garden_item_status`, `garden_record_phase`, `garden_run_charter`, `garden_run_status`, `garden_runs`) classified and described |
+| approval check (new, P3) | Records are single-use, account-bound, expire; `/approve` refuses a mismatched account |
+
+---
+
+## 14. Decisions (owner, 2026-12-10 — "going with all of your recommendations")
+
+| # | Decision |
+|---|---|
+| D1 | One open route: every entry point ends at `requestOpenContent`; no open is ever gated. |
+| D2 | The `https` launcher `/open/<uuid>` is the canonical link; the custom scheme is an implementation detail. Id in the path. |
+| D3 | Stay stateless. 2025-era clients get links, not sessions. |
+| D4 | Cards are built to the MCP Apps standard first, ChatGPT extras second, text fallback always. |
+| D5 | Card-only data in `_meta`; the model gets id, title, `openUrl`. |
+| D6 | Approvals are server records delivered as URL elicitation or a plain link. |
+| D7 | `garden_open` defaults to **Ask**. |
+| D8 | WebMCP: read and navigate tools first; every write needs the garden's own consent prompt. |
+| D9 | Published sites become agent-readable (`llms.txt`, Markdown alternates, per-path crawler signals). |
+| D10 | Charters × Tasks: client-run charters borrow the status model (`garden_record_phase`); garden-run charters are real Tasks (`garden_run_charter`). Spend is shown, never capped by default. |
+| D11 | Extension handoff by native messaging, not a scheme redirect. |
+| D12 | Discovery waits for the final spec; registry listing under a verified namespace. |
+| D13 | `garden_scribe` over MCP before any A2A card; both after Scribe ships. |
+| D14 | The skill pack is its own sprint. |
+
+## 15. Open questions for the owner
+
+| # | Question |
+|---|---|
+| Q1 | Launcher path name: `/open/<id>` or something shorter/branded (`/o/<id>`)? Should it live on the Thinketh domain after the rebrand? |
+| Q2 | `garden_open` channel, after the P0 spike: Hocuspocus stateless message or SSE? |
+| Q3 | Default crawler signals for published sites (search yes; AI answers ?; AI training ?). |
+| Q4 | "Remember which chat opened a note" — default on or off? |
+| Q5 | Enroll in the paid Apple Developer Program for iOS universal links (and desktop associated domains)? |
+| Q6 | Edit review card (§2.3) — next after v1, or after runs? |
+
+## 16. Smoke lines (carried into each phase's PR)
+
+- [ ] **P1:** click a garden link in ChatGPT with the desktop app running → the note opens in a new tab, no reload, window comes forward.
+- [ ] **P1:** same link with the app quit → the app launches at the note; with the app uninstalled → the web app opens the note.
+- [ ] **P1:** a link to a note in another account → "This note is in another account", not a 404.
+- [ ] **P2:** ChatGPT `garden_write_note` → the card shows title + breadcrumb; Open lands in the app; trash the note → the card says "Moved to Trash".
+- [ ] **P2:** Claude Code shows the text result with the link (no card).
+- [ ] **P3:** ChatGPT deletes user rows → "Approve here" link → approve in the garden → "continue" deletes them; decline → nothing deleted.
+- [ ] **P4:** with the extension: the card's Open → no browser prompt, no leftover tab; "Back to chat" on the note returns to the conversation.
+- [ ] **P5:** ChatGPT runs a charter, chat closed at phase 3 → a new chat's charter read offers to continue at phase 3.
+- [ ] **P6:** ChatGPT "show me the note" with Ask → toast in the garden; Open → note opens without a reload.
+- [ ] **P7:** Gemini in Chrome reads the selection and opens a linked note; an `insert_block` attempt shows the consent prompt.
+- [ ] **P8:** `curl -H 'Accept: text/markdown'` on a published page → Markdown with no private content; `/llms.txt` lists the site's pages.
