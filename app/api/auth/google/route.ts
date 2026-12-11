@@ -1,15 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { v4 as uuidv4 } from 'uuid'
 import { getGoogleOAuthScopesForRequest } from '@/lib/extensions'
+import { safeRedirectPath } from '@/lib/infrastructure/auth/safe-redirect'
 
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID
 const GOOGLE_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth'
 const GOOGLE_DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive'
-
-function safeRedirectPath(value: string | null): string {
-  if (!value || !value.startsWith('/') || value.startsWith('//')) return '/content'
-  return value
-}
 
 /**
  * Decide whether to force Google's (two-screen) consent flow.

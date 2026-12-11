@@ -263,7 +263,10 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const hasSession = request.cookies.has("session_token");
   if (hasSession) return nextWithInjectedHeaders(injectedHeaders);
 
+  // `redirect` is what the sign-in page reads (it validates it with
+  // safeRedirectPath). Carry the query too: `/content?content=<id>` — a deep
+  // link, the /open launcher's fallback — must land on that item after sign-in.
   const signInUrl = new URL("/sign-in", request.url);
-  signInUrl.searchParams.set("from", pathname);
+  signInUrl.searchParams.set("redirect", `${pathname}${request.nextUrl.search}`);
   return NextResponse.redirect(signInUrl);
 }
