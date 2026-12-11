@@ -8,12 +8,18 @@
  *                                      helper: `garden-fp --resolve <path>`
  *
  * Both events can fire BEFORE `ready` (macOS delivers the URL or file that launched
- * the app), so requests are queued until a window exists. Every route ends at
- * `/content?content=<id>` in the main window.
+ * the app), so requests are queued until a window exists. Every route ends in the
+ * main window's workspace:
+ *   - in place, when the workspace page said it is listening
+ *     (`web:open-content-ready`): `native:open-content` → the page's open router
+ *     (`requestOpenContent`), no reload (MCP-APPS-PLAN §1.2);
+ *   - otherwise by loading `/content?content=<id>` (cold launch, another page,
+ *     signed out).
  */
 
 import { BrowserWindow, app, dialog } from "electron";
 import { noteUrl } from "../shared/config";
+import { canOpenContentInPlace, sendToWeb } from "./bridge";
 import { runHelper } from "./finder";
 
 export const URL_SCHEME = "digitalgarden";
@@ -97,8 +103,13 @@ async function route(request: OpenRequest): Promise<void> {
   }
   const win = getWindow();
   if (!win) return;
-  console.info(`[deep-links] open ${contentId} (${request.kind})`);
-  void win.loadURL(noteUrl(contentId));
+  if (canOpenContentInPlace(win.webContents)) {
+    console.info(`[deep-links] open ${contentId} in place (${request.kind})`);
+    sendToWeb(win.webContents, { type: "native:open-content", contentId });
+  } else {
+    console.info(`[deep-links] open ${contentId} by loading (${request.kind})`);
+    void win.loadURL(noteUrl(contentId));
+  }
   if (win.isMinimized()) win.restore();
   win.show();
   win.focus();
