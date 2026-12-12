@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-12-09
+last_updated: 2026-12-12
 ---
 
 # Sprint Backlog
@@ -9,6 +9,14 @@ last_updated: 2026-12-09
 **Sprint Execution Protocol**: Before commencing any sprint, always ask the user for input before planning and executing — there may be additions or modifications.
 
 ---
+
+## n8n for users — hosting, settings, OAuth (2026-12-12, plan `N8N-FOR-USERS-PLAN.md`) — ⚪ revisit ~2026-12-19
+
+- ⚪ **Viewer:** loading state over the editor frame, then an **Open in n8n** card. The iframe can't load today (Cloudflare Access + n8n's `X-Frame-Options`), so the panel is blank and only Pop out works. Small; do first.
+- ⚪ **Decide the hosting model:** shared n8n on the home server (owner's preference) vs. users' own n8n as well. Verify n8n's Projects, SSO and Cloud-API plan facts first; owner to talk to n8n about licensing before restricting anyone.
+- ⚪ **OAuth:** the user's DG account issues the token n8n uses for callbacks, reusing the MCP authorization server, with its own scope. "Super important" (owner).
+- ⚪ **Settings section** with plain states and one-click connect; n8n vocabulary only under Advanced.
+- ⚠ **Today any signed-in user can create n8n Flows on the owner's n8n** (create route checks sign-in only). Left open on purpose for now (owner, 2026-12-12).
 
 ## Tab switching — after the stuck-skeleton fix (2026-12-09, branch `fix/pane-skeleton-and-scroll`)
 
