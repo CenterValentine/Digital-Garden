@@ -67,7 +67,9 @@ import {
   WORKSPACE_MAX_SESSION_MS,
   demoIdOfWorkspace,
   looksLikeDevServer,
+  readSpendAlert,
   runningWorkspaceCostUsd,
+  SPEND_WEBHOOK_TRIP_PERCENT,
   workspaceSandboxName,
   workspaceStatusLine,
   workspaceStopReason,
@@ -559,6 +561,33 @@ check("the spend webhook acts only on Vercel's signature", () => {
   assert.ok(!verifyVercelSignature(body, forgedWithEmptyKey, ""), "no secret configured → never verified, even when signed with the empty key");
   const sweep = read("extensions/live-demos/server/workspace-sweep.ts");
   assert.ok(sweep.indexOf("verifyVercelSignature(raw") < sweep.indexOf('setPlatformSetting("liveDemos.sandboxWorkspace", false'), "verify before switching anything off");
+});
+
+check("the spend webhook switches sandbox work off only at 100% of the budget (Vercel also sends 50% and 75%)", () => {
+  // Vercel's documented budget.reached body, at each threshold it sends.
+  const body = (thresholdPercent: number | undefined) =>
+    JSON.stringify({
+      id: "2qn7PZrx89yxY34vEZPD3",
+      type: "budget.reached",
+      createdAt: 1759449600000,
+      payload: { budgetId: "budget_x", budgetAmount: 5, currentSpend: thresholdPercent === undefined ? 5 : (5 * thresholdPercent) / 100, teamId: "team_x", thresholdPercent, scope: "project", scopeId: "prj_x", scopeName: "dg-sandboxes" },
+    });
+  assert.equal(SPEND_WEBHOOK_TRIP_PERCENT, 100);
+  assert.equal(readSpendAlert(body(50)).trip, false, "50% is a heads-up, not a stop");
+  assert.equal(readSpendAlert(body(75)).trip, false, "75% is a heads-up, not a stop");
+  assert.equal(readSpendAlert(body(99)).trip, false);
+  assert.equal(readSpendAlert(body(100)).trip, true, "100% stops sandbox work");
+  assert.equal(readSpendAlert(body(200)).trip, true, "every step past 100% stops it too");
+  const full = readSpendAlert(body(100));
+  assert.deepEqual([full.thresholdPercent, full.currentSpend, full.budgetAmount, full.scopeName], [100, 5, 5, "dg-sandboxes"], "the figures are read from inside the envelope's payload");
+  assert.equal(readSpendAlert(body(undefined)).trip, true, "no threshold → fail toward stopping");
+  assert.equal(readSpendAlert("not json").trip, true, "unreadable → fail toward stopping");
+  assert.equal(readSpendAlert('{"thresholdPercent":"50"}').trip, true, "a threshold that isn't a number doesn't count");
+  assert.equal(readSpendAlert('{"thresholdPercent":75}').trip, false, "a body without the envelope is read too");
+  const sweep = read("extensions/live-demos/server/workspace-sweep.ts");
+  const at = (needle: string) => sweep.indexOf(needle);
+  assert.ok(at("verifyVercelSignature(raw") > 0 && at("verifyVercelSignature(raw") < at("readSpendAlert(raw)"), "verify the signature before reading the body");
+  assert.ok(at("readSpendAlert(raw)") < at("if (!alert.trip)") && at("if (!alert.trip)") < at('setPlatformSetting("liveDemos.sandboxWorkspace", false'), "below the trip, nothing is switched off");
 });
 
 check("the sweep cron runs on GET (Vercel crons send GET) every 10 minutes, behind CRON_SECRET", () => {

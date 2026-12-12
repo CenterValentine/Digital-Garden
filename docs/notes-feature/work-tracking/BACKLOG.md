@@ -31,6 +31,15 @@ last_updated: 2026-12-09
 - ⚪ DG's own chat gets the same demo operations as chat tools (the functions in `extensions/live-demos/server/ai-files.ts` are surface-neutral).
 - ⚪ `garden_demo_upload` for binaries into a demo by path (today: `garden_upload_file` with the demo or a folder in it as parent).
 
+## Live Demos — smoke and setup still owed (2026-12-10)
+
+- ⚪ **Phone + cloud workspaces smoke:** from a phone chat, `garden_demo_render` (then read `SandboxUsage`); switch on Cloud workspaces and run `npm install` → build → serve, idle > 5 minutes → Paused. #343 and #344 carry the lines.
+- ⚪ **L3 and L4 smoke:** forms, Leads, limits, `.env`, Stripe, HubSpot, hooks, dependency requests. Production shows no `action` events, `.env` items or dependency decisions. #346 and #347 carry the lines.
+- ⚪ **Finder-origin edits and `garden publish-demo`:** no `finder` change event and no release for the Vite demo yet. #342 and #344.
+- ⚪ **Merge #349,** then confirm the spend webhook: the secret was added after the last deploy, so it answers 401 until then. Send the 50% and 100% test calls from its checklist.
+- ⚪ **Owner infra:** Firewall rule on `/_dg/api/*`, Public Suffix List entry for notetrellis.com, optional `DEMO_RENDER_URL`.
+- ⚪ **Rebuild the Mac app from the #345 branch** (or after it merges): `/Applications` holds a `main` build with the earlier icon.
+
 ## Live Demos — after L4 part 1 + L2e (2026-12-09)
 
 - ✅ **L4 part 1 + L2e (2026-12-09, `feat/live-demos-l4`)** — `.env`, email / workflow / vendor actions, inbound hooks, dependency trust list. Owner: migration + `DEMO_DEPS_SIGNING_KEY`.
