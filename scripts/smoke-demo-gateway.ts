@@ -121,6 +121,8 @@ async function main() {
     const sdk = await call("/_dg/sdk.js");
     check(sdk.status === 200 && (sdk.headers.get("content-type") ?? "").includes("javascript") && sdk.text.includes("/_dg/api/") && sdk.text.includes("same-origin"), "GET /_dg/sdk.js serves the SDK as JavaScript", { status: sdk.status, ct: sdk.headers.get("content-type") });
     check((await call("/_dg/sdk.js", { method: "POST", body: "{}" })).status === 405, "POST /_dg/sdk.js → 405");
+    const format = await call("/_dg/format.js");
+    check(format.status === 200 && (format.headers.get("content-type") ?? "").includes("javascript") && format.text.includes("dgFormat") && sdk.text.includes('"/_dg/format.js"'), "GET /_dg/format.js serves the chat formatter the SDK loads", { status: format.status });
     check((await call("/_dg/sdk.js", { host: "example.com" })).status === 404, "a non-demo host never serves /_dg/ (404)");
     check((await call("/_dg/api/lead-form")).status === 405, "GET on an action → 405 (POST only)");
 

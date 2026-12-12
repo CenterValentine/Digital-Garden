@@ -381,7 +381,7 @@ Vercel Firewall rules in front are an **owner dashboard step** (see L3).
   `expiresAt = createdAt + 30 days`. Messages, rendering and persistence are all reused,
   and you read them in the demo's AI section with the normal chat renderer.
   *(As built, D51/D54: the model is the owner's "Live Demo Assistant" feature route, not
-  chosen per demo, and transcripts show as plain bubbles in the Live Demo tab; both
+  chosen per demo, and transcripts show as plain bubbles in the Live Demo panel in the right sidebar; both
   upgrades are in the backlog.)*
   - **One predicate keeps them out of your own chat surfaces:** `isOwnerConversation`
     (`demoId IS NULL`), applied to the chat list, chat search, `garden_chats_search` /
@@ -615,7 +615,10 @@ Built 2026-12-09 (D50–D54). Migration `20261210120000_live_demos_assistant`.
 - [x] V8 accepted: the assistant may call the demo's **read-only** actions (`db.read`, a
       `vendor` GET) as tools, run through the gateway's own runner (switches, fences,
       limits, events). Writes are refused when the actions file resolves.
-- Smoke: a chatbot demo answers from its charter; the transcript appears in the demo tab,
+- Built after review (2026-12-12): replies can be formatted (`dg.chat(…, { into })`, `dg.format()`; marked +
+  DOMPurify served as `/_dg/format.js`, no images or raw HTML) — the chat UI itself is always the page's own;
+  the *No build yet* page shows the exact command (`garden locate <id> --path`).
+- Smoke: a chatbot demo answers from its charter; the transcript appears in the Live Demo panel in the right sidebar,
   **not** in your chat list or MCP chat search; the budget trips; the sweep deletes a
   backdated transcript.
 
@@ -651,6 +654,7 @@ Built 2026-12-09 (D50–D54). Migration `20261210120000_live_demos_assistant`.
 |---|---|---|
 | `demos:host:check` | L1 | Host allowlist, expiry/pause/kill per request, draft tokens, what never publishes |
 | `demos:gateway:check` | L3 (+L5) | Actions file parsing, frozen releases, the order of checks, the inside-the-demo fence (gateway + data ops), strict input, visitor scope, SDK same-origin, draft CSP; **L5:** read-only tools only, the assistant's order of checks, both budgets and the reservation, the limits pinned to §7, the charter render run for real (private text gone, markdown not fences), `OWNER_CONVERSATION` at every owner chat query, the sweep's kinds, the switch default OFF (mutation-tested: 12/12) |
+| `demos:format:check` | L5 | The committed `/_dg/format.js` bundle matches its source and RUNS in jsdom: chat markdown formats; images, scripts, frames, forms, styles, handlers and non-http(s) links are dropped; the SDK streams into an element as safe HTML and falls back to TEXT |
 | `demos:gateway:smoke` (not in `build`; needs the local DB) | L3 (+L4, L5) | 115 end-to-end checks through `serveDemoRequest`; L5 drives `serveAssistant` with a mock model (no spend). Preloads `scripts/lib/tiptap-cjs-interop.mjs` so `tiptapToMarkdown` loads under tsx as it does in Next |
 | `private:content:check` (extended) | L3 (+L5) | The `db.read` egress seam; the assistant's charter render (`assistant-prompt.ts`) |
 | `env:secrets:check` | L4 | Names-only at every egress seam; live Stripe keys refused; **every profile's live key shapes refused; `oauth` entries names-only (L4b)** |

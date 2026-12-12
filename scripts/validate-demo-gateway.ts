@@ -41,6 +41,7 @@ import {
   isReservedDemoPath,
   parseDemoActionsFile,
   type GatewayColumn,
+  DG_FORMAT_PATH,
 } from "../extensions/live-demos/lib/actions";
 import { DEMO_SDK_JS } from "../extensions/live-demos/lib/sdk";
 import { planDemoPaths } from "../extensions/live-demos/lib/paths";
@@ -496,7 +497,8 @@ check("the chat UI is the page's own; formatting is optional and same-origin", (
   assert.ok(/Formatting is optional/.test(DEMO_ASSISTANT_GUIDANCE) && DEMO_ASSISTANT_GUIDANCE.includes("{ into: element }") && DEMO_ASSISTANT_GUIDANCE.includes("dg.format(text)"));
   assert.ok(/nothing is added to the demo\\'s files|nothing is added to the demo's files/.test(DEMO_ASSISTANT_GUIDANCE), "transcripts never become demo files");
   const gateway = read("extensions/live-demos/server/gateway.ts");
-  assert.ok(/pathname === DG_FORMAT_PATH[\s\S]{0,300}DEMO_FORMAT_JS/.test(gateway), "the gateway serves the formatter on the demo's own host");
+  assert.ok(/if \(pathname === DG_FORMAT_PATH\) \{[\s\S]{0,300}DEMO_FORMAT_JS/.test(gateway), "the gateway serves the formatter on the demo's own host");
+  assert.equal(DG_FORMAT_PATH, "/_dg/format.js", "the path the gateway serves is the one the SDK loads");
   assert.ok(DEMO_SDK_JS.includes('script.src = "/_dg/format.js"') && DEMO_SDK_JS.includes("options.into") && DEMO_SDK_JS.includes("dg.format = function"));
   assert.ok(/else into\.textContent = text/.test(DEMO_SDK_JS), "before the formatter loads (or if it can't), the reply is TEXT, never raw HTML");
 });
