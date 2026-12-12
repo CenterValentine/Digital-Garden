@@ -5,6 +5,7 @@
 #
 #   garden status                           is this Mac linked? is the Finder location on?
 #   garden locate <content-id>              the item's folder/file path in Finder
+#   garden locate <content-id> --path       just the path, for: dir="$(garden locate <id> --path)" && cd "$dir"
 #   garden publish-demo <demo-id> <dir>     publish a Live Demo's build (e.g. ./dist)
 #
 # It finds the app by bundle id, not by name, so it survives the app being renamed.
@@ -55,7 +56,15 @@ case "${command}" in
     exec "${helper}" --status
     ;;
   locate|--locate)
-    [ $# -ge 2 ] || { printf '{"ok":false,"error":"usage: garden locate <content-id>"}\n'; exit 1; }
+    [ $# -ge 2 ] || { printf '{"ok":false,"error":"usage: garden locate <content-id> [--path]"}\n'; exit 1; }
+    if [ "${3:-}" = "--path" ]; then
+      # The bare path on stdout (the JSON goes to stderr on failure, and the exit is 1).
+      # plutil decodes the JSON properly: escaped slashes, quotes and non-ASCII names.
+      out="$("${helper}" --locate "$2")" || { printf '%s\n' "${out}" >&2; exit 1; }
+      path="$(printf '%s' "${out}" | /usr/bin/plutil -extract path raw -o - - 2>/dev/null)" || { printf '%s\n' "${out}" >&2; exit 1; }
+      printf '%s\n' "${path}"
+      exit 0
+    fi
     exec "${helper}" --locate "$2"
     ;;
   publish-demo|--publish-demo)

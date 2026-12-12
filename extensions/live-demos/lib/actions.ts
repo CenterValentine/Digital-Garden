@@ -46,6 +46,8 @@ export const DEMO_ACTIONS_FILE = "garden.actions.json";
 /** Paths under this prefix on a demo host belong to the garden, never to the site. */
 export const DG_RESERVED_PREFIX = "/_dg/";
 export const DG_SDK_PATH = "/_dg/sdk.js";
+/** Chat formatting for demo pages (L5): marked + DOMPurify, loaded by `dg.chat(…, { into })` / `dg.format()`. */
+export const DG_FORMAT_PATH = "/_dg/format.js";
 export const DG_API_PREFIX = "/_dg/api/";
 export const DG_TRACK_PATH = "/_dg/track";
 

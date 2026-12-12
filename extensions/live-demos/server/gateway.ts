@@ -2,7 +2,8 @@
  * The Live Demo gateway (LIVE-DEMOS-PLAN §6, L3; D35).
  *
  * Served ON the demo's own host, under `/_dg/`:
- *   GET  /_dg/sdk.js         the SDK (`dg.call`, `dg.track`)
+ *   GET  /_dg/sdk.js         the SDK (`dg.call`, `dg.track`, `dg.chat`)
+ *   GET  /_dg/format.js      chat formatting (marked + DOMPurify), loaded by the SDK on demand
  *   POST /_dg/api/<action>   run one of the demo's actions
  *   POST /_dg/track          a custom event
  *
@@ -34,6 +35,7 @@ import type { DataView } from "@/lib/domain/data";
 import {
   DG_API_PREFIX,
   DG_SDK_PATH,
+  DG_FORMAT_PATH,
   DG_TRACK_PATH,
   GATEWAY_LIMITS,
   gatewayCellOut,
@@ -45,6 +47,7 @@ import {
   type ResolvedAction,
 } from "../lib/actions";
 import { DEMO_SDK_JS } from "../lib/sdk";
+import { DEMO_FORMAT_JS } from "../lib/chat-format.generated";
 import type { DemoHostMatch } from "../lib/host";
 import { demoServability } from "../lib/servability";
 import type { DemoSettings } from "../lib/demo-settings";
@@ -272,6 +275,14 @@ export async function serveGatewayRequest(request: Request, match: DemoHostMatch
     return new Response(method === "HEAD" ? null : DEMO_SDK_JS, {
       status: 200,
       headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff" },
+    });
+  }
+
+  if (pathname === DG_FORMAT_PATH) {
+    if (method !== "GET" && method !== "HEAD") return json(405, { error: "Use GET." }, { Allow: "GET, HEAD" });
+    return new Response(method === "HEAD" ? null : DEMO_FORMAT_JS, {
+      status: 200,
+      headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff" },
     });
   }
 

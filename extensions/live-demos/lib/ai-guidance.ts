@@ -51,7 +51,7 @@ export const DEMO_OUTBOUND_GUIDANCE =
 
 /** The demo assistant (L5, §7): one "ai" action per demo, a charter note, read-only tools. */
 export const DEMO_ASSISTANT_GUIDANCE =
-  'A demo can have ONE chat assistant: {"kind": "ai", "charter": "Assistant", "tools": ["quotes"], "dailyBudgetUsd": 1} in garden.actions.json. "charter" names a NOTE inside the demo (create it, then write who the assistant is, what it knows and what it must not discuss); "tools" may list only this file\'s db.read actions or vendor actions with "method": "GET" — the assistant can read, never write or send. The page talks to it with dg.chat("assistant", text, { onText: (soFar) => … }), which streams the reply and resolves with { reply, conversation, resting }; dg.chat.reset("assistant") starts over. A resting reply (budget used up, assistants switched off, no model chosen) is normal: show it like any reply. The owner picks the model (Settings → AI → Feature Routing → Live Demo Assistant) and switches assistants on in Admin → Live Demos; visitors\' chats appear in the demo\'s Live Demo tab.';
+  'A demo can have ONE chat assistant: {"kind": "ai", "charter": "Assistant", "tools": ["quotes"], "dailyBudgetUsd": 1} in garden.actions.json. "charter" names a NOTE inside the demo (create it, then write who the assistant is, what it knows and what it must not discuss); "tools" may list only this file\'s db.read actions or vendor actions with "method": "GET" — the assistant can read, never write or send. Visitors chat with it ON the demo page; there is no built-in chat window, so design the chat UI yourself to fit the demo (a panel, a bubble, a full page — your choice). The page talks to the assistant with dg.chat("assistant", text, { into: element }), which streams the reply into that element as formatted, safe HTML (markdown → lists, bold, code, tables, links; images and raw HTML are dropped); or pass { onText: (soFar) => … } to handle the raw text yourself, and dg.format(text) gives the same safe HTML for any text. Formatting is optional. dg.chat resolves with { reply, conversation, resting }; dg.chat.reset("assistant") starts over. A resting reply (budget used up, assistants switched off, no model chosen) is normal: show it like any reply. The owner picks the model (Settings → AI → Feature Routing → Live Demo Assistant), switches assistants on in Admin → Live Demos, and can read visitors\' chats in the demo\'s Live Demo panel; nothing is added to the demo\'s files.';
 
 /** The paragraph appended to the MCP server instructions. */
 export const DEMO_SERVER_INSTRUCTIONS = `Live Demos (content type "demo") are websites kept in the garden and published at their own address. ${DEMO_ROUTING_RULE} ${DESKTOP_FIRST}garden_demo_files to see the site, garden_demo_read / garden_demo_search, garden_demo_edit for exact-text patches (read first; pass the updatedAt you read), garden_demo_write for new or whole files, garden_demo_delete, garden_demo_render to SEE the draft (screenshot, console errors, failed requests) after changes — garden_demo_check is the quick browser-free check — and garden_demo_publish to publish, unpublish, extend, check status or switch toolchain mode. garden_demo_create starts a new demo. A demo with a build step (toolchain mode: a package.json with a build script) needs a command to run: on a desktop run it there and publish the build with the \`garden\` command; only when no desktop is available, garden_demo_run runs it in a paid cloud workspace. Never put API keys in a demo's files: anyone can read a published site, and publishing refuses files that contain them. ${DEMO_BACKEND_GUIDANCE} ${DEMO_OUTBOUND_GUIDANCE} ${DEMO_ASSISTANT_GUIDANCE} ${DEPENDENCY_RULES_TEXT}`;
@@ -64,15 +64,29 @@ export interface DemoGuidanceInput {
   outputDir?: string;
 }
 
+/**
+ * The ONE line that builds and publishes a toolchain demo from the Mac —
+ * shown on the draft's "No build yet" page and in the steps below. The
+ * folder comes from `garden locate --path` (Finder's location for the demo),
+ * captured first so a failed locate stops the line instead of building in the
+ * wrong folder.
+ */
+export function toolchainPublishCommand(input: DemoGuidanceInput): string {
+  const build = input.buildCommand || "npm run build";
+  const out = input.outputDir || "dist";
+  return `dir="$(garden locate ${input.demoId} --path)" && cd "$dir" && npm install && ${build} && garden publish-demo ${input.demoId} ./${out}`;
+}
+
 /** The desktop steps for a toolchain demo — the `garden` CLI the Desktop app installs (§14.7). */
 export function toolchainDesktopSteps(input: DemoGuidanceInput): string[] {
   const build = input.buildCommand || "npm run build";
   const out = input.outputDir || "dist";
   return [
     "`garden status` — is the Digital Garden app linked on this Mac?",
-    `\`garden locate ${input.demoId}\` — the demo's local folder (Finder keeps it downloaded)`,
+    `\`garden locate ${input.demoId} --path\` — the demo's local folder (Finder keeps it downloaded); \`cd\` into it`,
     `in that folder: \`npm install\` once, then \`${build}\``,
     `\`garden publish-demo ${input.demoId} ./${out}\` — publishes the build as a new release`,
+    `all in one line: \`${toolchainPublishCommand(input)}\``,
   ];
 }
 

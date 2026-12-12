@@ -20,9 +20,10 @@ You run on the user's desktop, so work in the demo's local folder: the Digital G
 ## Demos with a build step (toolchain mode)
 
 1. `garden status` — is the Digital Garden app linked on this Mac?
-2. `garden locate <demo-id>` — the demo's local folder (Finder keeps it downloaded)
+2. `garden locate <demo-id> --path` — the demo's local folder (Finder keeps it downloaded); `cd` into it
 3. in that folder: `npm install` once, then `npm run build`
 4. `garden publish-demo <demo-id> ./dist` — publishes the build as a new release
+5. all in one line: `dir="$(garden locate <demo-id> --path)" && cd "$dir" && npm install && npm run build && garden publish-demo <demo-id> ./dist`
 
 Build output (`dist/`, `build/`, `out/`) and `node_modules` stay on the Mac; only source syncs to the garden.
 
@@ -34,7 +35,7 @@ More action kinds in garden.actions.json, each with typed "input" (text, longTex
 
 ## A chat assistant
 
-A demo can have ONE chat assistant: {"kind": "ai", "charter": "Assistant", "tools": ["quotes"], "dailyBudgetUsd": 1} in garden.actions.json. "charter" names a NOTE inside the demo (create it, then write who the assistant is, what it knows and what it must not discuss); "tools" may list only this file's db.read actions or vendor actions with "method": "GET" — the assistant can read, never write or send. The page talks to it with dg.chat("assistant", text, { onText: (soFar) => … }), which streams the reply and resolves with { reply, conversation, resting }; dg.chat.reset("assistant") starts over. A resting reply (budget used up, assistants switched off, no model chosen) is normal: show it like any reply. The owner picks the model (Settings → AI → Feature Routing → Live Demo Assistant) and switches assistants on in Admin → Live Demos; visitors' chats appear in the demo's Live Demo tab.
+A demo can have ONE chat assistant: {"kind": "ai", "charter": "Assistant", "tools": ["quotes"], "dailyBudgetUsd": 1} in garden.actions.json. "charter" names a NOTE inside the demo (create it, then write who the assistant is, what it knows and what it must not discuss); "tools" may list only this file's db.read actions or vendor actions with "method": "GET" — the assistant can read, never write or send. Visitors chat with it ON the demo page; there is no built-in chat window, so design the chat UI yourself to fit the demo (a panel, a bubble, a full page — your choice). The page talks to the assistant with dg.chat("assistant", text, { into: element }), which streams the reply into that element as formatted, safe HTML (markdown → lists, bold, code, tables, links; images and raw HTML are dropped); or pass { onText: (soFar) => … } to handle the raw text yourself, and dg.format(text) gives the same safe HTML for any text. Formatting is optional. dg.chat resolves with { reply, conversation, resting }; dg.chat.reset("assistant") starts over. A resting reply (budget used up, assistants switched off, no model chosen) is normal: show it like any reply. The owner picks the model (Settings → AI → Feature Routing → Live Demo Assistant), switches assistants on in Admin → Live Demos, and can read visitors' chats in the demo's Live Demo panel; nothing is added to the demo's files.
 
 ## Dependencies
 

@@ -45,7 +45,7 @@ import {
 import { DEMO_SDK_JS } from "../extensions/live-demos/lib/sdk";
 import { planDemoPaths } from "../extensions/live-demos/lib/paths";
 import { readDemoSettings } from "../extensions/live-demos/lib/demo-settings";
-import { DEMO_BACKEND_GUIDANCE, DEMO_SERVER_INSTRUCTIONS, claudeCodeSkillMarkdown, demoWorkflowGuidance } from "../extensions/live-demos/lib/ai-guidance";
+import { DEMO_BACKEND_GUIDANCE, DEMO_SERVER_INSTRUCTIONS, claudeCodeSkillMarkdown, demoWorkflowGuidance, toolchainPublishCommand, toolchainDesktopSteps } from "../extensions/live-demos/lib/ai-guidance";
 import { isAiDraftedRow } from "../lib/domain/data/authorship";
 import {
   DEMO_ASSISTANT_FEATURE_ID,
@@ -490,6 +490,24 @@ check("off by default, routed by the owner, explained everywhere", () => {
   assert.ok(demoWorkflowGuidance({ demoId: "d" }).includes(DEMO_ASSISTANT_GUIDANCE));
   assert.ok(claudeCodeSkillMarkdown().includes(DEMO_ASSISTANT_GUIDANCE));
   assert.ok(DEMO_SDK_JS.includes("dg.chat = function") && DEMO_SDK_JS.includes("x-dg-conversation") && DEMO_SDK_JS.includes("sessionStorage"));
+});
+check("the chat UI is the page's own; formatting is optional and same-origin", () => {
+  assert.ok(/There is no built-in chat window|there is no built-in chat window/.test(DEMO_ASSISTANT_GUIDANCE) && /design the chat UI yourself/.test(DEMO_ASSISTANT_GUIDANCE), "the AI is told to build its own chat UI");
+  assert.ok(/Formatting is optional/.test(DEMO_ASSISTANT_GUIDANCE) && DEMO_ASSISTANT_GUIDANCE.includes("{ into: element }") && DEMO_ASSISTANT_GUIDANCE.includes("dg.format(text)"));
+  assert.ok(/nothing is added to the demo\\'s files|nothing is added to the demo's files/.test(DEMO_ASSISTANT_GUIDANCE), "transcripts never become demo files");
+  const gateway = read("extensions/live-demos/server/gateway.ts");
+  assert.ok(/pathname === DG_FORMAT_PATH[\s\S]{0,300}DEMO_FORMAT_JS/.test(gateway), "the gateway serves the formatter on the demo's own host");
+  assert.ok(DEMO_SDK_JS.includes('script.src = "/_dg/format.js"') && DEMO_SDK_JS.includes("options.into") && DEMO_SDK_JS.includes("dg.format = function"));
+  assert.ok(/else into\.textContent = text/.test(DEMO_SDK_JS), "before the formatter loads (or if it can't), the reply is TEXT, never raw HTML");
+});
+check("the No build yet page gives the exact command, the same line the AI uses", () => {
+  const line = toolchainPublishCommand({ demoId: "D1", buildCommand: "npm run build", outputDir: "dist" });
+  assert.equal(line, 'dir="$(garden locate D1 --path)" && cd "$dir" && npm install && npm run build && garden publish-demo D1 ./dist');
+  assert.ok(toolchainDesktopSteps({ demoId: "D1" }).some((step) => step.includes(line)));
+  const host = read("extensions/live-demos/server/host.ts");
+  assert.ok(/function noBuildPage[\s\S]{0,900}escapeHtml\(toolchainPublishCommand\(input\)\)/.test(host), "the page escapes and uses the shared command");
+  const cli = read("desktop/resources/bin/garden");
+  assert.ok(/"\$\{3:-\}" = "--path"/.test(cli) && /plutil -extract path raw/.test(cli) && /exit 1; \}\n\s*printf '%s\\n' "\$\{path\}"/.test(cli), "garden locate --path prints only the path and fails loudly");
 });
 
 console.log(`\ndemos:gateway:check passed (${passed} checks)`);
