@@ -522,7 +522,9 @@ Ticking a line is a **per-bug verdict**: checked means smoke-verified, unchecked
 
 The Friday `/pr-closeout` routine closes exactly the issues whose lines are ticked — citing the PR, its merge commit SHA and date, and the smoke line verbatim — and reports the rest as held back. It never infers a fix from a bare `#N` reference, because PR bodies cite sprint numbers and sibling PRs identically; the marker is what removes that ambiguity. Write a concrete action and its expected result, never "verify it works": a vague line makes a bug uncloseable.
 
-`/bug-triage` emits these lines ready to paste in each bug's **Gates** section of the weekly plan doc, and `/bug-fix` copies the line verbatim into every PR it opens. The three commands form one loop: Thursday 8am plans, Thursday noon attempts the high-confidence subset, Friday 6pm closes what you smoke-tested and ticked.
+**One standing bug-squash PR, never one per week or per bug (owner rule, 2026-12-12).** The open PR labelled `bug-squash` collects a whole round. `/bug-triage` adds each week's plan doc to it, and `/bug-fix` adds each fix to it as a `fix(<area>): …` commit, with that bug's smoke line appended to the checklist. A bug fixed by hand in an interactive session goes there too. A new PR (`fix/bug-squash-<week>`, titled `fix: bug squash <weeks>`) is opened only when none is open, which in practice means after the last one merged. Read the plan ledger on that PR's branch: plans in an open PR have not reached `main`.
+
+`/bug-triage` emits these lines ready to paste in each bug's **Gates** section of the weekly plan doc, and `/bug-fix` copies the line verbatim into the standing PR when it commits the fix. The three commands form one loop: Thursday 8am plans, Thursday noon attempts the high-confidence subset, Friday 6pm closes what you smoke-tested and ticked once the PR has merged.
 
 ## Documentation
 
