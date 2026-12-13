@@ -1,6 +1,6 @@
 /**
  * POST /api/workflows/n8n/ticket  { next?: "/workflow/<id>" }
- *   → { enterUrl }  (member and above; 60-second, single-use ticket)
+ *   → { enterUrl, managed }  (member and above; 60-second, single-use ticket)
  *
  * The viewer frame loads `enterUrl`. Same-origin only: the browser's Origin
  * must be the host it called, so another site can't mint a ticket.
@@ -26,13 +26,13 @@ export async function POST(request: NextRequest) {
     }
     const session = await requireRole("member");
     const body = (await request.json().catch(() => ({}))) as { next?: unknown };
-    const enterUrl = await buildN8nEntryUrl({
+    const { enterUrl, managed } = await buildN8nEntryUrl({
       userId: session.user.id,
       role: session.user.role,
       gardenHost,
       next: typeof body.next === "string" ? body.next : null,
     });
-    return NextResponse.json({ enterUrl }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ enterUrl, managed }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof N8nEntryError) {
       return errorResponse(error.code === "not_member" ? 403 : 409, error.code.toUpperCase(), error.message);

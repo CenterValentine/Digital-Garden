@@ -27,7 +27,7 @@ export async function buildN8nEntryUrl(input: {
   role: string;
   gardenHost: string;
   next?: string | null;
-}): Promise<string> {
+}): Promise<{ enterUrl: string; managed: boolean }> {
   if (!roleMayUseN8n(input.role)) {
     throw new N8nEntryError("n8n Flows are available to members. Ask the owner for access.", "not_member");
   }
@@ -47,5 +47,8 @@ export async function buildN8nEntryUrl(input: {
     next: safeN8nNext(input.next),
     cred,
   });
-  return `${n8nOrigin}/__dg/enter#t=${encodeURIComponent(ticket)}`;
+  return {
+    enterUrl: `${n8nOrigin}/__dg/enter#t=${encodeURIComponent(ticket)}`,
+    managed: Boolean(cred),
+  };
 }

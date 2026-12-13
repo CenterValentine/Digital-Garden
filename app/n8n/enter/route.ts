@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL(`/sign-in?redirect=${encodeURIComponent(back)}`, request.url));
   }
   try {
-    const enterUrl = await buildN8nEntryUrl({
+    const { enterUrl } = await buildN8nEntryUrl({
       userId: session.user.id,
       role: session.user.role,
       gardenHost: requestGardenHost(request.headers),
