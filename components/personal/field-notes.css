@@ -397,7 +397,11 @@ html[data-theme="dark"]{
   --glow-shoot:drop-shadow(0 0 4px rgba(138,215,160,.75));
   --glow-root:drop-shadow(0 0 4px rgba(227,164,74,.7));
 }
-*{box-sizing:border-box;margin:0;padding:0}
+/* No bare `*{margin:0;padding:0}` reset here. This stylesheet is attached to every page the
+   [...path] catch-all serves (a dynamic import() does not scope CSS delivery), and an unlayered
+   `*` rule beats Tailwind v4's `@layer utilities`, so it stripped mx-auto/px-6/py-20 from every
+   /projects/<slug> page. The /blog root (`personal-home fn-page`, not `personal-page`) already gets
+   the same reset from globals.css: `:where(.personal-home:not(.personal-page)) *`. */
 /* Scoped to .fn-page (blog route only) so these rules don't leak to /about, /results, etc.
    html,body{height:100%} + body{overflow:hidden} in a global CSS file would pin every page
    to viewport height and break scrolling on all other personal pages. */
