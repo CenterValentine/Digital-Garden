@@ -25,7 +25,12 @@
  * Pure (no Prisma) — safe to import anywhere.
  */
 
-export type RowDrafterKind = "ai-chat" | "mcp";
+/**
+ * "demo": a Live Demo VISITOR inserted it through the gateway (L3; the ref is
+ * the visitor id, which `rows: "visitor"` reads back). Not an AI — so it
+ * never counts as AI-drafted for the delete rule below.
+ */
+export type RowDrafterKind = "ai-chat" | "mcp" | "demo";
 
 export interface RowDrafter {
   kind: RowDrafterKind;

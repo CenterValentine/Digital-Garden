@@ -42,14 +42,52 @@ export const TAB_PAYLOAD_CACHE_BUDGET_BYTES = 16 * 1024 * 1024;
  * show without a skeleton. Beyond this we fall back to the normal loading path
  * rather than flash content that may be badly out of date.
  *
- * Deliberately equal to the collaboration runtime's IDLE_EVICTION_MS: a
- * provider nobody has looked at for five minutes is evicted so the Cloud Run
- * socket can close (a cost measure). A revisit after that is a cold load
- * regardless, so a payload that outlived the provider would only paint
- * something the Y.Doc is about to replace. Do not raise this on its own.
+ * The NOTE limit. Deliberately equal to the collaboration runtime's
+ * IDLE_EVICTION_MS: a provider nobody has looked at for five minutes is
+ * evicted so the Cloud Run socket can close (a cost measure), and a cached
+ * note must never outlive its runtime entry — see `maxPaintAgeMs`. Do not
+ * raise this on its own. Other content types: TAB_PAYLOAD_NON_NOTE_MAX_AGE_MS.
  */
 export const TAB_PAYLOAD_MAX_AGE_MS = 5 * 60_000;
 const MAX_AGE_MS = TAB_PAYLOAD_MAX_AGE_MS;
+
+/**
+ * Age limit for everything that is NOT a note (folders, databases, files,
+ * links, charts, …). None of these has a collaboration runtime, so a stale
+ * paint can only be out of date for a moment: the revalidating GET that
+ * follows every warm paint applies the fresh copy when the hash/updatedAt
+ * moved (`shouldApplyRevalidation`). The memory budget, not age, is what
+ * really bounds them.
+ */
+export const TAB_PAYLOAD_NON_NOTE_MAX_AGE_MS = 30 * 60_000;
+
+/**
+ * How old a cached payload may be and still paint instantly on a tab switch.
+ * Past this, the switch shows a skeleton and reloads.
+ *
+ * The clock is "since this tab was last FETCHED" — every visit revalidates
+ * and re-caches, so only tabs left unvisited age out. Editing one tab never
+ * ages another.
+ *
+ * NOTES STAY COUPLED TO THE RUNTIME'S IDLE EVICTION (decided 2026-12-09, after
+ * tracing it): a note's painted payload becomes the collaboration runtime's
+ * `initialContent`, and when the runtime entry is rebuilt after eviction its
+ * bootstrap checks that payload against the server's Y.Doc — "payload has
+ * text, server copy is empty" is reported as inconsistent and BLOCKS editing.
+ * Both clocks start when the reader leaves the tab, so with equal limits a
+ * rebuilt runtime never meets a payload older than itself. A payload kept
+ * longer could carry text the note has since lost (cleared on another device,
+ * by an AI edit) into that check. To extend notes, first make the bootstrap
+ * use the revalidated payload (BACKLOG: "warm note paint past provider
+ * eviction").
+ */
+export function maxPaintAgeMs(data: unknown): number {
+  const contentType =
+    data && typeof data === "object"
+      ? (data as { contentType?: unknown }).contentType
+      : undefined;
+  return contentType === "note" ? MAX_AGE_MS : TAB_PAYLOAD_NON_NOTE_MAX_AGE_MS;
+}
 
 /**
  * Bytes a payload will occupy, estimated from its JSON length. JS strings are
@@ -152,7 +190,7 @@ export function readTabPayload<T>(
   if (!entry) return undefined;
 
   const ageMs = Date.now() - entry.at;
-  if (ageMs > MAX_AGE_MS) {
+  if (ageMs > maxPaintAgeMs(entry.data)) {
     remove(contentId);
     return undefined;
   }

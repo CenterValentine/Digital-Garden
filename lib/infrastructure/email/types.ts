@@ -14,8 +14,9 @@ import type { EmailContent } from "./template";
  * - invite:       to someone who is not a DG user yet.
  * - owner_alert:  to the owners (OUTBOUND-EMAIL-PLAN.md, 18–21).
  * - test:         the admin test send.
+ * - demo:         a Live Demo's email action (every suppression applies).
  */
-export type EmailCategory = "account" | "notification" | "invite" | "owner_alert" | "test";
+export type EmailCategory = "account" | "notification" | "invite" | "owner_alert" | "test" | "demo";
 
 export interface EmailMessage {
   to: string;

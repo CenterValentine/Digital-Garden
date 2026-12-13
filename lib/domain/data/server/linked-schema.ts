@@ -43,7 +43,9 @@ import {
   createRelationPairTx,
   refreshTableSearchText,
 } from "./mutations";
-import { generateUniqueSlug } from "@/lib/domain/content";
+// The slug module, not the content barrel: the barrel loads the editor extensions,
+// which tsx-run gates and smokes can't load (smoke-demo-gateway.ts).
+import { generateUniqueSlug } from "@/lib/domain/content/slug";
 import { NEW_TABLE_REF_PREFIX } from "../types";
 
 // ── Spec ─────────────────────────────────────────────────────────────────

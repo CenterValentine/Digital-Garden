@@ -50,11 +50,17 @@ export const SECRET_PATTERNS: Array<{ name: string; pattern: RegExp }> = [
   { name: "AWS access key", pattern: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/ },
   { name: "Resend API key", pattern: /\bre_[A-Za-z0-9]{8,}_[A-Za-z0-9]{16,}/ },
   { name: "private key", pattern: /-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----/ },
+  // L4 vendor profiles (§15.8 layer 1: a key in a site file is public, test mode or not).
+  { name: "Stripe webhook signing secret", pattern: /\bwhsec_[0-9a-zA-Z]{24,}/ },
+  { name: "HubSpot private app token", pattern: /\bpat-[a-z]{2}\d-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/ },
+  { name: "Intercom access token", pattern: /\bdG9rOj[A-Za-z0-9+/_-]{30,}={0,2}/ },
 ];
 
 /** Keys that are often public by design (browser keys), so worth a look but not a block. */
 const PUBLIC_KEY_HINTS: Array<{ name: string; pattern: RegExp }> = [
   { name: "Google API key", pattern: /\bAIza[0-9A-Za-z_-]{35}\b/ },
+  // Publishable, so not a leak — but a demo should run Stripe in test mode (pk_test_).
+  { name: "Stripe LIVE publishable key", pattern: /\bpk_live_[0-9a-zA-Z]{16,}/ },
 ];
 
 export function preflightDemo(plan: DemoPathPlan, files: DemoPreflightFile[]): DemoPreflightResult {

@@ -13,6 +13,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/infrastructure/auth";
 import { listConversationsByContent } from "@/lib/features/conversations";
 import { logger, withRouteTrace, withSpan } from "@/lib/core/logger";
+import { onlyUuids } from "@/lib/domain/content/uuid";
 
 const ROUTE_PATH = "/api/conversations/by-content";
 
@@ -30,10 +31,16 @@ export async function GET(request: NextRequest) {
       if (!idsParam) {
         return NextResponse.json({ success: true, data: { items: [] } });
       }
-      const contentNodeIds = idsParam
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean);
+      // Only UUIDs can be content. A client can hold others — a `temp-…`
+      // placeholder mid-create, an extension's virtual tab — and one of those
+      // in a @db.Uuid filter THROWS instead of matching nothing (a 500 on
+      // every window focus while the chat cache remembered a temp id).
+      const contentNodeIds = onlyUuids(
+        idsParam
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+      );
       if (contentNodeIds.length === 0) {
         return NextResponse.json({ success: true, data: { items: [] } });
       }

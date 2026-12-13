@@ -8,6 +8,7 @@
  * feed rather than store bytes under the wrong version.
  */
 
+import { noteNodeChange } from "@/extensions/live-demos/server/change-log";
 import { NextResponse, type NextRequest } from "next/server";
 import { withRouteTrace } from "@/lib/core/logger";
 import { INLINE_UPLOAD_MAX_BYTES } from "@/lib/domain/sync/create";
@@ -81,6 +82,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     if (outcome.error) {
       return NextResponse.json({ error: outcome.error.code, message: outcome.error.message }, { status: outcome.error.status });
     }
+    noteNodeChange(id, "finder");
     return NextResponse.json({
       item: outcome.item ?? null,
       items: outcome.items ?? [],

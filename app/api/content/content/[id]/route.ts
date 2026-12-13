@@ -105,6 +105,7 @@ import type { StoredChatMessage } from "@/lib/domain/ai/types";
 import { trashContent } from "@/lib/domain/content/trash-content";
 import { supportsCustomIcon } from "@/lib/domain/content/document-icons";
 import { mirrorRenamedTitle, titleProblem } from "@/lib/domain/content/rename-content";
+import { noteNodeChange } from "@/extensions/live-demos/server/change-log";
 
 type Params = Promise<{ id: string }>;
 
@@ -1129,6 +1130,8 @@ export async function PATCH(
               },
             });
             writeCount++;
+            // A demo's "last changed from" (no-op outside a Live Demo; runs after the response).
+            noteNodeChange(id, "garden");
           }
 
           if (existing.codePayload && code !== undefined) {
@@ -1144,6 +1147,7 @@ export async function PATCH(
               },
             });
             writeCount++;
+            noteNodeChange(id, "garden");
           }
 
           // Phase 2: Update external link metadata

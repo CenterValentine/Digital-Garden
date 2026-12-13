@@ -23,15 +23,17 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import CodeMirror, { EditorView, type Extension } from "@uiw/react-codemirror";
+import CodeMirror, { EditorView, keymap, type Extension } from "@uiw/react-codemirror";
 import { html as htmlLanguage } from "@codemirror/lang-html";
 import { css as cssLanguage } from "@codemirror/lang-css";
 import { javascript as javascriptLanguage } from "@codemirror/lang-javascript";
 import { json as jsonLanguage } from "@codemirror/lang-json";
 import { markdown as markdownLanguage } from "@codemirror/lang-markdown";
-import { Code2, Eye, Globe } from "lucide-react";
+import { Code2, Eye, Globe, WandSparkles } from "lucide-react";
+import { toast } from "sonner";
 import { useResolvedTheme } from "@/lib/features/theme/useResolvedTheme";
 import { textBodyHash } from "@/lib/domain/content/text-body-hash";
+import { formatCode, formatParserFor } from "@/lib/domain/content/format-code";
 import { useContentStore } from "@/state/content-store";
 
 export type CodeContentKind = "code" | "html";
@@ -269,8 +271,40 @@ export default function CodeContentViewer({
     }
   }, [contentId, kind, save, setState]);
 
+  // Format (Prettier). The result is dispatched as an ordinary editor change, so
+  // Cmd+Z undoes it and the usual debounce saves it — no separate save path.
+  const viewRef = useRef<EditorView | null>(null);
+  const [formatting, setFormatting] = useState(false);
+  const formatParser = formatParserFor(kind, language, title);
+  const formatNow = useCallback(async () => {
+    const view = viewRef.current;
+    if (!view || !formatParser || saveStateRef.current === "conflict") return;
+    const before = view.state.doc.toString();
+    setFormatting(true);
+    try {
+      const formatted = await formatCode(before, formatParser);
+      // Typed during the await: don't overwrite it with a format of older text.
+      if (view.state.doc.toString() !== before || formatted === before) return;
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: formatted } });
+    } catch (error) {
+      const message = error instanceof Error ? error.message.split("\n")[0] : "unknown error";
+      toast.error(`Couldn't format: ${message}`);
+    } finally {
+      setFormatting(false);
+    }
+  }, [formatParser]);
+  const formatRef = useRef(formatNow);
+  useEffect(() => {
+    formatRef.current = formatNow;
+  }, [formatNow]);
+
   const extensions = useMemo(
-    () => [...codeMirrorLanguage(kind, language, title), EditorView.lineWrapping],
+    () => [
+      ...codeMirrorLanguage(kind, language, title),
+      EditorView.lineWrapping,
+      // VS Code's Format Document shortcut.
+      keymap.of([{ key: "Shift-Alt-f", run: () => (void formatRef.current(), true) }]),
+    ],
     [kind, language, title],
   );
 
@@ -310,6 +344,17 @@ export default function CodeContentViewer({
           {statusLabel[saveState]}
         </span>
         <div className="ml-auto flex items-center gap-1">
+          {formatParser && mode === "code" && (
+            <button
+              type="button"
+              onClick={() => void formatNow()}
+              disabled={formatting || saveState === "conflict"}
+              className="flex items-center gap-1 rounded border border-black/10 px-2 py-0.5 hover:bg-black/5 disabled:opacity-50 dark:border-white/15 dark:hover:bg-white/10"
+              title="Format the file with Prettier (⇧⌥F). Undo with ⌘Z."
+            >
+              <WandSparkles className="h-3.5 w-3.5" /> {formatting ? "Formatting…" : "Format"}
+            </button>
+          )}
           {canPreview && (
             <div className="flex overflow-hidden rounded border border-black/10 dark:border-white/15">
               <button
@@ -376,6 +421,9 @@ export default function CodeContentViewer({
           <CodeMirror
             value={value}
             onChange={handleChange}
+            onCreateEditor={(view) => {
+              viewRef.current = view;
+            }}
             extensions={extensions}
             theme={theme === "dark" ? "dark" : "light"}
             height="100%"

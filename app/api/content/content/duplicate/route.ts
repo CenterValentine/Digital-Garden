@@ -207,6 +207,12 @@ async function duplicateNode(
       )
     : null;
 
+  // A `.env` copies its encrypted entries as stored — never decrypted here (lib/domain/env).
+  const envPayloadCreate =
+    original.contentType === "env"
+      ? await (await import("@/lib/domain/env/server/secrets")).duplicateEnvPayloadCreate(original.id, userId)
+      : null;
+
   const duplicate = await prisma.contentNode.create({
     data: {
       // ownerId is required — its absence was the "Argument `owner` is missing"
@@ -300,6 +306,7 @@ async function duplicateNode(
       }),
 
       ...(demoPayloadCreate && { demoPayload: { create: demoPayloadCreate } }),
+      ...(envPayloadCreate && { envPayload: { create: envPayloadCreate } }),
 
       ...(original.externalPayload && {
         externalPayload: {

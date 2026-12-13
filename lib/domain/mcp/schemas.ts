@@ -437,8 +437,58 @@ export const demoCreateInput = z.object({
 
 export const demoPublishInput = z.object({
   demoId: demoIdField,
-  action: z.enum(["publish", "unpublish", "extend", "status"]).describe("publish the current files (checks run first), unpublish, extend the expiry, or report status."),
+  action: z
+    .enum(["publish", "unpublish", "extend", "status", "toolchain"])
+    .describe("publish the current files (checks run first), unpublish, extend the expiry, report status, or switch toolchain mode (a build step: the demo publishes a build, not its sources)."),
   days: z.number().int().min(1).max(90).optional().describe("For extend: days to add (default 7), counted from the later of now and the current expiry."),
+  enabled: z.boolean().optional().describe("For toolchain: on (true, default) or off (false)."),
+});
+
+export const demoRunInput = z.object({
+  demoId: demoIdField,
+  command: z
+    .string()
+    .max(2000)
+    .optional()
+    .describe('A shell command run in the demo folder, e.g. "npm install" or "npm run build". Never a dev server (use serve). Omit to only publish, serve, stop or report status.'),
+  timeoutSeconds: z.number().int().min(10).max(300).optional().describe("Seconds before the command is stopped. Default and maximum 300."),
+  publish: z.boolean().optional().describe("After the command succeeds, publish the build output folder (dist/ unless the demo says otherwise) as a release."),
+  serve: z.boolean().optional().describe("Run the demo's dev server in the background; the garden's draft then shows it live."),
+  stop: z.boolean().optional().describe("Pause the cloud session now (its files and installs are kept)."),
+});
+
+export const dependencyRequestInput = z.object({
+  demoId: demoIdField,
+  name: z.string().min(1).max(214).describe('The npm package name, e.g. "chart.js" or "@scope/name". Registry packages only — never a git, tarball, file or link spec.'),
+  reason: z.string().min(1).max(500).describe("Why the demo needs it — the owner reads this when deciding."),
+});
+
+export const dependencyStatusInput = z.object({
+  name: z.string().max(214).optional().describe("One package to look up. Omit for your recent requests."),
+});
+
+export const demoDataInput = z.object({
+  demoId: demoIdField,
+  op: z
+    .enum(["list", "create", "clear", "save-seed", "reset", "delete"])
+    .describe(
+      'list: the demo\'s databases, saved seeds and how garden.actions.json resolves. create: a new database INSIDE the demo (title, columns; optional folder path inside the demo). clear: delete every row. save-seed: remember the current rows as the starting point. reset: replace the rows with the saved seed. delete: move the database to the trash. clear/reset/delete work ONLY on databases inside this demo.',
+    ),
+  database: z.string().max(300).optional().describe("clear · save-seed · reset · delete: the database's title or path inside the demo (from op list)."),
+  title: z.string().max(255).optional().describe("create: the new database's title."),
+  folder: z.string().max(500).optional().describe('create: a folder path inside the demo, e.g. "data". Default: the demo\'s top level.'),
+  columns: z
+    .array(
+      z.object({
+        name: z.string().min(1).max(255),
+        type: z.string().max(40).describe("text, longText, number, checkbox, date, select, multiSelect, status, url or email."),
+        options: z.array(z.string().max(100)).max(50).optional().describe("select · multiSelect · status: the choices."),
+        description: z.string().max(280).optional(),
+      }),
+    )
+    .max(30)
+    .optional()
+    .describe("create: the columns; the first is each row's title."),
 });
 
 export const demoRenderInput = z.object({

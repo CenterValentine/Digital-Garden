@@ -10,6 +10,8 @@
  * Pure — no Prisma, no React. Pinned by `pnpm demos:tools:check`.
  */
 
+import { DEPENDENCY_RULES_TEXT } from "./deps";
+
 /**
  * Do demos appear in the Mac's Finder location yet? L2b turns this on (plan
  * §14.4). Until then a desktop AI uses the same tools as a phone, and the
@@ -31,13 +33,43 @@ const DESKTOP_FIRST = DEMOS_SYNC_TO_FINDER
 export const DEMO_ROUTING_RULE =
   "When the user asks for a website, web page, landing page, mockup, prototype or anything to view in a browser or show a client, build it as a Live Demo: garden_demo_create (in the folder where they keep such work), then garden_demo_write its files. The demo holds the site's code — never write it as a code item, upload it as an .html file, or host it anywhere else. The user previews the draft in the garden; publish (garden_demo_publish) when they ask.";
 
+/**
+ * How a demo gets a backend (L3) — the same sentence in the server text, the
+ * tool results and the skill. Pages call actions by name; the actions file
+ * says what each may do, and only databases INSIDE the demo can be used.
+ */
+export const DEMO_BACKEND_GUIDANCE =
+  'A demo\'s pages can save and read data through the garden: put the data in a database INSIDE the demo (garden_demo_data op create), declare actions in garden.actions.json at the site root — {"actions": {"lead-form": {"kind": "db.insert", "database": "Leads", "fields": ["Name", "Email"]}, "quotes": {"kind": "db.read", "database": "Quotes", "view": "Approved", "fields": ["Quote", "Author"]}}} — and call them from the page: <script src="/_dg/sdk.js"></script> then await dg.call("lead-form", {Name, Email}) or const {rows} = await dg.call("quotes"); dg.track("event-name") records a custom event. garden_demo_data op list shows how the file resolves; a published release keeps the actions it was published with. Never call a third-party API with a secret from a page.';
+
+/**
+ * Outbound and inbound (L4, §15): email, workflows, vendor test accounts and
+ * signed webhooks. Recipients, hosts and secrets live in the file and the
+ * demo's .env, never in a page.
+ */
+export const DEMO_OUTBOUND_GUIDANCE =
+  'More action kinds in garden.actions.json, each with typed "input" (text, longText, email, url, number, boolean, or a list of choices; "?" = optional): "email" sends to fixed recipients — {"kind": "email", "to": ["sales@acme.test"], "subject": "Lead: {name}", "input": {"name": "text", "email": "email"}, "replyTo": "email"} (a visitor-chosen "toInput" needs "allowDomains"); "workflow" runs a workflow item INSIDE the demo — {"kind": "workflow", "workflow": "Signup flow", "input": {...}}; "vendor" calls Stripe, HubSpot or Intercom in a TEST account — {"kind": "vendor", "profile": "stripe", "secret": "STRIPE_KEY", "method": "POST", "path": "/v1/customers", "input": {...}, "body": {...}, "response": ["id"]}. "secret" is the NAME of an entry in the demo\'s .env item (create one inside the demo; live keys are refused). Inbound webhooks: "hooks": {"payments": {"verifier": "stripe", "secret": "STRIPE_WEBHOOK_SECRET", "database": "Payments", "fields": {"Event": "type"}}} receives signed events at /_dg/hooks/payments on the demo\'s address.';
+
 /** The paragraph appended to the MCP server instructions. */
-export const DEMO_SERVER_INSTRUCTIONS = `Live Demos (content type "demo") are websites kept in the garden and published at their own address. ${DEMO_ROUTING_RULE} ${DESKTOP_FIRST}garden_demo_files to see the site, garden_demo_read / garden_demo_search, garden_demo_edit for exact-text patches (read first; pass the updatedAt you read), garden_demo_write for new or whole files, garden_demo_delete, garden_demo_render to SEE the draft (screenshot, console errors, failed requests) after changes — garden_demo_check is the quick browser-free check — and garden_demo_publish to publish, unpublish, extend or check status. garden_demo_create starts a new demo. Never put API keys in a demo's files: anyone can read a published site, and publishing refuses files that contain them.`;
+export const DEMO_SERVER_INSTRUCTIONS = `Live Demos (content type "demo") are websites kept in the garden and published at their own address. ${DEMO_ROUTING_RULE} ${DESKTOP_FIRST}garden_demo_files to see the site, garden_demo_read / garden_demo_search, garden_demo_edit for exact-text patches (read first; pass the updatedAt you read), garden_demo_write for new or whole files, garden_demo_delete, garden_demo_render to SEE the draft (screenshot, console errors, failed requests) after changes — garden_demo_check is the quick browser-free check — and garden_demo_publish to publish, unpublish, extend, check status or switch toolchain mode. garden_demo_create starts a new demo. A demo with a build step (toolchain mode: a package.json with a build script) needs a command to run: on a desktop run it there and publish the build with the \`garden\` command; only when no desktop is available, garden_demo_run runs it in a paid cloud workspace. Never put API keys in a demo's files: anyone can read a published site, and publishing refuses files that contain them. ${DEMO_BACKEND_GUIDANCE} ${DEMO_OUTBOUND_GUIDANCE} ${DEPENDENCY_RULES_TEXT}`;
 
 export interface DemoGuidanceInput {
   demoId: string;
-  /** Whether a build step is involved (toolchain mode, L2c). Build-free until then. */
+  /** Whether a build step is involved (toolchain mode, L2c). */
   toolchain?: boolean;
+  buildCommand?: string;
+  outputDir?: string;
+}
+
+/** The desktop steps for a toolchain demo — the `garden` CLI the Desktop app installs (§14.7). */
+export function toolchainDesktopSteps(input: DemoGuidanceInput): string[] {
+  const build = input.buildCommand || "npm run build";
+  const out = input.outputDir || "dist";
+  return [
+    "`garden status` — is the Digital Garden app linked on this Mac?",
+    `\`garden locate ${input.demoId}\` — the demo's local folder (Finder keeps it downloaded)`,
+    `in that folder: \`npm install\` once, then \`${build}\``,
+    `\`garden publish-demo ${input.demoId} ./${out}\` — publishes the build as a new release`,
+  ];
 }
 
 /** The block a demo's tool results end with: how to work on THIS demo, desktop first. */
@@ -53,15 +85,80 @@ export function demoWorkflowGuidance(input: DemoGuidanceInput): string {
   );
   if (input.toolchain) {
     lines.push(
-      "- This demo has a build step: on a desktop run the build and publish its output with the Digital Garden helper (`garden publish-demo " +
-        input.demoId +
-        " ./dist`).",
+      `- This demo has a BUILD step (toolchain mode): its files are source, and the address serves a build of them. On a desktop: ${toolchainDesktopSteps(input).join(" → ")}.`,
+      `- No desktop (a phone, a web chat): garden_demo_run runs commands in a cloud workspace (paid; it pauses when idle) — e.g. {command: "npm install"}, then {command: "${input.buildCommand || "npm run build"}", publish: true} to build and publish, or {serve: true} to preview the running dev server in the garden.`,
     );
   } else {
-    lines.push("- This demo is build-free: its files are published exactly as they are (HTML, CSS and JavaScript, with libraries from CDNs).");
+    lines.push("- This demo is build-free: its files are published exactly as they are (HTML, CSS and JavaScript, with libraries from CDNs). If you add a package.json with a build script, switch on toolchain mode (garden_demo_publish action \"toolchain\").");
   }
   lines.push("- Changes go to the DRAFT; the public address only changes when you publish. The draft has no shareable address: never give the public address as \"the draft\".");
+  lines.push(`- Backend: ${DEMO_BACKEND_GUIDANCE}`);
+  lines.push(`- Outbound and webhooks: ${DEMO_OUTBOUND_GUIDANCE}`);
+  lines.push(`- ${DEPENDENCY_RULES_TEXT}`);
   return lines.join("\n");
+}
+
+/**
+ * Why publishing a toolchain demo's source tree is refused, and what to do
+ * instead — the publish tool, the web Publish button and the skill all say it.
+ */
+export function toolchainPublishRefusal(input: DemoGuidanceInput): string {
+  return (
+    "This demo has a build step (toolchain mode), so its source files can't be published as they are: publish a BUILD. " +
+    `On a desktop: ${toolchainDesktopSteps(input).join(" → ")}. ` +
+    `Without a desktop: garden_demo_run {command: "${input.buildCommand || "npm run build"}", publish: true}.`
+  );
+}
+
+/**
+ * The Claude Code skill the Desktop app installs with the Digital Garden
+ * plugin (§14.7). Generated from the same sentences as the server text and
+ * the tool results; `pnpm demos:guidance:check` fails when the committed
+ * copy drifts.
+ */
+export function claudeCodeSkillMarkdown(): string {
+  const example: DemoGuidanceInput = { demoId: "<demo-id>", toolchain: true };
+  return [
+    "---",
+    "name: live-demos",
+    "description: Build, preview and publish Digital Garden Live Demos (websites kept in the garden). Use when the user asks for a website, landing page, mockup or prototype, or mentions a Live Demo.",
+    "---",
+    "",
+    "# Live Demos",
+    "",
+    "<!-- Generated by `pnpm demos:guidance` from extensions/live-demos/lib/ai-guidance.ts. Do not edit by hand. -->",
+    "",
+    DEMO_ROUTING_RULE,
+    "",
+    "## On this Mac, work locally",
+    "",
+    "You run on the user's desktop, so work in the demo's local folder: the Digital Garden app keeps demos in Finder and syncs every save. Run, build and test with your own tools; you never need the cloud workspace (`garden_demo_run`).",
+    "",
+    '- Find a demo: `garden_search` with types ["demo"] (the Digital Garden MCP server).',
+    "- Its folder: `garden locate <demo-id>` prints the path.",
+    '- Build-free demos publish their files as they are: `garden_demo_publish` (action "publish").',
+    "",
+    "## Demos with a build step (toolchain mode)",
+    "",
+    ...toolchainDesktopSteps(example).map((step, i) => `${i + 1}. ${step}`),
+    "",
+    "Build output (`dist/`, `build/`, `out/`) and `node_modules` stay on the Mac; only source syncs to the garden.",
+    "",
+    "## Giving a demo a backend",
+    "",
+    DEMO_BACKEND_GUIDANCE,
+    "",
+    DEMO_OUTBOUND_GUIDANCE,
+    "",
+    "## Dependencies",
+    "",
+    DEPENDENCY_RULES_TEXT,
+    "",
+    "## Checking your work",
+    "",
+    "Run the dev server yourself and look at it (or `garden_demo_render` for the garden's draft). Changes reach the public address only when you publish.",
+    "",
+  ].join("\n");
 }
 
 /**

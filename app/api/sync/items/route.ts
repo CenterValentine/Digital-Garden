@@ -8,6 +8,7 @@
  * `excluded`.
  */
 
+import { noteNodeChange } from "@/extensions/live-demos/server/change-log";
 import { NextResponse, type NextRequest } from "next/server";
 import { withRouteTrace } from "@/lib/core/logger";
 import { verifySyncBearer } from "@/lib/domain/sync/auth";
@@ -47,6 +48,7 @@ export async function POST(request: NextRequest) {
     if (outcome.error) {
       return NextResponse.json({ error: outcome.error.code, message: outcome.error.message }, { status: outcome.error.status });
     }
+    if (outcome.item) noteNodeChange(outcome.item.id, "finder"); // "last changed from Finder" when inside a demo
     return NextResponse.json({ item: outcome.item ?? null, items: outcome.items ?? [], deletions: outcome.deletions ?? [] });
   });
 }

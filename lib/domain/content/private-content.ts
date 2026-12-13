@@ -97,6 +97,18 @@ function stripNode(node: JSONContent, isRoot: boolean): JSONContent | null {
   return { ...node, content: kept };
 }
 
+/**
+ * The plain-text twin of `stripPrivateContent`, for text that never became
+ * TipTap JSON — database cells served to a published Live Demo (the gateway's
+ * `db.read`). Drops every `%%…%%` span (Obsidian's comment syntax, the same
+ * delimiter the editor's source view uses); an unclosed `%%` hides the rest
+ * of the text, because a reader can't tell where the author meant it to end.
+ */
+export function stripPrivateText(text: string): string {
+  if (!text.includes(PRIVATE_DELIMITER)) return text;
+  return text.replace(/%%[\s\S]*?(?:%%|$)/g, "").trim();
+}
+
 /** True when the document carries any private block or privately-marked text. */
 export function hasPrivateContent(json: JSONContent | null | undefined): boolean {
   if (!json || typeof json !== "object") return false;

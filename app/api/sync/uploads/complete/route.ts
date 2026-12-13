@@ -4,6 +4,7 @@
  * the file (lib/domain/sync/uploads.ts). Answers like every write, plus refetch/copy.
  */
 
+import { noteNodeChange } from "@/extensions/live-demos/server/change-log";
 import { NextResponse, type NextRequest } from "next/server";
 import { withRouteTrace } from "@/lib/core/logger";
 import { verifySyncBearer } from "@/lib/domain/sync/auth";
@@ -20,6 +21,7 @@ export async function POST(request: NextRequest) {
     if (typeof body?.token !== "string") return NextResponse.json({ error: "BAD_REQUEST", message: "token is required" }, { status: 400 });
     const outcome = await completeUpload({ ownerId: principal.userId, rootIds: validRootIds(principal.rootIds) }, body.token);
     if (outcome.error) return NextResponse.json({ error: outcome.error.code, message: outcome.error.message }, { status: outcome.error.status });
+    if (outcome.item) noteNodeChange(outcome.item.id, "finder");
     return NextResponse.json({
       item: outcome.item ?? null,
       items: outcome.items ?? [],

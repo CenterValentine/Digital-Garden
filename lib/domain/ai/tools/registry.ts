@@ -9,6 +9,8 @@
  * The model decides when to invoke them based on conversation context.
  */
 
+import { describeEnvForReader } from "@/lib/domain/env/entries";
+import { loadEnvNames } from "@/lib/domain/env/server/secrets";
 import { holdingContentTypes, holdingTypesPhrase } from "@/lib/domain/content/containers";
 import { tool, generateObject } from "ai";
 import { z } from "zod/v4";
@@ -411,6 +413,7 @@ const AI_CONTENT_TYPE_NAMES: Record<ContentType, string> = {
   workflow: "workflow",
   shortcut: "shortcut",
   demo: "live demo",
+  env: "environment file (.env, names only)",
 };
 
 function describeContentType(type: ContentType): string {
@@ -3443,6 +3446,9 @@ export function createBaseTools(ctx: ToolExecuteContext) {
               : "Its site files are its own children (index.html, scripts, styles, images); list them with list_folder on this id.";
             return `${header}\n\nThis is a Live Demo: a website published from garden items. Address label: ${d.slug}. Status: ${d.status}${d.expiresAt ? `, expires ${d.expiresAt.toISOString()}` : ", no expiry"}${d.publishedAt ? `, last published ${d.publishedAt.toISOString()}` : ", never published"}. ${filesAt} Databases, workflows and notes inside it are resources, never published files.`;
           },
+
+          // Names only — values never reach a model (lib/domain/env, env:secrets:check).
+          env: async () => `${header}\n\n${describeEnvForReader(await loadEnvNames(contentId))}`,
         };
 
         return renderers[content.contentType]();

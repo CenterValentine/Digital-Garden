@@ -52,6 +52,8 @@ export const HOLDING_POLICY: Record<ContentType, HoldingPolicy> = {
   // A Live Demo holds its site's files (and the resources its gateway may
   // use) but stays a demo everywhere else: its viewer is the site preview.
   demo: "holder",
+  // A `.env` is a leaf: its entries are encrypted inside it, never children.
+  env: "leaf",
 };
 
 /** The fields this module reads. */

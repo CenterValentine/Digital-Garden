@@ -25,6 +25,10 @@ export const MCP_CAPABILITIES = [
   // publish / unpublish / extend. Publishing makes a site public, so it is
   // its own consent, apart from writing notes and code elsewhere.
   "garden:demos",
+  // Running commands in a cloud workspace (LIVE-DEMOS-PLAN D16) starts a PAID
+  // machine — a different consent from editing a demo's files, so a token that
+  // may edit demos cannot spend money until this is granted too.
+  "garden:demos-run",
   // The Mac app's Finder location (FILE-PROVIDER-SYNC-API.md D5). Read-only in Phase 1a;
   // verified from a Redis cache so Finder's polls never wake the database.
   "garden:sync",

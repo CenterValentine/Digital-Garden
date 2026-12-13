@@ -34,6 +34,8 @@ import {
   versionOf,
 } from "./feed-logic";
 
+import { readDemoSettings } from "@/extensions/live-demos/lib/demo-settings";
+
 export const FEED_PAGE_SIZE = 500;
 /** The domain root as the extension knows it. */
 export const FINDER_ROOT_ID = "root";
@@ -50,6 +52,11 @@ export interface FeedItem {
   modifiedAt: string;
   /** Set only on a `<id>:contents` folder: the node it belongs to. */
   pairedNoteId?: string;
+  /**
+   * Keep everything inside downloaded on the Mac (a toolchain Live Demo: a
+   * build needs real files, not placeholders — LIVE-DEMOS-PLAN L2b). Absent = false.
+   */
+  keepDownloaded?: boolean;
 }
 
 export interface FeedPage {
@@ -152,6 +159,7 @@ export async function projectNodes(
         htmlPayload: { select: { updatedAt: true, html: true } },
         codePayload: { select: { updatedAt: true, language: true, code: true } },
         externalPayload: { select: { updatedAt: true, url: true } },
+        demoPayload: { select: { settings: true } },
       },
     }),
     scopedIds(scope),
@@ -276,6 +284,7 @@ export async function projectNodes(
       metadataVersion: versionOf(node.updatedAt),
       size: node.filePayload ? Number(node.filePayload.fileSize) : (sizes.get(node.id) ?? null),
       modifiedAt: (contentDate ?? node.updatedAt).toISOString(),
+      ...(kind === "demo" && readDemoSettings(node.demoPayload?.settings).toolchain ? { keepDownloaded: true } : {}),
     });
     if (holdsViaContents(kind)) {
       if ((visibleChildren.get(node.id) ?? 0) > 0) {

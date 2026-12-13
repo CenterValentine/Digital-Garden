@@ -14,7 +14,7 @@
 // A capture-phase listener on the wrapper DOES observe descendant scrolls,
 // which is what lets one ref cover every viewer without touching each one.
 
-import { useCallback, useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useContentAnchorStore } from "@/state/content-anchor-store";
 import {
   findScrollableElement,
@@ -41,45 +41,73 @@ function anchorPending(contentId: string): boolean {
   return Boolean(useContentAnchorStore.getState().pending[contentId]);
 }
 
-/** ≈330ms at 60fps. */
-const MAX_RESTORE_FRAMES = 20;
+/**
+ * How long, once the content is `ready`, a restore keeps waiting for the
+ * container to grow tall enough. Long on purpose: a collaborative note's text
+ * can land seconds after the editor binds (Cloud Run cold start after the
+ * provider's idle eviction). The reader never waits on it — any input of
+ * theirs ends the wait at once (USER_INPUT_EVENTS).
+ */
+const RESTORE_WAIT_MS = 5_000;
 
+/** The reader taking over: a deliberate move always outranks a remembered one. */
+const USER_INPUT_EVENTS = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
+
+/**
+ * Remember and restore one scroll region of a document.
+ *
+ * `ready` — the caller's statement that the container now holds THIS
+ * document's content. Defaults to true, which is right whenever the container
+ * is only ever rendered with its own content. A container REUSED across
+ * documents must pass it: the note editor keeps showing the previous note
+ * until the new note's Y.Doc binds, and restoring (or recording) during that
+ * window applies one note's offset to another note's text.
+ *
+ * `restoreKey` — re-run the restore when this identity changes even though
+ * `contentId` did not: content rebuilt in place for the SAME document. Pass
+ * the TipTap editor instance, which is recreated when the collaboration
+ * provider sleeps or wakes (#319). Leave unset where only `contentId` changes
+ * bring new content.
+ *
+ * Returns a CALLBACK ref. A ref object would not do: when the element mounts
+ * after `contentId` changed (the pane draws a skeleton first, then the real
+ * container), effects keyed on `contentId` have already run against `null`
+ * and never re-run — the region then neither recorded nor restored.
+ */
 export function useViewportMemory(
   contentId: string | null | undefined,
   region: ViewportRegion,
-  options: {
-    enabled?: boolean;
-    /**
-     * Re-run the restore when this identity changes, even though `contentId`
-     * did not. For content rebuilt in place for the SAME document: pass the
-     * TipTap editor instance, which is recreated when the collaboration
-     * provider sleeps or wakes (#319). Leave unset where only `contentId`
-     * changes bring new content.
-     */
-    restoreKey?: unknown;
-  } = {}
+  options: { enabled?: boolean; ready?: boolean; restoreKey?: unknown } = {}
 ) {
   const enabled = options.enabled ?? true;
+  const ready = options.ready ?? true;
   const restoreKey = options.restoreKey;
-  const rootRef = useRef<HTMLDivElement | null>(null);
+  const [root, setRoot] = useState<HTMLDivElement | null>(null);
 
-  // While a restore is pending we must not RECORD. On the warm-switch path a
-  // scroll container is reused across documents: swapping the content drives it
-  // back to 0, which fires a real scroll event — and by then `contentId` is
-  // already the NEW document, so an unguarded handler would write 0 over the
-  // very position we are about to restore.
-  const suppressRef = useRef(false);
+  // The document scroll events are recorded FOR, or null while not recording.
+  // Read by the listener at event time instead of captured in its closure:
+  // a closure is only swapped by a passive effect, which can run AFTER the
+  // browser dispatches the scroll event that swapping the content provokes —
+  // that event then wrote the new content's offset (often 0) over the OLD
+  // document's position. Nulled in a layout effect, which always lands first.
+  const recordingForRef = useRef<string | null>(null);
 
-  const handleScroll = useCallback(
-    (event: Event) => {
-      if (suppressRef.current || !enabled) return;
+  useLayoutEffect(() => {
+    recordingForRef.current = null;
+  }, [contentId, region, enabled, ready, restoreKey]);
+
+  useEffect(() => {
+    if (!root || !enabled) return;
+    const handleScroll = (event: Event) => {
+      const id = recordingForRef.current;
+      if (!id) return;
       const target = event.target;
       if (!(target instanceof HTMLElement)) return;
       // Content collapsed under the reader (an in-place rebuild): the browser's
       // clamp is not a position worth remembering. See `isCollapseClamp`.
       if (
         isCollapseClamp(
-          readViewport(contentId, region),
+          readViewport(id, region),
           target.scrollTop,
           target.scrollHeight,
           target.clientHeight
@@ -87,91 +115,93 @@ export function useViewportMemory(
       ) {
         return;
       }
-      recordViewport(contentId, region, target.scrollTop);
-    },
-    [contentId, region, enabled]
-  );
-
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root || !enabled) return;
+      recordViewport(id, region, target.scrollTop);
+    };
     root.addEventListener("scroll", handleScroll, true);
     return () => root.removeEventListener("scroll", handleScroll, true);
-  }, [handleScroll, enabled]);
+  }, [root, region, enabled]);
 
   useEffect(() => {
-    const root = rootRef.current;
-    if (!root || !contentId || !enabled) return;
+    if (!root || !contentId || !enabled || !ready) return;
 
-    // An anchored link owns this open — don't restore, and don't record over
-    // wherever the anchor lands either until the next genuine scroll.
-    if (anchorPending(contentId)) return;
+    // Start recording for this document on the NEXT frame: browsers dispatch
+    // a programmatic scroll's event before running animation-frame callbacks,
+    // so our own restore assignment is never recorded back.
+    let enableRaf = 0;
+    const startRecording = () => {
+      enableRaf = requestAnimationFrame(() => {
+        recordingForRef.current = contentId;
+      });
+    };
 
-    suppressRef.current = true;
+    // An anchored link owns this open — no restore; record from here on.
+    if (anchorPending(contentId)) {
+      startRecording();
+      return () => cancelAnimationFrame(enableRaf);
+    }
+
     const saved = readViewport(contentId, region);
-
-    // Retry across frames rather than restoring once. Content arrives late in
-    // several ordinary cases — a collaborative note's Y.Doc materializes after
-    // the editor is recreated, a folder view fetches its children, a
-    // virtualized table measures its rows — so the first frames can measure a
-    // container that is still nearly empty.
-    let frame = 0;
+    const hasSaved = saved !== undefined && saved > 0;
+    const deadline = performance.now() + RESTORE_WAIT_MS;
     let raf = 0;
+    let done = false;
 
+    const detachInput = () => {
+      for (const type of USER_INPUT_EVENTS) {
+        root.removeEventListener(type, finish, true);
+      }
+    };
+    function finish() {
+      if (done) return;
+      done = true;
+      cancelAnimationFrame(raf);
+      detachInput();
+      startRecording();
+    }
+    for (const type of USER_INPUT_EVENTS) {
+      root.addEventListener(type, finish, { capture: true, passive: true });
+    }
+
+    // Content arrives late in ordinary cases — a Y.Doc's text after binding, a
+    // folder view's children, a virtualized table's measured rows — so keep
+    // re-measuring until the remembered offset fits or the wait runs out.
     const attempt = () => {
-      const scroller = findScrollableElement(rootRef.current);
-
-      if (!scroller) {
-        // Nothing scrollable yet. Keep waiting; the content may still be on
-        // its way in.
-        if (saved !== undefined && saved > 0 && frame < MAX_RESTORE_FRAMES) {
-          frame += 1;
-          raf = requestAnimationFrame(attempt);
-          return;
-        }
-        suppressRef.current = false;
+      if (done) return;
+      const scroller = findScrollableElement(root);
+      const offset = scroller
+        ? resolveRestoreOffset(saved, scroller.scrollHeight, scroller.clientHeight)
+        : null;
+      // Apply partial progress as it comes (a clamp toward the end while the
+      // rest is still loading), but only stop early on an exact restore.
+      if (scroller && offset !== null) scroller.scrollTop = offset;
+      if (hasSaved && offset === saved) {
+        finish();
         return;
       }
-
-      const offset = resolveRestoreOffset(
-        saved,
-        scroller.scrollHeight,
-        scroller.clientHeight
-      );
-
-      const stillGrowing =
-        saved !== undefined &&
-        saved > 0 &&
-        offset === null &&
-        frame < MAX_RESTORE_FRAMES;
-
-      if (stillGrowing) {
-        frame += 1;
+      if (hasSaved && performance.now() < deadline) {
         raf = requestAnimationFrame(attempt);
         return;
       }
-
-      // Deliberately NOT gated on `scrollTop === 0`. On the warm-switch path a
-      // container is reused across documents, so arriving at a LONGER document
-      // leaves the previous one's offset in place — a zero-check would read
-      // that as "the reader already moved" and strand them at an offset that
-      // belongs to different content. Every run of this effect means content
-      // just (re)arrived (a new `contentId`, or a `restoreKey` rebuild of the
-      // same one), so the remembered offset — or the top — is always the
-      // right answer.
-      scroller.scrollTop = offset ?? 0;
-      suppressRef.current = false;
+      // Nothing remembered (or it never fit): the top. Deliberately not gated
+      // on `scrollTop === 0` — a container reused across documents still
+      // carries the previous document's offset.
+      if (scroller && offset === null) scroller.scrollTop = 0;
+      finish();
     };
 
     raf = requestAnimationFrame(attempt);
 
     return () => {
+      // Torn down (new document, rebuild, not ready, unmount): stop without
+      // starting to record — the next run decides when recording resumes.
+      done = true;
       cancelAnimationFrame(raf);
-      suppressRef.current = false;
+      cancelAnimationFrame(enableRaf);
+      detachInput();
     };
     // `restoreKey` is read only as a trigger: a new identity means the content
     // was rebuilt in place and needs the remembered offset again (#319).
-  }, [contentId, region, enabled, restoreKey]);
+  }, [root, contentId, region, enabled, ready, restoreKey]);
 
-  return rootRef;
+  return setRoot;
 }

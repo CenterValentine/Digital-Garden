@@ -24,6 +24,14 @@ files:
 
 afterPack: build/after-pack.cjs
 
+# Contents/Resources/bin/garden (the CLI) and Contents/Resources/claude-plugin (the
+# Digital Garden Claude Code plugin), installed by "Connect Claude Code…"
+# (src/main/claude-code.ts; LIVE-DEMOS-PLAN §14.7).
+extraResources:
+  - from: resources
+    to: .
+    filter: ["**/*"]
+
 # Electron fuses, flipped in the binary at package time. Without these, any local
 # process could run `ELECTRON_RUN_AS_NODE=1 "Digital Garden"` (or NODE_OPTIONS /
 # --inspect) and execute arbitrary code AS this app, inheriting its microphone
