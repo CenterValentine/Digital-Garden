@@ -507,7 +507,7 @@ pnpm test:e2e                  # Per-block Playwright visual regression (hard ga
 - `docs/notes-feature/work-tracking/CURRENT-SPRINT.md` — Detailed sprint tracking
 - `docs/notes-feature/work-tracking/BACKLOG.md` — Prioritized backlog
 
-**After completing work:** Update STATUS.md frontmatter `last_updated`, move work items (⚪→🟡→✅), add to "Recent Completions" at top. Update BACKLOG.md when backlogging incomplete sprint items. **Write these three docs LAST** — as the final commit, right after `git merge origin/main` and the gates — because every PR edits the same two spots (the frontmatter and the top of the entry list) and so collides with every other open PR. If they conflict anyway, take main's copy of each file (`git checkout --theirs -- <file>` during the merge) and re-apply your entry on top with `last_updated` set to today; never hand-edit conflict markers.
+**After completing work:** Update STATUS.md frontmatter `last_updated`, move work items (⚪→🟡→✅), add to "Recent Completions" at top. Update BACKLOG.md when backlogging incomplete sprint items.
 
 ### Bug-fixing PRs — the smoke marker
 
