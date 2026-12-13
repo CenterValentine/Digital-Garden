@@ -147,6 +147,11 @@ Settings → Desktop (and mirrored where the MCP settings live):
 
 Placement maps onto `ContentSelectionOptions` (F3). Several windows open → the most recently active.
 
+**As built (2026-12-13):** Settings → **Links & Desktop** (`/settings/links`), stored as `settings.links` (a JSON key, no migration); values and rules in `lib/domain/content/open-link-preferences.ts`; gated by `open-link:check` property 8.
+- Built: *Open garden links in* (desktop · browser · ask) and *Where in the app* (new tab · current pane · opposite pane; with one pane "opposite" opens a new tab). A signed-in person's choice wins over the browser's remembered flag; "Always open in this browser" on the launcher is saved to the account too.
+- Changed from the draft: **"Ask each time" asks every time** (the draft said "shows a choice the first time and remembers it", which is what *Desktop app* already does on a first visit). **"New window" is left out of *Where in the app***: the desktop app has one workspace window, so the choice would do nothing.
+- Moved: *Bring the app to the front* and *Let AI open notes on its own* both govern an open nobody clicked, so they land with `garden_open` (P6); a clicked link always brings the app forward. *Remember which chat opened a note* belongs to P4 with its guardrails.
+
 Each row carries an (i) through `SettingRow`'s `info` prop (§8.3, D21). Draft copy:
 
 - **Open garden links in** — Where a garden link opens when you click it in ChatGPT, Claude, email or anywhere else. "Ask each time" shows a choice the first time and remembers it.
@@ -280,7 +285,16 @@ Not decided: the owner confirmed Way A (2026-12-10) and has not yet chosen wheth
 
 **Finding running jobs:** the new extension removes `tasks/list`, so a fresh chat can't enumerate tasks through the protocol. The garden's own list (`garden_runs`, backed by the charter's ledger) is the discovery path.
 
-### 5.4 Version check (P0)
+### 5.4 Version check (P0) — verified 2026-12-13
+
+**Findings** (SDK `@modelcontextprotocol/server` and `client` 2.3.1, `mcp-handler` 2.3.0; gate `mcp:protocol:check` serves the route's own handler in process):
+- **Both eras are served.** A 2026-07-28 client reaches us through `server/discover` (offers `["2026-07-28"]`, carries the server name and the instructions); a 2025-11-25 client through `initialize`. Both list the same 37 tools. The SDK client defaults to the 2025 handshake and only probes `server/discover` when `versionNegotiation` is set, which is why a plain `mcp:smoke` run exercises the 2025 era.
+- **There is no Tasks runtime in the SDK.** `tasks/get`, `tasks/result`, `tasks/list` and `tasks/cancel` are 2025-11-25 wire vocabulary only: the types are importable, but `request()` and `setRequestHandler()` do not offer them. Way B (§5.3) would therefore be hand-built on the wire, which is one more reason Way A (a status tool and a run id, which works on every client) is the right default. The server advertises no `tasks` capability, and the gate keeps it that way.
+- **URL elicitation on the 2026 wire is a result, not a request.** A handler returns `inputRequired.elicitUrl(...)` (`resultType: input_required`) and the client retries with the answer; throwing the 2025 `UrlElicitationRequiredError` on a 2026 request fails loudly. A 2025-era request is served by an SDK compatibility shim that only works if the client declared elicitation at `initialize`. Either way the plain "Approve here" link in the text result stays the fallback (§3.2). The `requestState` the client echoes back is attacker-controlled: approvals must carry an HMAC'd or AEAD'd state (§3.4), through `ServerOptions.requestState.verify`.
+- **`mcp-handler` has an experimental WebMCP bridge** (`experimental_webMcp`, `?webmcp-script`). Not usable for §7 as is: it calls the MCP route with the session cookie, which the route doesn't accept (bearer only), and it can't expose page-only tools such as `get_selection`.
+- Still for the owner / production: do cards render in ChatGPT and Claude, which clients honour URL elicitation, the Chrome origin-trial token.
+
+Original note:
 
 SDK 2.3.1 ships the 2025-11-25 task types and part of the 2026 extension. Confirm what the SDK and `mcp-handler` actually serve, and what ChatGPT / Claude / Claude Code (which already has an MCP task tool) send, before choosing the wire shape. The `runId` + status-tool fallback works on every client regardless.
 
@@ -335,6 +349,11 @@ The garden web app registers tools with `navigator.modelContext` so browser agen
 
    **The (i) affordance lives in one place:** an optional `info` prop on the shared `SettingRow` (`components/settings/ui/SettingRow.tsx`) renders an (i) button with a popover — keyboard-reachable, `aria-describedby`, `onMouseDown` not stealing focus. Every settings page gets it; none forks it. §1.6's preferences use it too.
 4. A `sitemap.xml` comes along with (1).
+
+**As built (2026-12-13):** pure builders in `lib/domain/publishing/agent-readable.ts`, routes `app/robots.txt`, `app/llms.txt`, `app/sitemap.xml`, `app/api/public/markdown/[...path]` (reached by a `next.config.ts` rewrite of `/<path>.md`), gate `agent-readable:check`.
+- **One reader-safe body seam,** `lib/domain/content/public-safe-body.ts` (private content, comment anchors, Note Window ids). The published HTML and the Markdown alternate both call it; `private:content:check` lists both. Custom blocks are flattened to their text for readers, never emitted as `dg-block` fences.
+- **The owner's choices** live in `settings.agentAccess.sites[<tenantId>]` (a JSON key, no migration), edited in Settings → Sites → **Search & AI** with the (i) copy above. The routes resolve the site from the Host header themselves (the proxy skips `/api/`), so both of the owner's domains are right; the platform host gets the app's own rules (no IDE, settings or API).
+- **Not built yet:** per-path overrides in the UI (the robots builder already takes them), `Accept: text/markdown` negotiation (needs a cheap "is this path a published item" check before the page renders), Markdown for composed SitePages, and a re-check of the crawler names against vendor docs.
 
 ---
 
@@ -400,6 +419,8 @@ A "working with my garden" Agent Skills pack (SKILL.md, now an open standard und
 | Gate | Pins |
 |---|---|
 | `mcp:apps:check` (new) | Every card-enabled tool returns a text result with `openUrl`; every `ui://` URI is versioned; every card declares CSP; card-only fields stay out of `structuredContent` |
+| `mcp:protocol:check` (built) | The route's own handler serves both protocol eras and they list the same tools; only real capabilities are advertised (no `tasks`); `server/discover` carries the name and instructions; the route serves that config behind a bearer token |
+| `agent-readable:check` (built) | Defaults (search on, AI answers on, AI training off); robots groups follow the toggles; hostile origins refused; llms.txt and sitemap; reader Markdown never contains private text, comment anchors, Note Window ids or fences; the shared seam; the routes' 404s; the settings with an (i) |
 | `open-link:check` (built) | `/open/<id>` accepts UUIDs only, reveals nothing signed-out, never redirects off-origin; the id survives sign-in (one `safeRedirectPath`); the desktop opens in place when the page listens; every single-item MCP tool carries `openUrl` and lists carry `openUrlTemplate` |
 | `native-shell:contract:check` (extend) | `open-content` in both copies of the message union + the capability list |
 | `desktop:link:check` (extend) | `route()` posts `native:open-content` when the page is ready and falls back to `loadURL` otherwise |
