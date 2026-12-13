@@ -465,6 +465,22 @@ Extensions are expensive: a new manifest, client runtime, optional server runtim
 
 Portal rendering + boundary detection in `lib/core/menu-positioning.ts`. Two-phase: render hidden to measure, then position. Auto-flips at viewport edges. Used by context menus, dropdowns, tooltips.
 
+### Merge Conflicts — Hot Files
+
+Measured 2026-12-12 (pairwise `git merge-tree` over the open PRs, plus commit counts since 2026-09-01). The three tracking docs (`STATUS.md`, `BACKLOG.md`, `CURRENT-SPRINT.md`) collide in every concurrent PR, always in the same two spots (the frontmatter and the top of the entry list). Write them **last** — as the final commit, after `git merge origin/main` and the gates — and on a conflict take main's copy (`git checkout --theirs -- <file>` during the merge) and re-apply your entry on top with `last_updated` set to today. The rest:
+
+| File | Why it collides | Resolve |
+|---|---|---|
+| `package.json` `build` script | One ~2,000-character line of 70+ `&&` steps; every new gate edits it (48 of the file's 83 commits since September) | Never take one side. Keep **both** sides' new steps in the same relative order, keep both sides' new `scripts` entries, then confirm `node -e 'require("./package.json")'` parses and every `pnpm <name>` step in `build` exists |
+| `pnpm-lock.yaml`, `dist/variables.css` (`pnpm build:tokens`), `AI-CAPABILITY-MATRIX.md` (`pnpm ai:matrix`) | Generated | Take main's copy, then regenerate (`pnpm install`, `pnpm build:tokens`, `pnpm ai:matrix`). Never hand-merge |
+| `lib/domain/editor/schema-version.ts` | One semver string, so two PRs that both changed the schema conflict on meaning, not text | Resolve to a version above **both** sides, never either side's value; follow the bump rules in that file |
+| `lib/extensions/icons.tsx` | Alphabetical icon imports; collides when two PRs add an extension | Keep both imports, in alphabetical order |
+| `prisma/migrations/` | Names are timestamps, so git reports no conflict, but order matters | If `main` gained a later-dated migration than yours, yours must be re-dated to sort after it (owner step — `prisma/` is human-owned); `migration-drift` CI catches it |
+
+**Do not restructure the `build` gate list yet (owner decision, 2026-12-12).** A one-gate-per-line manifest read by both `build` and `scripts/run-build-gates.ts` would remove the `build`-line collisions, but it is not worth the change until `package.json` conflicts become a nuisance. If one does, say so rather than building it unasked. `merge=union` in `.gitattributes` is not an alternative: it would leave two `"build":` keys.
+
+**Long-lived branches:** a branch open more than ~3 days should `git merge origin/main` at the **start** of each session, so conflicts arrive in small pieces instead of all at merge time. Never hand-edit conflict markers in any file above.
+
 ## Publishing Block Development Protocol
 
 Full guide (block inventory, per-step checklist, footguns, template, CI gates reference):
