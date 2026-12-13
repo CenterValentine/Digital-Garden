@@ -29,6 +29,15 @@ export interface N8nClientConfig {
 
 const REQUEST_TIMEOUT_MS = 20_000;
 
+/**
+ * Whose n8n key a call uses. Omitted = the instance owner key (`N8N_API_KEY`).
+ * A member's flows are created and edited with THEIR key (n8n then keeps them in
+ * that member's own space); resolve it with `n8nAuthFor` (n8n-access/client-for.ts).
+ */
+export interface N8nAuth {
+  apiKey: string;
+}
+
 export function readN8nConfig(): N8nClientConfig | null {
   const rawBaseUrl = process.env.N8N_BASE_URL?.trim();
   const apiKey = process.env.N8N_API_KEY?.trim();
@@ -60,9 +69,9 @@ export class N8nRequestError extends Error {
   }
 }
 
-function authHeaders(config: N8nClientConfig): Record<string, string> {
+function authHeaders(config: N8nClientConfig, auth?: N8nAuth): Record<string, string> {
   const headers: Record<string, string> = {
-    "X-N8N-API-KEY": config.apiKey,
+    "X-N8N-API-KEY": auth?.apiKey || config.apiKey,
     "Content-Type": "application/json",
     Accept: "application/json",
   };
@@ -70,12 +79,16 @@ function authHeaders(config: N8nClientConfig): Record<string, string> {
     headers["CF-Access-Client-Id"] = config.cfAccessClientId;
     headers["CF-Access-Client-Secret"] = config.cfAccessClientSecret;
   }
+  // The gate Worker lets /api/v1 through only with the garden's header.
+  const gate = process.env.N8N_GARDEN_GATE_SECRET?.trim();
+  if (gate) headers["X-DG-Gate"] = gate;
   return headers;
 }
 
 async function n8nFetch<T>(
   path: string,
-  init: { method: string; body?: unknown }
+  init: { method: string; body?: unknown },
+  auth?: N8nAuth
 ): Promise<T> {
   const config = readN8nConfig();
   if (!config) {
@@ -89,7 +102,7 @@ async function n8nFetch<T>(
   try {
     response = await fetch(url, {
       method: init.method,
-      headers: authHeaders(config),
+      headers: authHeaders(config, auth),
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
@@ -129,33 +142,39 @@ function unwrap<T>(payload: T | { data: T }): T {
 }
 
 export async function createN8nWorkflow(
-  workflow: N8nWorkflow
+  workflow: N8nWorkflow,
+  auth?: N8nAuth
 ): Promise<N8nWorkflowSummary> {
   const result = await n8nFetch<N8nWorkflowSummary | { data: N8nWorkflowSummary }>(
     "/workflows",
-    { method: "POST", body: workflow }
+    { method: "POST", body: workflow },
+    auth
   );
   return unwrap(result);
 }
 
 export async function updateN8nWorkflow(
   workflowId: string,
-  workflow: N8nWorkflow
+  workflow: N8nWorkflow,
+  auth?: N8nAuth
 ): Promise<N8nWorkflowSummary> {
   const result = await n8nFetch<N8nWorkflowSummary | { data: N8nWorkflowSummary }>(
     `/workflows/${encodeURIComponent(workflowId)}`,
-    { method: "PUT", body: workflow }
+    { method: "PUT", body: workflow },
+    auth
   );
   return unwrap(result);
 }
 
 export async function getN8nWorkflow(
-  workflowId: string
+  workflowId: string,
+  auth?: N8nAuth
 ): Promise<N8nWorkflowSummary | null> {
   try {
     const result = await n8nFetch<N8nWorkflowSummary | { data: N8nWorkflowSummary }>(
       `/workflows/${encodeURIComponent(workflowId)}`,
-      { method: "GET" }
+      { method: "GET" },
+      auth
     );
     return unwrap(result);
   } catch (error) {
@@ -166,19 +185,21 @@ export async function getN8nWorkflow(
 
 export async function setN8nWorkflowActive(
   workflowId: string,
-  active: boolean
+  active: boolean,
+  auth?: N8nAuth
 ): Promise<void> {
   await n8nFetch(
     `/workflows/${encodeURIComponent(workflowId)}/${active ? "activate" : "deactivate"}`,
-    { method: "POST" }
+    { method: "POST" },
+    auth
   );
 }
 
-export async function deleteN8nWorkflow(workflowId: string): Promise<void> {
+export async function deleteN8nWorkflow(workflowId: string, auth?: N8nAuth): Promise<void> {
   try {
     await n8nFetch(`/workflows/${encodeURIComponent(workflowId)}`, {
       method: "DELETE",
-    });
+    }, auth);
   } catch (error) {
     if (error instanceof N8nRequestError && error.status === 404) return;
     throw error;
@@ -186,12 +207,13 @@ export async function deleteN8nWorkflow(workflowId: string): Promise<void> {
 }
 
 export async function getN8nExecution(
-  executionId: string
+  executionId: string,
+  auth?: N8nAuth
 ): Promise<N8nExecutionSummary | null> {
   try {
     const result = await n8nFetch<
       N8nExecutionSummary | { data: N8nExecutionSummary }
-    >(`/executions/${encodeURIComponent(executionId)}`, { method: "GET" });
+    >(`/executions/${encodeURIComponent(executionId)}`, { method: "GET" }, auth);
     return unwrap(result);
   } catch (error) {
     if (error instanceof N8nRequestError && error.status === 404) return null;
@@ -212,7 +234,8 @@ export interface N8nCredentialSummary {
  */
 export async function createN8nHeaderAuthCredential(
   name: string,
-  bearerToken: string
+  bearerToken: string,
+  auth?: N8nAuth
 ): Promise<N8nCredentialSummary> {
   const result = await n8nFetch<
     N8nCredentialSummary | { data: N8nCredentialSummary }
@@ -223,15 +246,15 @@ export async function createN8nHeaderAuthCredential(
       type: "httpHeaderAuth",
       data: { name: "Authorization", value: `Bearer ${bearerToken}` },
     },
-  });
+  }, auth);
   return unwrap(result);
 }
 
-export async function deleteN8nCredential(credentialId: string): Promise<void> {
+export async function deleteN8nCredential(credentialId: string, auth?: N8nAuth): Promise<void> {
   try {
     await n8nFetch(`/credentials/${encodeURIComponent(credentialId)}`, {
       method: "DELETE",
-    });
+    }, auth);
   } catch (error) {
     if (error instanceof N8nRequestError && error.status === 404) return;
     throw error;

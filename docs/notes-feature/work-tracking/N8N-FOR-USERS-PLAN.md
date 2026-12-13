@@ -106,20 +106,20 @@ decided: 2026-12-12 (§0)
    - **After the spike:** Resend SMTP. Once SMTP is set up, creating a user sends n8n's invite email and the API stops returning the invite link, so automatic setup must accept invites by their ids.
    - **Deploy day:** Access and its path overrides (`/api/v1/*`, `/webhook/*`, `/webhook-waiting/*` on both hosts) come off once the Worker is live.
 1. Done: the native-flow overwrite fix (PR #352, `968d4113`).
-2. **Garden side:**
-   - ticket signer and pinned key pair
-   - per-user n8n account table (migration: owner-run script)
-   - automatic account setup and offboarding
-   - the `/n8n/enter` bounce page
-   - the viewer frame (loading state, fallback card, privacy line)
-   - the "n8n client for this user" function
-3. **Worker:**
-   - ticket check and gate cookie
-   - automatic sign-in page
-   - script added to n8n's pages (expiry re-sign-in)
-   - path policy and header rewrite (`frame-ancestors` for both garden apexes)
-   - people filter on `/rest/users`, `/rest/projects`, `/rest/projects/count`
-   - probe and smoke scripts, including the leak crawl
+2. ✅ **Garden side** (branch `feat/n8n-gate`): `extensions/workflows/server/n8n-access/`
+   - `ticket.ts`: ES256 ticket, 60 s, `jti`, `aud` = the n8n origin; a managed member's n8n credential rides inside as a JWE only the Worker opens. `GET /api/workflows/n8n/jwks` publishes the verify key
+   - `N8nAccount` table (migration `20261212120000_n8n_account`, owner-run)
+   - `secrets.ts` (separate keyring `N8N_SECRETS_KEYS`, bound to the user id) and `account.ts` (automatic setup, 90-day keys refreshed with 14 days left, offboarding on demotion, hand-off to the owner when a garden account is deleted)
+   - `POST /api/workflows/n8n/ticket` and the `/n8n/enter` bounce
+   - the viewer frame (loading veil, fallback card after 15 s, privacy line, owner sign-in hint)
+   - `client-for.ts` `n8nAuthFor(userId)`: push, native, error handler and teardown use the flow owner's own key
+3. ✅ **Worker** (`workers/n8n-gate/`; rules in `src/policy.ts`, pinned by `pnpm n8n:gate:check`):
+   - ticket check (Durable Object spends each `jti` once) and an 8-hour gate cookie
+   - automatic sign-in page using the browser's `n8n-browserId`
+   - `/__dg/watch.js` added to members' n8n pages: a sign-in screen re-enters through the garden (loop-guarded)
+   - path policy: webhooks/forms/OAuth returns public; `/api/v1` and invites garden-only; keys, password, 2FA, resets and profile edits owner-only in a browser; everything else gated. `frame-ancestors` for both garden apexes
+   - people filter on `/rest/users`, `/rest/projects`, `/rest/projects/count` (filtered in place)
+   - `pnpm n8n:gate:keys` and `pnpm n8n:gate:probe`. **Still owed at deploy:** the leak crawl as a test member, the `/rest/push` origin check on the davidvalentine host, and confirming `DELETE /rest/api-keys/:id`
 4. **Desktop:** thinketh default and Pop out in an in-app window.
 5. **n8n email:** Resend SMTP and rendered templates.
 6. **Then MCP editing** through each user's own key, with version checks so a stale canvas can't silently overwrite an edit.

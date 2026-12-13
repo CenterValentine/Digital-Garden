@@ -105,6 +105,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Cloudflare Workers: their own strict tsconfig + deps (workers/<name>/).
+    "workers/*/node_modules/**",
+    "workers/*/.wrangler/**",
+    "workers/*/src/index.ts",
     // Bundled browser-extension output — lints its own source separately.
     "extensions/browser-bookmarks/browser-extension/dist/**",
     // Vendored vanilla garden engines for the davidvalentine.org home — design

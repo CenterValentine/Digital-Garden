@@ -11,6 +11,7 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { sendAccountDeletedEmail } from "@/lib/domain/account-mail";
 import { prisma } from "@/lib/database/client";
 import { requireRole } from "@/lib/infrastructure/auth/middleware";
+import { removeN8nAccountForDeletedUser } from "@/extensions/workflows/server/n8n-access/account";
 import {
   logAuditAction,
   calculateUserStorage,
@@ -172,6 +173,15 @@ export async function DELETE(
 
     const contentCount = user._count.contentNodes;
 
+    // Their n8n account first (its row cascades with the user); flows go to the
+    // instance owner. Never blocks the delete: a failure is audited.
+    let n8nRemoval: string;
+    try {
+      n8nRemoval = await removeN8nAccountForDeletedUser(userId);
+    } catch (error) {
+      n8nRemoval = `failed: ${error instanceof Error ? error.message.slice(0, 200) : "unknown"}`;
+    }
+
     // Delete user (cascade will delete content, sessions, etc.)
     await prisma.user.delete({ where: { id: userId } });
 
@@ -185,6 +195,7 @@ export async function DELETE(
         deletedEmail: user.email,
         deletedRole: user.role,
         contentDeleted: contentCount,
+        n8nRemoval,
       },
       request
     );

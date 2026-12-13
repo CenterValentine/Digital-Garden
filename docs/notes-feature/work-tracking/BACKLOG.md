@@ -8,9 +8,10 @@
 
 ## n8n for users — garden-gated n8n + automatic sign-in (2026-12-12, plan `N8N-FOR-USERS-PLAN.md` §0) — 🟡 decided, building
 
-- 🟡 **Build per §0:** Worker gate with a garden ticket (both domains), one n8n member account per `member`+ user created automatically, automatic sign-in, offboarding, viewer frame, desktop on thinketh, n8n email through Resend. Spike against the home-server n8n first.
+- ✅ **Gate + automatic accounts + viewer** built on `feat/n8n-gate` (spike done 2026-12-12). Deploy per `infrastructure/N8N-GATE-SETUP.md` Part 3; owed at deploy: leak crawl as a test member, `/rest/push` origin on the davidvalentine host, `DELETE /rest/api-keys/:id`.
+- ⚪ **Still in §0:** desktop on thinketh + in-app Pop out; n8n email through Resend (invite template must read "your workflow editor is ready").
 - ⚪ **Then MCP editing of n8n workflows** through each user's own n8n key, with version checks (the canvas save is last-write-wins today).
-- ⚠ **Today any signed-in user can create n8n Flows on the owner's n8n** (the create route checks sign-in only). §0 D3 closes this: `member` and above only.
+- ✅ **n8n Flow creation is `member` and above** (`feat/n8n-gate`; was any signed-in user).
 - ⚪ **Two-factor or passkeys for garden password accounts** (owner, 2026-12-12). After §0 the garden login is the one lock in front of n8n too; Google accounts already have Google's two-factor.
 - ⚪ **Later sprint:** connect a user's own n8n or an official n8n account (§2B); n8n → garden callbacks through OAuth consent (§4).
 
