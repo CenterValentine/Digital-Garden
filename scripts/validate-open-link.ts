@@ -42,6 +42,7 @@ import {
   workspacePathFor,
 } from "@/lib/domain/content/open-link";
 import { safeRedirectPath } from "@/lib/infrastructure/auth/safe-redirect";
+import { CARD_TOOLS } from "@/lib/domain/mcp/cards/note-card";
 import {
   DEFAULT_OPEN_IN,
   DEFAULT_PLACEMENT,
@@ -201,7 +202,7 @@ const mcpServer = read("lib/domain/mcp/server.ts");
 const wrappedBy = (tool: string): string | null => {
   const at = mcpServer.indexOf(`"${tool}",`);
   if (at < 0) return null;
-  return /(with(?:Linked|Listed)?Session)\(/.exec(mcpServer.slice(at))?.[1] ?? null;
+  return /(with(?:Linked|Listed|Card)?Session)\(/.exec(mcpServer.slice(at))?.[1] ?? null;
 };
 for (const tool of [
   "garden_read",
@@ -220,7 +221,9 @@ for (const tool of [
   "garden_update_block",
   "garden_update_ai_context",
 ]) {
-  check(wrappedBy(tool) === "withLinkedSession", `${tool} result carries its item's openUrl (found ${wrappedBy(tool)})`);
+  // The card tools wrap withLinkedSession's link AND add the card (mcp:apps:check pins both).
+  const want = CARD_TOOLS.includes(tool as (typeof CARD_TOOLS)[number]) ? "withCardSession" : "withLinkedSession";
+  check(wrappedBy(tool) === want, `${tool} result carries its item's openUrl (want ${want}, found ${wrappedBy(tool)})`);
 }
 for (const tool of ["garden_search", "garden_list_tree"]) {
   check(wrappedBy(tool) === "withListedSession", `${tool} result carries the openUrlTemplate (found ${wrappedBy(tool)})`);

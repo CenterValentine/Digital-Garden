@@ -42,6 +42,7 @@ import {
   demoRunInput,
   dependencyRequestInput,
   dependencyStatusInput,
+  itemStatusInput,
   demoDataInput,
   demoSearchInput,
   demoWriteInput,
@@ -73,6 +74,8 @@ import { recordSitting } from "./tools/sitting";
 import { deleteColumns, renameColumns } from "./tools/restructure";
 import { chatInScope, readChat, searchChats } from "./tools/chats";
 import { reportIssue } from "./tools/issues";
+import { cardFacts, itemStatus } from "./tools/card";
+import { APP_ONLY_TOOL_META, CARD_MIME, CARD_TOOL_META, NOTE_CARD_HTML, NOTE_CARD_RESOURCE_META, NOTE_CARD_URI, withCardMeta } from "./cards/note-card";
 import { demoCheck, demoCreate, demoData, demoDelete, demoEdit, demoFiles, demoPublish, demoRead, demoRender, demoRun, demoSearch, demoWrite, dependencyRequest, dependencyStatusTool } from "./tools/demos";
 import { DEMO_SERVER_INSTRUCTIONS } from "@/extensions/live-demos/lib/ai-guidance";
 import { REPORT_ISSUE_PROMPT, listCharterPrompts, renderCharter } from "./prompts";
@@ -177,6 +180,24 @@ function withLinkedSession<A>(
   });
 }
 
+/**
+ * MCP-APPS-PLAN §2: `withLinkedSession` plus the note card's facts. The link
+ * (text + `structuredContent.openUrl`) is added first and stays whatever the
+ * host supports; the card's title, trail and edit time ride in `_meta` only
+ * (`withCardMeta` touches nothing else), so the model reads none of them.
+ * The list of card tools is explicit: `pnpm mcp:apps:check` pins it.
+ */
+function withCardSession<A>(
+  fn: (s: Session, args: A, ctx: ServerContext) => Promise<ToolReturn>
+): (args: A, ctx: ServerContext) => Promise<ToolReturn> {
+  return withSession(async (s, args, ctx) => {
+    const result = await fn(s, args, ctx);
+    const itemId = linkedItemId(args, result);
+    const linked = withOpenUrl(result, s.principal.origin, itemId);
+    return withCardMeta(linked, itemId ? await cardFacts(s.scope, itemId) : null);
+  });
+}
+
 /** Lists carry ONE `/open/{id}` template, not a link per entry (principle 3). */
 function withListedSession<A>(
   fn: (s: Session, args: A, ctx: ServerContext) => Promise<ToolReturn>
@@ -221,8 +242,23 @@ export function createGardenMcpServer(server: McpServer): void {
         'Read one item by id. Notes come back as markdown (the same text garden_write_note accepts) with any file links rewritten to 15-minute download URLs; databases as their schema plus a 25-row preview (add parts: ["profile"] for value distributions); folders as their AI context and contents; files as their extracted text plus a download URL, and an image file is attached as an image you can see. parts may add "images" (a note\'s images attached as images, up to 6), "backlinks" (what links here; chats only when backlinkTypes includes "conversation"), "outline" (headings and typed blocks with ids), and may omit "body". Every read includes the item\'s AI context and whether it is stale.',
       inputSchema: readInput,
       annotations: READ,
+      _meta: CARD_TOOL_META,
     },
-    withLinkedSession(async (s, args) => read(s.scope, s.principal, args))
+    withCardSession(async (s, args) => read(s.scope, s.principal, args))
+  );
+
+  // The note card's own check — "is this still where the card says?". App-only:
+  // `visibility: ["app"]` keeps it off the model's tool list (MCP-APPS-PLAN §2).
+  server.registerTool(
+    "garden_item_status",
+    {
+      title: "Check an item for the card",
+      description: "Used by the garden's note card to show whether an item is still in the garden, in the trash or gone, with its current title and folder. Not for the model.",
+      inputSchema: itemStatusInput,
+      annotations: READ,
+      _meta: APP_ONLY_TOOL_META,
+    },
+    withSession(async (s, args) => itemStatus(s.scope, args))
   );
 
   // ── databases ─────────────────────────────────────────────────────────
@@ -497,8 +533,9 @@ export function createGardenMcpServer(server: McpServer): void {
         "Create a note (omit id; give title and parentId — never the garden root, use garden_list_tree to choose) or write to an existing item. With a note's id this writes the note; with a database, folder, file or chat id it writes that item's notes panel (\"Add notes\" in the app) — the place a summary the USER asked for belongs, where they will read it. AI context is a different slot (garden_update_ai_context). mode append (default) adds markdown at the end and can never lose content. mode replace rewrites the whole document, requires expectUpdatedAt from your last read, and is refused if it would destroy most of it. Leave any ```dg-block fences you read exactly as they were.",
       inputSchema: writeNoteInput,
       annotations: WRITE,
+      _meta: CARD_TOOL_META,
     },
-    withLinkedSession(async (s, args) => requireCapability(s, "garden:write-files", "write notes") ?? writeNote(s.scope, args))
+    withCardSession(async (s, args) => requireCapability(s, "garden:write-files", "write notes") ?? writeNote(s.scope, args))
   );
 
   server.registerTool(
@@ -520,8 +557,9 @@ export function createGardenMcpServer(server: McpServer): void {
         "Store a file in a folder: base64 for bytes you generated (max 2 MB decoded), or sourceUrl for anything already hosted (the server fetches it, max 25 MB). overwriteContentId replaces an existing file's bytes in place. Text is extracted for search where the format allows. Images and fonts for a Live Demo go here (parentId = a folder inside the demo); a web page you wrote does not — that's a Live Demo (garden_demo_create, garden_demo_write).",
       inputSchema: uploadFileInput,
       annotations: WRITE,
+      _meta: CARD_TOOL_META,
     },
-    withLinkedSession(async (s, args) => requireCapability(s, "garden:write-files", "upload files") ?? uploadFile(s.scope, args))
+    withCardSession(async (s, args) => requireCapability(s, "garden:write-files", "upload files") ?? uploadFile(s.scope, args))
   );
 
   server.registerTool(
@@ -531,8 +569,9 @@ export function createGardenMcpServer(server: McpServer): void {
       description: "Create a folder under a parent, or return the existing one with that title.",
       inputSchema: createFolderInput,
       annotations: WRITE,
+      _meta: CARD_TOOL_META,
     },
-    withLinkedSession(async (s, args) => requireCapability(s, "garden:write-files", "create folders") ?? createFolder(s.scope, args))
+    withCardSession(async (s, args) => requireCapability(s, "garden:write-files", "create folders") ?? createFolder(s.scope, args))
   );
 
   server.registerTool(
@@ -753,6 +792,15 @@ export function createGardenMcpServer(server: McpServer): void {
       const text = s ? await rowResource(s.scope, String(vars.tableId), String(vars.rowId)) : null;
       return text === null ? notFound(uri) : { contents: [{ uri: uri.href, mimeType: "text/markdown", text }] };
     }
+  );
+
+  // The note card's View (MCP-APPS-PLAN §2). Static, versioned, with an explicit
+  // empty CSP: it connects nowhere and loads nothing from outside.
+  server.registerResource(
+    "note-card",
+    NOTE_CARD_URI,
+    { title: "Garden item card", description: "The card a chat shows when a tool names one garden item", mimeType: CARD_MIME, _meta: NOTE_CARD_RESOURCE_META },
+    async (uri) => ({ contents: [{ uri: uri.href, mimeType: CARD_MIME, text: NOTE_CARD_HTML, _meta: NOTE_CARD_RESOURCE_META }] })
   );
 
   // ── prompts ───────────────────────────────────────────────────────────

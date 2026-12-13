@@ -463,6 +463,14 @@ export const dependencyRequestInput = z.object({
   reason: z.string().min(1).max(500).describe("Why the demo needs it — the owner reads this when deciding."),
 });
 
+/**
+ * The note card's own call (MCP-APPS-PLAN §2): "is this item still where the
+ * card says?" Registered app-only, so the model never sees it in its tool list.
+ */
+export const itemStatusInput = z.object({
+  id,
+});
+
 export const dependencyStatusInput = z.object({
   name: z.string().max(214).optional().describe("One package to look up. Omit for your recent requests."),
 });

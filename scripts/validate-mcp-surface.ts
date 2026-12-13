@@ -67,7 +67,7 @@ for (const [name, schema] of TOOL_SCHEMAS) {
 // ── B. registration ───────────────────────────────────────────────────
 
 const server = src("lib/domain/mcp/server.ts");
-const READ_TOOLS = ["garden_search", "garden_list_tree", "garden_read", "garden_query_rows", "garden_chats_search", "garden_chat_read", "search", "fetch", "garden_demo_files", "garden_demo_read", "garden_demo_search", "garden_demo_render", "garden_demo_check", "garden_dependency_status"];
+const READ_TOOLS = ["garden_search", "garden_list_tree", "garden_read", "garden_query_rows", "garden_chats_search", "garden_chat_read", "search", "fetch", "garden_demo_files", "garden_demo_read", "garden_demo_search", "garden_demo_render", "garden_demo_check", "garden_dependency_status", "garden_item_status"];
 const WRITE_TOOLS: Record<string, string> = {
   garden_insert_rows: "garden:write-rows",
   garden_update_rows: "garden:write-rows",
@@ -297,4 +297,4 @@ if (failures > 0) {
   console.error(`\nmcp:surface:check — ${failures} failure(s)`);
   process.exit(1);
 }
-console.log(`mcp:surface:check — OK (${TOOL_SCHEMAS.length} schemas, ${READ_TOOLS.length} read tools, ${Object.keys(WRITE_TOOLS).length} write tools, 5 resources, 2 prompts)`);
+console.log(`mcp:surface:check — OK (${TOOL_SCHEMAS.length} schemas, ${READ_TOOLS.length} read tools, ${Object.keys(WRITE_TOOLS).length} write tools, 6 resources, 2 prompts)`);
