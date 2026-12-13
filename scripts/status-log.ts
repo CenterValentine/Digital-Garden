@@ -98,7 +98,8 @@ interface Parsed {
 function parseFragment(def: LogDef, file: string): Parsed {
   const errors: string[] = [];
   const where = `${def.dir}/${file}`;
-  const text = readFileSync(join(def.dir, file), "utf8").replace(/\r\n/g, "\n");
+  let text = readFileSync(join(def.dir, file), "utf8").replace(/\r\n/g, "\n");
+  if (!text.endsWith("\n")) text += "\n"; // a file may end right after its closing ---
 
   const nameMatch = FILENAME.exec(file);
   if (!nameMatch) {
@@ -108,7 +109,9 @@ function parseFragment(def: LogDef, file: string): Parsed {
   if (!text.startsWith("---\n")) {
     return { errors: [...errors, `${where}: must start with a --- frontmatter block holding \`date: YYYY-MM-DD\``] };
   }
-  const end = text.indexOf("\n---\n", 4);
+  // Search from the newline that ends the opening fence, so an EMPTY block (`---` then `---`)
+  // is read as "no fields" and reported as a missing date, not as an unclosed fence.
+  const end = text.indexOf("\n---\n", 3);
   if (end === -1) {
     return { errors: [...errors, `${where}: frontmatter is never closed with ---`] };
   }
