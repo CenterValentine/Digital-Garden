@@ -1,0 +1,6 @@
+---
+date: 2026-12-02
+order: 2
+---
+
+**December 2, 2026 — night** *(branch `feat/file-provider-spike`, worktree `.claude/worktrees/file-provider`, UNPUSHED; typecheck / lint 149 (none new) / **`sync:check` (NEW, in `build`, mutation-tested 9/9)** / `private:content:check` (+1 seam) / `sync:triggers:smoke` (NEW, local DB))* — **The garden in Finder: File Provider Phase 0 + layout-B spike + Phase 1a read API.** A macOS File Provider extension (`desktop/native/file-provider/`, free Personal Team) shows the garden as a Finder location with placeholders, Remove Download, offline edits that sync on reconnect, and keep-both conflicts. Notes with children appear as `Title.dgnote` + a Finder-only `Title/` paired by id (owner Finder checks 4/4). Server: trigger-maintained sync cursor (`ContentSyncState` + `ContentSyncPurge`, migration owner-committed `ab88736e`), a Redis "anything changed?" counter so quiet polls never wake Neon (< $0.05/mo per Mac), `garden:sync` tokens verified from cache, `GET /api/sync/changes` + `GET /api/sync/items/:id/content`. Pending owner: migration 2 (row links), the `digital-garden-redis-url` secret for Hocuspocus. Found and recorded: OnlyOffice save-back never stores edited bytes (separate bug). Plans: `FILE-PROVIDER-PLAN.md`, `FILE-PROVIDER-SYNC-API.md`.

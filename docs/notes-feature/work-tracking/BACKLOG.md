@@ -1,7 +1,3 @@
----
-last_updated: 2026-12-12
----
-
 # Sprint Backlog
 
 **Prioritized work items for upcoming sprints, organized by epoch.**

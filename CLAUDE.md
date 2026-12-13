@@ -22,7 +22,9 @@ pnpm dev -wt <name>   # Serve a worktree without cd: first free port 3015–3025
 pnpm wt [days|all]    # List worktrees active in the last 7 days (newest first): name (what -wt takes), branch, last activity, serving/ready/not installed (alias: pnpm worktrees)
 pnpm dev -wt          # No name (or `pnpm dev wt`): CLICK a worktree in the table (or ↑↓ Enter) to serve it; -t still applies
 pnpm wt:install <name>  # Install a worktree's deps to KEEP (not removed when a -wt server stops)
+pnpm desktop:rebuild  # Mac app: Swift File Provider (Release) + Electron package → checks → install to /Applications + open (--no-install / --no-finder / --dmg); agents wrap it in memguard
 pnpm pr-checklist:check # Gate for the dev-only PR checklist pill (lib/features/dev-banner/): ticking a box there ticks it on GitHub via `gh auth token`
+pnpm status           # Recent completions from docs/notes-feature/completions/, newest first (--days N, --all, --log sprint for the sprint log); `pnpm status:check` is the build gate for both logs
 pnpm dev:collab       # Local Hocuspocus (ws://localhost:1234) — REQUIRED in dev, run from the same checkout as pnpm dev
 pnpm build            # tsc + 26 validation gates + lint + 2 workspace smokes, then next build — see "Build pipeline" below
 pnpm typecheck        # tsc --noEmit only (fast type check)
@@ -465,6 +467,22 @@ Extensions are expensive: a new manifest, client runtime, optional server runtim
 
 Portal rendering + boundary detection in `lib/core/menu-positioning.ts`. Two-phase: render hidden to measure, then position. Auto-flips at viewport edges. Used by context menus, dropdowns, tooltips.
 
+### Merge Conflicts — Hot Files
+
+Measured 2026-12-12 (pairwise `git merge-tree` over the open PRs, plus commit counts since 2026-09-01). The three tracking docs (`STATUS.md`, `BACKLOG.md`, `CURRENT-SPRINT.md`) used to collide in every concurrent PR, always in the same two spots (the frontmatter and the top of the entry list). That is fixed at the source: the logs are now one file per entry (see "After completing work" below) and `last_updated` is gone, so completion entries cannot conflict. What can still collide is a state edit to the same line of `STATUS.md` or `BACKLOG.md` (or two new plan sections inserted at the top of `BACKLOG.md`): resolve by taking main's copy (`git checkout --theirs -- <file>` during the merge) and re-applying your edit. **A PR opened before this change** that still carries an inline entry in `STATUS.md` or `CURRENT-SPRINT.md` conflicts once: take main's copy of the file, then move your entry into a new file in `completions/` or `sprint-log/` (copy the text from `git show <your-commit>:<path>`). The rest:
+
+| File | Why it collides | Resolve |
+|---|---|---|
+| `package.json` `build` script | One ~2,000-character line of 70+ `&&` steps; every new gate edits it (48 of the file's 83 commits since September) | Never take one side. Keep **both** sides' new steps in the same relative order, keep both sides' new `scripts` entries, then confirm `node -e 'require("./package.json")'` parses and every `pnpm <name>` step in `build` exists |
+| `pnpm-lock.yaml`, `dist/variables.css` (`pnpm build:tokens`), `AI-CAPABILITY-MATRIX.md` (`pnpm ai:matrix`) | Generated | Take main's copy, then regenerate (`pnpm install`, `pnpm build:tokens`, `pnpm ai:matrix`). Never hand-merge |
+| `lib/domain/editor/schema-version.ts` | One semver string, so two PRs that both changed the schema conflict on meaning, not text | Resolve to a version above **both** sides, never either side's value; follow the bump rules in that file |
+| `lib/extensions/icons.tsx` | Alphabetical icon imports; collides when two PRs add an extension | Keep both imports, in alphabetical order |
+| `prisma/migrations/` | Names are timestamps, so git reports no conflict, but order matters | If `main` gained a later-dated migration than yours, yours must be re-dated to sort after it (owner step — `prisma/` is human-owned); `migration-drift` CI catches it |
+
+**Do not restructure the `build` gate list yet (owner decision, 2026-12-12).** A one-gate-per-line manifest read by both `build` and `scripts/run-build-gates.ts` would remove the `build`-line collisions, but it is not worth the change until `package.json` conflicts become a nuisance. If one does, say so rather than building it unasked. `merge=union` in `.gitattributes` is not an alternative: it would leave two `"build":` keys.
+
+**Long-lived branches:** a branch open more than ~3 days should `git merge origin/main` at the **start** of each session, so conflicts arrive in small pieces instead of all at merge time. Never hand-edit conflict markers in any file above.
+
 ## Publishing Block Development Protocol
 
 Full guide (block inventory, per-step checklist, footguns, template, CI gates reference):
@@ -504,11 +522,12 @@ pnpm test:e2e                  # Per-block Playwright visual regression (hard ga
 2-week sprints within 8-12 week strategic epochs.
 
 **Status tracking:**
-- `docs/notes-feature/STATUS.md` — Single source of truth (MUST update when completing work)
-- `docs/notes-feature/work-tracking/CURRENT-SPRINT.md` — Detailed sprint tracking
+- `docs/notes-feature/STATUS.md` — Current state: Current Work, Up Next, Known Issues, Metrics (MUST update when state changes). It no longer holds the completion log.
+- `docs/notes-feature/completions/` — The completion log, **one file per entry** (was STATUS.md's "Recent Completions"). Read it with `pnpm status`
+- `docs/notes-feature/work-tracking/sprint-log/` — The detailed sprint log, one file per entry (was CURRENT-SPRINT.md's addendum). `pnpm status --log sprint`
 - `docs/notes-feature/work-tracking/BACKLOG.md` — Prioritized backlog
 
-**After completing work:** Update STATUS.md frontmatter `last_updated`, move work items (⚪→🟡→✅), add to "Recent Completions" at top. Update BACKLOG.md when backlogging incomplete sprint items.
+**After completing work:** add a **new file** `completions/<YYYY-MM-DD>-<slug>.md` (and, for sprint-level detail, `sprint-log/<YYYY-MM-DD>-<slug>.md`) — format in each folder's `README.md`. **Never write a completion entry into STATUS.md or CURRENT-SPRINT.md**; `pnpm status:check` (in `pnpm build`, so CI) fails if one appears there. A new file never conflicts with another PR's, which is the point: those two docs used to collide in every concurrent PR. Update STATUS.md's state sections (work-item emoji ⚪→🟡→✅, blockers, metrics) in place when they change, and BACKLOG.md when backlogging incomplete sprint items. There is no `last_updated` field in STATUS.md, CURRENT-SPRINT.md or BACKLOG.md; the newest file name in `completions/` is the newest date.
 
 ### Bug-fixing PRs — the smoke marker
 

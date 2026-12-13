@@ -16,8 +16,13 @@
  * NOT sandboxed (build/garden-fp.entitlements.plist). electron-builder skips both
  * (`mac.signIgnore`) and then signs the app around them.
  *
- * Without DG_FP_PRODUCTS the app is built without Finder integration; sign-in
- * still works, and auth-handoff skips the helper step.
+ * Building WITHOUT Finder integration must be asked for: DG_FP=off. A missing
+ * DG_FP_PRODUCTS used to log one line and carry on, and installing that build over
+ * the real one made My Garden disappear with no error. Sign-in still works in such
+ * a build, and auth-handoff skips the helper step.
+ *
+ * Usually run through `pnpm desktop:rebuild` (desktop/scripts/rebuild.mjs), which
+ * builds the Release products and sets DG_FP_PRODUCTS itself.
  */
 
 const { execFileSync } = require("node:child_process");
@@ -36,8 +41,15 @@ exports.default = async function afterPack(context) {
 
   const products = process.env.DG_FP_PRODUCTS;
   if (!products) {
-    console.log("  • File Provider: DG_FP_PRODUCTS not set, building without Finder integration");
-    return;
+    if (process.env.DG_FP === "off") {
+      console.log("  • File Provider: DG_FP=off, building without Finder integration");
+      return;
+    }
+    throw new Error(
+      "DG_FP_PRODUCTS is not set, so this build would have no Finder integration. " +
+        "Use `pnpm desktop:rebuild` from the repo root, set DG_FP_PRODUCTS to a Release " +
+        "products dir, or set DG_FP=off to build without Finder on purpose.",
+    );
   }
 
   const host = path.join(products, HOST_APP);
