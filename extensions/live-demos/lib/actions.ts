@@ -39,17 +39,20 @@ import {
   type DeclaredVendorCall,
 } from "./outbound";
 import { VENDOR_LIMITS } from "./vendors";
+import { DEMO_ASSISTANT_LIMITS, parseAssistant, type DeclaredAssistant } from "./assistant";
 
 export const DEMO_ACTIONS_FILE = "garden.actions.json";
 
 /** Paths under this prefix on a demo host belong to the garden, never to the site. */
 export const DG_RESERVED_PREFIX = "/_dg/";
 export const DG_SDK_PATH = "/_dg/sdk.js";
+/** Chat formatting for demo pages (L5): marked + DOMPurify, loaded by `dg.chat(…, { into })` / `dg.format()`. */
+export const DG_FORMAT_PATH = "/_dg/format.js";
 export const DG_API_PREFIX = "/_dg/api/";
 export const DG_TRACK_PATH = "/_dg/track";
 
-export type DemoActionKind = "db.read" | "db.insert" | "email" | "workflow" | "vendor";
-export const DEMO_ACTION_KINDS: readonly DemoActionKind[] = ["db.read", "db.insert", "email", "workflow", "vendor"];
+export type DemoActionKind = "db.read" | "db.insert" | "email" | "workflow" | "vendor" | "ai";
+export const DEMO_ACTION_KINDS: readonly DemoActionKind[] = ["db.read", "db.insert", "email", "workflow", "vendor", "ai"];
 
 /** The database kinds (L3): `database` + `fields`. The rest (L4) take typed `input`. */
 export function isDatabaseKind(kind: DemoActionKind): boolean {
@@ -83,6 +86,8 @@ export interface DeclaredAction {
   vendor: DeclaredVendorCall | null;
   /** Calls per day across all visitors (email, vendor); null = the kind's default. */
   dailyCap: number | null;
+  /** `ai` (L5): the demo assistant — its charter note, its tools, its daily budget. */
+  ai?: DeclaredAssistant | null;
 }
 
 export interface ResolvedField {
@@ -110,6 +115,16 @@ export interface ResolvedAction {
   workflowTitle?: string | null;
   vendor?: DeclaredVendorCall | null;
   dailyCap?: number | null;
+  /** L5 `ai`: the charter note (resolved inside the demo), the tool aliases, the daily budget. */
+  ai?: ResolvedAssistant | null;
+}
+
+export interface ResolvedAssistant {
+  charterId: string;
+  charterTitle: string;
+  /** Aliases of this release's read-only actions the assistant may call (db.read, GET vendor calls). */
+  tools: string[];
+  dailyBudgetUsd: number;
 }
 
 export const GATEWAY_LIMITS = {
@@ -127,6 +142,7 @@ export const GATEWAY_LIMITS = {
     email: EMAIL_LIMITS.perVisitorPerMinute,
     workflow: 10,
     vendor: VENDOR_LIMITS.perVisitorPerMinute,
+    ai: DEMO_ASSISTANT_LIMITS.perVisitorPerMinute,
   } as Record<DemoActionKind, number>,
   /** Every call to one demo, per hour — the backstop when IPs rotate. */
   perDemoPerHour: 3_000,
@@ -275,6 +291,8 @@ export function parseDemoActionsFile(text: string): ActionsFileParse {
       dailyCap: null,
     });
   }
+  const assistants = actions.filter((a) => a.kind === "ai");
+  if (assistants.length > 1) errors.push(`At most one "ai" action per demo (found ${assistants.map((a) => `"${a.alias}"`).join(", ")}).`);
   return { actions, hooks, errors };
 }
 
@@ -282,10 +300,20 @@ const OUTBOUND_KEYS: Record<string, string[]> = {
   email: ["kind", "input", "to", "toInput", "allowDomains", "subject", "replyTo", "fromName", "dailyCap"],
   workflow: ["kind", "input", "workflow"],
   vendor: ["kind", "input", "profile", "secret", "method", "path", "query", "body", "response", "dailyCap"],
+  ai: ["kind", "charter", "tools", "dailyBudgetUsd"],
 };
 
 function parseOutboundAction(alias: string, kind: DemoActionKind, spec: Record<string, unknown>, where: string, errors: string[]): DeclaredAction | null {
   const before = errors.length;
+  if (kind === "ai") {
+    for (const key of Object.keys(spec)) {
+      if (!OUTBOUND_KEYS.ai.includes(key)) errors.push(`${where}: unknown setting "${key}" for an ai action.`);
+    }
+    const ai = parseAssistant(spec, where, errors);
+    return errors.length === before && ai
+      ? { alias, kind, database: "", fields: [], view: null, limit: 0, rows: "all", input: [], email: null, workflow: null, vendor: null, dailyCap: null, ai }
+      : null;
+  }
   const input = parseInputs(spec.input, where, errors);
   for (const key of Object.keys(spec)) {
     if (!OUTBOUND_KEYS[kind].includes(key)) errors.push(`${where}: unknown setting "${key}" for a ${kind} action.`);
@@ -512,6 +540,8 @@ export interface DemoBackendSummary {
   env: Array<{ id: string; title: string; linked: boolean; names: string[] }>;
   /** Inbound webhooks in the file as it stands; `path` is what the vendor is given (on the demo host). */
   hooks: Array<{ name: string; verifier: string; target: string; path: string }>;
+  /** The demo's assistant (L5) as the file stands, or null. */
+  assistant: { alias: string; charterTitle: string; dailyBudgetUsd: number; tools: string[] } | null;
   /** Vendor records demo actions created (V9), newest first, not yet deleted. */
   records: Array<{ eventId: string; vendor: string; id: string; alias: string; at: string }>;
 }
