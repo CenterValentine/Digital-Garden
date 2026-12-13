@@ -8,6 +8,8 @@
  *    a second writer would be a way to mint members.
  * 3. Garden-held n8n secrets round-trip, are bound to their user, refuse tampering
  *    and rotate through the keyring.
+ * 4. Entry tickets: signed for one n8n origin, short-lived, unique, carrying a
+ *    credential only the Worker's key opens; `next` can't leave n8n.
  */
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -29,6 +31,13 @@ import {
   openN8nSecrets,
   sealN8nSecrets,
 } from "../extensions/workflows/server/n8n-access/secrets";
+import {
+  issueN8nTicket,
+  n8nTicketPublicJwks,
+  safeN8nNext,
+  TICKET_ISSUER,
+} from "../extensions/workflows/server/n8n-access/ticket";
+import { compactDecrypt, compactVerify, decodeProtectedHeader, exportJWK, generateKeyPair, importJWK } from "jose";
 
 let failures = 0;
 function check(name: string, ok: boolean, detail?: string) {
@@ -179,8 +188,48 @@ check("detector ignores other tables",
   if (saved === undefined) delete process.env.N8N_SECRETS_KEYS; else process.env.N8N_SECRETS_KEYS = saved;
 }
 
-if (failures > 0) {
-  console.error(`\n${failures} check(s) failed.`);
-  process.exit(1);
+// ── 4. Entry tickets ─────────────────────────────────────────────────────────
+async function ticketChecks() {
+  const sign = await generateKeyPair("ES256", { extractable: true });
+  const enc = await generateKeyPair("ECDH-ES", { crv: "P-256", extractable: true });
+  process.env.N8N_TICKET_SIGNING_KEY = JSON.stringify(await exportJWK(sign.privateKey));
+  process.env.N8N_TICKET_KID = "test-1";
+  process.env.N8N_WORKER_ENC_PUBLIC_KEY = JSON.stringify(await exportJWK(enc.publicKey));
+  const rejects = async (fn: () => Promise<unknown>) => { try { await fn(); return false; } catch { return true; } };
+
+  const base = { userId: "u1", role: "member", n8nOrigin: "https://n8n.thinketh.is", next: "/workflow/abc" };
+  const t1 = await issueN8nTicket({ ...base, cred: { email: "m@example.com", password: "Pw1secret" } });
+  const t2 = await issueN8nTicket(base);
+  const { payload } = await compactVerify(t1, await importJWK(n8nTicketPublicJwks().keys[0], "ES256"));
+  const claims = JSON.parse(new TextDecoder().decode(payload)) as Record<string, unknown>;
+  const life = Number(claims.exp) - Number(claims.iat);
+  check("a ticket verifies with the published public key", claims.iss === TICKET_ISSUER && claims.sub === "u1");
+  check("a ticket names one n8n origin and lives 60 s", claims.aud === "https://n8n.thinketh.is" && life === 60);
+  check("the header names the key id and type", decodeProtectedHeader(t1).kid === "test-1" && decodeProtectedHeader(t1).typ === "dg-n8n-ticket+jwt");
+  const t2claims = JSON.parse(Buffer.from(t2.split(".")[1], "base64url").toString()) as Record<string, unknown>;
+  check("each ticket has its own jti", typeof claims.jti === "string" && claims.jti !== t2claims.jti);
+  check("the password is not readable in the ticket", !t1.includes("Pw1secret") && !Buffer.from(t1.split(".")[1], "base64url").toString().includes("Pw1secret"));
+  const opened = await compactDecrypt(String(claims.cred), enc.privateKey);
+  check("only the Worker key opens the credential", JSON.parse(new TextDecoder().decode(opened.plaintext)).password === "Pw1secret");
+  const other = await generateKeyPair("ECDH-ES", { crv: "P-256" });
+  check("another key cannot open the credential", await rejects(() => compactDecrypt(String(claims.cred), other.privateKey)));
+  check("an owner ticket carries no credential", t2claims.cred === undefined);
+  check("a ticket for a non-n8n origin is refused", await rejects(() => issueN8nTicket({ ...base, n8nOrigin: "https://evil.example" })));
+  check("a ticket for plain http is refused", await rejects(() => issueN8nTicket({ ...base, n8nOrigin: "http://n8n.thinketh.is" })));
+  check("a ticket for the other domain names that domain", (JSON.parse(Buffer.from((await issueN8nTicket({ ...base, n8nOrigin: "https://n8n.davidvalentine.org" })).split(".")[1], "base64url").toString()) as { aud: string }).aud === "https://n8n.davidvalentine.org");
+  check("next refuses other hosts and gate paths",
+    safeN8nNext("//evil.example") === "/home/workflows" && safeN8nNext("https://evil.example") === "/home/workflows" &&
+    safeN8nNext("/\\evil") === "/home/workflows" && safeN8nNext("/__dg/enter") === "/home/workflows" &&
+    safeN8nNext("/workflow/1") === "/workflow/1");
+  check("the JWKS never includes the private key", !("d" in n8nTicketPublicJwks().keys[0]));
 }
-console.log("\nn8n gate checks passed.");
+
+void ticketChecks()
+  .catch((error) => check("ticket checks ran", false, String(error)))
+  .then(() => {
+    if (failures > 0) {
+      console.error(`\n${failures} check(s) failed.`);
+      process.exit(1);
+    }
+    console.log("\nn8n gate checks passed.");
+  });
