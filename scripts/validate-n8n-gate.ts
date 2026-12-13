@@ -239,6 +239,7 @@ async function workerChecks() {
   check("keys, password, 2FA and resets are owner-only in a browser",
     ["/rest/api-keys", "/rest/api-keys/scopes", "/rest/me/password", "/rest/mfa/enable", "/rest/forgot-password", "/rest/change-password"]
       .every((p) => c(p).access === "gated" && c(p).ownerOnly === true));
+  check("members can read but not change their n8n profile", c("/rest/me").ownerOnlyWrites === true && !c("/rest/me").ownerOnly);
   check("the editor and its API need the gate", c("/").access === "gated" && c("/rest/workflows").access === "gated" && c("/rest/push").access === "gated");
   check("double slashes can't sneak past the policy", c("//api/v1/workflows").access === "garden" && c("/webhook//x").access === "public" && c("//rest/api-keys").ownerOnly === true);
   check("look-alike hosts are not served", worker.apexOfN8nHost("n8n.thinketh.is.evil.com") === null && worker.apexOfN8nHost("N8N.Thinketh.is") === "thinketh.is");

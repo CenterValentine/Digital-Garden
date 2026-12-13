@@ -28,6 +28,8 @@ export interface PathRule {
   ownerOnly?: boolean;
   /** For "gated": also allowed with the garden header (server-side account calls). */
   gardenToo?: boolean;
+  /** For "gated": members may read but not change it (their email is the garden's login key). */
+  ownerOnlyWrites?: boolean;
 }
 
 const PUBLIC_PREFIXES = [
@@ -61,6 +63,7 @@ export function classifyPath(pathname: string): PathRule {
     return { access: "gated", ownerOnly: true };
   }
   if (p === "/rest/login") return { access: "gated", gardenToo: true };
+  if (p === "/rest/me") return { access: "gated", ownerOnlyWrites: true };
   return { access: "gated" };
 }
 

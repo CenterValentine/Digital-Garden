@@ -21,7 +21,13 @@ export async function POST(request: NextRequest) {
   try {
     const gardenHost = requestGardenHost(request.headers);
     const origin = request.headers.get("origin");
-    if (!origin || new URL(origin).host !== gardenHost) {
+    let originHost = "";
+    try {
+      originHost = origin ? new URL(origin).host : "";
+    } catch {
+      originHost = "";
+    }
+    if (!originHost || originHost !== gardenHost) {
       return errorResponse(403, "FORBIDDEN", "Cross-site ticket requests are refused.");
     }
     const session = await requireRole("member");

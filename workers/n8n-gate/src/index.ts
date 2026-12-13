@@ -316,7 +316,8 @@ export default {
       env.GATE_COOKIE_SECRET
     );
     if (!gate) return bounce(request, url);
-    if (rule.ownerOnly && isManaged(gate)) {
+    const writes = request.method !== "GET" && request.method !== "HEAD";
+    if ((rule.ownerOnly || (rule.ownerOnlyWrites && writes)) && isManaged(gate)) {
       return json({ message: "Managed by the garden for your account." }, 403);
     }
     return proxy(request, url, gate);
