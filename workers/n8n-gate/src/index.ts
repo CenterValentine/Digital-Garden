@@ -160,13 +160,15 @@ async function session(request: Request, env: Env, url: URL): Promise<Response> 
     const cred = await openCredential(env, claims.cred).catch(() => null);
     if (cred && validBrowserId(body.b)) {
       em = cred.email.toLowerCase();
+      // n8n unreachable → no automatic sign-in (the editor then shows the
+      // unavailable page through proxy()); never a Worker exception.
       const login = await fetch(`${url.origin}/rest/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "browser-id": body.b },
         body: JSON.stringify({ emailOrLdapLoginId: cred.email, password: cred.password }),
         redirect: "manual",
-      });
-      if (login.ok) {
+      }).catch(() => null);
+      if (login?.ok) {
         for (const c of setCookies(login.headers)) headers.append("Set-Cookie", c);
         signedIn = true;
       }
@@ -236,6 +238,11 @@ function bounce(request: Request, url: URL): Response {
   return json({ message: "Open the workflow editor from the garden." }, 401);
 }
 
+const UNAVAILABLE_HTML =
+  '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Unavailable</title>' +
+  '<body style="font:14px system-ui,sans-serif;display:grid;place-items:center;height:100vh;margin:0;color:#555">' +
+  "<p>n8n Flows aren't available right now. Contact the garden's admin.</p></body>";
+
 async function proxy(request: Request, url: URL, gate: GateClaims | null): Promise<Response> {
   const headers = new Headers(request.headers);
   headers.delete("X-DG-Gate");
@@ -244,7 +251,18 @@ async function proxy(request: Request, url: URL, gate: GateClaims | null): Promi
   else headers.delete("Cookie");
 
   // Same-zone subrequest: goes to the origin (the tunnel), not back into this Worker.
-  const upstream = await fetch(new Request(request, { headers }));
+  let upstream: Response;
+  try {
+    upstream = await fetch(new Request(request, { headers }));
+  } catch {
+    // The origin is unreachable (home server off, tunnel down). A thrown fetch
+    // would surface as Cloudflare's generic 500; a 502 is what the garden reads
+    // as "unavailable". Deliberately generic text (owner, 2026-12-13).
+    return new Response(UNAVAILABLE_HTML, {
+      status: 502,
+      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+    });
+  }
   if (upstream.status === 101) return upstream; // the editor's live (WebSocket) channel
 
   const path = url.pathname.replace(/\/+$/, "") || "/";

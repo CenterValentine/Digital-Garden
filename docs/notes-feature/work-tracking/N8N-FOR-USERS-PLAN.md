@@ -122,7 +122,14 @@ decided: 2026-12-12 (§0)
    - `pnpm n8n:gate:keys` and `pnpm n8n:gate:probe`. **Still owed at deploy:** the leak crawl as a test member, the `/rest/push` origin check on the davidvalentine host, and confirming `DELETE /rest/api-keys/:id`
 4. **Desktop:** thinketh default and Pop out in an in-app window.
 5. **n8n email:** Resend SMTP and rendered templates.
-6. **Then MCP editing** through each user's own key, with version checks so a stale canvas can't silently overwrite an edit.
+6. ✅ **MCP editing** through each user's own key (2026-12-13, branch `feat/n8n-mcp-editing`):
+   - tools `garden_n8n_read` / `garden_n8n_edit` / `garden_n8n_create` / `garden_n8n_runs` (`lib/domain/mcp/tools/n8n.ts`); editing and creating need the `garden:workflows` grant
+   - pure engine `engines/n8n/edit-ops.ts` (ops, version hash over name/nodes/connections/settings, garden wiring guard, n8n's PUT allowlists from its `openapi.yml`); service `engines/n8n/flow-edit.ts`
+   - overwrite safety: `expectVersion` + a re-read right before the PUT; n8n 2.10 refuses an editor save over a newer copy (`_detectConflicts`) but doesn't push API edits to open editors, so edits stamp `metadata.n8n.agentEdit` and the viewer polls `GET /api/workflows/n8n/agent-edit` (15 s, only while the editor is on screen) and offers Reload
+   - n8n 2.x public-API PUT force-saves and **publishes at once if the flow is active**; a 400 after the save (publish failed) is reported as "saved, but…"
+   - only `mode: "native"` flows are editable; the Webhook trigger at the garden's path must stay, `errorWorkflow` / `availableInMCP` / `callerPolicy` / `callerIds` are protected
+   - unreachable workflow server (owner, 2026-12-13: the box will be switched off at times): `N8nUnavailableError` from both n8n clients on a network failure, timeout or 502–504 / 520–530; every MCP n8n tool, the ticket route and the create route answer one generic message ("n8n Flows aren't available right now — contact the garden's admin"; nothing about servers or power, per the owner); create pings n8n before minting a callback token; the Worker returns a generic 502 page when its origin fetch throws
+   - gate `pnpm n8n:edit:check`
 7. **Then sharing (D12):** the projection and its canary gate, view mode, and the `run` stub (D13).
 
 **Owner setup steps** (the spike, then deploy): [`N8N-GATE-SETUP.md`](../infrastructure/N8N-GATE-SETUP.md).

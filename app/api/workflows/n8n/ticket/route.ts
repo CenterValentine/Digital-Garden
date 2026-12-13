@@ -16,6 +16,7 @@ import {
   requestGardenHost,
 } from "@/extensions/workflows/server/n8n-access/entry";
 import { N8nAccountError } from "@/extensions/workflows/server/n8n-access/account";
+import { isN8nOffline } from "@/extensions/workflows/server/engines/n8n/client";
 
 export async function POST(request: NextRequest) {
   try {
@@ -45,6 +46,13 @@ export async function POST(request: NextRequest) {
     }
     if (error instanceof Error && error.message.startsWith("Insufficient permissions")) {
       return errorResponse(403, "FORBIDDEN", "n8n Flows are available to members. Ask the owner for access.");
+    }
+    if (isN8nOffline(error)) {
+      return errorResponse(
+        503,
+        "N8N_UNAVAILABLE",
+        "n8n Flows aren't available right now. Contact the garden's admin."
+      );
     }
     if (error instanceof N8nAccountError) {
       // Details (n8n's own error text) go to the server log, not the browser.

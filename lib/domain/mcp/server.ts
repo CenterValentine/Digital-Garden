@@ -63,6 +63,10 @@ import {
   uploadFileInput,
   writeCodeInput,
   writeNoteInput,
+  n8nCreateInput,
+  n8nEditInput,
+  n8nReadInput,
+  n8nRunsInput,
   CELL_VALUE_LEGEND,
 } from "./schemas";
 import { read, search, tree } from "./tools/read";
@@ -76,6 +80,7 @@ import { chatInScope, readChat, searchChats } from "./tools/chats";
 import { reportIssue } from "./tools/issues";
 import { cardFacts, itemStatus } from "./tools/card";
 import { APP_ONLY_TOOL_META, CARD_MIME, CARD_TOOL_META, NOTE_CARD_HTML, NOTE_CARD_RESOURCE_META, NOTE_CARD_URI, withCardMeta } from "./cards/note-card";
+import { n8nCreate, n8nEdit, n8nRead, n8nRuns } from "./tools/n8n";
 import { demoCheck, demoCreate, demoData, demoDelete, demoEdit, demoFiles, demoPublish, demoRead, demoRender, demoRun, demoSearch, demoWrite, dependencyRequest, dependencyStatusTool } from "./tools/demos";
 import { DEMO_SERVER_INSTRUCTIONS } from "@/extensions/live-demos/lib/ai-guidance";
 import { REPORT_ISSUE_PROMPT, listCharterPrompts, renderCharter } from "./prompts";
@@ -97,6 +102,7 @@ Two writable text slots on every item: its NOTES (a note's body, or the notes pa
 Leave any \`\`\`dg-block fences exactly as read. Never create at the garden root. Chats are a separate tool pair (garden_chats_search, garden_chat_read) and read-only.
 Items marked CHARTER are the user's operating procedures for recurring tasks. When one is involved, read it with garden_read (its default read is the compiled procedure) and follow it — standing rules always, phases in order — rather than summarising it or improvising.
 Results that name an item end with "Open in the garden: <link>" (structuredContent.openUrl; lists give one openUrlTemplate). After you create or change something, offer that link so the user can open it in the app.
+n8n Flows (workflows the user authors in n8n's editor; find them with garden_search types ["workflow"]): garden_n8n_read gives the workflow JSON and its version; garden_n8n_edit changes it by ops with expectVersion (all or nothing; refused with the current copy if the user saved meanwhile) — read before you edit, change only what was asked, and keep the garden's Webhook trigger and DG callback steps; garden_n8n_runs shows recent runs' status and errors; garden_n8n_create starts a new flow in a folder. An active flow's edits are live at once — say so.
 If a tool fails twice with the same internal error, or a result contradicts what you just read, file it with garden_report_issue (never paste note content), then continue on a safer path.
 ${DEMO_SERVER_INSTRUCTIONS}`;
 
@@ -522,6 +528,55 @@ export function createGardenMcpServer(server: McpServer): void {
       annotations: READ,
     },
     withSession(async (s, args) => dependencyStatusTool(s.scope, args))
+  );
+
+  // ── n8n Flows (N8N-FOR-USERS-PLAN §0 step 6) ──────────────────────────
+  // Every call acts with the flow owner's OWN n8n key (n8nAuthFor).
+  server.registerTool(
+    "garden_n8n_read",
+    {
+      title: "Read an n8n Flow",
+      description:
+        "Read an n8n Flow's workflow: an outline (nodes and wires), the full n8n JSON (or just the nodes you name), whether it's active, and its version — which garden_n8n_edit needs. Large flows return the outline; then ask for nodes by name.",
+      inputSchema: n8nReadInput,
+      annotations: READ,
+    },
+    withSession(async (s, args) => n8nRead(s.scope, args))
+  );
+
+  server.registerTool(
+    "garden_n8n_edit",
+    {
+      title: "Edit an n8n Flow",
+      description:
+        "Change an n8n Flow authored in n8n: add, update, rename or remove nodes, wire or unwire them, rename the workflow or set its settings — or replace it whole. Ops apply in order to one copy and save once, all or nothing, only if the flow still has expectVersion; otherwise nothing is saved and the current outline comes back. Make only the changes the user asked for. The garden's Webhook trigger must stay (Run starts the flow through it) and a DG callback step should finish the run. An active flow's changes are live at once. Credentials are referenced by id ({type: {id, name}}); this tool can't create or read credential secrets — the user adds those in n8n.",
+      inputSchema: n8nEditInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:workflows", "edit n8n Flows") ?? n8nEdit(s.scope, args))
+  );
+
+  server.registerTool(
+    "garden_n8n_create",
+    {
+      title: "Create an n8n Flow",
+      description:
+        "Create a new n8n Flow in a folder: an n8n workflow in the user's own n8n account, starting with the garden's starter nodes (a Webhook the garden's Run calls, and steps that report back), plus its item in the file tree. Then build it with garden_n8n_edit. Only when the user asks for a new flow.",
+      inputSchema: n8nCreateInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:workflows", "create n8n Flows") ?? n8nCreate(s.scope, args))
+  );
+
+  server.registerTool(
+    "garden_n8n_runs",
+    {
+      title: "See an n8n Flow's recent runs",
+      description: "Recent runs of an n8n Flow, newest first: status, start time, the last node reached, and error messages by node. Node output data isn't returned. Use it to check a change worked, or to find why a run failed.",
+      inputSchema: n8nRunsInput,
+      annotations: READ,
+    },
+    withSession(async (s, args) => n8nRuns(s.scope, args))
   );
 
   // ── files ─────────────────────────────────────────────────────────────

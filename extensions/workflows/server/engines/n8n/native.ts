@@ -11,6 +11,7 @@ import {
   createN8nWorkflow,
   isN8nConfigured,
   n8nBaseUrl,
+  pingN8n,
   setN8nWorkflowActive,
 } from "./client";
 import { n8nAuthFor } from "../../n8n-access/client-for";
@@ -47,6 +48,8 @@ export async function createNativeN8nFlow(
   const title = input.title?.trim() || "n8n Flow";
   // Owner → instance key; a member's flow is made with their own key, in their space.
   const auth = await n8nAuthFor(ownerId);
+  // Offline workflow server: stop before minting a callback token n8n never gets.
+  await pingN8n(auth);
 
   // Callback credential (service token minted for this flow; n8n encrypts it).
   const minted = await createServiceTokenRecord(ownerId, {
