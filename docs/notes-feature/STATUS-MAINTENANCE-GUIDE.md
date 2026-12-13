@@ -2,6 +2,8 @@
 
 **For AI assistants and human developers**
 
+> **Superseded in part (2026-12-12).** "Recent Completions" is no longer a section of `STATUS.md`: each completion is its own file in [`completions/`](completions/README.md) (and each sprint-log entry in [`work-tracking/sprint-log/`](work-tracking/sprint-log/README.md)), so concurrent PRs never conflict. Wherever this guide says to add an entry to Recent Completions, to keep it to 30 days, or to update `last_updated`, follow the READMEs instead: create a file, and read the log with `pnpm status`. The rest of this guide (work-item emoji, progress, blockers) still applies.
+
 ## Purpose
 
 `STATUS.md` is the **single source of truth** for current development status. It provides a quick snapshot of:
