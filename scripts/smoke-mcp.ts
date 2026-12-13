@@ -50,7 +50,8 @@ async function main() {
   const tools = await client.listTools();
   const names = tools.tools.map((t) => t.name).sort();
   console.log(`tools (${names.length}): ${names.join(", ")}`);
-  expect(names.length === 23, "23 tools (21 + 2 ChatGPT aliases)");
+  // A floor, not an exact count: the surface grows (Live Demos took it from 23 to 37).
+  expect(names.length >= 23 && names.includes("garden_read") && names.includes("search") && names.includes("fetch"), `at least the 23 core tools incl. the ChatGPT aliases (got ${names.length})`);
   for (const t of tools.tools) {
     expect(Boolean(t.annotations), `${t.name} has annotations`);
   }
