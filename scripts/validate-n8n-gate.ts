@@ -6,6 +6,8 @@
  * 2. `User.role` is written in exactly one place: the owner-only role route.
  *    Everything the gate trusts ("member and above") comes from that column, so
  *    a second writer would be a way to mint members.
+ * 3. Garden-held n8n secrets round-trip, are bound to their user, refuse tampering
+ *    and rotate through the keyring.
  */
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -21,6 +23,12 @@ import {
   n8nHostForGardenHost,
   n8nOriginForGardenHost,
 } from "../extensions/workflows/server/n8n-access/hosts";
+import {
+  generateN8nPassword,
+  needsReseal,
+  openN8nSecrets,
+  sealN8nSecrets,
+} from "../extensions/workflows/server/n8n-access/secrets";
 
 let failures = 0;
 function check(name: string, ok: boolean, detail?: string) {
@@ -142,6 +150,34 @@ check("detector allows the guest default on sign-up",
   findRoleWrites("x.ts", `await prisma.user.create({ data: { email, role: "guest" } });`).length === 0);
 check("detector ignores other tables",
   findRoleWrites("x.ts", `await prisma.accountUser.update({ data: { role: "x" } }); const user = 1;`).length === 0);
+
+// ── 3. Garden-held n8n secrets ───────────────────────────────────────────────
+{
+  const k1 = "11".repeat(32);
+  const k2 = "22".repeat(32);
+  const throws = (fn: () => unknown) => { try { fn(); return false; } catch { return true; } };
+  const saved = process.env.N8N_SECRETS_KEYS;
+  process.env.N8N_SECRETS_KEYS = `v1:${k1}`;
+  const secrets = { password: generateN8nPassword(), apiKey: "n8n_api_example" };
+  const a = sealN8nSecrets("user-a", secrets);
+  const b = sealN8nSecrets("user-a", secrets);
+  check("secrets round-trip", JSON.stringify(openN8nSecrets("user-a", a.sealed)) === JSON.stringify(secrets));
+  check("each seal uses a fresh nonce", a.sealed !== b.sealed && a.keyId === "v1");
+  check("secrets are bound to their user", throws(() => openN8nSecrets("user-b", a.sealed)));
+  const parts = a.sealed.split(".");
+  const flipped = parts[3].startsWith("A") ? "B" + parts[3].slice(1) : "A" + parts[3].slice(1);
+  check("a tampered ciphertext is refused", throws(() => openN8nSecrets("user-a", [parts[0], parts[1], parts[2], flipped].join("."))));
+  process.env.N8N_SECRETS_KEYS = `v2:${k2},v1:${k1}`;
+  check("an old key still decrypts after rotation", openN8nSecrets("user-a", a.sealed).apiKey === secrets.apiKey);
+  check("a value under an old key needs resealing", needsReseal(a.sealed) && sealN8nSecrets("user-a", secrets).keyId === "v2");
+  process.env.N8N_SECRETS_KEYS = `v2:${k2}`;
+  check("a dropped key no longer decrypts", throws(() => openN8nSecrets("user-a", a.sealed)));
+  process.env.N8N_SECRETS_KEYS = `v1:${"ab".repeat(16)}`;
+  check("a short key is rejected", throws(() => sealN8nSecrets("user-a", secrets)));
+  const pw = generateN8nPassword();
+  check("generated passwords meet n8n's rules", pw.length >= 8 && pw.length <= 64 && /[0-9]/.test(pw) && /[A-Z]/.test(pw));
+  if (saved === undefined) delete process.env.N8N_SECRETS_KEYS; else process.env.N8N_SECRETS_KEYS = saved;
+}
 
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
