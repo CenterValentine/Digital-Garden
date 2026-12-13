@@ -22,6 +22,7 @@ pnpm dev -wt <name>   # Serve a worktree without cd: first free port 3015–3025
 pnpm wt [days|all]    # List worktrees active in the last 7 days (newest first): name (what -wt takes), branch, last activity, serving/ready/not installed (alias: pnpm worktrees)
 pnpm dev -wt          # No name (or `pnpm dev wt`): CLICK a worktree in the table (or ↑↓ Enter) to serve it; -t still applies
 pnpm wt:install <name>  # Install a worktree's deps to KEEP (not removed when a -wt server stops)
+pnpm desktop:rebuild  # Mac app: Swift File Provider (Release) + Electron package → checks → install to /Applications + open (--no-install / --no-finder / --dmg); agents wrap it in memguard
 pnpm pr-checklist:check # Gate for the dev-only PR checklist pill (lib/features/dev-banner/): ticking a box there ticks it on GitHub via `gh auth token`
 pnpm dev:collab       # Local Hocuspocus (ws://localhost:1234) — REQUIRED in dev, run from the same checkout as pnpm dev
 pnpm build            # tsc + 26 validation gates + lint + 2 workspace smokes, then next build — see "Build pipeline" below

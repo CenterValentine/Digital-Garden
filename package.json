@@ -42,6 +42,7 @@
     "note-save:check": "tsx scripts/validate-note-save-coordinator.ts",
     "pane:paint:check": "tsx scripts/validate-pane-paint.ts",
     "editor-recreation:check": "tsx scripts/validate-editor-recreation.ts",
+    "desktop:rebuild": "node desktop/scripts/rebuild.mjs",
     "desktop:link:check": "tsx scripts/validate-desktop-link.ts",
     "desktop:capture:check": "tsx scripts/validate-desktop-capture.ts",
     "native-shell:contract:check": "tsx scripts/validate-native-shell-contract.ts",
