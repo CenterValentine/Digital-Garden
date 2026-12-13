@@ -1,31 +1,47 @@
 ---
-description: Attempt the high-confidence bugs from this week's plan doc, one PR per bug.
+description: Attempt the high-confidence bugs from the bug-squash plan docs, as commits on the standing bug-squash PR.
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep
 ---
 
-# Bug fixer — plan doc → one PR per bug
+# Bug fixer — plan docs → commits on the standing bug-squash PR
 
-Take this week's `/bug-triage` plan document and actually fix the bugs it marked safe to
-attempt, opening **one pull request per bug**. You never merge anything, and you never
-tick a smoke box — the owner smokes each PR and `/pr-closeout` closes the issue on Friday.
+Take the `/bug-triage` plan documents and fix the bugs they mark safe to attempt. Each fix
+is **one commit on the standing bug-squash PR**, the one open PR labelled `bug-squash`.
+Never open a PR per bug. The owner reviews one round of bug squashing as one PR. You never
+merge anything and you never tick a smoke box: the owner smokes the PR, and `/pr-closeout`
+closes each ticked bug after the merge.
 
 Your output is an honest, reviewable artifact. A PR that says exactly which gates ran and
 what they returned is worth more than one that implies a green it never saw.
 
-## Step 1 — Find this week's plan
-
-The plan doc lives on the triage branch, not on `main` — the triage run opens it as a
-draft PR that is usually still unmerged when you run.
+## Step 1 — Find the standing PR and its plans
 
 ```bash
-git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-git branch -r --list 'origin/chore/bug-triage-*' | sort | tail -1
-git show <that branch>:docs/notes-feature/work-tracking/bug-squash/BUG-SQUASH-<week>.md
+gh pr list --state open --label bug-squash \
+  --json number,title,headRefName,body,createdAt --jq 'sort_by(.createdAt)'
 ```
 
-If no triage branch exists, or it carries no plan doc, **stop and report that**. Do not
-fall back to triaging the issues yourself — planning is `/bug-triage`'s job and doing it
-here would skip the liveness gate and the ranking policy entirely.
+Use the oldest if there is more than one, and name the others in your report. If **none**
+is open, **stop and report that**. `/bug-triage` opens the standing PR. Do not open one
+yourself, and do not triage the issues yourself. Planning is `/bug-triage`'s job, and doing
+it here would skip the liveness gate and the ranking policy.
+
+Check out its branch and bring it up to date with `main`, so each fix is built and gated
+against current code:
+
+```bash
+git fetch origin main <headRefName>
+git checkout -B <headRefName> origin/<headRefName>
+git merge --no-edit origin/main
+```
+
+If the merge conflicts, run `git merge --abort`, stop, and report. Do not resolve conflicts
+in code you did not write.
+
+The candidates are the bugs planned in `docs/notes-feature/work-tracking/bug-squash/` on
+this branch whose issue is **still open** (`gh issue view <n> --json state`) and that have
+**no `Smoke #<n>` line in the PR body yet**. Take the newest week's doc first. Go to older
+docs only when the newer ones leave fewer than three eligible bugs.
 
 ## Step 2 — Decide what you are competent to attempt
 
@@ -62,13 +78,13 @@ fired" while the answer was two `if` statements in the components it names.)
 | `extensions/publishing/blocks/**` | five required surfaces and a post-merge Hocuspocus redeploy |
 | A new extension module | the templates → block → extension ladder is a design decision, not a bug fix |
 
-**Attempt at most three bugs per run.** Three reviewable PRs beat six you will not read,
+**Attempt at most three bugs per run.** Three reviewable fixes beat six you will not read,
 and the run has to finish. Report every bug you skipped and the specific condition that
 disqualified it — a silent cap reads as "nothing else was fixable", which is a lie.
 
 If your work on a bug reveals that it *does* reach an excluded area — you discover the
-real fix is in the collab path — **stop that bug immediately**, discard the branch, and
-report it. Do not push a partial fix, and do not route around the exclusion.
+real fix is in the collab path — **stop that bug immediately**, discard its work (Step 4),
+and report it. Do not push a partial fix, and do not route around the exclusion.
 
 ## Step 3 — Prepare the environment once
 
@@ -80,13 +96,13 @@ pnpm install --frozen-lockfile
 npx prisma generate
 ```
 
-Do this once, before the first bug, not per branch.
+Do this once, before the first bug, not per bug.
 
-## Step 4 — Fix each bug on its own branch off `main`
+## Step 4 — One commit per bug, on the standing branch
 
-```bash
-git checkout -b fix/bug-<n>-<short-slug> main
-```
+Before starting a bug, note the commit you are on (`git rev-parse HEAD`). If you abandon
+the bug, `git reset --hard <that sha>`. This discards only your own unpushed work for that
+bug. Never reset past it, and never rewrite a commit that is already on the remote.
 
 Follow the plan's **Approach**, but the plan is a starting point, not an instruction you
 must obey — if the code contradicts it, trust the code and say so in the PR. Read the
@@ -94,12 +110,16 @@ surrounding code and match its conventions: this repo has a house style, and a f
 reads as foreign is a worse fix.
 
 Keep each change **minimal and on-topic**. Do not opportunistically refactor, reformat, or
-fix unrelated things you notice; note them for the owner instead. A one-bug PR that also
+fix unrelated things you notice; note them for the owner instead. A fix commit that also
 rewrites a neighbouring component is not reviewable.
+
+Commit each bug's fix as one commit, titled `fix(<area>): <what changed>`. Describe the
+change, not the issue number, and name the issue in the commit body.
 
 ## Step 5 — Gates, reported honestly
 
-Run in order. Each gates the next:
+Run them for each bug before you commit it, in this order. Each step must pass before the
+next one runs:
 
 ```bash
 pnpm typecheck
@@ -112,52 +132,59 @@ NODE_OPTIONS='--max-old-space-size=8192' pnpm build
   never raise the number in `package.json` to get a fix through.
 - **build is best-effort.** It is expensive and may run out of memory or time out in this
   environment. If it does not complete, that is an acceptable outcome — record exactly
-  what happened.
+  what happened. Run it once after the last bug rather than once per bug if time is short,
+  and say which you did.
 
 **Never state that a gate passed unless you ran it and saw it pass.** "build: not run —
 OOM at the compilation phase after 6 min" is a useful sentence. "Gates green" when the
 build never finished is a false report, and the owner merges on the strength of these
 lines.
 
-## Step 6 — One PR per bug
+## Step 6 — Push and update the standing PR
 
 ```bash
-git push -u origin fix/bug-<n>-<short-slug>
-gh pr create --base main
+git push origin HEAD:<headRefName>
 ```
 
-Title: `fix(<area>): <what changed>` — describe the change, not the issue number.
+Then edit the PR's **live** body. Fetch it with `gh pr view <n> --json body`, change only
+what is listed below, and write it back with `gh pr edit <n> --body-file`. Never rebuild
+it from scratch. The owner may already have ticked boxes in it, and a rewrite can erase a
+tick.
 
-The body follows this repo's conventions and **must** carry the smoke line verbatim from
-the plan doc, unchecked:
+Under `## Fixes` (replacing `None yet.` the first time), add one entry per bug:
 
 ```markdown
-## Sprint <N> — <theme>
+### #<n> — fix(<area>): <what changed>
 
 <One sentence on the defect and the change.>
 
 - <specific change>
-- <specific change>
 
 Diagnosis: <why it broke, citing `path/to/file.ts:123`>
+Least sure of: <for a medium-confidence fix, the part the smoke test should target>
 
 **Gates:** typecheck ✅ · lint ✅ (no new warnings) · build ⚠️ not completed — OOM after 6 min
+```
 
-## Pre-merge checklist
+Under `## Pre-merge checklist`, append the bug's smoke line **verbatim from the plan doc,
+unchecked**:
 
-- [ ] `pnpm build` green locally
+```markdown
 - [ ] **Smoke #<n>:** <the exact line from the plan doc>
 ```
 
-That smoke line is load-bearing: ticking it is what authorizes Friday's `/pr-closeout` to
-close the issue. Copy it exactly — do not reword it, and do not tick it.
+That smoke line is load-bearing: ticking it is what authorizes `/pr-closeout` to close the
+issue once the PR merges. Copy it exactly. Do not reword it, and do not tick it. Leave
+every existing line exactly as it is, ticked or not, and leave the title and draft state
+alone.
 
 **Never merge.** Never push to `main`. Never tick a checkbox. Never close an issue — this
 command does not touch the issue tracker at all.
 
 ## Step 7 — Report
 
-Finish with a plain summary: a line per bug attempted with its PR number and real gate
-results, a line per bug skipped with the disqualifying condition, and anything you
-abandoned mid-way with the reason. If nothing was eligible, say exactly that — an honest
-empty run is a fine outcome and much better than a speculative fix.
+Finish with a plain summary: the standing PR's number, a line per bug attempted with its
+commit SHA and real gate results, a line per bug skipped with the disqualifying condition,
+and anything you abandoned mid-way with the reason. If nothing was eligible, say exactly
+that and push nothing. An honest empty run is a fine outcome and much better than a
+speculative fix.
