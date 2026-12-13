@@ -141,7 +141,8 @@ check(/"ui\/notifications\/size-changed"/.test(script) && /ResizeObserver/.test(
 check(/"ui\/resource-teardown"/.test(script) && /result:\s*\{\}/.test(script), "the teardown request is answered with an empty result");
 check(/"garden_item_status"/.test(script), "the view asks the garden what is true now");
 check(/\^--\[a-z0-9-\]\+\$/.test(script), "only CSS variable names are applied from the host");
-check(/light-dark\(/.test(style), "the view has its own light/dark fallbacks");
+check(!/var\(--[a-z-]+,(?!\s*(?:light-dark\(|system-ui|\d+px))/.test(style), "every host colour variable falls back to a light-dark() pair, so the card reads in either theme");
+check((style.match(/light-dark\(/g) ?? []).length >= 8, "the view carries its own light/dark pairs");
 check(/role="status"/.test(html) && /aria-live="polite"/.test(html), "status text is announced politely");
 check(/:focus-visible/.test(style), "the Open link shows keyboard focus");
 
