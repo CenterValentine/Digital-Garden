@@ -501,3 +501,72 @@ export const demoRenderInput = z.object({
 export const demoCheckInput = z.object({
   demoId: demoIdField,
 });
+
+// ── n8n Flows (N8N-FOR-USERS-PLAN §0 step 6) ─────────────────────────────
+
+const flowIdField = z.string().describe('An n8n Flow\'s content id (UUID). Find flows with garden_search (types: ["workflow"]).');
+
+export const n8nReadInput = z.object({
+  flowId: flowIdField,
+  nodes: z
+    .array(z.string())
+    .max(40)
+    .optional()
+    .describe("Node names to return in full (parameters, credentials, position). Omit for the whole workflow, or for an outline when the workflow is large."),
+  outline: z.boolean().optional().describe("true: only the outline (node list + wires) and the version, no node JSON. Default false."),
+});
+
+/**
+ * ONE flat op object instead of a union per op (the flat-schema rule above):
+ * `op` picks which of the optional fields apply, and execute judges.
+ */
+const n8nEditOp = z.object({
+  op: z
+    .enum(["add_node", "update_node", "rename_node", "remove_node", "connect", "disconnect", "set_name", "set_settings", "replace"])
+    .describe(
+      "add_node {node}; update_node {name, parameters?, replaceParameters?, set?}; rename_node {name, to} (wires and $('Name') expressions follow); remove_node {name} (its wires go too); connect / disconnect {from, to, output?, input?, type?}; set_name {name} (the workflow's name); set_settings {settings}; replace {workflow: {nodes, connections, settings?, name?}} — a full rewrite, only when most of the flow changes."
+    ),
+  name: z.string().optional().describe("The node to change (update_node, rename_node, remove_node), or the new workflow name (set_name)."),
+  to: z.string().optional().describe("rename_node: the new node name. connect/disconnect: the target node's name."),
+  from: z.string().optional().describe("connect/disconnect: the source node's name."),
+  output: z.number().int().min(0).optional().describe("connect/disconnect: the source output index (default 0; an IF node's false branch is 1). disconnect without it removes every wire from→to."),
+  input: z.number().int().min(0).optional().describe("connect/disconnect: the target input index (default 0)."),
+  type: z.string().optional().describe('connect/disconnect: the connection type (default "main"; AI sub-nodes use e.g. "ai_languageModel", "ai_tool").'),
+  node: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .describe("add_node: the node as n8n JSON — name and type required (e.g. \"n8n-nodes-base.httpRequest\"), typeVersion, parameters, credentials ({type: {id, name}}) optional. Position defaults to the right of the flow."),
+  parameters: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .describe("update_node: parameter keys to set, merged into the node's parameters (null removes a key). Nested objects are replaced whole, so send the full sub-object."),
+  replaceParameters: z.boolean().optional().describe("update_node: true replaces all parameters with `parameters` instead of merging. Default false."),
+  set: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .describe("update_node: other node fields — typeVersion, position [x, y], credentials, disabled, notes, onError, retryOnFail, maxTries, alwaysOutputData, executeOnce. null removes one. Not name (use rename_node), id or webhookId."),
+  settings: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .describe("set_settings: workflow settings to set (timezone, executionTimeout, saveExecutionProgress, saveManualExecutions, saveDataErrorExecution, saveDataSuccessExecution, executionOrder, timeSavedPerExecution)."),
+  workflow: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .describe("replace: {nodes, connections, settings?, name?} in n8n's own JSON shape."),
+});
+
+export const n8nEditInput = z.object({
+  flowId: flowIdField,
+  expectVersion: z.string().describe("The version from your last garden_n8n_read (or the last edit's result). Refused, with the current copy, if the flow changed since."),
+  ops: z.array(n8nEditOp).min(1).max(40).describe("Changes applied in order to one copy, then saved once — all or nothing."),
+});
+
+export const n8nCreateInput = z.object({
+  parentId: z.string().describe("The folder to create the flow in (garden_list_tree). Never the garden root."),
+  title: z.string().min(1).max(120).describe("The flow's name, shown in the file tree and in n8n."),
+});
+
+export const n8nRunsInput = z.object({
+  flowId: flowIdField,
+  limit: z.number().int().min(1).max(10).optional().describe("How many recent runs, newest first. Default 5."),
+});

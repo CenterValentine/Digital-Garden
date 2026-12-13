@@ -183,6 +183,56 @@ export async function getN8nWorkflow(
   }
 }
 
+/**
+ * The whole workflow object as n8n returns it (nodes, connections, settings,
+ * active, updatedAt, …), for editing. null when n8n says 404.
+ */
+export async function getN8nWorkflowRaw(
+  workflowId: string,
+  auth?: N8nAuth
+): Promise<Record<string, unknown> | null> {
+  try {
+    const result = await n8nFetch<Record<string, unknown> | { data: Record<string, unknown> }>(
+      `/workflows/${encodeURIComponent(workflowId)}`,
+      { method: "GET" },
+      auth
+    );
+    return unwrap(result);
+  } catch (error) {
+    if (error instanceof N8nRequestError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+/** PUT a full workflow body and return n8n's saved copy. n8n 2.x publishes at once if the flow is active. */
+export async function putN8nWorkflowRaw(
+  workflowId: string,
+  body: unknown,
+  auth?: N8nAuth
+): Promise<Record<string, unknown>> {
+  const result = await n8nFetch<Record<string, unknown> | { data: Record<string, unknown> }>(
+    `/workflows/${encodeURIComponent(workflowId)}`,
+    { method: "PUT", body },
+    auth
+  );
+  return unwrap(result);
+}
+
+/** Recent executions of one workflow, newest first, with their run data (for error summaries). */
+export async function listN8nExecutionsRaw(
+  workflowId: string,
+  limit: number,
+  auth?: N8nAuth
+): Promise<Array<Record<string, unknown>>> {
+  const qs = new URLSearchParams({ workflowId, limit: String(limit), includeData: "true" });
+  const result = await n8nFetch<{ data?: Array<Record<string, unknown>> }>(
+    `/executions?${qs.toString()}`,
+    { method: "GET" },
+    auth
+  );
+  return Array.isArray(result?.data) ? result.data : [];
+}
+
 export async function setN8nWorkflowActive(
   workflowId: string,
   active: boolean,
