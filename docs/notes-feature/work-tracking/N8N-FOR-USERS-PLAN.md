@@ -31,6 +31,8 @@ decided: 2026-12-12 (§0)
 | D9 | **Desktop moves to `thinketh.is`** (`DEFAULT_PACKAGED_APP_URL`), and Pop out to an n8n host opens an in-app window that shares `persist:garden`. One desktop rebuild; existing installs sign in once on the new domain. |
 | D10 | **Google sign-in reaches n8n only through the garden.** Free n8n has no outside login; Google → garden → ticket → automatic n8n sign-in covers it. |
 | D11 | **n8n → garden callbacks keep the per-flow service tokens.** The §4 OAuth consent was not taken up this round. |
+| D12 | **Sharing goes through one projection, never the workflow itself** (approved 2026-12-12; built after MCP editing). `projectWorkflowForSharing()` is the ONLY path from a workflow's JSON to anyone but its owner (MCP reads included). It keeps only what's listed as safe. **Structure only** is the default: node types, names, layout, connections, sticky notes, and credentials shown by type only. **Structure + settings** is opt-in per share: it adds settings that pass a cleaner, with trigger addresses replaced and secret-looking values and own-host addresses hidden. The owner reviews "exactly what they'll see"; the share is a snapshot of that review. The garden renders it in its own canvas (never n8n's preview pointed at our n8n, never n8n's hosted preview). Recipients: named garden users, `member` and above; revocable; views logged. Gate: fixture workflows with planted canary secrets in every leak spot (trigger paths, credential refs, inline headers and query keys, URLs with a username or password, Code strings, `pinData`, `staticData`, `meta`, `$env` names); none may survive; mutation-tested. Runs are never shared. |
+| D13 | **"Make my own copy": backlog** (about a day: the settings-level projection imported through the viewer's own key, fresh trigger addresses, garden callback steps rebuilt with the viewer's own credential). **"Run it for me": undecided.** Stub it now: the share-mode type includes `run`, the UI shows it disabled ("Coming later"), and its route answers 501. It will run with the sharer's accounts and show only the final step's output, so it needs per-share consent. |
 
 ### How "member" can't be spoofed
 
@@ -96,6 +98,9 @@ decided: 2026-12-12 (§0)
 4. **Desktop:** thinketh default and Pop out in an in-app window.
 5. **n8n email:** Resend SMTP and rendered templates.
 6. **Then MCP editing** through each user's own key, with version checks so a stale canvas can't silently overwrite an edit.
+7. **Then sharing (D12):** the projection and its canary gate, view mode, and the `run` stub (D13).
+
+**Owner setup steps** (the spike, then deploy): [`N8N-GATE-SETUP.md`](../infrastructure/N8N-GATE-SETUP.md).
 
 **Backlog:** two-factor or passkeys for garden password accounts. Once this lands, the garden login is the one lock in front of everything.
 
