@@ -30,6 +30,7 @@
     "extensions:check": "tsx scripts/validate-extensions.ts",
     "n8n:gate:check": "tsx scripts/validate-n8n-gate.ts",
     "n8n:gate:keys": "tsx scripts/n8n-gate-keys.ts",
+    "n8n:gate:probe": "tsx scripts/n8n-gate-probe.ts",
     "reader:check": "tsx scripts/validate-reader.ts",
     "research:check": "tsx scripts/validate-research.ts",
     "research:matrix": "tsx scripts/generate-research-source-matrix.ts",
