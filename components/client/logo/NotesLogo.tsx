@@ -1,25 +1,29 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { isNativeShell } from "@/lib/mobile-bridge/client";
-import StaticCompactLogo from "./StaticCompactLogo";
 
 /**
  * NotesLogo - Minimal logo for the notes navbar
  *
- * Gold ring medallion (56px) with the static tree logo inside.
+ * Gold ring medallion (56px) around the Thinketh neuron tree, the same drawing
+ * the home page header and the Mac app icon use (desktop/scripts/make-icon.mjs).
  *
- * The SVG is designed at 560px scale with 5px strokes. Displayed at 44px those
- * strokes collapse to ~0.4px (invisible at 1x density). Fix: render the SVG at
- * 176px internally, then use CSS transform to scale the wrapper down to 44px so
- * the browser rasterizes at full resolution before downscaling.
+ * Two drawings, one per theme: the pencil sketch on cream in light mode, the
+ * chalk-on-black one in dark mode. Both are opaque squares, so the circular clip
+ * turns each into a coin inside the ring. They are ~1 MB originals; next/image
+ * serves a ~44 px rendition, so the navbar never downloads the full file. The
+ * `dark:` variant follows the `.dark` class the pre-hydration theme script sets,
+ * so the right drawing shows on first paint with no flash.
+ *
+ * Replaced the inline-SVG mark (StaticCompactLogo), which rendered as a single
+ * dot here.
  */
+const DISPLAY_SIZE = 44;
+
 export default function NotesLogo() {
-  // Scale factor: 44 / 176 = 0.25 → strokes render at ~1.6px before downscale
-  const RENDER_SIZE = 176;
-  const DISPLAY_SIZE = 44;
-  const scale = DISPLAY_SIZE / RENDER_SIZE;
   const router = useRouter();
 
   return (
@@ -40,24 +44,31 @@ export default function NotesLogo() {
     >
       {/* Medallion ring */}
       <div className="h-14 w-14 rounded-full border-2 border-gold-primary flex items-center justify-center transition-transform group-hover:scale-105 bg-[var(--background)] shadow-[inset_0_0_0_1px_rgba(139,105,20,0.25)]">
-        {/* Clipping wrapper sized to final display size */}
+        {/* Circular clip sized to the final display size */}
         <div
-          style={{ width: DISPLAY_SIZE, height: DISPLAY_SIZE, overflow: "hidden", position: "relative" }}
+          className="relative overflow-hidden rounded-full"
+          style={{ width: DISPLAY_SIZE, height: DISPLAY_SIZE }}
         >
-          {/* SVG rendered at RENDER_SIZE, scaled down to DISPLAY_SIZE */}
-          <div
-            style={{
-              width: RENDER_SIZE,
-              height: RENDER_SIZE,
-              transform: `scale(${scale})`,
-              transformOrigin: "top left",
-              position: "absolute",
-              top: 0,
-              left: 0,
-            }}
-          >
-            <StaticCompactLogo />
-          </div>
+          {/* Decorative: the link's aria-label names it. Eager: it is in the
+              fixed navbar, above the fold on every page. */}
+          <Image
+            src="/images/logo-tree-day.png"
+            alt=""
+            fill
+            sizes={`${DISPLAY_SIZE}px`}
+            loading="eager"
+            draggable={false}
+            className="object-cover dark:hidden"
+          />
+          <Image
+            src="/images/logo-tree-night.png"
+            alt=""
+            fill
+            sizes={`${DISPLAY_SIZE}px`}
+            loading="eager"
+            draggable={false}
+            className="hidden object-cover dark:block"
+          />
         </div>
       </div>
     </Link>
