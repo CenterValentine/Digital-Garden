@@ -34,6 +34,7 @@ import {
   normalizeSignals,
   publishedMarkdown,
   safeOrigin,
+  withoutRoundTripFences,
   type CrawlerSignals,
 } from "@/lib/domain/publishing/agent-readable";
 
@@ -110,6 +111,7 @@ check(group(withOverride, "GPTBot").startsWith("Disallow: /") && !group(withOver
 check(throws(() => safeOrigin("javascript:alert(1)")) && throws(() => safeOrigin("not a url")), "safeOrigin refuses anything that isn't an http(s) origin");
 check(safeOrigin("https://garden.example/some/path?x=1") === ORIGIN, "safeOrigin keeps only the origin");
 check(throws(() => buildRobotsTxt({ origin: "https://garden.example\nUser-agent: evil", signals: DEFAULT_CRAWLER_SIGNALS })), "a hostile origin is refused, so it can't add a directive");
+check(throws(() => buildSitemapXml({ origin: "javascript:alert(1)", pages: [] })) && throws(() => buildLlmsTxt({ origin: "not a url", siteTitle: "x", pages: [] })), "the sitemap and llms.txt refuse a hostile origin too");
 const platform = buildPlatformRobotsTxt();
 check(/Disallow: \/content/.test(platform) && /Disallow: \/settings/.test(platform) && /Disallow: \/api\//.test(platform), "the app host keeps crawlers out of the IDE, settings and API");
 
@@ -155,6 +157,7 @@ check(!md.includes("DRAWING-DATA") && !md.includes("excalidraw"), "a block with 
 check(md.includes("Inside a column."), "a container block keeps its text");
 check(md.includes("the alias") && !md.includes("WIKI-ID-LEAK"), "a wiki link becomes its label, never its target id");
 check(!md.includes("dg-block"), "no dg-block fence ever reaches a reader");
+check(withoutRoundTripFences("a\n\n```dg-block\nQUJD\n```\n\n\n\nb") === "a\n\nb", "a round-trip fence is dropped from reader Markdown");
 const before = JSON.stringify(body);
 publishedMarkdown({ title: "x", bodyJson: body });
 check(JSON.stringify(body) === before, "the source document is never mutated");
@@ -178,8 +181,14 @@ for (const [file, builder] of [
   const src = read(file);
   check(src.includes(builder) && /siteForRequest\(\)/.test(src), `${file} serves ${builder}) for this host's site`);
 }
+// A host that serves no published site gets nothing of another site's.
+for (const file of ["app/llms.txt/route.ts", "app/sitemap.xml/route.ts"]) {
+  check(/if \(!site\) return new Response\("Not found", \{ status: 404 \}\)/.test(read(file)), `${file} is a 404 on a host with no published site`);
+}
+check(/if \(!site\) return notFound\(\)/.test(mdRoute), "the Markdown route is a 404 on a host with no published site");
+check(/if \(!site\) return new Response\(buildPlatformRobotsTxt\(\)/.test(read("app/robots.txt/route.ts")), "robots.txt gives the app's own rules on a host with no published site");
 check(/state:\s*"published",\s*deletedAt:\s*null/.test(read("lib/domain/publishing/site-agent-data.ts")), "the page list is published, undeleted items only");
-check(/readSiteSignals/.test(read("app/robots.txt/route.ts")), "robots.txt reads the owner's saved signals");
+check(/readSiteSignals\(site\)/.test(read("app/robots.txt/route.ts")) && /buildRobotsTxt\(\{[^}]*\bsignals\b/.test(read("app/robots.txt/route.ts")), "robots.txt serves the owner's saved signals");
 const config = read("next.config.ts");
 check(/source:\s*"\/:path\+\.md"[\s\S]{0,60}destination:\s*"\/api\/public\/markdown\/:path\+"/.test(config), "next.config rewrites /<path>.md to the Markdown route");
 check(/rel="alternate"\s+type="text\/markdown"/.test(read("components/public/renderers/PublicItemRenderer.tsx")), "a published page announces its Markdown alternate");

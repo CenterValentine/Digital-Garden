@@ -222,13 +222,16 @@ export function flattenForReaders(node: JSONContent): JSONContent[] {
   return (node.content ?? []).flatMap(flattenForReaders);
 }
 
+/** Belt and braces: a `dg-block` fence (the editor's round-trip format) is dropped, never shown to a reader. */
+export function withoutRoundTripFences(markdown: string): string {
+  return markdown.replace(/```dg-block[\s\S]*?```/g, "").replace(/\n{3,}/g, "\n\n").trim();
+}
+
 /** The Markdown a reader gets for a published note: safe body → flattened → Markdown, titled. */
 export function publishedMarkdown(input: { title: string; bodyJson: JSONContent }): string {
   const safe = publicSafeBody(input.bodyJson);
   const flat: JSONContent = { type: "doc", content: (safe.content ?? []).flatMap(flattenForReaders) };
-  let body = tiptapToMarkdown(flat).trim();
-  // Belt and braces: a fence that slipped through is dropped, never shown.
-  body = body.replace(/```dg-block[\s\S]*?```/g, "").replace(/\n{3,}/g, "\n\n").trim();
+  const body = withoutRoundTripFences(tiptapToMarkdown(flat));
   const title = oneLine(input.title);
   return `${title ? `# ${title}\n\n` : ""}${body}\n`;
 }
