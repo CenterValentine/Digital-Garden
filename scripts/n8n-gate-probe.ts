@@ -28,6 +28,10 @@ const PROBES: Probe[] = [
   { path: "/webhook/dg-probe-does-not-exist", expect: [404], why: "webhooks reach n8n (unknown path → n8n's 404)" },
 ];
 
+// A file with no import/export is a global script to tsc, so its `main` collides
+// with every other script's `main` (scripts/measure-tool-prefix.ts, TS2393).
+export {};
+
 async function main() {
   let failures = 0;
   for (const host of HOSTS) {
