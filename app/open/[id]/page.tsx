@@ -19,6 +19,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/database/client";
 import { normalizeContentId } from "@/lib/domain/content/open-link";
+import { isOpenIn, type OpenInPreference } from "@/lib/domain/content/open-link-preferences";
+import { getUserSettings } from "@/lib/features/settings/operations";
 import { getCurrentSession } from "@/lib/infrastructure/auth";
 import { OpenLauncher } from "./OpenLauncher";
 
@@ -38,13 +40,21 @@ export default async function OpenPage({ params }: Params) {
 
   const session = await getCurrentSession();
   let inThisAccount: boolean | null = null;
+  // The signed-in person's "Open garden links in" choice (Settings → Links &
+  // Desktop). Null when signed out: the launcher is public, so it falls back to
+  // what this browser remembers.
+  let openIn: OpenInPreference | null = null;
   if (session) {
-    const owned = await prisma.contentNode.findFirst({
-      where: { id: contentId, ownerId: session.user.id, deletedAt: null },
-      select: { id: true },
-    });
+    const [owned, settings] = await Promise.all([
+      prisma.contentNode.findFirst({
+        where: { id: contentId, ownerId: session.user.id, deletedAt: null },
+        select: { id: true },
+      }),
+      getUserSettings(session.user.id),
+    ]);
     inThisAccount = owned !== null;
+    openIn = isOpenIn(settings.links?.openIn) ? settings.links.openIn : null;
   }
 
-  return <OpenLauncher contentId={contentId} inThisAccount={inThisAccount} />;
+  return <OpenLauncher contentId={contentId} inThisAccount={inThisAccount} openIn={openIn} />;
 }

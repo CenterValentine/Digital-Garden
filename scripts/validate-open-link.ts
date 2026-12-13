@@ -19,6 +19,11 @@
  *      goes to `/sign-in?redirect=<path + query>`, the parameter the sign-in page
  *      reads, and every hop back runs ONE `safeRedirectPath`, which keeps the query
  *      and refuses anything that leaves the site (`//x`, `/\x`, tab tricks).
+ *   8. THE PERSON'S CHOICE IS HONOURED, AND EVERY CHOICE HAS A CONTROL. A saved
+ *      "Open garden links in" wins over this browser's guess; "ask" never hands
+ *      off on its own; the desktop hook applies "Where in the app" at the moment a
+ *      link arrives; the settings are registered (schema, defaults, store, page,
+ *      sidebar) and every row carries an (i).
  *   7. EVERY MCP RESULT THAT NAMES AN ITEM LINKS TO IT. Single-item tools end
  *      with `openUrl` (text + structuredContent); lists carry one
  *      `openUrlTemplate`. Errors, refusals and non-UUIDs get no link. The
@@ -37,6 +42,15 @@ import {
   workspacePathFor,
 } from "@/lib/domain/content/open-link";
 import { safeRedirectPath } from "@/lib/infrastructure/auth/safe-redirect";
+import {
+  DEFAULT_OPEN_IN,
+  DEFAULT_PLACEMENT,
+  OPEN_IN_VALUES,
+  PLACEMENT_VALUES,
+  isOpenIn,
+  placementOpenOptions,
+  resolveOpenIn,
+} from "@/lib/domain/content/open-link-preferences";
 import {
   linkedItemId,
   ok,
@@ -215,8 +229,66 @@ check(/withOpenUrl\(result, s\.principal\.origin, linkedItemId\(args, result\)\)
 const instructions = /SERVER_INSTRUCTIONS = `[\s\S]*?`;/.exec(mcpServer)?.[0] ?? "";
 check(/Open in the garden/.test(instructions) && /offer that link/.test(instructions), "the server instructions name the link and tell the model to offer it");
 
+// ── 8. The person's choice ──────────────────────────────────────────────────
+check(DEFAULT_OPEN_IN === "desktop" && DEFAULT_PLACEMENT === "tab", "defaults: try the desktop app, open as a new tab");
+check(resolveOpenIn("browser", null) === "browser", "a saved 'browser' choice is honoured");
+check(resolveOpenIn("ask", null) === "ask", "a saved 'ask' choice is honoured");
+check(resolveOpenIn("desktop", "browser") === "desktop", "a saved account choice beats this browser's flag");
+check(resolveOpenIn(null, "browser") === "browser", "signed out: this browser's 'always browser' flag applies");
+check(resolveOpenIn(null, null) === "desktop", "nothing known: try the desktop app");
+check(resolveOpenIn("nonsense", null) === "desktop", "an unknown stored value falls back to the default");
+check(!isOpenIn("nonsense") && !isOpenIn(undefined) && OPEN_IN_VALUES.every(isOpenIn), "isOpenIn accepts exactly the known values");
+check(JSON.stringify(placementOpenOptions("tab", "a", "b")) === '{"pin":true}', "placement 'tab' pins a new tab in the active pane");
+check(JSON.stringify(placementOpenOptions("current", "a", "b")) === "{}", "placement 'current' replaces the preview tab (no pin)");
+check(JSON.stringify(placementOpenOptions("opposite", "a", "b")) === '{"pin":true,"paneId":"b"}', "placement 'opposite' targets the other pane");
+check(JSON.stringify(placementOpenOptions("opposite", "a", "a")) === '{"pin":true}', "placement 'opposite' with one pane is a new tab");
+check(JSON.stringify(placementOpenOptions("opposite", "a", null)) === '{"pin":true}', "placement 'opposite' with no opposite pane is a new tab");
+check(JSON.stringify(placementOpenOptions("bogus", "a", "b")) === '{"pin":true}', "an unknown placement falls back to a new tab");
+
+// The launcher applies it.
+check(/getUserSettings\(session\.user\.id\)/.test(page) && /openIn=\{openIn\}/.test(page), "the page reads the signed-in person's saved choice and passes it to the launcher");
+check(/resolveOpenIn\(openIn,/.test(launcher), "the launcher resolves the saved choice through resolveOpenIn");
+const askIndex = launcher.search(/if \(asking\) return;/);
+const handoffIndex = launcher.search(/window\.location\.href\s*=\s*appHref/);
+check(askIndex > 0 && handoffIndex > askIndex, "'ask' returns before the launcher hands the link to the app");
+check(/useState<Phase>\(asking \? "choose" : "trying"\)/.test(launcher), "'ask' starts on the choice screen");
+check(/rememberAccountChoice\("browser"\)/.test(launcher) && /keepalive:\s*true/.test(launcher), "'Always open in this browser' is saved to the account and survives the navigation");
+check(/links:\s*\{\s*openIn\s*\}/.test(launcher), "the launcher saves only the links.openIn delta");
+
+// The desktop hook applies placement when the link arrives, not when the page mounted.
+const onMessage = /onNativeShellMessage\(\(message\) => \{[\s\S]*?\n    \}\);/.exec(hook)?.[0] ?? "";
+check(/useSettingsStore\.getState\(\)\.links\?\.placement/.test(onMessage), "the desktop hook reads the placement per message");
+check(/placementOpenOptions\(/.test(onMessage) && /resolveOppositePane\(/.test(onMessage), "the desktop hook turns it into open options through placementOpenOptions");
+
+// Registered everywhere a setting must be.
+const validation = read("lib/features/settings/validation.ts");
+check(/linksSettingsSchema/.test(validation) && /links:\s*linksSettingsSchema/.test(validation), "the links section is in userSettingsSchema");
+check(/z\.enum\(OPEN_IN_VALUES\)/.test(validation) && /z\.enum\(PLACEMENT_VALUES\)/.test(validation), "the schema takes its values from open-link-preferences");
+check(/links:\s*\{\s*openIn:\s*DEFAULT_OPEN_IN,\s*placement:\s*DEFAULT_PLACEMENT/.test(validation), "DEFAULT_SETTINGS carries the links defaults");
+const store = read("state/settings-store.ts");
+check(/setLinksSettings:\s*async/.test(store), "the store has setLinksSettings");
+check(/saveToBackend\(\{\s*links\s*\}/.test(store), "setLinksSettings sends only its delta");
+check(/links:\s*current\.links/.test(store), "the whole-snapshot save list includes links");
+
+// The page: a control and an (i) for every choice.
+const linksPage = read("app/(authenticated)/settings/links/page.tsx");
+for (const value of OPEN_IN_VALUES) {
+  check(new RegExp(`value:\\s*"${value}"`).test(linksPage), `the settings page offers openIn "${value}"`);
+}
+for (const value of PLACEMENT_VALUES) {
+  check(new RegExp(`value:\\s*"${value}"`).test(linksPage), `the settings page offers placement "${value}"`);
+}
+const rows = [...linksPage.matchAll(/<SettingRow\b[\s\S]*?>/g)].map((m) => m[0]);
+check(rows.length >= 2, `the settings page has its rows (${rows.length})`);
+for (const row of rows) check(/\binfo=/.test(row), `every setting row carries an (i): ${/label="([^"]+)"/.exec(row)?.[1]}`);
+check(/href:\s*"\/settings\/links"/.test(read("components/settings/SettingsSidebar.tsx")), "the settings sidebar links to /settings/links");
+const settingRow = read("components/settings/ui/SettingRow.tsx");
+check(/info\?:\s*string/.test(settingRow) && /<InfoTip\b/.test(settingRow), "SettingRow renders an (i) from its info prop");
+const infoTip = read("components/settings/ui/InfoTip.tsx");
+check(/aria-describedby=\{descriptionId\}/.test(infoTip) && /onMouseDown=\{\(event\) => event\.preventDefault\(\)\}/.test(infoTip), "the (i) is described for screen readers and doesn't steal focus");
+
 if (failures > 0) {
   console.error(`\nopen-link:check — ${failures} failure(s)`);
   process.exit(1);
 }
-console.log("open-link:check — UUID-in-path links, no open redirect, nothing revealed, one scheme, in-place opens, id survives sign-in, MCP results link");
+console.log("open-link:check — UUID-in-path links, no open redirect, nothing revealed, one scheme, in-place opens, id survives sign-in, MCP results link, the person's link choices honoured");

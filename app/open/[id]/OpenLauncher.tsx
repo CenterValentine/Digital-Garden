@@ -3,9 +3,15 @@
 /**
  * Client half of the `/open/<uuid>` launcher (MCP-APPS-PLAN §1.1).
  *
+ * What the person chose in Settings → Links & Desktop wins when signed in
+ * (`openIn`); signed out, the launcher goes by what this browser remembers
+ * (`resolveOpenIn`). Then:
+ *
  * 1. Inside the desktop app already → go straight to the workspace.
- * 2. "Always open in the browser" chosen on this browser → go straight there.
- * 3. Otherwise hand the link to the desktop app (`digitalgarden://open/<uuid>`).
+ * 2. "Browser" → go straight there.
+ * 3. "Ask each time" → show the two choices and do nothing until one is picked.
+ * 4. Otherwise ("Desktop app") hand the link to the desktop app
+ *    (`digitalgarden://open/<uuid>`).
  *    Leaving the page (window blur / hidden) means the app took it.
  *    - It worked before on this browser, or never did: if nothing happens, fall
  *      back to the web workspace on a timer.
@@ -23,6 +29,7 @@
 
 import { useEffect, useState } from "react";
 import { desktopOpenLink, workspacePathFor } from "@/lib/domain/content/open-link";
+import { resolveOpenIn, type OpenInPreference } from "@/lib/domain/content/open-link-preferences";
 
 /** "browser" = never try the app from this browser (set by "Always open in the browser"). */
 const PREFERENCE_KEY = "dg:open-links-in";
@@ -51,14 +58,32 @@ function writeStorage(key: string, value: string): void {
   }
 }
 
+/** Save the choice to the account too, so it holds on every browser and in the app. */
+function rememberAccountChoice(openIn: OpenInPreference): void {
+  // keepalive: the page navigates away on the same click, and a plain request
+  // would be cancelled with it.
+  void fetch("/api/user/settings", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ links: { openIn } }),
+    keepalive: true,
+  }).catch(() => {
+    // Offline or signed out: this browser still remembers it.
+  });
+}
+
 export function OpenLauncher({
   contentId,
   inThisAccount,
+  openIn,
 }: {
   contentId: string;
   inThisAccount: boolean | null;
+  /** The signed-in person's saved choice; null when signed out. */
+  openIn: OpenInPreference | null;
 }) {
-  const [phase, setPhase] = useState<Phase>("trying");
+  const asking = openIn === "ask";
+  const [phase, setPhase] = useState<Phase>(asking ? "choose" : "trying");
   const workspaceHref = workspacePathFor(contentId);
   const appHref = desktopOpenLink(contentId);
   const wrongAccount = inThisAccount === false;
@@ -74,8 +99,12 @@ export function OpenLauncher({
       return;
     }
 
-    // 2. This browser asked never to try the app.
-    if (readStorage(PREFERENCE_KEY) === "browser") {
+    // 2. "Ask each time": the choice screen is already showing; do nothing.
+    if (asking) return;
+
+    // 3. The person (or, signed out, this browser) asked never to try the app.
+    const browserFlag = readStorage(PREFERENCE_KEY) === "browser" ? "browser" : null;
+    if (resolveOpenIn(openIn, browserFlag) === "browser") {
       if (!wrongAccount) {
         goToWorkspace();
         return;
@@ -85,7 +114,7 @@ export function OpenLauncher({
       return () => window.clearTimeout(showChoices);
     }
 
-    // 3. Hand off to the desktop app.
+    // 4. Hand off to the desktop app.
     const lastOutcome = readStorage(LAST_OUTCOME_KEY);
     let handedOff = false;
     const markOpened = () => {
@@ -120,21 +149,30 @@ export function OpenLauncher({
       window.removeEventListener("blur", markOpened);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [appHref, workspaceHref, wrongAccount]);
+  }, [appHref, workspaceHref, wrongAccount, asking, openIn]);
 
   const alwaysBrowser = () => {
     writeStorage(PREFERENCE_KEY, "browser");
+    if (inThisAccount !== null) rememberAccountChoice("browser");
   };
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-6 text-foreground">
       <div className="w-full max-w-sm space-y-5 text-center">
         <h1 className="text-lg font-semibold">
-          {phase === "opened" ? "Opened in Digital Garden" : "Opening in Digital Garden…"}
+          {phase === "opened"
+            ? "Opened in Digital Garden"
+            : asking
+              ? "Open this in…"
+              : "Opening in Digital Garden…"}
         </h1>
 
         {phase === "opened" ? (
           <p className="text-sm text-muted-foreground">You can close this tab.</p>
+        ) : asking ? (
+          <p className="text-sm text-muted-foreground">
+            You chose to be asked each time. You can change this in Settings → Links &amp; Desktop.
+          </p>
         ) : phase === "choose" ? (
           <p className="text-sm text-muted-foreground">
             If your browser asked whether to open Digital Garden, choose Open. If you don&apos;t have

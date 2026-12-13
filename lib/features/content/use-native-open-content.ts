@@ -13,15 +13,19 @@
  * Mount it ONLY in the workspace: a page without the router must not claim to be
  * ready, so a deep link there still loads the workspace.
  *
- * Placement is the page's decision, not the shell's: today "a new tab" (a pinned
- * tab rather than replacing the preview tab); §1.6's "Where in the app"
- * preference replaces the constant when it lands.
+ * Placement is the page's decision, not the shell's: the person's "Where in the
+ * app" choice (Settings → Links & Desktop, `settings.links.placement`), read at
+ * the moment the link arrives so a change applies to the very next link. The rule
+ * that turns it into open options is `placementOpenOptions` (pure, gated).
  */
 
 import { useEffect } from "react";
 import { normalizeContentId } from "@/lib/domain/content/open-link";
+import { placementOpenOptions } from "@/lib/domain/content/open-link-preferences";
 import { nativeShellHas, onNativeShellMessage, postToNativeShell } from "@/lib/native-shell/client";
 import { useWorkspaceStore } from "@/extensions/workplaces/state/workspace-store";
+import { resolveOppositePane, useContentStore, type WorkspacePaneId } from "@/state/content-store";
+import { useSettingsStore } from "@/state/settings-store";
 
 export function useNativeOpenContent(): void {
   useEffect(() => {
@@ -31,7 +35,16 @@ export function useNativeOpenContent(): void {
       if (message.type !== "native:open-content") return;
       const contentId = normalizeContentId(message.contentId);
       if (!contentId) return;
-      void useWorkspaceStore.getState().requestOpenContent(contentId, { pin: true });
+      const { layoutMode, activePaneId } = useContentStore.getState();
+      const options = placementOpenOptions(
+        useSettingsStore.getState().links?.placement,
+        activePaneId,
+        resolveOppositePane(layoutMode, activePaneId),
+      );
+      void useWorkspaceStore.getState().requestOpenContent(contentId, {
+        ...options,
+        paneId: options.paneId as WorkspacePaneId | undefined,
+      });
     });
     postToNativeShell({ type: "web:open-content-ready", ready: true });
 

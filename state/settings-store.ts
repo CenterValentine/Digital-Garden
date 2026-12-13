@@ -49,6 +49,7 @@ interface SettingsStore extends UserSettings {
   setFlashcardSettings: (flashcards: Partial<NonNullable<UserSettings["flashcards"]>>) => Promise<void>;
   setNotificationsSettings: (notifications: Partial<NonNullable<UserSettings["notifications"]>>) => Promise<void>;
   setStudioSettings: (studio: Partial<NonNullable<UserSettings["studio"]>>) => Promise<void>;
+  setLinksSettings: (links: Partial<NonNullable<UserSettings["links"]>>) => Promise<void>;
 }
 
 export const useSettingsStore = create<SettingsStore>()(
@@ -122,6 +123,7 @@ export const useSettingsStore = create<SettingsStore>()(
               flashcards: current.flashcards,
               notifications: current.notifications,
               studio: current.studio,
+              links: current.links,
             };
 
         set({ isSyncing: true, error: null });
@@ -314,6 +316,16 @@ export const useSettingsStore = create<SettingsStore>()(
           hasPendingChanges: true,
         }));
         await get().saveToBackend();
+      },
+
+      setLinksSettings: async (links) => {
+        set((state) => ({
+          links: { ...state.links, ...links },
+          hasPendingChanges: true,
+        }));
+        // Scoped: send ONLY the delta, so a stale tab's whole-snapshot save
+        // can't resurrect an older choice (same reason as setAISettings).
+        await get().saveToBackend({ links } as Partial<UserSettings>);
       },
     }),
     {

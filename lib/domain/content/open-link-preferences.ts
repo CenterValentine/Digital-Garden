@@ -1,0 +1,81 @@
+/**
+ * How a garden link opens (MCP-APPS-PLAN §1.6): the two choices a person can make
+ * about the `/open/<id>` link, and the pure rules that turn them into behaviour.
+ *
+ *   openIn     which app a link opens in. Read by the launcher page.
+ *   placement  where in the workspace it lands. Read when the desktop app hands a
+ *              link to the page in place (`native:open-content`).
+ *
+ * Stored under `settings.links` (lib/features/settings/validation.ts), which is a
+ * JSON column, so a new key needs no migration. Pure: no store, no Prisma, so the
+ * launcher, the desktop hook, the settings page and `pnpm open-link:check` share
+ * ONE definition of the values and what each one does.
+ *
+ * Not here on purpose: "Let AI open notes on its own" and "Bring the app to the
+ * front" belong to `garden_open` (P6): both are about an open nobody clicked.
+ * A link a person clicks always brings the app forward.
+ */
+
+/** Which app a clicked garden link opens in. */
+export const OPEN_IN_VALUES = ["desktop", "browser", "ask"] as const;
+export type OpenInPreference = (typeof OPEN_IN_VALUES)[number];
+
+/** Where in the workspace an item handed over from outside lands. */
+export const PLACEMENT_VALUES = ["tab", "current", "opposite"] as const;
+export type OpenPlacement = (typeof PLACEMENT_VALUES)[number];
+
+export const DEFAULT_OPEN_IN: OpenInPreference = "desktop";
+export const DEFAULT_PLACEMENT: OpenPlacement = "tab";
+
+export function isOpenIn(value: unknown): value is OpenInPreference {
+  return typeof value === "string" && (OPEN_IN_VALUES as readonly string[]).includes(value);
+}
+
+export function isPlacement(value: unknown): value is OpenPlacement {
+  return typeof value === "string" && (PLACEMENT_VALUES as readonly string[]).includes(value);
+}
+
+/**
+ * What the launcher should do, given what it knows.
+ *
+ * `account` is the signed-in person's stored choice (null when signed out: the
+ * launcher is public). `thisBrowser` is the "always open in this browser" flag a
+ * signed-out visitor can still set. A stored account choice always wins: it is
+ * the person's, where the browser flag is a guess about one browser.
+ */
+export function resolveOpenIn(
+  account: unknown,
+  thisBrowser: "browser" | null,
+): OpenInPreference {
+  if (isOpenIn(account)) return account;
+  return thisBrowser === "browser" ? "browser" : DEFAULT_OPEN_IN;
+}
+
+/** The slice of `requestOpenContent`'s options a placement decides. */
+export interface PlacementOptions {
+  pin?: boolean;
+  paneId?: string;
+}
+
+/**
+ * Open options for an item handed over from outside the workspace.
+ *
+ *   tab       a new, kept tab in the pane you are working in (default)
+ *   current   the pane's preview tab, like a single click in the file tree
+ *   opposite  the other pane. With one pane there is no other, so it is a tab.
+ *
+ * `oppositePaneId` is resolved by the caller from the live layout; it is null or
+ * equal to the active pane when there is nothing to open beside.
+ */
+export function placementOpenOptions(
+  placement: unknown,
+  activePaneId: string,
+  oppositePaneId: string | null,
+): PlacementOptions {
+  const chosen = isPlacement(placement) ? placement : DEFAULT_PLACEMENT;
+  if (chosen === "current") return {};
+  if (chosen === "opposite" && oppositePaneId && oppositePaneId !== activePaneId) {
+    return { pin: true, paneId: oppositePaneId };
+  }
+  return { pin: true };
+}
