@@ -1,14 +1,103 @@
 ---
-status: backlog — design not settled; revisit around 2026-12-19
+status: decided 2026-12-12 — building (spike first)
 created: 2026-12-12
-owner_decisions_pending: hosting model, settings UX, OAuth handoff
+decided: 2026-12-12 (§0)
 ---
 
-# n8n for users — plan (backlog)
+# n8n for users — plan
 
 **Goal:** let people other than the owner build and run **n8n Flows** from DG, without them needing to understand API keys, webhooks or callback tokens. Getting real users onto n8n is what would justify paying for an n8n license, so the owner would rather talk to n8n early than restrict usage early (owner, 2026-12-12).
 
-**Not building yet.** Three things are undecided: where users' flows run, what the settings look like, and how n8n gets a DG credential (§4). Build only after those are settled.
+**Decided 2026-12-12.** §0 is the design being built. §1–§5 are the original survey, kept for the reasoning; where §0 differs, §0 wins.
+
+---
+
+## 0. The decided design (owner, 2026-12-12)
+
+**Aim:** n8n authentication that makes **MCP editing of n8n workflows** possible for every user, with no separate n8n signup or n8n password for anyone except the owner. MCP editing is built straight after, on top of this.
+
+### Decisions
+
+| # | Decision |
+|---|---|
+| D1 | **One shared n8n: the home server's** (model A). Connecting a user's own or an official n8n account is a later sprint (§2B postponed). No usage limiter or license gate for now: one real user, perhaps two more, nobody pays. |
+| D2 | **A Cloudflare Worker gates `n8n.thinketh.is` and `n8n.davidvalentine.org`**, replacing Cloudflare Access on both. The garden issues a **60-second, single-use, ES256-signed ticket**; the Worker verifies it and sets its own short-lived cookie. No login page ever loads inside the frame. The ticket follows n8n's Enterprise embed-login contract (asymmetric, `kid`, `jti`, ≤60 s), so a future license swaps the Worker's target for n8n's `/rest/auth/embed` without redesign. |
+| D3 | **Only `member` and above pass the gate or get an n8n account.** Sign-up is open and new accounts are `guest`; an n8n account can run code on the home server, so guests see "Ask the owner for access". The owner promotes people in admin → users. This replaces the old "any signed-in user can create n8n Flows" (BACKLOG ⚠). |
+| D4 | **One n8n member account per garden user**, created automatically the first time they open an n8n Flow. Free n8n separates people by account: a member sees only their own workflows, credentials and executions. One shared account with "workspaces" was rejected (team projects are paid, and everyone would see everyone's credentials). |
+| D5 | **Automatic sign-in.** Each managed account has a random password, encrypted in the garden and never shown. The Worker signs the user in with n8n's normal login request, using the browser's own n8n browser id, so the editor opens already signed in (at most a brief "Opening editor…"). Hash-syncing the user's garden password was rejected: the garden holds only a hash, so it can't sign in for them. |
+| D6 | **The owner's own n8n account keeps a manual login, with n8n two-factor on.** Its password is never stored in the garden. The owner API key (server env) is used only to create accounts; every other call, MCP included, uses the user's own key. |
+| D7 | **Both domains, always.** Every host is derived from the page's origin: the frame uses `n8n.<the garden's apex>`; the Worker covers both n8n hostnames; `frame-ancestors`, redirects and checks list both. Server-to-server URLs (run callbacks) may use one host. |
+| D8 | **Email stays on Resend.** The garden's email is unchanged. n8n also sends through Resend (`N8N_EMAIL_MODE=smtp`, `smtp.resend.com`, sender = `EMAIL_FROM`), with invite and password-reset templates rendered from the garden's `lib/infrastructure/email/template.tsx`, and a Resend SMTP credential workflows can use. Use a separate, send-only Resend key for n8n. |
+| D9 | **Desktop moves to `thinketh.is`** (`DEFAULT_PACKAGED_APP_URL`), and Pop out to an n8n host opens an in-app window that shares `persist:garden`. One desktop rebuild; existing installs sign in once on the new domain. |
+| D10 | **Google sign-in reaches n8n only through the garden.** Free n8n has no outside login; Google → garden → ticket → automatic n8n sign-in covers it. |
+| D11 | **n8n → garden callbacks keep the per-flow service tokens.** The §4 OAuth consent was not taken up this round. |
+
+### How "member" can't be spoofed
+
+1. **The garden reads the role from the database on every request.** The session cookie is a random token, HttpOnly, looked up in `Session` with the user's role joined (`validateSession`). Nothing role-related comes from the browser.
+2. **Only the owner can change a role**, through one route (`app/api/admin/users/[id]/role`, `requireRole("owner")`, never one's own). The gate pins this: no other code writes `User.role`.
+3. **The ticket is issued only after a server-side `requireRole("member")`** and signed with a private key that exists only in the server environment. The Worker verifies it with a pinned public key, ES256 only (no `none`, no HS256), and checks `aud` (that n8n host), `exp` and single-use `jti`. Changing a claim breaks the signature, and nobody can mint one without the key.
+4. **The gate cookie is the Worker's own**: signed, HttpOnly, host-only, a few hours long.
+5. **Demotion and deletion cut access immediately.** The garden stops issuing tickets, rotates the n8n password (which ends n8n sessions, because n8n's session token embeds the password hash), revokes the API key and deletes the stored secrets.
+6. **Nothing reaches n8n except through the Worker.** n8n publishes no ports. Coolify's sslip.io URL is removed, the router forwards nothing, and the container can't be reached from the home network. A probe script checks every hostname. Even past the Worker, managed accounts have unguessable passwords and the owner has two-factor.
+
+**What's left (accepted):**
+- A stolen owner garden session can promote anyone. Every promotion sends an owner alert email.
+- Server env or database access can mint tickets.
+- Cloudflare account access can change the Worker.
+
+### Security hardening (all in scope)
+
+- [ ] **The password travels inside the ticket**, encrypted to the Worker's key. There is no endpoint that hands out "any user's password". After expiry, sign-in goes back through the garden for a fresh ticket.
+- [ ] **A separate encryption key for n8n secrets** (not `STORAGE_ENCRYPTION_KEY`), with a rotation path.
+- [ ] **Per-user API keys expire and rotate automatically**, if the installed n8n supports expiry (spike confirms). Free n8n has no key scopes, so a member's key covers only their own space.
+- [ ] **Tickets:** single-use through a Durable Object (strongly consistent; not KV), `Referrer-Policy: no-referrer`, removed from the address after use.
+- [ ] **Worker policy:**
+  - `/rest/*` needs the gate cookie, so n8n's login can't be brute-forced.
+  - `/api/v1` needs a header only the garden sends (replaces the Cloudflare Access service token).
+  - These paths bypass the gate and keep their own protection: `/webhook*`, `/form*`, `/rest/oauth2-credential/callback`.
+  - These are blocked for managed accounts: n8n "forgot password", password change, and two-factor setup.
+- [ ] **Offboarding:** demote or delete → disable the n8n account, revoke the key, delete the secrets. Admin action: "Reset editor account".
+- [ ] **Audit:** account setup, sign-ins and failures to the garden's logs; promotions to member, admin or owner trigger an owner alert email.
+- [ ] **Privacy line on the setup card:** the owner can see members' workflows and run history.
+- [ ] **Home-server hardening** (owner steps in Coolify, instructions with the PR):
+  - `NODES_EXCLUDE` for Execute Command, Read/Write Files and Local File Trigger
+  - `N8N_BLOCK_ENV_ACCESS_IN_NODE=true`
+  - no host mounts, no Docker socket, no home-network access
+  - n8n's version pinned
+  - `N8N_ENCRYPTION_KEY` backed up separately from the database
+
+### Build order
+
+0. **Spike against the home-server n8n**, before building on any of these unofficial details:
+   - the login request's fields
+   - the browser-id binding
+   - invite acceptance
+   - API-key creation and expiry
+   - that members can't see each other
+   - whether a callback credential must move with a flow
+   - the installed version's node defaults
+
+   Creating test accounts there needs the owner's go-ahead.
+1. Done: the native-flow overwrite fix (PR #352, `968d4113`).
+2. **Garden side:**
+   - ticket signer and pinned key pair
+   - per-user n8n account table (migration: owner-run script)
+   - automatic account setup and offboarding
+   - the `/n8n/enter` bounce page
+   - the viewer frame (loading state, fallback card, privacy line)
+   - the "n8n client for this user" function
+3. **Worker:**
+   - ticket check and gate cookie
+   - automatic sign-in page
+   - script added to n8n's pages (expiry re-sign-in)
+   - path policy and header rewrite (`frame-ancestors` for both garden apexes)
+   - probe and smoke scripts
+4. **Desktop:** thinketh default and Pop out in an in-app window.
+5. **n8n email:** Resend SMTP and rendered templates.
+6. **Then MCP editing** through each user's own key, with version checks so a stale canvas can't silently overwrite an edit.
+
+**Backlog:** two-factor or passkeys for garden password accounts. Once this lands, the garden login is the one lock in front of everything.
 
 ---
 
