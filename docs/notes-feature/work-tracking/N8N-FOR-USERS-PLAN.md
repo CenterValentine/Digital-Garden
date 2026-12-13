@@ -81,6 +81,17 @@ decided: 2026-12-12 (§0)
    - the installed version's node defaults
 
    Creating test accounts there needs the owner's go-ahead.
+0b. **Home-server updates, applied by Claude over `ssh homeserver`** (owner, 2026-12-12), with the owner's go-ahead per batch. Go through **Coolify's API** (`localhost:8000`, an owner-made API token) or its UI, never by editing files on disk, because Coolify regenerates each service's compose file and environment from its own database on every redeploy.
+   - **Safe now (before the spike, so the spike tests the final settings):**
+     - bind the port to `127.0.0.1:5678` (today `0.0.0.0`: reachable from the home network)
+     - remove the sslip.io domain
+     - pin the image version
+     - `N8N_PROXY_HOPS=1`
+     - `N8N_BLOCK_ENV_ACCESS_IN_NODE=true` and `NODES_EXCLUDE`, after checking the owner's existing workflows use neither `$env` nor those nodes
+     - fix the base URL: `N8N_HOST`, `N8N_EDITOR_BASE_URL` and `WEBHOOK_URL` still point at the old `n8n.notetrellis.com` (seen in `/rest/settings`, 2026-12-12)
+     - block the container from the home network
+   - **After the spike:** Resend SMTP. Once SMTP is set up, creating a user sends n8n's invite email and the API stops returning the invite link, so automatic setup must accept invites by their ids.
+   - **Deploy day:** Access and its path overrides (`/api/v1/*`, `/webhook/*`, `/webhook-waiting/*` on both hosts) come off once the Worker is live.
 1. Done: the native-flow overwrite fix (PR #352, `968d4113`).
 2. **Garden side:**
    - ticket signer and pinned key pair
