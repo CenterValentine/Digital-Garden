@@ -116,16 +116,6 @@ async function main() {
     const call = log.find((m) => m.method === "tools/call");
     check((call?.params as { name?: string } | undefined)?.name === "garden_item_status", "the View asked the garden for the item's status");
 
-    // A forged message from a sibling frame is ignored.
-    await page.evaluate(() => {
-      const s = document.createElement("iframe");
-      s.setAttribute("sandbox", "allow-scripts");
-      s.srcdoc = `<script>window.top.frames[0].postMessage({jsonrpc:"2.0",method:"ui/notifications/tool-result",params:{structuredContent:{id:"x",title:"FORGED",openUrl:"https://garden.example/open/forged"},_meta:{"garden/card":{id:"x",type:"note",title:"FORGED",path:[],updatedAt:null}}}},"*")<\/script>`;
-      document.body.appendChild(s);
-    });
-    await page.waitForTimeout(300);
-    check((await frame.locator("#title").textContent()) === "Trip plan v2", "a message from a sibling frame is ignored");
-
     // Teardown is answered.
     await page.evaluate(() => {
       (document.getElementById("view") as HTMLIFrameElement).contentWindow?.postMessage({ jsonrpc: "2.0", id: 9001, method: "ui/resource-teardown", params: {} }, "*");
@@ -153,7 +143,7 @@ async function main() {
   }
 
   // 4. Hostile links never become an Open target.
-  for (const bad of ["https://evil.example/steal", "javascript:alert(1)", "https://garden.example/not-open/x", "data:text/html,hi"]) {
+  for (const bad of ["https://evil.example/steal", "javascript:alert(1)", "https://garden.example/not-open/x", "data:text/html,hi", "file:///open/0b9a1c52", "ftp://garden.example/open/0b9a1c52"]) {
     const frame = await mount(page, { hostCapabilities: {}, result: result("Plan", bad) });
     await frame.waitForSelector("#card:not([hidden])", { timeout: 5000 }).catch(() => undefined);
     check((await frame.locator("#open").getAttribute("href")) === null, `Open refuses ${bad}`);
@@ -177,6 +167,21 @@ async function main() {
     check(!log.some((m) => m.method === "tools/call"), "a host without serverTools gets no status call");
     check((await frame.locator("#open").getAttribute("href")) === OPEN, "a host without openLinks still gets a working link");
     check((await frame.locator("#open").getAttribute("target")) === "_blank" && (await frame.locator("#open").getAttribute("rel")) === "noopener noreferrer", "the plain link opens in a new tab with noopener");
+    await frame.locator("#open").click();
+    await page.waitForTimeout(200);
+    check(!(await logOf(page)).some((m) => m.method === "ui/open-link"), "a host without openLinks is never sent ui/open-link");
+
+    // A forged message from a sibling frame is ignored. (This host offers no
+    // status call, so nothing would repaint the card over a forgery.)
+    await page.evaluate(() => {
+      const s = document.createElement("iframe");
+      s.setAttribute("sandbox", "allow-scripts");
+      s.srcdoc = `<script>window.top.frames[0].postMessage({jsonrpc:"2.0",method:"ui/notifications/tool-result",params:{structuredContent:{id:"x",title:"FORGED",openUrl:"https://garden.example/open/forged"},_meta:{"garden/card":{id:"x",type:"note",title:"FORGED",path:[],updatedAt:null}}}},"*")<\/script>`;
+      document.body.appendChild(s);
+    });
+    await page.waitForTimeout(300);
+    check((await frame.locator("#title").textContent()) === "Plan", "a message from a sibling frame is ignored");
+
   }
 
   // 7. A result with no card facts but a link still draws a card from structuredContent.
