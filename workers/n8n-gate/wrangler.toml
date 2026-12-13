@@ -11,7 +11,7 @@ routes = [
 ]
 
 [vars]
-TICKET_KID = "REPLACE_WITH_KID"
+TICKET_KID = "t20261213-f06206"
 # TICKET_PUBLIC_JWK is set as a secret too (it is public, but keeping all key
 # material in one place keeps rotation to one command list).
 
