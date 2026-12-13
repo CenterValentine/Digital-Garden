@@ -62,6 +62,16 @@ const nextConfig: NextConfig = {
     }
     return config;
   },
+  // `/<path>/<slug>.md` is the Markdown alternate of a published page for AI
+  // readers (MCP-APPS-PLAN §8). The route 404s on any host that serves no
+  // published site, and for anything that isn't a published item.
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: "/:path+.md", destination: "/api/public/markdown/:path+" },
+      ],
+    };
+  },
   // Security headers for visualization iframes
   async headers() {
     return [

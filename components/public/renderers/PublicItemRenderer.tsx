@@ -32,6 +32,17 @@ interface Props {
 }
 
 export function PublicItemRenderer({ item }: Props) {
+  return (
+    <>
+      {/* The Markdown alternate for AI readers (MCP-APPS-PLAN §8). React hoists a
+          <link> to the document head wherever it is rendered. */}
+      <link rel="alternate" type="text/markdown" href={`/${item.path.slug}/${item.slug}.md`} />
+      <PublicItemBody item={item} />
+    </>
+  );
+}
+
+function PublicItemBody({ item }: Props) {
   switch (item.payloadType) {
     case "blog_post":
       return <BlogPostRenderer item={item} />;

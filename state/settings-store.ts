@@ -50,6 +50,7 @@ interface SettingsStore extends UserSettings {
   setNotificationsSettings: (notifications: Partial<NonNullable<UserSettings["notifications"]>>) => Promise<void>;
   setStudioSettings: (studio: Partial<NonNullable<UserSettings["studio"]>>) => Promise<void>;
   setLinksSettings: (links: Partial<NonNullable<UserSettings["links"]>>) => Promise<void>;
+  setAgentAccessSettings: (agentAccess: NonNullable<UserSettings["agentAccess"]>) => Promise<void>;
 }
 
 export const useSettingsStore = create<SettingsStore>()(
@@ -124,6 +125,7 @@ export const useSettingsStore = create<SettingsStore>()(
               notifications: current.notifications,
               studio: current.studio,
               links: current.links,
+              agentAccess: current.agentAccess,
             };
 
         set({ isSyncing: true, error: null });
@@ -326,6 +328,18 @@ export const useSettingsStore = create<SettingsStore>()(
         // Scoped: send ONLY the delta, so a stale tab's whole-snapshot save
         // can't resurrect an older choice (same reason as setAISettings).
         await get().saveToBackend({ links } as Partial<UserSettings>);
+      },
+
+      setAgentAccessSettings: async (agentAccess) => {
+        set((state) => {
+          const sites = { ...state.agentAccess?.sites };
+          for (const [tenantId, signals] of Object.entries(agentAccess.sites ?? {})) {
+            sites[tenantId] = { ...sites[tenantId], ...signals };
+          }
+          return { agentAccess: { ...state.agentAccess, sites }, hasPendingChanges: true };
+        });
+        // Scoped, like links: the server deep-merges this site's signals into the map.
+        await get().saveToBackend({ agentAccess } as Partial<UserSettings>);
       },
     }),
     {

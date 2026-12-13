@@ -428,6 +428,23 @@ const linksSettingsSchema = z
   })
   .optional();
 
+// What a site owner asks of crawlers, per site (MCP-APPS-PLAN §8, D21). Keyed by
+// tenant id; a missing field means its default (lib/domain/publishing/agent-readable.ts).
+const agentAccessSettingsSchema = z
+  .object({
+    sites: z
+      .record(
+        z.string(),
+        z.object({
+          search: z.boolean().optional(),
+          aiInput: z.boolean().optional(),
+          aiTrain: z.boolean().optional(),
+        }),
+      )
+      .optional(),
+  })
+  .optional();
+
 // Complete Settings Schema
 export const userSettingsSchema = z.object({
   version: z.number().default(1),
@@ -445,6 +462,7 @@ export const userSettingsSchema = z.object({
   notifications: notificationsSettingsSchema,
   studio: studioSettingsSchema,
   links: linksSettingsSchema,
+  agentAccess: agentAccessSettingsSchema,
 });
 
 export type UserSettings = z.infer<typeof userSettingsSchema>;
@@ -764,4 +782,5 @@ export const DEFAULT_SETTINGS: UserSettings = {
     openIn: DEFAULT_OPEN_IN,
     placement: DEFAULT_PLACEMENT,
   },
+  agentAccess: { sites: {} },
 };

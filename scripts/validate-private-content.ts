@@ -92,7 +92,11 @@ const SEAMS: Array<[string, RegExp]> = [
   ["lib/domain/ai/tools/chunking.ts", /stripPrivateContent\(/],
   ["lib/domain/ai-context/source-resolver.ts", /stripPrivateContent\(/],
   ["lib/domain/ai/charters/render.ts", /stripPrivateContent\(/],
-  ["components/public/TipTapContent.tsx", /stripPrivateContent\(/],
+  // The published HTML and every Markdown/AI-readable copy of it share ONE body seam
+  // (MCP-APPS-PLAN §8): it strips private content, comment anchors and Note Window ids.
+  ["lib/domain/content/public-safe-body.ts", /stripPrivateContent\(/],
+  ["components/public/TipTapContent.tsx", /publicSafeBody\(/],
+  ["lib/domain/publishing/agent-readable.ts", /publicSafeBody\(/],
   ["lib/domain/editor/ai/block-handles.ts", /visibleTextOf\(/],
   ["components/content/ai/ChatPanel.tsx", /visibleTextBetween\(/],
   // Found by the first owner smoke (2026-09-26): a side chat attaches its
