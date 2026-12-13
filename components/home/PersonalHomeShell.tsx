@@ -37,8 +37,8 @@ interface GardenWindow {
 // Version query forces cache-bust when static files are updated.
 const GARDEN_SCRIPTS = [
   "/garden/garden-plants.js?v=3",
-  "/garden/garden-carousel.js",
-  "/garden/m44-home.js?v=15",
+  "/garden/garden-carousel.js?v=2",
+  "/garden/m44-home.js?v=16",
 ];
 
 export function PersonalHomeShell({

@@ -130,6 +130,56 @@ html[data-theme="dark"] .cur{display:inline-block;box-shadow:0 0 6px var(--accen
   .gframe .gf-foot{position:absolute;left:12px;top:0;display:flex;flex-direction:column;gap:3px}
   .gframe .gf-foot .gff-c{font-family:var(--mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--accent-warm)}
   .gframe .gf-foot .gff-l{font-family:var(--serif);font-style:italic;font-size:10.5px;letter-spacing:.03em;color:var(--text-soft)}
+  /* garden note — the label is a control: dotted underline + a bud that pulses until someone opens a note.
+     Visual only; the real (focusable, above-the-scroller) button is .gn-hit, which drives .hot / .open on #gffoot. */
+  .gframe .gf-foot .gff-c{position:relative;text-decoration:underline dotted;text-decoration-thickness:1px;text-underline-offset:5px;
+    text-decoration-color:color-mix(in srgb,var(--accent-warm) 62%,transparent);transition:color .25s,text-decoration-color .25s}
+  .gframe .gf-foot .gff-c::before{content:"";position:absolute;left:-11px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:var(--accent-warm)}
+  .gframe .gf-foot .gff-l{transition:color .25s}
+  .gframe .gf-foot .gff-n{display:flex;align-items:center;gap:6px;margin-top:3px;font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;
+    color:var(--text-soft);opacity:.92;transition:color .25s,opacity .25s}
+  .gframe .gf-foot .gff-n::after{content:"+";font-size:11px;letter-spacing:0;line-height:1}
+  .gframe .gf-foot.open .gff-n::after{content:"−"}
+  .gframe .gf-foot.hot .gff-c{text-decoration-style:solid;text-decoration-color:var(--accent-warm)}
+  .gframe .gf-foot.hot .gff-l{color:var(--text)}
+  .gframe .gf-foot.hot .gff-n{color:var(--accent-warm);opacity:1}
+  @media (prefers-reduced-motion:no-preference){
+    @keyframes gffPing{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent-warm) 60%,transparent)}70%,100%{box-shadow:0 0 0 8px transparent}}
+    .gframe .gf-foot:not(.seen) .gff-c::before{animation:gffPing 2.6s ease-out infinite}
+  }
+  /* garden note — card. .gn-layer = same box as .garden-fixed but z-index 26, i.e. above .scroller (20) and outside the aria-hidden panel */
+  .gn-layer{position:absolute;top:0;right:0;width:52%;bottom:0;z-index:26;pointer-events:none}
+  .gn-layer.quiet .gn-hit,.gn-layer.quiet .gnote,
+  .stage.iv-active .gn-hit,.stage.iv-active .gnote,.stage.seq-zoom .gn-hit,.stage.seq-zoom .gnote,.stage.zoomed .gn-hit,.stage.zoomed .gnote{visibility:hidden !important}
+  .gn-hit{position:absolute;left:calc(6% + 4px);width:196px;height:58px;margin:0;padding:0;border:0;border-radius:2px;background:transparent;cursor:pointer;pointer-events:auto}
+  .gn-hit:focus-visible{outline:1px dotted var(--accent-warm);outline-offset:3px}
+  .gnote{position:absolute;left:6%;right:9%;bottom:44px;max-width:540px;box-sizing:border-box;padding:18px 22px 16px 28px;pointer-events:auto;
+    background:color-mix(in srgb,var(--bg) 90%,transparent);-webkit-backdrop-filter:blur(10px) saturate(1.1);backdrop-filter:blur(10px) saturate(1.1);
+    border:1px solid color-mix(in srgb,var(--text) 14%,transparent);border-left:0;
+    opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .35s ease,transform .45s cubic-bezier(.2,.72,.2,1),visibility 0s linear .35s}
+  .gnote.open{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+  .gnote::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--accent-warm)}      /* the pull-quote rule… */
+  .gnote::after{content:"";position:absolute;left:-4px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--accent-warm)}   /* …capped by a bud */
+  .gn-top{display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase}
+  .gn-k{color:var(--accent-warm)}
+  .gn-tag{margin-left:auto;color:var(--text-soft);border:1px dotted color-mix(in srgb,var(--text) 38%,transparent);border-radius:999px;padding:2px 10px}
+  .gn-t{margin:12px 0 8px;font-family:var(--serif);font-weight:400;font-size:25px;line-height:1.1;letter-spacing:-.015em;color:var(--text)}
+  .gn-t em{font-style:italic;color:var(--accent-warm)}
+  .gn-b{margin:0;font-family:var(--serif);font-size:14.5px;line-height:1.62;color:var(--text-soft)}
+  .gn-b i{font-style:italic;color:var(--text)}
+  .gn-f{display:flex;align-items:center;gap:14px;margin-top:14px;font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--text-soft)}
+  .gn-f .ln{flex:1;height:1px;background:color-mix(in srgb,var(--text) 16%,transparent)}
+  .gn-lat{font-family:var(--serif);font-style:italic;font-size:12px;letter-spacing:.02em;text-transform:none}
+  .gn-x{appearance:none;background:none;border:0;padding:2px 0;cursor:pointer;font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--text-soft);transition:color .2s}
+  .gn-x:hover{color:var(--text)} .gn-x:focus-visible{outline:1px dotted var(--accent-warm);outline-offset:3px}
+  @media (prefers-reduced-motion:reduce){.gnote,.gnote.open{transition:none;transform:none}}
+  @media (max-width:1100px){.gnote{left:4%;right:5%;max-width:none}}
+  @media (max-height:760px){   /* short viewports: a tighter card, so it still clears the label */
+    .gnote{padding:14px 20px 12px 26px}
+    .gn-t{margin:9px 0 6px;font-size:22px}
+    .gn-b{font-size:13.5px;line-height:1.55}
+    .gn-f{margin-top:10px}
+  }
   .soilline{position:absolute;left:6%;right:9%;height:14px;z-index:7;pointer-events:none;
     -webkit-mask:linear-gradient(90deg,transparent 6%,#000 30%,#000 70%,transparent 94%);
     mask:linear-gradient(90deg,transparent 6%,#000 30%,#000 70%,transparent 94%)}
