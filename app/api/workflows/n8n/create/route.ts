@@ -4,6 +4,7 @@ import { withRouteTrace } from "@/lib/core/logger";
 import { requireRole } from "@/lib/infrastructure/auth/middleware";
 import { createNativeN8nFlow } from "@/extensions/workflows/server/engines/n8n/native";
 import { errorResponse, handleRouteError } from "@/extensions/workflows/server/http";
+import { isN8nOffline } from "@/extensions/workflows/server/engines/n8n/client";
 
 const ROUTE_PATH = "/api/workflows/n8n/create";
 
@@ -32,6 +33,13 @@ export async function POST(request: NextRequest) {
           403,
           "FORBIDDEN",
           "n8n Flows are available to members. Ask the owner for access."
+        );
+      }
+      if (isN8nOffline(error)) {
+        return errorResponse(
+          503,
+          "N8N_UNAVAILABLE",
+          "n8n Flows aren't available right now. Contact the garden's admin."
         );
       }
       return handleRouteError(error, "Failed to create n8n flow");

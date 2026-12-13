@@ -11,8 +11,10 @@ import { N8nAccountError } from "@/extensions/workflows/server/n8n-access/accoun
 import { createNativeN8nFlow } from "@/extensions/workflows/server/engines/n8n/native";
 import {
   editN8nFlow,
+  isN8nOffline,
   listN8nFlowRuns,
   loadN8nFlow,
+  n8nAccountRefusal,
   type LoadedFlow,
 } from "@/extensions/workflows/server/engines/n8n/flow-edit";
 import { fromFlatOp, outlineWorkflow, type N8nEditableWorkflow } from "@/extensions/workflows/server/engines/n8n/edit-ops";
@@ -24,13 +26,21 @@ const FULL_READ_TOKEN_CAP = 12_000;
 
 const NOT_IN_REACH = "That flow isn't in this token's reach (or doesn't exist).";
 
+/**
+ * The workflow server is expected to be unreachable at times (owner,
+ * 2026-12-13). The user is told only to contact the admin: nothing about the
+ * home server, its power state or hosting (owner: "mask the server shut off
+ * with something more generic"). Logs keep the specific reason.
+ */
+export const N8N_OFFLINE_MESSAGE =
+  "n8n Flows aren't available right now, so nothing was read or changed. Tell the user to contact the garden's admin, then try again later. Don't retry until the user says to.";
+
 async function guarded(tool: string, input: object, fn: () => Promise<McpToolResult>): Promise<McpToolResult> {
   try {
     return await fn();
   } catch (error) {
-    if (error instanceof N8nAccountError) {
-      return refuse("Your account can't use n8n yet: n8n Flows need the member role. Ask the garden's owner for access.");
-    }
+    if (isN8nOffline(error)) return refuse(N8N_OFFLINE_MESSAGE, { unavailable: true });
+    if (error instanceof N8nAccountError) return refuse(n8nAccountRefusal(error));
     return internalError(tool, error, Object.keys(input));
   }
 }

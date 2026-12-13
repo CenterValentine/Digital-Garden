@@ -146,7 +146,8 @@ export function N8nFlowView({
     const timer = setTimeout(() => {
       setFrame({
         phase: "failed",
-        message: "The editor is taking too long to open here.",
+        message:
+          "The editor is taking too long to open here. If it keeps happening, contact the garden's admin.",
         canRetry: true,
       });
     }, FRAME_TIMEOUT_MS);

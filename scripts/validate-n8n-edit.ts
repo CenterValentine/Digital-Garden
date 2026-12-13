@@ -28,6 +28,7 @@ import {
   type N8nEditableWorkflow,
   type N8nEditOp,
 } from "../extensions/workflows/server/engines/n8n/edit-ops";
+import { isN8nOffline, isN8nOfflineStatus, N8nRequestError, N8nUnavailableError } from "../extensions/workflows/server/engines/n8n/client";
 
 let failures = 0;
 let checks = 0;
@@ -243,6 +244,35 @@ const node = (wf: N8nEditableWorkflow, name: string) => wf.nodes.find((n) => n.n
   check(/registerPollingTask\(/.test(view) && !/setInterval\(/.test(view), "seam: the viewer polls through the scheduler only");
   check(/if \(!editorShowing\) return;/.test(view), "seam: the viewer polls only while the editor is on screen");
   check(/agent-edit\?contentId=/.test(view), "seam: the viewer asks the garden, not n8n");
+}
+
+// ── C. an offline workflow server (owner, 2026-12-13) ─────────────────────
+
+{
+  for (const st of [502, 503, 504, 520, 521, 522, 523, 524, 530]) check(isN8nOfflineStatus(st), `offline: ${st} means the server is unreachable`);
+  for (const st of [200, 400, 401, 403, 404, 409, 500]) check(!isN8nOfflineStatus(st), `offline: ${st} is n8n answering, not offline`);
+  check(isN8nOffline(new N8nUnavailableError("x", null)) && !isN8nOffline(new N8nRequestError("x", 404, "")) && !isN8nOffline(new Error("x")), "offline: only N8nUnavailableError counts");
+
+  const client = src("extensions/workflows/server/engines/n8n/client.ts");
+  const fetchFn = client.slice(client.indexOf("async function n8nFetch"), client.indexOf("function unwrap"));
+  check(/throw new N8nUnavailableError\(`n8n request failed \(network\)/.test(fetchFn), "offline: a network failure or timeout in the API client is N8nUnavailableError");
+  check(fetchFn.indexOf("isN8nOfflineStatus(response.status)") > 0 && fetchFn.indexOf("isN8nOfflineStatus(response.status)") < fetchFn.indexOf("if (!response.ok)"), "offline: gateway statuses are classified before the generic HTTP error");
+  const http = src("extensions/workflows/server/n8n-access/n8n-http.ts");
+  check(/throw new N8nUnavailableError\(`n8n request failed \(network\)/.test(http) && /isN8nOfflineStatus\(response\.status\)/.test(http), "offline: the session calls classify the same way");
+  check(/if \(isN8nOffline\(error\)\) throw error;/.test(src("extensions/workflows/server/n8n-access/account.ts")), "offline: account setup doesn't hide an offline server behind setup_failed");
+  const tools = src("lib/domain/mcp/tools/n8n.ts");
+  const guard = tools.slice(tools.indexOf("async function guarded"), tools.indexOf("function wiringNote"));
+  check(/isN8nOffline\(error\)\) return refuse\(N8N_OFFLINE_MESSAGE/.test(guard), "offline: every MCP n8n tool answers with the offline message");
+  check(guard.indexOf("isN8nOffline") < guard.indexOf("internalError"), "offline: before falling back to an internal error");
+  const offlineMsg = /N8N_OFFLINE_MESSAGE =\s*"([^"]*)"/.exec(tools)?.[1] ?? "";
+  check(/contact the garden's admin/.test(offlineMsg), "offline: the message points the user at the admin");
+  check(!/offline|home server|turn|switched|power|server/i.test(offlineMsg), "offline: the message doesn't reveal that a server is off (owner: keep it generic)");
+  for (const route of ["app/api/workflows/n8n/ticket/route.ts", "app/api/workflows/n8n/create/route.ts"]) {
+    const r = src(route);
+    check(/isN8nOffline\(error\)/.test(r) && /N8N_UNAVAILABLE/.test(r) && !/offline right now|turn it on/.test(r), `offline: ${route} answers 503 with the generic message`);
+  }
+  const native = src("extensions/workflows/server/engines/n8n/native.ts");
+  check(native.indexOf("await pingN8n(auth)") > 0 && native.indexOf("await pingN8n(auth)") < native.indexOf("createServiceTokenRecord("), "offline: create checks the server before minting a callback token");
 }
 
 if (failures > 0) {

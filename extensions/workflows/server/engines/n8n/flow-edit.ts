@@ -25,6 +25,7 @@ import { Prisma } from "@/lib/database/generated/prisma";
 import { N8nAccountError } from "../../n8n-access/account";
 import { n8nAuthFor } from "../../n8n-access/client-for";
 import type { N8nAuth } from "./client";
+export { isN8nOffline } from "./client";
 import {
   getN8nWorkflowRaw,
   isN8nConfigured,
@@ -74,11 +75,16 @@ async function authFor(ownerId: string): Promise<FlowResult<N8nAuth | undefined>
   try {
     return { value: await n8nAuthFor(ownerId) };
   } catch (error) {
-    if (error instanceof N8nAccountError) {
-      return { refusal: "Your account can't use n8n yet: n8n Flows need the member role. Ask the garden's owner for access." };
-    }
+    if (error instanceof N8nAccountError) return { refusal: n8nAccountRefusal(error) };
     throw error;
   }
+}
+
+/** A role problem reads as one; anything else is a setup failure, not a permissions question. */
+export function n8nAccountRefusal(error: N8nAccountError): string {
+  return error.code === "not_member"
+    ? "Your account can't use n8n yet: n8n Flows need the member role. Ask the garden's owner for access."
+    : "Your n8n account couldn't be prepared just now. Nothing was changed; try again shortly, and tell the user if it keeps failing.";
 }
 
 /** Find the user's n8n Flow and read it from n8n with their own key. */
