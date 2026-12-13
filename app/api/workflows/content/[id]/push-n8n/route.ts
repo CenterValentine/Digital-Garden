@@ -3,7 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { withRouteTrace } from "@/lib/core/logger";
 import { requireAuth } from "@/lib/infrastructure/auth/middleware";
 import { pushWorkflowToN8n } from "@/extensions/workflows/server/engines/n8n/push";
-import { handleRouteError } from "@/extensions/workflows/server/http";
+import { NativeN8nFlowError } from "@/extensions/workflows/server/engines/n8n/meta";
+import { errorResponse, handleRouteError } from "@/extensions/workflows/server/http";
 
 const ROUTE_PATH = "/api/workflows/content/[id]/push-n8n";
 
@@ -26,6 +27,9 @@ export async function POST(
       const result = await pushWorkflowToN8n(session.user.id, id);
       return NextResponse.json({ success: true, data: result });
     } catch (error) {
+      if (error instanceof NativeN8nFlowError) {
+        return errorResponse(409, error.code, error.message);
+      }
       return handleRouteError(error, "Failed to push workflow to n8n");
     }
   });

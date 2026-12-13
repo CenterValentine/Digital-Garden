@@ -9,8 +9,11 @@ import { validateGraph } from "../../../graph/validate";
 import { createServiceTokenRecord } from "../../service-token";
 import { compileGraphToN8n } from "./compiler";
 import {
+  isNativeN8nFlow,
+  mergePushedN8nMetadata,
   N8N_ADAPTER_ENGINE,
   N8N_PAYLOAD_ENGINE,
+  NativeN8nFlowError,
   readN8nMetadata,
 } from "./meta";
 import {
@@ -59,6 +62,12 @@ export async function pushWorkflowToN8n(
     throw new Error("Workflow not found.");
   }
 
+  // A native n8n Flow's steps live in n8n; its stored graph is a blank
+  // placeholder. Compiling + pushing it would overwrite the user's flow.
+  if (isNativeN8nFlow(node.workflowPayload.metadata)) {
+    throw new NativeN8nFlowError(node.title);
+  }
+
   const parsed = workflowGraphSchema.safeParse(node.workflowPayload.definition);
   if (!parsed.success) {
     throw new Error(
@@ -78,6 +87,7 @@ export async function pushWorkflowToN8n(
   // stores it encrypted, DG keeps only its hash).
   let credentialId = meta.credentialId;
   let credentialName = meta.credentialName;
+  let serviceTokenId = meta.serviceTokenId;
   if (!credentialId) {
     const minted = await createServiceTokenRecord(ownerId, {
       name: `n8n workflow: ${node.title}`.slice(0, 120),
@@ -88,6 +98,8 @@ export async function pushWorkflowToN8n(
     );
     credentialId = cred.id;
     credentialName = cred.name;
+    // Recorded so purge-time teardown can revoke the callback token.
+    serviceTokenId = minted.record.id;
   }
 
   const webhookPath = meta.webhookPath ?? randomUUID();
@@ -120,14 +132,13 @@ export async function pushWorkflowToN8n(
     });
   }
 
-  const existingMetadata =
-    node.workflowPayload.metadata && typeof node.workflowPayload.metadata === "object"
-      ? (node.workflowPayload.metadata as Record<string, unknown>)
-      : {};
-  const nextMetadata = {
-    ...existingMetadata,
-    n8n: { workflowId, webhookPath, credentialId, credentialName },
-  };
+  const nextMetadata = mergePushedN8nMetadata(node.workflowPayload.metadata, {
+    workflowId,
+    webhookPath,
+    credentialId,
+    credentialName,
+    serviceTokenId,
+  });
 
   await prisma.workflowPayload.update({
     where: { contentId: contentNodeId },
