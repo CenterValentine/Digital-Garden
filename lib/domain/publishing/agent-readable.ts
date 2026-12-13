@@ -62,6 +62,17 @@ export const NAMED_CRAWLERS: ReadonlyArray<{ agent: string; signal: keyof Crawle
   { agent: "Meta-ExternalAgent", signal: "aiTrain", vendor: "Meta" },
 ];
 
+/**
+ * An origin that goes into a text file read by machines. It comes from the request's
+ * Host header, so it is parsed, never trusted: anything that isn't a plain http(s)
+ * origin throws (a line break or a path can't ride along into a directive).
+ */
+export function safeOrigin(origin: string): string {
+  const url = new URL(origin);
+  if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error(`not an http(s) origin: ${origin.slice(0, 60)}`);
+  return url.origin;
+}
+
 const yesNo = (v: boolean) => (v ? "yes" : "no");
 
 /** `Content-Signal: search=yes, ai-input=yes, ai-train=no` (the Cloudflare Content Signals vocabulary). */
@@ -92,7 +103,8 @@ export function buildRobotsTxt(input: {
   signals: CrawlerSignals;
   overrides?: PathOverride[];
 }): string {
-  const { origin, signals } = input;
+  const { signals } = input;
+  const origin = safeOrigin(input.origin);
   const overrides = input.overrides ?? [];
   const out: string[] = [
     "# Crawler signals for this site. They are requests that reputable crawlers honour;",
@@ -149,6 +161,7 @@ export function buildLlmsTxt(input: {
   description?: string | null;
   pages: PublishedPage[];
 }): string {
+  const origin = safeOrigin(input.origin);
   const out: string[] = [`# ${oneLine(input.siteTitle) || "Site"}`];
   if (input.description && oneLine(input.description)) out.push("", `> ${oneLine(input.description)}`);
   const bySection = new Map<string, PublishedPage[]>();
@@ -159,7 +172,7 @@ export function buildLlmsTxt(input: {
   for (const [section, pages] of bySection) {
     out.push("", `## ${section}`);
     for (const page of pages) {
-      const link = `[${oneLine(page.title).replace(/[[\]]/g, "") || page.path}](${input.origin}${markdownPathFor(page.path)})`;
+      const link = `[${oneLine(page.title).replace(/[[\]]/g, "") || page.path}](${origin}${markdownPathFor(page.path)})`;
       out.push(page.summary && oneLine(page.summary) ? `- ${link}: ${oneLine(page.summary)}` : `- ${link}`);
     }
   }
@@ -170,9 +183,10 @@ const xml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 
 export function buildSitemapXml(input: { origin: string; pages: PublishedPage[] }): string {
+  const origin = safeOrigin(input.origin);
   const urls = input.pages.map((page) => {
     const lastmod = page.updatedAt ? `<lastmod>${page.updatedAt.toISOString()}</lastmod>` : "";
-    return `  <url><loc>${xml(`${input.origin}${page.path}`)}</loc>${lastmod}</url>`;
+    return `  <url><loc>${xml(`${origin}${page.path}`)}</loc>${lastmod}</url>`;
   });
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
 }
