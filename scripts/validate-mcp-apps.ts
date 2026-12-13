@@ -110,6 +110,7 @@ check(CARD_MIME === "text/html;profile=mcp-app", "the card's MIME type is the MC
 check(ITEM_STATUS_TOOL === "garden_item_status", "the status helper's name is the one the card calls");
 check(JSON.stringify(CARD_TOOLS) === JSON.stringify(["garden_read", "garden_write_note", "garden_create_folder", "garden_upload_file"]), "exactly four tools get the card");
 check(JSON.stringify(APP_ONLY_TOOL_META) === JSON.stringify({ ui: { visibility: ["app"] } }), "the helper is app-only");
+check(CARD_TOOL_META.ui.resourceUri === NOTE_CARD_URI, "a card tool's _meta points at the card's URI");
 const csp = NOTE_CARD_RESOURCE_META.ui.csp;
 for (const key of ["connectDomains", "resourceDomains", "frameDomains", "baseUriDomains"] as const) {
   check(Array.isArray(csp[key]) && csp[key].length === 0, `the card's CSP declares ${key} and leaves it empty`);
