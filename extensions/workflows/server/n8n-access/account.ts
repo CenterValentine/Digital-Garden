@@ -228,3 +228,25 @@ export async function activeN8nApiKey(userId: string): Promise<string | null> {
   const { apiKey } = openN8nSecrets(userId, account.secretsEnc);
   return apiKey || null;
 }
+
+/**
+ * Garden account deletion: remove the n8n user, handing their flows to the
+ * instance owner (n8n would otherwise delete them with the user). Must run
+ * BEFORE the garden user row is deleted (the N8nAccount row cascades with it).
+ */
+export async function removeN8nAccountForDeletedUser(
+  userId: string
+): Promise<"none" | "removed"> {
+  const account = await prisma.n8nAccount.findUnique({ where: { userId } });
+  if (!account) return "none";
+  const ownerN8nId = await n8nOwnerUserId();
+  await n8nDeleteUser(account.n8nUserId, ownerN8nId);
+  await prisma.n8nAccount.delete({ where: { id: account.id } });
+  logger.info({
+    layer: "external",
+    event: "workflows_n8n:account_removed",
+    summary: "Managed n8n account removed; flows handed to the owner",
+    attrs: { userId, n8nUserId: account.n8nUserId },
+  });
+  return "removed";
+}

@@ -12,6 +12,7 @@ import {
   isN8nConfigured,
   n8nBaseUrl,
 } from "./client";
+import { n8nAuthFor } from "../../n8n-access/client-for";
 import type { N8nNode, N8nWorkflow } from "./types";
 
 /**
@@ -115,8 +116,9 @@ export async function ensureN8nErrorHandler(
     select: { settings: true },
   });
   const stored = readStoredErrorHandler(user?.settings);
+  const auth = await n8nAuthFor(ownerId);
   if (stored.workflowId) {
-    const existing = await getN8nWorkflow(stored.workflowId);
+    const existing = await getN8nWorkflow(stored.workflowId, auth);
     if (existing) {
       return {
         workflowId: stored.workflowId,
@@ -132,13 +134,15 @@ export async function ensureN8nErrorHandler(
   });
   const cred = await createN8nHeaderAuthCredential(
     "DG Callback — Error Handler",
-    minted.token
+    minted.token,
+    auth
   );
   const wf = await createN8nWorkflow(
     buildErrorHandlerWorkflow({
       callbackBaseUrl,
       credential: { id: cred.id, name: cred.name },
-    })
+    }),
+    auth
   );
 
   const currentSettings =

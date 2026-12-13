@@ -13,6 +13,7 @@ import {
   n8nBaseUrl,
   setN8nWorkflowActive,
 } from "./client";
+import { n8nAuthFor } from "../../n8n-access/client-for";
 import { ensureN8nErrorHandler } from "./error-handler";
 import { N8N_ADAPTER_ENGINE, N8N_PAYLOAD_ENGINE } from "./meta";
 import { buildSeedWorkflow } from "./seed";
@@ -44,6 +45,8 @@ export async function createNativeN8nFlow(
     );
   }
   const title = input.title?.trim() || "n8n Flow";
+  // Owner → instance key; a member's flow is made with their own key, in their space.
+  const auth = await n8nAuthFor(ownerId);
 
   // Callback credential (service token minted for this flow; n8n encrypts it).
   const minted = await createServiceTokenRecord(ownerId, {
@@ -51,7 +54,8 @@ export async function createNativeN8nFlow(
   });
   const cred = await createN8nHeaderAuthCredential(
     `DG Callback — ${title}`.slice(0, 120),
-    minted.token
+    minted.token,
+    auth
   );
 
   // Ensure the per-user DG Error Handler so a crash reports back (best-effort;
@@ -75,9 +79,9 @@ export async function createNativeN8nFlow(
     credential: { id: cred.id, name: cred.name },
     errorWorkflowId,
   });
-  const wf = await createN8nWorkflow(seed);
+  const wf = await createN8nWorkflow(seed, auth);
   try {
-    await setN8nWorkflowActive(wf.id, true);
+    await setN8nWorkflowActive(wf.id, true, auth);
   } catch (error) {
     logger.warn({
       layer: "route",
