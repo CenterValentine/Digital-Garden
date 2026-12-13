@@ -34,7 +34,15 @@
 ## Running services (2026-07-15)
 
 **n8n stack** — Coolify "N8N With Postgresql" template:
-- `n8n-…` (`n8nio/n8n:2.10.2`) — the app. **Port published to host via compose `ports: ["5678:5678"]`.** Reachable at `http://localhost:5678` on the box.
+- `n8n-…` (`n8nio/n8n:2.10.2`) — the app. **Port published to loopback only, `ports: ["127.0.0.1:5678:5678"]`** (since 2026-12-12; was `0.0.0.0`, reachable from the home LAN). Reachable at `http://localhost:5678` on the box; the host `cloudflared` uses that.
+- **Hardened 2026-12-12** (N8N-FOR-USERS-PLAN §0 step 0b, applied through the Coolify API):
+  - `N8N_HOST=n8n.thinketh.is`, `N8N_EDITOR_BASE_URL` / `WEBHOOK_URL=https://n8n.thinketh.is/` (were the dead `n8n.notetrellis.com` and the sslip.io magic var)
+  - the sslip.io domain and its Traefik route removed
+  - `NODES_EXCLUDE` blocks Execute Command, Read/Write File and Local File Trigger
+  - `N8N_BLOCK_ENV_ACCESS_IN_NODE` and `N8N_PROXY_HOPS=1` were already set
+  - **egress guard:** `n8n-egress-guard.service` (script `/usr/local/sbin/n8n-egress-guard.sh`) blocks the stack's subnet `10.0.2.0/24` from the LAN, private ranges and the host itself, except DNS to the router. It re-applies on boot and on Docker restarts; `n8n-egress-guard.sh off` removes it. If Coolify ever recreates the network with a new subnet, update `SUBNET` in the script.
+  - **Coolify API:** token file `/root/.coolify-api-token` (root-only; read/write/deploy, 30-day expiry). The pre-change compose is backed up in `/root/n8n-batch1-backup/`.
+  - **Reaching the Coolify UI:** it has no public hostname. Run `ssh -N -L 8800:localhost:8000 -L 6001:localhost:6001 -L 6002:localhost:6002 homeserver`, then open http://localhost:8800.
 - `task-runners-…` (`n8nio/runners:2.10.2`) — Code-node execution isolation (n8n's modern default; NOT queue-mode workers). Internal `5680/tcp`.
 - `postgresql-…` (`postgres:16-alpine`) — n8n's DB. User `dg-v1`, database `n8n`. Internal `5432/tcp`.
 - **Public URL:** https://n8n.davidvalentine.org (tunnel route → `http://localhost:5678`).

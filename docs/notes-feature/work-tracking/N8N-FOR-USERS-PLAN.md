@@ -82,7 +82,7 @@ decided: 2026-12-12 (§0)
 
    Creating test accounts there needs the owner's go-ahead.
 0b. **Home-server updates, applied by Claude over `ssh homeserver`** (owner, 2026-12-12), with the owner's go-ahead per batch. Go through **Coolify's API** (`localhost:8000`, an owner-made API token) or its UI, never by editing files on disk, because Coolify regenerates each service's compose file and environment from its own database on every redeploy.
-   - **Safe now (before the spike, so the spike tests the final settings):**
+   - ✅ **Safe now: DONE 2026-12-12** (see HOME-SERVER.md "Hardened 2026-12-12"). The image was already pinned and the env block and proxy hops were already set. No workflow used `$env` or the excluded nodes, and the only credential type is header auth, so there were no OAuth redirects to break. Original list:
      - bind the port to `127.0.0.1:5678` (today `0.0.0.0`: reachable from the home network)
      - remove the sslip.io domain
      - pin the image version
