@@ -98,6 +98,19 @@ If a tool fails twice with the same internal error, or a result contradicts what
 ${DEMO_SERVER_INSTRUCTIONS}`;
 
 /**
+ * What the route hands `createMcpHandler`: ONE definition, so the route and
+ * `pnpm mcp:protocol:check` can't drift. The capabilities are exactly what this
+ * server serves: no `tasks` (the SDK has no runtime for it, MCP-APPS-PLAN §5.4),
+ * no `elicitation` or `sampling` (those are the CLIENT's capabilities), no
+ * `logging`. Advertise a capability only when something serves it.
+ */
+export const GARDEN_HANDLER_OPTIONS = {
+  serverInfo: { ...SERVER_INFO },
+  instructions: SERVER_INSTRUCTIONS,
+  capabilities: { tools: {}, resources: {}, prompts: {} },
+};
+
+/**
  * Schema changes are the USER's decision (owner directive 2026-10-16, the
  * same rule as the in-app column tools). Pinned as source text by
  * column:adds:check — the wording is the mechanism.
