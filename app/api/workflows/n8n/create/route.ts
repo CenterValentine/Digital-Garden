@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
         return errorResponse(
           503,
           "N8N_UNAVAILABLE",
-          "n8n Flows aren't available right now. Contact the garden's admin."
+          "n8n Flows aren't available right now. Contact garden support."
         );
       }
       return handleRouteError(error, "Failed to create n8n flow");

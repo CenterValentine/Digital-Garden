@@ -33,7 +33,7 @@ const NOT_IN_REACH = "That flow isn't in this token's reach (or doesn't exist)."
  * with something more generic"). Logs keep the specific reason.
  */
 export const N8N_OFFLINE_MESSAGE =
-  "n8n Flows aren't available right now, so nothing was read or changed. Tell the user to contact the garden's admin, then try again later. Don't retry until the user says to.";
+  "n8n Flows aren't available right now, so nothing was read or changed. Tell the user to contact garden support, then try again later. Don't retry until the user says to.";
 
 async function guarded(tool: string, input: object, fn: () => Promise<McpToolResult>): Promise<McpToolResult> {
   try {

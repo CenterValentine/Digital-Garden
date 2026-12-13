@@ -241,7 +241,7 @@ function bounce(request: Request, url: URL): Response {
 const UNAVAILABLE_HTML =
   '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Unavailable</title>' +
   '<body style="font:14px system-ui,sans-serif;display:grid;place-items:center;height:100vh;margin:0;color:#555">' +
-  "<p>n8n Flows aren't available right now. Contact the garden's admin.</p></body>";
+  "<p>n8n Flows aren't available right now. Contact garden support.</p></body>";
 
 async function proxy(request: Request, url: URL, gate: GateClaims | null): Promise<Response> {
   const headers = new Headers(request.headers);

@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
       return errorResponse(
         503,
         "N8N_UNAVAILABLE",
-        "n8n Flows aren't available right now. Contact the garden's admin."
+        "n8n Flows aren't available right now. Contact garden support."
       );
     }
     if (error instanceof N8nAccountError) {

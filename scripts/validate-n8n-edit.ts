@@ -265,7 +265,7 @@ const node = (wf: N8nEditableWorkflow, name: string) => wf.nodes.find((n) => n.n
   check(/isN8nOffline\(error\)\) return refuse\(N8N_OFFLINE_MESSAGE/.test(guard), "offline: every MCP n8n tool answers with the offline message");
   check(guard.indexOf("isN8nOffline") < guard.indexOf("internalError"), "offline: before falling back to an internal error");
   const offlineMsg = /N8N_OFFLINE_MESSAGE =\s*"([^"]*)"/.exec(tools)?.[1] ?? "";
-  check(/contact the garden's admin/.test(offlineMsg), "offline: the message points the user at the admin");
+  check(/contact garden support/.test(offlineMsg), "offline: the message points the user at garden support");
   check(!/offline|home server|turn|switched|power|server/i.test(offlineMsg), "offline: the message doesn't reveal that a server is off (owner: keep it generic)");
   for (const route of ["app/api/workflows/n8n/ticket/route.ts", "app/api/workflows/n8n/create/route.ts"]) {
     const r = src(route);
