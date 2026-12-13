@@ -73,9 +73,16 @@ export function placementOpenOptions(
   oppositePaneId: string | null,
 ): PlacementOptions {
   const chosen = isPlacement(placement) ? placement : DEFAULT_PLACEMENT;
-  if (chosen === "current") return {};
-  if (chosen === "opposite" && oppositePaneId && oppositePaneId !== activePaneId) {
-    return { pin: true, paneId: oppositePaneId };
+  // Exhaustive on purpose: a new placement value is a compile error here, and an
+  // unknown stored value never reaches the switch (the guard above replaces it).
+  switch (chosen) {
+    case "current":
+      return {};
+    case "opposite":
+      return oppositePaneId && oppositePaneId !== activePaneId
+        ? { pin: true, paneId: oppositePaneId }
+        : { pin: true };
+    case "tab":
+      return { pin: true };
   }
-  return { pin: true };
 }
