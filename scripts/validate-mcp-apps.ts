@@ -29,6 +29,7 @@
  * Mutation-tested at introduction; see the completion log.
  */
 import { readFileSync } from "node:fs";
+import { Script } from "node:vm";
 import { join } from "node:path";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { createMcpHandler } from "mcp-handler";
@@ -120,6 +121,13 @@ const html = stripComments(NOTE_CARD_HTML);
 const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? "";
 const style = /<style>([\s\S]*?)<\/style>/.exec(html)?.[1] ?? "";
 check(script.length > 500, "the view has its script inline");
+let compiles = true;
+try {
+  new Script(script); // parse only; never run
+} catch {
+  compiles = false;
+}
+check(compiles, "the view's script is valid JavaScript");
 for (const banned of ["innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function", "importScripts", "XMLHttpRequest", "fetch(", "WebSocket", "sendBeacon", "EventSource", "localStorage", "document.cookie"]) {
   check(!script.includes(banned), `the view never uses ${banned}`);
 }

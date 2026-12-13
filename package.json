@@ -53,6 +53,7 @@
     "native-shell:contract:check": "tsx scripts/validate-native-shell-contract.ts",
     "open-link:check": "tsx scripts/validate-open-link.ts",
     "agent-readable:check": "tsx --import ./scripts/lib/stub-server-only.mjs --import ./scripts/lib/tiptap-cjs-interop.mjs scripts/validate-agent-readable.ts",
+    "mcp-apps:smoke": "tsx scripts/note-card-smoke.ts",
     "mcp:apps:check": "tsx --import ./scripts/lib/stub-server-only.mjs --import ./scripts/lib/tiptap-cjs-interop.mjs scripts/validate-mcp-apps.ts",
     "mcp:protocol:check": "tsx --import ./scripts/lib/stub-server-only.mjs --import ./scripts/lib/tiptap-cjs-interop.mjs scripts/validate-mcp-protocol.ts",
     "mcp:prep:check": "tsx scripts/validate-mcp-prep.ts",
