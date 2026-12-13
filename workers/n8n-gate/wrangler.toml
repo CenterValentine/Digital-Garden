@@ -1,0 +1,27 @@
+# n8n gate Worker. Deploy steps and secrets: docs/notes-feature/infrastructure/N8N-GATE-SETUP.md
+name = "n8n-gate"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+# Both garden domains always work (CLAUDE.md).
+routes = [
+  { pattern = "n8n.thinketh.is/*", zone_name = "thinketh.is" },
+  { pattern = "n8n.davidvalentine.org/*", zone_name = "davidvalentine.org" },
+]
+
+[vars]
+TICKET_KID = "REPLACE_WITH_KID"
+# TICKET_PUBLIC_JWK is set as a secret too (it is public, but keeping all key
+# material in one place keeps rotation to one command list).
+
+[[durable_objects.bindings]]
+name = "TICKETS"
+class_name = "TicketLedger"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["TicketLedger"]
+
+# Secrets (wrangler secret put <NAME> < file):
+#   TICKET_PUBLIC_JWK, ENC_PRIVATE_JWK, GATE_COOKIE_SECRET, GARDEN_GATE_SECRET

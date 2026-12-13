@@ -10,6 +10,8 @@
  *    and rotate through the keyring.
  * 4. Entry tickets: signed for one n8n origin, short-lived, unique, carrying a
  *    credential only the Worker's key opens; `next` can't leave n8n.
+ * 5. The gate Worker's rules (workers/n8n-gate/src/policy.ts): same domains as
+ *    the garden, path policy, people filter, gate cookie, ticket claim checks.
  */
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -37,6 +39,7 @@ import {
   safeN8nNext,
   TICKET_ISSUER,
 } from "../extensions/workflows/server/n8n-access/ticket";
+import * as worker from "../workers/n8n-gate/src/policy";
 import { compactDecrypt, compactVerify, decodeProtectedHeader, exportJWK, generateKeyPair, importJWK } from "jose";
 
 let failures = 0;
@@ -224,7 +227,68 @@ async function ticketChecks() {
   check("the JWKS never includes the private key", !("d" in n8nTicketPublicJwks().keys[0]));
 }
 
+// ── 5. Gate Worker rules ────────────────────────────────────────────────────
+async function workerChecks() {
+  check("the Worker serves exactly the garden's domains",
+    JSON.stringify([...worker.GARDEN_APEXES]) === JSON.stringify([...GARDEN_APEXES]));
+  const c = worker.classifyPath;
+  check("webhooks, forms and OAuth returns are public",
+    ["/webhook/x", "/webhook-waiting/x", "/form/x", "/rest/oauth2-credential/callback"].every((p) => c(p).access === "public"));
+  check("the public API is garden-only", c("/api/v1/workflows").access === "garden" && c("/api/v1").access === "garden");
+  check("invites are garden-only", c("/rest/invitations/abc/accept").access === "garden");
+  check("keys, password, 2FA and resets are owner-only in a browser",
+    ["/rest/api-keys", "/rest/api-keys/scopes", "/rest/me/password", "/rest/mfa/enable", "/rest/forgot-password", "/rest/change-password"]
+      .every((p) => c(p).access === "gated" && c(p).ownerOnly === true));
+  check("the editor and its API need the gate", c("/").access === "gated" && c("/rest/workflows").access === "gated" && c("/rest/push").access === "gated");
+  check("double slashes can't sneak past the policy", c("//api/v1/workflows").access === "garden" && c("/webhook//x").access === "public" && c("//rest/api-keys").ownerOnly === true);
+  check("look-alike hosts are not served", worker.apexOfN8nHost("n8n.thinketh.is.evil.com") === null && worker.apexOfN8nHost("N8N.Thinketh.is") === "thinketh.is");
+  check("frame-ancestors lists both domains and replaces n8n's",
+    worker.withFrameAncestors("default-src 'self'; frame-ancestors 'none'") ===
+      "default-src 'self'; frame-ancestors https://thinketh.is https://*.thinketh.is https://davidvalentine.org https://*.davidvalentine.org");
+
+  const me = "me@example.com";
+  const users = { data: { count: 3, items: [{ email: "owner@example.com" }, { email: "ME@example.com" }, { email: "other@example.com" }] } };
+  const fu = worker.filterPeopleResponse("/rest/users", users, me) as { data: { count: number; items: { email: string }[] } };
+  check("a member sees only themselves in the user list", fu.data.items.length === 1 && fu.data.count === 1 && fu.data.items[0].email === "ME@example.com");
+  const projects = { data: [
+    { type: "personal", name: "Owner Person <owner@example.com>" },
+    { type: "personal", name: "Me Garden <me@example.com>" },
+    { type: "personal", name: "Other Garden <other@example.com>" },
+  ] };
+  const fp = worker.filterPeopleResponse("/rest/projects", projects, me) as { data: { name: string }[] };
+  check("a member sees only their own project", fp.data.length === 1 && fp.data[0].name.includes(me));
+  const fc = worker.filterPeopleResponse("/rest/projects/count", { data: { personal: 3, team: 0 } }, me) as { data: { personal: number } };
+  check("the project count hides other members", fc.data.personal === 1);
+  check("other paths are not rewritten", worker.filterPeopleResponse("/rest/workflows", users, me) === null);
+
+  const secret = "s".repeat(32);
+  const now = Math.floor(Date.now() / 1000);
+  const claims = { sub: "u1", role: "member", em: me, exp: now + 60 };
+  const signed = await worker.signGateCookie(claims, secret);
+  check("a gate cookie verifies", (await worker.verifyGateCookie(signed, secret))?.sub === "u1");
+  check("a gate cookie under another secret fails", (await worker.verifyGateCookie(signed, "t".repeat(32))) === null);
+  const [body, mac] = signed.split(".");
+  const forged = Buffer.from(JSON.stringify({ ...claims, role: "owner" })).toString("base64url");
+  check("a gate cookie with an edited role fails", (await worker.verifyGateCookie(`${forged}.${mac}`, secret)) === null && body !== forged);
+  check("an expired gate cookie fails", (await worker.verifyGateCookie(await worker.signGateCookie({ ...claims, exp: now - 1 }, secret), secret)) === null);
+  check("our cookies never reach n8n",
+    worker.stripGateCookies(`a=1; ${worker.GATE_COOKIE}=x; n8n-auth=y; ${worker.REENTER_COOKIE}=1`) === "a=1; n8n-auth=y");
+
+  const t = { iss: "thinketh-garden", sub: "u1", aud: "https://n8n.thinketh.is", iat: now, exp: now + 60, jti: "0123456789abcdef0", role: "member", next: "/", cred: "x" };
+  const tp = worker.ticketProblem;
+  check("a valid ticket passes the claim checks", tp(t, "https://n8n.thinketh.is", now) === null);
+  check("a ticket for the other domain is refused here", tp(t, "https://n8n.davidvalentine.org", now) === "audience");
+  check("an expired ticket is refused", tp(t, t.aud, now + 120) === "expired");
+  check("a guest ticket is refused", tp({ ...t, role: "guest" }, t.aud, now) === "role");
+  check("a member ticket without a credential is refused", tp({ ...t, cred: undefined }, t.aud, now) === "credential");
+  check("a long-lived ticket is refused", tp({ ...t, exp: now + 3600 }, t.aud, now) === "lifetime");
+  check("the Worker's next matches the garden's", ["//x", "/__dg/enter", "/workflow/1", "https://x"].every((n) => worker.safeNext(n) === safeN8nNext(n)));
+  check("browser ids are validated", worker.validBrowserId("abcd-1234-efgh") && !worker.validBrowserId("<script>") && !worker.validBrowserId(""));
+  check("the garden header compare is exact", worker.safeEqual("abc", "abc") && !worker.safeEqual("abc", "abd") && !worker.safeEqual("abc", "ab") && !worker.safeEqual(null, "abc"));
+}
+
 void ticketChecks()
+  .then(workerChecks)
   .catch((error) => check("ticket checks ran", false, String(error)))
   .then(() => {
     if (failures > 0) {

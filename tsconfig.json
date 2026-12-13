@@ -38,6 +38,8 @@
   "exclude": [
     "node_modules",
     "mobile",
-    "desktop"
+    "desktop",
+    "workers/*/node_modules",
+    "workers/*/src/index.ts"
   ]
 }
