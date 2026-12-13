@@ -83,45 +83,38 @@ Do these **in order**. The PR repeats any exact command that depends on the code
 
 ### 3.1 Generate the gate's keys (on your Mac)
 
+From the repo root:
+
 ```
-mkdir -p ~/n8n-gate-keys && chmod 700 ~/n8n-gate-keys && cd ~/n8n-gate-keys
-openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out ticket-private.pem
-openssl pkey -in ticket-private.pem -pubout -out ticket-public.pem
-openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out seal-private.pem
-openssl pkey -in seal-private.pem -pubout -out seal-public.pem
-openssl rand -hex 32 > secrets-key.txt
-openssl rand -hex 32 > cookie-secret.txt
-openssl rand -hex 32 > api-secret.txt
+pnpm n8n:gate:keys ~/n8n-gate-keys
 ```
+
+It writes one file per value (mode 600) and prints file names only. It refuses to overwrite an existing folder.
 
 | File | What it is | Goes to |
 |---|---|---|
-| `ticket-private.pem` | Signs the garden's tickets | Vercel only |
-| `ticket-public.pem` | Verifies tickets | the Worker |
-| `seal-private.pem` | Opens the password sealed inside a ticket | the Worker only |
-| `seal-public.pem` | Seals that password | Vercel |
-| `secrets-key.txt` | Encrypts users' n8n passwords and keys at rest (separate from `STORAGE_ENCRYPTION_KEY`) | Vercel only |
-| `cookie-secret.txt` | Signs the gate cookie | the Worker only |
-| `api-secret.txt` | The header only the garden sends to n8n's `/api/v1` | Vercel **and** the Worker |
+| `garden/N8N_TICKET_SIGNING_KEY` | Signs the garden's entry tickets (private) | Vercel only |
+| `garden/N8N_TICKET_KID` = `worker/TICKET_KID` | The signing key's id | Vercel and the Worker |
+| `garden/N8N_WORKER_ENC_PUBLIC_KEY` | Encrypts a member's n8n password to the Worker | Vercel |
+| `garden/N8N_SECRETS_KEYS` | Encrypts users' n8n passwords and keys at rest (`v1:<hex>`; separate from `STORAGE_ENCRYPTION_KEY`) | Vercel only |
+| `garden/N8N_GARDEN_GATE_SECRET` = `worker/GARDEN_GATE_SECRET` | The header only the garden's servers send | Vercel and the Worker |
+| `worker/TICKET_PUBLIC_JWK` | Verifies tickets (public) | the Worker |
+| `worker/ENC_PRIVATE_JWK` | Opens the password inside a ticket | the Worker only |
+| `worker/GATE_COOKIE_SECRET` | Signs the gate cookie | the Worker only |
 
 When 3.2 and 3.5 are done, keep copies in your password manager and delete the folder.
 
 ### 3.2 Vercel environment (Production and Preview)
 
-From the repo root (`vercel env add` reads the value from the file, so it never appears on screen):
+From the repo root (`vercel env add` reads each value from its file, so it never appears on screen):
 
 ```
-vercel env add N8N_GATE_TICKET_PRIVATE_KEY production < ~/n8n-gate-keys/ticket-private.pem
-vercel env add N8N_GATE_SEAL_PUBLIC_KEY production < ~/n8n-gate-keys/seal-public.pem
-vercel env add N8N_SECRETS_KEY production < ~/n8n-gate-keys/secrets-key.txt
-vercel env add N8N_GATE_API_SECRET production < ~/n8n-gate-keys/api-secret.txt
-vercel env add N8N_GATE_TICKET_PRIVATE_KEY preview < ~/n8n-gate-keys/ticket-private.pem
-vercel env add N8N_GATE_SEAL_PUBLIC_KEY preview < ~/n8n-gate-keys/seal-public.pem
-vercel env add N8N_SECRETS_KEY preview < ~/n8n-gate-keys/secrets-key.txt
-vercel env add N8N_GATE_API_SECRET preview < ~/n8n-gate-keys/api-secret.txt
+for n in N8N_TICKET_SIGNING_KEY N8N_TICKET_KID N8N_WORKER_ENC_PUBLIC_KEY N8N_SECRETS_KEYS N8N_GARDEN_GATE_SECRET; do vercel env add $n production < ~/n8n-gate-keys/garden/$n; vercel env add $n preview < ~/n8n-gate-keys/garden/$n; done
 ```
 
-Production's existing `N8N_BASE_URL` and `N8N_API_KEY` stay (the owner key, now used only to create accounts). Set `N8N_BASE_URL=https://n8n.thinketh.is` if it still points at the davidvalentine host. That URL is server-to-server only; browsers get the n8n host matching the garden domain they're on.
+Production's existing `N8N_BASE_URL` and `N8N_API_KEY` stay (the owner key, now used only to create accounts and for your own flows). Set `N8N_BASE_URL=https://n8n.thinketh.is` if it still points at the davidvalentine host. That URL is server-to-server only; browsers get the n8n host matching the garden domain they're on.
+
+**Rotating `N8N_SECRETS_KEYS` later:** put a new `v2:<64 hex>` FIRST, keep `v1:…` after it (`v2:…,v1:…`). Each account re-seals itself on its next use; drop `v1` once no `N8nAccount.secretsKeyId` says `v1`.
 
 ### 3.3 A send-only Resend key for n8n
 
@@ -179,17 +172,17 @@ Leave `N8N_ENCRYPTION_KEY` exactly as it is. The email-template variables and th
 
 ### 3.5 Cloudflare: deploy the Worker
 
-From the Worker's folder (named in the PR):
+The Worker lives in `workers/n8n-gate/` (its own `package.json`; routes for both n8n hosts are in `wrangler.toml`). First put the key id into `wrangler.toml` (`TICKET_KID = "<the contents of worker/TICKET_KID>"`; it isn't secret). Then:
 
 ```
+cd /Users/davidvalentine/Code/Digital-Garden/workers/n8n-gate
+pnpm install --ignore-workspace
 npx wrangler login
-npx wrangler secret put GATE_SEAL_PRIVATE_KEY < ~/n8n-gate-keys/seal-private.pem
-npx wrangler secret put GATE_COOKIE_SECRET < ~/n8n-gate-keys/cookie-secret.txt
-npx wrangler secret put GATE_API_SECRET < ~/n8n-gate-keys/api-secret.txt
+for n in TICKET_PUBLIC_JWK ENC_PRIVATE_JWK GATE_COOKIE_SECRET GARDEN_GATE_SECRET; do npx wrangler secret put $n < ~/n8n-gate-keys/worker/$n; done
 npx wrangler deploy
 ```
 
-The public ticket key ships inside the Worker's config, since it isn't secret. The Worker uses a Durable Object for single-use tickets. These are available on the Workers Free plan (SQLite-backed). If your account asks for Workers Paid, that's $5/month.
+The Worker uses a Durable Object for single-use tickets (SQLite-backed, available on the Workers Free plan). If your account asks for Workers Paid, that's $5/month.
 
 ### 3.6 Cloudflare: take Access off the n8n hosts (only after 3.5)
 
@@ -218,7 +211,7 @@ Open the `.dmg` it builds and replace the app. On first launch it opens `thinket
    - Open an n8n Flow as a member. The editor opens with no n8n login (at most "Opening editor…").
    - Open one as a guest. You see the access message.
    - Demote the test member. Their editor stops working.
-3. After any n8n upgrade, run `pnpm n8n:autologin:smoke` (from the PR).
+3. After any n8n upgrade, run `pnpm n8n:gate:probe`, then open a flow as a test member: it must open with no n8n login, and n8n's user list must show only that member.
 
 ---
 

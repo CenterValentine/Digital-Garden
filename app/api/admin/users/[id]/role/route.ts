@@ -12,6 +12,10 @@ import { prisma } from "@/lib/database/client";
 import { requireRole } from "@/lib/infrastructure/auth/middleware";
 import { logAuditAction, handleApiError } from "@/lib/domain/admin/audit";
 import {
+  offboardN8nAccount,
+  roleMayUseN8n,
+} from "@/extensions/workflows/server/n8n-access/account";
+import {
   AUDIT_ACTIONS,
   type ChangeRoleRequest,
   type ChangeRoleResponse,
@@ -100,6 +104,17 @@ export async function PATCH(
       data: { role: body.role },
     });
 
+    // Losing member access ends their n8n sessions and API key now (flows kept).
+    // Never blocks the role change: a failure is recorded in the audit entry.
+    let n8nOffboard: string | null = null;
+    if (roleMayUseN8n(oldRole) && !roleMayUseN8n(updated.role)) {
+      try {
+        n8nOffboard = await offboardN8nAccount(userId);
+      } catch (error) {
+        n8nOffboard = `failed: ${error instanceof Error ? error.message.slice(0, 200) : "unknown"}`;
+      }
+    }
+
     // Log audit action
     await logAuditAction(
       session.user.id,
@@ -109,6 +124,7 @@ export async function PATCH(
         oldRole,
         newRole: body.role,
         reason: body.reason || null,
+        n8nOffboard,
       },
       request
     );

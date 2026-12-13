@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-12-10
+last_updated: 2026-12-12
 current_epoch: 18
 current_sprint: 68
 sprint_status: in-progress
@@ -52,6 +52,8 @@ before planning and executing. There may be additions or modifications.
 Durable offline editing for the **plain/REST save path** (continuous localStorage draft + reconnect replay), tab-content preload, and clearer collaboration-degraded UX. Continuation of the May-17 anti-overwrite ("Phase I") guards and the 2026-06-11 canonical-`bodyHash` hotfix (#56). Today the conflict resolver only protects the **online plain path**; the collab path relies on Y.js IndexedDB + CRDT, and plain-path offline edits are **not** durably persisted (in-memory; reload can lose them).
 
 ## Recent Completions (Last 30 Days)
+
+**December 12, 2026** *(branch `feat/n8n-gate`)* — **n8n behind the garden.** Every garden member gets their own n8n account on the home server, created and signed in automatically; the n8n editor opens inside the garden through a Cloudflare Worker gate that only accepts garden-signed, single-use tickets, on both domains. Members can't see each other in n8n. Flow calls use each owner's own n8n key, ready for MCP editing. Plan: `work-tracking/N8N-FOR-USERS-PLAN.md` §0; deploy steps: `infrastructure/N8N-GATE-SETUP.md`.
 
 **December 10, 2026** *(PR checklists #340–#347 updated; production read-only checks; no code change)* — **Live Demos production smoke, first pass.** Owner-run and passing: editing in the tab, Open demo, the Admin sandbox switch, ChatGPT creating a demo, toolchain-mode suggestion, Format, the Finder folder behaviours of #342, and the Desktop reinstall (built from `main`, `CFBundleVersion` 202612100307). **Not demoed:** a phone chat running `garden_demo_render` and cloud workspaces (`liveDemos.sandboxWorkspace` is off and `SandboxUsage` has 0 rows). **No production trace yet, so still owed:** L3 forms / Leads / limits, L4 `.env` / Stripe / HubSpot / hooks / dependency requests, Finder-origin edits (no `finder` change event), and a `garden publish-demo` release (the only release is the 2026-12-08 demo). **Setup still owed:** `DEMO_SPEND_WEBHOOK_SECRET` was added at 17:55 UTC on 12-09, after the last production deploy (17:41), so the spend webhook answers 401 until #349 merges and deploys; the Firewall rule on `/_dg/api/*`; the Public Suffix List entry; `DEMO_RENDER_URL` is optional while sandbox rendering is on. `/Applications/Digital Garden.app` now holds a build from `main`, so the #345 icon needs a rebuild from its branch.
 

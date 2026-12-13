@@ -371,6 +371,7 @@ const glass0 = getSurfaceStyles("glass-0");
 - Inline SVG for server component icons; `lucide-react` OK in client components only
 - Import from barrel exports: `lib/domain/editor`, `lib/infrastructure/auth`, `lib/features/settings`, `lib/domain/tools`
 - Use `lib/design/system/` tokens for styling
+- **Everything must work on BOTH `davidvalentine.org` and `thinketh.is`** (owner rule, 2026-12-12). Browser sessions and cookies are per domain, so derive any host a browser touches from the page's own origin (n8n: `extensions/workflows/server/n8n-access/hosts.ts`), never from one fixed URL setting. Redirects, `frame-ancestors`, CORS and cookie domains list both. Server-to-server calls may use one host.
 - **Never import Prisma into `"use client"` components** — causes dns/fs/net/tls bundler errors. Client-safe AI tool metadata lives in `lib/domain/ai/tools/metadata.ts`; server-only registry in `lib/domain/ai/tools/registry.ts`
 - For Prisma JSON writes, use `as unknown as Prisma.InputJsonValue` (the cast goes through `unknown` because Prisma's input type is intentionally narrow)
 - For unused parameters/vars that must remain (kept-for-signature, caught errors), prefix with `_` — eslint is configured to ignore `_`-prefixed identifiers via `argsIgnorePattern`/`varsIgnorePattern`/`caughtErrorsIgnorePattern`. **Do NOT** add bare `// eslint-disable` for unused-vars; rename instead.
