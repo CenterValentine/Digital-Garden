@@ -80,6 +80,28 @@ interface Envelope<T> {
   error?: { code: string; message: string };
 }
 
+/** A prospect's chat with the demo assistant (L5) — mirrors server/transcripts.ts. */
+export interface DemoTranscriptDto {
+  id: string;
+  title: string | null;
+  visitor: string;
+  draft: boolean;
+  startedAt: string;
+  updatedAt: string;
+  expiresAt: string | null;
+  messages: number;
+  costUsd: number;
+}
+
+export interface DemoTranscriptMessageDto {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  at: string;
+  costUsd: number | null;
+  tools: Array<{ alias: string; outcome: string }>;
+}
+
 async function call<T>(url: string, init?: RequestInit): Promise<{ data?: T; error?: string; status: number }> {
   const response = await fetch(url, {
     ...init,
@@ -131,6 +153,11 @@ export const liveDemosApi = {
     call<{ linkedEnvIds: string[] }>(`/api/live-demos/${id}/env-links`, { method: "PUT", body: JSON.stringify({ envIds }) }),
   deleteRecords: (id: string, eventIds: string[]) =>
     call<{ deleted: number; failed: Array<{ id: string; error: string }> }>(`/api/live-demos/${id}/records`, { method: "POST", body: JSON.stringify({ eventIds }) }),
+  transcripts: (id: string) => call<{ transcripts: DemoTranscriptDto[]; spentTodayUsd: number }>(`/api/live-demos/${id}/transcripts`),
+  transcript: (id: string, conversationId: string) =>
+    call<{ messages: DemoTranscriptMessageDto[] }>(`/api/live-demos/${id}/transcripts/${conversationId}`),
+  deleteTranscript: (id: string, conversationId: string) =>
+    call<{ deleted: boolean }>(`/api/live-demos/${id}/transcripts/${conversationId}`, { method: "DELETE" }),
   testAccounts: () => call<TestAccountDto[]>("/api/live-demos/test-accounts"),
   saveTestAccounts: (accounts: TestAccountDto[]) =>
     call<TestAccountDto[]>("/api/live-demos/test-accounts", { method: "PUT", body: JSON.stringify({ accounts }) }),

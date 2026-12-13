@@ -1357,8 +1357,16 @@ model Conversation {
   createdAt               DateTime  @default(now()) @db.Timestamptz(6)
   updatedAt               DateTime  @updatedAt @db.Timestamptz(6)
   deletedAt               DateTime? @db.Timestamptz(6)
+  // Live Demos L5 (D5): a prospect's chat with a demo's assistant. Owned by
+  // the demo's creator, but NOT theirs to browse as a chat: every owner chat
+  // surface filters `demoId: null` (OWNER_CONVERSATION, demos:gateway:check).
+  // Hard-deleted at `expiresAt` by /api/cron/demo-sweep, never trashed.
+  demoId                  String?   @db.Uuid
+  visitorId               String?   @db.VarChar(64)
+  expiresAt               DateTime? @db.Timestamptz(6)
 
   owner                 User                      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  demo                  DemoPayload?              @relation(fields: [demoId], references: [contentId], onDelete: Cascade)
   archivedToContentNode ContentNode?              @relation("ConversationArchive", fields: [archivedToContentNodeId], references: [id], onDelete: SetNull)
   activeContext         ChatContext?              @relation("ConversationActiveContext", fields: [activeContextId], references: [id], onDelete: SetNull)
   targetFolder          ContentNode?              @relation("ConversationTarget", fields: [targetFolderId], references: [id], onDelete: SetNull)
@@ -1369,6 +1377,8 @@ model Conversation {
   @@index([ownerId, updatedAt])
   @@index([ownerId, deletedAt])
   @@index([ownerId, targetFolderId])
+  @@index([demoId, updatedAt])
+  @@index([expiresAt])
 }
 
 /// User-authored custom-instruction presets ("chat contexts"). Each is a
@@ -2963,6 +2973,8 @@ model DemoPayload {
   releases      DemoRelease[]
   previewTokens DemoPreviewToken[]
   events        DemoEvent[]
+  /// L5: prospects' chats with the demo assistant (D5). Hard-deleted by the demo sweep at expiresAt.
+  conversations Conversation[]
 
   @@index([siteRootId])
 }
@@ -3003,7 +3015,7 @@ model DemoPreviewToken {
 model DemoEvent {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   demoId    String   @db.Uuid
-  /// "view" (L1); "action" (L3)
+  /// "view" (L1); "action" (L3); "ai" (L5, one assistant reply)
   kind      String   @db.VarChar(16)
   path      String?  @db.VarChar(512)
   visitorId String?  @db.VarChar(64)
@@ -3017,6 +3029,8 @@ model DemoEvent {
   latencyMs Int?
   /// L4: a webhook's event id, so retries and replays write once (unique per demo; NULLs repeat).
   dedupeKey String?  @db.VarChar(128)
+  /// L5: an assistant reply's cost in USD — reserved (estimate) before the model runs, the actual after.
+  costUsd   Float?
 
   demo DemoPayload @relation(fields: [demoId], references: [contentId], onDelete: Cascade)
 

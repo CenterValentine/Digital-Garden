@@ -37,6 +37,7 @@ import type {
   ListConversationsOptions,
   UpdateConversationPatch,
 } from "./types";
+import { OWNER_CONVERSATION } from "./owner-scope";
 
 /** Thrown when a conversation lookup matches a row not owned by the requester. */
 export class ConversationNotFoundError extends Error {
@@ -72,6 +73,7 @@ export async function listConversations(
   const where: Prisma.ConversationWhereInput = {
     ownerId: userId,
     deletedAt: null,
+    ...OWNER_CONVERSATION,
   };
 
   // Folder history (AI v3 core S3): every conversation targeted at this
@@ -156,7 +158,7 @@ export async function getConversation(
   conversationId: string,
 ): Promise<ConversationDetail> {
   const row = await prisma.conversation.findFirst({
-    where: { id: conversationId, ownerId: userId, deletedAt: null },
+    where: { ...OWNER_CONVERSATION, id: conversationId, ownerId: userId, deletedAt: null },
     include: {
       messages: {
         where: { isHidden: false },
@@ -327,7 +329,7 @@ async function promoteContentNodeToConversation(
   // trashed but the node lives on), restore it — re-opening/re-pinning a
   // chat should resurrect its conversation.
   const existing = await prisma.conversation.findFirst({
-    where: {
+    where: { ...OWNER_CONVERSATION,
       ownerId: userId,
       archivedToContentNodeId: fromId,
     },
@@ -533,7 +535,7 @@ export async function findConversationIdByArchivedContent(
   contentNodeId: string,
 ): Promise<string | null> {
   const conv = await prisma.conversation.findFirst({
-    where: {
+    where: { ...OWNER_CONVERSATION,
       ownerId: userId,
       archivedToContentNodeId: contentNodeId,
       deletedAt: null,
@@ -573,7 +575,7 @@ export async function ensureConversationContentNode(
   },
 ): Promise<string> {
   const conv = await prisma.conversation.findFirst({
-    where: { id: conversationId, ownerId: userId, deletedAt: null },
+    where: { ...OWNER_CONVERSATION, id: conversationId, ownerId: userId, deletedAt: null },
     select: { id: true, title: true, archivedToContentNodeId: true },
   });
   if (!conv) throw new ConversationNotFoundError(conversationId);
@@ -686,7 +688,7 @@ export async function updateConversation(
   // Ownership gate: updateMany returns count = 0 if the row doesn't
   // belong to this user, leaving the DB untouched. Then we re-read.
   const { count } = await prisma.conversation.updateMany({
-    where: { id: conversationId, ownerId: userId, deletedAt: null },
+    where: { ...OWNER_CONVERSATION, id: conversationId, ownerId: userId, deletedAt: null },
     data: {
       title: patch.title ?? undefined,
       // Explicit `in patch` test so `null` clears the link rather than
@@ -746,7 +748,7 @@ export async function softDeleteConversation(
   // can retire it alongside the conversation — otherwise deleting a side chat
   // left its referenced node lingering + viewable in the tree.
   const conv = await prisma.conversation.findFirst({
-    where: { id: conversationId, ownerId: userId, deletedAt: null },
+    where: { ...OWNER_CONVERSATION, id: conversationId, ownerId: userId, deletedAt: null },
     select: { id: true, archivedToContentNodeId: true },
   });
   if (!conv) throw new ConversationNotFoundError(conversationId);
@@ -812,7 +814,7 @@ export async function updateMessageParts(
   const { count } = await prisma.conversationMessage.updateMany({
     where: {
       id: messageId,
-      conversation: { id: conversationId, ownerId: userId, deletedAt: null },
+      conversation: { id: conversationId, ownerId: userId, deletedAt: null, ...OWNER_CONVERSATION },
     },
     data: {
       parts: parts as Prisma.InputJsonValue,
@@ -844,7 +846,7 @@ export async function updateMessageContextMarks(
   const row = await prisma.conversationMessage.findFirst({
     where: {
       id: messageId,
-      conversation: { id: conversationId, ownerId: userId, deletedAt: null },
+      conversation: { id: conversationId, ownerId: userId, deletedAt: null, ...OWNER_CONVERSATION },
     },
     select: { id: true, metadata: true },
   });
@@ -873,7 +875,7 @@ export async function appendMessage(
 ): Promise<ConversationMessageView> {
   // Ownership gate. Use findFirst + select to keep it cheap.
   const conversation = await prisma.conversation.findFirst({
-    where: { id: conversationId, ownerId: userId, deletedAt: null },
+    where: { ...OWNER_CONVERSATION, id: conversationId, ownerId: userId, deletedAt: null },
     select: { id: true },
   });
 
@@ -932,7 +934,7 @@ export async function forkConversation(
   uptoMessageId?: string,
 ): Promise<string> {
   const source = await prisma.conversation.findFirst({
-    where: { id: sourceConversationId, ownerId: userId, deletedAt: null },
+    where: { ...OWNER_CONVERSATION, id: sourceConversationId, ownerId: userId, deletedAt: null },
     select: {
       id: true,
       title: true,
@@ -1075,7 +1077,7 @@ export async function hideMessagesFrom(
   inclusive: boolean,
 ): Promise<number> {
   const conversation = await prisma.conversation.findFirst({
-    where: { id: conversationId, ownerId: userId, deletedAt: null },
+    where: { ...OWNER_CONVERSATION, id: conversationId, ownerId: userId, deletedAt: null },
     select: { id: true },
   });
   if (!conversation) throw new ConversationNotFoundError(conversationId);
