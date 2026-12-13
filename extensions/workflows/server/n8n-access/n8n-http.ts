@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { logger } from "@/lib/core/logger";
 
-import { N8nRequestError, readN8nConfig } from "../engines/n8n/client";
+import { isN8nOfflineStatus, N8nRequestError, N8nUnavailableError, readN8nConfig } from "../engines/n8n/client";
 
 /**
  * Low-level n8n calls for account management. Server-only.
@@ -88,7 +88,10 @@ async function rawCall(
       event: "n8n_access:network_error",
       summary: `${method} ${path}`,
     });
-    throw new Error(`n8n request failed (network): ${method} ${path}`);
+    throw new N8nUnavailableError(`n8n request failed (network): ${method} ${path}`, null);
+  }
+  if (isN8nOfflineStatus(response.status)) {
+    throw new N8nUnavailableError(`n8n unreachable (${response.status}) on ${method} ${path}`, response.status);
   }
   return {
     status: response.status,

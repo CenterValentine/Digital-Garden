@@ -284,6 +284,9 @@ export async function read(
         case "shortcut":
           body = "This is a shortcut; read its target instead.";
           break;
+        case "workflow":
+          body = "A workflow. If it's an n8n Flow, read its nodes and wires with garden_n8n_read (and its recent runs with garden_n8n_runs); edit it with garden_n8n_edit.";
+          break;
         case "demo": {
           // A Live Demo: point at its tools rather than dumping files here.
           const { listDemoSite } = await import("@/extensions/live-demos/server/ai-files");

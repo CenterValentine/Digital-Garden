@@ -27,6 +27,7 @@ import {
   n8nLogin,
   n8nOwnerUserId,
 } from "./n8n-http";
+import { isN8nOffline } from "../engines/n8n/client";
 import {
   generateN8nPassword,
   needsReseal,
@@ -148,6 +149,9 @@ async function create(user: { id: string; email: string; username: string }): Pr
     // Half-made accounts would block the retry (the email is taken in n8n).
     // The new member owns nothing yet, so deleting it loses nothing.
     await n8nDeleteUser(member.id).catch(() => undefined);
+    // "Offline" must stay recognisable: callers tell the user to ask the admin
+    // to turn the workflow server on, not that their account is broken.
+    if (isN8nOffline(error)) throw error;
     throw new N8nAccountError(
       `n8n account setup failed: ${error instanceof Error ? error.message : String(error)}`,
       "setup_failed"
