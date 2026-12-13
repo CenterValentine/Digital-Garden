@@ -560,6 +560,7 @@ model User {
   fsrsMaxInterval         Int                      @default(36500)
   defaultFlashcardDeckId  String?                  @db.Uuid
   accounts                Account[]
+  n8nAccount              N8nAccount?
   aiConnections           AIConnection[]
   searchConnections       SearchConnection[]
   aiFeatureRoutes         AIFeatureRoute[]
@@ -1214,6 +1215,36 @@ model Account {
   @@unique([provider, providerAccountId], map: "Account_provider_providerAccId_key")
   @@index([userId])
   @@index([provider])
+}
+
+/// One n8n member account per garden user (N8N-FOR-USERS-PLAN.md D4/D5). The
+/// garden creates it, signs the user in for them, and holds their API key.
+/// `secretsEnc` is AES-256-GCM under a key that is NOT STORAGE_ENCRYPTION_KEY.
+model N8nAccount {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId          String           @unique @db.Uuid
+  /// n8n's own user id (a uuid string), for the owner-key admin calls.
+  n8nUserId       String           @db.VarChar(64)
+  /// The address the n8n account was created with (the garden email then).
+  n8nEmail        String           @db.VarChar(255)
+  /// Encrypted JSON { password, apiKey }. Never logged, never sent to a browser.
+  secretsEnc      String           @db.Text
+  /// Which key encrypted secretsEnc ("v1"), so the key can rotate.
+  secretsKeyId    String           @db.VarChar(16)
+  apiKeyId        String?          @db.VarChar(64)
+  apiKeyExpiresAt DateTime?        @db.Timestamptz(6)
+  status          N8nAccountStatus @default(active)
+  disabledAt      DateTime?        @db.Timestamptz(6)
+  createdAt       DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime         @updatedAt @db.Timestamptz(6)
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+}
+
+enum N8nAccountStatus {
+  active
+  disabled
 }
 
 model AuditLog {
