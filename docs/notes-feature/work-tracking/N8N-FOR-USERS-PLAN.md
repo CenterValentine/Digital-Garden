@@ -1,5 +1,5 @@
 ---
-status: decided 2026-12-12 — building (spike first)
+status: decided 2026-12-12 — spike done 2026-12-12, building on feat/n8n-gate
 created: 2026-12-12
 decided: 2026-12-12 (§0)
 ---
@@ -52,14 +52,16 @@ decided: 2026-12-12 (§0)
 
 - [ ] **The password travels inside the ticket**, encrypted to the Worker's key. There is no endpoint that hands out "any user's password". After expiry, sign-in goes back through the garden for a fresh ticket.
 - [ ] **A separate encryption key for n8n secrets** (not `STORAGE_ENCRYPTION_KEY`), with a rotation path.
-- [ ] **Per-user API keys expire and rotate automatically**, if the installed n8n supports expiry (spike confirms). Free n8n has no key scopes, so a member's key covers only their own space.
+- [ ] **Per-user API keys expire and rotate automatically** (spike: expiry works on 2.10.2). Keys have scopes, but `user:list` isn't enforced on `/api/v1/users`, so members never get to mint or hold keys: the garden holds them.
 - [ ] **Tickets:** single-use through a Durable Object (strongly consistent; not KV), `Referrer-Policy: no-referrer`, removed from the address after use.
 - [ ] **Worker policy:**
   - `/rest/*` needs the gate cookie, so n8n's login can't be brute-forced.
   - `/api/v1` needs a header only the garden sends (replaces the Cloudflare Access service token).
   - These paths bypass the gate and keep their own protection: `/webhook*`, `/form*`, `/rest/oauth2-credential/callback`.
   - These are blocked for managed accounts: n8n "forgot password", password change, and two-factor setup.
-- [ ] **Offboarding:** demote or delete → disable the n8n account, revoke the key, delete the secrets. Admin action: "Reset editor account".
+  - `/rest/api-keys` is garden-only, like `/api/v1`.
+  - **People stay invisible to each other** (spike finding): `GET /rest/users` is filtered to the caller, `GET /rest/projects` returns the caller's own projects, `/rest/projects/count` is rewritten. The smoke script's leak crawl pins it.
+- [ ] **Offboarding:** demote → rotate the n8n password (ends every session) and delete the keys; flows are kept. Delete the garden account → delete the n8n user with a transfer target when flows should survive (a plain delete removes them). Delete the secrets. Admin action: "Reset editor account".
 - [ ] **Audit:** account setup, sign-ins and failures to the garden's logs; promotions to member, admin or owner trigger an owner alert email.
 - [ ] **Privacy line on the setup card:** the owner can see members' workflows and run history.
 - [ ] **Home-server hardening** (owner steps in Coolify, instructions with the PR):
@@ -71,16 +73,27 @@ decided: 2026-12-12 (§0)
 
 ### Build order
 
-0. **Spike against the home-server n8n**, before building on any of these unofficial details:
-   - the login request's fields
-   - the browser-id binding
-   - invite acceptance
-   - API-key creation and expiry
-   - that members can't see each other
-   - whether a callback credential must move with a flow
-   - the installed version's node defaults
+0. ✅ **Spike: DONE 2026-12-12** against n8n **2.10.2** (Community), 3 test members, all deleted afterwards. Script: Claude's scratchpad `n8n-spike.mjs` (to become the Worker smoke script). Confirmed in n8n's own code as well as by request:
 
-   Creating test accounts there needs the owner's go-ahead.
+   | What | Result |
+   |---|---|
+   | Create a member | `POST /api/v1/users` `[{email, role:"global:member"}]` → 201. With no SMTP it returns an invite link in the ids form, on `n8n.thinketh.is` |
+   | Accept the invite server-side | `POST /rest/invitations/{inviteeId}/accept` `{inviterId, firstName, lastName, password}` → 200, no email needed. Also signs in, but bound to the caller's browser id, so the user still needs the Worker's sign-in |
+   | Sign in | `POST /rest/login` `{emailOrLdapLoginId, password}` + header `browser-id` → `n8n-auth` cookie: 7 days, `HttpOnly; Secure; SameSite=Lax`. Rate limit **5 per minute per email** (never retry in a loop) |
+   | Browser-id binding | cookie works only with the same `browser-id` header; a different one or none → 401. The editor reads it from localStorage `n8n-browserId`, so the Worker's sign-in must use that value |
+   | Member API keys | `POST /rest/api-keys` `{label, scopes, expiresAt}` (unix seconds) → `rawApiKey`. 37 member scopes. A 60 s key was refused once expired, so **expiry works** |
+   | Isolation of flows and credentials | ✅ a member sees 0 of the owner's 24 flows; B gets 403 on A's flow (API and editor) and can't see A's credential |
+   | Callback credential | a member creates its own credential with its own key, so **no credential needs moving**: setup creates each user's callback credential in their own space |
+   | **Isolation of people** | ❌ **a member sees every user's name and email** (`GET /rest/users`) and every personal project (`GET /rest/projects`, names include emails; `/rest/projects/count` reveals the count). `/api/v1/users` answers 200 to a member key **even without the `user:list` scope**. Fixed in the Worker (below) |
+   | Owner visibility | the owner reads any member's flow (200), so the privacy line is needed |
+   | Password change | `PATCH /rest/me/password` via the member's session → 200, and **every existing session ends** (n8n hashes email + password into the cookie). **API keys survive it** |
+   | Deleting a member | `DELETE /api/v1/users/{id}` → 204: key and session refused afterwards, **and their flows are deleted with them** |
+
+   Consequences, folded into the hardening list and the Worker step below:
+   - The Worker filters `GET /rest/users` to the caller alone, answers `GET /rest/projects` with the caller's own projects (`/rest/projects/my-projects`), and rewrites `/rest/projects/count`. A **leak crawl** in the smoke script signs in as one test member and fails if any response it can reach contains another test member's email.
+   - Members can't mint their own keys: `/rest/api-keys` is garden-only (garden header), like `/api/v1`. So a member never holds a key that could call `/api/v1/users`.
+   - Offboarding **disables, never deletes**: rotate the password (ends sessions) and delete the keys. Deleting is only for a deleted garden account, using n8n's transfer option (`DELETE /rest/users/:id?transferId=`) when flows should be kept.
+   - Once SMTP is on, creating a user sends n8n's invite email; setup still accepts by ids, so the invite template must read "your workflow editor is ready" (test after step 5).
 0b. **Home-server updates, applied by Claude over `ssh homeserver`** (owner, 2026-12-12), with the owner's go-ahead per batch. Go through **Coolify's API** (`localhost:8000`, an owner-made API token) or its UI, never by editing files on disk, because Coolify regenerates each service's compose file and environment from its own database on every redeploy.
    - ✅ **Safe now: DONE 2026-12-12** (see HOME-SERVER.md "Hardened 2026-12-12"). The image was already pinned and the env block and proxy hops were already set. No workflow used `$env` or the excluded nodes, and the only credential type is header auth, so there were no OAuth redirects to break. Original list:
      - bind the port to `127.0.0.1:5678` (today `0.0.0.0`: reachable from the home network)
@@ -105,7 +118,8 @@ decided: 2026-12-12 (§0)
    - automatic sign-in page
    - script added to n8n's pages (expiry re-sign-in)
    - path policy and header rewrite (`frame-ancestors` for both garden apexes)
-   - probe and smoke scripts
+   - people filter on `/rest/users`, `/rest/projects`, `/rest/projects/count`
+   - probe and smoke scripts, including the leak crawl
 4. **Desktop:** thinketh default and Pop out in an in-app window.
 5. **n8n email:** Resend SMTP and rendered templates.
 6. **Then MCP editing** through each user's own key, with version checks so a stale canvas can't silently overwrite an edit.
