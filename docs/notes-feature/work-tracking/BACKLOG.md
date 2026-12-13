@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-12-09
+last_updated: 2026-12-12
 ---
 
 # Sprint Backlog
@@ -9,6 +9,14 @@ last_updated: 2026-12-09
 **Sprint Execution Protocol**: Before commencing any sprint, always ask the user for input before planning and executing — there may be additions or modifications.
 
 ---
+
+## n8n for users — garden-gated n8n + automatic sign-in (2026-12-12, plan `N8N-FOR-USERS-PLAN.md` §0) — 🟡 decided, building
+
+- 🟡 **Build per §0:** Worker gate with a garden ticket (both domains), one n8n member account per `member`+ user created automatically, automatic sign-in, offboarding, viewer frame, desktop on thinketh, n8n email through Resend. Spike against the home-server n8n first.
+- ⚪ **Then MCP editing of n8n workflows** through each user's own n8n key, with version checks (the canvas save is last-write-wins today).
+- ⚠ **Today any signed-in user can create n8n Flows on the owner's n8n** (the create route checks sign-in only). §0 D3 closes this: `member` and above only.
+- ⚪ **Two-factor or passkeys for garden password accounts** (owner, 2026-12-12). After §0 the garden login is the one lock in front of n8n too; Google accounts already have Google's two-factor.
+- ⚪ **Later sprint:** connect a user's own n8n or an official n8n account (§2B); n8n → garden callbacks through OAuth consent (§4).
 
 ## Tab switching — after the stuck-skeleton fix (2026-12-09, branch `fix/pane-skeleton-and-scroll`)
 
@@ -39,6 +47,14 @@ last_updated: 2026-12-09
 - ⚪ **Merge #349,** then confirm the spend webhook: the secret was added after the last deploy, so it answers 401 until then. Send the 50% and 100% test calls from its checklist.
 - ⚪ **Owner infra:** Firewall rule on `/_dg/api/*`, Public Suffix List entry for notetrellis.com, optional `DEMO_RENDER_URL`.
 - ⚪ **Rebuild the Mac app from the #345 branch** (or after it merges): `/Applications` holds a `main` build with the earlier icon.
+
+## Live Demos — after L5 (2026-12-09)
+
+- ✅ **L5 AI in demos (2026-12-09, `feat/live-demos-l5`)** — `ai` action, `dg.chat()`, budgets, transcripts, `OWNER_CONVERSATION`, demo-sweep cron. Owner: migration + route + switch.
+- ⚪ **Model fallback while streaming** — today the route's primary model only (D51); a fallback needs a reply that hasn't streamed yet, or a non-streaming first token check.
+- ⚪ **Per-demo model choice** — an optional `model` in the `ai` action, limited to the owner's priced models.
+- ⚪ **Transcripts through the full chat renderer** — today plain bubbles in the Live Demo panel in the right sidebar (D54).
+- ⚪ **Tool calls shown in transcripts** — recorded in message metadata, not yet displayed.
 
 ## Live Demos — after L4 part 1 + L2e (2026-12-09)
 

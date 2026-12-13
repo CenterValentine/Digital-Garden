@@ -73,6 +73,23 @@ export const PLATFORM_SETTINGS = {
     schema: z.boolean(),
     defaultValue: true,
   }),
+  // Live Demos L5 (§7). OFF by default like the other paid switches: a demo
+  // assistant spends the owner's own AI connection on strangers' messages.
+  "liveDemos.assistant": spec({
+    label: "Demo assistants may answer visitors (AI)",
+    description:
+      "Demo actions with \"kind\": \"ai\" answer through your Live Demo Assistant model (Settings → AI → Feature Routing). Each demo has its own daily budget; the global one below caps them all. Off = assistants answer that they're resting.",
+    section: "live-demos",
+    schema: z.boolean(),
+    defaultValue: false,
+  }),
+  "liveDemos.assistantDailyUsd": spec({
+    label: "Daily budget for all demo assistants (USD)",
+    description: "Every demo assistant together stops answering for the rest of the UTC day once this much is spent.",
+    section: "live-demos",
+    schema: z.number().min(0).max(50),
+    defaultValue: 2,
+  }),
 } as const;
 
 export type PlatformSettingKey = keyof typeof PLATFORM_SETTINGS;

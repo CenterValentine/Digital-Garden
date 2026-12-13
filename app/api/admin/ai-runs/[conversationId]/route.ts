@@ -16,6 +16,7 @@ import { handleApiError, logAuditAction } from "@/lib/domain/admin/audit";
 import { AUDIT_ACTIONS } from "@/lib/domain/admin/api-types";
 import { analyzeConversation } from "@/lib/domain/ai/run-inspector";
 import type { AiRunDetailData } from "@/lib/domain/ai/run-inspector/api-types";
+import { OWNER_CONVERSATION } from "@/lib/features/conversations/owner-scope";
 
 interface RouteContext {
   params: Promise<{ conversationId: string }>;
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     }
 
     const conversation = await prisma.conversation.findFirst({
-      where: { id: conversationId, deletedAt: null },
+      where: { ...OWNER_CONVERSATION, id: conversationId, deletedAt: null },
       select: {
         id: true,
         title: true,

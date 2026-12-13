@@ -11,6 +11,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { DemoBackendSection } from "./DemoBackendSection";
+import { DemoAssistantSection } from "./DemoAssistantSection";
 import { Bot, Cloud, Eye, Hammer, History, User } from "lucide-react";
 import { liveDemosApi } from "../lib/api";
 import { DEMO_CHANGE_SOURCE_LABEL } from "../lib/demo-settings";
@@ -211,6 +212,14 @@ export function LiveDemoSidebarPanel({ contentId }: { contentId: string }) {
         setBusy={setBusy}
         onSummary={(next) => setSummary(contentId, next)}
       />
+
+      {summary.backend.assistant ? (
+        <DemoAssistantSection
+          contentId={contentId}
+          budgetUsd={summary.backend.assistant.dailyBudgetUsd}
+          charterTitle={summary.backend.assistant.charterTitle}
+        />
+      ) : null}
 
       <div className={section}>
         <h3 className={heading}>Expiry</h3>
