@@ -242,6 +242,11 @@ const navItems: NavItem[] = [
     label: "Live Demos",
     icon: <MonitorIcon />,
   },
+  {
+    href: "/admin/thinketh",
+    label: "Thinketh",
+    icon: <DashboardIcon />,
+  },
 ];
 
 export function AdminSidebar() {

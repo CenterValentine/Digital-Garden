@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+  @keyframes navLineDraw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  @keyframes navPop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+</style>
+</helmet>
+
+<sc-if value="{{ isHorizon }}" hint-placeholder-val="{{ true }}">
+<nav aria-label="Main" style="position:fixed;top:0;left:0;right:0;z-index:50;height:96px;box-sizing:border-box;display:flex;align-items:flex-end;justify-content:space-between;gap:22px;white-space:nowrap;padding:0 {{ padX }} 16px;background:linear-gradient(rgba(10,9,8,.97) 45%, rgba(10,9,8,0));">
+
+  <a href="{{ homeHref }}" aria-label="Thinketh home" style="display:flex;align-items:flex-end;gap:10px;position:relative;">
+    <span aria-hidden="true" style="position:absolute;left:-30px;right:-70px;bottom:-16px;height:1px;z-index:0;pointer-events:none;transform-origin:center;background:linear-gradient(90deg, rgba(224,160,143,0) 0%, rgba(224,160,143,.7) 22%, rgba(224,160,143,.7) 62%, rgba(224,160,143,0) 100%);animation:navLineDraw 1.2s cubic-bezier(.65,0,.35,1) both;"></span>
+    <img src="uploads/logo-tree-night-cut.png" alt="" aria-hidden="true" style="width:78px;height:78px;object-fit:contain;opacity:.95;margin-bottom:-17px;position:relative;z-index:1;">
+    <span style="display:flex;flex-direction:column;padding-bottom:2px;position:relative;z-index:2;">
+      <span style="font-family:'Newsreader',serif;font-weight:500;font-size:20px;letter-spacing:.02em;color:#FAF6E8;line-height:1.1;">thinketh</span>
+      <sc-if value="{{ notTiny }}" hint-placeholder-val="{{ true }}">
+        <span style="font-family:'JetBrains Mono',monospace;font-size:9px;text-transform:uppercase;color:#6f6857;line-height:1.4;margin-top:2px;">Digital knowledge garden</span>
+      </sc-if>
+    </span>
+  </a>
+
+  <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}">
+    <div style="position:relative;display:flex;gap:26px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.13em;text-transform:uppercase;padding-bottom:4px;">
+      <div onMouseEnter="{{ enterProduct }}" onMouseLeave="{{ closeProduct }}" style="position:relative;display:flex;z-index:3;">
+        <button type="button" onClick="{{ toggleProduct }}" aria-expanded="{{ productOpen }}" aria-haspopup="true" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:{{ cProduct }};transition:color .3s ease;" style-hover="color:#FAF6E8;" style-focus="color:#FAF6E8;outline:1px solid #6b3a2e;outline-offset:4px;">Product <svg width="9" height="9" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true" style="transform:rotate({{ productRot }});transition:transform .25s ease;"><path d="M2 3.5l3 3 3-3"></path></svg></button>
+        <sc-if value="{{ productOpen }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;top:100%;left:-18px;padding-top:22px;z-index:60;">
+            <div style="width:min(560px,90vw);display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:2px;background:#12100C;border:1px solid #2a271f;border-radius:8px;padding:8px;box-shadow:0 24px 48px rgba(0,0,0,.6);animation:navPop .3s cubic-bezier(.19,1,.22,1) both;">
+              <sc-for list="{{ productItems }}" as="it" hint-placeholder-count="6">
+                <a href="{{ it.href }}" onClick="{{ shutProduct }}" style="display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:5px;white-space:normal;text-transform:none;letter-spacing:0;" style-hover="background:#1c1914;"><span style="font-family:'Newsreader',serif;font-size:16.5px;color:#F5EFDC;">{{ it.title }}</span><span style="font-family:'Newsreader',serif;font-size:14px;line-height:1.4;color:#8a8270;">{{ it.line }}</span></a>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+      <a href="{{ hrefHow }}" aria-current="{{ howCurrent }}" style="position:relative;z-index:3;color:{{ cHow }};transition:color .3s ease;" style-hover="color:#FAF6E8;">How it works</a>
+      <a href="{{ pricingHref }}" aria-current="{{ pricingCurrent }}" style="position:relative;z-index:3;color:{{ cPricing }};transition:color .3s ease;" style-hover="color:#FAF6E8;">{{ pricingLabel }}</a>
+    </div>
+  </sc-if>
+
+  <div style="display:flex;align-items:center;gap:16px;position:relative;z-index:2;">
+    <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}">
+      <a href="https://thinketh.is/sign-in" style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.11em;text-transform:uppercase;color:#F5EFDC;" style-hover="color:#E0A08F;">Sign in</a>
+    </sc-if>
+    <sc-if value="{{ notTiny }}" hint-placeholder-val="{{ true }}">
+      <a href="{{ ctaHref }}" style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#0A0908;background:#F5EFDC;padding:10px 17px;border-radius:2px;" style-hover="background:#FAF6E8;color:#0A0908;">{{ ctaLabel }}</a>
+    </sc-if>
+    <sc-if value="{{ narrow }}" hint-placeholder-val="{{ false }}">
+      <button type="button" onClick="{{ toggleMenu }}" aria-expanded="{{ menuOpen }}" aria-label="Menu" style="all:unset;cursor:pointer;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-4px -8px -4px 0;color:#F5EFDC;">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="{{ menuIcon }}"></path></svg>
+      </button>
+    </sc-if>
+  </div>
+</nav>
+</sc-if>
+
+<sc-if value="{{ isCrest }}" hint-placeholder-val="{{ false }}">
+<nav aria-label="Main" style="position:fixed;top:0;left:0;right:0;z-index:50;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:22px;white-space:nowrap;padding:18px {{ padX }} 22px;background:rgba(0,0,0,.4);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.045);box-shadow:inset 0 -1px 0 rgba(0,0,0,.55), 0 6px 18px -6px rgba(0,0,0,.55);">
+  <div style="display:flex;gap:26px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.13em;text-transform:uppercase;">
+    <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}">
+      <a href="{{ hrefContents }}" style="color:#8a8270;" style-hover="color:#F5EFDC;">Product</a>
+      <a href="{{ hrefHow }}" style="color:{{ cHow }};" style-hover="color:#F5EFDC;">How it works</a>
+      <a href="{{ pricingHref }}" style="color:{{ cPricing }};" style-hover="color:#F5EFDC;">{{ pricingLabel }}</a>
+    </sc-if>
+  </div>
+  <a href="{{ homeHref }}" aria-label="Thinketh home" style="position:relative;display:flex;flex-direction:column;align-items:center;">
+    <img src="uploads/logo-tree-night-cut.png" alt="" aria-hidden="true" style="width:76px;height:76px;object-fit:contain;opacity:.95;margin:-12px 0 -30px;position:relative;z-index:1;">
+    <span style="position:relative;z-index:2;font-family:'Newsreader',serif;font-weight:500;font-size:20px;letter-spacing:.06em;color:#FAF6E8;text-shadow:0 1px 0 rgba(0,0,0,.9), 0 4px 10px rgba(0,0,0,.9), 0 10px 20px rgba(0,0,0,.7);">thinketh</span>
+    <span aria-hidden="true" style="position:absolute;bottom:-23px;left:50%;transform:translateX(-50%);width:260px;height:1px;background:linear-gradient(90deg, rgba(224,160,143,0), rgba(224,160,143,.75), rgba(224,160,143,0));"></span>
+  </a>
+  <div style="display:flex;justify-content:flex-end;align-items:center;gap:16px;">
+    <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}">
+      <a href="https://thinketh.is/sign-in" style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.11em;text-transform:uppercase;color:#F5EFDC;" style-hover="color:#E0A08F;">Sign in</a>
+      <a href="{{ ctaHref }}" style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#0A0908;background:#F5EFDC;padding:10px 17px;border-radius:2px;" style-hover="background:#FAF6E8;color:#0A0908;">{{ ctaLabel }}</a>
+    </sc-if>
+    <sc-if value="{{ narrow }}" hint-placeholder-val="{{ false }}">
+      <button type="button" onClick="{{ toggleMenu }}" aria-expanded="{{ menuOpen }}" aria-label="Menu" style="all:unset;cursor:pointer;display:flex;align-items:center;justify-content:center;width:44px;height:44px;color:#F5EFDC;">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="{{ menuIcon }}"></path></svg>
+      </button>
+    </sc-if>
+  </div>
+</nav>
+</sc-if>
+
+<sc-if value="{{ showMenu }}" hint-placeholder-val="{{ false }}">
+  <div role="dialog" aria-label="Menu" style="position:fixed;top:96px;left:0;right:0;bottom:0;z-index:49;overflow-y:auto;background:rgba(10,9,8,.98);border-top:1px solid #2a271f;padding:14px 24px 40px;box-sizing:border-box;animation:navPop .25s cubic-bezier(.19,1,.22,1) both;">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:#6f6857;padding:12px 0 6px;">Product</div>
+    <sc-for list="{{ productItems }}" as="it" hint-placeholder-count="6">
+      <a href="{{ it.href }}" onClick="{{ closeMenu }}" style="display:flex;flex-direction:column;gap:2px;padding:12px 0;border-bottom:1px solid #1c1a14;"><span style="font-family:'Newsreader',serif;font-size:19px;color:#F5EFDC;">{{ it.title }}</span><span style="font-family:'Newsreader',serif;font-size:14.5px;line-height:1.4;color:#8a8270;">{{ it.line }}</span></a>
+    </sc-for>
+    <div style="display:flex;flex-direction:column;margin-top:18px;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.13em;text-transform:uppercase;">
+      <a href="{{ hrefHow }}" onClick="{{ closeMenu }}" style="padding:14px 0;border-bottom:1px solid #1c1a14;color:#F5EFDC;">How it works</a>
+      <a href="{{ pricingHref }}" onClick="{{ closeMenu }}" style="padding:14px 0;border-bottom:1px solid #1c1a14;color:#F5EFDC;">{{ pricingLabel }}</a>
+      <a href="https://thinketh.is/sign-in" style="padding:14px 0;border-bottom:1px solid #1c1a14;color:#F5EFDC;">Sign in</a>
+    </div>
+    <a href="{{ ctaHref }}" onClick="{{ closeMenu }}" style="display:block;text-align:center;margin-top:26px;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#0A0908;background:#F5EFDC;padding:15px 18px;border-radius:2px;">{{ ctaLabel }}</a>
+  </div>
+</sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:&quot;1280px&quot;,&quot;height&quot;:&quot;220px&quot;},&quot;variant&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;Horizon&quot;,&quot;Crest&quot;],&quot;default&quot;:&quot;Horizon&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;base&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;homeHref&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;current&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;&quot;,&quot;how&quot;,&quot;pricing&quot;],&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;pricingMode&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;live&quot;,&quot;waitlist&quot;],&quot;default&quot;:&quot;live&quot;,&quot;tsType&quot;:&quot;'live' | 'waitlist'&quot;}}">
+class Component extends DCLogic {
+  state = { productOpen: false, stored: null, narrow: false, tiny: false, menuOpen: false };
+  readMode() { try { return localStorage.getItem('thinketh.pricingMode'); } catch (e) { return null; } }
+
+  componentDidMount() {
+    this.onMode = () => this.setState({ stored: this.readMode() });
+    this.onMode();
+    window.addEventListener('thinketh:pricing', this.onMode);
+    window.addEventListener('storage', this.onMode);
+    this.mqN = window.matchMedia('(max-width: 860px)');
+    this.mqT = window.matchMedia('(max-width: 520px)');
+    this.onMq = () => this.setState({ narrow: this.mqN.matches, tiny: this.mqT.matches, menuOpen: this.mqN.matches && this.state.menuOpen });
+    this.onMq();
+    this.mqN.addEventListener('change', this.onMq);
+    this.mqT.addEventListener('change', this.onMq);
+    this.onKey = (e) => { if (e.key === 'Escape') this.setState({ productOpen: false, menuOpen: false }); };
+    window.addEventListener('keydown', this.onKey);
+  }
+  componentWillUnmount() {
+    clearTimeout(this.pt);
+    window.removeEventListener('thinketh:pricing', this.onMode);
+    window.removeEventListener('storage', this.onMode);
+    window.removeEventListener('keydown', this.onKey);
+    this.mqN && this.mqN.removeEventListener('change', this.onMq);
+    this.mqT && this.mqT.removeEventListener('change', this.onMq);
+    document.documentElement.style.overflow = '';
+  }
+  componentDidUpdate() { document.documentElement.style.overflow = this.state.menuOpen ? 'hidden' : ''; }
+
+  enterProduct = () => { clearTimeout(this.pt); if (!this.state.productOpen) this.setState({ productOpen: true }); };
+  closeProduct = () => { clearTimeout(this.pt); this.pt = setTimeout(() => this.setState({ productOpen: false }), 140); };
+  shutProduct = () => { clearTimeout(this.pt); this.setState({ productOpen: false }); };
+  toggleProduct = () => { clearTimeout(this.pt); this.setState(s => ({ productOpen: !s.productOpen })); };
+
+  renderVals() {
+    const base = this.props.base ?? '';
+    const variant = this.props.variant ?? 'Horizon';
+    const current = this.props.current ?? '';
+    // Pricing on/off is an admin setting in production; here it comes from the pricingMode prop or the preview switch (localStorage).
+    const waitlist = (this.props.pricingMode || this.state.stored || 'live') === 'waitlist';
+    const { narrow, tiny, menuOpen } = this.state;
+    const muted = '#8a8270', cream = '#FAF6E8';
+    return {
+      pricingLabel: waitlist ? 'Early access' : 'Pricing',
+      pricingHref: 'Thinketh%20Pricing.dc.html?mode=' + (waitlist ? 'waitlist' : 'live'),
+      ctaLabel: waitlist ? 'Request access' : 'Sign up',
+      ctaHref: waitlist ? 'Thinketh%20Pricing.dc.html?mode=waitlist#enroll' : 'https://thinketh.is/sign-up',
+      isHorizon: variant !== 'Crest', isCrest: variant === 'Crest',
+      homeHref: this.props.homeHref ?? (base || '#'),
+      hrefHow: 'Thinketh%20About.dc.html', hrefContents: base + '#contents',
+      wide: !narrow, narrow, notTiny: !tiny, padX: narrow ? '20px' : '34px',
+      menuOpen, showMenu: narrow && menuOpen,
+      menuIcon: menuOpen ? 'M4 4l12 12M16 4L4 16' : 'M3 6h14M3 10h14M3 14h14',
+      toggleMenu: () => this.setState(s => ({ menuOpen: !s.menuOpen })),
+      closeMenu: () => this.setState({ menuOpen: false }),
+      cProduct: this.state.productOpen ? cream : muted,
+      cHow: current === 'how' ? cream : muted,
+      cPricing: current === 'pricing' ? cream : muted,
+      howCurrent: current === 'how' ? 'page' : undefined,
+      pricingCurrent: current === 'pricing' ? 'page' : undefined,
+      enterProduct: this.enterProduct, closeProduct: this.closeProduct,
+      shutProduct: this.shutProduct, toggleProduct: this.toggleProduct,
+      productOpen: this.state.productOpen, productRot: this.state.productOpen ? '180deg' : '0deg',
+      productItems: [
+        { title: 'Scribe AI', line: 'The built-in assistant that reads and writes in your garden.', href: base + '#assistant' },
+        { title: 'Charters', line: 'Multi-step AI prompts that run once or on a schedule.', href: base + '#charters' },
+        { title: 'Supported models', line: 'Hundreds of models from every major AI company.', href: 'Thinketh%20Models.dc.html' },
+        { title: 'Ownership', line: 'Host it with us, or keep every piece in accounts you own.', href: base + '#connect' },
+        { title: 'Publishing', line: 'Turn any note into a page at your own address.', href: base + '#publish' },
+        { title: 'Everything inside', line: 'All features, in 8 principles.', href: base + '#contents' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
