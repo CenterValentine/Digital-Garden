@@ -18,17 +18,17 @@ export function ProjectRenderer({ item }: { item: ProjectItem }) {
 
   return (
     <article className="max-w-2xl mx-auto px-6 py-20">
-      <nav className="mb-8 text-xs text-white/30">
-        <Link href="/" className="hover:text-white/60 transition-colors">Home</Link>
+      <nav className="mb-8 text-xs text-black/45 dark:text-white/30">
+        <Link href="/" className="hover:text-black/70 dark:hover:text-white/60 transition-colors">Home</Link>
         <span className="mx-1.5">/</span>
-        <Link href={`/${item.path.slug}`} className="hover:text-white/60 transition-colors">
+        <Link href={`/${item.path.slug}`} className="hover:text-black/70 dark:hover:text-white/60 transition-colors">
           {item.path.title}
         </Link>
       </nav>
 
       {payload?.coverImageUrl && (
         <div
-          className="w-full h-72 mb-10 rounded-xl overflow-hidden bg-white/5"
+          className="w-full h-72 mb-10 rounded-xl overflow-hidden bg-black/5 dark:bg-white/5"
           style={{
             backgroundImage: `url(${payload.coverImageUrl})`,
             backgroundSize: "cover",
@@ -39,24 +39,24 @@ export function ProjectRenderer({ item }: { item: ProjectItem }) {
 
       <header className="mb-10">
         <div className="flex items-center gap-3 mb-4">
-          <span className="px-2 py-0.5 rounded-full text-[11px] bg-white/8 text-white/50 border border-white/10 uppercase tracking-wide">
+          <span className="px-2 py-0.5 rounded-full text-[11px] bg-black/8 dark:bg-white/8 text-black/60 dark:text-white/50 border border-black/10 dark:border-white/10 uppercase tracking-wide">
             Project
           </span>
           {payload?.status && payload.status !== "active" && (
-            <span className="px-2 py-0.5 rounded-full text-[11px] bg-white/5 text-white/30 border border-white/10 capitalize">
+            <span className="px-2 py-0.5 rounded-full text-[11px] bg-black/5 dark:bg-white/5 text-black/45 dark:text-white/30 border border-black/10 dark:border-white/10 capitalize">
               {payload.status.replace(/_/g, " ")}
             </span>
           )}
         </div>
 
-        <h1 className="text-4xl font-bold text-white leading-tight mb-4">{title}</h1>
+        <h1 className="text-4xl font-bold text-gray-900 dark:text-white leading-tight mb-4">{title}</h1>
 
         {item.publicTags.length > 0 && (
           <div className="flex flex-wrap gap-2 mb-5">
             {item.publicTags.map((tag) => (
               <span
                 key={tag}
-                className="px-2 py-0.5 rounded-full text-[11px] bg-white/8 text-white/50 border border-white/10"
+                className="px-2 py-0.5 rounded-full text-[11px] bg-black/8 dark:bg-white/8 text-black/60 dark:text-white/50 border border-black/10 dark:border-white/10"
               >
                 {tag}
               </span>
@@ -83,7 +83,7 @@ export function ProjectRenderer({ item }: { item: ProjectItem }) {
               href={payload.liveUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-white text-black text-sm font-medium hover:bg-white/90 transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-gray-900 text-white dark:bg-white dark:text-black text-sm font-medium hover:bg-gray-900/90 dark:hover:bg-white/90 transition-colors"
             >
               View live
             </a>
@@ -93,7 +93,7 @@ export function ProjectRenderer({ item }: { item: ProjectItem }) {
               href={payload.repoUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-white/8 text-white/70 border border-white/10 text-sm hover:bg-white/12 transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-black/8 dark:bg-white/8 text-black/75 dark:text-white/70 border border-black/10 dark:border-white/10 text-sm hover:bg-black/12 dark:hover:bg-white/12 transition-colors"
             >
               Source code
             </a>

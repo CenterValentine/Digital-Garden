@@ -50,11 +50,6 @@
   .personal-home .ph-crumb { display:none; }
 }
 
-/* ── /hobby placeholder ── */
-.personal-home .hobby-blank { max-width:860px; margin:0 auto; padding:140px 48px; text-align:center; }
-.personal-home .hobby-kicker { font-family:var(--mono); font-size:11px; letter-spacing:.28em; text-transform:uppercase; color:var(--accent-warm); display:block; margin-bottom:20px; }
-.personal-home .hobby-title { font-family:var(--serif); font-weight:600; font-size:clamp(40px,6vw,72px); letter-spacing:-.03em; color:var(--text); }
-
 .personal-home .hero { max-width:860px; margin:0 auto; padding:72px 48px 56px; border-bottom:2px solid var(--text); }
 .personal-home .hero-tag { font-family:var(--mono); font-size:10px; letter-spacing:.28em; text-transform:uppercase; color:var(--accent-warm); display:block; margin-bottom:20px; }
 .personal-home .hero-name { font-family:var(--serif); font-weight:600; font-size:clamp(52px,7vw,96px); letter-spacing:-.04em; line-height:.9; color:var(--text); }

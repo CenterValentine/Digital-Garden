@@ -159,11 +159,12 @@ async function renderPublic(
       );
       return <GardenConstructionPage />;
     }
+    // "My Garden": the home carousel's "See my garden" CTA lands here.
     if (joined === "hobby") {
-      const { HobbyPage } = await import(
-        "../../../components/personal/HobbyPage"
+      const { OrchardPage } = await import(
+        "../../../components/personal/OrchardPage"
       );
-      return <HobbyPage />;
+      return <OrchardPage />;
     }
     if (joined === "blog") {
       const [{ FieldNotesPage }, { fetchGardenData }] = await Promise.all([

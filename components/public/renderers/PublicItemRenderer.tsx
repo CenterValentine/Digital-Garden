@@ -59,17 +59,17 @@ function FallbackRenderer({ item }: Props) {
 
   return (
     <main className="max-w-2xl mx-auto px-6 py-20">
-      <p className="text-xs text-white/30 uppercase tracking-widest mb-3">
+      <p className="text-xs text-black/45 dark:text-white/30 uppercase tracking-widest mb-3">
         {typeLabel}
       </p>
-      <h1 className="text-3xl font-bold text-white mb-6">{title}</h1>
+      <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-6">{title}</h1>
 
       {item.publicTags.length > 0 && (
         <div className="flex flex-wrap gap-2 mb-8">
           {item.publicTags.map((tag) => (
             <span
               key={tag}
-              className="px-2 py-0.5 rounded-full text-[11px] bg-white/8 text-white/50 border border-white/10"
+              className="px-2 py-0.5 rounded-full text-[11px] bg-black/8 dark:bg-white/8 text-black/60 dark:text-white/50 border border-black/10 dark:border-white/10"
             >
               {tag}
             </span>
