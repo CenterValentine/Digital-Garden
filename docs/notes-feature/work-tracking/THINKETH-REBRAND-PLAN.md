@@ -90,6 +90,8 @@ Today a published article has **no `generateMetadata`**, so every article's tab 
 - Prod smoke lines go in the PR (smoke marker format).
 
 ## Decisions
+
+**Settled by the owner, 2026-12-14:** every recommendation below stands. D6 is assumed to receive mail; check it after launch and make it work if it doesn't.
 - **D1 — Colophon on custom-domain / personal sites?** Recommend: on free subdomain and `/u/` sites only; davidvalentine.org stays unbranded (its own identity), and custom domains get a per-site switch later.
 - **D2 — Pricing mode at launch:** recommend `waitlist` (Early access) until Stripe ships.
 - **D3 — Waitlist storage:** recommend `PlatformSetting` now (no migration), a table with Stripe.

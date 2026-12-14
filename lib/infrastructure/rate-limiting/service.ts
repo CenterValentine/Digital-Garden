@@ -61,6 +61,10 @@ export const RATE_LIMITS = {
   // Code redemption is unauthenticated (the code IS the credential, 256-bit and
   // PKCE-bound), so it's capped per IP against blind guessing.
   DESKTOP_EXCHANGES_PER_IP_HOUR: { limit: 30, windowSeconds: 3_600 },
+  // thinketh.is contact + waitlist forms: anonymous, so capped per IP. Each
+  // contact message is an email to the shared inbox (Resend's daily quota).
+  PLATFORM_CONTACT_PER_IP_HOUR: { limit: 5, windowSeconds: 3_600 },
+  PLATFORM_WAITLIST_PER_IP_HOUR: { limit: 5, windowSeconds: 3_600 },
 } as const;
 
 export async function consumeRateLimit(

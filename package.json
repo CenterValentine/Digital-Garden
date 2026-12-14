@@ -313,6 +313,7 @@
     "resumable-stream": "^2.2.12",
     "rrule": "^2.8.1",
     "sharp": "^0.34.5",
+    "simple-icons": "^16.41.0",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.4.0",
     "tesseract.js": "^7.0.0",

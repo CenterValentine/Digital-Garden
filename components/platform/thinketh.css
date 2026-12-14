@@ -1,0 +1,852 @@
+/*
+ * Thinketh marketing surface (thinketh.is) — shared tokens, chrome and page
+ * patterns. Source of truth for the values: docs/design/thinketh-handoff/
+ * (README "Design tokens"). The surface is always dark and ignores the app's
+ * light/dark theme on purpose.
+ *
+ * Every rule is scoped under `.thinketh` (resets under `:where(.thinketh)`,
+ * so component classes win). Nothing here may leak to app or tenant pages —
+ * the field-notes.css spacing leak is the cautionary tale.
+ */
+
+/* The root layout renders the app NavBar and pads <main>; the marketing
+   surface draws its own nav and runs edge to edge. Painting <html> too stops
+   white overscroll. */
+html:has(.thinketh),
+body:has(.thinketh) {
+  background: #0a0908;
+}
+body:has(.thinketh) .notes-route-hides-default-nav {
+  display: none !important;
+}
+body:has(.thinketh) main {
+  padding-top: 0 !important;
+}
+
+.thinketh {
+  --th-bg: #0a0908;
+  --th-raised-1: #0e0c09;
+  --th-raised-2: #100e0b;
+  --th-raised-3: #12100c;
+  --th-raised-4: #16130e;
+  --th-raised-5: #1a1712;
+  --th-hover: #1c1914;
+  --th-glow: #14120e;
+  --th-rule-1: #1a1813;
+  --th-rule-2: #1c1a14;
+  --th-rule-3: #1f1c16;
+  --th-rule-4: #241f19;
+  --th-rule: #2a271f;
+  --th-rule-strong: #3a362c;
+  --th-wordmark: #faf6e8;
+  /* #F2EDDE (subpage headings) merged into this, as the handoff suggests. */
+  --th-cream: #f5efdc;
+  --th-strong: #e9e3d2;
+  --th-quote: #b8af9a;
+  --th-body: #9a927f;
+  --th-muted: #8a8270;
+  --th-dim: #6f6857;
+  --th-fine: #5c5648;
+  --th-coral: #e0a08f;
+  --th-red: #c9402f;
+  --th-warm: #6b3a2e;
+  --th-green: #7fa37a;
+  --th-serif: var(--font-newsreader), Georgia, serif;
+  --th-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --th-ease: cubic-bezier(0.19, 1, 0.22, 1);
+
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: clip;
+  background: var(--th-bg);
+  color: var(--th-strong);
+  font-family: var(--th-serif);
+  -webkit-font-smoothing: antialiased;
+}
+.thinketh > .th-main {
+  flex: 1;
+}
+:where(.thinketh) ::selection {
+  background: var(--th-red);
+  color: #fff;
+}
+:where(.thinketh) a {
+  color: var(--th-coral);
+  text-decoration: none;
+}
+:where(.thinketh) a:hover {
+  color: var(--th-cream);
+}
+:where(.thinketh) :focus-visible {
+  outline: 1px solid var(--th-warm);
+  outline-offset: 4px;
+}
+:where(.thinketh) h1,
+:where(.thinketh) h2,
+:where(.thinketh) h3,
+:where(.thinketh) p {
+  margin: 0;
+}
+.thinketh .th-mono {
+  font-family: var(--th-mono);
+}
+.thinketh .th-italic {
+  font-style: italic;
+  color: var(--th-coral);
+}
+
+/* ─── Nav (variant "Horizon") ─────────────────────────────────────────── */
+.thinketh .th-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  height: 96px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 22px;
+  white-space: nowrap;
+  padding: 0 34px 16px;
+  background: linear-gradient(rgba(10, 9, 8, 0.97) 45%, rgba(10, 9, 8, 0));
+}
+.thinketh .th-nav-logo {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  position: relative;
+  color: inherit;
+}
+.thinketh .th-nav-line {
+  position: absolute;
+  left: -30px;
+  right: -70px;
+  bottom: -16px;
+  height: 1px;
+  z-index: 0;
+  pointer-events: none;
+  transform-origin: center;
+  background: linear-gradient(
+    90deg,
+    rgba(224, 160, 143, 0) 0%,
+    rgba(224, 160, 143, 0.7) 22%,
+    rgba(224, 160, 143, 0.7) 62%,
+    rgba(224, 160, 143, 0) 100%
+  );
+  animation: thNavLineDraw 1.2s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.thinketh .th-nav-tree {
+  width: 78px;
+  height: 78px;
+  object-fit: contain;
+  opacity: 0.95;
+  margin-bottom: -17px;
+  position: relative;
+  z-index: 1;
+}
+.thinketh .th-nav-name {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 2px;
+  position: relative;
+  z-index: 2;
+}
+.thinketh .th-wordmark {
+  font-family: var(--th-serif);
+  font-weight: 500;
+  font-size: 20px;
+  letter-spacing: 0.02em;
+  color: var(--th-wordmark);
+  line-height: 1.1;
+}
+.thinketh .th-tagline {
+  font-family: var(--th-mono);
+  font-size: 9px;
+  text-transform: uppercase;
+  color: var(--th-dim);
+  line-height: 1.4;
+  margin-top: 2px;
+}
+.thinketh .th-nav-links {
+  position: relative;
+  display: flex;
+  gap: 26px;
+  font-family: var(--th-mono);
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  padding-bottom: 4px;
+}
+.thinketh .th-nav-link {
+  all: unset;
+  position: relative;
+  z-index: 3;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--th-mono);
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--th-muted);
+  transition: color 0.3s ease;
+}
+.thinketh .th-nav-link:hover,
+.thinketh .th-nav-link:focus-visible,
+.thinketh .th-nav-link[aria-current="page"],
+.thinketh .th-nav-link[aria-expanded="true"] {
+  color: var(--th-wordmark);
+}
+.thinketh .th-nav-link:focus-visible {
+  outline: 1px solid var(--th-warm);
+  outline-offset: 4px;
+}
+.thinketh .th-nav-caret {
+  transition: transform 0.25s ease;
+}
+.thinketh .th-nav-link[aria-expanded="true"] .th-nav-caret {
+  transform: rotate(180deg);
+}
+.thinketh .th-product {
+  position: relative;
+  display: flex;
+  z-index: 3;
+}
+.thinketh .th-product-pop {
+  position: absolute;
+  top: 100%;
+  left: -18px;
+  padding-top: 22px;
+  z-index: 60;
+}
+.thinketh .th-product-panel {
+  width: min(560px, 90vw);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 2px;
+  background: var(--th-raised-3);
+  border: 1px solid var(--th-rule);
+  border-radius: 8px;
+  padding: 8px;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.6);
+  animation: thNavPop 0.3s var(--th-ease) both;
+}
+.thinketh .th-product-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 5px;
+  white-space: normal;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.thinketh .th-product-item:hover {
+  background: var(--th-hover);
+}
+.thinketh .th-product-title {
+  font-family: var(--th-serif);
+  font-size: 16.5px;
+  color: var(--th-cream);
+}
+.thinketh .th-product-line {
+  font-family: var(--th-serif);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--th-muted);
+}
+.thinketh .th-nav-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: relative;
+  z-index: 2;
+}
+.thinketh .th-signin {
+  font-family: var(--th-mono);
+  font-size: 11px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--th-cream);
+}
+.thinketh .th-signin:hover {
+  color: var(--th-coral);
+}
+.thinketh .th-nav-cta {
+  font-family: var(--th-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--th-bg);
+  background: var(--th-cream);
+  padding: 10px 17px;
+  border-radius: 2px;
+}
+.thinketh .th-nav-cta:hover {
+  background: var(--th-wordmark);
+  color: var(--th-bg);
+}
+.thinketh .th-menu-btn {
+  all: unset;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -4px -8px -4px 0;
+  color: var(--th-cream);
+}
+.thinketh .th-menu-btn:focus-visible {
+  outline: 1px solid var(--th-warm);
+}
+.thinketh .th-sheet {
+  position: fixed;
+  top: 96px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 49;
+  overflow-y: auto;
+  background: rgba(10, 9, 8, 0.98);
+  border-top: 1px solid var(--th-rule);
+  padding: 14px 24px 40px;
+  box-sizing: border-box;
+  animation: thNavPop 0.25s var(--th-ease) both;
+}
+.thinketh .th-sheet-head {
+  font-family: var(--th-mono);
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--th-dim);
+  padding: 12px 0 6px;
+}
+.thinketh .th-sheet-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--th-rule-2);
+}
+.thinketh .th-sheet-item .th-product-title {
+  font-size: 19px;
+}
+.thinketh .th-sheet-item .th-product-line {
+  font-size: 14.5px;
+}
+.thinketh .th-sheet-rows {
+  display: flex;
+  flex-direction: column;
+  margin-top: 18px;
+  font-family: var(--th-mono);
+  font-size: 12px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.thinketh .th-sheet-rows a {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--th-rule-2);
+  color: var(--th-cream);
+}
+.thinketh .th-sheet-cta {
+  display: block;
+  text-align: center;
+  margin-top: 26px;
+  font-family: var(--th-mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--th-bg);
+  background: var(--th-cream);
+  padding: 15px 18px;
+  border-radius: 2px;
+}
+.thinketh .th-sheet-cta:hover {
+  color: var(--th-bg);
+  background: var(--th-wordmark);
+}
+@media (max-width: 860px) {
+  .thinketh .th-nav {
+    padding: 0 20px 16px;
+  }
+  .thinketh .th-nav-links,
+  .thinketh .th-signin {
+    display: none;
+  }
+  .thinketh .th-menu-btn {
+    display: flex;
+  }
+}
+@media (min-width: 861px) {
+  /* A sheet left open while widening the window must not linger. */
+  .thinketh .th-sheet {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  .thinketh .th-tagline,
+  .thinketh .th-nav-cta {
+    display: none;
+  }
+}
+
+/* ─── Footer ──────────────────────────────────────────────────────────── */
+.thinketh .th-footer {
+  border-top: 1px solid var(--th-rule-2);
+  padding: 54px 40px 32px;
+  box-sizing: border-box;
+  background: var(--th-bg);
+}
+.thinketh .th-footer-grid {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 42px;
+}
+.thinketh .th-footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 13px;
+  color: inherit;
+}
+.thinketh .th-footer-brand img {
+  width: 25px;
+  height: 25px;
+  object-fit: contain;
+  opacity: 0.75;
+}
+.thinketh .th-footer-brand span {
+  font-family: var(--th-serif);
+  font-weight: 500;
+  font-size: 18px;
+  color: var(--th-cream);
+}
+.thinketh .th-footer-tag {
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: var(--th-dim);
+  max-width: 230px;
+}
+.thinketh .th-footer-head {
+  font-family: var(--th-mono);
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--th-muted);
+  margin-bottom: 15px;
+}
+.thinketh .th-footer-links {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 16px;
+}
+.thinketh .th-footer-links a {
+  color: var(--th-muted);
+  transition: color 0.25s ease;
+}
+.thinketh .th-footer-links a:hover,
+.thinketh .th-footer-links a[aria-current="page"] {
+  color: var(--th-cream);
+}
+.thinketh .th-footer-base {
+  max-width: 1100px;
+  margin: 42px auto 0;
+  padding-top: 22px;
+  border-top: 1px solid var(--th-rule-2);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px 20px;
+  font-family: var(--th-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: var(--th-fine);
+}
+.thinketh .th-footer-base nav {
+  display: flex;
+  gap: 20px;
+}
+.thinketh .th-footer-base a {
+  color: var(--th-fine);
+}
+.thinketh .th-footer-base a:hover {
+  color: var(--th-muted);
+}
+
+/* ─── Subpage patterns ────────────────────────────────────────────────── */
+.thinketh .th-header {
+  padding: 170px 40px 40px;
+  box-sizing: border-box;
+  text-align: center;
+  background: radial-gradient(ellipse 70% 55% at 50% 0%, var(--th-glow) 0%, var(--th-bg) 72%);
+}
+.thinketh .th-eyebrow {
+  font-family: var(--th-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--th-muted);
+  margin-bottom: 18px;
+}
+.thinketh .th-h1 {
+  font-family: var(--th-serif);
+  font-weight: 300;
+  font-size: clamp(40px, 5.4vw, 72px);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: var(--th-cream);
+  margin: 0 auto;
+  max-width: 880px;
+  text-wrap: balance;
+}
+.thinketh .th-lede {
+  font-size: 19px;
+  line-height: 1.7;
+  color: var(--th-body);
+  max-width: 620px;
+  margin: 22px auto 0;
+  text-wrap: pretty;
+}
+.thinketh .th-section {
+  padding: 40px 40px;
+  box-sizing: border-box;
+  scroll-margin-top: 90px;
+}
+.thinketh .th-wrap {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+.thinketh .th-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 36px;
+  align-items: baseline;
+}
+.thinketh .th-row.th-ruled {
+  padding: 50px 0;
+  border-top: 1px solid var(--th-rule);
+}
+.thinketh .th-row-label {
+  flex: 0 0 190px;
+  font-family: var(--th-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--th-muted);
+}
+.thinketh .th-row-label.th-red {
+  color: var(--th-red);
+}
+.thinketh .th-row-body {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+.thinketh .th-h2 {
+  font-family: var(--th-serif);
+  font-weight: 300;
+  font-size: clamp(28px, 3vw, 40px);
+  line-height: 1.1;
+  color: var(--th-cream);
+  text-wrap: balance;
+}
+.thinketh .th-h2-lg {
+  font-family: var(--th-serif);
+  font-weight: 300;
+  font-size: clamp(34px, 4.2vw, 56px);
+  line-height: 1.08;
+  color: var(--th-cream);
+}
+.thinketh .th-body {
+  font-size: 18.5px;
+  line-height: 1.7;
+  color: var(--th-body);
+  max-width: 600px;
+  text-wrap: pretty;
+}
+.thinketh .th-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--th-mono);
+  font-size: 12px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--th-bg);
+  background: var(--th-cream);
+  padding: 14px 28px;
+  border: 0;
+  border-radius: 2px;
+  cursor: pointer;
+}
+.thinketh .th-btn:hover {
+  color: var(--th-bg);
+  background: var(--th-wordmark);
+}
+.thinketh .th-btn-quiet {
+  font-family: var(--th-mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--th-muted);
+}
+.thinketh .th-btn-quiet:hover {
+  color: var(--th-strong);
+}
+.thinketh .th-finale {
+  padding: 90px 40px 120px;
+  box-sizing: border-box;
+  text-align: center;
+}
+.thinketh .th-finale .th-h2-lg {
+  margin-bottom: 30px;
+}
+.thinketh .th-actions {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* Legal / informational prose pages (privacy, terms, help, …). */
+.thinketh .th-prose {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 10px 40px 100px;
+  box-sizing: border-box;
+}
+.thinketh .th-prose section {
+  padding: 34px 0;
+  border-top: 1px solid var(--th-rule);
+}
+.thinketh .th-prose h2 {
+  font-family: var(--th-serif);
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1.25;
+  color: var(--th-cream);
+  margin-bottom: 12px;
+}
+.thinketh .th-prose p,
+.thinketh .th-prose li {
+  font-size: 17.5px;
+  line-height: 1.7;
+  color: var(--th-body);
+}
+.thinketh .th-prose ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.thinketh .th-prose p + p {
+  margin-top: 12px;
+}
+
+/* Form controls shared by contact + waitlist. */
+.thinketh .th-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.thinketh .th-field-label {
+  font-family: var(--th-mono);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--th-muted);
+}
+.thinketh .th-input {
+  font-family: var(--th-serif);
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--th-strong);
+  background: var(--th-bg);
+  border: 1px solid var(--th-rule);
+  border-radius: 2px;
+  padding: 12px 14px;
+  outline: none;
+  min-width: 0;
+}
+.thinketh .th-input::placeholder {
+  color: var(--th-fine);
+}
+.thinketh .th-input:focus {
+  border-color: var(--th-muted);
+}
+.thinketh .th-input[aria-invalid="true"] {
+  border-color: var(--th-warm);
+}
+.thinketh .th-field-error {
+  font-family: var(--th-mono);
+  font-size: 10.5px;
+  color: var(--th-coral);
+}
+.thinketh .th-pill {
+  font-family: var(--th-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: var(--th-bg);
+  color: var(--th-muted);
+  border: 1px solid var(--th-rule);
+}
+.thinketh .th-pill[aria-pressed="true"] {
+  background: var(--th-cream);
+  color: var(--th-bg);
+  border-color: var(--th-cream);
+}
+/* Off-screen honeypot: bots fill it, people never see it. */
+.thinketh .th-hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* ─── Motion ──────────────────────────────────────────────────────────── */
+.thinketh.th-reveal-armed [data-reveal] {
+  transition:
+    opacity 1s var(--th-ease),
+    transform 1s var(--th-ease);
+}
+.thinketh.th-reveal-armed [data-reveal]:not(.th-in) {
+  opacity: 0;
+  transform: translateY(34px);
+}
+@keyframes thNavLineDraw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes thNavPop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .thinketh *,
+  .thinketh *::before,
+  .thinketh *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+@media (max-width: 600px) {
+  .thinketh .th-header,
+  .thinketh .th-section,
+  .thinketh .th-finale,
+  .thinketh .th-prose {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+  .thinketh .th-footer {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+}
+
+/* ─── Informational pages (InfoBlocks.tsx) ────────────────────────────── */
+.thinketh .th-info-effective {
+  font-family: var(--th-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--th-dim);
+  padding-bottom: 22px;
+}
+.thinketh .th-info {
+  padding-top: 20px;
+  padding-bottom: 60px;
+}
+.thinketh .th-info-list {
+  max-width: 820px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--th-rule);
+}
+.thinketh .th-info-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 24px;
+  align-items: baseline;
+  padding: 20px 4px;
+  border-top: 1px solid var(--th-rule);
+}
+.thinketh .th-info-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.thinketh .th-info-title {
+  font-size: 21px;
+  color: var(--th-cream);
+}
+.thinketh .th-info-body {
+  font-size: 16.5px;
+  line-height: 1.5;
+  color: var(--th-muted);
+}
+.thinketh .th-info-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--th-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--th-dim);
+}
+.thinketh .th-info-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--th-green);
+}
+.thinketh .th-info-ask {
+  padding-bottom: 110px;
+}
+.thinketh .th-info-ask-inner {
+  max-width: 820px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 28px;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--th-raised-3);
+  border: 1px solid var(--th-rule-4);
+  border-radius: 10px;
+  padding: 24px 26px;
+}
+.thinketh .th-info-ask-heading {
+  font-weight: 400;
+  font-size: 22px;
+  color: var(--th-cream);
+  margin-bottom: 4px;
+}
+.thinketh .th-info-ask-line {
+  font-size: 16.5px;
+  color: var(--th-muted);
+}
