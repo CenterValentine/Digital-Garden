@@ -101,6 +101,12 @@ async function renderPublic(
       );
       return <HobbyPage />;
     }
+    if (joined === "hobby/orchard") {
+      const { OrchardPage } = await import(
+        "../../../components/personal/OrchardPage"
+      );
+      return <OrchardPage />;
+    }
     if (joined === "blog") {
       const [{ FieldNotesPage }, { fetchGardenData }] = await Promise.all([
         import("../../../components/personal/FieldNotesPage"),
