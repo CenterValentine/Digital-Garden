@@ -1,4 +1,4 @@
-/* Orchard page (/hobby/orchard).
+/* Orchard page (/hobby, "My Garden").
  *
  * EVERY selector is scoped under `.personal-home`. The catch-all route attaches
  * the CSS of every page it can render to every path it serves (see the

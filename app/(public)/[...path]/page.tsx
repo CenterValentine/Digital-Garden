@@ -95,13 +95,8 @@ async function renderPublic(
       );
       return <GardenConstructionPage />;
     }
+    // "My Garden": the home carousel's "See my garden" CTA lands here.
     if (joined === "hobby") {
-      const { HobbyPage } = await import(
-        "../../../components/personal/HobbyPage"
-      );
-      return <HobbyPage />;
-    }
-    if (joined === "hobby/orchard") {
       const { OrchardPage } = await import(
         "../../../components/personal/OrchardPage"
       );

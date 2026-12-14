@@ -1,7 +1,7 @@
 /**
  * Synthetic orchard-page fixture route.
  *
- * `/hobby/orchard` only renders for the "david" personal tenant, which a local
+ * `/hobby` only renders for the "david" personal tenant, which a local
  * Docker database never resolves (see ../personal-home/page.tsx), so this
  * mounts the same OrchardPage directly for local preview and screenshots. The
  * page is static data, so there's no database access either way.

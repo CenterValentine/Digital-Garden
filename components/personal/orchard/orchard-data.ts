@@ -1,5 +1,5 @@
 /**
- * Orchard data — the single source for /hobby/orchard.
+ * Orchard data — the single source for /hobby ("My Garden").
  *
  * Transcribed from the "Current Orchard" tab of the planting chart
  * (Orchard Chart.xlsx). Each station is one half-moon basin: a tree in the

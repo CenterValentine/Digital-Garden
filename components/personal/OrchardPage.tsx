@@ -1,7 +1,9 @@
 "use client";
 
 /**
- * OrchardPage — "/hobby/orchard", the half-moon orchard out back.
+ * OrchardPage — "/hobby", the "My Garden" page: the half-moon orchard out
+ * back. The home carousel's "See my garden" CTA (public/garden/m44-home.js)
+ * lands here, so the intro picks up that slide's line about why.
  *
  * Built on the About page's design language (hero, drop-cap intro, `.sec`
  * chapters with hand-written margin notes, vine dividers). Every plant, count
@@ -73,10 +75,10 @@ function Chapter({
 export function OrchardPage() {
   return (
     <div className="personal-home public-route personal-page orchard-page">
-      <PersonalHeader crumb="orchard" />
+      <PersonalHeader crumb="my garden" />
 
       <header className="hero">
-        <span className="hero-tag">davidvalentine.org / my garden / orchard</span>
+        <span className="hero-tag">davidvalentine.org / my garden</span>
         <h1 className="hero-name">
           The Half-Moon
           <br />
@@ -105,6 +107,11 @@ export function OrchardPage() {
           Most of those plants are native: bunchgrasses, penstemons, milkweeds
           and buckwheats that already know how to live on very little rain. The
           fruit trees are the guests. The natives are the infrastructure.
+        </p>
+        <p className="intro-body">
+          It started as a resolve to eat healthier, cheaper food. It turned
+          into the challenge itself: gardening in a harsh desert, where water
+          is scarce and the heat is intense.
         </p>
 
         {/* ── 01 Earthworks ── */}
