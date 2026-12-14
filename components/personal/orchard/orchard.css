@@ -1,9 +1,9 @@
 /* Orchard page (/hobby, "My Garden").
  *
  * EVERY selector is scoped under `.personal-home`. The catch-all route attaches
- * the CSS of every page it can render to every path it serves (see the
- * field-notes.css leak), so an unscoped rule here would land on /projects,
- * /blog, etc. Colours come only from the personal-site tokens (--text,
+ * the CSS of every page it can render to every path it serves (field-notes.css
+ * leaked that way until it was scoped under :where(.fn-page)), so an unscoped
+ * rule here would land on /projects, /blog, etc. Colours come only from the personal-site tokens (--text,
  * --text-soft, --rule, --accent, --accent-warm, --bg), so Day/Night just works.
  */
 
