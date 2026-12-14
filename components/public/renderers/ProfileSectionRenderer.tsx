@@ -20,10 +20,10 @@ export function ProfileSectionRenderer({ item }: { item: ProfileSectionItem }) {
 
   return (
     <main className="max-w-3xl mx-auto px-6 py-20">
-      <nav className="mb-10 text-xs text-white/30">
-        <Link href="/" className="hover:text-white/60 transition-colors">Home</Link>
+      <nav className="mb-10 text-xs text-black/45 dark:text-white/30">
+        <Link href="/" className="hover:text-black/70 dark:hover:text-white/60 transition-colors">Home</Link>
         <span className="mx-1.5">/</span>
-        <span className="text-white/50">{title}</span>
+        <span className="text-black/60 dark:text-white/50">{title}</span>
       </nav>
 
       {/* Profile header — avatar + headline */}
@@ -38,9 +38,9 @@ export function ProfileSectionRenderer({ item }: { item: ProfileSectionItem }) {
           />
         )}
         <div className={isTwoColumn ? "" : "mt-5"}>
-          <h1 className="text-3xl font-bold text-white mb-2">{title}</h1>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">{title}</h1>
           {payload?.headline && (
-            <p className="text-lg text-white/60">{payload.headline}</p>
+            <p className="text-lg text-black/70 dark:text-white/60">{payload.headline}</p>
           )}
         </div>
       </div>
