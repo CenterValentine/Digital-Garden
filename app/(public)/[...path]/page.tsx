@@ -211,6 +211,14 @@ async function renderPublic(
       const { PublicItemRenderer } = await import(
         "../../../components/public/renderers/PublicItemRenderer"
       );
+      if (tenant.isPersonal && tenant.slug === "david") {
+        const { PersonalPublishedShell } = await import("../../../components/personal/PersonalPublishedShell");
+        return (
+          <PersonalPublishedShell crumb={publicItem.path.title} backHref={`/${publicItem.path.slug}`} backLabel={`Back to ${publicItem.path.title}`}>
+            <PublicItemRenderer item={publicItem} />
+          </PersonalPublishedShell>
+        );
+      }
       return <PublicItemRenderer item={publicItem} />;
     }
   }
@@ -221,6 +229,14 @@ async function renderPublic(
     const { PublicPathListing } = await import(
       "../../../components/public/renderers/PublicPathListing"
     );
+    if (tenant.isPersonal && tenant.slug === "david") {
+      const { PersonalPublishedShell } = await import("../../../components/personal/PersonalPublishedShell");
+      return (
+        <PersonalPublishedShell crumb={publicPath.title}>
+          <PublicPathListing publicPath={publicPath} showBackLink={false} />
+        </PersonalPublishedShell>
+      );
+    }
     return <PublicPathListing publicPath={publicPath} />;
   }
 

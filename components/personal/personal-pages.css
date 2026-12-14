@@ -574,3 +574,6 @@
 @media (max-width: 600px) {
   .garden-construction-page .gc-body { padding: 48px 24px 80px; }
 }
+
+/* ── Published listings + articles in the personal frame (PersonalPublishedShell) ── */
+.personal-home.personal-page.pp-published { font-family:inherit; }
