@@ -120,7 +120,7 @@ export function OrchardPage() {
           <Chapter
             kicker="01 · Earthworks"
             title={<>Half-moons that <em>hold the rain.</em></>}
-            note={"dig low,\npile it downhill,\nmulch once a year"}
+            note={"dig low,\npile it west,\nmulch once a year"}
           >
             <p>
               Each tree sits in a <b>half-moon</b>, also called a demi-lune: a
@@ -142,7 +142,8 @@ export function OrchardPage() {
             <HalfMoonDiagram />
             <figcaption>
               One basin, from above and in section. Drip lines water the trees;
-              the half-moon catches the rain.
+              the half-moon catches the rain, and the berm throws the
+              afternoon shade.
             </figcaption>
           </figure>
           <div className="orc-photo-pair">

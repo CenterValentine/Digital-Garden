@@ -1,7 +1,8 @@
 /**
  * HalfMoonDiagram — plan and section of one orchard basin (a demi-lune):
  * the sunken bowl with tree, guild ring and mulch, the crescent berm with
- * natives on its crown, and runoff arriving from uphill. All colours come
+ * natives on its crown on the west side, shading the root zone from the
+ * afternoon sun. All colours come
  * from the personal-site tokens via orchard.css, so it follows Day/Night.
  */
 
@@ -41,9 +42,9 @@ export function HalfMoonDiagram() {
       {/* ── Plan ── */}
       <svg viewBox="0 0 300 250" role="img" aria-labelledby="orc-plan-t">
         <title id="orc-plan-t">
-          Plan of one half-moon basin: runoff from uphill flows into a round
-          sunken basin holding the tree, its guild and mulch; a crescent berm
-          on the downhill side is planted with native grasses.
+          Plan of one half-moon basin: a round sunken basin holding the tree,
+          its guild and mulch, open to the east; a crescent berm on the west
+          side, planted with native grasses, faces the afternoon sun.
         </title>
         <defs>
           <marker id="orc-arrow" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto">
@@ -55,7 +56,8 @@ export function HalfMoonDiagram() {
           </pattern>
         </defs>
 
-        <text className="orc-d-label" x="14" y="16">Uphill</text>
+        <text className="orc-d-label" x="14" y="16">East</text>
+        <text className="orc-d-sub" x="14" y="27">morning sun</text>
         {[112, 150, 188].map((x, i) => (
           <path
             key={x}
@@ -64,7 +66,7 @@ export function HalfMoonDiagram() {
             markerEnd="url(#orc-arrow)"
           />
         ))}
-        <text className="orc-d-label" x="200" y="34">Runoff</text>
+        <text className="orc-d-label" x="200" y="34">Rain</text>
 
         <circle className="orc-d-basin" cx="150" cy="112" r="56" />
         <circle className="orc-d-mulch" cx="150" cy="112" r="53" fill="url(#orc-mulch)" />
@@ -96,15 +98,17 @@ export function HalfMoonDiagram() {
         <text className="orc-d-sub" x="238" y="112">on drip</text>
 
         <text className="orc-d-label" x="150" y="222" textAnchor="middle">Berm · natives on the crown</text>
-        <text className="orc-d-label" x="14" y="242">Downhill</text>
+        <text className="orc-d-label" x="14" y="242">West</text>
+        <text className="orc-d-sub" x="50" y="242">afternoon sun</text>
       </svg>
 
       {/* ── Section ── */}
       <svg viewBox="0 0 300 250" role="img" aria-labelledby="orc-sec-t">
         <title id="orc-sec-t">
-          Cross-section of the same basin: rain runs along the ground into the
-          bowl and ponds above the mulch around the tree; the berm on the
-          downhill side holds it in, with grasses on its crown.
+          Cross-section of the same basin: rain runs into the bowl and ponds
+          above the mulch around the tree; the berm on the west side holds it
+          in and throws shade over the root zone when the afternoon sun is low
+          in the west.
         </title>
         <path
           className="orc-d-soil"
@@ -141,10 +145,26 @@ export function HalfMoonDiagram() {
         <path className="orc-d-leader" d="M104 166 L70 196" />
         <text className="orc-d-label" x="14" y="204">Mulch</text>
 
-        <text className="orc-d-label" x="252" y="98" textAnchor="middle">Berm</text>
+        <text className="orc-d-label" x="226" y="98" textAnchor="middle">Berm</text>
 
-        <text className="orc-d-label" x="14" y="242">Uphill</text>
-        <text className="orc-d-label" x="286" y="242" textAnchor="end">Downhill</text>
+        {/* afternoon sun, low in the west, and the shade line past the berm */}
+        <circle className="orc-d-sun" cx="284" cy="84" r="7" />
+        {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
+          const a = (deg * Math.PI) / 180;
+          return (
+            <path
+              key={deg}
+              className="orc-d-sun"
+              d={`M${284 + 10 * Math.cos(a)} ${84 + 10 * Math.sin(a)} L${284 + 13.5 * Math.cos(a)} ${84 + 13.5 * Math.sin(a)}`}
+            />
+          );
+        })}
+        <path className="orc-d-shade" d="M274 94 L250 116 L210 153" />
+        <text className="orc-d-label" x="296" y="54" textAnchor="end">Afternoon sun</text>
+        <text className="orc-d-sub" x="296" y="65" textAnchor="end">low in the west</text>
+
+        <text className="orc-d-label" x="14" y="242">East</text>
+        <text className="orc-d-label" x="286" y="242" textAnchor="end">West</text>
       </svg>
     </div>
   );

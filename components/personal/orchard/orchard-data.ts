@@ -988,10 +988,8 @@ export const MONTHS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D
 // ── Earthworks ──────────────────────────────────────────────────────────────
 
 /**
- * TODO(owner): which way do the berms face? The copy currently describes the
- * textbook half-moon: berm on the downhill side, arms open uphill to catch
- * runoff. If yours face a compass direction for another reason (e.g. a
- * south-west berm to shade the root zone from afternoon sun), say so here.
+ * Berm orientation (owner, 2026-12-14): the berms sit on the WEST side of
+ * each basin, so they face the afternoon sun; the open side faces east.
  */
 export const BERM_FACING =
-  "The berm sits on the downhill side, with its arms open uphill, so runoff flows into the bowl instead of past it.";
+  "Our berms sit on the west side of each basin. The sun that does the damage here is the afternoon sun, coming in low from the west when the air is hottest. The mound shades the root zone and the base of the trunk through those hours, takes some of the drying wind, and leaves the east side open to the gentler morning light.";
