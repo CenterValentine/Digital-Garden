@@ -12,6 +12,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
+import { showsThinkethColophon } from "../lib/domain/platform/site-brand";
 import {
   PLATFORM_INTERNAL_PREFIX,
   PLATFORM_PAGES,
@@ -96,6 +97,20 @@ check("every app/platform page is listed in PLATFORM_PAGES (else it is unreachab
     if (!entry.isDirectory() || !existsSync(path.join(dir, entry.name, "page.tsx"))) continue;
     assert.ok(listed.has(`/${entry.name}`), `app/platform/${entry.name}/page.tsx exists but "/${entry.name}" is not in PLATFORM_PAGES`);
   }
+});
+
+check("'Grown in thinketh' shows on free sites only (D1)", () => {
+  const c = (host: string | null, viaSubpath = false, platformDomain: string | null = APEX) =>
+    showsThinkethColophon({ host, viaSubpath, platformDomain });
+  assert.equal(c(`maya.${APEX}`), true, "a free subdomain site carries the colophon");
+  assert.equal(c(APEX, true), true, "a /u/<slug> site on the platform host carries it");
+  assert.equal(c("davidvalentine.org"), false, "a custom domain stays unbranded");
+  assert.equal(c("davidvalentine.org", true), false, "/u/ reached on a custom domain (gated anyway) stays unbranded");
+  assert.equal(c(`www.${APEX}`), false, "www is the platform, not a site");
+  assert.equal(c(APEX), false, "the apex itself is the marketing site");
+  assert.equal(c(`maya.${APEX}.evil.com`), false, "a lookalike host is not a free site");
+  assert.equal(c(`evil${APEX}`), false, "a suffix without the dot is not a subdomain");
+  assert.equal(c(`maya.${APEX}`, false, null), false, "self-hosted (no PLATFORM_DOMAIN): no thinketh brand");
 });
 
 console.log(`\n${checks} checks passed.`);

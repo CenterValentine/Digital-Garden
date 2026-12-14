@@ -91,8 +91,9 @@ let body = bodyRaw.replace(/src="logo-/g, 'src="/images/logo-');
 // README: topbar gains a direct text link to /about (sibling of the leaf nav)
 body = body.replace(
   '<a class="signin" href="#signin"',
-  '<a class="about-lnk" href="/about">About</a>\n      <a class="signin" href="#signin"',
+  '<a class="about-lnk" href="/about">About</a>\n      <a class="signin" href="/sign-in"',
 );
+// Same-origin sign-in: the page serves on davidvalentine.org AND thinketh.is.
 const markup =
   `/* AUTO-EXTRACTED scaffold from m44-connected.html — rendered via\n` +
   ` * dangerouslySetInnerHTML in PersonalHomeShell. The vanilla garden engines\n` +

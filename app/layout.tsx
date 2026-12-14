@@ -80,28 +80,30 @@ const caveat = localFont({
 // Base metadata for every route. Exported through `generateMetadata` (not a
 // static `metadata` const) so the title can be prefixed with the worktree/branch
 // in dev — Next forbids exporting both from one segment.
+const DESCRIPTION =
+  "thinketh — a digital knowledge garden. Connected notes that any AI can work from, with you, not instead of you.";
+// The app's own name (THINKETH-REBRAND-PLAN.md D4). Published sites override
+// all of this with their own name (tenantSiteMetadata), so it never reaches
+// a tenant's pages.
 const baseMetadata: Metadata = {
   title: {
-    default: "Digital Garden",
-    template: "%s · Digital Garden",
+    default: "thinketh",
+    template: "%s · thinketh",
   },
-  description:
-    "A personal knowledge space for notes, ideas, and connected thinking.",
-  applicationName: "Digital Garden",
-  keywords: ["notes", "knowledge management", "second brain", "digital garden"],
+  description: DESCRIPTION,
+  applicationName: "thinketh",
+  keywords: ["notes", "knowledge management", "second brain", "digital garden", "thinketh"],
   authors: [{ name: "David Valentine" }],
   openGraph: {
     type: "website",
-    siteName: "Digital Garden",
-    title: "Digital Garden",
-    description:
-      "A personal knowledge space for notes, ideas, and connected thinking.",
+    siteName: "thinketh",
+    title: "thinketh",
+    description: DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Digital Garden",
-    description:
-      "A personal knowledge space for notes, ideas, and connected thinking.",
+    title: "thinketh",
+    description: DESCRIPTION,
   },
   icons: {
     icon: [

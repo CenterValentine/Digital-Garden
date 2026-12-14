@@ -93,13 +93,13 @@ async function buildInjectedHeaders(
 
   const host = request.headers.get("host");
 
-  // Platform domain (e.g. notetrellis.com) is reserved for the platform's
+  // Platform domain (thinketh.is) is reserved for the platform's
   // own marketing surfaces — it is NOT a tenant. Even if a TenantHost row
   // exists for it (e.g. a leftover from custom-host testing), skip tenant
   // injection so that downstream routes don't accidentally render some
   // tenant's content at platform paths. The home dispatcher (app/page.tsx)
-  // short-circuits to PlatformHome by inspecting the host directly.
-  // Subdomains of the platform (e.g. yourname.notetrellis.com) still
+  // short-circuits to ThinkethLanding by inspecting the host directly.
+  // Subdomains of the platform (e.g. yourname.thinketh.is) still
   // resolve normally via resolveTenantByHost's subdomain path.
   if (PLATFORM_DOMAIN && normalizeHost(host) === PLATFORM_DOMAIN) {
     return headers;

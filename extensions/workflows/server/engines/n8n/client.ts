@@ -42,7 +42,7 @@ export function readN8nConfig(): N8nClientConfig | null {
   const rawBaseUrl = process.env.N8N_BASE_URL?.trim();
   const apiKey = process.env.N8N_API_KEY?.trim();
   if (!rawBaseUrl || !apiKey) return null;
-  // Tolerate a scheme-less host (e.g. "n8n.notetrellis.com") — default https.
+  // Tolerate a scheme-less host (e.g. "n8n.thinketh.is") — default https.
   const withScheme = /^https?:\/\//i.test(rawBaseUrl)
     ? rawBaseUrl
     : `https://${rawBaseUrl}`;

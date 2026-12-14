@@ -28,6 +28,7 @@ import Link from "next/link";
 import { getCurrentTenant, normalizeHost } from "@/lib/domain/tenancy";
 import { ThinkethLanding } from "@/components/platform/landing/ThinkethLanding";
 import { platformMetadata } from "@/lib/domain/platform/metadata";
+import { tenantSiteMetadata } from "@/lib/domain/platform/site-brand";
 import { PersonalHome } from "@/components/home/PersonalHome";
 import { DefaultTenantIndex } from "@/components/home/DefaultTenantIndex";
 
@@ -42,7 +43,13 @@ async function isPlatformHost(): Promise<boolean> {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  if (!(await isPlatformHost())) return {};
+  if (!(await isPlatformHost())) {
+    // A tenant's home is named for its site, never for the platform (D1).
+    const ctx = await getCurrentTenant();
+    if (!ctx) return {};
+    const site = tenantSiteMetadata(ctx.tenant.displayName);
+    return { ...site, title: { absolute: ctx.tenant.displayName } };
+  }
   return platformMetadata({
     title: "thinketh",
     description:
