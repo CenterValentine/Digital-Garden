@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;padding:0;background:#0A0908}
+  body{font-family:'Newsreader',Georgia,serif;-webkit-font-smoothing:antialiased}
+  ::selection{background:#c9402f;color:#fff}
+  a{color:#E0A08F;text-decoration:none}
+  a:hover{color:#F2EDDE}
+  input::placeholder{color:#5f5949}
+</style>
+</helmet>
+
+<div style="background:#0A0908;color:#E9E3D2;min-height:100vh;overflow-x:hidden;">
+
+  <dc-import name="ThinkethNav" base="Thinketh%20Landing%20-%20Cinematic%20v3.dc.html" home-href="Thinketh%20Landing%20-%20Cinematic%20v3.dc.html" hint-size="100%,96px" style="position:fixed;top:0;left:0;right:0;z-index:50;height:96px;"></dc-import>
+
+  <section data-screen-label="01 — Models" style="padding:170px 40px 40px;box-sizing:border-box;text-align:center;background:radial-gradient(ellipse 70% 55% at 50% 0%, #14120E 0%, #0A0908 72%);">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:11.5px;letter-spacing:.34em;text-transform:uppercase;color:#8a8270;margin-bottom:18px;">Supported models</div>
+    <h1 style="font-family:'Newsreader',serif;font-weight:300;font-size:clamp(40px,5.4vw,72px);line-height:1.04;letter-spacing:-.02em;color:#F2EDDE;margin:0 auto;max-width:880px;text-wrap:balance;">Any intelligence.<br><span style="font-style:italic;color:#E0A08F;">Hundreds of models.</span></h1>
+    <p style="font-family:'Newsreader',serif;font-size:19px;line-height:1.7;color:#9A927F;max-width:620px;margin:24px auto 0;text-wrap:pretty;">Thinketh works with every model on the AI gateway: text, image, video, audio and embeddings. Pick one per task and switch any time. Your garden stays the same.</p>
+    <div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-top:26px;font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#6f6857;">
+      <span style="width:6px;height:6px;border-radius:50%;background:{{ statusDot }};"></span>
+      <span>{{ statusText }}</span>
+    </div>
+  </section>
+
+  <section data-screen-label="02 — Catalog" style="padding:20px 40px 90px;box-sizing:border-box;">
+    <div style="max-width:1100px;margin:0 auto;">
+      <div style="position:sticky;top:96px;z-index:10;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;background:#0A0908;border-bottom:1px solid #1f1c16;margin-bottom:10px;">
+        <label style="display:flex;align-items:center;gap:10px;flex:1 1 280px;max-width:420px;border:1px solid #2a271f;border-radius:4px;padding:10px 14px;background:#0E0C09;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6f6857" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          <input value="{{ query }}" onInput="{{ onQuery }}" placeholder="Search models or providers" aria-label="Search models" style="all:unset;flex:1;min-width:0;font-family:'JetBrains Mono',monospace;font-size:12.5px;color:#E9E3D2;">
+        </label>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          <sc-for list="{{ types }}" as="t" hint-placeholder-count="5">
+            <button type="button" onClick="{{ t.pick }}" style="all:unset;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;padding:8px 12px;border-radius:3px;border:1px solid {{ t.border }};color:{{ t.color }};background:{{ t.bg }};">{{ t.label }}</button>
+          </sc-for>
+        </div>
+      </div>
+
+      <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}">
+        <p style="font-family:'Newsreader',serif;font-style:italic;font-size:19px;color:#8a8270;text-align:center;padding:60px 0;margin:0;">No models match that search.</p>
+      </sc-if>
+
+      <sc-for list="{{ groups }}" as="g" hint-placeholder-count="6">
+        <div style="display:flex;flex-wrap:wrap;gap:14px 36px;padding:26px 0;border-bottom:1px solid #1a1813;">
+          <div style="flex:0 0 220px;display:flex;align-items:flex-start;gap:12px;">
+            <sc-if value="{{ g.logo }}" hint-placeholder-val="{{ false }}">
+              <img src="{{ g.logo }}" alt="" aria-hidden="true" width="18" height="18" style="display:block;margin-top:3px;">
+            </sc-if>
+            <sc-if value="{{ g.noLogo }}" hint-placeholder-val="{{ true }}">
+              <span aria-hidden="true" style="display:flex;align-items:center;justify-content:center;width:18px;height:18px;margin-top:3px;border:1px solid #3a352a;border-radius:3px;font-family:'JetBrains Mono',monospace;font-size:10px;color:#8a8270;">{{ g.initial }}</span>
+            </sc-if>
+            <div>
+              <div style="font-family:'Newsreader',serif;font-size:21px;line-height:1.2;color:#F2EDDE;">{{ g.name }}</div>
+              <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#6f6857;margin-top:5px;">{{ g.countLabel }}</div>
+            </div>
+          </div>
+          <div style="flex:1 1 420px;min-width:0;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;">
+            <sc-for list="{{ g.shown }}" as="m" hint-placeholder-count="5">
+              <span title="{{ m.id }}" style="display:flex;align-items:baseline;gap:9px;padding:8px 12px;border:1px solid #241F19;border-radius:4px;background:#100E0B;" style-hover="border-color:#4a4335;">
+                <span style="font-family:'Newsreader',serif;font-size:16px;color:#E9E3D2;">{{ m.name }}</span>
+                <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:#6f6857;">{{ m.kind }}</span>
+              </span>
+            </sc-for>
+            <sc-if value="{{ g.hasMore }}" hint-placeholder-val="{{ false }}">
+              <button type="button" onClick="{{ g.toggle }}" style="all:unset;cursor:pointer;padding:8px 12px;font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#E0A08F;" style-hover="color:#F2EDDE;">{{ g.moreLabel }}</button>
+            </sc-if>
+          </div>
+        </div>
+      </sc-for>
+
+      <div style="display:flex;flex-wrap:wrap;gap:14px 36px;padding:34px 0 0;">
+        <div style="flex:0 0 220px;display:flex;align-items:flex-start;gap:12px;">
+          <img src="https://api.iconify.design/simple-icons/ollama.svg?color=%238a8270" alt="" aria-hidden="true" width="18" height="18" style="display:block;margin-top:3px;">
+          <div style="font-family:'Newsreader',serif;font-size:21px;line-height:1.2;color:#F2EDDE;">On your own machine</div>
+        </div>
+        <p style="font-family:'Newsreader',serif;font-size:17.5px;line-height:1.7;color:#9A927F;margin:0;max-width:600px;flex:1 1 420px;min-width:0;">Run a local model with Ollama or LM Studio and connect it to your garden. Nothing leaves your computer. <a href="Thinketh%20Landing%20-%20Cinematic%20v3.dc.html#connect" style="font-style:italic;">How connecting works →</a></p>
+      </div>
+    </div>
+  </section>
+
+  <dc-import name="ThinkethFooter" base="Thinketh%20Landing%20-%20Cinematic%20v3.dc.html" home-href="Thinketh%20Landing%20-%20Cinematic%20v3.dc.html" current="models" hint-size="100%,360px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { models: null, live: false, query: '', type: 'All', open: {} };
+
+  names = { anthropic: 'Anthropic', openai: 'OpenAI', google: 'Google', xai: 'xAI', spacexai: 'SpaceXAI', zai: 'Z.ai', moonshotai: 'Moonshot AI', deepseek: 'DeepSeek', mistral: 'Mistral', meta: 'Meta', alibaba: 'Alibaba', minimax: 'MiniMax', bytedance: 'ByteDance', microsoft: 'Microsoft', nvidia: 'NVIDIA', perplexity: 'Perplexity', cohere: 'Cohere', amazon: 'Amazon', recraft: 'Recraft', reflection: 'Reflection', 'fish-audio': 'Fish Audio', assemblyai: 'AssemblyAI', elevenlabs: 'ElevenLabs', vercel: 'Vercel', morph: 'Morph', inception: 'Inception' };
+  logos = { anthropic: 'anthropic', openai: 'openai', google: 'googlegemini', mistral: 'mistralai', meta: 'meta', nvidia: 'nvidia', perplexity: 'perplexity', alibaba: 'alibabacloud', bytedance: 'bytedance', vercel: 'vercel', elevenlabs: 'elevenlabs' };
+  lead = ['anthropic', 'openai', 'google', 'spacexai', 'xai', 'deepseek', 'mistral', 'meta'];
+
+  fallback = [
+    ['anthropic', ['Claude Opus 5.5', 'Claude Sonnet 5.5', 'Claude Haiku 5.5', 'Claude Fable 5.2', 'Claude Fable 5.1', 'Claude Sonnet 5', 'Claude Haiku 4.5']],
+    ['openai', ['GPT-6.2 Sol', 'GPT-6.2 Astra', 'GPT-6.1 Sol', 'GPT-6 Luna', ['text-embedding-3-small', 'embedding']]],
+    ['google', ['Gemini 4 Argon', 'Gemini 3.8 Flash', 'Gemini 3.1 Pro Preview', 'Gemini 2.5 Flash', 'Gemini 2.5 Flash Lite', ['Nano Banana 3', 'image']]],
+    ['spacexai', ['Grok 4.7', 'Grok 4.5']],
+    ['deepseek', ['DeepSeek V4.1 Flash', 'DeepSeek V4 Flash']],
+    ['zai', ['GLM 5.4', 'GLM 5.3 Flash', 'GLM 5.2']],
+    ['moonshotai', ['Kimi K3']],
+    ['alibaba', ['Qwen4 35B A3B']],
+    ['minimax', ['MiniMax M4']],
+    ['mistral', ['Magistral Medium', 'Magistral Small', 'Ministral 8B', 'Pixtral Large', ['Codestral Embed', 'embedding']]],
+    ['reflection', ['Beam 1.0']],
+    ['bytedance', [['Seedream 5.5', 'image'], ['Seedance 2.5 Flash', 'video']]],
+    ['microsoft', [['MAI Image 2.7', 'image'], ['MAI Transcribe 2.5', 'transcription']]],
+    ['meta', ['Llama 3 8B']],
+    ['recraft', [['Recraft V4.1', 'image']]]
+  ].flatMap(([p, list]) => list.map(x => {
+    const [name, type] = Array.isArray(x) ? x : [x, 'language'];
+    return { id: p + '/' + name.toLowerCase().replace(/[^a-z0-9.]+/g, '-'), name, type };
+  }));
+
+  componentDidMount() {
+    fetch('https://ai-gateway.vercel.sh/v1/models')
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(j => {
+        const data = (j.data || j.models || []).filter(m => m && m.id);
+        if (data.length) this.setState({ models: data.map(m => ({ id: m.id, name: m.name || m.id.split('/').pop(), type: m.type || 'language' })), live: true });
+        else this.setState({ models: this.fallback });
+      })
+      .catch(() => this.setState({ models: this.fallback }));
+  }
+
+  kind(t) {
+    t = String(t || '').toLowerCase();
+    if (t.includes('embed')) return 'Embedding';
+    if (t.includes('image')) return 'Image';
+    if (t.includes('video')) return 'Video';
+    if (/speech|audio|transcri|tts|voice|realtime/.test(t)) return 'Audio';
+    if (t.includes('language') || t.includes('text') || t === 'chat') return 'Text';
+    return 'Other';
+  }
+
+  renderVals() {
+    const all = (this.state.models || this.fallback).map(m => ({ ...m, kind: this.kind(m.type), provider: m.id.split('/')[0] }));
+    const q = this.state.query.trim().toLowerCase();
+    const type = this.state.type;
+    const kinds = ['All', ...['Text', 'Image', 'Video', 'Audio', 'Embedding', 'Other'].filter(k => all.some(m => m.kind === k))];
+    const types = kinds.map(k => {
+      const on = k === type;
+      return { label: k, pick: () => this.setState({ type: k }), border: on ? '#E0A08F' : '#2a271f', color: on ? '#0A0908' : '#8a8270', bg: on ? '#E0A08F' : 'transparent' };
+    });
+    const by = {};
+    all.forEach(m => {
+      const pname = this.names[m.provider] || m.provider.replace(/(^|-)\w/g, s => s.toUpperCase());
+      if (type !== 'All' && m.kind !== type) return;
+      if (q && !(m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q) || pname.toLowerCase().includes(q))) return;
+      (by[m.provider] = by[m.provider] || { key: m.provider, name: pname, models: [] }).models.push(m);
+    });
+    const rank = k => { const i = this.lead.indexOf(k); return i < 0 ? 99 : i; };
+    const LIMIT = 10;
+    const groups = Object.values(by)
+      .sort((a, b) => rank(a.key) - rank(b.key) || b.models.length - a.models.length || a.name.localeCompare(b.name))
+      .map(g => {
+        const open = !!this.state.open[g.key] || !!q;
+        const extra = g.models.length - LIMIT;
+        const slug = this.logos[g.key];
+        return {
+          name: g.name, initial: g.name[0].toUpperCase(),
+          logo: slug ? 'https://api.iconify.design/simple-icons/' + slug + '.svg?color=%238a8270' : '', noLogo: !slug,
+          countLabel: g.models.length + (g.models.length === 1 ? ' model' : ' models'),
+          shown: open ? g.models : g.models.slice(0, LIMIT),
+          hasMore: extra > 0 && !q, moreLabel: open ? 'Show fewer' : '+ ' + extra + ' more',
+          toggle: () => this.setState(s => ({ open: { ...s.open, [g.key]: !s.open[g.key] } }))
+        };
+      });
+    const total = all.length, provs = new Set(all.map(m => m.provider)).size;
+    return {
+      types, groups, empty: groups.length === 0, query: this.state.query,
+      onQuery: e => this.setState({ query: e.target.value }),
+      statusDot: this.state.live ? '#7fa37a' : '#6f6857',
+      statusText: !this.state.models ? 'Loading the catalog…' : this.state.live ? total + ' models · ' + provs + ' providers · live from the AI gateway' : 'A selection of ' + total + ' models · ' + provs + ' providers'
+    };
+  }
+}
+</script>
+</body>
+</html>
