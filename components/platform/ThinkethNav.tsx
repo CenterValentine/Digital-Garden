@@ -76,8 +76,8 @@ export function ThinkethNav({ pricingMode, current }: { pricingMode: PricingMode
     <>
       <nav aria-label="Main" className="th-nav">
         <Link href="/" aria-label="Thinketh home" className="th-nav-logo">
-          <span aria-hidden="true" className="th-nav-line" />
-          <Image src={tree} alt="" aria-hidden="true" className="th-nav-tree" width={78} height={78} priority />
+          <span aria-hidden="true" className="th-nav-line" data-nav-line="" />
+          <Image src={tree} alt="" aria-hidden="true" className="th-nav-tree" width={78} height={78} priority data-thread-home="" />
           <span className="th-nav-name">
             <span className="th-wordmark">thinketh</span>
             <span className="th-tagline">Digital knowledge garden</span>

@@ -50,7 +50,7 @@ export function CharterRun() {
   const status = active < 0 ? "" : done ? "done · next run fri" : "running";
 
   return (
-    <div className="tl-charter" ref={ref} data-reveal="">
+    <div className="tl-charter" ref={ref} data-reveal="" data-charter="">
       <div className="tl-charter-head">
         <span>Charter · weekly review</span>
         <span className="tl-charter-status" data-done={done ? "true" : "false"}>

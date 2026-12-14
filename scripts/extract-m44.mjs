@@ -93,6 +93,12 @@ body = body.replace(
   '<a class="signin" href="#signin"',
   '<a class="about-lnk" href="/about">About</a>\n      <a class="signin" href="/sign-in"',
 );
+// The Thinketh project link sits with Sign in in one group, so the topbar's
+// space-between layout keeps its three slots (logo · nav · right group).
+body = body.replace(
+  /(<a class="signin" href="\/sign-in"[^>]*>[^<]*<\/a>)/,
+  '<span class="tb-right" style="display:flex;align-items:center;gap:6px"><a class="about-lnk" href="https://thinketh.is" title="Thinketh — the knowledge garden I am building">Thinketh&nbsp;↗</a>$1</span>',
+);
 // Same-origin sign-in: the page serves on davidvalentine.org AND thinketh.is.
 const markup =
   `/* AUTO-EXTRACTED scaffold from m44-connected.html — rendered via\n` +
