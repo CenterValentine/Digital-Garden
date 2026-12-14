@@ -153,54 +153,6 @@
 
       var gfcap=document.getElementById('gfcap'), gffoot=document.getElementById('gffoot'), soil=document.getElementById('soilline');
       var soilSvg=soil.querySelector('svg'), SOIL_LEN=1180, SOIL_WIN=300, SOIL_TRAVEL=560;   // terrain pans so each specimen sits on a different stretch (SOIL_TRAVEL = total slide across all specimens)
-      /* ---- garden note: the specimen label opens a per-plant card (copy: DEFAULT_PLANTS[i].note) ----
-         The garden panel is aria-hidden and sits UNDER .scroller (z-index 20, inset 0), so nothing inside it can be
-         clicked or focused. The visible label stays where it is; a transparent button over it, and the card, live in
-         .gn-layer — a sibling ABOVE the scroller (same trick as #celestHit). */
-      var gnStage=document.querySelector('.stage');
-      var gnLayer=document.createElement('div'); gnLayer.className='gn-layer quiet';
-      var gnHit=document.createElement('button'); gnHit.type='button'; gnHit.className='gn-hit';
-      gnHit.setAttribute('aria-expanded','false'); gnHit.setAttribute('aria-controls','gnote');
-      var gnote=document.createElement('aside'); gnote.id='gnote'; gnote.className='gnote';
-      gnote.setAttribute('role','note'); gnote.setAttribute('aria-labelledby','gnoteT');
-      gnote.innerHTML='<div class="gn-top"><span class="gn-k"></span><span class="gn-tag"></span></div>'+
-        '<h3 class="gn-t" id="gnoteT"></h3><p class="gn-b"></p>'+
-        '<div class="gn-f"><span class="gn-lat"></span><span class="ln"></span><button type="button" class="gn-x">Close ×</button></div>';
-      gnLayer.appendChild(gnHit); gnLayer.appendChild(gnote); gnStage.appendChild(gnLayer);
-      var gnOpen=false, gnQuiet=true, gnHover=false, gnFocus=false;
-      function gnHot(){ gffoot.classList.toggle('hot', gnHover||gnFocus||gnOpen); gffoot.classList.toggle('open', gnOpen); }
-      function openNote(){
-        var pl=P[curIdx]; if(gnOpen||gnQuiet||!pl||!pl.note) return;
-        var n=pl.note, q=function(sel){ return gnote.querySelector(sel); };
-        q('.gn-k').textContent='Garden note · '+String(curIdx+1).padStart(2,'0')+'/'+String(N).padStart(2,'0');
-        q('.gn-tag').textContent=n.tag; q('.gn-t').innerHTML=n.title; q('.gn-b').innerHTML=n.body; q('.gn-lat').textContent=pl.lat||'';
-        // hang the card just under the label; slide it up only as far as a short viewport demands (copymark lives in the bottom 40px)
-        var H=gnLayer.clientHeight, ch=gnote.offsetHeight, below=(parseFloat(gnHit.style.top)||0)+gnHit.offsetHeight+30;
-        gnote.style.bottom='auto'; gnote.style.top=Math.max(0,Math.min(below,H-40-ch))+'px';
-        gnote.classList.add('open'); gnHit.setAttribute('aria-expanded','true');
-        gnOpen=true; gffoot.classList.add('seen'); gnHot();   // 'seen' stops the attention pulse once someone has found the note
-      }
-      function closeNote(){
-        if(!gnOpen) return;
-        gnote.classList.remove('open'); gnHit.setAttribute('aria-expanded','false'); gnOpen=false; gnHot();
-      }
-      function gnSetQuiet(q){ if(q===gnQuiet) return; gnQuiet=q; gnLayer.classList.toggle('quiet',q); if(q) closeNote(); }
-      // like #celestHit: a mouse click must not leave focus on a fixed control outside the scroller (PageDown would scroll nothing)
-      gnHit.addEventListener('mousedown',function(e){ e.preventDefault(); });
-      gnote.querySelector('.gn-x').addEventListener('mousedown',function(e){ e.preventDefault(); });
-      gnHit.addEventListener('click',function(){ if(gnOpen) closeNote(); else openNote(); });
-      gnote.querySelector('.gn-x').addEventListener('click',closeNote);
-      gnHit.addEventListener('mouseenter',function(){ gnHover=true; gnHot(); });
-      gnHit.addEventListener('mouseleave',function(){ gnHover=false; gnHot(); });
-      gnHit.addEventListener('focus',function(){ gnFocus=true; gnHot(); });
-      gnHit.addEventListener('blur',function(){ gnFocus=false; gnHot(); });
-      document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeNote(); });
-      window.addEventListener('resize',closeNote);   // the card's position was measured for this viewport
-      document.addEventListener('pointerdown',function(e){ if(gnOpen && e.target!==gnHit && !gnote.contains(e.target)) closeNote(); },true);
-      // the scroller is the page's only scroll surface; let the wheel pass through these overlays to it
-      function gnRelay(e){ scroller.scrollTop+=(e.deltaMode===1?e.deltaY*16:e.deltaY); }
-      gnHit.addEventListener('wheel',gnRelay,{passive:true}); gnote.addEventListener('wheel',gnRelay,{passive:true});
-
       function panSoil(){ if(!soilSvg) return; var t=(N>1?Math.max(0,Math.min(1,pos/(N-1))):0); var minX=(1-t)*SOIL_TRAVEL; soilSvg.setAttribute('viewBox', minX.toFixed(1)+' 0 '+SOIL_WIN+' 14'); }
 
       function sizeChapters(){ var h=scroller.clientHeight; intro.style.minHeight=h+'px'; chapters.forEach(function(s){ s.style.minHeight=h+'px'; }); scroller.classList.add('ready'); var fb=document.getElementById('fouc-block'); if(fb) fb.parentNode.removeChild(fb); }
@@ -218,28 +170,23 @@
         chapters.forEach(function(s,i){ s.classList.toggle('on',i===idx); });
         ticks.forEach(function(t,i){ t.classList.toggle('on',i===idx); t.classList.toggle('past',i<idx); });
         gfcap.textContent='Specimen '+String(idx+1).padStart(2,'0')+' / '+String(N).padStart(2,'0');
-        closeNote();   // the card belongs to one specimen; it must not outlive the ring turning
-        var com=P[idx].key.charAt(0).toUpperCase()+P[idx].key.slice(1), lat=P[idx].lat||'';
-        gffoot.innerHTML='<span class="gff-c">'+com+'</span><span class="gff-l">'+lat+'</span>'+(P[idx].note?'<span class="gff-n">Garden note</span>':'');
-        gnHit.style.display=P[idx].note?'':'none';
-        gnHit.setAttribute('aria-label',com+' ('+lat+'): read the garden note');
+        var LAT=['Achillea millefolium','Salix babylonica','Crataegus monogyna','Taraxacum officinale','Acer saccharum'];
+        var com=P[idx].key.charAt(0).toUpperCase()+P[idx].key.slice(1);
+        gffoot.innerHTML='<span class="gff-c">'+com+'</span><span class="gff-l">'+(LAT[idx]||'')+'</span>';
       }
       function placeChrome(){
         var panel=document.querySelector('.garden-fixed');
         var availH=Math.max(60, panel.clientHeight-FRAME_TOP-FRAME_BOT);
         var sY=FRAME_TOP+availH*SOILF;       // soil line seated inside the frame (matches carousel)
         soil.style.top=sY+'px';
-        gffoot.style.top=(sY-FRAME_TOP+14)+'px';
-        gnHit.style.top=(sY+8)+'px';   // the transparent hit-target tracks the label (label top = sY+14)   // two-line field label sits beneath the soil line, among the roots
+        gffoot.style.top=(sY-FRAME_TOP+14)+'px';   // two-line field label sits beneath the soil line, among the roots
       }
       function ringPos(){ return pos - (1-uS); }   // intro offset: one slot back at the top, spinning forward onto the hawthorn as the panel seats
       function paint(){
         gc.render(ringPos());
         placeChrome();
         panSoil();
-        var fo=Math.max(0,Math.min(1,(uS-0.55)/0.45));
-        gffoot.style.opacity=fo.toFixed(2);   // no labels during the full-bleed hero
-        gnSetQuiet(fo<0.5);                    // …and nothing to click either
+        gffoot.style.opacity=Math.max(0,Math.min(1,(uS-0.55)/0.45)).toFixed(2);   // no labels during the full-bleed hero
         var idx=Math.max(0,Math.min(N-1,Math.round(pos)));
         if(idx!==curIdx){ curIdx=idx; setActive(idx); }
       }

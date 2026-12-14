@@ -22,29 +22,19 @@
   var DEFAULT_PLANTS = [
     { key:'yarrow', label:'About',    base:288, ground:'tree',
       cfg:T({seed:7,trunk:200,depth:9,minK:2,maxK:2,spread:0.26,jitter:0.6,lenRatio:0.74,tropismTarget:UP,tropism:0.22,lean:0,curl:0.10,rootDepth:5,rootLen:0.24,fibrous:true,widthK:0.95,widthPow:0.32,rootWidthMul:2.4,minLen:9,umbel:true,umbelLevels:3,umbelK:[3,5],umbelLenRatio:0.5}),
-      beat:{ kicker:'The Gardener', title:'The soil I<br><em>thrive in...</em>', line:'I’m <b>David Valentine</b> — an execution engineer delivering meaningful results wherever I’ve applied myself. Technology &amp; Operations are the soil I thrive in.', cta:'About me' },
-      lat:'Achillea millefolium',
-      note:{ tag:'Botany', title:'A thousand <em>leaves</em>', body:'<i>Millefolium</i> means “thousand-leaved”: every leaf is divided, then divided again, into a feathery fern. Steam-distil the flowers and the oil can come out deep blue; that colour, chamazulene, forms in the still from a colourless precursor called matricin.' } },
+      beat:{ kicker:'The Gardener', title:'The soil I<br><em>thrive in...</em>', line:'I’m <b>David Valentine</b> — an execution engineer delivering meaningful results wherever I’ve applied myself. Technology &amp; Operations are the soil I thrive in.', cta:'About me' } },
     { key:'willow', label:'Results',   base:356, ground:'tree',
       cfg:T({seed:9,trunk:165,depth:10,minK:2,maxK:3,spread:0.5,jitter:0.5,lenRatio:0.74,tropismTarget:UP,tropism:0.18,lean:0,curl:0.2,rootDepth:5,cy:660,widthK:0.72,widthPow:0.46,minLen:6,weep:true,weepLevels:5,weepPull:0.85,weepLen:1.54,rootWidthMul:1.25}),
-      beat:{ kicker:'The Fruit', title:'Our growth.<br><em>My results.</em>', line:'Results speak louder than actions.', cta:'My work' },
-      lat:'Salix babylonica',
-      note:{ tag:'Physiology', title:'Roots <em>on demand</em>', body:'Push a fresh willow stake into wet ground and it will usually root and leaf out, because willow stems readily grow roots from stem tissue. Gardeners steep the twigs into “willow water”, a folk rooting tonic, hoping to lend that eagerness to other cuttings.' } },
+      beat:{ kicker:'The Fruit', title:'Our growth.<br><em>My results.</em>', line:'Results speak louder than actions.', cta:'My work' } },
     { key:'hawthorn', label:'Resume',    base:368, ground:'tree',
       cfg:T({seed:45,trunk:150,depth:7,minK:2,maxK:3,spread:0.46,jitter:0.45,lenRatio:0.75,tropismTarget:UP,tropism:0.10,lean:0.08,curl:0.28,rootDepth:5,widthK:1.55}),
-      beat:{ kicker:'The Record', title:'The growth <em>rings.</em>', line:'Over a decade of experience, <b>on record</b>.', cta:'View resume' },
-      lat:'Crataegus monogyna',
-      note:{ tag:'Adaptation', title:'Thorns are <em>branches</em>', body:'A hawthorn thorn is a modified shoot: it grows from a bud in the leaf axil, right where a branch would, and carries vascular tissue (it can even bear leaves). A rose prickle is only a skin-deep outgrowth, which is why prickles pop off and thorns don’t.' } },
+      beat:{ kicker:'The Record', title:'The growth <em>rings.</em>', line:'Over a decade of experience, <b>on record</b>.', cta:'View resume' } },
     { key:'dandelion', label:'Notes',   base:256, ground:'dandelion',
       cfg:{kind:'dandelion',seed:4,headR:152,rays:110,headY:330},
-      beat:{ kicker:'Field Notes', title:'My Digital <em>Garden.</em>', line:'Discover different perspectives on a wide range of subjects I take interest in.\n\n', cta:'Browse blog' },
-      lat:'Taraxacum officinale',
-      note:{ tag:'Adaptation', title:'A parachute <em>made of air</em>', body:'Each seed hangs from a crown of hair-fine bristles, a parachute that is mostly empty space. A 2018 <i>Nature</i> study found the gaps are the point: air streaming through them holds a detached ring of spinning air above the seed, a “separated vortex ring” that helps keep it aloft.' } },
+      beat:{ kicker:'Field Notes', title:'My Digital <em>Garden.</em>', line:'Discover different perspectives on a wide range of subjects I take interest in.\n\n', cta:'Browse blog' } },
     { key:'maple', label:'The_Garden',    base:348, ground:'tree',
       cfg:T({seed:43,trunk:155,depth:8,minK:2,maxK:3,spread:0.48,jitter:0.55,lenRatio:0.75,tropismTarget:UP,tropism:0.16,lean:0,curl:0.17,rootDepth:5,widthK:1.5}),
-      beat:{ kicker:'My Garden', title:'My actual<br><em>Garden</em>', line:'Come see my Permaculture and Desert Gardening project. The interest started over 10 years ago as a resolve to be healthier through gardening. Ultimately, I couldn’t put down the idea, the challenge, of gardening in a harsh desert where water is scarce and heat is intense.', cta:'See my garden' },
-      lat:'Acer saccharum',
-      note:{ tag:'Physiology', title:'A pump <em>with no heart</em>', body:'Each late winter a sugar maple moves sap with no muscle at all: freezing nights and thawing days swing the pressure inside its wood, and the sap runs. It is only about 2% sugar, so roughly 40 gallons of it boils down to one gallon of syrup.' } }
+      beat:{ kicker:'My Garden', title:'My actual<br><em>Garden</em>', line:'Come see my Permaculture and Desert Gardening project. The interest started over 10 years ago as a resolve to be healthier through gardening. Ultimately, I couldn’t put down the idea, the challenge, of gardening in a harsh desert where water is scarce and heat is intense.', cta:'See my garden' } }
   ];
 
   var STYLE_ID = 'gc-style';
