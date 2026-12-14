@@ -15,6 +15,17 @@ const GUILD = Array.from({ length: 7 }, (_, i) => {
   return { x: 150 + 34 * Math.cos(a), y: 112 + 34 * Math.sin(a) };
 });
 
+/** A bunchgrass seen from above: a small starburst. */
+function TuftFromAbove({ x, y }: { x: number; y: number }) {
+  return (
+    <path
+      className="orc-d-tuft"
+      d={`M${x - 4.5} ${y} L${x + 4.5} ${y} M${x - 2.3} ${y - 3.9} L${x + 2.3} ${y + 3.9} M${x + 2.3} ${y - 3.9} L${x - 2.3} ${y + 3.9}`}
+    />
+  );
+}
+
+/** A bunchgrass in section: three blades up from the soil line. */
 function Tuft({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   return (
     <path
@@ -66,7 +77,7 @@ export function HalfMoonDiagram() {
 
         <path className="orc-d-berm" d="M60 130 A93 93 0 0 0 240 130 A110 110 0 0 1 60 130 Z" />
         {TUFTS.map((t, i) => (
-          <Tuft key={i} x={t.x} y={t.y + 4} />
+          <TuftFromAbove key={i} x={t.x} y={t.y} />
         ))}
 
         <path className="orc-d-leader" d="M202 84 L236 66" />
@@ -110,8 +121,8 @@ export function HalfMoonDiagram() {
         <path className="orc-d-water orc-d-water--soft" d="M92 161 L 188 161" />
         <path className="orc-d-mulch-band" d="M100 166 L 178 166" />
         {/* tree */}
-        <path className="orc-d-trunk-line" d="M140 168 L140 100" />
-        <ellipse className="orc-d-canopy" cx="140" cy="82" rx="38" ry="26" />
+        <path className="orc-d-trunk-line" d="M140 168 L140 118" />
+        <ellipse className="orc-d-canopy" cx="140" cy="100" rx="36" ry="24" />
         {/* guild plants in the bowl */}
         <Tuft x={108} y={166} s={0.9} />
         <Tuft x={172} y={166} s={0.9} />
