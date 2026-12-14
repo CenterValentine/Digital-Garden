@@ -8,7 +8,7 @@ import { getPricingMode, type PricingMode } from "@/lib/domain/platform/pricing-
 import { ThinkethNav } from "./ThinkethNav";
 import { ThinkethFooter } from "./ThinkethFooter";
 import { RevealObserver } from "./RevealObserver";
-import type { PlatformPage } from "./links";
+import { gardenCta, type PlatformPage } from "./links";
 import "./thinketh.css";
 
 export async function ThinkethShell({
@@ -55,13 +55,14 @@ export function PageHeader({
 }
 
 /** The closing call to action most subpages end on. */
-export function PageFinale({ secondary }: { secondary?: { label: string; href: string } }) {
+export async function PageFinale({ secondary }: { secondary?: { label: string; href: string } }) {
+  const cta = gardenCta(await getPricingMode());
   return (
     <section className="th-finale">
       <h2 className="th-h2-lg">Tend the garden of your mind.</h2>
       <div className="th-actions">
-        <a href="/sign-up" className="th-btn">
-          Start your garden
+        <a href={cta.href} className="th-btn">
+          {cta.label}
         </a>
         {secondary ? (
           <a href={secondary.href} className="th-btn-quiet">

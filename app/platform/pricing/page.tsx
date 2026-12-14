@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ThinkethShell, PageHeader } from "@/components/platform/ThinkethShell";
 import { PricingTiers } from "@/components/platform/pricing/PricingTiers";
 import { WaitlistForm } from "@/components/platform/pricing/WaitlistForm";
@@ -122,7 +123,7 @@ export default async function PricingPage() {
           <Faq key={mode} items={live ? LIVE_FAQ : WAITLIST_FAQ} />
           <div className="th-faq-foot">
             <span>Something we didn&apos;t answer?</span>
-            <a href="/contact">Write to {CONTACT_EMAIL} →</a>
+            <Link href="/contact">Write to {CONTACT_EMAIL} →</Link>
           </div>
           {live ? <p className="th-faq-preview">Prices shown are a preview and may change before launch.</p> : null}
         </div>

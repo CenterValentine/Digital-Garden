@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ThinkethShell, PageHeader } from "@/components/platform/ThinkethShell";
 import { GITHUB_ISSUES_URL, GITHUB_URL } from "@/components/platform/links";
 import { BrandIcon } from "@/components/platform/BrandIcon";
@@ -49,9 +50,9 @@ export default function DocsPage() {
             <BrandIcon icon={ICON_GITHUB} size={15} color="#0A0908" />
             View on GitHub
           </a>
-          <a href="/contact" className="th-docs-ask">
+          <Link href="/contact" className="th-docs-ask">
             Can&apos;t find something? Write to us →
-          </a>
+          </Link>
         </div>
       </section>
     </ThinkethShell>

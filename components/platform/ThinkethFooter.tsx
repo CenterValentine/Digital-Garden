@@ -70,9 +70,9 @@ export function ThinkethFooter({ pricingMode, current }: { pricingMode: PricingM
       <div className="th-footer-base">
         <span>thinketh.is — © {new Date().getFullYear()}</span>
         <nav aria-label="Legal">
-          <a href="/privacy">Privacy</a>
-          <a href="/terms">Terms</a>
-          <a href="/sign-in">Sign in</a>
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/terms">Terms</Link>
+          <Link href="/sign-in">Sign in</Link>
         </nav>
       </div>
     </footer>

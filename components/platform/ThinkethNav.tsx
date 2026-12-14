@@ -123,9 +123,9 @@ export function ThinkethNav({ pricingMode, current }: { pricingMode: PricingMode
         </div>
 
         <div className="th-nav-right">
-          <a href="/sign-in" className="th-signin">
+          <Link href="/sign-in" className="th-signin">
             Sign in
-          </a>
+          </Link>
           <Link href={cta.href} className="th-nav-cta">
             {cta.label}
           </Link>
@@ -159,7 +159,7 @@ export function ThinkethNav({ pricingMode, current }: { pricingMode: PricingMode
             <Link href={pricing.href} onClick={closeMenu}>
               {pricing.label}
             </Link>
-            <a href="/sign-in">Sign in</a>
+            <Link href="/sign-in">Sign in</Link>
           </div>
           <Link href={cta.href} className="th-sheet-cta" onClick={closeMenu}>
             {cta.label}

@@ -43,3 +43,13 @@ export function primaryCta(mode: PricingMode): { label: string; href: string } {
     ? { label: "Request access", href: "/pricing#enroll" }
     : { label: "Sign up", href: "/sign-up" };
 }
+
+/**
+ * "Start your garden" — the landing hero and every finale. Sign-up only opens
+ * with live pricing; until then the same button leads to the early-access form.
+ */
+export function gardenCta(mode: PricingMode): { label: string; href: string } {
+  return mode === "waitlist"
+    ? { label: "Request early access", href: "/pricing#enroll" }
+    : { label: "Start your garden", href: "/sign-up" };
+}

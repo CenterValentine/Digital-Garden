@@ -10,7 +10,7 @@
  * NoteTrellis contact page at /contact before this rule).
  */
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import {
   PLATFORM_INTERNAL_PREFIX,
@@ -86,6 +86,15 @@ check("every platform page has its app/platform route", () => {
   for (const page of PLATFORM_PAGES) {
     const target = path.join(ROOT, "app", "platform", page.slice(1), "page.tsx");
     assert.ok(existsSync(target), `missing app/platform${page}/page.tsx`);
+  }
+});
+
+check("every app/platform page is listed in PLATFORM_PAGES (else it is unreachable)", () => {
+  const dir = path.join(ROOT, "app", "platform");
+  const listed = new Set<string>(PLATFORM_PAGES);
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !existsSync(path.join(dir, entry.name, "page.tsx"))) continue;
+    assert.ok(listed.has(`/${entry.name}`), `app/platform/${entry.name}/page.tsx exists but "/${entry.name}" is not in PLATFORM_PAGES`);
   }
 });
 

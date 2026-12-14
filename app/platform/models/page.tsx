@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ThinkethShell, PageHeader } from "@/components/platform/ThinkethShell";
 import { ModelsCatalog } from "@/components/platform/ModelsCatalog";
 import { BrandIcon } from "@/components/platform/BrandIcon";
@@ -53,9 +54,9 @@ export default async function ModelsPage() {
             </div>
             <p className="th-models-local-body">
               Run a local model with Ollama or LM Studio and connect it to your garden. Nothing leaves your computer.{" "}
-              <a href="/#connect" className="th-models-local-link">
+              <Link href="/#connect" className="th-models-local-link">
                 How connecting works →
-              </a>
+              </Link>
             </p>
           </div>
         </div>

@@ -91,6 +91,17 @@ body:has(.thinketh) main {
 .thinketh .th-mono {
   font-family: var(--th-mono);
 }
+.thinketh .th-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 .thinketh .th-italic {
   font-style: italic;
   color: var(--th-coral);
