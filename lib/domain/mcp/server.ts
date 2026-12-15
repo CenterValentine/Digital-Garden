@@ -86,6 +86,8 @@ import { revertEdit } from "./tools/revert";
 import { recordPhase } from "./tools/phase";
 import { openForUser } from "./tools/open";
 import { markAiActive } from "./open-inbox";
+import { recordAiPresence } from "./ai-presence";
+import type { AiPresenceAction } from "./ai-presence-pure";
 import { APP_ONLY_TOOL_META, CARD_MIME, CARD_TOOL_META, NOTE_CARD_HTML, NOTE_CARD_RESOURCE_META, NOTE_CARD_URI, withCardMeta } from "./cards/note-card";
 import { n8nCreate, n8nEdit, n8nRead, n8nRuns } from "./tools/n8n";
 import { demoCheck, demoCreate, demoData, demoDelete, demoEdit, demoFiles, demoPublish, demoRead, demoRender, demoRun, demoSearch, demoWrite, dependencyRequest, dependencyStatusTool } from "./tools/demos";
@@ -185,15 +187,29 @@ function withSession<A>(
 }
 
 /**
+ * MCP-APPS-PLAN §10.1: tell the owner's open tabs that an AI is working with this
+ * item ("ChatGPT is reading"). Only a call that succeeded counts (a refused write
+ * is not "editing"), it is not awaited, and it can never fail the call. The
+ * action is the tool's own: each registration passes "reading" or "editing", and
+ * `mcp:presence:check` ties it to the tool's read-only annotation.
+ */
+function notePresence(s: Session, itemId: string | null, action: AiPresenceAction, result: ToolReturn): void {
+  if (!itemId || !("content" in result) || result.isError === true) return;
+  void recordAiPresence({ userId: s.principal.userId, contentId: itemId, client: s.principal.token.name, action });
+}
+
+/**
  * MCP-APPS-PLAN §1.3: a tool whose result names ONE item ends with that item's
  * `/open/<id>` link (text + structuredContent.openUrl), so any client can print
  * a working link — cards or not. The list is explicit: open-link:check pins it.
  */
 function withLinkedSession<A>(
+  action: AiPresenceAction,
   fn: (s: Session, args: A, ctx: ServerContext) => Promise<ToolReturn>
 ): (args: A, ctx: ServerContext) => Promise<ToolReturn> {
   return withSession(async (s, args, ctx) => {
     const result = await fn(s, args, ctx);
+    notePresence(s, linkedItemId(args, result), action, result);
     return withOpenUrl(result, s.principal.origin, linkedItemId(args, result));
   });
 }
@@ -206,11 +222,13 @@ function withLinkedSession<A>(
  * The list of card tools is explicit: `pnpm mcp:apps:check` pins it.
  */
 function withCardSession<A>(
+  action: AiPresenceAction,
   fn: (s: Session, args: A, ctx: ServerContext) => Promise<ToolReturn>
 ): (args: A, ctx: ServerContext) => Promise<ToolReturn> {
   return withSession(async (s, args, ctx) => {
     const result = await fn(s, args, ctx);
     const itemId = linkedItemId(args, result);
+    notePresence(s, itemId, action, result);
     const linked = withOpenUrl(result, s.principal.origin, itemId);
     return withCardMeta(linked, itemId ? await cardFacts(s.scope, itemId) : null);
   });
@@ -262,7 +280,7 @@ export function createGardenMcpServer(server: McpServer): void {
       annotations: READ,
       _meta: CARD_TOOL_META,
     },
-    withCardSession(async (s, args) => read(s.scope, s.principal, args))
+    withCardSession("reading", async (s, args) => read(s.scope, s.principal, args))
   );
 
   // The note card's own check — "is this still where the card says?". App-only:
@@ -304,7 +322,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: queryRowsInput,
       annotations: READ,
     },
-    withLinkedSession(async (s, args) => queryRows(s.scope, s.principal, args))
+    withLinkedSession("reading", async (s, args) => queryRows(s.scope, s.principal, args))
   );
 
   server.registerTool(
@@ -315,7 +333,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: insertRowsInput,
       annotations: WRITE,
     },
-    withLinkedSession(async (s, args) => requireCapability(s, "garden:write-rows", "insert rows") ?? insertRows(s.scope, s.principal, args))
+    withLinkedSession("editing", async (s, args) => requireCapability(s, "garden:write-rows", "insert rows") ?? insertRows(s.scope, s.principal, args))
   );
 
   server.registerTool(
@@ -326,7 +344,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: updateRowsInput,
       annotations: WRITE,
     },
-    withLinkedSession(async (s, args) => requireCapability(s, "garden:write-rows", "update rows") ?? updateRows(s.scope, args))
+    withLinkedSession("editing", async (s, args) => requireCapability(s, "garden:write-rows", "update rows") ?? updateRows(s.scope, args))
   );
 
   server.registerTool(
@@ -338,7 +356,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: deleteRowsInput,
       annotations: DESTRUCTIVE,
     },
-    withLinkedSession(async (s, args, ctx) =>
+    withLinkedSession("editing", async (s, args, ctx) =>
       requireCapability(s, "garden:delete-rows", "delete rows")
         ?? deleteRows(s.scope, s.principal, args, ctx, { canElicit: clientCanElicit(server, ctx) })
     )
@@ -352,7 +370,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: changeColumnsInput,
       annotations: WRITE,
     },
-    withLinkedSession(async (s, args) => requireCapability(s, "garden:write-schema", "change columns") ?? changeColumns(s.scope, s.principal, args))
+    withLinkedSession("editing", async (s, args) => requireCapability(s, "garden:write-schema", "change columns") ?? changeColumns(s.scope, s.principal, args))
   );
 
   // Renames and deletes are ISOLATED (owner directive 2026-12-01): separate
@@ -365,7 +383,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: renameColumnsInput,
       annotations: WRITE,
     },
-    withLinkedSession(async (s, args) => requireCapability(s, "garden:rename-delete-columns", "rename columns") ?? renameColumns(s.scope, s.principal, args))
+    withLinkedSession("editing", async (s, args) => requireCapability(s, "garden:rename-delete-columns", "rename columns") ?? renameColumns(s.scope, s.principal, args))
   );
 
   server.registerTool(
@@ -376,7 +394,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: deleteColumnsInput,
       annotations: DESTRUCTIVE,
     },
-    withLinkedSession(async (s, args) => requireCapability(s, "garden:rename-delete-columns", "delete columns") ?? deleteColumns(s.scope, s.principal, args))
+    withLinkedSession("editing", async (s, args) => requireCapability(s, "garden:rename-delete-columns", "delete columns") ?? deleteColumns(s.scope, s.principal, args))
   );
 
   server.registerTool(
@@ -412,7 +430,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: openInput,
       annotations: OPEN,
     },
-    withLinkedSession(async (s, args) => openForUser(s.scope, s.principal, args))
+    withLinkedSession("reading", async (s, args) => openForUser(s.scope, s.principal, args))
   );
 
   // ── Live Demos (LIVE-DEMOS-PLAN §14.3) ───────────────────────────────
@@ -641,7 +659,7 @@ export function createGardenMcpServer(server: McpServer): void {
       annotations: WRITE,
       _meta: CARD_TOOL_META,
     },
-    withCardSession(async (s, args) => requireCapability(s, "garden:write-files", "write notes") ?? writeNote(s.scope, args))
+    withCardSession("editing", async (s, args) => requireCapability(s, "garden:write-files", "write notes") ?? writeNote(s.scope, args))
   );
 
   server.registerTool(
@@ -652,7 +670,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: writeCodeInput,
       annotations: WRITE,
     },
-    withLinkedSession(async (s, args) => requireCapability(s, "garden:write-files", "write code") ?? writeCode(s.scope, args))
+    withLinkedSession("editing", async (s, args) => requireCapability(s, "garden:write-files", "write code") ?? writeCode(s.scope, args))
   );
 
   server.registerTool(
@@ -665,7 +683,7 @@ export function createGardenMcpServer(server: McpServer): void {
       annotations: WRITE,
       _meta: CARD_TOOL_META,
     },
-    withCardSession(async (s, args) => requireCapability(s, "garden:write-files", "upload files") ?? uploadFile(s.scope, args))
+    withCardSession("editing", async (s, args) => requireCapability(s, "garden:write-files", "upload files") ?? uploadFile(s.scope, args))
   );
 
   server.registerTool(
@@ -677,7 +695,7 @@ export function createGardenMcpServer(server: McpServer): void {
       annotations: WRITE,
       _meta: CARD_TOOL_META,
     },
-    withCardSession(async (s, args) => requireCapability(s, "garden:write-files", "create folders") ?? createFolder(s.scope, args))
+    withCardSession("editing", async (s, args) => requireCapability(s, "garden:write-files", "create folders") ?? createFolder(s.scope, args))
   );
 
   server.registerTool(
@@ -688,7 +706,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: insertBlockInput,
       annotations: WRITE,
     },
-    withLinkedSession(async (s, args) => requireCapability(s, "garden:write-files", "insert blocks") ?? insertBlock(s.scope, args))
+    withLinkedSession("editing", async (s, args) => requireCapability(s, "garden:write-files", "insert blocks") ?? insertBlock(s.scope, args))
   );
 
   server.registerTool(
@@ -699,7 +717,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: updateBlockInput,
       annotations: WRITE,
     },
-    withLinkedSession(async (s, args) => requireCapability(s, "garden:write-files", "update blocks") ?? updateBlock(s.scope, args))
+    withLinkedSession("editing", async (s, args) => requireCapability(s, "garden:write-files", "update blocks") ?? updateBlock(s.scope, args))
   );
 
   // ── AI context ────────────────────────────────────────────────────────
@@ -712,7 +730,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: updateAiContextInput,
       annotations: WRITE,
     },
-    withLinkedSession(async (s, args) => {
+    withLinkedSession("editing", async (s, args) => {
       const gate = requireCapability(s, "garden:write-files", "update AI context");
       if (gate) return gate;
       if (!(await s.scope.nodeInScope(args.id))) return refuse("That item is not reachable with this token.");
