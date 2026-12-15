@@ -40,7 +40,8 @@ interface AiOpenRequest {
   mode: "ask" | "always";
 }
 
-function openNow(contentId: string): void {
+/** Also how WebMCP's `open_note` opens an item: one placement rule for every way an AI opens a note. */
+export function openNow(contentId: string): void {
   const { layoutMode, activePaneId } = useContentStore.getState();
   const options = placementOpenOptions(
     useSettingsStore.getState().links?.placement,
