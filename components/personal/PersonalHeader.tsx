@@ -8,7 +8,7 @@
  * the flat `ab-bar` styling used by About/Projects. Three zones:
  *   left   — logo + "← Back to the garden" stacked beneath it
  *   center — `davidvalentine.org / <page>` crumb
- *   right  — the shared Day/Night toggle
+ *   right  — a link to Thinketh (the project) + the shared Day/Night toggle
  *
  * `crumb` is the page label shown in the breadcrumb (rendered lowercase-styled
  * via CSS letter-spacing/uppercase, so pass it in natural case). `backHref`
@@ -50,7 +50,12 @@ export function PersonalHeader({
         davidvalentine<span className="ph-dot">.</span>org / <em>{crumb}</em>
       </span>
 
-      <PersonalThemeToggle />
+      <div className="ph-right">
+        <a className="ph-project" href="https://thinketh.is" title="Thinketh — the knowledge garden I am building">
+          Thinketh <span aria-hidden="true">↗</span>
+        </a>
+        <PersonalThemeToggle />
+      </div>
     </header>
   );
 }

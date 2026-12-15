@@ -1149,3 +1149,29 @@
   .thinketh .tl-ledger-title { grid-column: 1 / -1; grid-row: 2; }
   .thinketh .tl-ledger-sub { grid-column: 1 / -1; }
 }
+
+/* ─── The coral thread (Thread.tsx) ───────────────────────────────────── */
+.thinketh .tl-thread {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 51;
+  pointer-events: none;
+  overflow: visible;
+  opacity: 0;
+}
+.thinketh .tl-thread-sheen {
+  opacity: 0;
+  filter: drop-shadow(0 0 3px #f6d2bc) drop-shadow(0 0 10px rgba(224, 160, 143, 0.9));
+}
+.thinketh .tl-thread-spark {
+  opacity: 0;
+  filter: drop-shadow(0 0 3px #e0a08f) drop-shadow(0 0 9px rgba(224, 160, 143, 0.85));
+}
+@media (prefers-reduced-motion: reduce) {
+  .thinketh .tl-thread {
+    display: none;
+  }
+}

@@ -23,6 +23,7 @@ import { Ownership } from "./Ownership";
 import { AgentRun, SupervisedDemo } from "./AgentRun";
 import { CharterRun } from "./CharterRun";
 import { Catalog } from "./Catalog";
+import { Thread } from "./Thread";
 import { CHARTER_EXAMPLE } from "./data";
 import "./landing.css";
 
@@ -87,6 +88,7 @@ export async function ThinkethLanding() {
 
   return (
     <ThinkethShell current="home" pricingMode={mode}>
+      <Thread />
       <div className="tl">
         {/* ── 1 · Hero ─────────────────────────────────────────────── */}
         <section className="tl-hero">
@@ -97,7 +99,7 @@ export async function ThinkethLanding() {
             </figure>
             <div className="tl-hero-copy">
               <h1 data-reveal="" className="tl-acr" aria-label="AI: Any Intelligence.">
-                <span className="tl-acr-rule" aria-hidden="true" />
+                <span className="tl-acr-rule" aria-hidden="true" data-accent-line="" />
                 <span className="tl-acr-word" aria-hidden="true">
                   <span className="tl-coral">A</span>
                   <span className="tl-acr-ghost" style={{ animationDelay: ".7s" }}>
@@ -116,7 +118,7 @@ export async function ThinkethLanding() {
                 with you, not instead of you.
               </p>
               <div data-reveal="" className="tl-hero-actions">
-                <a href={cta.href} className="th-btn">
+                <a href={cta.href} className="th-btn" data-thread-btn="">
                   {cta.label}
                 </a>
                 <a href="#assistant" className="tl-watch">
@@ -155,7 +157,9 @@ export async function ThinkethLanding() {
         {/* ── 2 · What it is ───────────────────────────────────────── */}
         <section id="what" className="tl-section tl-what">
           <div data-reveal="" className="tl-intro">
-            <div className="th-eyebrow">What Thinketh is</div>
+            <div className="th-eyebrow">
+              <span data-thread-d="">What Thinketh is</span>
+            </div>
             <h2 className="tl-h2">
               A notes app where <span className="th-italic">you grow</span>
               <br />
@@ -177,7 +181,9 @@ export async function ThinkethLanding() {
             <div data-reveal="">
               <div className="th-eyebrow">Ownership</div>
               <h2 className="tl-h3">
-                Where your garden lives is <span className="th-italic">your call.</span>
+                Where your garden lives is <span className="th-italic" data-thread-f="">
+                  your call.
+                </span>
               </h2>
             </div>
             <div data-reveal="">
@@ -190,7 +196,9 @@ export async function ThinkethLanding() {
         <section id="assistant" className="tl-section tl-assistant">
           <div data-reveal="" className="tl-intro tl-intro-narrow">
             <div className="th-eyebrow">
-              <span className="tl-strong">Scribe AI</span> · Your garden&apos;s assistant
+              <span data-thread-g="">
+                <span className="tl-strong">Scribe AI</span> · Your garden&apos;s assistant
+              </span>
             </div>
             <h2 className="tl-h2">
               The Thinketh assistant, <span className="th-italic">right in the page.</span>
@@ -209,7 +217,9 @@ export async function ThinkethLanding() {
           <div className="tl-charters">
             <div data-reveal="">
               <div className="th-eyebrow">
-                <span className="tl-strong">Charters</span> · Multi-step AI prompts
+                <span data-thread-i="">
+                  <span className="tl-strong">Charters</span> · Multi-step AI prompts
+                </span>
               </div>
               <h2 className="tl-h2 tl-h2-left">
                 <span className="th-italic">Prompt</span> the pen.
@@ -245,7 +255,9 @@ export async function ThinkethLanding() {
         <section id="contents" className="tl-section tl-contents">
           <div className="tl-contents-inner">
             <div data-reveal="" className="tl-intro">
-              <div className="th-eyebrow">Everything inside</div>
+              <div className="th-eyebrow">
+                <span data-thread-k="">Everything inside</span>
+              </div>
               <h2 className="tl-h2">The whole garden, plainly listed</h2>
               <div className="tl-contents-hint">Contents, in eight principles. Click to see more details.</div>
             </div>
@@ -287,7 +299,7 @@ export async function ThinkethLanding() {
               of your mind.
             </h2>
             <div data-reveal="" className="tl-start-actions">
-              <a href={cta.href} className="th-btn tl-btn-lg">
+              <a href={cta.href} className="th-btn tl-btn-lg" data-thread-btn2="">
                 {cta.label}
               </a>
               <Link href="/sign-in" className="tl-quiet-link">

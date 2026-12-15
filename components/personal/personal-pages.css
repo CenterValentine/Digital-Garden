@@ -45,6 +45,9 @@
 .personal-home .ph-crumb { justify-self:center; font-family:var(--mono); font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--text-soft); }
 .personal-home .ph-crumb em { color:var(--accent-warm); font-style:normal; }
 .personal-home .ph-bar > .toggle { justify-self:end; }
+.personal-home .ph-right { justify-self:end; display:flex; align-items:center; gap:18px; }
+.personal-home .ph-project { font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--text-soft); text-decoration:none; white-space:nowrap; transition:color .2s; }
+.personal-home .ph-project:hover { color:var(--accent-warm); }
 @media (max-width:720px) {
   .personal-home .ph-bar { grid-template-columns:1fr auto; }
   .personal-home .ph-crumb { display:none; }
@@ -571,3 +574,6 @@
 @media (max-width: 600px) {
   .garden-construction-page .gc-body { padding: 48px 24px 80px; }
 }
+
+/* ── Published listings + articles in the personal frame (PersonalPublishedShell) ── */
+.personal-home.personal-page.pp-published { font-family:inherit; }

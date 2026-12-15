@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent, type MouseEvent } from 'react'
 import Link from 'next/link'
+import { AuthFrame } from '@/components/platform/AuthFrame'
 import { useRouter } from 'next/navigation'
 import type {
   SignUpInput,
@@ -106,32 +107,33 @@ export default function SignUpPage() {
   }
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-gray-50 dark:bg-[#1a2530] px-4 py-12 sm:px-6 lg:px-8">
-      <div className="w-full max-w-md space-y-8">
+    <AuthFrame>
+    <div className="th-auth-stack">
+      <div className="th-auth-stack">
         <div>
-          <h2 className="mt-6 text-center text-3xl font-bold tracking-tight text-gray-900 dark:text-gray-100">
+          <h2 className="th-auth-title">
             Create your account
           </h2>
-          <p className="mt-2 text-center text-sm text-gray-600 dark:text-gray-400">
+          <p className="th-auth-muted th-auth-center">
             Or{' '}
             <Link
               href="/sign-in"
               onClick={handleExistingAccount}
-              className="font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300"
+              className="th-auth-link"
             >
               sign in to your existing account
             </Link>
           </p>
         </div>
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+        <form className="th-auth-group" onSubmit={handleSubmit}>
           {error && (
-            <div className="rounded-md bg-red-50 dark:bg-red-500/10 p-4">
-              <div className="text-sm text-red-800 dark:text-red-300">{error}</div>
+            <div className="th-auth-error">
+              <div className="th-auth-error-text">{error}</div>
             </div>
           )}
-          <div className="space-y-4 rounded-md shadow-sm">
+          <div className="th-auth-group">
             <div>
-              <label htmlFor="email" className="sr-only">
+              <label htmlFor="email" className="th-sr-only">
                 Email address
               </label>
               <input
@@ -144,12 +146,12 @@ export default function SignUpPage() {
                 onChange={(e) =>
                   setFormData({ ...formData, email: e.target.value })
                 }
-                className="relative block w-full rounded-t-md border-0 px-3 py-2 bg-white dark:bg-black/30 text-gray-900 dark:text-gray-100 ring-1 ring-inset ring-gray-300 dark:ring-white/15 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:z-10 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
+                className="th-input"
                 placeholder="Email address"
               />
             </div>
             <div>
-              <label htmlFor="password" className="sr-only">
+              <label htmlFor="password" className="th-sr-only">
                 Password
               </label>
               <input
@@ -162,12 +164,12 @@ export default function SignUpPage() {
                 onChange={(e) =>
                   setFormData({ ...formData, password: e.target.value })
                 }
-                className="relative block w-full border-0 px-3 py-2 bg-white dark:bg-black/30 text-gray-900 dark:text-gray-100 ring-1 ring-inset ring-gray-300 dark:ring-white/15 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:z-10 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
+                className="th-input"
                 placeholder="Password (min. 8 characters)"
               />
             </div>
             <div>
-              <label htmlFor="passwordConfirm" className="sr-only">
+              <label htmlFor="passwordConfirm" className="th-sr-only">
                 Confirm Password
               </label>
               <input
@@ -180,7 +182,7 @@ export default function SignUpPage() {
                 onChange={(e) =>
                   setFormData({ ...formData, passwordConfirm: e.target.value })
                 }
-                className="relative block w-full rounded-b-md border-0 px-3 py-2 bg-white dark:bg-black/30 text-gray-900 dark:text-gray-100 ring-1 ring-inset ring-gray-300 dark:ring-white/15 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:z-10 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
+                className="th-input"
                 placeholder="Confirm password"
               />
             </div>
@@ -190,28 +192,21 @@ export default function SignUpPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="group relative flex w-full justify-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-50"
+              className="th-btn th-auth-submit"
             >
               {isLoading ? 'Creating account...' : 'Sign up'}
             </button>
           </div>
 
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-gray-300 dark:border-white/15" />
-            </div>
-            <div className="relative flex justify-center text-sm">
-              <span className="bg-gray-50 dark:bg-[#1a2530] px-2 text-gray-500 dark:text-gray-400">Or continue with</span>
-            </div>
-          </div>
+          <div className="th-auth-or">Or continue with</div>
 
           <div>
             <button
               type="button"
               onClick={handleGoogleSignUp}
-              className="group relative flex w-full justify-center rounded-md border border-gray-300 dark:border-white/15 bg-white dark:bg-black/30 px-3 py-2 text-sm font-semibold text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              className="th-auth-google"
             >
-              <svg className="mr-2 h-5 w-5" viewBox="0 0 24 24">
+              <svg className="th-auth-gicon" viewBox="0 0 24 24">
                 <path
                   fill="#4285F4"
                   d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -235,6 +230,7 @@ export default function SignUpPage() {
         </form>
       </div>
     </div>
+    </AuthFrame>
   )
 }
 
@@ -294,25 +290,26 @@ function CheckYourInbox({ email, onContinue }: { email: string; onContinue: () =
   }
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-gray-50 dark:bg-[#1a2530] px-4 py-12 sm:px-6 lg:px-8">
-      <div className="w-full max-w-md space-y-6 text-center">
-        <h2 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-gray-100">
+    <AuthFrame>
+    <div className="th-auth-stack">
+      <div className="th-auth-stack">
+        <h2 className="th-auth-title">
           {confirmed ? 'Email confirmed' : 'Check your inbox'}
         </h2>
         {confirmed ? (
-          <p className="text-sm text-gray-600 dark:text-gray-400">Thanks! Taking you to Digital Garden…</p>
+          <p className="th-auth-muted">Thanks! Taking you to your garden…</p>
         ) : (
           <>
-            <p className="text-sm text-gray-600 dark:text-gray-400">
+            <p className="th-auth-muted">
               We sent a confirmation link to{' '}
-              <span className="font-medium text-gray-900 dark:text-gray-100">{email}</span>. Open it to finish
+              <span className="th-auth-strong">{email}</span>. Open it to finish
               setting up your account. The link works for 48 hours.
             </p>
-            <div className="space-y-3">
+            <div className="th-auth-group">
               <button
                 type="button"
                 onClick={onContinue}
-                className="flex w-full justify-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500"
+                className="th-btn th-auth-submit"
               >
                 Continue to Digital Garden
               </button>
@@ -320,17 +317,17 @@ function CheckYourInbox({ email, onContinue }: { email: string; onContinue: () =
                 type="button"
                 onClick={resend}
                 disabled={resendState === 'sending' || resendState === 'sent'}
-                className="flex w-full justify-center rounded-md border border-gray-300 dark:border-white/15 bg-white dark:bg-black/30 px-3 py-2 text-sm font-semibold text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/10 disabled:opacity-60"
+                className="th-auth-google"
               >
                 {resendState === 'sending' ? 'Sending…' : 'Resend the email'}
               </button>
               {resendMessage && (
-                <p className="text-xs text-gray-600 dark:text-gray-400" role="status">
+                <p className="th-auth-muted" role="status">
                   {resendMessage}
                 </p>
               )}
             </div>
-            <p className="text-xs text-gray-500 dark:text-gray-500">
+            <p className="th-auth-muted">
               Until you confirm, Digital Garden won&apos;t send you email. Wrong address? Change it any time in
               Settings → Account.
             </p>
@@ -338,5 +335,6 @@ function CheckYourInbox({ email, onContinue }: { email: string; onContinue: () =
         )}
       </div>
     </div>
+    </AuthFrame>
   )
 }

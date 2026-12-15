@@ -2,9 +2,9 @@
 
 import { useEffect, useState, type FormEvent } from 'react'
 import Link from 'next/link'
+import { AuthFrame } from '@/components/platform/AuthFrame'
 
-const inputClass =
-  'block w-full rounded-md border-0 px-3 py-2 bg-white dark:bg-black/30 text-gray-900 dark:text-gray-100 ring-1 ring-inset ring-gray-300 dark:ring-white/15 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6'
+const inputClass = 'th-input'
 
 type Phase = 'checking' | 'invalid' | 'form' | 'done'
 
@@ -56,60 +56,62 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-gray-50 dark:bg-[#1a2530] px-4 py-12 sm:px-6 lg:px-8">
-      <div className="w-full max-w-md space-y-8">
-        <h2 className="mt-6 text-center text-3xl font-bold tracking-tight text-gray-900 dark:text-gray-100">
+    <AuthFrame>
+    <div className="th-auth-stack">
+      <div className="th-auth-stack">
+        <h2 className="th-auth-title">
           Choose a new password
         </h2>
 
-        {phase === 'checking' && <p className="text-center text-sm text-gray-600 dark:text-gray-400">Checking your link…</p>}
+        {phase === 'checking' && <p className="th-auth-muted th-auth-center">Checking your link…</p>}
 
         {phase === 'invalid' && (
-          <div className="space-y-4 text-center">
-            <p className="text-sm text-gray-700 dark:text-gray-300">This reset link has expired or was already used.</p>
-            <Link href="/forgot-password" className="font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500">
+          <div className="th-auth-group th-auth-center">
+            <p className="th-auth-muted">This reset link has expired or was already used.</p>
+            <Link href="/forgot-password" className="th-auth-link">
               Request a new link
             </Link>
           </div>
         )}
 
         {phase === 'done' && (
-          <div className="space-y-4 text-center">
-            <p className="text-sm text-gray-700 dark:text-gray-300">
+          <div className="th-auth-group th-auth-center">
+            <p className="th-auth-muted">
               Your password is changed and every other session was signed out.
             </p>
-            <Link href="/sign-in" className="font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500">
+            <Link href="/sign-in" className="th-auth-link">
               Sign in
             </Link>
           </div>
         )}
 
         {phase === 'form' && (
-          <form className="space-y-6" onSubmit={handleSubmit}>
+          <form className="th-auth-group" onSubmit={handleSubmit}>
             {error && (
-              <div role="alert" className="rounded-md border border-red-400 dark:border-red-500/50 bg-red-50 dark:bg-red-500/15 p-4 text-sm font-medium text-red-900 dark:text-red-200">
+              <div role="alert" className="th-auth-error">
                 {error}
               </div>
             )}
-            <div className="space-y-4">
+            <div className="th-auth-group">
               <div>
-                <label htmlFor="password" className="sr-only">New password</label>
+                <label htmlFor="password" className="th-sr-only">New password</label>
                 <input id="password" type="password" autoComplete="new-password" required minLength={8}
                   value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} placeholder="New password (8+ characters)" />
               </div>
               <div>
-                <label htmlFor="passwordConfirm" className="sr-only">Confirm new password</label>
+                <label htmlFor="passwordConfirm" className="th-sr-only">Confirm new password</label>
                 <input id="passwordConfirm" type="password" autoComplete="new-password" required minLength={8}
                   value={passwordConfirm} onChange={(e) => setPasswordConfirm(e.target.value)} className={inputClass} placeholder="Confirm new password" />
               </div>
             </div>
             <button type="submit" disabled={isLoading}
-              className="flex w-full justify-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50">
+              className="th-btn th-auth-submit">
               {isLoading ? 'Saving…' : 'Change password'}
             </button>
           </form>
         )}
       </div>
     </div>
+    </AuthFrame>
   )
 }

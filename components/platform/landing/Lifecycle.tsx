@@ -5,6 +5,7 @@ import Image from "next/image";
 import tree from "@/public/images/thinketh/logo-tree-night-cut.png";
 import { CHAPTERS, RSVP_WORDS } from "./data";
 import { usePrefersReducedMotion } from "../use-reduced-motion";
+import { LIFE_PAUSE_EVENT } from "./Thread";
 
 const FILL_MS = 6200;
 const HOLD_MS = 350;
@@ -38,6 +39,8 @@ export function Lifecycle() {
   const elapsed = useRef(0);
   const hovering = useRef(false);
   const visible = useRef(false);
+  // Held by the coral thread while it darts into the first bar (Thread.tsx).
+  const paused = useRef(false);
   const intent = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const goStep = useCallback((i: number) => {
@@ -62,6 +65,17 @@ export function Lifecycle() {
   }, []);
 
   useEffect(() => {
+    const onPause = (e: Event) => {
+      const on = (e as CustomEvent<boolean>).detail === true;
+      if (on && !paused.current) goStep(0);
+      if (!on) elapsed.current = 0;
+      paused.current = on;
+    };
+    window.addEventListener(LIFE_PAUSE_EVENT, onPause);
+    return () => window.removeEventListener(LIFE_PAUSE_EVENT, onPause);
+  }, [goStep]);
+
+  useEffect(() => {
     if (reduced) {
       bars.current.forEach((b) => b && (b.style.width = "0%"));
       return;
@@ -73,6 +87,11 @@ export function Lifecycle() {
       const dt = last ? Math.min(100, t - last) : 0;
       last = t;
       if (!visible.current) return;
+      if (paused.current) {
+        elapsed.current = 0;
+        bars.current.forEach((b) => b && (b.style.width = "0%"));
+        return;
+      }
       elapsed.current += dt;
       if (hovering.current) elapsed.current = Math.min(elapsed.current, FILL_MS);
       const s = stepRef.current;
@@ -124,7 +143,7 @@ export function Lifecycle() {
     <div className="tl-life" ref={root}>
       <div className="tl-life-label">How Thinketh turns knowledge into intelligence</div>
       <div className="tl-life-row">
-        <div className="tl-chapters" role="group" aria-label="The lifecycle of a note">
+        <div className="tl-chapters" role="group" aria-label="The lifecycle of a note" data-thread-e="">
           {CHAPTERS.map((c, i) => {
             const on = i === step;
             return (
@@ -149,6 +168,7 @@ export function Lifecycle() {
                 <span className="tl-chapter-track" aria-hidden="true">
                   <span
                     className="tl-chapter-bar"
+                    data-lbar=""
                     ref={(el) => {
                       bars.current[i] = el;
                     }}
