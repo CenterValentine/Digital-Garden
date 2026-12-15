@@ -139,7 +139,7 @@ check(/resolveAiOpen\(settings\.links\?\.aiOpen\)/.test(tool), "the person's set
 check(/mode === "off" \? false : await isWindowAlive\(scope\.userId\)/.test(tool), "Off doesn't even look for a window");
 check(/decision === "link-off"\) return asLink\("off"\)/.test(tool) && /decision === "link-no-window"\) return asLink\("no-window"\)/.test(tool), "Off and no-window end in a link before anything is queued");
 check(/queued !== "queued"\) return asLink\(queued === "full" \? "full" : "unavailable"\)/.test(tool), "a full or unavailable inbox ends in a link");
-check(/mode: queuedMode, title: node\.title/.test(tool) || /mode: queuedMode,\s*title: node\.title/.test(tool), "the request carries the mode the user had set");
+check(/buildOpenRequest\(\{[^}]*\bmode: queuedMode\b[^}]*\}, new Date\(\)\)/.test(tool), "the queued request carries the mode the user had set (not a fixed one)");
 check(!/prisma\.\w+\.(create|update|delete|upsert)|writeNoteContent|createRows/.test(tool), "garden_open writes nothing to the user's content");
 check(!/outcome:\s*"opened"/.test(tool), "the tool never reports \"opened\"");
 const server = stripComments(read("lib/domain/mcp/server.ts"));
