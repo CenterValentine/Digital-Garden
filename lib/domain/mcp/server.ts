@@ -43,6 +43,7 @@ import {
   dependencyRequestInput,
   dependencyStatusInput,
   itemStatusInput,
+  revertEditInput,
   demoDataInput,
   demoSearchInput,
   demoWriteInput,
@@ -79,6 +80,7 @@ import { deleteColumns, renameColumns } from "./tools/restructure";
 import { chatInScope, readChat, searchChats } from "./tools/chats";
 import { reportIssue } from "./tools/issues";
 import { cardFacts, itemStatus } from "./tools/card";
+import { revertEdit } from "./tools/revert";
 import { APP_ONLY_TOOL_META, CARD_MIME, CARD_TOOL_META, NOTE_CARD_HTML, NOTE_CARD_RESOURCE_META, NOTE_CARD_URI, withCardMeta } from "./cards/note-card";
 import { n8nCreate, n8nEdit, n8nRead, n8nRuns } from "./tools/n8n";
 import { demoCheck, demoCreate, demoData, demoDelete, demoEdit, demoFiles, demoPublish, demoRead, demoRender, demoRun, demoSearch, demoWrite, dependencyRequest, dependencyStatusTool } from "./tools/demos";
@@ -265,6 +267,21 @@ export function createGardenMcpServer(server: McpServer): void {
       _meta: APP_ONLY_TOOL_META,
     },
     withSession(async (s, args) => itemStatus(s.scope, args))
+  );
+
+  // The edit review card's Revert (MCP-APPS-PLAN §2.3): app-only, and it restores the
+  // earlier copy only while the note still reads exactly as the AI left it.
+  server.registerTool(
+    "garden_revert_edit",
+    {
+      title: "Revert an AI edit from its card",
+      description:
+        "Used by the garden's edit review card to restore a note to the version before an AI edit, only if the note has not been changed since and the earlier version is still kept (one day). Not for the model.",
+      inputSchema: revertEditInput,
+      annotations: WRITE,
+      _meta: APP_ONLY_TOOL_META,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:write-files", "revert edits") ?? revertEdit(s.scope, args))
   );
 
   // ── databases ─────────────────────────────────────────────────────────

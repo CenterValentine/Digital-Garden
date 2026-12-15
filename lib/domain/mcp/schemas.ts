@@ -464,6 +464,16 @@ export const dependencyRequestInput = z.object({
 });
 
 /**
+ * The edit card's Revert (MCP-APPS-PLAN §2.3). App-only: the card passes back
+ * exactly what the garden gave it, and the garden decides whether it is safe.
+ */
+export const revertEditInput = z.object({
+  id,
+  version: z.number().int().min(1).describe("The history version from the edit card (the earlier copy of the note to restore)."),
+  expect: z.string().min(1).max(64).describe("The fingerprint from the edit card; the revert only runs if the note still reads exactly as the AI left it."),
+});
+
+/**
  * The note card's own call (MCP-APPS-PLAN §2): "is this item still where the
  * card says?" Registered app-only, so the model never sees it in its tool list.
  */

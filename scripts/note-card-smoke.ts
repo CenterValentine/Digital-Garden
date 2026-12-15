@@ -10,6 +10,7 @@
  *   pnpm mcp-apps:smoke
  *
  * Scenarios: the handshake and a normal card; a renamed item; a trashed item;
+ * the edit review (Keep, Revert, refusals, deadline, no-tools host);
  * hostile links; a message from a sibling frame (must be ignored); a title that
  * looks like HTML (must stay text); a host with no optional capabilities;
  * size reports; teardown.
@@ -189,6 +190,80 @@ async function main() {
     const frame = await mount(page, { hostCapabilities: {}, result: { content: [], structuredContent: { id: ID, title: "From structured", openUrl: OPEN } } });
     await frame.waitForSelector("#card:not([hidden])", { timeout: 5000 }).catch(() => undefined);
     check((await frame.locator("#title").textContent()) === "From structured", "without card facts the card falls back to structuredContent");
+  }
+
+  // 8. The edit review: Keep, Revert, refusals, a host that can't call tools, an expired window.
+  const NOW = Date.now();
+  const edit = (over: Record<string, unknown> = {}) => ({
+    version: 7, mode: "append", at: new Date(NOW).toISOString(), until: new Date(NOW + 3_600_000).toISOString(),
+    expect: "abc123", blocksBefore: 1, blocksAfter: 3, charsBefore: 10, charsAfter: 40, ...over,
+  });
+  const editResult = (e: Record<string, unknown>) => ({ ...result("Trip plan", OPEN), _meta: { ...result("Trip plan", OPEN)._meta, "garden/edit": e } });
+  const sendInput = (args: Record<string, unknown>) =>
+    page.evaluate((a) => (document.getElementById("view") as HTMLIFrameElement).contentWindow?.postMessage({ jsonrpc: "2.0", method: "ui/notifications/tool-input", params: { arguments: a } }, "*"), args);
+  const callsOf = async (name: string) => (await logOf(page)).filter((m) => m.method === "tools/call" && (m.params as { name?: string }).name === name);
+  {
+    const frame = await mount(page, { hostCapabilities: full, result: editResult(edit()), status: { state: "ok", title: "Trip plan", path: ["Travel"], reverted: true } });
+    await sendInput({ id: ID, mode: "append", content: "<b>New</b> line **bold**" });
+    await frame.waitForSelector("#review:not([hidden])", { timeout: 5000 }).catch(() => undefined);
+    check(((await frame.locator("#what").textContent()) ?? "").includes("Appended to the note") && ((await frame.locator("#what").textContent()) ?? "").includes("1 \u2192 3 blocks"), "an edit card says what happened and how many blocks");
+    check((await frame.locator("#added").textContent()) === "<b>New</b> line **bold**", "what the AI added is shown as plain text");
+    check((await frame.locator("#added b").count()) === 0, "added text never becomes elements");
+    check((await frame.locator("#actions").getAttribute("hidden")) === null, "Keep and Revert are offered inside the deadline");
+    check(((await frame.locator("#until").textContent()) ?? "").startsWith("Revert available until"), "the card names the deadline");
+    await frame.locator("#revert").click();
+    await page.waitForTimeout(300);
+    const calls = await callsOf("garden_revert_edit");
+    check(calls.length === 1, "Revert makes exactly one call");
+    check(JSON.stringify((calls[0]?.params as { arguments?: unknown } | undefined)?.arguments) === JSON.stringify({ id: ID, version: 7, expect: "abc123" }), "Revert sends the id, version and fingerprint it was given");
+    await frame.waitForFunction(() => document.getElementById("until")?.textContent?.startsWith("Reverted"), null, { timeout: 3000 }).catch(() => undefined);
+    check(((await frame.locator("#until").textContent()) ?? "").startsWith("Reverted"), "a successful revert says so");
+    check((await frame.locator("#actions").getAttribute("hidden")) !== null, "the buttons go away after a revert");
+  }
+  {
+    const frame = await mount(page, { hostCapabilities: full, result: editResult(edit()), status: { reverted: false, refused: true, reason: "You've edited this note since \u2014 open it to review.", decision: "edited-since" } });
+    await frame.waitForSelector("#review:not([hidden])", { timeout: 5000 }).catch(() => undefined);
+    await frame.locator("#revert").click();
+    await frame.waitForFunction(() => document.getElementById("until")?.textContent?.includes("edited this note since"), null, { timeout: 3000 }).catch(() => undefined);
+    check(((await frame.locator("#until").textContent()) ?? "").includes("edited this note since"), "a refusal is shown in the garden's own words");
+    check((await frame.locator("#actions").getAttribute("hidden")) !== null, "an answer that can't change is not offered again");
+  }
+  {
+    const frame = await mount(page, { hostCapabilities: full, result: editResult(edit()), status: { reverted: false, reason: "Try later." } });
+    await frame.waitForSelector("#review:not([hidden])", { timeout: 5000 }).catch(() => undefined);
+    await frame.locator("#revert").click();
+    await frame.waitForFunction(() => document.getElementById("until")?.textContent === "Try later.", null, { timeout: 3000 }).catch(() => undefined);
+    check((await frame.locator("#actions").getAttribute("hidden")) === null && (await frame.locator("#revert").isEnabled()), "an unsettled refusal leaves Revert available to try again");
+  }
+  {
+    const frame = await mount(page, { hostCapabilities: full, result: editResult(edit()), status: { state: "ok", title: "Trip plan" } });
+    await frame.waitForSelector("#review:not([hidden])", { timeout: 5000 }).catch(() => undefined);
+    await frame.locator("#keep").click();
+    check(((await frame.locator("#until").textContent()) ?? "") === "Kept.", "Keep says Kept");
+    check((await frame.locator("#actions").getAttribute("hidden")) !== null, "Keep closes the choice");
+    check((await callsOf("garden_revert_edit")).length === 0, "Keep calls nothing that changes the note");
+  }
+  {
+    const frame = await mount(page, { hostCapabilities: {}, result: editResult(edit()) });
+    await frame.waitForSelector("#review:not([hidden])", { timeout: 5000 }).catch(() => undefined);
+    check((await frame.locator("#actions").getAttribute("hidden")) !== null, "a host that can't call the garden's tools gets no Revert");
+    check(((await frame.locator("#until").textContent()) ?? "").startsWith("Open the note to review"), "that host's card sends the reader to the note");
+  }
+  {
+    const frame = await mount(page, { hostCapabilities: full, result: editResult(edit({ until: new Date(NOW - 1000).toISOString() })) });
+    await frame.waitForSelector("#review:not([hidden])", { timeout: 5000 }).catch(() => undefined);
+    check((await frame.locator("#actions").getAttribute("hidden")) !== null, "after the deadline the card never offers a revert that would fail");
+    check(((await frame.locator("#until").textContent()) ?? "").includes("no longer kept"), "and says why");
+  }
+  {
+    const frame = await mount(page, { hostCapabilities: full, result: editResult(edit({ version: null, expect: "" })) });
+    await frame.waitForSelector("#review:not([hidden])", { timeout: 5000 }).catch(() => undefined);
+    check((await frame.locator("#actions").getAttribute("hidden")) !== null, "an edit with no earlier copy offers no Revert");
+  }
+  {
+    const frame = await mount(page, { hostCapabilities: full, result: result("Trip plan", OPEN), status: { state: "ok", title: "Trip plan" } });
+    await frame.waitForSelector("#card:not([hidden])", { timeout: 5000 }).catch(() => undefined);
+    check((await frame.locator("#review").getAttribute("hidden")) !== null, "a plain card (no edit) shows no review section");
   }
 
   await browser.close();

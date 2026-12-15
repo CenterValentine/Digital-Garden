@@ -73,6 +73,8 @@ const WRITE_TOOLS: Record<string, string> = {
   garden_update_rows: "garden:write-rows",
   garden_delete_rows: "garden:delete-rows",
   garden_write_note: "garden:write-files",
+  // The edit card's Revert: app-only (cards:check pins that), same grant as writing notes.
+  garden_revert_edit: "garden:write-files",
   garden_write_code: "garden:write-files",
   garden_upload_file: "garden:write-files",
   garden_create_folder: "garden:write-files",

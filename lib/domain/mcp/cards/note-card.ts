@@ -142,17 +142,27 @@ export const NOTE_CARD_HTML = String.raw`<!doctype html>
   .text { flex: 1; min-width: 0; }
   .title { margin: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .meta { margin: 2px 0 0; font-size: 12px; color: var(--color-text-secondary, light-dark(#5c5c5c, #b0b0b0)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .open {
-    flex: none; padding: 7px 12px; border-radius: var(--border-radius-md, 8px);
+  .open, .btn {
+    flex: none; padding: 7px 12px; font-family: inherit; border-radius: var(--border-radius-md, 8px);
     border: 1px solid var(--color-border-primary, light-dark(#c9c9c6, #4a4a4a));
     color: inherit; text-decoration: none; font-weight: 600; font-size: 13px; cursor: pointer;
     background: var(--color-background-primary, light-dark(#ffffff, #1f1f1f));
   }
-  .open:hover { background: var(--color-background-secondary, light-dark(#f0f0ee, #2b2b2b)); }
-  .open:focus-visible { outline: 2px solid var(--color-ring-primary, light-dark(#1a56db, #7aa7ff)); outline-offset: 2px; }
+  .open:hover, .btn:hover { background: var(--color-background-secondary, light-dark(#f0f0ee, #2b2b2b)); }
+  .open:focus-visible, .btn:focus-visible { outline: 2px solid var(--color-ring-primary, light-dark(#1a56db, #7aa7ff)); outline-offset: 2px; }
   .open[aria-disabled="true"] { opacity: 0.5; cursor: default; pointer-events: none; }
   .note { margin: 8px 0 0; font-size: 12px; color: var(--color-text-secondary, light-dark(#5c5c5c, #b0b0b0)); }
   .note[hidden] { display: none; }
+  .btn[disabled] { opacity: 0.5; cursor: default; }
+  .review { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--color-border-primary, light-dark(#c9c9c6, #4a4a4a)); }
+  .review[hidden], .added[hidden], .actions[hidden] { display: none; }
+  .what { margin: 0; font-weight: 600; font-size: 13px; }
+  .added {
+    margin: 6px 0; padding: 8px; max-height: 120px; overflow: auto; font-family: inherit; font-size: 12px;
+    white-space: pre-wrap; overflow-wrap: anywhere; border-radius: var(--border-radius-md, 8px);
+    background: var(--color-background-secondary, light-dark(#f0f0ee, #2b2b2b));
+  }
+  .actions { display: flex; gap: 8px; margin: 8px 0 4px; }
 </style>
 </head>
 <body>
@@ -171,6 +181,15 @@ export const NOTE_CARD_HTML = String.raw`<!doctype html>
     </div>
     <a class="open" id="open" href="#" target="_blank" rel="noopener noreferrer">Open</a>
   </div>
+  <section class="review" id="review" hidden aria-label="Edit by an AI">
+    <p class="what" id="what"></p>
+    <pre class="added" id="added" hidden></pre>
+    <div class="actions" id="actions" hidden>
+      <button class="btn" id="keep" type="button">Keep</button>
+      <button class="btn" id="revert" type="button">Revert</button>
+    </div>
+    <p class="meta" id="until" role="status" aria-live="polite"></p>
+  </section>
   <p class="note" id="note" role="status" aria-live="polite" hidden></p>
 </main>
 <script>
@@ -184,6 +203,10 @@ export const NOTE_CARD_HTML = String.raw`<!doctype html>
   var itemId = null;
   var openUrl = null;
   var trashed = false;
+  var edit = null;
+  var input = null;
+  var busy = false;
+  var decided = false;
 
   function post(message) { window.parent.postMessage(message, "*"); }
   function request(method, params) {
@@ -247,6 +270,73 @@ export const NOTE_CARD_HTML = String.raw`<!doctype html>
 
   var shown = { title: "", path: [], type: "other", updatedAt: null };
 
+  function count(value) { var n = Number(value); return isFinite(n) ? String(n) : "0"; }
+
+  function untilText(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    try { return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(d); } catch (e) { return d.toISOString(); }
+  }
+
+  function setUntil(text) {
+    var line = el("until");
+    line.textContent = text || "";
+    line.hidden = !text;
+  }
+
+  // The edit review: shown only for a result that carries edit facts.
+  function renderReview() {
+    var box = el("review");
+    if (!edit) { box.hidden = true; return; }
+    box.hidden = false;
+    var verb = edit.mode === "replace" ? "Replaced the note" : "Appended to the note";
+    el("what").textContent = verb + " \u00b7 " + count(edit.blocksBefore) + " \u2192 " + count(edit.blocksAfter) + " blocks";
+    var added = input && edit.mode === "append" && typeof input.content === "string" ? input.content : "";
+    el("added").textContent = added.length > 400 ? added.slice(0, 400) + "\u2026" : added;
+    el("added").hidden = !added;
+    if (decided) return;
+    var withinWindow = Date.parse(edit.until) >= Date.now();
+    var canRevert = !!hostCaps.serverTools && typeof edit.version === "number" && !!edit.expect && withinWindow;
+    el("actions").hidden = !canRevert;
+    if (canRevert) setUntil("Revert available until " + untilText(edit.until));
+    else if (!hostCaps.serverTools) setUntil("Open the note to review this edit.");
+    else if (typeof edit.version !== "number") setUntil("There is no earlier version to restore.");
+    else setUntil("The earlier version is no longer kept.");
+  }
+
+  function finishReview(text) {
+    decided = true;
+    el("actions").hidden = true;
+    setUntil(text);
+  }
+
+  el("keep").addEventListener("click", function () {
+    if (busy || decided) return;
+    finishReview("Kept.");
+  });
+
+  el("revert").addEventListener("click", function () {
+    if (busy || decided || !edit || !itemId) return;
+    busy = true;
+    el("revert").disabled = true;
+    el("keep").disabled = true;
+    setUntil("Reverting\u2026");
+    request("tools/call", { name: "garden_revert_edit", arguments: { id: itemId, version: edit.version, expect: edit.expect } }).then(function (res) {
+      var sc = res && res.structuredContent && typeof res.structuredContent === "object" ? res.structuredContent : {};
+      if (sc.reverted === true) { finishReview("Reverted to the version before this edit."); return; }
+      var reason = typeof sc.reason === "string" ? sc.reason : "Could not revert.";
+      // These answers can't change by trying again.
+      if (sc.decision === "edited-since" || sc.decision === "expired" || sc.decision === "already" || sc.decision === "no-snapshot") { finishReview(reason); return; }
+      setUntil(reason);
+    }, function () {
+      setUntil("Could not reach the garden to revert.");
+    }).then(function () {
+      busy = false;
+      el("revert").disabled = false;
+      el("keep").disabled = false;
+    });
+  });
+
   function onResult(result) {
     if (!result || typeof result !== "object") return;
     var meta = result._meta && result._meta[CARD_KEY];
@@ -260,8 +350,11 @@ export const NOTE_CARD_HTML = String.raw`<!doctype html>
       type: typeof facts.type === "string" ? facts.type : typeof sc.type === "string" ? sc.type : "other",
       updatedAt: typeof facts.updatedAt === "string" ? facts.updatedAt : typeof sc.updatedAt === "string" ? sc.updatedAt : null
     };
+    var editFacts = result._meta && result._meta["garden/edit"];
+    edit = editFacts && typeof editFacts === "object" && (editFacts.mode === "append" || editFacts.mode === "replace") ? editFacts : null;
     if (!openUrl && !itemId) return;
     render(shown);
+    renderReview();
     refreshStatus();
   }
 
@@ -314,6 +407,7 @@ export const NOTE_CARD_HTML = String.raw`<!doctype html>
       return;
     }
     if (msg.method === "ui/notifications/tool-result") onResult(msg.params);
+    else if (msg.method === "ui/notifications/tool-input") { input = msg.params && msg.params.arguments && typeof msg.params.arguments === "object" ? msg.params.arguments : null; renderReview(); }
     else if (msg.method === "ui/notifications/host-context-changed") applyContext(msg.params);
     else if (msg.method === "ui/notifications/tool-cancelled") setNote("This request was cancelled.");
     else if (msg.method === "ui/resource-teardown") {
