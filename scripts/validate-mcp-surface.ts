@@ -85,6 +85,7 @@ const WRITE_TOOLS: Record<string, string> = {
   garden_rename_columns: "garden:rename-delete-columns",
   garden_delete_columns: "garden:rename-delete-columns",
   garden_record_sitting: "garden:write-rows",
+  garden_record_phase: "garden:write-rows",
   garden_report_issue: "garden:report-issues",
   // Live Demos (LIVE-DEMOS-PLAN §14.3): publishing makes a site public, so its own grant.
   garden_demo_edit: "garden:demos",

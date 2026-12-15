@@ -264,6 +264,14 @@ export const recordSittingInput = z.object({
   costUsd: z.number().optional().describe("Estimated USD this run cost, if you know it. Added on the server."),
 });
 
+export const recordPhaseInput = z.object({
+  charter: z.string().describe("The charter's id, or its exact title (garden_search with types [\"charter\"] lists them)."),
+  quest: z.string().describe("The quest's label — the same one garden_record_sitting will use at the end of this run."),
+  phase: z.number().int().min(1).describe("The position, starting at 1, of the phase you are on (or have just finished)."),
+  status: z.enum(["working", "waiting", "done", "failed"]).describe('"working" while you do the phase, "waiting" when you need the user, "done" when the phase is finished, "failed" if the run stops here.'),
+  note: z.string().max(280).optional().describe("One short line for the user about where things stand (optional)."),
+});
+
 export const writeNoteInput = z.object({
   id: z.string().optional().describe("The item to write to: a note (its body), or a database, folder, file or chat (its notes panel). Omit to CREATE a new note."),
   title: z.string().optional().describe("Title for a new note (required when id is omitted)."),
