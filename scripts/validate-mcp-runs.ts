@@ -99,7 +99,7 @@ check(nextRun(first, { ...CHARTER, quest: "  Q4   planning  ", phase: 2, status:
 check(validatePhase(1, 4) === null && validatePhase(4, 4) === null, "the first and last phase are valid");
 check(validatePhase(0, 4) !== null && validatePhase(5, 4) !== null && validatePhase(-1, 4) !== null, "outside 1..total refuses");
 check(validatePhase(1.5, 4) !== null && validatePhase("2", 4) !== null && validatePhase(NaN, 4) !== null && validatePhase(undefined, 4) !== null, "a non-integer refuses");
-check(validatePhase(1, 0) !== null, "a charter without phases refuses");
+check(validatePhase(1, 0) !== null && /no phases/.test(validatePhase(1, 0) ?? ""), "a charter without phases refuses, and says it has none (not a nonsense range)");
 check(/between 1 and 4/.test(validatePhase(9, 4) ?? ""), "the refusal names the valid range");
 check(/1 phase\b/.test(validatePhase(9, 1) ?? "") && !/1 phases/.test(validatePhase(9, 1) ?? ""), "the refusal pluralises correctly");
 
@@ -132,6 +132,7 @@ check((runsTs.match(/runKey\(syncKeyPrefix\(\)/g) ?? []).length === 3, "all thre
 check(/getRedisPublisher\(\)/.test(runsTs) && (runsTs.match(/if \(!redis\) return/g) ?? []).length === 3, "every operation degrades when Redis is not configured");
 check(/"EX",\s*runTtlSeconds\(run\.status\)/.test(runsTs), "a run is never stored without an expiry");
 check(/catch \(error\)/.test(runsTs) && (runsTs.match(/catch \(error\)/g) ?? []).length === 3, "a Redis failure is caught in every operation");
+check(!/\bthrow\b/.test(runsTs), "no Redis operation rethrows: the closing call must never fail because a bookkeeping key did");
 
 // ── 7. Malformed state is "no run" ───────────────────────────────────────────
 check(JSON.stringify(parseRun(JSON.stringify(first))) === JSON.stringify(first), "a stored run round-trips");
@@ -151,7 +152,7 @@ check(/inputSchema:\s*recordPhaseInput/.test(reg), "it uses the recordPhaseInput
 check(/garden_record_phase/.test(server.match(/SERVER_INSTRUCTIONS\s*=[\s\S]*?`;/)?.[0] ?? ""), "the server instructions tell agents about it");
 const phaseTs = stripComments(read("lib/domain/mcp/tools/phase.ts"));
 check(/scope\.nodeInScope\(charter\.id\)/.test(phaseTs), "the charter must be within the token's reach");
-check(/validatePhase\(args\.phase,\s*phaseTotal\)/.test(phaseTs) && /\.phases\.length/.test(phaseTs), "the phase is checked against the charter's real phase count");
+check(/validatePhase\(args\.phase,\s*phaseTotal\)/.test(phaseTs) && /\.phases\.length\s*:\s*0\b/.test(phaseTs), "the phase is checked against the charter's real phase count; a charter with no readable body counts zero and refuses");
 check(/recorded:\s*false/.test(phaseTs) && /if \(!\(await saveRun/.test(phaseTs), "a missing Redis answers recorded:false instead of pretending");
 check(!/createRows|prisma\.(dataRow|contentNode)\.(create|update|delete)|writeNoteContent/.test(phaseTs), "it writes no rows and no content: progress only");
 check(/nextRun\(previous/.test(phaseTs) && /principal\.token\.name/.test(phaseTs), "the run is named for the token, not a person");
