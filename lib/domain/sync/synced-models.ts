@@ -55,6 +55,7 @@ export const NOT_SYNCED: Record<string, string> = {
   ContentWorkspace: "workspace layout, not content",
   ContentWorkspaceTab: "workspace layout, not content",
   ViewGrant: "sharing grants, not content",
+  N8nFlowShare: "an n8n Flow's sharing snapshot for ONE recipient (N8N-FOR-USERS-PLAN D12); server-only, read through the share routes. It must never reach the owner's Finder copy or anyone else's",
   PeopleFileTreeMount: "people-tree mount; the mounted content syncs on its own",
   PersonMention: "mention index; the note body syncs",
   BookmarkSyncConnection: "browser-bookmark sync settings",

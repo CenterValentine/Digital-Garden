@@ -174,6 +174,7 @@ model ContentNode {
   personMentions               PersonMention[]
   trashBinEntry                TrashBin?
   viewGrants                   ViewGrant[]
+  n8nFlowShares                N8nFlowShare[]
   commentThreads               CommentThread[]
   calendarEvents               CalendarEvent[]
   workspaceTabs                ContentWorkspaceTab[]
@@ -561,6 +562,8 @@ model User {
   defaultFlashcardDeckId  String?                  @db.Uuid
   accounts                Account[]
   n8nAccount              N8nAccount?
+  n8nFlowSharesOwned      N8nFlowShare[]           @relation("N8nFlowSharesOwned")
+  n8nFlowSharesReceived   N8nFlowShare[]           @relation("N8nFlowSharesReceived")
   aiConnections           AIConnection[]
   searchConnections       SearchConnection[]
   aiFeatureRoutes         AIFeatureRoute[]
@@ -641,7 +644,7 @@ model User {
   readerConnections   ReaderConnection[]
   scriptureCorpora    UserScriptureCorpus[]
   workMetas           WorkMeta[]
-  commentThreads      CommentThread[]          @relation("CommentThreadsCreated")
+  commentThreads      CommentThread[]       @relation("CommentThreadsCreated")
   comments            Comment[]
 
   @@index([email])
@@ -1247,6 +1250,55 @@ enum N8nAccountStatus {
   disabled
 }
 
+enum N8nShareLevel {
+  structure
+  settings
+}
+
+/// `run` is the D13 stub: never created yet, kept so the table needs no change later.
+enum N8nShareMode {
+  view
+  run
+}
+
+/// D12 (N8N-FOR-USERS-PLAN): one connected garden user's copy of an n8n Flow's
+/// SHARING PROJECTION, never the workflow itself. `snapshot` is exactly what
+/// the owner reviewed (format n8n-share@1); it is emptied on revoke.
+model N8nFlowShare {
+  id           String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  contentId    String             @db.Uuid
+  ownerId      String             @db.Uuid
+  recipientId  String             @db.Uuid
+  level        N8nShareLevel      @default(structure)
+  mode         N8nShareMode       @default(view)
+  title        String             @db.VarChar(255)
+  snapshot     Json               @default("{}")
+  snapshotHash String             @db.VarChar(64)
+  revokedAt    DateTime?          @db.Timestamptz(6)
+  createdAt    DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime           @updatedAt @db.Timestamptz(6)
+  content      ContentNode        @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  owner        User               @relation("N8nFlowSharesOwned", fields: [ownerId], references: [id], onDelete: Cascade)
+  recipient    User               @relation("N8nFlowSharesReceived", fields: [recipientId], references: [id], onDelete: Cascade)
+  views        N8nFlowShareView[]
+
+  @@unique([contentId, recipientId])
+  @@index([recipientId, revokedAt])
+  @@index([ownerId])
+}
+
+/// One read of a share by its recipient ("app" or "mcp"). The owner's own reads aren't logged.
+model N8nFlowShareView {
+  id       String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  shareId  String       @db.Uuid
+  viewerId String       @db.Uuid
+  via      String       @db.VarChar(16)
+  viewedAt DateTime     @default(now()) @db.Timestamptz(6)
+  share    N8nFlowShare @relation(fields: [shareId], references: [id], onDelete: Cascade)
+
+  @@index([shareId, viewedAt])
+}
+
 model AuditLog {
   id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId          String       @db.Uuid
@@ -1723,7 +1775,7 @@ model DataRow {
   /// Text-ish cell values, so search can find a row (plan B2).
   searchText String  @default("")
 
-  createdBy String?   @db.Uuid
+  createdBy    String?   @db.Uuid
   /// Who DRAFTED this row when an AI did: "ai-chat" | "mcp". Null = the
   /// user, or any row from before this column existed. Stamped once by the
   /// AI insert paths (chat `insert_rows`, MCP `garden_insert_rows`); a cell
@@ -1734,9 +1786,9 @@ model DataRow {
   /// The Conversation id (ai-chat) or McpToken id (mcp) that drafted it.
   draftedByRef String?   @db.VarChar(64)
   draftedAt    DateTime? @db.Timestamptz(6)
-  createdAt DateTime  @default(now()) @db.Timestamptz(6)
-  updatedAt DateTime  @updatedAt @db.Timestamptz(6)
-  deletedAt DateTime? @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(6)
+  deletedAt    DateTime? @db.Timestamptz(6)
 
   table    DataPayload    @relation(fields: [tableId], references: [contentId], onDelete: Cascade)
   content  ContentNode?   @relation("PromotedDataRow", fields: [contentId], references: [id], onDelete: SetNull)
@@ -3238,20 +3290,20 @@ model ReaderAnnotation {
 /// copied per user. `id` is a stable slug ("lds-standard-works").
 /// Plan: docs/notes-feature/work-tracking/SCRIPTURES-INTEGRATION-PLAN.md §11.
 model ScriptureCorpus {
-  id            String   @id @db.VarChar(80)
+  id            String                @id @db.VarChar(80)
   // "lds" | "jewish" | "buddhist" | "islamic" | "christian" | "sikh" | …
-  tradition     String   @db.VarChar(40)
-  title         String   @db.VarChar(255)
-  language      String   @db.VarChar(20)
+  tradition     String                @db.VarChar(40)
+  title         String                @db.VarChar(255)
+  language      String                @db.VarChar(20)
   // Where the text came from (pinned repo/URL) and its licence.
   sourceUrl     String
-  license       String   @db.VarChar(80)
+  license       String                @db.VarChar(80)
   // "chapter-verse" | "surah-ayah" | "sutta-segment" | … (how references read)
-  versification String   @default("chapter-verse") @db.VarChar(40)
-  version       String   @db.VarChar(80)
+  versification String                @default("chapter-verse") @db.VarChar(40)
+  version       String                @db.VarChar(80)
   // Written last by the installer: 0 means a half-finished install.
-  verseCount    Int      @default(0)
-  installedAt   DateTime @default(now()) @db.Timestamptz(6)
+  verseCount    Int                   @default(0)
+  installedAt   DateTime              @default(now()) @db.Timestamptz(6)
   books         ScriptureBook[]
   verses        ScriptureVerse[]
   users         UserScriptureCorpus[]
@@ -3280,20 +3332,20 @@ model ScriptureBook {
 
 /// One verse (or equivalent unit). ~42k rows for the LDS standard works.
 model ScriptureVerse {
-  id       String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  corpusId String          @db.VarChar(80)
-  bookSlug String          @db.VarChar(40)
-  chapter  Int
-  verse    Int
+  id            String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  corpusId      String                   @db.VarChar(80)
+  bookSlug      String                   @db.VarChar(40)
+  chapter       Int
+  verse         Int
   // Global reading order within the corpus (navigation, ranges, search order).
-  ordinal  Int
-  text     String
+  ordinal       Int
+  text          String
   // Full-text search vectors, filled on install (and backfilled by the
   // migration): "english" stems word forms (smart search), "simple" keeps
   // exact whole words (exact / all / any). GIN-indexed.
   searchEnglish Unsupported("tsvector")?
   searchSimple  Unsupported("tsvector")?
-  corpus   ScriptureCorpus @relation(fields: [corpusId], references: [id], onDelete: Cascade)
+  corpus        ScriptureCorpus          @relation(fields: [corpusId], references: [id], onDelete: Cascade)
 
   @@unique([corpusId, bookSlug, chapter, verse])
   @@index([corpusId, ordinal])

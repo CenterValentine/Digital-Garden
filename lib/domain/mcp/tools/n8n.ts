@@ -18,6 +18,8 @@ import {
   type LoadedFlow,
 } from "@/extensions/workflows/server/engines/n8n/flow-edit";
 import { fromFlatOp, outlineWorkflow, type N8nEditableWorkflow } from "@/extensions/workflows/server/engines/n8n/edit-ops";
+import { listReceivedShares, readShare } from "@/extensions/workflows/server/n8n-share/service";
+import { outlineSharedFlow } from "@/extensions/workflows/server/n8n-share/projection";
 import type { McpScope } from "../jurisdiction";
 import { internalError, ok, refuse, tokensOf, type McpToolResult } from "../results";
 
@@ -161,5 +163,37 @@ export function n8nRuns(scope: McpScope, input: { flowId: string; limit?: number
       })
       .join("\n");
     return ok(`Recent runs of "${title}" (status and errors only; node output isn't shown):\n${text}`, { runs: runs as unknown as Record<string, unknown>[] });
+  });
+}
+
+/**
+ * Flows other members shared with this user (D12). Reads the stored snapshot
+ * only — the sharer's flow and n8n are never touched — and logs the read.
+ * Shared flows live outside the user's folders, so only a whole-garden token
+ * reaches them: a token narrowed to folders stays narrowed.
+ */
+export function n8nShared(scope: McpScope, input: { shareId?: string }): Promise<McpToolResult> {
+  return guarded("garden_n8n_shared", input, async () => {
+    if (!scope.wholeGarden) {
+      return refuse("Flows shared with the user aren't in this token's reach: only a token for the whole garden can read them.");
+    }
+    if (!input.shareId) {
+      const shares = await listReceivedShares(scope.userId);
+      if (shares.length === 0) return ok("No n8n Flows have been shared with the user.", { shares: [] });
+      const text = shares
+        .map((sh) => `- ${sh.id}: "${sh.title}" from ${sh.ownerUsername} (${sh.level === "settings" ? "structure + settings" : "structure only"}, shared ${sh.sharedAt})`)
+        .join("\n");
+      return ok(`n8n Flows shared with the user:\n${text}`, { shares: shares as unknown as Record<string, unknown>[] });
+    }
+    const result = await readShare(scope.userId, input.shareId, "mcp");
+    if (result.refusal || !result.value) return refuse(result.refusal ?? "That shared flow isn't available.");
+    const share = result.value;
+    const head = `Shared by ${share.ownerUsername}. This is a read-only copy of what they chose to share; it can't be edited or run, and hidden values (‹hidden›, ‹trigger address›…) were removed on purpose — don't try to reconstruct them.`;
+    const outline = outlineSharedFlow(share.projection);
+    const full = tokensOf(JSON.stringify(share.projection)) <= FULL_READ_TOKEN_CAP;
+    return ok(`${head}\n\n${outline}`, {
+      share: { id: share.id, title: share.title, ownerUsername: share.ownerUsername, level: share.level, sharedAt: share.sharedAt },
+      ...(full ? { projection: share.projection as unknown as Record<string, unknown> } : { truncated: true }),
+    });
   });
 }

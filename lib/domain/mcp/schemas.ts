@@ -566,6 +566,14 @@ export const n8nCreateInput = z.object({
   title: z.string().min(1).max(120).describe("The flow's name, shown in the file tree and in n8n."),
 });
 
+export const n8nSharedInput = z.object({
+  shareId: z
+    .string()
+    .uuid()
+    .optional()
+    .describe("A share id from the list. Omit it to list the n8n Flows other members shared with the user."),
+});
+
 export const n8nRunsInput = z.object({
   flowId: flowIdField,
   limit: z.number().int().min(1).max(10).optional().describe("How many recent runs, newest first. Default 5."),
