@@ -241,6 +241,7 @@ async function main() {
     await frame.locator("#keep").click();
     check(((await frame.locator("#until").textContent()) ?? "") === "Kept.", "Keep says Kept");
     check((await frame.locator("#actions").getAttribute("hidden")) !== null, "Keep closes the choice");
+    await page.waitForTimeout(300);
     check((await callsOf("garden_revert_edit")).length === 0, "Keep calls nothing that changes the note");
   }
   {
