@@ -270,6 +270,9 @@ async function main(): Promise<void> {
   const toolsSrc = stripComments(read("lib/domain/webmcp/tools.ts"));
   check(/publishedMarkdown\(\{/.test(toolsSrc) && /from "@\/lib\/domain\/publishing\/agent-readable"/.test(toolsSrc), "the Markdown comes from the published-page seam");
   check(/blocks\.slice\(0, maxBlocks\)/.test(toolsSrc), "the blocks are bounded before they are converted");
+  // Behaviourally equivalent to the try/catch below it (a TypeError is swallowed), so pinned in the source:
+  // with no usable model context nothing is built, an AbortController included.
+  check(/if \(!modelContext \|\| typeof modelContext\.registerTool !== "function"\) return \(\) => undefined;\s*const controller/.test(toolsSrc), "no usable model context returns before anything is built");
   check(!/tiptapToMarkdown\(|JSON\.stringify\(item\.bodyJson|bodyJson\)\.slice/.test(toolsSrc), "no second, unstripped way to turn a note into text");
   check((toolsSrc.match(/content:\s*\[\{\s*type:\s*"text"/g) ?? []).length === 1, "ONE function builds every result");
   check(!/\bfetch\(|useContentStore|prisma|localStorage|document\.|window\./.test(toolsSrc), "the tools touch the page only through the deps they are given");
