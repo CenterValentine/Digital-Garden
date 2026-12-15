@@ -4,7 +4,7 @@
  * Host-dependent, so never prerendered; cached at the edge for an hour.
  */
 import { buildPlatformRobotsTxt, buildRobotsTxt } from "@/lib/domain/publishing/agent-readable";
-import { readSiteSignals, requestOrigin, siteForRequest } from "@/lib/domain/publishing/site-agent-data";
+import { readSiteAccess, requestOrigin, siteForRequest } from "@/lib/domain/publishing/site-agent-data";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +16,6 @@ const HEADERS = {
 export async function GET(): Promise<Response> {
   const site = await siteForRequest();
   if (!site) return new Response(buildPlatformRobotsTxt(), { headers: HEADERS });
-  const [origin, signals] = await Promise.all([requestOrigin(), readSiteSignals(site)]);
-  return new Response(buildRobotsTxt({ origin, signals }), { headers: HEADERS });
+  const [origin, access] = await Promise.all([requestOrigin(), readSiteAccess(site)]);
+  return new Response(buildRobotsTxt({ origin, signals: access.signals, overrides: access.overrides }), { headers: HEADERS });
 }

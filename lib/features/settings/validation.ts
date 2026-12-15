@@ -442,6 +442,18 @@ const agentAccessSettingsSchema = z
           search: z.boolean().optional(),
           aiInput: z.boolean().optional(),
           aiTrain: z.boolean().optional(),
+          // Different rules for one page and everything under it (agent-readable.ts: normalizeOverrides).
+          overrides: z
+            .array(
+              z.object({
+                path: z.string().max(200),
+                search: z.boolean().optional(),
+                aiInput: z.boolean().optional(),
+                aiTrain: z.boolean().optional(),
+              }),
+            )
+            .max(20)
+            .optional(),
         }),
       )
       .optional(),

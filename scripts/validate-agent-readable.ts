@@ -24,6 +24,8 @@ import { join } from "node:path";
 import type { JSONContent } from "@tiptap/core";
 import {
   DEFAULT_CRAWLER_SIGNALS,
+  MAX_OVERRIDE_PATH_CHARS,
+  MAX_PATH_OVERRIDES,
   NAMED_CRAWLERS,
   buildLlmsTxt,
   buildPlatformRobotsTxt,
@@ -31,6 +33,7 @@ import {
   buildSitemapXml,
   contentSignalLine,
   markdownPathFor,
+  normalizeOverrides,
   normalizeSignals,
   publishedMarkdown,
   safeOrigin,
@@ -182,13 +185,36 @@ for (const [file, builder] of [
   check(src.includes(builder) && /siteForRequest\(\)/.test(src), `${file} serves ${builder}) for this host's site`);
 }
 // A host that serves no published site gets nothing of another site's.
+// Stored per-path overrides become only what is safe to write into robots.txt.
+const stored = normalizeOverrides([
+  { path: "/drafts", search: false },
+  { path: "/drafts", aiInput: false },
+  { path: "no-slash", search: false },
+  { path: "/has space", search: false },
+  { path: "/line\nbreak", search: false },
+  { path: "/empty" },
+  { path: "/strings", search: "no", aiTrain: 1 },
+  { path: "  /trimmed  ", aiTrain: true },
+  { path: `/${"x".repeat(MAX_OVERRIDE_PATH_CHARS)}`, search: false },
+  null,
+  "text",
+  42,
+]);
+check(JSON.stringify(stored.map((o) => o.path)) === JSON.stringify(["/drafts", "/trimmed"]), `only absolute, whitespace-free, short, distinct paths with a boolean signal survive (${JSON.stringify(stored.map((o) => o.path))})`);
+check(stored[0].signals.search === false && stored[0].signals.aiInput === undefined, "the first entry for a path wins; a later one can't widen it");
+check(stored[1].signals.aiTrain === true && Object.keys(stored[1].signals).length === 1, "only boolean signals are kept");
+check(normalizeOverrides(undefined).length === 0 && normalizeOverrides("x").length === 0 && normalizeOverrides({}).length === 0, "a missing or non-list value is no overrides");
+check(normalizeOverrides(Array.from({ length: 80 }, (_, i) => ({ path: `/p${i}`, search: false }))).length === MAX_PATH_OVERRIDES, `at most ${MAX_PATH_OVERRIDES} overrides are kept`);
+check(MAX_PATH_OVERRIDES === 20 && MAX_OVERRIDE_PATH_CHARS === 200, "the override limits are 20 paths of at most 200 characters");
 for (const file of ["app/llms.txt/route.ts", "app/sitemap.xml/route.ts"]) {
   check(/if \(!site\) return new Response\("Not found", \{ status: 404 \}\)/.test(read(file)), `${file} is a 404 on a host with no published site`);
 }
 check(/if \(!site\) return notFound\(\)/.test(mdRoute), "the Markdown route is a 404 on a host with no published site");
 check(/if \(!site\) return new Response\(buildPlatformRobotsTxt\(\)/.test(read("app/robots.txt/route.ts")), "robots.txt gives the app's own rules on a host with no published site");
 check(/state:\s*"published",\s*deletedAt:\s*null/.test(read("lib/domain/publishing/site-agent-data.ts")), "the page list is published, undeleted items only");
-check(/readSiteSignals\(site\)/.test(read("app/robots.txt/route.ts")) && /buildRobotsTxt\(\{[^}]*\bsignals\b/.test(read("app/robots.txt/route.ts")), "robots.txt serves the owner's saved signals");
+check(/readSiteAccess\(site\)/.test(read("app/robots.txt/route.ts")) && /buildRobotsTxt\(\{[^}]*\bsignals: access\.signals\b/.test(read("app/robots.txt/route.ts")), "robots.txt serves the owner's saved signals");
+check(/overrides: access\.overrides/.test(read("app/robots.txt/route.ts")), "robots.txt serves the owner's per-path overrides");
+check(/overrides:\s*normalizeOverrides\(stored\?\.overrides\)/.test(read("lib/domain/publishing/site-agent-data.ts")), "stored overrides are validated by normalizeOverrides before they reach robots.txt");
 const config = read("next.config.ts");
 check(/source:\s*"\/:path\+\.md"[\s\S]{0,60}destination:\s*"\/api\/public\/markdown\/:path\+"/.test(config), "next.config rewrites /<path>.md to the Markdown route");
 check(/rel="alternate"\s+type="text\/markdown"/.test(read("components/public/renderers/PublicItemRenderer.tsx")), "a published page announces its Markdown alternate");
@@ -208,6 +234,10 @@ const toggleInfos = [...ui.matchAll(/\binfo:\s*"([^"]+)"/g)].length;
 check(toggleInfos >= 3, `every toggle carries an (i) text (${toggleInfos})`);
 check(/<SettingRow[\s\S]{0,400}info=\{/.test(ui) && /info="/.test(ui), "the settings rows pass info to SettingRow");
 check(/requests that reputable crawlers honour/.test(ui), "the UI says these are requests, not locks");
+check(/ChatGPT-User or Perplexity-User\) may not follow robots\.txt/.test(ui.replace(/\s+/g, " ")), "the UI says assistants fetching on a person's request may not follow robots.txt");
+check(/label="Override for this path"/.test(ui) && /info="Use different rules for this page and everything under it/.test(ui), "the per-path override row carries its (i)");
+check(/overrides: z\s*\.array\(/.test(validation) && /\.max\(20\)/.test(validation) && /path: z\.string\(\)\.max\(200\)/.test(validation), "the settings schema bounds the override list and each path");
+check(/isValidPath\(row\.path\)/.test(ui) && /SIGNAL_KEYS\.some\(\(key\) => row\[key\] !== "inherit"\)/.test(ui), "the UI saves only rows with a usable path and at least one choice");
 check(/<SiteCrawlerSettings\s+tenantId=\{site\.id\}/.test(read("app/(authenticated)/settings/sites/page.tsx")), "the Sites page shows the settings for each site");
 
 if (failures > 0) {

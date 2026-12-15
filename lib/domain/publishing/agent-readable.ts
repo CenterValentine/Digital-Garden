@@ -41,6 +41,37 @@ export interface PathOverride {
   signals: Partial<CrawlerSignals>;
 }
 
+export const MAX_PATH_OVERRIDES = 20;
+export const MAX_OVERRIDE_PATH_CHARS = 200;
+
+/**
+ * A stored list of per-path overrides → the ones worth acting on: an absolute
+ * path with no whitespace or line break, at most one entry per path, only
+ * boolean signals, at least one signal set, at most `MAX_PATH_OVERRIDES`.
+ * Anything else is dropped rather than guessed at — the list goes into a text
+ * file read by machines.
+ */
+export function normalizeOverrides(raw: unknown): PathOverride[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: PathOverride[] = [];
+  for (const entry of raw) {
+    if (out.length >= MAX_PATH_OVERRIDES) break;
+    if (!entry || typeof entry !== "object") continue;
+    const e = entry as Record<string, unknown>;
+    const path = typeof e.path === "string" ? cleanPath(e.path.trim()) : null;
+    if (!path || path.length > MAX_OVERRIDE_PATH_CHARS || seen.has(path)) continue;
+    const signals: Partial<CrawlerSignals> = {};
+    for (const key of ["search", "aiInput", "aiTrain"] as const) {
+      if (typeof e[key] === "boolean") signals[key] = e[key] as boolean;
+    }
+    if (Object.keys(signals).length === 0) continue;
+    seen.add(path);
+    out.push({ path, signals });
+  }
+  return out;
+}
+
 /**
  * Which signal each named crawler answers to. Vendors use separate crawlers for
  * answering and for training, which is why one toggle can't cover them.

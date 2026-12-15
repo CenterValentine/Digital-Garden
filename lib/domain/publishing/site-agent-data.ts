@@ -12,8 +12,10 @@ import { getUserSettings } from "@/lib/features/settings/operations";
 import { getCurrentTenant, normalizeHost, resolveTenantByHost } from "@/lib/domain/tenancy";
 import type { ResolvedTenant } from "@/lib/domain/tenancy";
 import {
+  normalizeOverrides,
   normalizeSignals,
   type CrawlerSignals,
+  type PathOverride,
   type PublishedPage,
 } from "./agent-readable";
 
@@ -47,9 +49,15 @@ export async function siteForRequest(): Promise<ResolvedTenant | null> {
   return (await getCurrentTenant())?.tenant ?? null;
 }
 
-export async function readSiteSignals(site: ResolvedTenant): Promise<CrawlerSignals> {
+/** What the owner asked of crawlers for this site: the site-wide signals and the per-path overrides. */
+export async function readSiteAccess(site: ResolvedTenant): Promise<{ signals: CrawlerSignals; overrides: PathOverride[] }> {
   const settings = await getUserSettings(site.ownerId);
-  return normalizeSignals(settings.agentAccess?.sites?.[site.tenantId]);
+  const stored = settings.agentAccess?.sites?.[site.tenantId];
+  return { signals: normalizeSignals(stored), overrides: normalizeOverrides(stored?.overrides) };
+}
+
+export async function readSiteSignals(site: ResolvedTenant): Promise<CrawlerSignals> {
+  return (await readSiteAccess(site)).signals;
 }
 
 /** Published, not deleted: what a visitor can open right now. */
