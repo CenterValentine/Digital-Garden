@@ -39,7 +39,7 @@ import {
 } from "@/extensions/live-demos/lib/host";
 
 /** Routes that require an active session */
-const PROTECTED_PREFIXES = ["/content", "/settings", "/admin"];
+const PROTECTED_PREFIXES = ["/content", "/settings", "/admin", "/approve/"];
 
 const MULTITENANT_ENABLED = process.env.MULTITENANT_ENABLED === "true";
 const PLATFORM_DOMAIN = process.env.PLATFORM_DOMAIN?.trim().toLowerCase();

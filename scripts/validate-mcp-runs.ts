@@ -50,7 +50,6 @@ import {
   runKey,
   runTtlSeconds,
   validatePhase,
-  type RunRecord,
 } from "@/lib/domain/mcp/runs-pure";
 
 const ROOT = process.env.MCP_RUNS_ROOT || process.cwd();
