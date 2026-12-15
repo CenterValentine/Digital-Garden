@@ -154,7 +154,7 @@ check(/^import \{ recordAiPresence \} from "\.\/ai-presence";/m.test(read("lib/d
 // ── 2. Never a person; owner only on the way out ─────────────────────────────
 const route = stripComments(read("app/api/collaboration/presence/route.ts"));
 check(/const aiPresenceByContentId = session\s*\?\s*await readAiPresence\(session\.user\.id, accessibleContentIds\)\s*:\s*\{\};/.test(route), "the route reads AI presence for the signed-in user only, for the notes they may see");
-check(/aiPresenceByContentId,\s*\},\s*\}\);/.test(route), "it is sent in its own field");
+check(/presenceByContentId,\s*aiPresenceByContentId,\s*documentStampByContentId,\s*\},/.test(route), "it is sent in its own field, beside the people and the stamp");
 check(!/readAiPresence\([^)]*searchParams/.test(route) && !/readAiPresence\(excludeSessionId|readAiPresence\(contentIds/.test(route), "the user id never comes from the request");
 const peopleLoop = /for \(const record of records\) \{[\s\S]*?\n    \}\n/.exec(route)?.[0] ?? "";
 check(peopleLoop !== "" && !/aiPresence/.test(peopleLoop), "AI presence is not added to the list of people");

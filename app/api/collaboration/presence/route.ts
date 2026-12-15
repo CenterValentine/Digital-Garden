@@ -128,8 +128,9 @@ export async function GET(request: NextRequest) {
       success: true,
       data: {
         presenceByContentId,
-        documentStampByContentId,
+        // Its own field, and before the stamp: remote-write:wake:check expects the stamp to close the payload.
         aiPresenceByContentId,
+        documentStampByContentId,
       },
     });
   } catch (error) {
