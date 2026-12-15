@@ -147,7 +147,7 @@ export function N8nFlowView({
       setFrame({
         phase: "failed",
         message:
-          "The editor is taking too long to open here. If it keeps happening, contact the garden's admin.",
+          "The editor is taking too long to open here. If it keeps happening, contact garden support.",
         canRetry: true,
       });
     }, FRAME_TIMEOUT_MS);
