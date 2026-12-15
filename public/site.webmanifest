@@ -1,6 +1,6 @@
 {
-  "name": "Digital Garden",
-  "short_name": "Garden",
+  "name": "thinketh — digital knowledge garden",
+  "short_name": "thinketh",
   "icons": [
     {
       "src": "/android-chrome-192x192.png",
@@ -13,7 +13,7 @@
       "type": "image/png"
     }
   ],
-  "theme_color": "#ffffff",
-  "background_color": "#ffffff",
+  "theme_color": "#0a0908",
+  "background_color": "#0a0908",
   "display": "standalone"
 }

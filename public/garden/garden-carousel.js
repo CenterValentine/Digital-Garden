@@ -25,16 +25,16 @@
       beat:{ kicker:'The Gardener', title:'The soil I<br><em>thrive in...</em>', line:'I’m <b>David Valentine</b> — an execution engineer delivering meaningful results wherever I’ve applied myself. Technology &amp; Operations are the soil I thrive in.', cta:'About me' } },
     { key:'willow', label:'Results',   base:356, ground:'tree',
       cfg:T({seed:9,trunk:165,depth:10,minK:2,maxK:3,spread:0.5,jitter:0.5,lenRatio:0.74,tropismTarget:UP,tropism:0.18,lean:0,curl:0.2,rootDepth:5,cy:660,widthK:0.72,widthPow:0.46,minLen:6,weep:true,weepLevels:5,weepPull:0.85,weepLen:1.54,rootWidthMul:1.25}),
-      beat:{ kicker:'The Fruit', title:'My results.<br><em>Our growth.</em>', line:'Results speak louder than actions.', cta:'My work' } },
+      beat:{ kicker:'The Fruit', title:'Our growth.<br><em>My results.</em>', line:'Results speak louder than actions.', cta:'My work' } },
     { key:'hawthorn', label:'Resume',    base:368, ground:'tree',
       cfg:T({seed:45,trunk:150,depth:7,minK:2,maxK:3,spread:0.46,jitter:0.45,lenRatio:0.75,tropismTarget:UP,tropism:0.10,lean:0.08,curl:0.28,rootDepth:5,widthK:1.55}),
       beat:{ kicker:'The Record', title:'The growth <em>rings.</em>', line:'Over a decade of experience, <b>on record</b>.', cta:'View resume' } },
     { key:'dandelion', label:'Notes',   base:256, ground:'dandelion',
       cfg:{kind:'dandelion',seed:4,headR:152,rays:110,headY:330},
-      beat:{ kicker:'Field Notes', title:'My Digital <em>Garden.</em>', line:'Discover different perspectives on a wide range of subjects which I explore.\n\n', cta:'Browse blog' } },
+      beat:{ kicker:'Field Notes', title:'My Digital <em>Garden.</em>', line:'Discover different perspectives on a wide range of subjects I take interest in.\n\n', cta:'Browse blog' } },
     { key:'maple', label:'The_Garden',    base:348, ground:'tree',
       cfg:T({seed:43,trunk:155,depth:8,minK:2,maxK:3,spread:0.48,jitter:0.55,lenRatio:0.75,tropismTarget:UP,tropism:0.16,lean:0,curl:0.17,rootDepth:5,widthK:1.5}),
-      beat:{ kicker:'My Garden', title:'My actual<br><em>Garden</em>', line:'Come see my Permaculture and Desert Gardening project.  The interest started as a resolve for healthier and cheaper food, but ultimately I couldn\'t put down the idea, the challenge, of gardening in a harsh desert, where water is scarce and heat intense.', cta:'See my garden' } }
+      beat:{ kicker:'My Garden', title:'My actual<br><em>Garden</em>', line:'Come see my Permaculture and Desert Gardening project. The interest started over 10 years ago as a resolve to be healthier through gardening. Ultimately, I couldn’t put down the idea, the challenge, of gardening in a harsh desert where water is scarce and heat is intense.', cta:'See my garden' } }
   ];
 
   var STYLE_ID = 'gc-style';

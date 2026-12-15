@@ -56,6 +56,7 @@ const RESERVED_SLUGS_RAW = [
   "metrics",
 
   // Brand (own these so nobody else can)
+  "thinketh",
   "notetrellis",
   "note-trellis",
   "davidvalentine",

@@ -1,3 +1,5 @@
+import { cache } from "react";
+import type { Metadata } from "next";
 import { notFound, permanentRedirect, redirect as nextRedirect } from "next/navigation";
 import { prisma } from "@/lib/database/client";
 import { withPageTrace } from "@/lib/core/logger";
@@ -14,6 +16,68 @@ interface Params {
 }
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+/**
+ * Shared by the page and generateMetadata: one lookup per request. Keyed on
+ * the joined path because `cache()` compares arguments by identity, and a
+ * fresh `segments.slice()` array would never hit. Slugs never contain "/".
+ */
+const resolveItem = cache((tenantId: string, joined: string) => {
+  const segs = joined.split("/");
+  return resolvePublicItem(tenantId, segs.slice(0, -1), segs[segs.length - 1]);
+});
+const resolvePath = cache((tenantId: string, joined: string) => resolvePublicPath(tenantId, joined.split("/")));
+
+/** The personal site's hand-built pages (step 0 below), by path. */
+const PERSONAL_PAGE_TITLES: Readonly<Record<string, string>> = {
+  about: "About",
+  results: "Results",
+  resume: "Résumé",
+  garden: "Garden",
+  hobby: "Hobby",
+  blog: "Field Notes",
+};
+
+/**
+ * Titles each published page for itself; the layout adds " · <site name>"
+ * (tenantSiteMetadata). Articles carry their excerpt, dates and tags as
+ * og:type=article. Unpublished or unknown paths add nothing (the page 404s).
+ */
+export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
+  const { path: segments } = await params;
+  const ctx = await getCurrentTenant();
+  if (!ctx || segments.length === 0) return {};
+  const { tenant } = ctx;
+
+  const personal = tenant.isPersonal && tenant.slug === "david" ? PERSONAL_PAGE_TITLES[segments.join("/")] : undefined;
+  if (personal) return { title: personal };
+
+  const item = await resolveItem(tenant.tenantId, segments.join("/"));
+  if (item) {
+    if (item.state !== "published") return {};
+    const title = item.publicTitle ?? item.slug;
+    const description = item.blogPostPayload?.excerpt ?? undefined;
+    const cover = item.blogPostPayload?.coverImageUrl ?? undefined;
+    return {
+      title,
+      description,
+      openGraph: {
+        type: "article",
+        title,
+        description,
+        siteName: tenant.displayName,
+        publishedTime: item.firstPublishedAt?.toISOString(),
+        modifiedTime: item.lastPublishedAt?.toISOString(),
+        tags: item.publicTags,
+        images: cover ? [{ url: cover }] : undefined,
+      },
+      twitter: { card: cover ? "summary_large_image" : "summary", title, description },
+    };
+  }
+
+  const listing = await resolvePath(tenant.tenantId, segments.join("/"));
+  return listing ? { title: listing.title, description: listing.description ?? undefined } : {};
+}
 
 export default async function PublicCatchAll({
   params,
@@ -95,11 +159,12 @@ async function renderPublic(
       );
       return <GardenConstructionPage />;
     }
+    // "My Garden": the home carousel's "See my garden" CTA lands here.
     if (joined === "hobby") {
-      const { HobbyPage } = await import(
-        "../../../components/personal/HobbyPage"
+      const { OrchardPage } = await import(
+        "../../../components/personal/OrchardPage"
       );
-      return <HobbyPage />;
+      return <OrchardPage />;
     }
     if (joined === "blog") {
       const [{ FieldNotesPage }, { fetchGardenData }] = await Promise.all([
@@ -137,15 +202,8 @@ async function renderPublic(
 
   // 2. Try to resolve as a PublicItem (path + slug)
   if (segments.length >= 1) {
-    const slug = segments[segments.length - 1];
-    const pathSlugs = segments.slice(0, -1);
-
-    // Find matching path + item
-    const publicItem = await resolvePublicItem(
-      tenant.tenantId,
-      pathSlugs,
-      slug
-    );
+    // Find matching path + item (last segment = item slug)
+    const publicItem = await resolveItem(tenant.tenantId, segments.join("/"));
 
     if (publicItem) {
       if (publicItem.state !== "published") notFound();
@@ -153,16 +211,32 @@ async function renderPublic(
       const { PublicItemRenderer } = await import(
         "../../../components/public/renderers/PublicItemRenderer"
       );
+      if (tenant.isPersonal && tenant.slug === "david") {
+        const { PersonalPublishedShell } = await import("../../../components/personal/PersonalPublishedShell");
+        return (
+          <PersonalPublishedShell crumb={publicItem.path.title} backHref={`/${publicItem.path.slug}`} backLabel={`Back to ${publicItem.path.title}`}>
+            <PublicItemRenderer item={publicItem} />
+          </PersonalPublishedShell>
+        );
+      }
       return <PublicItemRenderer item={publicItem} />;
     }
   }
 
   // 3. Try to resolve as a PublicPath listing
-  const publicPath = await resolvePublicPath(tenant.tenantId, segments);
+  const publicPath = await resolvePath(tenant.tenantId, segments.join("/"));
   if (publicPath) {
     const { PublicPathListing } = await import(
       "../../../components/public/renderers/PublicPathListing"
     );
+    if (tenant.isPersonal && tenant.slug === "david") {
+      const { PersonalPublishedShell } = await import("../../../components/personal/PersonalPublishedShell");
+      return (
+        <PersonalPublishedShell crumb={publicPath.title}>
+          <PublicPathListing publicPath={publicPath} showBackLink={false} />
+        </PersonalPublishedShell>
+      );
+    }
     return <PublicPathListing publicPath={publicPath} />;
   }
 

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;padding:0;background:#0A0908}
+  body{font-family:'Newsreader',Georgia,serif;-webkit-font-smoothing:antialiased}
+  ::selection{background:#c9402f;color:#fff}
+  a{color:#E0A08F;text-decoration:none}
+  a:hover{color:#F2EDDE}
+  input::placeholder,textarea::placeholder{color:#5c5648}
+</style>
+</helmet>
+
+<div style="background:#0A0908;color:#E9E3D2;min-height:100vh;overflow-x:hidden;">
+
+  <dc-import name="ThinkethNav" base="Thinketh%20Landing%20-%20Cinematic%20v3.dc.html" home-href="Thinketh%20Landing%20-%20Cinematic%20v3.dc.html" hint-size="100%,96px" style="position:fixed;top:0;left:0;right:0;z-index:50;height:96px;"></dc-import>
+
+  <section data-screen-label="01 — Contact" style="padding:170px 40px 120px;box-sizing:border-box;background:radial-gradient(ellipse 70% 50% at 50% 0%, #14120E 0%, #0A0908 72%);">
+    <div style="max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:56px 72px;align-items:start;">
+
+      <div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:11.5px;letter-spacing:.34em;text-transform:uppercase;color:#8a8270;margin-bottom:18px;">Contact</div>
+        <h1 style="font-family:'Newsreader',serif;font-weight:300;font-size:clamp(40px,5vw,66px);line-height:1.04;letter-spacing:-.02em;color:#F2EDDE;margin:0;text-wrap:balance;">Write to us. <span style="font-style:italic;color:#E0A08F;">A person reads it.</span></h1>
+        <p style="font-family:'Newsreader',serif;font-size:19px;line-height:1.7;color:#9A927F;margin:22px 0 44px;max-width:480px;text-wrap:pretty;">Questions, feedback, a team that wants in, or a garden that isn't growing right. Use the form or write directly.</p>
+
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <a href="mailto:contact@thinketh.is" style="display:block;background:#12100C;border:1px solid #241F19;border-radius:10px;padding:20px 22px;" style-hover="border-color:#6b3a2e;">
+            <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:#c9402f;margin-bottom:8px;">Email</div>
+            <div style="font-family:'Newsreader',serif;font-size:16.5px;line-height:1.6;color:#8a8270;margin-bottom:10px;">Support, feedback, teams and pricing, press. One inbox for all of it.</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:14px;color:#E0A08F;">contact@thinketh.is</div>
+          </a>
+          <a href="https://github.com/CenterValentine/Digital-Garden/issues" style="display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 4px 0;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#8a8270;" style-hover="color:#E9E3D2;">
+            <span>Found a bug in the code? Open an issue</span><span>→</span>
+          </a>
+        </div>
+      </div>
+
+      <div style="background:#12100C;border:1px solid #2a271f;border-radius:12px;box-shadow:0 60px 120px rgba(0,0,0,.55);overflow:hidden;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 22px;border-bottom:1px solid #2a271f;">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#6f6857;">New message</span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.08em;color:#5c5648;">to {{ toAddress }}</span>
+        </div>
+
+        <sc-if value="{{ notSent }}" hint-placeholder-val="{{ true }}">
+          <form onSubmit="{{ submit }}" novalidate="" style="padding:26px 24px 24px;display:flex;flex-direction:column;gap:20px;">
+            <div style="display:flex;flex-direction:column;gap:9px;">
+              <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#8a8270;">About</span>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                <sc-for list="{{ topics }}" as="t" hint-placeholder-count="4">
+                  <button type="button" onClick="{{ t.pick }}" style="font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;border-radius:999px;padding:8px 14px;background:{{ t.bg }};color:{{ t.fg }};border:1px solid {{ t.bd }};">{{ t.label }}</button>
+                </sc-for>
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;">
+              <label style="display:flex;flex-direction:column;gap:8px;">
+                <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#8a8270;">Name</span>
+                <input type="text" name="name" autocomplete="name" placeholder="Your name" value="{{ name }}" onChange="{{ onName }}" style="font-family:'Newsreader',serif;font-size:17px;color:#E9E3D2;background:#0A0908;border:1px solid #2a271f;border-radius:2px;padding:12px 14px;outline:none;" style-focus="border-color:#8a8270;">
+              </label>
+              <label style="display:flex;flex-direction:column;gap:8px;">
+                <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#8a8270;">Email</span>
+                <input type="email" name="email" autocomplete="email" placeholder="you@domain.com" value="{{ email }}" onChange="{{ onEmail }}" style="font-family:'Newsreader',serif;font-size:17px;color:#E9E3D2;background:#0A0908;border:1px solid {{ emailBorder }};border-radius:2px;padding:12px 14px;outline:none;" style-focus="border-color:#8a8270;">
+                <sc-if value="{{ emailError }}" hint-placeholder-val="{{ false }}">
+                  <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#E0A08F;">{{ emailError }}</span>
+                </sc-if>
+              </label>
+            </div>
+
+            <label style="display:flex;flex-direction:column;gap:8px;">
+              <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#8a8270;">Message</span>
+              <textarea name="message" rows="7" placeholder="{{ messagePlaceholder }}" value="{{ message }}" onChange="{{ onMessage }}" style="font-family:'Newsreader',serif;font-size:17px;line-height:1.6;color:#E9E3D2;background:#0A0908;border:1px solid {{ messageBorder }};border-radius:2px;padding:12px 14px;outline:none;resize:vertical;min-height:150px;" style-focus="border-color:#8a8270;"></textarea>
+              <sc-if value="{{ messageError }}" hint-placeholder-val="{{ false }}">
+                <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#E0A08F;">{{ messageError }}</span>
+              </sc-if>
+            </label>
+
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding-top:4px;">
+              <span style="font-family:'Newsreader',serif;font-style:italic;font-size:15px;color:#6f6857;">We reply from {{ toAddress }}.</span>
+              <button type="submit" style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#0A0908;background:#F5EFDC;border:0;cursor:pointer;padding:15px 26px;border-radius:2px;" style-hover="background:#FAF6E8;">Send message</button>
+            </div>
+          </form>
+        </sc-if>
+
+        <sc-if value="{{ sent }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:46px 28px 40px;display:flex;flex-direction:column;gap:14px;">
+            <div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:#7fa37a;">✓ Ready to send</div>
+            <div style="font-family:'Newsreader',serif;font-weight:300;font-size:32px;line-height:1.15;color:#F2EDDE;">Thank you, {{ firstName }}.</div>
+            <p style="font-family:'Newsreader',serif;font-size:17px;line-height:1.7;color:#9A927F;margin:0;text-wrap:pretty;">Your mail app should have opened with the message filled in. If it didn't, write to <a href="mailto:{{ toAddress }}" style="color:#E0A08F;">{{ toAddress }}</a> directly.</p>
+            <button type="button" onClick="{{ reset }}" style="align-self:flex-start;margin-top:10px;font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#E9E3D2;background:#0A0908;border:1px solid #2a271f;border-radius:999px;padding:9px 16px;cursor:pointer;" style-hover="border-color:#8a8270;">Write another</button>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </section>
+
+  <dc-import name="ThinkethFooter" base="Thinketh%20Landing%20-%20Cinematic%20v3.dc.html" home-href="Thinketh%20Landing%20-%20Cinematic%20v3.dc.html" current="contact" hint-size="100%,360px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  topicList = [
+    { id: 'general', label: 'General', to: 'contact@thinketh.is', ph: 'What’s on your mind?' },
+    { id: 'support', label: 'Support', to: 'contact@thinketh.is', ph: 'What happened, and what did you expect? A link to the note or site helps.' },
+    { id: 'teams', label: 'Teams & pricing', to: 'contact@thinketh.is', ph: 'How many people, and what would you use it for?' },
+    { id: 'press', label: 'Press', to: 'contact@thinketh.is', ph: 'Your publication and deadline.' },
+  ];
+  constructor(p) {
+    super(p);
+    let t = 'general';
+    try { const q = new URLSearchParams(location.search).get('topic'); if (this.topicList.some((x) => x.id === q)) t = q; } catch (e) {}
+    this.state = { topic: t, name: '', email: '', message: '', tried: false, sent: false };
+  }
+  submit = (e) => {
+    e.preventDefault();
+    const err = this.errors();
+    if (err.email || err.message) { this.setState({ tried: true }); return; }
+    const t = this.topic();
+    const subject = `[${t.label}] from ${this.state.name.trim() || this.state.email}`;
+    const body = `${this.state.message.trim()}\n\n— ${this.state.name.trim()}\n${this.state.email.trim()}`;
+    const a = document.createElement('a');
+    a.href = `mailto:${t.to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    a.target = '_top';
+    document.body.appendChild(a); a.click(); a.remove();
+    this.setState({ sent: true });
+  };
+  topic() { return this.topicList.find((x) => x.id === this.state.topic) || this.topicList[0]; }
+  errors() {
+    const { email, message } = this.state;
+    return {
+      email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? '' : 'Add an email we can reply to.',
+      message: message.trim().length >= 10 ? '' : 'Write a little more so we can help.',
+    };
+  }
+  renderVals() {
+    const t = this.topic();
+    const err = this.state.tried ? this.errors() : { email: '', message: '' };
+    return {
+      topics: this.topicList.map((x) => {
+        const on = x.id === this.state.topic;
+        return { ...x, bg: on ? '#F5EFDC' : '#0A0908', fg: on ? '#0A0908' : '#8a8270', bd: on ? '#F5EFDC' : '#2a271f', pick: () => this.setState({ topic: x.id }) };
+      }),
+      toAddress: t.to,
+      messagePlaceholder: t.ph,
+      name: this.state.name, email: this.state.email, message: this.state.message,
+      onName: (e) => this.setState({ name: e.target.value }),
+      onEmail: (e) => this.setState({ email: e.target.value }),
+      onMessage: (e) => this.setState({ message: e.target.value }),
+      emailError: err.email, messageError: err.message,
+      emailBorder: err.email ? '#6b3a2e' : '#2a271f',
+      messageBorder: err.message ? '#6b3a2e' : '#2a271f',
+      submit: this.submit,
+      sent: this.state.sent, notSent: !this.state.sent,
+      firstName: (this.state.name.trim().split(/\s+/)[0]) || 'friend',
+      reset: () => this.setState({ sent: false, message: '', tried: false }),
+    };
+  }
+}
+</script>
+</body>
+</html>

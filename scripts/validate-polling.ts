@@ -115,6 +115,11 @@ const REGISTRY: Declared[] = [
       "event-driven, unrelated to the timer. Traced 2026-09-09.",
   },
   { file: "components/client/app-nav/app-nav.tsx", policy: "ui-only", note: "16ms animation frame driving nav rotation." },
+  // thinketh.is landing (components/platform): marketing animations, no network.
+  { file: "components/platform/CycleWord.tsx", policy: "ui-only", note: "Rotates the hero's cycling word; no network." },
+  { file: "components/platform/landing/AgentRun.tsx", policy: "ui-only", note: "Scripted agent-run demo: typing and model-name roll; no network." },
+  { file: "components/platform/landing/HeroQuote.tsx", policy: "ui-only", note: "8s James Allen quote rotation; no network." },
+  { file: "components/platform/landing/Ownership.tsx", policy: "ui-only", note: "Auto-cycles the ownership presets until touched; no network." },
   { file: "components/content/ai/CoBrowseIndicator.tsx", policy: "ui-only", note: "1s elapsed-time display tick." },
   {
     file: "components/content/data/DataSchemaRail.tsx",

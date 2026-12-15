@@ -7,7 +7,7 @@
  * Source: public/images/logo-tree-night.png, the drawing the home page header
  * shows (components/home/m44-markup.ts, with logo-tree-day.png), so the Dock and
  * the site show the same mark. Not logo-neuron-tree.png: that is an older, coarser
- * drawing of the same tree (still the mobile icon's source, PR #170).
+ * drawing of the same tree (the mobile icon used it until the thinketh rebrand).
  *
  * The night drawing is light linework on an opaque near-black ground, and its
  * roots run off the bottom edge. Pasted as a rectangle, that edge would show as a

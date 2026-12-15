@@ -30,6 +30,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/core/logger/emit";
 import { withTrace } from "@/lib/core/logger/context";
 import { normalizeHost, resolveTenantByHost } from "@/lib/domain/tenancy";
+import { decidePlatformRoute } from "@/lib/domain/platform/routes";
 import { validateSession } from "@/lib/infrastructure/auth/session";
 import {
   classifyDemoHost,
@@ -92,13 +93,13 @@ async function buildInjectedHeaders(
 
   const host = request.headers.get("host");
 
-  // Platform domain (e.g. notetrellis.com) is reserved for the platform's
+  // Platform domain (thinketh.is) is reserved for the platform's
   // own marketing surfaces — it is NOT a tenant. Even if a TenantHost row
   // exists for it (e.g. a leftover from custom-host testing), skip tenant
   // injection so that downstream routes don't accidentally render some
   // tenant's content at platform paths. The home dispatcher (app/page.tsx)
-  // short-circuits to PlatformHome by inspecting the host directly.
-  // Subdomains of the platform (e.g. yourname.notetrellis.com) still
+  // short-circuits to ThinkethLanding by inspecting the host directly.
+  // Subdomains of the platform (e.g. yourname.thinketh.is) still
   // resolve normally via resolveTenantByHost's subdomain path.
   if (PLATFORM_DOMAIN && normalizeHost(host) === PLATFORM_DOMAIN) {
     return headers;
@@ -171,11 +172,32 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return NextResponse.next();
   }
 
+  // thinketh.is marketing pages (lib/domain/platform/routes.ts). Only the
+  // platform apex reaches app/platform/*; every host 404s the internal prefix.
+  // A top-level app route would shadow tenant pages on every host instead.
+  const platformRoute = decidePlatformRoute(
+    normalizeHost(request.headers.get("host")),
+    pathname,
+    PLATFORM_DOMAIN,
+  );
+  if (platformRoute?.notFound) {
+    return new NextResponse("Not found", { status: 404 });
+  }
+  if (platformRoute?.redirect) {
+    return NextResponse.redirect(new URL(platformRoute.redirect, request.url), 301);
+  }
+
   // Per-request nonce + tenant resolution. Headers are built once and
   // shared across every downstream branch so the nonce a layout reads
   // matches the cookie/tenant context the route handler sees.
   const nonce = generateNonce();
   const injectedHeaders = await buildInjectedHeaders(request, nonce);
+
+  if (platformRoute?.rewrite) {
+    const target = request.nextUrl.clone();
+    target.pathname = platformRoute.rewrite;
+    return NextResponse.rewrite(target, { request: { headers: injectedHeaders } });
+  }
 
   // Embed iframe: promote URL token to cookie before the page renders.
   //
