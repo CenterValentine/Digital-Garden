@@ -53,6 +53,7 @@ import {
   parseApproval,
   remainingSeconds,
   subjectHash,
+  type ApprovalKind,
   type ApprovalRecord,
   type ApprovalWanted,
 } from "@/lib/domain/mcp/approvals-pure";
@@ -98,6 +99,9 @@ check(JSON.stringify(APPROVAL_KINDS) === JSON.stringify(["delete-rows"]), "the o
 check(subjectHash("delete-rows", ["a", "b", "c"]) === subjectHash("delete-rows", ["c", "a", "b"]), "the subject is the SET of ids, not their order");
 check(subjectHash("delete-rows", ["a", "b"]) !== subjectHash("delete-rows", ["a", "b", "c"]), "one more row is a different subject");
 check(subjectHash("delete-rows", ["a", "b"]) !== subjectHash("delete-rows", ["a"]), "one fewer row is a different subject");
+// Only one kind exists today; these pin that the kind is part of the binding for the day a second one does.
+const OTHER_KIND = "revoke-token" as unknown as ApprovalKind;
+check(subjectHash("delete-rows", ["a", "b"]) !== subjectHash(OTHER_KIND, ["a", "b"]), "the same ids under another kind of action are a different subject");
 check(subjectHash("delete-rows", ["db1", "a"]) !== subjectHash("delete-rows", ["db2", "a"]), "the same row under another database is a different subject");
 check(/^[0-9a-f]{32}$/.test(subjectHash("delete-rows", ["a"])), "the subject hash is 32 hex characters");
 const rec = base();
@@ -107,6 +111,7 @@ const approved: ApprovalRecord = { ...rec, state: "approved", decidedAt: at(5).t
 check(checkConsume(approved, w, at(10)) === "ok", "an approved, unexpired record matching every binding is spendable");
 check(checkConsume(approved, { ...w, userId: "u2" }, at(10)) === "mismatch", "another account can't spend it");
 check(checkConsume(approved, { ...w, tokenId: "t2" }, at(10)) === "mismatch", "another token can't spend it");
+check(checkConsume(approved, { ...w, kind: OTHER_KIND }, at(10)) === "mismatch", "an approval for one kind of action can't be spent on another");
 check(checkConsume(approved, { ...w, subjectHash: subjectHash("delete-rows", [DB, "row-c"]) }, at(10)) === "mismatch", "a different set of rows can't spend it");
 check(checkConsume(approved, { ...w, subjectHash: subjectHash("delete-rows", [DB, ...ROWS, "row-c"]) }, at(10)) === "mismatch", "a superset of the approved rows can't spend it");
 check(checkConsume({ ...approved, expiresAt: at(-1).toISOString() }, { ...w, userId: "u2" }, at(10)) === "mismatch", "bindings are checked before expiry: a stranger learns nothing about its state");
@@ -171,7 +176,9 @@ check(parseApproval(JSON.stringify({ ...rec, lines: [1] })) === null, "non-text 
 const store = stripComments(read("lib/domain/mcp/approvals.ts"));
 check(/const removed = await redis\.del\(approvalKey\(syncKeyPrefix\(\), record\.id\)\)/.test(store) && /return removed === 1/.test(store), "spending an approval is a DEL whose count decides the one winner");
 check(/verdict === "ok" && \(await consumeApproval\(existing, wanted\)\)/.test(store), "an approval is only spent after every binding checked out");
-check((store.match(/syncKeyPrefix\(\)/g) ?? []).length >= 7, "every Redis key is built from syncKeyPrefix()");
+const keyCalls = store.match(/\b(approvalKey|approvalIndexKey)\(/g) ?? [];
+const prefixedCalls = store.match(/\b(approvalKey|approvalIndexKey)\((syncKeyPrefix\(\)|prefix),/g) ?? [];
+check(keyCalls.length >= 7 && keyCalls.length === prefixedCalls.length && /const prefix = syncKeyPrefix\(\);/.test(store), "every Redis key the store builds starts from syncKeyPrefix(), none without it");
 check(!/\bthrow\b/.test(store), "no store operation throws into a tool call");
 check((store.match(/"EX"/g) ?? []).length === 3, "every stored record has an expiry");
 check(/if \(!redis\) return \{ state: "unavailable" \}/.test(store), "without Redis, asking is \"unavailable\", not a crash and not a fake approval");
