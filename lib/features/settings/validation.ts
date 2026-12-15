@@ -7,6 +7,8 @@
 
 import { z } from "zod";
 import {
+  AI_OPEN_VALUES,
+  DEFAULT_AI_OPEN,
   DEFAULT_OPEN_IN,
   DEFAULT_PLACEMENT,
   OPEN_IN_VALUES,
@@ -425,6 +427,7 @@ const linksSettingsSchema = z
   .object({
     openIn: z.enum(OPEN_IN_VALUES).optional(),
     placement: z.enum(PLACEMENT_VALUES).optional(),
+    aiOpen: z.enum(AI_OPEN_VALUES).optional(),
   })
   .optional();
 
@@ -781,6 +784,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   links: {
     openIn: DEFAULT_OPEN_IN,
     placement: DEFAULT_PLACEMENT,
+    aiOpen: DEFAULT_AI_OPEN,
   },
   agentAccess: { sites: {} },
 };

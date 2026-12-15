@@ -45,6 +45,7 @@ import {
   itemStatusInput,
   revertEditInput,
   recordPhaseInput,
+  openInput,
   demoDataInput,
   demoSearchInput,
   demoWriteInput,
@@ -83,6 +84,8 @@ import { reportIssue } from "./tools/issues";
 import { cardFacts, itemStatus } from "./tools/card";
 import { revertEdit } from "./tools/revert";
 import { recordPhase } from "./tools/phase";
+import { openForUser } from "./tools/open";
+import { markAiActive } from "./open-inbox";
 import { APP_ONLY_TOOL_META, CARD_MIME, CARD_TOOL_META, NOTE_CARD_HTML, NOTE_CARD_RESOURCE_META, NOTE_CARD_URI, withCardMeta } from "./cards/note-card";
 import { n8nCreate, n8nEdit, n8nRead, n8nRuns } from "./tools/n8n";
 import { demoCheck, demoCreate, demoData, demoDelete, demoEdit, demoFiles, demoPublish, demoRead, demoRender, demoRun, demoSearch, demoWrite, dependencyRequest, dependencyStatusTool } from "./tools/demos";
@@ -101,7 +104,7 @@ export const SERVER_INFO = { name: "digital-garden", version: "1.0.0" } as const
 
 export const SERVER_INSTRUCTIONS = `This is a user's Digital Garden: notes, folders, databases (tables with typed columns and rows), files, chats and Live Demos (websites — see the end).
 Find before you guess: garden_search (empty query + types lists what exists), garden_list_tree, then garden_read for one item. Databases: garden_read gives the schema and a preview; garden_query_rows pages rows — start from the index tier, narrow with columns/filters/view, follow nextCursor until it is null before claiming completeness. Rows are addressed by [8-hex handles].
-Writes need the token's capability and are named for their consent model: garden_insert_rows (partial on bad cells), garden_update_rows (all-or-nothing, expect is required), garden_delete_rows (the table's own policy decides; rows you inserted go without asking, the user's rows may need their confirmation — the result names any held rows and, when this client can't ask, gives an approval link to hand the user), garden_write_note (append by default; replace requires expectUpdatedAt and never approves a destructive rewrite), garden_write_code, garden_upload_file, garden_create_folder, garden_insert_block / garden_update_block (typed blocks by catalog), garden_update_ai_context (when a read says the context is stale), garden_change_columns (add / describe / options / move a database's columns — only when the user asks; plan first, then apply with the schema fingerprint), garden_rename_columns and garden_delete_columns (separate on purpose: only on the user's explicit request to rename or delete those columns), garden_record_phase (after each phase of a charter run, so an interrupted run can be continued) and garden_record_sitting (once at the end of a charter run).
+Writes need the token's capability and are named for their consent model: garden_insert_rows (partial on bad cells), garden_update_rows (all-or-nothing, expect is required), garden_delete_rows (the table's own policy decides; rows you inserted go without asking, the user's rows may need their confirmation — the result names any held rows and, when this client can't ask, gives an approval link to hand the user), garden_write_note (append by default; replace requires expectUpdatedAt and never approves a destructive rewrite), garden_write_code, garden_upload_file, garden_create_folder, garden_insert_block / garden_update_block (typed blocks by catalog), garden_update_ai_context (when a read says the context is stale), garden_change_columns (add / describe / options / move a database's columns — only when the user asks; plan first, then apply with the schema fingerprint), garden_rename_columns and garden_delete_columns (separate on purpose: only on the user's explicit request to rename or delete those columns), garden_open (only when the user asked to be shown something), garden_record_phase (after each phase of a charter run, so an interrupted run can be continued) and garden_record_sitting (once at the end of a charter run).
 Two writable text slots on every item: its NOTES (a note's body, or the notes panel of a database, folder, file or chat — garden_write_note with the item's id) and its AI CONTEXT (garden_update_ai_context). Notes are what the user reads; context is what agents read. A summary or write-up the user asks for goes in the notes unless they say "context" or "AI context"; then say in your reply that the context can be updated too. If the request names both, or you cannot tell which reader is meant, ask before writing.
 Leave any \`\`\`dg-block fences exactly as read. Never create at the garden root. Chats are a separate tool pair (garden_chats_search, garden_chat_read) and read-only.
 Items marked CHARTER are the user's operating procedures for recurring tasks. When one is involved, read it with garden_read (its default read is the compiled procedure) and follow it — standing rules always, phases in order — rather than summarising it or improvising.
@@ -133,6 +136,8 @@ export const USER_INITIATED_SCHEMA_RULE =
 
 const READ = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } as const;
+/** Shows the user something in their garden: no content changes, and asking twice is harmless. */
+const OPEN = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const DESTRUCTIVE = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false } as const;
 
 type Session = { principal: McpPrincipal; scope: McpScope };
@@ -172,6 +177,9 @@ function withSession<A>(
   return async (args, ctx) => {
     const s = sessionFrom(ctx);
     if (!s) return UNAUTHENTICATED as CallToolResult;
+    // An AI is working with this garden: open windows check for requests quickly
+    // for the next few minutes (§1.5). Not awaited, never fails the call.
+    void markAiActive(s.principal.userId);
     return fn(s, args, ctx);
   };
 }
@@ -393,6 +401,18 @@ export function createGardenMcpServer(server: McpServer): void {
       annotations: WRITE,
     },
     withSession(async (s, args) => requireCapability(s, "garden:write-rows", "record charter progress") ?? recordPhase(s.scope, s.principal, args))
+  );
+
+  server.registerTool(
+    "garden_open",
+    {
+      title: "Show the user an item in their garden",
+      description:
+        "Ask the user's garden to open an item for them (id from garden_search, garden_list_tree or a result). The user decides how it behaves in Settings → Links & Desktop: Off (you are told to give them the link instead), Ask (their garden asks first) or Always. It only reaches a garden window that is open and in use; otherwise you are told, and should give the user the link. The result says what was sent, never that the item opened — you cannot see that. Don't use it for every answer: only when the user asked to be shown something.",
+      inputSchema: openInput,
+      annotations: OPEN,
+    },
+    withLinkedSession(async (s, args) => openForUser(s.scope, s.principal, args))
   );
 
   // ── Live Demos (LIVE-DEMOS-PLAN §14.3) ───────────────────────────────

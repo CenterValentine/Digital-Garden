@@ -8,7 +8,7 @@
 
 "use client";
 
-import { AppWindow, ArrowRightLeft, Columns2, Globe, HelpCircle, Layers, PanelTop } from "lucide-react";
+import { AppWindow, ArrowRightLeft, Ban, Columns2, Globe, HelpCircle, Layers, PanelTop, Zap } from "lucide-react";
 
 import {
   RadioCardGroup,
@@ -20,8 +20,10 @@ import {
   type RadioCardOption,
 } from "@/components/settings/ui";
 import {
+  DEFAULT_AI_OPEN,
   DEFAULT_OPEN_IN,
   DEFAULT_PLACEMENT,
+  type AiOpenPreference,
   type OpenInPreference,
   type OpenPlacement,
 } from "@/lib/domain/content/open-link-preferences";
@@ -69,10 +71,32 @@ const PLACEMENT_OPTIONS: RadioCardOption<OpenPlacement>[] = [
   },
 ];
 
+const AI_OPEN_OPTIONS: RadioCardOption<AiOpenPreference>[] = [
+  {
+    value: "ask",
+    title: "Ask me",
+    description: "A prompt appears in your garden first, and you choose whether to open it.",
+    icon: <HelpCircle className="h-4 w-4" />,
+  },
+  {
+    value: "always",
+    title: "Always",
+    description: "The note opens straight away in the garden window you have open.",
+    icon: <Zap className="h-4 w-4" />,
+  },
+  {
+    value: "off",
+    title: "Off",
+    description: "The AI gives you a link to click instead. Nothing opens on its own.",
+    icon: <Ban className="h-4 w-4" />,
+  },
+];
+
 export default function LinksSettingsPage() {
   const setLinksSettings = useSettingsStore((state) => state.setLinksSettings);
   const openIn = useSettingsStore((state) => state.links?.openIn ?? DEFAULT_OPEN_IN);
   const placement = useSettingsStore((state) => state.links?.placement ?? DEFAULT_PLACEMENT);
+  const aiOpen = useSettingsStore((state) => state.links?.aiOpen ?? DEFAULT_AI_OPEN);
   const { status, error, track } = useSaveTracker();
 
   return (
@@ -113,6 +137,26 @@ export default function LinksSettingsPage() {
               if (next !== placement) void track(setLinksSettings({ placement: next }));
             }}
             options={PLACEMENT_OPTIONS}
+          />
+        </SettingRow>
+      </SettingSection>
+
+      <SettingSection
+        title="AI opening notes"
+        description="What an AI you have connected (ChatGPT, Claude) may do without you clicking a link."
+      >
+        <SettingRow
+          label="Let AI open notes on its own"
+          info="Whether an AI you have connected may open a note for you without you clicking a link. “Ask me” shows a prompt in the garden first; “Always” opens it straight away; “Off” makes the AI give you a link instead. This only reaches a garden window that is open and in use. Otherwise the AI gives you a link."
+          layout="stack"
+        >
+          <RadioCardGroup
+            aria-label="Let AI open notes on its own"
+            value={aiOpen}
+            onValueChange={(next) => {
+              if (next !== aiOpen) void track(setLinksSettings({ aiOpen: next }));
+            }}
+            options={AI_OPEN_OPTIONS}
           />
         </SettingRow>
       </SettingSection>

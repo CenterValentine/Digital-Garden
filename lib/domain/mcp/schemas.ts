@@ -264,6 +264,10 @@ export const recordSittingInput = z.object({
   costUsd: z.number().optional().describe("Estimated USD this run cost, if you know it. Added on the server."),
 });
 
+export const openInput = z.object({
+  id: z.string().describe("The id (a UUID) of the note, file, folder or database to show the user — from garden_search, garden_list_tree or a result."),
+});
+
 export const recordPhaseInput = z.object({
   charter: z.string().describe("The charter's id, or its exact title (garden_search with types [\"charter\"] lists them)."),
   quest: z.string().describe("The quest's label — the same one garden_record_sitting will use at the end of this run."),

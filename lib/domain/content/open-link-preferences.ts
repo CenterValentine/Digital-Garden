@@ -11,9 +11,12 @@
  * launcher, the desktop hook, the settings page and `pnpm open-link:check` share
  * ONE definition of the values and what each one does.
  *
- * Not here on purpose: "Let AI open notes on its own" and "Bring the app to the
- * front" belong to `garden_open` (P6): both are about an open nobody clicked.
- * A link a person clicks always brings the app forward.
+ *   aiOpen     whether an AI may open a note in the garden WITHOUT a click
+ *              (`garden_open`, P6): off · ask · always.
+ *
+ * Not here on purpose: "Bring the app to the front" waits for the desktop app's
+ * own background check (P6b), the only place that could take focus. A link a
+ * person clicks always brings the app forward.
  */
 
 /** Which app a clicked garden link opens in. */
@@ -24,11 +27,26 @@ export type OpenInPreference = (typeof OPEN_IN_VALUES)[number];
 export const PLACEMENT_VALUES = ["tab", "current", "opposite"] as const;
 export type OpenPlacement = (typeof PLACEMENT_VALUES)[number];
 
+/** Whether an AI you have connected may open a note for you without a click. */
+export const AI_OPEN_VALUES = ["off", "ask", "always"] as const;
+export type AiOpenPreference = (typeof AI_OPEN_VALUES)[number];
+
 export const DEFAULT_OPEN_IN: OpenInPreference = "desktop";
+/** Asking first is the default: a note appearing on its own is the person's call. */
+export const DEFAULT_AI_OPEN: AiOpenPreference = "ask";
 export const DEFAULT_PLACEMENT: OpenPlacement = "tab";
 
 export function isOpenIn(value: unknown): value is OpenInPreference {
   return typeof value === "string" && (OPEN_IN_VALUES as readonly string[]).includes(value);
+}
+
+export function isAiOpen(value: unknown): value is AiOpenPreference {
+  return typeof value === "string" && (AI_OPEN_VALUES as readonly string[]).includes(value);
+}
+
+/** The stored value, or the default for anything unknown (never trusts a stale setting). */
+export function resolveAiOpen(value: unknown): AiOpenPreference {
+  return isAiOpen(value) ? value : DEFAULT_AI_OPEN;
 }
 
 export function isPlacement(value: unknown): value is OpenPlacement {

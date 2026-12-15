@@ -68,6 +68,9 @@ for (const [name, schema] of TOOL_SCHEMAS) {
 
 const server = src("lib/domain/mcp/server.ts");
 const READ_TOOLS = ["garden_search", "garden_list_tree", "garden_read", "garden_query_rows", "garden_chats_search", "garden_chat_read", "search", "fetch", "garden_demo_files", "garden_demo_read", "garden_demo_search", "garden_demo_render", "garden_demo_check", "garden_dependency_status", "garden_n8n_read", "garden_n8n_runs", "garden_item_status"];
+// Shows the user something in their garden (P6): not read-only, but it changes no content and needs no
+// write grant — reach is checked in the tool and the person's own setting decides (mcp:open:check pins that).
+const UI_TOOLS = ["garden_open"];
 const WRITE_TOOLS: Record<string, string> = {
   garden_insert_rows: "garden:write-rows",
   garden_update_rows: "garden:write-rows",
@@ -110,7 +113,7 @@ function toolBlock(name: string): string | null {
   return server.slice(start, next === -1 ? undefined : next);
 }
 
-for (const name of [...READ_TOOLS, ...Object.keys(WRITE_TOOLS)]) {
+for (const name of [...READ_TOOLS, ...UI_TOOLS, ...Object.keys(WRITE_TOOLS)]) {
   const block = toolBlock(name);
   check(block !== null, `registration: ${name} is registered`);
   if (!block) continue;
@@ -125,6 +128,12 @@ for (const [name, cap] of Object.entries(WRITE_TOOLS)) {
   const block = toolBlock(name) ?? "";
   check(new RegExp(`requireCapability\\(s, "${cap}"`).test(block), `registration: ${name} checks "${cap}" first`);
   check(!/annotations: READ/.test(block), `registration: ${name} is not marked read-only`);
+}
+for (const name of UI_TOOLS) {
+  const block = toolBlock(name) ?? "";
+  check(/annotations: OPEN\b/.test(block), `registration: ${name} carries the UI-only annotations`);
+  check(!/annotations: READ/.test(block) && !/annotations: DESTRUCTIVE/.test(block), `registration: ${name} is neither read-only nor destructive`);
+  check(!/requireCapability\(/.test(block), `registration: ${name} needs no write capability`);
 }
 check(/annotations: DESTRUCTIVE/.test(toolBlock("garden_delete_rows") ?? ""), "registration: garden_delete_rows is marked destructive");
 for (const name of ["garden_chats_search", "garden_chat_read"]) {
