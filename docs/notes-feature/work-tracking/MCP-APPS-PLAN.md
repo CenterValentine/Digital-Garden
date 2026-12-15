@@ -226,6 +226,15 @@ One server record per decision the garden needs from a human: `{ id, userId, tok
 
 The URL is always on the garden's own origin; no secret in it; the page requires sign-in **as the token's account** (mismatch → explain, never approve); the page says in plain words what is being approved, because the AI wrote the request; decisions are recorded with the token that asked.
 
+### 3.5 As built (2026-12-14)
+
+- **The record** is Redis, not a table (so no migration): `lib/domain/mcp/approvals-pure.ts` (the rules) and `approvals.ts` (the store, keys namespaced by `syncKeyPrefix()`). Bound to the **user, the token, the kind and a hash of exactly the ids it covers** (order-independent, so an approval for rows A and B can never delete row C); a 144-bit id; **15 minutes** from the request; **single use** (spending is a `DEL` whose count picks the one winner).
+- **The page** `/approve/<id>` (`app/approve/[id]/`, `/approve/` is a protected prefix) shows the garden's own sentence ("Delete 3 rows from \"Jobs\"?"), each row's title read from the garden, the assistant's reason **quoted and attributed**, an "Open it to look first" link, and **Approve / Decline buttons**. Loading the page decides nothing, so a chat app unfurling the link can never approve. Another account's request, an expired one and a made-up id are the same plain page.
+- **The decision** is `POST /api/approvals/<id>` (the only entry; no GET; refuses cross-site requests and non-JSON; the actor is the signed-in account, checked before anything is revealed). **No MCP tool can decide** (the gate scans every file under `lib/domain/mcp/` and the whole app for the one caller).
+- **First use: `garden_delete_rows`.** Form elicitation still comes first. For a client that cannot ask (ChatGPT) the held user-written rows now open an approval and the result carries the link (text line + `structuredContent.approval`): the assistant hands the user the link, and when they say they approved, **calls the tool again with the same held rows**, which spends the approval. The assistant's own rows still go at once, and without Redis the old "held" message stays.
+- **Pinned by** `pnpm mcp:approvals:check` (in `build`; 64 mutants, all caught; the three survivors of the first pass closed real gaps).
+- **Not built:** (a) **URL elicitation** for 2026-era clients that declare it (`inputRequired.elicitUrl` with an HMAC'd `requestState`): the link fallback is the same record and page, and no client we know of declares URL elicitation, so it waits for one; (b) the **capability upgrade** (§3.3 item 3), which changes what a token may do and needs the owner's explicit go-ahead; (c) the other uses in §3.3 (charter checkpoints belong to Way B; storage/Google connects; billing; the edit-review page). Not verified against a real ChatGPT connector or real Redis (owner prod smoke).
+
 ---
 
 ## 4. The browser extension hands links to the app
@@ -442,7 +451,7 @@ A "working with my garden" Agent Skills pack (SKILL.md, now an open standard und
 | `desktop:link:check` (extend) | `route()` posts `native:open-content` when the page is ready and falls back to `loadURL` otherwise |
 | `private:content:check` (extend) | New seams: card snippets (when added), WebMCP read tools, published Markdown alternates, `llms.txt` summaries |
 | `mcp:surface:check` (extend) | New tools (`garden_open`, `garden_item_status`, `garden_record_phase`, `garden_run_charter`, `garden_run_status`, `garden_runs`) classified and described |
-| approval check (new, P3) | Records are single-use, account-bound, expire; `/approve` refuses a mismatched account |
+| `mcp:approvals:check` (built) | Ids are unguessable and never a key injection; a record is bound to user, token, kind and the exact set of rows (a superset or another token can't spend it); single use by a `DEL` count; 15-minute expiry (time beats state); only the signed-in owner decides, by POST, refusing cross-site and non-JSON; a GET and the page decide nothing; no MCP tool can decide; a stranger, a missing record and a bad id get the same words; stored text has no control characters and is capped; the delete flow keeps form elicitation first, covers only the user's own rows, falls back without Redis, and a decline deletes nothing |
 | chat-provenance check (new, P4) | The chat link is stored only in node metadata; no MCP read, chat context, WebMCP tool, export, published render or `.dgnote` serializer includes it; only known chat hosts are accepted |
 
 ---
