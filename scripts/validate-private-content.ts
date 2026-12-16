@@ -92,7 +92,11 @@ const SEAMS: Array<[string, RegExp]> = [
   ["lib/domain/ai/tools/chunking.ts", /stripPrivateContent\(/],
   ["lib/domain/ai-context/source-resolver.ts", /stripPrivateContent\(/],
   ["lib/domain/ai/charters/render.ts", /stripPrivateContent\(/],
-  ["components/public/TipTapContent.tsx", /stripPrivateContent\(/],
+  // The published HTML and every Markdown/AI-readable copy of it share ONE body seam
+  // (MCP-APPS-PLAN §8): it strips private content, comment anchors and Note Window ids.
+  ["lib/domain/content/public-safe-body.ts", /stripPrivateContent\(/],
+  ["components/public/TipTapContent.tsx", /publicSafeBody\(/],
+  ["lib/domain/publishing/agent-readable.ts", /publicSafeBody\(/],
   ["lib/domain/editor/ai/block-handles.ts", /visibleTextOf\(/],
   ["components/content/ai/ChatPanel.tsx", /visibleTextBetween\(/],
   // Found by the first owner smoke (2026-09-26): a side chat attaches its
@@ -121,6 +125,9 @@ const SEAMS: Array<[string, RegExp]> = [
   // The demo assistant seam (LIVE-DEMOS-PLAN §7, L5): the charter note reaches
   // a model a stranger is talking to, rendered through this one function.
   ["extensions/live-demos/lib/assistant-prompt.ts", /stripPrivateContent\(/],
+  // The WebMCP seam (MCP-APPS-PLAN §7): the open note an in-browser agent reads is
+  // rendered through the published-page Markdown, never from the editor's raw JSON.
+  ["lib/domain/webmcp/tools.ts", /publishedMarkdown\(/],
 ];
 for (const [file, pattern] of SEAMS) {
   const source = readFileSync(resolve(process.cwd(), file), "utf8");

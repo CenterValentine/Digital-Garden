@@ -10,6 +10,7 @@ import { useCharterIdsStore } from "@/state/charter-ids-store";
 import { toast } from "sonner";
 import { getSurfaceStyles } from "@/lib/design/system";
 import { calculateMenuPosition } from "@/lib/core/menu-positioning";
+import type { AiPresenceView } from "@/lib/domain/mcp/ai-presence-pure";
 import {
   getPaneLabel,
   useContentStore,
@@ -78,6 +79,8 @@ interface PresenceSnapshotResponse {
   success: boolean;
   data?: {
     presenceByContentId: Record<string, TabPresenceSession[]>;
+    /** An AI working with a note over MCP (MCP-APPS-PLAN §10.1). Its own map: it is never a person. */
+    aiPresenceByContentId?: Record<string, AiPresenceView[]>;
   };
 }
 
@@ -174,12 +177,14 @@ function groupPresenceSessions(sessions: TabPresenceSession[]): PresenceDisplayG
 
 function TabPresenceDiscs({
   sessions,
+  aiPresence,
   anchorRect,
 }: {
   sessions: TabPresenceSession[];
+  aiPresence: AiPresenceView[];
   anchorRect: DOMRect | null;
 }) {
-  if (sessions.length === 0) return null;
+  if (sessions.length === 0 && aiPresence.length === 0) return null;
   if (!anchorRect || typeof document === "undefined") return null;
 
   const groups = groupPresenceSessions(sessions);
@@ -250,6 +255,25 @@ function TabPresenceDiscs({
           </div>
         );
       })}
+      {aiPresence.map((ai) => (
+        // An AI is drawn as a square "AI" chip, never as a person's disc, and its tooltip
+        // says what it is doing ("ChatGPT is reading", "Claude edited this 20 s ago").
+        <div
+          key={`ai:${ai.client}`}
+          className={`group/card relative transition-all duration-150 group-hover/presence:ml-1 ${sessions.length > 0 ? "-ml-1" : ""} first:ml-0`}
+        >
+          <div
+            className="flex h-6 items-center justify-center rounded-md border-2 border-background bg-violet-600 px-1 text-[10px] font-semibold text-white shadow-sm"
+            aria-label={ai.label}
+          >
+            AI
+          </div>
+          <div className="pointer-events-none absolute left-1/2 top-7 z-50 w-48 -translate-x-1/2 rounded-md border border-border bg-popover px-2 py-1.5 text-xs text-popover-foreground opacity-0 shadow-md transition-opacity delay-300 group-hover/card:opacity-100">
+            <p className="truncate font-medium">{ai.label}</p>
+            <p className="text-muted-foreground">An AI connected to your garden</p>
+          </div>
+        </div>
+      ))}
       {hiddenGroups.length > 0 ? (
         <div className="group/card relative -ml-2 transition-all duration-150 group-hover/presence:ml-1">
           <div className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-background bg-muted text-[10px] font-semibold text-muted-foreground">
@@ -331,6 +355,7 @@ export function MainPanelHeader({
   const [presenceByContentId, setPresenceByContentId] = useState<
     Record<string, TabPresenceSession[]>
   >({});
+  const [aiPresenceByContentId, setAiPresenceByContentId] = useState<Record<string, AiPresenceView[]>>({});
   const [tabRects, setTabRects] = useState<Record<string, DOMRect | null>>({});
   const renameInputRef = useRef<HTMLInputElement>(null);
   const tabElementsRef = useRef<Map<string, HTMLDivElement>>(new Map());
@@ -595,6 +620,7 @@ export function MainPanelHeader({
   useEffect(() => {
     if (tabContentIds.length === 0) {
       setPresenceByContentId({});
+      setAiPresenceByContentId({});
       return;
     }
 
@@ -616,6 +642,7 @@ export function MainPanelHeader({
         if (!result.success || !result.data || isCancelled) return;
 
         setPresenceByContentId(result.data.presenceByContentId);
+        setAiPresenceByContentId(result.data.aiPresenceByContentId ?? {});
         // Fresh discs get fresh positions, whatever moved since the last poll.
         updateTabRectsRef.current();
       } catch {
@@ -905,6 +932,7 @@ export function MainPanelHeader({
               >
                 <TabPresenceDiscs
                   sessions={presenceByContentId[tab.contentId] ?? []}
+                  aiPresence={aiPresenceByContentId[tab.contentId] ?? []}
                   anchorRect={tabRects[tab.id] ?? null}
                 />
                 {editingTabId === tab.id ? (

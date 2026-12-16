@@ -13,6 +13,7 @@
  */
 
 import { estimateTokens } from "@/lib/domain/ai-context/tokens";
+import { normalizeContentId, openLinkUrl, OPEN_LINK_PREFIX } from "@/lib/domain/content/open-link";
 
 export type McpContentBlock =
   | { type: "text"; text: string }
@@ -98,4 +99,65 @@ export function capText(text: string, cap: number, next: string): { text: string
     used += t;
   }
   return { text: `${kept.join("\n")}\n\n[Cut at the token cap. ${next}]`, truncated: true };
+}
+
+// ── Open links (MCP-APPS-PLAN §1.3) ─────────────────────────────────────────
+
+/** The text line every linked result ends with; models copy it as written. */
+export const OPEN_URL_LABEL = "Open in the garden:";
+
+function isPlainResult(result: unknown): result is McpToolResult {
+  return !!result && typeof result === "object" && Array.isArray((result as McpToolResult).content);
+}
+
+/**
+ * Give a single-item result its launcher link: `openUrl` in structuredContent
+ * (Claude Code shows only that channel) and one line of text (the Responses
+ * API and 2025-era clients read only text). Errors, refusals, input requests
+ * and non-UUID ids pass through untouched — a link to nothing is worse than none.
+ */
+export function withOpenUrl<R>(result: R, origin: string, rawId: unknown): R {
+  if (!isPlainResult(result) || result.isError) return result;
+  const id = normalizeContentId(rawId);
+  if (!id || !origin) return result;
+  const openUrl = openLinkUrl(origin, id);
+  return {
+    ...result,
+    content: [...result.content, { type: "text", text: `${OPEN_URL_LABEL} ${openUrl}` }],
+    structuredContent: { ...(result.structuredContent ?? {}), openUrl },
+  } as R;
+}
+
+/**
+ * Lists (search hits, tree entries) get ONE template instead of a URL per
+ * entry: ~25 tokens a link times a hundred entries is the user's context spent
+ * on nothing (principle 3). The model substitutes an entry's id for {id}.
+ */
+export function openUrlTemplate(origin: string): string {
+  return `${origin.replace(/\/+$/, "")}${OPEN_LINK_PREFIX}{id}`;
+}
+
+export function withOpenUrlTemplate<R>(result: R, origin: string): R {
+  if (!isPlainResult(result) || result.isError || !origin) return result;
+  const template = openUrlTemplate(origin);
+  return {
+    ...result,
+    content: [...result.content, { type: "text", text: `${OPEN_URL_LABEL} ${template} (put an item's id in place of {id})` }],
+    structuredContent: { ...(result.structuredContent ?? {}), openUrlTemplate: template },
+  } as R;
+}
+
+/**
+ * Which item a single-item result is about. The result's own ids win (a
+ * created note's id exists only there; a database named by title is resolved
+ * there), then the input's. Only UUIDs count.
+ */
+export function linkedItemId(args: unknown, result: unknown): string | null {
+  const s = isPlainResult(result) ? result.structuredContent ?? {} : {};
+  const a = (args && typeof args === "object" ? args : {}) as Record<string, unknown>;
+  for (const v of [s.id, s.noteId, s.database, a.id, a.noteId, a.database]) {
+    const id = normalizeContentId(v);
+    if (id) return id;
+  }
+  return null;
 }

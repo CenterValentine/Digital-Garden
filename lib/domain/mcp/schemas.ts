@@ -264,6 +264,18 @@ export const recordSittingInput = z.object({
   costUsd: z.number().optional().describe("Estimated USD this run cost, if you know it. Added on the server."),
 });
 
+export const openInput = z.object({
+  id: z.string().describe("The id (a UUID) of the note, file, folder or database to show the user — from garden_search, garden_list_tree or a result."),
+});
+
+export const recordPhaseInput = z.object({
+  charter: z.string().describe("The charter's id, or its exact title (garden_search with types [\"charter\"] lists them)."),
+  quest: z.string().describe("The quest's label — the same one garden_record_sitting will use at the end of this run."),
+  phase: z.number().int().min(1).describe("The position, starting at 1, of the phase you are on (or have just finished)."),
+  status: z.enum(["working", "waiting", "done", "failed"]).describe('"working" while you do the phase, "waiting" when you need the user, "done" when the phase is finished, "failed" if the run stops here.'),
+  note: z.string().max(280).optional().describe("One short line for the user about where things stand (optional)."),
+});
+
 export const writeNoteInput = z.object({
   id: z.string().optional().describe("The item to write to: a note (its body), or a database, folder, file or chat (its notes panel). Omit to CREATE a new note."),
   title: z.string().optional().describe("Title for a new note (required when id is omitted)."),
@@ -461,6 +473,24 @@ export const dependencyRequestInput = z.object({
   demoId: demoIdField,
   name: z.string().min(1).max(214).describe('The npm package name, e.g. "chart.js" or "@scope/name". Registry packages only — never a git, tarball, file or link spec.'),
   reason: z.string().min(1).max(500).describe("Why the demo needs it — the owner reads this when deciding."),
+});
+
+/**
+ * The edit card's Revert (MCP-APPS-PLAN §2.3). App-only: the card passes back
+ * exactly what the garden gave it, and the garden decides whether it is safe.
+ */
+export const revertEditInput = z.object({
+  id,
+  version: z.number().int().min(1).describe("The history version from the edit card (the earlier copy of the note to restore)."),
+  expect: z.string().min(1).max(64).describe("The fingerprint from the edit card; the revert only runs if the note still reads exactly as the AI left it."),
+});
+
+/**
+ * The note card's own call (MCP-APPS-PLAN §2): "is this item still where the
+ * card says?" Registered app-only, so the model never sees it in its tool list.
+ */
+export const itemStatusInput = z.object({
+  id,
 });
 
 export const dependencyStatusInput = z.object({

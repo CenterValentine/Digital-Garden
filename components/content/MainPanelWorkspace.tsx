@@ -30,6 +30,9 @@ import { useSpringTabs } from "./use-spring-tabs";
 import { useExtensionShellControllers } from "@/lib/extensions/client-registry";
 import type { ContentDetailResponse } from "@/lib/domain/content/api-types";
 import { useContentAnchorStore } from "@/state/content-anchor-store";
+import { useAiOpenRequests } from "@/lib/features/content/use-ai-open-requests";
+import { useWebMcp } from "@/lib/features/content/use-webmcp";
+import { useNativeOpenContent } from "@/lib/features/content/use-native-open-content";
 
 // Initial content from server-side cache hit (page-level SSR). When the URL
 // names a content id that the server already had in its cache, the page
@@ -252,6 +255,12 @@ export function MainPanelWorkspace({
   const restoreWorkspace = useContentStore((state) => state.restoreWorkspace);
   const setSelectedContentId = useContentStore((state) => state.setSelectedContentId);
   const shellControllers = useExtensionShellControllers();
+  // Desktop deep links open here in place instead of reloading the window.
+  useNativeOpenContent();
+  // Notes an AI asked to show the user (garden_open), picked up while the workspace is in use.
+  useAiOpenRequests();
+  // The garden as tools for in-browser agents (WebMCP); does nothing in a browser without it.
+  useWebMcp();
   // Route focus (/content/focus/) OR the in-place mobile focus toggle both hide
   // the workspace bar + shell controllers below.
   const mobileFocus = useMobileUiStore((state) => state.focusMode);

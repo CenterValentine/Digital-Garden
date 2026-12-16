@@ -1,0 +1,6 @@
+---
+date: 2026-12-14
+branch: feat/mcp-apps
+---
+
+**December 14, 2026** *(branch `feat/mcp-apps`; new gate `mcp:runs:check` (43 mutants, all caught; three survivors on the first pass each closed a real gap); MCP-APPS-PLAN §5.2, P5 Way A)* — **Charter runs report their progress.** When ChatGPT or Claude runs one of your charters, the work happens in that AI's own chat, so the garden used to hear about it once, at the very end. A new tool, `garden_record_phase`, lets the AI say "I'm on phase 3 of 5" as it goes. The garden keeps that for two hours (thirty minutes once the run is finished), so a chat that dies partway leaves a trail: the next chat that reads the charter is told a run reached phase 3 and can continue it or start over. Closing the run with `garden_record_sitting` clears the trail. The progress record lives in Redis rather than the database, so there is no migration; if Redis is not configured the tool says nothing was recorded instead of pretending. Phases are checked against the charter's real phase count, a token needs the same write grant as the sitting, and the tool stores no rows or note content, only progress. Not built: showing the run in the app (there is no charter run view yet, so where it belongs is an open design question). Owner smoke on production owed (BACKLOG).

@@ -42,6 +42,7 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { useLongPress } from "@/components/common/useLongPress";
+import { copyContentIds } from "@/components/content/toolbar/copy-content-id";
 import { useContextMenuStore } from "@/state/context-menu-store";
 import { useContentStore } from "@/state/content-store";
 import { useTreeStateStore } from "@/state/tree-state-store";
@@ -841,6 +842,12 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
         // no content ids to copy or move.
         onCopy: !isPeopleNode ? (ids: string[]) => {
           void copyTreeItems(clipboardItems(ids), "copy");
+        } : undefined,
+        // A mirror/window row's id is a projection; the id worth copying is the
+        // content's own — the same resolution the clipboard uses. Non-content
+        // ids (people nodes, virtual tabs) are dropped by copyContentIds.
+        onCopyId: !isPeopleNode ? (ids: string[]) => {
+          void copyContentIds(ids.map(contentIdOfRowId));
         } : undefined,
         onCut: !isPeopleNode ? (ids: string[]) => {
           void copyTreeItems(clipboardItems(ids), "cut");

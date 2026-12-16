@@ -39,7 +39,7 @@ import {
 } from "@/extensions/live-demos/lib/host";
 
 /** Routes that require an active session */
-const PROTECTED_PREFIXES = ["/content", "/settings", "/admin"];
+const PROTECTED_PREFIXES = ["/content", "/settings", "/admin", "/approve/"];
 
 const MULTITENANT_ENABLED = process.env.MULTITENANT_ENABLED === "true";
 const PLATFORM_DOMAIN = process.env.PLATFORM_DOMAIN?.trim().toLowerCase();
@@ -285,7 +285,10 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const hasSession = request.cookies.has("session_token");
   if (hasSession) return nextWithInjectedHeaders(injectedHeaders);
 
+  // `redirect` is what the sign-in page reads (it validates it with
+  // safeRedirectPath). Carry the query too: `/content?content=<id>` — a deep
+  // link, the /open launcher's fallback — must land on that item after sign-in.
   const signInUrl = new URL("/sign-in", request.url);
-  signInUrl.searchParams.set("from", pathname);
+  signInUrl.searchParams.set("redirect", `${pathname}${request.nextUrl.search}`);
   return NextResponse.redirect(signInUrl);
 }

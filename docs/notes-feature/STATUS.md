@@ -63,6 +63,9 @@ Completed work is logged **one file per entry** in [`completions/`](completions/
 
 ## Up Next
 
+### MCP Apps — open in the app, note cards, approvals, runs (planned 2026-12-10, P0/P1/P8 built 2026-12-13)
+Plan: [MCP-APPS-PLAN.md](work-tracking/MCP-APPS-PLAN.md) (branch `feat/mcp-apps`). Owner accepted D1–D22. **Built and gated:** P1 (`/open/<id>` launcher, no-reload desktop opens, `openUrl` on MCP results, `garden open`, sign-in redirect fix, Settings → Links & Desktop), the code side of P0 (`mcp:protocol:check`: both protocol eras served; SDK has no Tasks runtime) and P8 (`robots.txt`, `llms.txt`, `sitemap.xml`, Markdown alternates, Settings → Sites → Search & AI). **Also built:** P2 note card (a versioned `ui://` card on four tools plus the app-only `garden_item_status`; `mcp:apps:check` + `mcp-apps:smoke`). **Next:** P2b, P5 + P6. Owner smoke on production is owed (BACKLOG). The garden skill pack is a separate sprint.
+
 ### Epoch 12: Sprint 54 - Tab Drag + Adaptive Pane Reshaping
 Direct tab dragging between panes, single-pane split targets, and adaptive layout collapse are in progress. Next checkpoint is manual smoke on port `3001`.
 

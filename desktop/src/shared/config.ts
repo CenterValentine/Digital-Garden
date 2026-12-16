@@ -10,7 +10,8 @@
  *
  * Launch at /content (the workspace), not / (the public site). /content is a
  * protected prefix in proxy.ts, so a signed-out launch lands on
- * /sign-in?from=/content and returns to the workspace after sign-in.
+ * /sign-in?redirect=/content (query kept, so /content?content=<id> survives) and
+ * returns there after sign-in.
  */
 
 import { app } from "electron";

@@ -16,7 +16,9 @@ import { logger } from "@/lib/core/logger";
 import { PAYLOAD_STAMP_SELECT, contentUpdatedAt } from "@/lib/domain/content/content-updated-at";
 import { createNoteFromMarkdown } from "@/lib/domain/content/create-note";
 import { markdownToTiptapResult } from "@/lib/domain/content/markdown";
-import { extractSearchTextFromCode } from "@/lib/domain/content/search-text";
+import { extractSearchTextFromCode, extractSearchTextFromTipTap } from "@/lib/domain/content/search-text";
+import { buildNoteEditTarget } from "@/lib/domain/collaboration/note-edit-ops";
+import { buildEditFacts, EDIT_META_KEY } from "../cards/edit-review";
 import { generateUniqueSlug } from "@/lib/domain/content/slug";
 import { validateExternalUrl } from "@/lib/domain/content/external-validation";
 import { NoteEditRefused, writeNoteContent } from "@/lib/domain/content/write-note-content";
@@ -125,10 +127,33 @@ export async function writeNote(
     try {
       const result = await writeNoteContent({ contentId: node.id, ownerId: scope.userId, mode, content: json, destructiveApproved: false });
       const updatedAt = await stampAfter(node.id);
-      return ok(
+      const receipt = ok(
         `${mode === "append" ? "Appended to" : "Replaced"} "${node.title}"${slot} (${node.id}) via ${result.route}: ${result.blocksBefore} → ${result.blocksAfter} blocks, ${result.charsBefore} → ${result.charsAfter} chars. Now updatedAt ${updatedAt}.${result.mayBeMaskedInOpenEditor ? " The note is open in an editor that may not show this until it reloads." : ""}${conversion.degraded ? " Some markdown was kept as plain paragraphs." : ""}`,
         { id: node.id, contentType: node.contentType, slot: node.contentType === "note" ? "note" : "notesPanel", mode, route: result.route, blocksBefore: result.blocksBefore, blocksAfter: result.blocksAfter, updatedAt, degraded: conversion.degraded }
       );
+      // The edit review card's facts (MCP-APPS-PLAN §2.3). `_meta` only: the model
+      // never reads the history version or the fingerprint. A notes panel (not a
+      // note) has no Revert — its history is not recorded.
+      if (node.contentType !== "note") return receipt;
+      const canRevert = typeof result.historyVersion === "number" && result.snapshot !== null;
+      const expectedText = canRevert
+        ? extractSearchTextFromTipTap(buildNoteEditTarget(result.snapshot as JSONContent, { mode, content: json }).target)
+        : undefined;
+      return {
+        ...receipt,
+        _meta: {
+          [EDIT_META_KEY]: buildEditFacts({
+            version: result.historyVersion,
+            mode,
+            at: new Date(),
+            expectedText,
+            blocksBefore: result.blocksBefore,
+            blocksAfter: result.blocksAfter,
+            charsBefore: result.charsBefore,
+            charsAfter: result.charsAfter,
+          }),
+        },
+      };
     } catch (error) {
       if (error instanceof NoteEditRefused) {
         return refuse(`${error.message} Over MCP a destructive rewrite is never approved automatically: append instead, or ask the user to make the change in the app.`, { refusedBy: "shrink-guard" });

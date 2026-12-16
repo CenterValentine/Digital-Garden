@@ -117,7 +117,11 @@ async function main() {
     ["lib/domain/ai/charters/render.ts", /stripCommentMarks\(/],
     ["lib/domain/browser-extension/service.ts", /stripCommentMarks\(/],
     ["lib/domain/mcp/read.ts", /stripCommentMarks\(/],
-    ["components/public/TipTapContent.tsx", /stripCommentMarks\(/],
+    // The published page and its Markdown alternates strip through ONE seam
+    // (public-safe-body.ts); the page must call it, and it must strip.
+    ["components/public/TipTapContent.tsx", /publicSafeBody\(/],
+    ["lib/domain/content/public-safe-body.ts", /stripCommentMarks\(/],
+    ["lib/domain/publishing/agent-readable.ts", /publicSafeBody\(/],
     ["lib/domain/export/converters/html.ts", /stripCommentMarks\(/],
     // A duplicated note gets no threads, so its copy carries no anchors.
     ["app/api/content/content/duplicate/route.ts", /stripCommentMarks\(/],

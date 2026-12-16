@@ -6,6 +6,14 @@
  */
 
 import { z } from "zod";
+import {
+  AI_OPEN_VALUES,
+  DEFAULT_AI_OPEN,
+  DEFAULT_OPEN_IN,
+  DEFAULT_PLACEMENT,
+  OPEN_IN_VALUES,
+  PLACEMENT_VALUES,
+} from "@/lib/domain/content/open-link-preferences";
 
 // UI Settings Schema
 const uiSettingsSchema = z
@@ -413,6 +421,45 @@ const studioSettingsSchema = z
   })
   .optional();
 
+// How garden links open (MCP-APPS-PLAN §1.6). Values live in ONE place,
+// lib/domain/content/open-link-preferences.ts; JSON column, so no migration.
+const linksSettingsSchema = z
+  .object({
+    openIn: z.enum(OPEN_IN_VALUES).optional(),
+    placement: z.enum(PLACEMENT_VALUES).optional(),
+    aiOpen: z.enum(AI_OPEN_VALUES).optional(),
+  })
+  .optional();
+
+// What a site owner asks of crawlers, per site (MCP-APPS-PLAN §8, D21). Keyed by
+// tenant id; a missing field means its default (lib/domain/publishing/agent-readable.ts).
+const agentAccessSettingsSchema = z
+  .object({
+    sites: z
+      .record(
+        z.string(),
+        z.object({
+          search: z.boolean().optional(),
+          aiInput: z.boolean().optional(),
+          aiTrain: z.boolean().optional(),
+          // Different rules for one page and everything under it (agent-readable.ts: normalizeOverrides).
+          overrides: z
+            .array(
+              z.object({
+                path: z.string().max(200),
+                search: z.boolean().optional(),
+                aiInput: z.boolean().optional(),
+                aiTrain: z.boolean().optional(),
+              }),
+            )
+            .max(20)
+            .optional(),
+        }),
+      )
+      .optional(),
+  })
+  .optional();
+
 // Complete Settings Schema
 export const userSettingsSchema = z.object({
   version: z.number().default(1),
@@ -429,6 +476,8 @@ export const userSettingsSchema = z.object({
   flashcards: flashcardsSettingsSchema,
   notifications: notificationsSettingsSchema,
   studio: studioSettingsSchema,
+  links: linksSettingsSchema,
+  agentAccess: agentAccessSettingsSchema,
 });
 
 export type UserSettings = z.infer<typeof userSettingsSchema>;
@@ -744,4 +793,10 @@ export const DEFAULT_SETTINGS: UserSettings = {
     audioOverviewLength: "standard",
     slideCount: 12,
   },
+  links: {
+    openIn: DEFAULT_OPEN_IN,
+    placement: DEFAULT_PLACEMENT,
+    aiOpen: DEFAULT_AI_OPEN,
+  },
+  agentAccess: { sites: {} },
 };
