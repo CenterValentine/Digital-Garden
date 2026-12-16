@@ -79,7 +79,7 @@ const ORIGIN = "https://garden.example";
 const FACTS: CardFacts = { id: ID, type: "note", title: "Trip plan", path: ["Travel", "2027"], updatedAt: "2026-12-13T10:00:00.000Z" };
 
 // ── 1 + 2. The card never replaces the link, and adds nothing the model reads ──
-const linked = withOpenUrl(ok("Wrote the note.", { id: ID }), ORIGIN, ID);
+const linked = withOpenUrl(ok("Wrote the note.", { id: ID }), ORIGIN, ID, "ask");
 const carded = withCardMeta(linked, FACTS);
 check(JSON.stringify(carded.content) === JSON.stringify(linked.content), "the card leaves `content` exactly as the link layer made it");
 check(JSON.stringify(carded.structuredContent) === JSON.stringify(linked.structuredContent), "the card leaves `structuredContent` exactly as the link layer made it");
@@ -251,7 +251,7 @@ for (const tool of CARD_TOOLS) {
 }
 check((server.match(/_meta: CARD_TOOL_META/g) ?? []).length === CARD_TOOLS.length, "no other tool links to the card");
 const wrapper = /function withCardSession[\s\S]*?\n}\n/.exec(server)?.[0] ?? "";
-check(/withOpenUrl\(result, s\.principal\.origin, itemId\)/.test(wrapper), "withCardSession adds the link first");
+check(/withOpenUrl\(result, s\.principal\.origin, itemId, /.test(wrapper), "withCardSession adds the link first");
 check(/withCardMeta\(linked,/.test(wrapper), "withCardSession then adds the card to the linked result");
 check(/cardFacts\(s\.scope, itemId\)/.test(wrapper), "the card's facts are read through the token's scope");
 check(/_meta: APP_ONLY_TOOL_META/.test(block("garden_item_status")) && /annotations: READ/.test(block("garden_item_status")), "the status helper is app-only and read-only where it's registered");

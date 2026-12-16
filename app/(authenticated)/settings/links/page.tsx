@@ -112,7 +112,7 @@ export default function LinksSettingsPage() {
       >
         <SettingRow
           label="Open garden links in"
-          info="Where a garden link opens when you click it in ChatGPT, Claude, email or anywhere else. “Ask each time” shows a choice every time, so you pick the app or the browser."
+          info="Where a garden link opens when you click it in ChatGPT, Claude, email or anywhere else. “Desktop app” goes straight to the app, with no browser tab in between. “Ask each time” shows a choice every time, so you pick the app or the browser. An AI you have connected hands you this kind of link first, and can offer the other when it helps (no app on your phone, for example)."
           layout="stack"
         >
           <RadioCardGroup

@@ -343,7 +343,9 @@ export const NOTE_CARD_HTML = String.raw`<!doctype html>
     var sc = result.structuredContent && typeof result.structuredContent === "object" ? result.structuredContent : {};
     var facts = meta && typeof meta === "object" ? meta : {};
     itemId = typeof facts.id === "string" ? facts.id : typeof sc.id === "string" ? sc.id : null;
-    openUrl = safeOpenUrl(sc.openUrl);
+    // openUrl is the person's choice and may be the desktop scheme, which a host
+    // will not open from a card: fall back to the https launcher link beside it.
+    openUrl = safeOpenUrl(sc.openUrl) || safeOpenUrl(sc.openUrls && sc.openUrls.launcher);
     shown = {
       title: typeof facts.title === "string" ? facts.title : typeof sc.title === "string" ? sc.title : "Untitled",
       path: facts.path,

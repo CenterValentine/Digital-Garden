@@ -23,6 +23,7 @@ import {
 import { z } from "zod";
 import { hasCapability, principalFrom, type McpPrincipal } from "./auth";
 import { McpScope } from "./jurisdiction";
+import { openInFor } from "./open-in";
 import { linkedItemId, needsCapability, ok, refuse, withOpenUrl, withOpenUrlTemplate, type McpToolResult } from "./results";
 import {
   changeColumnsInput,
@@ -110,7 +111,7 @@ Writes need the token's capability and are named for their consent model: garden
 Two writable text slots on every item: its NOTES (a note's body, or the notes panel of a database, folder, file or chat — garden_write_note with the item's id) and its AI CONTEXT (garden_update_ai_context). Notes are what the user reads; context is what agents read. A summary or write-up the user asks for goes in the notes unless they say "context" or "AI context"; then say in your reply that the context can be updated too. If the request names both, or you cannot tell which reader is meant, ask before writing.
 Leave any \`\`\`dg-block fences exactly as read. Never create at the garden root. Chats are a separate tool pair (garden_chats_search, garden_chat_read) and read-only.
 Items marked CHARTER are the user's operating procedures for recurring tasks. When one is involved, read it with garden_read (its default read is the compiled procedure) and follow it — standing rules always, phases in order — rather than summarising it or improvising.
-Results that name an item end with "Open in the garden: <link>" (structuredContent.openUrl; lists give one openUrlTemplate). After you create or change something, offer that link so the user can open it in the app.
+Results that name an item end with "Open in the garden: <link>" (structuredContent.openUrl; lists give one openUrlTemplate). The first link is the way the user chose to open garden links (their desktop app, their browser, or a page that asks); the line names the other ways beside it (structuredContent.openUrls). Offer the first link by default. Present another when it serves the user better: they ask for the browser or the app, they are on a phone or have no desktop app, or a link did not open. After you create or change something, offer that link so the user can open it.
 n8n Flows (workflows the user authors in n8n's editor; find them with garden_search types ["workflow"]): garden_n8n_read gives the workflow JSON and its version; garden_n8n_edit changes it by ops with expectVersion (all or nothing; refused with the current copy if the user saved meanwhile) — read before you edit, change only what was asked, and keep the garden's Webhook trigger and DG callback steps; garden_n8n_runs shows recent runs' status and errors; garden_n8n_create starts a new flow in a folder. An active flow's edits are live at once — say so.
 If a tool fails twice with the same internal error, or a result contradicts what you just read, file it with garden_report_issue (never paste note content), then continue on a safer path.
 ${DEMO_SERVER_INSTRUCTIONS}`;
@@ -210,7 +211,8 @@ function withLinkedSession<A>(
   return withSession(async (s, args, ctx) => {
     const result = await fn(s, args, ctx);
     notePresence(s, linkedItemId(args, result), action, result);
-    return withOpenUrl(result, s.principal.origin, linkedItemId(args, result));
+    const itemId = linkedItemId(args, result);
+    return withOpenUrl(result, s.principal.origin, itemId, itemId ? await openInFor(s.principal.userId) : "ask");
   });
 }
 
@@ -229,7 +231,7 @@ function withCardSession<A>(
     const result = await fn(s, args, ctx);
     const itemId = linkedItemId(args, result);
     notePresence(s, itemId, action, result);
-    const linked = withOpenUrl(result, s.principal.origin, itemId);
+    const linked = withOpenUrl(result, s.principal.origin, itemId, itemId ? await openInFor(s.principal.userId) : "ask");
     return withCardMeta(linked, itemId ? await cardFacts(s.scope, itemId) : null);
   });
 }
@@ -238,7 +240,10 @@ function withCardSession<A>(
 function withListedSession<A>(
   fn: (s: Session, args: A, ctx: ServerContext) => Promise<ToolReturn>
 ): (args: A, ctx: ServerContext) => Promise<ToolReturn> {
-  return withSession(async (s, args, ctx) => withOpenUrlTemplate(await fn(s, args, ctx), s.principal.origin));
+  return withSession(async (s, args, ctx) => {
+    const result = await fn(s, args, ctx);
+    return withOpenUrlTemplate(result, s.principal.origin, await openInFor(s.principal.userId));
+  });
 }
 
 function requireCapability(s: Session, cap: Parameters<typeof hasCapability>[1], action: string): McpToolResult | null {
