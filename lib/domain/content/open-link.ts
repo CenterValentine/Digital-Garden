@@ -8,6 +8,11 @@
  * is unverified (any app can register it), undocumented through ChatGPT's
  * `openExternal`, and dead on a machine without the app; `https` works everywhere.
  *
+ * The launcher is the default for a person who chose "Ask each time". Someone who
+ * chose the app or the browser gets that link DIRECTLY from MCP results
+ * (`digitalgarden://open/<uuid>` or `/open/<uuid>/web`), with the other offered
+ * beside it, so the model can present either deliberately (results.ts `openLinkSet`).
+ *
  * Rules pinned by `pnpm open-link:check`:
  *   - the id is a UUID, lowercased, and travels in the PATH (ChatGPT mobile strips
  *     query parameters from links it opens);
@@ -21,6 +26,9 @@
 export const DESKTOP_URL_SCHEME = "digitalgarden";
 
 export const OPEN_LINK_PREFIX = "/open/";
+
+/** Added to a launcher path for the link that goes straight to the web workspace. */
+export const BROWSER_LINK_SUFFIX = "/web";
 
 const CONTENT_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -41,6 +49,15 @@ export function openLinkPath(contentId: string): string {
 /** Absolute launcher URL on `baseUrl` (an origin such as `https://thinketh.is`). */
 export function openLinkUrl(baseUrl: string, contentId: string): string {
   return new URL(openLinkPath(contentId), baseUrl).toString();
+}
+
+/**
+ * `https://<app>/open/<uuid>/web`: straight to the web workspace, never the app.
+ * Server-redirected (app/open/[id]/web/route.ts), so it works where a launcher
+ * script would not run, and the id still travels in the PATH.
+ */
+export function browserOpenLinkUrl(baseUrl: string, contentId: string): string {
+  return new URL(`${openLinkPath(contentId)}${BROWSER_LINK_SUFFIX}`, baseUrl).toString();
 }
 
 /** `digitalgarden://open/<uuid>`: what the launcher hands the desktop app. */

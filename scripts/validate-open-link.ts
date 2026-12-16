@@ -24,6 +24,12 @@
  *      off on its own; the desktop hook applies "Where in the app" at the moment a
  *      link arrives; the settings are registered (schema, defaults, store, page,
  *      sidebar) and every row carries an (i).
+ *   9. THE LINK STYLE IS THE PERSON'S CHOICE, THE OTHER IS ALWAYS OFFERED. An MCP
+ *      result's first link follows "Open garden links in" (desktop → the app
+ *      scheme, no browser tab; browser → `/open/<id>/web`; ask → the launcher),
+ *      the line names the other ways so the model can present one on purpose, and
+ *      `/open/<id>/web` is a server redirect to the workspace that never reads the
+ *      database and can't leave the site.
  *   7. EVERY MCP RESULT THAT NAMES AN ITEM LINKS TO IT. Single-item tools end
  *      with `openUrl` (text + structuredContent); lists carry one
  *      `openUrlTemplate`. Errors, refusals and non-UUIDs get no link. The
@@ -35,6 +41,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   DESKTOP_URL_SCHEME,
+  browserOpenLinkUrl,
   desktopOpenLink,
   normalizeContentId,
   openLinkPath,
@@ -172,23 +179,62 @@ for (const file of [
 
 // ── 7. MCP results link to their item ───────────────────────────────────────
 const ORIGIN = "https://garden.example";
-const linked = withOpenUrl(ok("Read it.", { id: ID }), ORIGIN, ID.toUpperCase());
+const linked = withOpenUrl(ok("Read it.", { id: ID }), ORIGIN, ID.toUpperCase(), "ask");
 check(linked.structuredContent?.openUrl === `${ORIGIN}/open/${ID}`, "withOpenUrl puts openUrl in structuredContent");
 const lastText = (r: McpToolResult) => {
   const b = r.content[r.content.length - 1];
   return b && b.type === "text" ? b.text : "";
 };
-check(lastText(linked) === `${OPEN_URL_LABEL} ${ORIGIN}/open/${ID}`, "withOpenUrl adds the link as the last text line");
+check(lastText(linked).startsWith(`${OPEN_URL_LABEL} ${ORIGIN}/open/${ID} `), "withOpenUrl adds the link as the last text line");
 check(linked.structuredContent?.id === ID, "withOpenUrl keeps the result's own fields");
 const refused = refuse("No.");
-check(withOpenUrl(refused, ORIGIN, ID) === refused, "a refusal gets no link");
-const noId = ok("x");
-check(withOpenUrl(noId, ORIGIN, "My Table") === noId, "a non-UUID gets no link");
-const input = { inputRequired: true };
-check(withOpenUrl(input, ORIGIN, ID) === input, "an input request passes through");
-const listedResult = withOpenUrlTemplate(ok("hits", { hits: [] }), `${ORIGIN}/`);
-check(listedResult.structuredContent?.openUrlTemplate === `${ORIGIN}/open/{id}`, "lists carry one /open/{id} template");
-check(withOpenUrlTemplate(refused, ORIGIN) === refused, "a refused list gets no template");
+for (const pref of OPEN_IN_VALUES) {
+  check(withOpenUrl(refused, ORIGIN, ID, pref) === refused, `a refusal gets no link (${pref})`);
+  const noId = ok("x");
+  check(withOpenUrl(noId, ORIGIN, "My Table", pref) === noId, `a non-UUID gets no link (${pref})`);
+  const input = { inputRequired: true };
+  check(withOpenUrl(input, ORIGIN, ID, pref) === input, `an input request passes through (${pref})`);
+}
+
+// 9. The link style follows the person's choice, and the other way is always named.
+const DESKTOP = `${DESKTOP_URL_SCHEME}://open/${ID}`;
+const BROWSER = `${ORIGIN}/open/${ID}/web`;
+const LAUNCHER = `${ORIGIN}/open/${ID}`;
+check(browserOpenLinkUrl(ORIGIN, ID.toUpperCase()) === BROWSER, "the browser link is /open/<uuid>/web, id lowercased, in the path");
+const styled = Object.fromEntries(
+  OPEN_IN_VALUES.map((pref) => [pref, withOpenUrl(ok("Read it.", { id: ID }), ORIGIN, ID, pref)]),
+) as Record<(typeof OPEN_IN_VALUES)[number], McpToolResult>;
+check(styled.desktop.structuredContent?.openUrl === DESKTOP, "desktop: openUrl is the app link, no browser tab on the way");
+check(styled.browser.structuredContent?.openUrl === BROWSER, "browser: openUrl is the direct browser link");
+check(styled.ask.structuredContent?.openUrl === LAUNCHER, "ask: openUrl is the launcher, which asks");
+for (const pref of OPEN_IN_VALUES) {
+  const urls = styled[pref].structuredContent?.openUrls as Record<string, string> | undefined;
+  check(urls?.desktop === DESKTOP && urls?.browser === BROWSER && urls?.launcher === LAUNCHER, `${pref}: openUrls names every way to open it`);
+  const line = lastText(styled[pref]);
+  check(line.startsWith(`${OPEN_URL_LABEL} ${urls?.[pref === "ask" ? "launcher" : pref]} `), `${pref}: the person's choice is the FIRST link on the line`);
+  check(line.includes(DESKTOP) && line.includes(BROWSER), `${pref}: the line names the app AND the browser link, so the model can choose`);
+  check(!line.includes("\n"), `${pref}: still ONE line`);
+}
+// The browser link starts with the launcher's path, so take it out before looking for the launcher.
+const withoutBrowser = (r: McpToolResult) => lastText(r).split(BROWSER).join("");
+check(!withoutBrowser(styled.desktop).includes(LAUNCHER) && !withoutBrowser(styled.browser).includes(LAUNCHER), "a direct choice does not spend tokens on the launcher too");
+
+const listedResult = withOpenUrlTemplate(ok("hits", { hits: [] }), `${ORIGIN}/`, "ask");
+check(listedResult.structuredContent?.openUrlTemplate === `${ORIGIN}/open/{id}`, "lists carry one /open/{id} template (ask)");
+const listedDesktop = withOpenUrlTemplate(ok("hits", { hits: [] }), ORIGIN, "desktop");
+check(listedDesktop.structuredContent?.openUrlTemplate === `${DESKTOP_URL_SCHEME}://open/{id}`, "lists carry ONE app template for a desktop choice");
+const listedBrowser = withOpenUrlTemplate(ok("hits", { hits: [] }), ORIGIN, "browser");
+check(listedBrowser.structuredContent?.openUrlTemplate === `${ORIGIN}/open/{id}/web`, "lists carry ONE browser template for a browser choice");
+const templates = listedDesktop.structuredContent?.openUrlTemplates as Record<string, string> | undefined;
+check(!!templates && Object.values(templates).every((t) => t.includes("{id}")), "every list template keeps its {id} placeholder");
+check(lastText(listedDesktop).includes("{id}") && lastText(listedDesktop).includes(`${ORIGIN}/open/{id}/web`), "the list line names the other way too");
+check(withOpenUrlTemplate(refused, ORIGIN, "desktop") === refused, "a refused list gets no template");
+
+// The browser link: a redirect, not a page.
+const webRoute = read("app/open/[id]/web/route.ts");
+check(/normalizeContentId\(/.test(webRoute) && /notFound\(\)/.test(webRoute), "the browser route 404s on a non-UUID");
+check(/Location:\s*workspacePathFor\(contentId\)/.test(webRoute), "the browser route redirects only to the workspace path built from the id");
+check(!/prisma|searchParams|req\.url|\.nextUrl/.test(webRoute.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "")), "the browser route reads no database, no query, no request URL");
 
 const OTHER = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
 check(linkedItemId({ id: OTHER }, ok("created", { id: ID })) === ID, "the result's own id wins over the input's");
@@ -228,9 +274,18 @@ for (const tool of [
 for (const tool of ["garden_search", "garden_list_tree"]) {
   check(wrappedBy(tool) === "withListedSession", `${tool} result carries the openUrlTemplate (found ${wrappedBy(tool)})`);
 }
-check(/withOpenUrl\(result, s\.principal\.origin, linkedItemId\(args, result\)\)/.test(mcpServer), "withLinkedSession links the item linkedItemId finds");
+check(/withOpenUrl\(result, s\.principal\.origin, itemId, itemId \? await openInFor\(s\.principal\.userId\) : "ask"\)/.test(mcpServer), "withLinkedSession links the item linkedItemId finds, in the person's chosen style");
+check(/withOpenUrl\(result, s\.principal\.origin, itemId, itemId \? await openInFor/.test(mcpServer.slice(mcpServer.indexOf("function withCardSession"))), "withCardSession links in the person's chosen style");
+check(/withOpenUrlTemplate\(result, s\.principal\.origin, await openInFor\(s\.principal\.userId\)\)/.test(mcpServer), "withListedSession templates in the person's chosen style");
+const openIn = read("lib/domain/mcp/open-in.ts");
+const openInCatch = /catch \(error\) \{[\s\S]*?\n  \}/.exec(openIn)?.[0] ?? "";
+check(/resolveOpenIn\(settings\.links\?\.openIn, null\)/.test(openIn), "the link style comes from the saved choice");
+check(/return resolveOpenIn\(null, null\)/.test(openInCatch) && !/\bthrow\b/.test(openInCatch), "an unreadable setting falls back to the default instead of failing the tool");
 const instructions = /SERVER_INSTRUCTIONS = `[\s\S]*?`;/.exec(mcpServer)?.[0] ?? "";
 check(/Open in the garden/.test(instructions) && /offer that link/.test(instructions), "the server instructions name the link and tell the model to offer it");
+check(/first link is the way the user chose/.test(instructions) && /Present another when/.test(instructions), "the server instructions tell the model the first link is the user's choice and when to present another");
+const card = read("lib/domain/mcp/cards/note-card.ts");
+check(/safeOpenUrl\(sc\.openUrl\)\s*\|\|\s*safeOpenUrl\(sc\.openUrls/.test(card), "the note card falls back to the https launcher link when the chosen link is the app scheme");
 
 // ── 8. The person's choice ──────────────────────────────────────────────────
 check(DEFAULT_OPEN_IN === "desktop" && DEFAULT_PLACEMENT === "tab", "defaults: try the desktop app, open as a new tab");

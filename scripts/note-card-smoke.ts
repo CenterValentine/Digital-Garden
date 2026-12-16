@@ -192,6 +192,20 @@ async function main() {
     check((await frame.locator("#title").textContent()) === "From structured", "without card facts the card falls back to structuredContent");
   }
 
+  // 7b. The person chose the desktop app, so openUrl is the app scheme: a host won't open that from a
+  // card, so the card follows the https launcher link beside it. An app link with nothing beside it stays blocked.
+  {
+    const LAUNCHER = OPEN;
+    const appLink = `digitalgarden://open/${ID}`;
+    const withBoth = { content: [], structuredContent: { id: ID, title: "App choice", openUrl: appLink, openUrls: { desktop: appLink, launcher: LAUNCHER } } };
+    const frame = await mount(page, { hostCapabilities: {}, result: withBoth });
+    await frame.waitForSelector("#card:not([hidden])", { timeout: 5000 }).catch(() => undefined);
+    check((await frame.locator("#open").getAttribute("href")) === LAUNCHER, "an app-scheme openUrl falls back to the https launcher link beside it");
+    const alone = await mount(page, { hostCapabilities: {}, result: { content: [], structuredContent: { id: ID, title: "App only", openUrl: appLink } } });
+    await alone.waitForSelector("#card:not([hidden])", { timeout: 5000 }).catch(() => undefined);
+    check((await alone.locator("#open").getAttribute("href")) === null, "an app-scheme link with no https link beside it is never followed from a card");
+  }
+
   // 8. The edit review: Keep, Revert, refusals, a host that can't call tools, an expired window.
   const NOW = Date.now();
   const edit = (over: Record<string, unknown> = {}) => ({

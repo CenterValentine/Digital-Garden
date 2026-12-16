@@ -68,7 +68,9 @@ async function main() {
   expect(entries.length > 0, `garden_list_tree returned ${entries.length} entries`);
   // MCP-APPS-PLAN §1.3: links name the origin the client reached.
   const origin = new URL(url).origin;
-  expect(structured(tree).openUrlTemplate === `${origin}/open/{id}`, `the tree carries one open-link template (${String(structured(tree).openUrlTemplate)})`);
+  // The first link follows the user's "Open garden links in"; every way is always present.
+  const treeTemplates = structured(tree).openUrlTemplates as Record<string, string> | undefined;
+  expect(treeTemplates?.launcher === `${origin}/open/{id}` && Object.values(treeTemplates ?? {}).includes(String(structured(tree).openUrlTemplate)), `the tree carries one open-link template per way (${String(structured(tree).openUrlTemplate)})`);
 
   const dbs = await client.callTool({ name: "garden_search", arguments: { query: "", types: ["data"], limit: 5 } });
   const dbHits = (structured(dbs).hits as Array<{ id: string; title: string }>) ?? [];
@@ -84,8 +86,8 @@ async function main() {
     expect(sc.type === "note" && typeof sc.updatedAt === "string", `garden_read note "${noteHits[0].title}" with updatedAt`);
     expect("aiContext" in sc && "backlinks" in sc && "outline" in sc, "read carries aiContext, backlinks and outline");
     expect(typeof sc.body === "string" && text(r).includes(sc.body), "structured body is the same markdown as the text block (clients that show only structuredContent need it)");
-    const openUrl = `${origin}/open/${noteHits[0].id}`;
-    expect(sc.openUrl === openUrl && text(r).includes(`Open in the garden: ${openUrl}`), `the read links to the note in both channels (${String(sc.openUrl)})`);
+    const openUrls = sc.openUrls as Record<string, string> | undefined;
+    expect(openUrls?.launcher === `${origin}/open/${noteHits[0].id}` && Object.values(openUrls ?? {}).includes(String(sc.openUrl)) && text(r).includes(`Open in the garden: ${String(sc.openUrl)}`), `the read links to the note in both channels (${String(sc.openUrl)})`);
     const res = await client.readResource({ uri: `garden://note/${noteHits[0].id}` });
     expect(res.contents.length === 1 && typeof (res.contents[0] as { text?: string }).text === "string", "garden://note resource reads");
   }
@@ -166,7 +168,7 @@ async function main() {
       const created = await client.callTool({ name: "garden_write_note", arguments: { title: `MCP smoke ${new Date().toISOString()}`, parentId: folder.id, content: "# Smoke\n\nFirst line." } });
       const cs = structured(created);
       expect(cs.created === true && typeof cs.id === "string", `created note ${cs.id}`);
-      expect(cs.openUrl === `${origin}/open/${String(cs.id)}`, `the write receipt links to the new note (${String(cs.openUrl)})`);
+      expect(Object.values((cs.openUrls as Record<string, string> | undefined) ?? {}).includes(String(cs.openUrl)) && String(cs.openUrl).includes(String(cs.id)), `the write receipt links to the new note (${String(cs.openUrl)})`);
       if (typeof cs.id === "string") {
         const fresh = await client.callTool({ name: "garden_read", arguments: { id: cs.id, parts: ["body"] } });
         const stamp0 = String(structured(fresh).updatedAt ?? "");
