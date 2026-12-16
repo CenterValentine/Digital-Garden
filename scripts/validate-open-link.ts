@@ -278,7 +278,9 @@ check(/withOpenUrl\(result, s\.principal\.origin, itemId, itemId \? await openIn
 check(/withOpenUrl\(result, s\.principal\.origin, itemId, itemId \? await openInFor/.test(mcpServer.slice(mcpServer.indexOf("function withCardSession"))), "withCardSession links in the person's chosen style");
 check(/withOpenUrlTemplate\(result, s\.principal\.origin, await openInFor\(s\.principal\.userId\)\)/.test(mcpServer), "withListedSession templates in the person's chosen style");
 const openIn = read("lib/domain/mcp/open-in.ts");
-check(/resolveOpenIn\(settings\.links\?\.openIn, null\)/.test(openIn) && /catch/.test(openIn), "the link style comes from the saved choice, and an unreadable setting falls back instead of failing the tool");
+const openInCatch = /catch \(error\) \{[\s\S]*?\n  \}/.exec(openIn)?.[0] ?? "";
+check(/resolveOpenIn\(settings\.links\?\.openIn, null\)/.test(openIn), "the link style comes from the saved choice");
+check(/return resolveOpenIn\(null, null\)/.test(openInCatch) && !/\bthrow\b/.test(openInCatch), "an unreadable setting falls back to the default instead of failing the tool");
 const instructions = /SERVER_INSTRUCTIONS = `[\s\S]*?`;/.exec(mcpServer)?.[0] ?? "";
 check(/Open in the garden/.test(instructions) && /offer that link/.test(instructions), "the server instructions name the link and tell the model to offer it");
 check(/first link is the way the user chose/.test(instructions) && /Present another when/.test(instructions), "the server instructions tell the model the first link is the user's choice and when to present another");
