@@ -7,7 +7,7 @@
  * Returns null when no toolbar tools are available.
  */
 
-import { BookmarkPlus, Code2, Download, FolderTree, Layers, Link2, Maximize2, Minimize2, Share2, Upload, Zap } from "lucide-react";
+import { BookmarkPlus, Code2, Copy, Download, FolderTree, Layers, Link2, Maximize2, Minimize2, Share2, Upload, Zap } from "lucide-react";
 import { useToolSurface } from "@/lib/domain/tools";
 import { useCallback, useEffect, useState, type ComponentType } from "react";
 import {
@@ -37,6 +37,7 @@ import { AiContextToggleButton } from "@/extensions/studio/components/AiContextT
 import { useRightPanelCollapseStore } from "@/state/right-panel-collapse-store";
 import { useRightSidebarStateStore } from "@/state/right-sidebar-state-store";
 import { useContentFullscreenStore } from "@/state/content-fullscreen-store";
+import { CopyMenuButton } from "./CopyMenuButton";
 
 /** Content types whose own text the toolbar "Listen" can narrate. */
 const READ_ALOUD_CONTENT_TYPES = new Set(["note", "file", "html", "code"]);
@@ -47,6 +48,7 @@ const READ_ALOUD_CONTENT_TYPES = new Set(["note", "file", "html", "code"]);
 const ICON_MAP: Record<string, ComponentType<{ className?: string }>> = {
   BookmarkPlus,
   Code2,
+  Copy,
   Download,
   FolderTree,
   Layers,
@@ -238,8 +240,20 @@ export function ContentToolbar({ contentId: contentIdProp, inline = false }: Con
           variant="icon"
         />
       )}
-      {/* Tools with order < 70: copy-link, share, save-as-template */}
+      {/* Tools with order < 70: copy (link + ID menu), share, save-as-template */}
       {tools.filter((t) => t.definition.order < 70).map((tool) => {
+        // "copy-link" is the Copy menu: click for every copy option (link, ID),
+        // press and hold for just the link. Same tool, richer button.
+        if (tool.definition.id === "copy-link") {
+          return (
+            <CopyMenuButton
+              key={tool.definition.id}
+              contentId={sourceContentId}
+              onCopyLink={tool.execute}
+              disabled={tool.isDisabled}
+            />
+          );
+        }
         const Icon = ICON_MAP[tool.definition.iconName];
         const isIconOnly = tool.definition.iconOnly ?? false;
         // A toggle's pressed styling is its only affordance in an icon-only
