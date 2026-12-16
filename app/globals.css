@@ -1149,6 +1149,37 @@ nav[class*="fixed"] {
   font-weight: 500;
   color: var(--text-primary);
 }
+/* External-link hover bar (lib/domain/editor/extensions/external-link-hover.ts):
+   the address, then Copy and Open. Reuses the chooser's surface. */
+.external-link-bar-url {
+  max-width: 18rem;
+  padding: 0 0.4rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+.external-link-bar-button {
+  padding: 0.2rem 0.55rem;
+  border: 0;
+  border-radius: 5px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  font: inherit;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.external-link-bar-button--icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+}
+.external-link-bar-button:hover {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+.external-link-bar-button[data-copied="true"] {
+  color: var(--gold-primary);
+}
 .link-view-chooser-group {
   display: flex;
   gap: 2px;
