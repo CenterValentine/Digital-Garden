@@ -49,7 +49,9 @@ async function stableSample(page: Page): Promise<RawEntry[]> {
 test.describe("color census", () => {
   test.skip(!enabled, "Run with `pnpm census` (needs CENSUS=1 and the census fixture).");
   // States are independent; parallel workers keep the run short.
-  test.describe.configure({ mode: "parallel" });
+  // The runner pre-compiles every page, but a dev server can still recompile
+  // (a lazily loaded chunk, a hot reload). Allow for it: goto alone may take 90 s.
+  test.describe.configure({ mode: "parallel", timeout: 240_000 });
 
   for (const def of CENSUS_STATES) {
     test(def.name, async ({ browser, baseURL }, testInfo) => {
@@ -111,7 +113,8 @@ test.describe("color census", () => {
         const dir = join(CENSUS_OUTPUT_DIR, "parts", mode);
         mkdirSync(dir, { recursive: true });
         writeFileSync(join(dir, `${encodeURIComponent(def.name)}.json`), JSON.stringify({ name: def.name, ...record }));
-        await context.close();
+        // Playwright may already have closed it (test timeout); the part file is written either way.
+        await context.close().catch(() => {});
       }
       // A failed capture is judged by census-diff (it fails the run there),
       // so the rest of the states still get recorded.

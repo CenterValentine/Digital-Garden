@@ -83,7 +83,8 @@ export const CENSUS_STATES: CensusStateDef[] = [
     ready: EDITOR,
     act: async (page) => {
       await rowNamed(page, "Second note").click({ button: "right" });
-      await page.locator("[role=menu]").first().waitFor({ timeout: 5000 });
+      // ContextMenu.tsx marks its portal with data-context-menu (it has no role="menu" yet).
+      await page.locator("[data-context-menu]").first().waitFor({ timeout: 5000 });
     },
   },
   { name: "ide-focus", route: "(authenticated)/content/focus/[id]", path: (s) => `/content/focus/${s.noteId}`, ready: EDITOR },
