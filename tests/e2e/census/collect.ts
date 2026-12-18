@@ -13,7 +13,29 @@
  *
  * It reads computed styles, not pixels, so the result is identical on macOS
  * and Linux (no anti-aliasing tolerance needed).
+ *
+ * Except where computed styles can't know the answer: text on a blurred
+ * (glass) panel, a gradient or image, or a translucent overlay. Those carry a
+ * `sample` (the tight text box + the raw text color) and the spec measures
+ * the real pixels behind them (`sampleBackgrounds`, below).
  */
+
+/** Flags whose background a screenshot can settle. */
+export const PIXEL_RESOLVABLE = [
+  "unmeasurable:backdrop",
+  "unmeasurable:bg-image",
+  "unmeasurable:translucent-overlay",
+];
+
+export interface PixelSample {
+  /**
+   * Viewport CSS pixels: x, y, width, height of the text itself. Null while
+   * it is off screen; the spec scrolls it into view (`window.__census`).
+   */
+  rect: [number, number, number, number] | null;
+  /** The text color with element opacity folded into alpha, not yet composited. */
+  fg: [number, number, number, number];
+}
 
 export interface RawEntry {
   key: string;
@@ -25,6 +47,15 @@ export interface RawEntry {
   px: number;
   weight: number;
   flags: string[];
+  sample?: PixelSample;
+}
+
+/** Left on `window` by the last collect, so the spec can reveal off-screen entries. */
+export interface CensusPageHandle {
+  /** Aligned with the returned entries. */
+  els: Element[];
+  placeholder: boolean[];
+  textBox: (el: Element, isPlaceholder: boolean) => [number, number, number, number] | null;
 }
 
 export function collectTextColors(): RawEntry[] {
@@ -157,10 +188,50 @@ export function collectTextColors(): RawEntry[] {
     if (!el || owners.has(el)) continue;
     const tag = el.tagName;
     if (tag === "SCRIPT" || tag === "STYLE" || tag === "NOSCRIPT" || tag === "TEMPLATE") continue;
+    // Dev-only chrome (branch banner, PR checklist) differs per machine and branch.
+    if (el.closest("[data-dev-chrome]")) continue;
     owners.add(el);
   }
 
+  // The box the glyphs occupy (not the element's padding box), clipped to the
+  // viewport; null when nothing of it is on screen or something covers it.
+  const resolvable = new Set([
+    "unmeasurable:backdrop",
+    "unmeasurable:bg-image",
+    "unmeasurable:translucent-overlay",
+  ]);
+  const textBox = (el: Element, isPlaceholder: boolean): [number, number, number, number] | null => {
+    const vw = document.documentElement.clientWidth;
+    const vh = document.documentElement.clientHeight;
+    let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+    if (isPlaceholder) {
+      const box = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      l = box.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft);
+      r = box.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
+      t = box.top + parseFloat(cs.borderTopWidth) + parseFloat(cs.paddingTop);
+      const lineHeight = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2; // "normal" → NaN
+      b = Math.min(box.bottom - parseFloat(cs.borderBottomWidth) - parseFloat(cs.paddingBottom), t + lineHeight);
+    } else {
+      const range = document.createRange();
+      for (const n of el.childNodes) {
+        if (n.nodeType !== Node.TEXT_NODE || !n.textContent?.trim()) continue;
+        range.selectNodeContents(n);
+        const box = range.getBoundingClientRect();
+        if (box.width <= 0 || box.height <= 0) continue;
+        l = Math.min(l, box.left); t = Math.min(t, box.top);
+        r = Math.max(r, box.right); b = Math.max(b, box.bottom);
+      }
+    }
+    l = Math.max(0, l); t = Math.max(0, t); r = Math.min(vw, r); b = Math.min(vh, b);
+    if (!(r - l >= 1 && b - t >= 1)) return null;
+    const hit = document.elementFromPoint((l + r) / 2, (t + b) / 2);
+    if (!hit || !(hit === el || el.contains(hit) || hit.contains(el))) return null;
+    return [l, t, r - l, b - t];
+  };
+
   const entries: RawEntry[] = [];
+  const handle: CensusPageHandle = { els: [], placeholder: [], textBox };
   const seen = new Map<string, number>();
   const push = (el: Element, textValue: string, colorCss: string, extraFlags: string[]) => {
     const rect = el.getBoundingClientRect();
@@ -180,10 +251,17 @@ export function collectTextColors(): RawEntry[] {
     const fg = over([c[0], c[1], c[2], c[3] * opacity], bg.rgb);
     if (opacity < 0.999) flags.add("opacity");
     if (isDisabled(el)) flags.add("disabled");
-    const sample = norm(textValue).slice(0, 48);
-    const base = `${keyPath(el)}::${sample}`;
+    const snippet = norm(textValue).slice(0, 48);
+    const base = `${keyPath(el)}::${snippet}`;
     const nth = (seen.get(base) ?? 0) + 1;
     seen.set(base, nth);
+    // Pixels can settle it only if every reason it's unmeasurable is one a
+    // screenshot answers (a blend mode or text-fill trick is not).
+    const unmeasurable = [...flags].filter((f) => f.startsWith("unmeasurable:"));
+    const eligible = unmeasurable.length > 0 && unmeasurable.every((f) => resolvable.has(f));
+    const box = eligible ? textBox(el, extraFlags.includes("placeholder")) : null;
+    handle.els.push(el);
+    handle.placeholder.push(extraFlags.includes("placeholder"));
     entries.push({
       key: nth === 1 ? base : `${base}#${nth}`,
       text: textValue.replace(/\s+/g, " ").trim().slice(0, 60),
@@ -192,6 +270,7 @@ export function collectTextColors(): RawEntry[] {
       px: Math.round(parseFloat(cs.fontSize) * 10) / 10,
       weight: parseInt(cs.fontWeight, 10) || 400,
       flags: [...flags].sort(),
+      ...(eligible ? { sample: { rect: box, fg: [c[0], c[1], c[2], c[3] * opacity] as [number, number, number, number] } } : {}),
     });
   };
 
@@ -212,5 +291,6 @@ export function collectTextColors(): RawEntry[] {
     push(el, el.placeholder, getComputedStyle(el, "::placeholder").color, ["placeholder"]);
   }
 
+  (window as unknown as { __census?: CensusPageHandle }).__census = handle;
   return entries;
 }

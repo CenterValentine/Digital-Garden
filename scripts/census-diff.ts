@@ -32,7 +32,9 @@ import {
   CENSUS_FORMAT,
   CENSUS_OUTPUT_DIR,
   FIXTURE_VERSION,
+  keepUnchanged,
   notWorse,
+  sameCensus,
   sameLook,
   statusOf,
   type CensusEntry,
@@ -99,7 +101,12 @@ if (flag("update")) {
     process.exit(1);
   }
   mkdirSync(CENSUS_BASELINE_DIR, { recursive: true });
-  for (const m of MODES) writeFileSync(join(CENSUS_BASELINE_DIR, `${m}.json`), JSON.stringify(current[m], null, 1) + "\n");
+  for (const m of MODES) {
+    const path = join(CENSUS_BASELINE_DIR, `${m}.json`);
+    const prev = existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as CensusFile) : null;
+    const same = prev && prev.format === CENSUS_FORMAT && prev.fixtureVersion === FIXTURE_VERSION ? prev : null;
+    writeFileSync(path, JSON.stringify(keepUnchanged(current[m], same), null, 1) + "\n");
+  }
   console.log(`✓ baseline written to ${CENSUS_BASELINE_DIR}`);
   process.exit(0);
 }
@@ -240,8 +247,9 @@ for (const m of MODES) {
 if (flag("check-fresh")) {
   for (const m of MODES) {
     const committed = join(CENSUS_BASELINE_DIR, `${m}.json`);
-    const run = JSON.stringify(current[m], null, 1) + "\n";
-    if (!existsSync(committed) || readFileSync(committed, "utf8") !== run) {
+    // Equivalent, not byte-equal: pixel-sampled entries may wobble within
+    // SAMPLE_TOLERANCE between machines without the baseline being stale.
+    if (!existsSync(committed) || !sameCensus(JSON.parse(readFileSync(committed, "utf8")) as CensusFile, current[m])) {
       problems.push({
         mode: m,
         state: "*",

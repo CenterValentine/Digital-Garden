@@ -33,6 +33,16 @@ export interface CensusSession {
   secondNoteId: string;
 }
 
+export const CENSUS_MODES = ["light", "dark"] as const;
+
+/** What the fixture writes: one isolated user per signed-in state per mode, plus "warm-up". */
+export interface CensusFixture {
+  fixtureVersion: number;
+  users: Record<string, CensusSession>;
+}
+
+export const censusUserKey = (mode: string, state: string) => `${mode}:${state}`;
+
 export interface CensusEntry {
   text: string;
   fg: string;
@@ -114,13 +124,59 @@ export function notWorse(prev: CensusEntry, next: CensusEntry): boolean {
   return next.ratio >= prev.ratio && Math.abs(next.lc) >= Math.abs(prev.lc);
 }
 
+/**
+ * Per-channel slack for `sampled` entries (backgrounds read from pixels).
+ * Blur and gradient rasterization differ by a unit or two between GPUs and
+ * between macOS and Linux; a real color change moves channels much further.
+ */
+export const SAMPLE_TOLERANCE = 6;
+
+const channels = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const near = (a: string, b: string, tol: number) => {
+  const x = channels(a);
+  const y = channels(b);
+  return x.every((v, i) => Math.abs(v - y[i]) <= tol);
+};
+
 /** The visual identity of an entry, ignoring the sample text. */
 export function sameLook(a: CensusEntry, b: CensusEntry): boolean {
-  return (
-    a.fg === b.fg &&
-    a.bg === b.bg &&
-    a.px === b.px &&
-    a.weight === b.weight &&
-    a.flags.join() === b.flags.join()
-  );
+  if (a.px !== b.px || a.weight !== b.weight || a.flags.join() !== b.flags.join()) return false;
+  if (a.flags.includes("sampled")) {
+    return near(a.fg, b.fg, SAMPLE_TOLERANCE) && near(a.bg, b.bg, SAMPLE_TOLERANCE);
+  }
+  return a.fg === b.fg && a.bg === b.bg;
+}
+
+/** Same states, keys, errors and axe counts, and every entry `sameLook`. */
+export function sameCensus(a: CensusFile, b: CensusFile): boolean {
+  if (a.format !== b.format || a.fixtureVersion !== b.fixtureVersion) return false;
+  const names = Object.keys(a.states);
+  if (names.join() !== Object.keys(b.states).join()) return false;
+  return names.every((n) => {
+    const x = a.states[n];
+    const y = b.states[n];
+    if ((x.error ?? "") !== (y.error ?? "")) return false;
+    if (JSON.stringify(x.axe) !== JSON.stringify(y.axe)) return false;
+    const keys = Object.keys(x.entries);
+    if (keys.join() !== Object.keys(y.entries).join()) return false;
+    return keys.every((k) => sameLook(x.entries[k], y.entries[k]));
+  });
+}
+
+/**
+ * Write-side churn control: where the new run only wobbled within tolerance,
+ * keep the previous baseline's entry, so `census:update` diffs show real
+ * changes only.
+ */
+export function keepUnchanged(next: CensusFile, prev: CensusFile | null): CensusFile {
+  if (!prev) return next;
+  for (const [name, st] of Object.entries(next.states)) {
+    const old = prev.states[name];
+    if (!old) continue;
+    for (const [key, e] of Object.entries(st.entries)) {
+      const was = old.entries[key];
+      if (was && sameLook(was, e)) st.entries[key] = was;
+    }
+  }
+  return next;
 }

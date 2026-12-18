@@ -24,8 +24,9 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, openSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { chromium } from "@playwright/test";
 import { Client } from "pg";
-import { CENSUS_OUTPUT_DIR, CENSUS_SESSION_FILE, type CensusSession } from "../tests/e2e/census/shared";
+import { CENSUS_OUTPUT_DIR, CENSUS_SESSION_FILE, type CensusFixture } from "../tests/e2e/census/shared";
 import { CENSUS_STATES } from "../tests/e2e/census/states";
 
 const APP_PORT = 3026;
@@ -127,25 +128,39 @@ process.on("SIGINT", () => {
 });
 
 /**
- * `next dev` compiles a route on its first request (10-15 s here). Measuring
- * while that happens races the compile and the hot reload it triggers, so
- * request every distinct page once, one at a time, before Playwright starts.
+ * `next dev` compiles a page on its first request, and each API route on ITS
+ * first request, which only happens once the page runs in a browser (opening
+ * a note first compiled /api/content/content/[id] for 35 s). Measuring while
+ * that happens races the compile and its hot reload, so load every distinct
+ * page once in a real browser, as the warm-up user, before Playwright starts.
  */
 async function warmRoutes() {
-  const session = JSON.parse(readFileSync(CENSUS_SESSION_FILE, "utf8")) as CensusSession;
+  const session = (JSON.parse(readFileSync(CENSUS_SESSION_FILE, "utf8")) as CensusFixture).users["warm-up"];
   const paths = [...new Set(CENSUS_STATES.map((s) => s.path(session).split("#")[0]))];
   const started = Date.now();
-  for (const path of paths) {
-    await fetch(`${BASE_URL}${path}`, {
-      headers: { cookie: `session_token=${session.token}` },
-      redirect: "manual",
-      signal: AbortSignal.timeout(180_000),
-    }).then(
-      (res) => res.arrayBuffer(),
-      (err) => console.warn(`  warm-up ${path}: ${err instanceof Error ? err.message : err}`),
-    );
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await context.addCookies([{ name: "session_token", value: session.token, url: BASE_URL }]);
+    const queue = [...paths];
+    const worker = async () => {
+      const page = await context.newPage();
+      for (let path = queue.shift(); path; path = queue.shift()) {
+        try {
+          await page.goto(`${BASE_URL}${path}`, { waitUntil: "load", timeout: 180_000 });
+          // The page's own API calls compile here; idle means they are done.
+          await page.waitForLoadState("networkidle", { timeout: 45_000 }).catch(() => {});
+        } catch (err) {
+          console.warn(`  warm-up ${path}: ${err instanceof Error ? err.message.split("\n")[0] : err}`);
+        }
+      }
+      await page.close();
+    };
+    await Promise.all([worker(), worker()]);
+  } finally {
+    await browser.close();
   }
-  console.log(`✓ census: compiled ${paths.length} pages in ${Math.round((Date.now() - started) / 1000)}s`);
+  console.log(`✓ census: warmed ${paths.length} pages in a browser in ${Math.round((Date.now() - started) / 1000)}s`);
 }
 
 async function main(): Promise<number> {

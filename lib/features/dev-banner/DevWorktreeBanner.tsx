@@ -50,12 +50,15 @@ export async function DevWorktreeBanner() {
   const identity = await getWorktreeIdentity();
   if (!identity) return null;
 
+  // data-dev-chrome: the color census skips this subtree. Its text names the
+  // branch, so measuring it would differ on every branch and machine.
+  // display:contents adds no box, so the children's fixed positioning holds.
   return (
-    <>
+    <div data-dev-chrome style={{ display: "contents" }}>
       <div aria-hidden style={BANNER_STYLE}>
         {composeWorktreeLabel(identity)}
       </div>
       <DevPrChecklist />
-    </>
+    </div>
   );
 }
