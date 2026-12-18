@@ -21,7 +21,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as LucideIcons from "lucide-react";
 import type { ReactElement } from "react";
-import { ContentIcon, iconFactsOf, type ContentIconFacts } from "@/lib/domain/content/content-icon";
+import { CHAT_TINT, ContentIcon, DATA_TINT, FOLDER_TINT, NOTE_TINT, iconFactsOf, type ContentIconFacts } from "@/lib/domain/content/content-icon";
+import { flattenEligible, type TreeNodeLite } from "@/lib/domain/content/picker-tree";
 import { documentIconFor } from "@/lib/domain/content/document-icons";
 import { useContentIconStore } from "@/state/content-icon-store";
 import type { TreeNode } from "@/lib/domain/content/types";
@@ -54,12 +55,25 @@ check("a custom icon never hides what a document is", hidden.type === L[docx.ico
 const custom = draw({ contentType: "note", customIcon: "lucide:Star", iconColor: "text-red-500" });
 check("a note's custom icon and colour apply", custom.type === L.Star && cls(custom).includes("text-red-500"));
 const plain = draw({ contentType: "note" });
-check("a plain note: file-text in the default tint", plain.type === L.FileText && cls(plain).includes("text-gray-600"));
+check("a plain note: file-text in the note colour", plain.type === L.FileText && cls(plain).includes(NOTE_TINT), cls(plain));
 const charter = draw({ contentType: "note", charter: true });
 check("a charter note gets the scroll, indigo", charter.type === L.ScrollText && cls(charter).includes("indigo"));
 check("an explicit custom icon still beats the charter scroll", draw({ contentType: "note", charter: true, customIcon: "lucide:Star" }).type === L.Star);
 const emoji = draw({ contentType: "note", customIcon: "emoji:🌱" });
 check("an emoji custom icon renders the emoji", emoji.type === "span" && (emoji.props as { children?: unknown }).children === "🌱");
+
+const folder = draw({ contentType: "folder" });
+check("folders are gold, the picker's colour", cls(folder).includes(FOLDER_TINT) && FOLDER_TINT === "text-yellow-500/80", cls(folder));
+check("…at the tree's size (the folder icon did not grow)", cls(folder).includes("h-4 w-4"));
+check("a folder's own colour beats the gold", cls(draw({ contentType: "folder", iconColor: "text-red-500" })).includes("text-red-500"));
+const database = draw({ contentType: "data" });
+check("databases have their own colour", cls(database).includes(DATA_TINT) && database.type === L.Table, cls(database));
+check("…which a chosen colour still beats", cls(draw({ contentType: "data", iconColor: "text-red-500" })).includes("text-red-500"));
+const chat = draw({ contentType: "chat" });
+check("chats have their own colour", chat.type === L.MessageCircle && cls(chat).includes(CHAT_TINT), cls(chat));
+check("…a chosen colour beats a note's or chat's own", cls(draw({ contentType: "note", iconColor: "text-red-500" })).includes("text-red-500") && cls(draw({ contentType: "chat", iconColor: "text-red-500" })).includes("text-red-500"));
+check("folder, database, note and chat are four different colours", new Set<string>([FOLDER_TINT, DATA_TINT, NOTE_TINT, CHAT_TINT]).size === 4);
+check("everything else stays neutral", cls(draw({ contentType: "external" })).includes("text-gray-600"));
 
 check("a folder is closed or open", draw({ contentType: "folder" }).type === L.Folder && draw({ contentType: "folder" }, true).type === L.FolderOpen);
 check("a broken shortcut shows the unlink glyph", draw({ contentType: "shortcut", shortcut: { targetId: null, targetDeleted: false, targetContentType: "note" } }).type === L.Unlink);
@@ -119,6 +133,28 @@ check("the drop panel takes the same surface and heading", /MENU_SURFACE_CLASS/.
 const SURFACE_COPY = /bg-white\/95 text-gray-900 shadow-lg backdrop-blur-sm dark:bg-gray-900\/95/;
 check("neither menu keeps its own copy of the menu surface", !SURFACE_COPY.test(selector) && !SURFACE_COPY.test(drop));
 check("neither menu keeps its own count chip or workspace icon renderer", !/TAB_COUNT_CHIP_CLASS\} \$\{\s*isActive/.test(drop) && !/function renderWorkspaceIcon/.test(selector) && !/function renderWorkspaceIcon/.test(drop));
+
+// ── 4. Menus that list items draw the tree's icon ───────────────────────────
+const rows = flattenEligible(
+  [{ id: "f", title: "Docs", contentType: "folder", children: [
+    { id: "d", title: "cv.docx", contentType: "file", file: { fileName: "cv.docx", mimeType: "" }, children: [] },
+  ] }] as TreeNodeLite[],
+  new Set(["file", "folder"]),
+  null,
+);
+const docRow = rows.find((row) => row.id === "d");
+check("a picker row carries the facts the tree's row has", docRow?.icon?.fileName === "cv.docx" && docRow?.icon?.contentType === "file");
+
+const picker = strip(read("components/content/pickers/ContentTreePicker.tsx"));
+check("the picker draws rows through ContentIcon with the row's facts", /<ContentIcon\s+facts=\{row\.icon \?\? \{ contentType: row\.contentType \}\}/.test(picker));
+check("the picker keeps no icon switch or folder colour of its own", !/function TypeIcon/.test(picker) && !/text-yellow-500/.test(picker));
+check("the picker's file chips use ItemIcon", /<ItemIcon id=\{file\.id\}/.test(picker));
+check("picker-tree puts the facts on every row", /icon:\s*iconFactsOf\(node\)/.test(strip(read("lib/domain/content/picker-tree.ts"))));
+check("the chat menu draws tree items through ItemIcon", /<ItemIcon id=\{item\.id\}/.test(strip(read("components/content/ai/ChatSuggestionMenu.tsx"))));
+check("search results draw through ItemIcon", /<ItemIcon id=\{result\.id\} contentType=\{result\.type\} charter=\{result\.charter\}/.test(strip(read("components/content/SearchPanel.tsx"))));
+check("navigation history draws through ItemIcon", /<ItemIcon id=\{item\.contentId\}/.test(strip(read("components/content/NavigationHistoryDropdown.tsx"))));
+check("the breadcrumb and output-target chip draw folders through ContentIcon", /<ContentIcon facts=\{\{ contentType: "folder" \}\}/.test(strip(read("components/content/content/ContentPathBreadcrumb.tsx"))) && /<ContentIcon facts=\{\{ contentType: "folder" \}\}/.test(strip(read("components/content/ai/OutputTargetChip.tsx"))));
+check("no menu hard-codes the folder colour any more", !/text-yellow-(400|500)(\/80)?/.test(strip(read("components/content/ai/ChatSuggestionMenu.tsx"))) && !/text-yellow-500\/80/.test(strip(read("components/content/content/ContentPathBreadcrumb.tsx"))) && !/text-yellow-500\/80/.test(strip(read("components/content/ai/OutputTargetChip.tsx"))));
 
 if (failures) {
   console.error(`\ncontent-icon:check — ${failures} failure(s)`);

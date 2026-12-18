@@ -18,49 +18,14 @@
 
 import { createElement } from "react";
 import * as LucideIcons from "lucide-react";
-import { getContentTypeIcon, type ContentType, type TreeNode } from "./types";
+import { getContentTypeIcon, type ContentType } from "./types";
 import { documentIconFor, supportsCustomIcon } from "./document-icons";
+import type { ContentIconFacts } from "./content-icon-facts";
 
-export interface ContentIconFacts {
-  contentType: string;
-  customIcon?: string | null;
-  iconColor?: string | null;
-  /** A charter-marked note (new `charter` stamp or the legacy `playbook`). */
-  charter?: boolean;
-  treeNodeKind?: "content" | "peopleGroup" | "person";
-  /** A file's own name/type: the document glyph comes from these. */
-  fileName?: string | null;
-  mimeType?: string | null;
-  /** A drawing's engine ("excalidraw", "mermaid", "diagrams-net"). */
-  vizEngine?: string | null;
-  shortcut?: { targetId: string | null; targetDeleted: boolean; targetContentType: string | null };
-}
-
-/** The slice of a tree node the icon rules read. */
-export function iconFactsOf(node: TreeNode): ContentIconFacts {
-  return {
-    contentType: node.contentType,
-    customIcon: node.customIcon,
-    iconColor: node.iconColor,
-    charter: !!(node.note?.charter || node.note?.playbook),
-    treeNodeKind: node.treeNodeKind,
-    fileName: node.file?.fileName,
-    mimeType: node.file?.mimeType,
-    vizEngine: node.visualization?.engine,
-    shortcut: node.shortcut
-      ? {
-          targetId: node.shortcut.targetId,
-          targetDeleted: node.shortcut.targetDeleted,
-          targetContentType: node.shortcut.targetContentType,
-        }
-      : undefined,
-  };
-}
-
-/** Equal facts, equal key: lets a store skip a rewrite (and a re-render) when nothing changed. */
-export function iconFactsKey(facts: ContentIconFacts): string {
-  return JSON.stringify(facts);
-}
+// The facts live in a pure module so non-React code can use them; re-exported
+// here so there is one place to import "an item's icon" from.
+export { iconFactsOf, iconFactsKey } from "./content-icon-facts";
+export type { ContentIconFacts, IconSource } from "./content-icon-facts";
 
 type IconComponent = React.ComponentType<{ className?: string }>;
 const lucide = (name: string): IconComponent | undefined =>
@@ -71,6 +36,19 @@ const lucide = (name: string): IconComponent | undefined =>
 const draw = (Icon: IconComponent, className: string) => createElement(Icon, { className });
 
 const DEFAULT_TINT = "text-gray-600 dark:text-gray-400";
+/** Folders are gold everywhere (the pickers always drew them so; the tree now does too). */
+export const FOLDER_TINT = "text-yellow-500/80";
+/** Databases have their own colour (the chat menu already drew them teal). */
+export const DATA_TINT = "text-teal-600 dark:text-teal-400";
+/** Notes and chats each have their own colour too (the tree's palette: see document-icons.ts TONE for the documents'). */
+export const NOTE_TINT = "text-fuchsia-600 dark:text-fuchsia-400";
+export const CHAT_TINT = "text-lime-600 dark:text-lime-400";
+const BASE_TINT: Record<string, string> = {
+  folder: FOLDER_TINT,
+  data: DATA_TINT,
+  note: NOTE_TINT,
+  chat: CHAT_TINT,
+};
 
 export function ContentIcon({
   facts,
@@ -86,7 +64,7 @@ export function ContentIcon({
   // (document-icons.ts, owner D3b): a document always looks like itself, even
   // if an icon was stored on it before the rule.
   const customizable = supportsCustomIcon(facts);
-  const tint = (customizable && facts.iconColor) || DEFAULT_TINT;
+  const tint = (customizable && facts.iconColor) || BASE_TINT[facts.contentType] || DEFAULT_TINT;
   const cls = `${size} ${tint}`;
 
   // A shortcut has no content of its own, so it borrows the target's icon — the

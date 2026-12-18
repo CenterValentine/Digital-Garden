@@ -17,7 +17,7 @@ import {
   iconFactsKey,
   iconFactsOf,
   type ContentIconFacts,
-} from "@/lib/domain/content/content-icon";
+} from "@/lib/domain/content/content-icon-facts";
 import type { TreeNode } from "@/lib/domain/content/types";
 
 interface Entry {
