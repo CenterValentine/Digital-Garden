@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useDrop } from "react-dnd";
 import { usePathname } from "next/navigation";
 import { requestOverlayOpen } from "@/lib/domain/browser-extension/panel-bridge";
-import { ScrollText, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useCharterIdsStore } from "@/state/charter-ids-store";
 import { toast } from "sonner";
 import { getSurfaceStyles } from "@/lib/design/system";
@@ -28,7 +28,8 @@ import {
   selectActiveTabFilters,
   useWorkspaceTabFilterStore,
 } from "@/state/workspace-tab-filter-store";
-import { getTabIcon, getTabIconGroupKey } from "./tab-icons";
+import { getTabIconGroupKey } from "./tab-icons";
+import { TabIcon } from "./TabIcon";
 import { PaneTabAddButton } from "./PaneTabAddButton";
 import { useExtensionShellTabMenuSections } from "@/lib/extensions/client-registry";
 import { getCollaborationBrowserSessionId } from "@/lib/domain/collaboration/runtime";
@@ -855,7 +856,6 @@ export function MainPanelHeader({
             const isCharter =
               charterIds.has(tab.contentId) &&
               (tab.contentType === "note" || tab.contentType === null);
-            const Icon = isCharter ? ScrollText : getTabIcon(tab.contentType);
             const isActive = tab.id === pane?.activeTabId;
             const isDragging = draggedTabId === tab.id;
             const isSelected = selectedTabIds.includes(tab.id);
@@ -1020,9 +1020,11 @@ export function MainPanelHeader({
                     }}
                     onDoubleClick={(e) => { e.preventDefault(); startRename(tab.id, tab.title); }}
                   >
-                    <Icon
-                      className={`h-3.5 w-3.5 shrink-0${isCharter ? " text-indigo-500 dark:text-indigo-400" : ""}`}
-                      aria-hidden="true"
+                    <TabIcon
+                      contentId={tab.contentId}
+                      contentType={tab.contentType}
+                      title={tab.title}
+                      charter={isCharter}
                     />
                     <span className="truncate">{tab.title}</span>
                   </button>

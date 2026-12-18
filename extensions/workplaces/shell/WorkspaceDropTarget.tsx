@@ -27,6 +27,14 @@ import {
   type DraggingTreeNode,
 } from "@/state/tree-drag-store";
 import { useWorkspaceStore } from "@/extensions/workplaces/state/workspace-store";
+import { useContentStore } from "@/state/content-store";
+import {
+  MENU_HEADING_CLASS,
+  MENU_SURFACE_CLASS,
+  WorkspaceRowFace,
+  getWorkspaceTabCount,
+  workspaceRowToneClass,
+} from "@/extensions/workplaces/components/workspace-row-parts";
 import {
   usePrefetchTabMoveTargets,
   useTabMoveTargets,
@@ -213,6 +221,9 @@ function DropPanel({
   close: () => void;
 }) {
   const isTab = payload.kind === "tab";
+  const activeWorkspaceId = useWorkspaceStore((state) => state.activeWorkspaceId);
+  // The active workspace's count is the live tab count, like the click menu's.
+  const liveTabCount = useContentStore((state) => state.openContentIds.length);
   // Content can be SENT to where the user already is (it simply opens
   // there); a tab cannot be moved to where it already is.
   const { groups, hasAnyTarget } = useTabMoveTargets(true, {
@@ -428,9 +439,11 @@ function DropPanel({
     [performDrop],
   );
 
-  const rowClass = (key: string) =>
+  // A row looks like the click menu's row (workspace-row-parts.tsx); only the
+  // drag states (hover, armed) are this panel's own.
+  const rowClass = (key: string, tone = "pl-1.5") =>
     [
-      "relative flex w-full items-center gap-2 overflow-hidden rounded px-2 py-1.5 text-left transition-colors",
+      `relative flex w-full items-center gap-1 overflow-hidden rounded-sm py-1 pr-1 text-left text-sm transition-colors ${tone}`,
       armedKey === key
         ? "bg-emerald-500/15 ring-1 ring-inset ring-emerald-500/60"
         : hoveredKey === key
@@ -472,7 +485,7 @@ function DropPanel({
             : "Move tab to a workplace"
           : "Send to a workplace"
       }
-      className="fixed z-[120] overflow-y-auto rounded-md border border-white/10 bg-white/95 p-1 text-sm text-gray-900 shadow-lg backdrop-blur-sm dark:bg-gray-900/95 dark:text-gray-100"
+      className={`fixed z-[120] overflow-y-auto rounded-md border p-1 text-sm ${MENU_SURFACE_CLASS}`}
       style={{
         left: placement.left,
         top: placement.top,
@@ -483,7 +496,7 @@ function DropPanel({
       onDragOver={handleDragOver}
       onDrop={handleDrop}
     >
-      <div className="px-2 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-gray-500">
+      <div className={MENU_HEADING_CLASS}>
         <span className="block truncate">
           {isTab ? "Move" : "Send"} {payloadLabel(payload)} to
         </span>
@@ -505,32 +518,38 @@ function DropPanel({
           }
           return (
             <div key={wsKey}>
-              {workspaceIsTarget ? (
-                <div {...{ [TARGET_ATTR]: wsKey }} className={rowClass(wsKey)}>
-                  <span className="truncate">{group.workspace.name}</span>
-                  {group.isCurrent ? (
-                    <span className="shrink-0 text-[10px] uppercase tracking-wide text-gray-400 dark:text-gray-500">
-                      current
-                    </span>
-                  ) : null}
-                  {renderArmedPill(wsKey)}
-                  {renderHoldBar(wsKey)}
-                </div>
-              ) : (
-                <div className="flex items-center gap-2 px-2 py-1.5 text-gray-400 dark:text-gray-500">
-                  <span className="truncate">{group.workspace.name}</span>
-                  <span className="shrink-0 text-[10px] uppercase tracking-wide">
-                    current
-                  </span>
-                </div>
-              )}
+              {(() => {
+                const tone = workspaceRowToneClass(group.workspace.isView, group.isCurrent);
+                const face = (
+                  <WorkspaceRowFace
+                    workspace={group.workspace}
+                    count={
+                      group.workspace.id === activeWorkspaceId
+                        ? liveTabCount
+                        : getWorkspaceTabCount(group.workspace)
+                    }
+                    isActive={group.isCurrent}
+                  />
+                );
+                // The tab's own workspace is shown (highlighted, like the click
+                // menu) but is not a destination; only its benches are.
+                return workspaceIsTarget ? (
+                  <div {...{ [TARGET_ATTR]: wsKey }} className={rowClass(wsKey, tone)}>
+                    {face}
+                    {renderArmedPill(wsKey)}
+                    {renderHoldBar(wsKey)}
+                  </div>
+                ) : (
+                  <div className={rowClass(wsKey, tone)}>{face}</div>
+                );
+              })()}
               {group.benches.map((bench) => {
                 const key = `bench:${group.workspace.id}:${bench.folderId}`;
                 return (
                   <div
                     key={key}
                     {...{ [TARGET_ATTR]: key }}
-                    className={`${rowClass(key)} pl-6`}
+                    className={rowClass(key, "pl-6")}
                   >
                     <FolderOpen
                       className="h-3.5 w-3.5 shrink-0 text-gray-400"

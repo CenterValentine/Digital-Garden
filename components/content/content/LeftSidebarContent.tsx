@@ -35,6 +35,7 @@ import { useSearchStore } from "@/state/search-store";
 import { useTreeStateStore } from "@/state/tree-state-store";
 import { useCharterIdsStore } from "@/state/charter-ids-store";
 import { useHolderIdsStore } from "@/state/holder-ids-store";
+import { useContentIconStore } from "@/state/content-icon-store";
 import { takeCreateAnchorHint } from "@/lib/features/content/create-anchor-hint";
 import { DuplicateNestedDialog, type DuplicateNestedAsk } from "@/components/content/dialogs/DuplicateNestedDialog";
 import { useContentTreeVersionStore } from "@/state/content-tree-version-store";
@@ -344,6 +345,11 @@ export function LeftSidebarContent({
   // should appear with the optimistic drop that gave a note its first child.
   useEffect(() => {
     if (treeData) useHolderIdsStore.getState().setFromTree(treeData);
+  }, [treeData]);
+  // What each item looks like, so a workspace tab can draw the same icon and
+  // tint the tree does (state/content-icon-store.ts).
+  useEffect(() => {
+    if (treeData) useContentIconStore.getState().setFromTree(treeData);
   }, [treeData]);
   // What shortcuts in a view-scoped tree mirror when their target folder is
   // outside the view (tree API `shortcutTargets`). Applied with the tree, by
