@@ -18,6 +18,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import {
   classifyUrlArrival,
+  isSameOriginReferrer,
   urlCarriesContent,
 } from "@/lib/domain/content/url-arrival";
 import { resolveLeftPanelMode } from "@/lib/domain/content/left-panel-mode";
@@ -48,6 +49,40 @@ check("back/forward is not an arrival", !classifyUrlArrival("back_forward", "?co
 check("cold /content (no content) is not an arrival", !classifyUrlArrival("navigate", ""));
 check("unknown navigation type is not an arrival", !classifyUrlArrival(null, "?content=abc"));
 check("undefined navigation type is not an arrival", !classifyUrlArrival(undefined, "?content=abc"));
+
+// A load the app started itself (same-origin referrer) is the app restoring
+// state, not a link: /desktop/today's location.replace, a location.href
+// assignment, a same-site link. Probed in real Chromium (referrer-probe).
+const ORIGIN = "https://app.example.com";
+check("same-origin referrer is recognised", isSameOriginReferrer(`${ORIGIN}/content?x=1`, ORIGIN));
+check("a foreign referrer is not same-origin", !isSameOriginReferrer("https://mail.example.org/inbox", ORIGIN));
+check("a look-alike host is not same-origin", !isSameOriginReferrer("https://app.example.com.evil.test/", ORIGIN));
+check("a different port is not same-origin", !isSameOriginReferrer("https://app.example.com:8443/", ORIGIN));
+check("a different scheme is not same-origin", !isSameOriginReferrer("http://app.example.com/", ORIGIN));
+check("an empty referrer (typed URL, Electron loadURL) is not same-origin", !isSameOriginReferrer("", ORIGIN));
+check("a missing referrer is not same-origin", !isSameOriginReferrer(undefined, ORIGIN));
+check("an unparseable referrer is treated as foreign", !isSameOriginReferrer("not a url", ORIGIN));
+check("no known origin never matches", !isSameOriginReferrer(`${ORIGIN}/`, ""));
+check(
+  "typed URL (no referrer) is an arrival",
+  classifyUrlArrival("navigate", "?content=abc", "", ORIGIN),
+);
+check(
+  "desktop deep link (loadURL, no referrer) is an arrival",
+  classifyUrlArrival("navigate", "?content=abc", undefined, ORIGIN),
+);
+check(
+  "a link from another site is an arrival",
+  classifyUrlArrival("navigate", "?content=abc", "https://mail.example.org/", ORIGIN),
+);
+check(
+  "the app redirecting to itself (same-origin referrer) is NOT an arrival",
+  !classifyUrlArrival("navigate", "?content=abc", `${ORIGIN}/desktop/today`, ORIGIN),
+);
+check(
+  "same-origin referrer excludes a prerender too",
+  !classifyUrlArrival("prerender", "?content=abc", `${ORIGIN}/`, ORIGIN),
+);
 
 // --- 1b. What is drawn -----------------------------------------------------
 const draw = (
@@ -156,6 +191,23 @@ check(
   /setMode:\s*\(mode\)\s*=>\s*set\(\{\s*mode,\s*settled:\s*true\s*\}\)/.test(store) &&
     /settled:\s*true\s*\};/.test(store),
 );
+
+// The exclusion only works if the module-load read actually passes the referrer
+// and origin, and the app never strips referrers for its own pages.
+const arrivalSrc = text.get("lib/domain/content/url-arrival.ts") ?? "";
+check(
+  "the load-time read passes document.referrer and window.location.origin",
+  /classifyUrlArrival\(\s*readNavigationType\(\)\s*,\s*window\.location\.search\s*,\s*document\.referrer\s*,\s*window\.location\.origin\s*,?\s*\)/.test(
+    arrivalSrc,
+  ),
+);
+for (const file of ["next.config.ts", "proxy.ts", "app/layout.tsx"]) {
+  const src = text.get(file) ?? "";
+  check(
+    `${file} must not strip referrers app-wide (the same-origin exclusion would silently stop working)`,
+    !/no-referrer|referrerPolicy|Referrer-Policy/i.test(src),
+  );
+}
 
 if (failures > 0) {
   console.error(`\nleft-panel arrival gate: ${failures} failure(s)`);
