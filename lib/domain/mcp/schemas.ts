@@ -279,7 +279,15 @@ export const openInput = z.object({
     .describe(
       "Only with `alongside`, and only when the user asked for a layout in the conversation (\"side by side\", \"one above the other\", \"in tabs\"). Leave it out otherwise: their saved preference decides, and by default two or three items open side by side and four or more as tabs."
     ),
+  workspaceId: z
+    .string()
+    .optional()
+    .describe(
+      "Which of the user's workspaces to open it in: an id or exact name from garden_workspaces, or \"main\". Keep related items in the SAME workspace so the user's work stays together; leave it out and it opens in Main. One that is not available opens in Main and the result says so."
+    ),
 });
+
+export const workspacesInput = z.object({});
 
 export const recordPhaseInput = z.object({
   charter: z.string().describe("The charter's id, or its exact title (garden_search with types [\"charter\"] lists them)."),

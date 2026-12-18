@@ -18,6 +18,7 @@ import {
   DESKTOP_URL_SCHEME,
   browserOpenLinkUrl,
   desktopOpenLink,
+  normalizeWorkspaceRef,
   normalizeContentId,
   openLinkUrl,
   OPEN_LINK_PREFIX,
@@ -148,11 +149,11 @@ export interface OpenLinkSet {
  * `idPart` is a real id for an item and `{id}` for a list's template, so the line
  * has ONE shape either way.
  */
-function openLinkSet(origin: string, idPart: string, openIn: OpenInPreference, suffix = ""): OpenLinkSet {
+function openLinkSet(origin: string, idPart: string, openIn: OpenInPreference, suffix = "", workspace: string | null = null): OpenLinkSet {
   const real = normalizeContentId(idPart);
   const base = origin.replace(/\/+$/, "");
   const urls: Record<OpenLinkKind, string> = real
-    ? { desktop: desktopOpenLink(real), browser: browserOpenLinkUrl(origin, real), launcher: openLinkUrl(origin, real) }
+    ? { desktop: desktopOpenLink(real, workspace), browser: browserOpenLinkUrl(origin, real, workspace), launcher: openLinkUrl(origin, real, workspace) }
     : {
         desktop: `${DESKTOP_URL_SCHEME}://open/${idPart}`,
         browser: `${base}${OPEN_LINK_PREFIX}${idPart}${BROWSER_LINK_SUFFIX}`,
@@ -191,12 +192,22 @@ export function withOpenUrl<R>(result: R, origin: string, rawId: unknown, openIn
   if (!isPlainResult(result) || result.isError) return result;
   const id = normalizeContentId(rawId);
   if (!id || !origin) return result;
-  const set = openLinkSet(origin, id, openIn);
+  const set = openLinkSet(origin, id, openIn, "", linkedWorkspaceRef(result));
   return {
     ...result,
     content: [...result.content, { type: "text", text: set.line }],
     structuredContent: { ...(result.structuredContent ?? {}), openUrl: set.urls[set.primary], openUrls: set.urls },
   } as R;
+}
+
+/**
+ * The workspace a result's link should open in: only what the tool itself put in
+ * its result (`garden_open` resolves and validates the model's `workspaceId`
+ * before it says so), never an argument the model typed.
+ */
+export function linkedWorkspaceRef(result: unknown): string | null {
+  const s = isPlainResult(result) ? result.structuredContent ?? {} : {};
+  return normalizeWorkspaceRef(s.workspaceId);
 }
 
 /**

@@ -35,6 +35,10 @@ import {
   normalizeWorkbenchSettings,
   resolveFolderOrder,
 } from "@/extensions/workplaces/server/types";
+import {
+  HIDDEN_FROM_AI_KEY,
+  isHiddenFromAi,
+} from "@/extensions/workplaces/server/ai-visibility-pure";
 import { useContentStore } from "@/state/content-store";
 import { formatRelativeTime } from "@/lib/core/format-relative-time";
 import {
@@ -498,6 +502,7 @@ export function WorkspaceSelector() {
   const [draftWorkbenchesEnabled, setDraftWorkbenchesEnabled] = useState(true);
   const [draftDormantClearoutDays, setDraftDormantClearoutDays] = useState("30");
   const [draftWorkbenchDepth, setDraftWorkbenchDepth] = useState("1");
+  const [draftHiddenFromAi, setDraftHiddenFromAi] = useState(false);
   const [folderOptions, setFolderOptions] = useState<FolderOption[]>([]);
   const [draggedWorkspaceId, setDraggedWorkspaceId] = useState<string | null>(
     null,
@@ -649,6 +654,7 @@ export function WorkspaceSelector() {
     setDraftWorkbenchesEnabled(workbenchSettings.enabled);
     setDraftDormantClearoutDays(String(workbenchSettings.dormantClearoutDays));
     setDraftWorkbenchDepth(String(workbenchSettings.maxDepth));
+    setDraftHiddenFromAi(isHiddenFromAi(settingsWorkspace.settings));
   }, [settingsOpen, settingsWorkspace]);
 
   useEffect(() => {
@@ -1254,12 +1260,17 @@ export function WorkspaceSelector() {
     }
     setIsSavingSettings(true);
     try {
+      // Visible is the default: the key is written only while it is hidden, so a
+      // workspace that was never hidden (or was un-hidden) stores nothing.
+      const { [HIDDEN_FROM_AI_KEY]: _previouslyHidden, ...otherSettings } =
+        settingsWorkspace.settings;
       await updateWorkspace(settingsWorkspace.id, {
         name: draftName,
         expiresAt: fromDatetimeLocalValue(draftExpiresAt),
         viewRootContentId: draftIsView ? draftViewRootContentId : null,
         settings: {
-          ...settingsWorkspace.settings,
+          ...otherSettings,
+          ...(draftHiddenFromAi ? { [HIDDEN_FROM_AI_KEY]: true } : {}),
           workspaceDescription: draftDescription.trim() || null,
           workspaceIcon: draftWorkspaceIcon,
           workbenches: {
@@ -2262,7 +2273,7 @@ export function WorkspaceSelector() {
                         setDraftDescription(event.target.value)
                       }
                       rows={3}
-                      placeholder="Optional workspace description shown on hover."
+                      placeholder="Optional. Shown on hover, and readable by AI so it can keep related items in the right workspace."
                       className="mt-1 w-full rounded-md border border-black/10 bg-white/70 px-3 py-2 text-sm outline-none focus:border-gold-primary dark:border-white/10 dark:bg-white/5"
                     />
                   </label>
@@ -2458,6 +2469,26 @@ export function WorkspaceSelector() {
                       )}
                     </div>
                   )}
+
+                  <div className="flex items-start justify-between gap-4 rounded-md border border-black/10 p-3 text-sm dark:border-white/10">
+                    <div>
+                      <div className="font-medium">Hide from AI</div>
+                      <div className="text-xs text-gray-500">
+                        Leaves this workspace, its description
+                        {!settingsWorkspace.isMain ? " and its workbenches" : ""}{" "}
+                        out of what connected AI assistants can see, so they
+                        won&apos;t choose it to open things in. Its notes are
+                        not hidden; mark a note private for that.
+                      </div>
+                    </div>
+                    <Switch
+                      checked={draftHiddenFromAi}
+                      disabled={isSavingSettings}
+                      onCheckedChange={(checked) =>
+                        setDraftHiddenFromAi(Boolean(checked))
+                      }
+                    />
+                  </div>
                 </div>
               )}
               </div>

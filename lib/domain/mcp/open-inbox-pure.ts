@@ -15,6 +15,7 @@
  * Pure (no server imports) so `pnpm mcp:open:check` can run every branch.
  */
 
+import { normalizeWorkspaceRef } from "@/lib/domain/content/open-link";
 import type { AiOpenPreference } from "@/lib/domain/content/open-link-preferences";
 
 /** A request nobody picks up lapses; an old "open this" must never fire later. */
@@ -40,6 +41,12 @@ export interface OpenRequest {
   client: string;
   /** What the user's setting was when the AI asked. */
   mode: QueuedMode;
+  /**
+   * The workspace (id, or `main`) the AI chose to keep this in. Absent = the
+   * window's own. The garden page that picks the request up SENDS the item to
+   * that workspace when it is not the one on screen; it never gates the open.
+   */
+  workspaceId?: string;
   requestedAt: string;
   expiresAt: string;
 }
@@ -61,12 +68,17 @@ function clean(text: string | undefined, max: number): string {
   return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
 }
 
-export function buildOpenRequest(input: { contentId: string; title?: string; client?: string; mode: QueuedMode }, now: Date): OpenRequest {
+export function buildOpenRequest(
+  input: { contentId: string; title?: string; client?: string; mode: QueuedMode; workspaceId?: string },
+  now: Date
+): OpenRequest {
+  const workspaceId = normalizeWorkspaceRef(input.workspaceId);
   return {
     contentId: input.contentId,
     title: clean(input.title, MAX_TITLE_CHARS) || "Untitled",
     client: clean(input.client, MAX_CLIENT_CHARS) || "An AI",
     mode: input.mode,
+    ...(workspaceId ? { workspaceId } : {}),
     requestedAt: now.toISOString(),
     expiresAt: new Date(now.getTime() + OPEN_REQUEST_TTL_SECONDS * 1000).toISOString(),
   };
@@ -93,7 +105,10 @@ export function parseOpenRequest(raw: string | null | undefined): OpenRequest | 
     ) {
       return null;
     }
-    return v as OpenRequest;
+    // A workspace reference the page can't use is dropped, never trusted.
+    const workspaceId = normalizeWorkspaceRef(v.workspaceId);
+    const { workspaceId: _unvalidated, ...rest } = v as OpenRequest;
+    return { ...rest, ...(workspaceId ? { workspaceId } : {}) };
   } catch {
     return null;
   }
