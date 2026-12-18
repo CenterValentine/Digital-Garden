@@ -93,6 +93,16 @@ interface WorkspaceState {
     options?: { openTarget?: boolean },
   ) => Promise<void>;
   /**
+   * `moveTabToWorkspace` for several tabs at once (a multi-tab drop): one
+   * confirmation toast, one Undo that puts every moved tab back. Tabs that
+   * fail are reported and left where they are; the rest still move.
+   */
+  moveTabsToWorkspace: (
+    targetWorkspaceId: string,
+    tabs: Array<{ id: string; contentId: string; title: string }>,
+    options?: { openTarget?: boolean },
+  ) => Promise<void>;
+  /**
    * Open content as tabs in `targetWorkspaceId` (a workplace or bench)
    * without leaving the active one — a file dragged onto the workplaces
    * affordance. Targeting the ACTIVE workplace is an ordinary open.
@@ -1233,112 +1243,153 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     return workspace;
   },
 
-  moveTabToWorkspace: async (targetWorkspaceId, tab, options = {}) => {
+  moveTabToWorkspace: (targetWorkspaceId, tab, options = {}) =>
+    get().moveTabsToWorkspace(targetWorkspaceId, [tab], options),
+
+  moveTabsToWorkspace: async (targetWorkspaceId, tabs, options = {}) => {
+    if (tabs.length === 0) return;
     const sourceWorkspaceId = get().activeWorkspaceId;
     if (!sourceWorkspaceId) {
       throw new Error("No active workplace to move the tab from");
     }
     if (sourceWorkspaceId === targetWorkspaceId) {
-      throw new Error("The tab is already in that workplace");
+      throw new Error(
+        tabs.length === 1
+          ? "The tab is already in that workplace"
+          : "The tabs are already in that workplace",
+      );
     }
     const targetName =
       getWorkspace(get().workspaces, targetWorkspaceId)?.name ?? "workplace";
 
-    // Placement hint (spec §4): the pane the tab leaves is the best guess for
+    // Placement hint (spec §4): the pane a tab leaves is the best guess for
     // where the target should land it when its layout has that ordinal.
     const panes = useContentStore.getState().panes;
-    const paneId = (Object.keys(panes) as WorkspacePaneId[]).find((id) =>
-      panes[id].tabIds.includes(tab.id),
-    );
+    const paneOf = (tabId: string) =>
+      (Object.keys(panes) as WorkspacePaneId[]).find((id) =>
+        panes[id].tabIds.includes(tabId),
+      );
 
-    const response = await fetchWorkspaceMutation(
-      `/api/content/workspaces/${targetWorkspaceId}/tabs/move`,
-      {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contentId: tab.contentId,
-          fromWorkspaceId: sourceWorkspaceId,
-          affinity: paneId ? affinityForPane(paneId) : undefined,
-        }),
-      },
-    );
-    const { workspace: target } = await parseResponse<{
-      workspace: ContentWorkspaceResponse;
-    }>(response, "Failed to move tab");
-
-    // The tab is the target's now. Closing it here records a close intent and
-    // lets the debounced persist write the source snapshot without it — the
-    // source membership row is already gone server-side, so that reconcile
-    // is a no-op there rather than a second write.
-    useContentStore.getState().closeContentTabs([tab.contentId]);
-    set((state) => ({
-      workspaces: state.workspaces.map((candidate) =>
-        candidate.id === target.id ? target : candidate,
-      ),
-    }));
-
-    notifyMutation();
-    const switched = Boolean(options.openTarget);
-    if (switched) {
-      // The user held the drag: follow the tab.
-      await get().activateWorkspace(targetWorkspaceId);
-    }
-
-    const title = tab.title || "Untitled";
-    // Undo reverses every half of the move: membership back to the source,
-    // and the switch if there was one.
-    const undo = async () => {
+    // One server transaction per tab (the endpoint moves one membership row);
+    // sequential so the responses are applied in order and a failure leaves
+    // the earlier tabs moved rather than half-applied.
+    const moved: Array<{ contentId: string; title: string; paneId?: WorkspacePaneId }> = [];
+    let target: ContentWorkspaceResponse | null = null;
+    let firstError: unknown = null;
+    for (const tab of tabs) {
+      const paneId = paneOf(tab.id);
       try {
-        const back = await fetchWorkspaceMutation(
-          `/api/content/workspaces/${sourceWorkspaceId}/tabs/move`,
+        const response = await fetchWorkspaceMutation(
+          `/api/content/workspaces/${targetWorkspaceId}/tabs/move`,
           {
             method: "POST",
             credentials: "include",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               contentId: tab.contentId,
-              fromWorkspaceId: targetWorkspaceId,
+              fromWorkspaceId: sourceWorkspaceId,
               affinity: paneId ? affinityForPane(paneId) : undefined,
             }),
           },
         );
-        const { workspace: restored } = await parseResponse<{
+        const parsed = await parseResponse<{
           workspace: ContentWorkspaceResponse;
-        }>(back, "Failed to undo the move");
+        }>(response, "Failed to move tab");
+        target = parsed.workspace;
+        moved.push({ contentId: tab.contentId, title: tab.title || "Untitled", paneId });
+      } catch (error) {
+        if (firstError === null) firstError = error;
+      }
+    }
+    if (moved.length === 0 || !target) {
+      throw firstError ?? new Error("Failed to move tab");
+    }
+    const movedTarget: ContentWorkspaceResponse = target;
+    if (moved.length < tabs.length) {
+      toast.error(
+        `${tabs.length - moved.length} of ${tabs.length} tabs couldn't be moved and stayed where they were`,
+      );
+    }
+
+    // The tabs are the target's now. Closing them here records a close intent
+    // and lets the debounced persist write the source snapshot without them —
+    // the source membership rows are already gone server-side, so that
+    // reconcile is a no-op there rather than a second write.
+    useContentStore.getState().closeContentTabs(moved.map((m) => m.contentId));
+    set((state) => ({
+      workspaces: state.workspaces.map((candidate) =>
+        candidate.id === movedTarget.id ? movedTarget : candidate,
+      ),
+    }));
+
+    notifyMutation();
+    const switched = Boolean(options.openTarget);
+    if (switched) {
+      // The user held the drag: follow the tabs.
+      await get().activateWorkspace(targetWorkspaceId);
+    }
+
+    const label =
+      moved.length === 1 ? `"${moved[0].title}"` : `${moved.length} tabs`;
+    // Undo reverses every half of the move: membership back to the source for
+    // each tab, and the switch if there was one.
+    const undo = async () => {
+      try {
+        let restored: ContentWorkspaceResponse | null = null;
+        for (const m of moved) {
+          const back = await fetchWorkspaceMutation(
+            `/api/content/workspaces/${sourceWorkspaceId}/tabs/move`,
+            {
+              method: "POST",
+              credentials: "include",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contentId: m.contentId,
+                fromWorkspaceId: targetWorkspaceId,
+                affinity: m.paneId ? affinityForPane(m.paneId) : undefined,
+              }),
+            },
+          );
+          ({ workspace: restored } = await parseResponse<{
+            workspace: ContentWorkspaceResponse;
+          }>(back, "Failed to undo the move"));
+        }
+        const restoredSource = restored as ContentWorkspaceResponse;
+        const movedIds = new Set(moved.map((m) => m.contentId));
         set((state) => ({
           workspaces: state.workspaces.map((candidate) =>
-            candidate.id === restored.id
-              ? restored
+            candidate.id === restoredSource.id
+              ? restoredSource
               : candidate.id === targetWorkspaceId
                 ? {
                     ...candidate,
                     membershipContentIds: (
                       candidate.membershipContentIds ?? []
-                    ).filter((id) => id !== tab.contentId),
+                    ).filter((id) => !movedIds.has(id)),
                   }
                 : candidate,
           ),
         }));
         if (get().activeWorkspaceId === sourceWorkspaceId) {
-          // The source is on screen. The move back bumped its revision;
+          // The source is on screen. The moves back bumped its revision;
           // adopt it as this window's base (as a 409-adopt would) so the
-          // reopen's save cannot conflict with the undo itself, then put the
+          // reopen's save cannot conflict with the undo itself, then put each
           // tab back in the pane it left.
-          lastAppliedUpdatedAt[sourceWorkspaceId] = restored.updatedAt;
-          directOpenContent(tab.contentId, paneId ? { paneId } : {});
+          lastAppliedUpdatedAt[sourceWorkspaceId] = restoredSource.updatedAt;
+          for (const m of moved) {
+            directOpenContent(m.contentId, m.paneId ? { paneId: m.paneId } : {});
+          }
         } else {
-          // The user followed the tab: close it where it is (the switch-away
-          // save carries the close) and go back — the source restores the
-          // tab from membership. A user who moved on to a THIRD workplace
-          // inside the undo window leaves the target's blob listing the tab
-          // until that workplace next saves; accepted for a 10 s window.
-          useContentStore.getState().closeContentTabs([tab.contentId]);
+          // The user followed the tabs: close them where they are (the
+          // switch-away save carries the close) and go back — the source
+          // restores them from membership. A user who moved on to a THIRD
+          // workplace inside the undo window leaves the target's blob listing
+          // the tabs until that workplace next saves; accepted for a 10 s window.
+          useContentStore.getState().closeContentTabs([...movedIds]);
           await get().activateWorkspace(sourceWorkspaceId);
         }
         notifyMutation();
-        toast.success(`Moved "${title}" back`);
+        toast.success(`Moved ${label} back`);
       } catch (error) {
         toast.error(
           error instanceof Error ? error.message : "Failed to undo the move",
@@ -1346,7 +1397,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       }
     };
 
-    toast.success(`Moved "${title}" to ${targetName}`, {
+    toast.success(`Moved ${label} to ${targetName}`, {
       duration: UNDO_TOAST_MS,
       action: {
         label: "Undo",

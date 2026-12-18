@@ -18,7 +18,9 @@ import {
 } from "@/state/content-store";
 import { useWorkspaceStore } from "@/state/workspace-store";
 import { useTreeDragStore } from "@/state/tree-drag-store";
-import { TAB_DRAG_MIME, useTabDragStore } from "@/state/tab-drag-store";
+import { TAB_DRAG_MIME, useTabDragStore, type DraggingTab } from "@/state/tab-drag-store";
+import { useTabSelectionStore } from "@/state/tab-selection-store";
+import { resolveTabMenuCapabilities } from "@/lib/extensions/client-registry";
 import {
   collectPaneAttachedTabs,
   getEffectiveTabFilters,
@@ -303,6 +305,8 @@ interface MainPanelHeaderProps {
   onTabDrop: (paneId: WorkspacePaneId, beforeTabId?: string | null) => void;
 }
 
+const EMPTY_TAB_IDS: string[] = [];
+
 export function MainPanelHeader({
   paneId,
   draggedTabId,
@@ -322,6 +326,11 @@ export function MainPanelHeader({
   const allPanes = useContentStore((state) => state.panes);
   const tabsById = useContentStore((state) => state.tabs);
   const activateContentTab = useContentStore((state) => state.activateContentTab);
+  // Tabs picked in THIS pane (⌘/Ctrl-click, Shift-click). Another pane's
+  // selection is not ours: the store holds one pane at a time.
+  const selectedTabIds = useTabSelectionStore((state) =>
+    state.paneId === paneId ? state.tabIds : EMPTY_TAB_IDS,
+  );
   const closeContentTab = useContentStore((state) => state.closeContentTab);
   const updateContentTab = useContentStore((state) => state.updateContentTab);
   const openContentInPane = useContentStore((state) => state.openContentInPane);
@@ -849,6 +858,7 @@ export function MainPanelHeader({
             const Icon = isCharter ? ScrollText : getTabIcon(tab.contentType);
             const isActive = tab.id === pane?.activeTabId;
             const isDragging = draggedTabId === tab.id;
+            const isSelected = selectedTabIds.includes(tab.id);
 
             return (
               <Tooltip key={tab.id}>
@@ -865,7 +875,7 @@ export function MainPanelHeader({
                   isActive
                     ? "border-b-2 border-gold-primary bg-black/[0.04] text-gold-primary shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:bg-white/[0.04]"
                     : "text-gray-600 hover:bg-black/[0.035] hover:text-gray-900 dark:text-gray-300 dark:hover:bg-white/[0.05] dark:hover:text-white data-[spring-hover=on]:bg-black/[0.035] data-[spring-hover=on]:text-gray-900 dark:data-[spring-hover=on]:bg-white/[0.05] dark:data-[spring-hover=on]:text-white"
-                } ${isDragging ? "cursor-grabbing opacity-60" : "cursor-grab"}`}
+                } ${isSelected ? "bg-gold-primary/15 ring-1 ring-inset ring-gold-primary/60" : ""} ${isDragging ? "cursor-grabbing opacity-60" : "cursor-grab"}`}
                 // A drag doesn't trigger :hover, so a drag resting here gets
                 // the hover look through `data-spring-hover` (set by
                 // use-spring-tabs.ts) — the cue to hold until the tab opens.
@@ -898,23 +908,47 @@ export function MainPanelHeader({
                   setTabMenu({ tabId: tab.id, x: event.clientX, y: event.clientY });
                 }}
                 onDragStart={(event) => {
-                  event.dataTransfer.effectAllowed = "move";
+                  // Move by default; Alt at the drop duplicates into a
+                  // workplace (the strip's own reorder only ever moves).
+                  event.dataTransfer.effectAllowed = "copyMove";
                   event.dataTransfer.setData("text/plain", tab.id);
                   event.dataTransfer.setData(TAB_DRAG_MIME, tab.id);
                   // Targets outside this pane subtree (the workplaces
                   // affordance) read the drag from the store, not from
                   // dataTransfer, which is opaque until the drop.
-                  useTabDragStore.getState().setDraggingTab({
+                  const self: DraggingTab = {
                     id: tab.id,
                     contentId: tab.contentId,
                     title: tab.title,
                     contentType: tab.contentType,
                     paneId,
-                  });
+                  };
+                  // Dragging a picked tab carries every picked tab; dragging
+                  // an unpicked one drops the selection and carries just it.
+                  const picked = useTabSelectionStore.getState();
+                  const carrying =
+                    picked.paneId === paneId &&
+                    picked.tabIds.length > 1 &&
+                    picked.tabIds.includes(tab.id);
+                  if (carrying) {
+                    self.group = visibleTabs
+                      .filter((candidate) => picked.tabIds.includes(candidate.id))
+                      .map((candidate) => ({
+                        id: candidate.id,
+                        contentId: candidate.contentId,
+                        title: candidate.title,
+                        contentType: candidate.contentType,
+                        paneId,
+                      }));
+                  } else {
+                    picked.clear();
+                  }
+                  useTabDragStore.getState().setDraggingTab(self);
                   onTabDragStart(tab.id, paneId);
                 }}
                 onDragEnd={() => {
                   useTabDragStore.getState().setDraggingTab(null);
+                  useTabSelectionStore.getState().clear();
                   onTabDragEnd();
                 }}
                 onDragOver={(event) => {
@@ -953,7 +987,32 @@ export function MainPanelHeader({
                   <button
                     type="button"
                     className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden text-left"
-                    onClick={() => activateContentTab(tab.id)}
+                    onClick={(event) => {
+                      const selection = useTabSelectionStore.getState();
+                      // ⌘/Ctrl toggles, Shift selects a run; neither opens the
+                      // tab (the person is gathering, not navigating). A tab
+                      // that can't leave this workplace (an extension's
+                      // virtual tab) is never gathered.
+                      if (
+                        (event.metaKey || event.ctrlKey || event.shiftKey) &&
+                        resolveTabMenuCapabilities(tab.contentId).move
+                      ) {
+                        event.preventDefault();
+                        if (event.shiftKey) {
+                          selection.range(
+                            paneId,
+                            visibleTabs.map((candidate) => candidate.id),
+                            tab.id,
+                            pane?.activeTabId ?? null,
+                          );
+                        } else {
+                          selection.toggle(paneId, tab.id);
+                        }
+                        return;
+                      }
+                      selection.clear();
+                      activateContentTab(tab.id);
+                    }}
                     onDoubleClick={(e) => { e.preventDefault(); startRename(tab.id, tab.title); }}
                   >
                     <Icon

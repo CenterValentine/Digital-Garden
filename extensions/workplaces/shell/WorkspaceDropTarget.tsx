@@ -14,7 +14,12 @@ import { createPortal } from "react-dom";
 import { useDrop } from "react-dnd";
 import { FolderOpen, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { useTabDragStore, type DraggingTab } from "@/state/tab-drag-store";
+import {
+  tabsInDrag,
+  useTabDragStore,
+  type DraggingTab,
+} from "@/state/tab-drag-store";
+import { resolveTabMenuCapabilities } from "@/lib/extensions/client-registry";
 import {
   useTreeDragStore,
   type DraggingTreeNode,
@@ -95,7 +100,12 @@ function targetKeyFromEvent(event: DragEvent<HTMLElement>) {
 }
 
 function payloadLabel(payload: DragPayload) {
-  if (payload.kind === "tab") return `“${payload.tab.title || "Untitled"}”`;
+  if (payload.kind === "tab") {
+    const tabs = tabsInDrag(payload.tab);
+    return tabs.length === 1
+      ? `“${tabs[0].title || "Untitled"}”`
+      : `${tabs.length} tabs`;
+  }
   return payload.nodes.length === 1
     ? `“${payload.nodes[0].title || "Untitled"}”`
     : `${payload.nodes.length} items`;
@@ -206,8 +216,8 @@ function DropPanel({
   const { groups, hasAnyTarget } = useTabMoveTargets(true, {
     excludeActive: isTab,
   });
-  const moveTabToWorkspace = useWorkspaceStore(
-    (state) => state.moveTabToWorkspace,
+  const moveTabsToWorkspace = useWorkspaceStore(
+    (state) => state.moveTabsToWorkspace,
   );
   const sendContentToWorkspace = useWorkspaceStore(
     (state) => state.sendContentToWorkspace,
@@ -282,13 +292,14 @@ function DropPanel({
     const valid = key !== null && targets.has(key);
     if (valid) {
       event.preventDefault();
-      event.dataTransfer.dropEffect = "move";
+      // Alt duplicates a tab into the workplace (the cursor shows the plus).
+      event.dataTransfer.dropEffect = isTab && event.altKey ? "copy" : "move";
     }
     hover(valid ? key : null);
   };
 
   const performDrop = useCallback(
-    (key: string | null) => {
+    (key: string | null, duplicate = false) => {
       const target = key ? targets.get(key) : undefined;
       if (!target) return false;
       const openTarget = armedKeyRef.current === key;
@@ -315,15 +326,37 @@ function DropPanel({
                     )
                   ).id);
             if (payload.kind === "tab") {
-              await moveTabToWorkspace(
-                workspaceId,
-                {
-                  id: payload.tab.id,
-                  contentId: payload.tab.contentId,
-                  title: payload.tab.title,
-                },
-                { openTarget },
+              // An extension's virtual tab (the reader's Library, …) is not a
+              // ContentNode: it cannot leave this workplace as content.
+              const movable = tabsInDrag(payload.tab).filter(
+                (tab) => resolveTabMenuCapabilities(tab.contentId).move,
               );
+              if (movable.length === 0) {
+                toast.error(
+                  "Those tabs aren't files, so they can't move to another workplace",
+                );
+              } else if (duplicate) {
+                // A copy: the target gains the tabs, this workplace keeps them.
+                await sendContentToWorkspace(
+                  workspaceId,
+                  movable.map((tab) => ({
+                    id: tab.contentId,
+                    title: tab.title || "Untitled",
+                    contentType: tab.contentType ?? null,
+                  })),
+                  { openTarget },
+                );
+              } else {
+                await moveTabsToWorkspace(
+                  workspaceId,
+                  movable.map((tab) => ({
+                    id: tab.id,
+                    contentId: tab.contentId,
+                    title: tab.title,
+                  })),
+                  { openTarget },
+                );
+              }
             } else {
               await sendContentToWorkspace(workspaceId, payload.nodes, {
                 openTarget,
@@ -341,7 +374,7 @@ function DropPanel({
     [
       close,
       ensureWorkbench,
-      moveTabToWorkspace,
+      moveTabsToWorkspace,
       payload,
       sendContentToWorkspace,
       setDraggingNode,
@@ -358,7 +391,7 @@ function DropPanel({
     if (!targets.has(key ?? "")) return;
     event.preventDefault();
     event.stopPropagation();
-    performDrop(key);
+    performDrop(key, event.altKey);
   };
 
   const [, dropRef] = useDrop(
@@ -409,7 +442,13 @@ function DropPanel({
     <div
       ref={dropRef as unknown as Ref<HTMLDivElement>}
       role="dialog"
-      aria-label={isTab ? "Move tab to a workplace" : "Send to a workplace"}
+      aria-label={
+        isTab
+          ? tabsInDrag(payload.tab).length > 1
+            ? "Move tabs to a workplace"
+            : "Move tab to a workplace"
+          : "Send to a workplace"
+      }
       className="fixed z-[120] overflow-y-auto rounded-md border border-white/10 bg-white/95 p-1 text-sm text-gray-900 shadow-lg backdrop-blur-sm dark:bg-gray-900/95 dark:text-gray-100"
       style={{
         left: placement.left,
@@ -491,7 +530,7 @@ function DropPanel({
         })
       )}
       <div className="mt-1 border-t border-black/10 px-2 pb-0.5 pt-1.5 text-[10px] text-gray-500 dark:border-white/10">
-        {isTab ? "Drop moves · hold opens" : "Drop sends · hold opens"}
+        {isTab ? "Drop moves · ⌥ duplicates · hold opens" : "Drop sends · hold opens"}
       </div>
     </div>
   );

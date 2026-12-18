@@ -23,6 +23,17 @@ export interface DraggingTab {
   contentType: string | null;
   /** Pane the tab left — the placement hint a move carries. */
   paneId: WorkspacePaneId;
+  /**
+   * Every tab this drag carries, THIS ONE INCLUDED, in strip order. Set only
+   * when the dragged tab was part of a multi-tab selection
+   * (state/tab-selection-store.ts); absent means the drag is just this tab.
+   */
+  group?: DraggingTab[];
+}
+
+/** The tabs a drag carries: its selection, or just itself. */
+export function tabsInDrag(tab: DraggingTab): DraggingTab[] {
+  return tab.group && tab.group.length > 0 ? tab.group : [tab];
 }
 
 interface TabDragState {
