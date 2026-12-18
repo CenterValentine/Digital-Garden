@@ -1,0 +1,138 @@
+name: Color census
+
+# Records the text color and background of every measured screen, light and
+# dark, and judges the change against MAIN's baseline under the PR's type:
+#   label census:identical  infrastructure PR, nothing may change
+#   label census:raise      value correction, contrast may only go up
+#   (no label)              migration, every changed or new pair must pass
+# Plan: docs/notes-feature/work-tracking/THEMES-PLAN.md → "Regression process".
+#
+# The app runs in the same sealed environment as `pnpm census` locally
+# (scripts/census.ts): a throwaway Postgres, no secrets, fixed dummy values.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+    paths:
+      - "app/**"
+      - "components/**"
+      - "extensions/**"
+      - "lib/design/**"
+      - "lib/features/theme/**"
+      - "lib/features/settings/**"
+      - "state/settings-store.ts"
+      - "styles/**"
+      - "**/*.css"
+      - "postcss.config.*"
+      - "tokens/**"
+      - "tests/e2e/census/**"
+      - "scripts/census*.ts"
+      - "scripts/validate-census-coverage.ts"
+      - "playwright.config.ts"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/color-census.yml"
+  schedule:
+    - cron: "17 9 * * *" # nightly on main: main must reproduce its own baseline exactly
+  workflow_dispatch:
+
+concurrency:
+  group: color-census-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  census:
+    # Pinned for Playwright's Chromium (see publishing-visual.yml).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the judge reads main's baseline and main's page routes
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.25.0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm prisma generate
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Coverage gate
+        run: pnpm census:coverage:check
+
+      - name: Choose the PR type and the baseline to judge against
+        id: plan
+        env:
+          LABELS: ${{ toJson(github.event.pull_request.labels.*.name) }}
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "expect=identical" >> "$GITHUB_OUTPUT"
+            echo "base=tests/e2e/census/baseline" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if echo "$LABELS" | grep -q '"census:identical"'; then expect=identical
+          elif echo "$LABELS" | grep -q '"census:raise"'; then expect=raise
+          else expect=migrate; fi
+          echo "expect=$expect" >> "$GITHUB_OUTPUT"
+          mkdir -p /tmp/census-base
+          if git show origin/main:tests/e2e/census/baseline/light.json > /tmp/census-base/light.json 2>/dev/null \
+            && git show origin/main:tests/e2e/census/baseline/dark.json > /tmp/census-base/dark.json 2>/dev/null; then
+            echo "base=/tmp/census-base" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::main has no census baseline yet; judging against this PR's own baseline (bootstrap)."
+            echo "base=tests/e2e/census/baseline" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run the census
+        env:
+          CENSUS_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/census
+          CENSUS_WORKERS: "2"
+        run: >-
+          pnpm census
+          --expect=${{ steps.plan.outputs.expect }}
+          --base=${{ steps.plan.outputs.base }}
+          --check-fresh
+
+      - name: Post the report to the job summary
+        if: always()
+        run: |
+          if [ -f test-results/census/report.md ]; then cat test-results/census/report.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Upload census output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: color-census
+          path: |
+            test-results/census/
+            .local/census/*.log
+          retention-days: 14

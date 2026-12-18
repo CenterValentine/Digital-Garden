@@ -1,0 +1,216 @@
+/**
+ * In-page color collector for the census.
+ *
+ * `collectTextColors` is passed to `page.evaluate`, so it must be fully
+ * self-contained: no imports or module-scope references inside it.
+ *
+ * For every visible piece of text it records:
+ *   - the text color, with element opacity folded into its alpha;
+ *   - the effective background, found by walking up the DOM and compositing
+ *     translucent layers until an opaque one;
+ *   - font size and weight;
+ *   - flags for anything that makes the measurement untrustworthy.
+ *
+ * It reads computed styles, not pixels, so the result is identical on macOS
+ * and Linux (no anti-aliasing tolerance needed).
+ */
+
+export interface RawEntry {
+  key: string;
+  text: string;
+  /** Composited text color over the effective background, as [r,g,b]. */
+  fg: [number, number, number];
+  /** Effective background, as [r,g,b]. */
+  bg: [number, number, number];
+  px: number;
+  weight: number;
+  flags: string[];
+}
+
+export function collectTextColors(): RawEntry[] {
+  type RGBA = [number, number, number, number];
+
+  // ── Color parsing: computed styles may be rgb(), oklch(), color(srgb …),
+  // lab()… A 1×1 canvas converts any of them to 8-bit sRGB.
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+  const cache = new Map<string, RGBA>();
+  const parse = (css: string): RGBA => {
+    const hit = cache.get(css);
+    if (hit) return hit;
+    let out: RGBA = [0, 0, 0, 0];
+    if (css && css !== "transparent") {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = "#000";
+      ctx.fillStyle = css;
+      ctx.fillRect(0, 0, 1, 1);
+      const d = ctx.getImageData(0, 0, 1, 1).data;
+      out = [d[0], d[1], d[2], d[3] / 255];
+    }
+    cache.set(css, out);
+    return out;
+  };
+  const over = (top: RGBA, under: [number, number, number]): [number, number, number] => [
+    Math.round(top[0] * top[3] + under[0] * (1 - top[3])),
+    Math.round(top[1] * top[3] + under[1] * (1 - top[3])),
+    Math.round(top[2] * top[3] + under[2] * (1 - top[3])),
+  ];
+
+  // The browser canvas behind <html> follows `color-scheme`.
+  const rootScheme = getComputedStyle(document.documentElement).colorScheme || "";
+  const canvasColor: [number, number, number] = rootScheme.includes("dark") && !rootScheme.includes("light")
+    ? [18, 18, 18]
+    : [255, 255, 255];
+
+  // ── Stable keys: built from landmarks, roles and labels, never classes
+  // (classes are exactly what migrations change). Digits and ids are
+  // normalized so timestamps and UUIDs don't churn the key.
+  const norm = (s: string) =>
+    s
+      .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>")
+      .replace(/\d+/g, "#")
+      .replace(/\s+/g, " ")
+      .trim();
+  const LANDMARK_TAGS = new Set(["nav", "aside", "main", "header", "footer", "dialog", "form", "table", "ul", "ol"]);
+  const describe = (el: Element): string | null => {
+    const testId = el.getAttribute("data-testid");
+    if (testId) return `[${norm(testId)}]`;
+    const role = el.getAttribute("role");
+    const label = el.getAttribute("aria-label");
+    const tag = el.tagName.toLowerCase();
+    if (role && label) return `${role}"${norm(label).slice(0, 32)}"`;
+    if (role) return role;
+    if (label) return `${tag}"${norm(label).slice(0, 32)}"`;
+    if (LANDMARK_TAGS.has(tag)) return tag;
+    if (el.hasAttribute("data-radix-popper-content-wrapper")) return "popper";
+    if (el.classList.contains("ProseMirror")) return "prosemirror";
+    return null;
+  };
+  const keyPath = (el: Element): string => {
+    const parts: string[] = [];
+    for (let a: Element | null = el.parentElement; a && a !== document.body && parts.length < 4; a = a.parentElement) {
+      const d = describe(a);
+      if (d) parts.unshift(d);
+    }
+    return `${parts.join(">")}>${el.tagName.toLowerCase()}`;
+  };
+
+  // ── Background: walk up, collecting layers until one is opaque.
+  const bgCache = new Map<Element, { rgb: [number, number, number]; flags: string[] }>();
+  const effectiveBackground = (start: Element) => {
+    const layers: RGBA[] = [];
+    const flags = new Set<string>();
+    let base: [number, number, number] | null = null;
+    for (let el: Element | null = start; el; el = el.parentElement) {
+      const cached = bgCache.get(el);
+      if (cached) {
+        base = cached.rgb;
+        cached.flags.forEach((f) => flags.add(f));
+        break;
+      }
+      const cs = getComputedStyle(el);
+      if (cs.backgroundImage && cs.backgroundImage !== "none") flags.add("unmeasurable:bg-image");
+      if (cs.mixBlendMode && cs.mixBlendMode !== "normal") flags.add("unmeasurable:blend");
+      if (cs.filter && cs.filter !== "none") flags.add("unmeasurable:filter");
+      const c = parse(cs.backgroundColor);
+      if (c[3] >= 0.999) {
+        base = [c[0], c[1], c[2]];
+        break;
+      }
+      if (c[3] > 0) {
+        layers.push(c);
+        // A translucent layer on a positioned or blurred box paints over
+        // whatever is behind it on screen, not necessarily its DOM parent.
+        const positioned = cs.position === "fixed" || cs.position === "absolute" || cs.position === "sticky";
+        const blurred = !!cs.backdropFilter && cs.backdropFilter !== "none";
+        if (blurred) flags.add("unmeasurable:backdrop");
+        else if (positioned) flags.add("unmeasurable:translucent-overlay");
+      }
+    }
+    if (!base) {
+      base = canvasColor;
+      flags.add("canvas");
+    }
+    let rgb = base;
+    for (let i = layers.length - 1; i >= 0; i--) rgb = over(layers[i], rgb);
+    const result = { rgb, flags: [...flags] };
+    if (layers.length === 0) bgCache.set(start, result);
+    return result;
+  };
+
+  const opacityOf = (el: Element) => {
+    let o = 1;
+    for (let a: Element | null = el; a; a = a.parentElement) o *= parseFloat(getComputedStyle(a).opacity || "1");
+    return o;
+  };
+
+  const isDisabled = (el: Element) =>
+    !!el.closest(":disabled, [aria-disabled='true'], [data-disabled]");
+
+  // ── Gather elements that own visible text.
+  const owners = new Set<Element>();
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (!n.textContent || !n.textContent.trim()) continue;
+    const el = n.parentElement;
+    if (!el || owners.has(el)) continue;
+    const tag = el.tagName;
+    if (tag === "SCRIPT" || tag === "STYLE" || tag === "NOSCRIPT" || tag === "TEMPLATE") continue;
+    owners.add(el);
+  }
+
+  const entries: RawEntry[] = [];
+  const seen = new Map<string, number>();
+  const push = (el: Element, textValue: string, colorCss: string, extraFlags: string[]) => {
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 1 || rect.height <= 1) return; // sr-only and collapsed
+    if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return;
+    const opacity = opacityOf(el);
+    if (opacity < 0.05) return;
+    const cs = getComputedStyle(el);
+    const flags = new Set(extraFlags);
+    const fill = cs.getPropertyValue("-webkit-text-fill-color");
+    if (cs.backgroundClip === "text" || (fill && parse(fill)[3] === 0 && parse(colorCss)[3] > 0)) {
+      flags.add("unmeasurable:text-fill");
+    }
+    const bg = effectiveBackground(el);
+    bg.flags.forEach((f) => flags.add(f));
+    const c = parse(colorCss);
+    const fg = over([c[0], c[1], c[2], c[3] * opacity], bg.rgb);
+    if (opacity < 0.999) flags.add("opacity");
+    if (isDisabled(el)) flags.add("disabled");
+    const sample = norm(textValue).slice(0, 48);
+    const base = `${keyPath(el)}::${sample}`;
+    const nth = (seen.get(base) ?? 0) + 1;
+    seen.set(base, nth);
+    entries.push({
+      key: nth === 1 ? base : `${base}#${nth}`,
+      text: textValue.replace(/\s+/g, " ").trim().slice(0, 60),
+      fg,
+      bg: bg.rgb,
+      px: Math.round(parseFloat(cs.fontSize) * 10) / 10,
+      weight: parseInt(cs.fontWeight, 10) || 400,
+      flags: [...flags].sort(),
+    });
+  };
+
+  for (const el of owners) {
+    const own = [...el.childNodes]
+      .filter((c) => c.nodeType === Node.TEXT_NODE)
+      .map((c) => c.textContent ?? "")
+      .join(" ");
+    if (!own.trim()) continue;
+    push(el, own, getComputedStyle(el).color, []);
+  }
+
+  // Placeholders are text too, and a classic "too faint" offender.
+  for (const el of document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+    "input[placeholder], textarea[placeholder]",
+  )) {
+    if (el.value || !el.placeholder.trim()) continue;
+    push(el, el.placeholder, getComputedStyle(el, "::placeholder").color, ["placeholder"]);
+  }
+
+  return entries;
+}
