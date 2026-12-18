@@ -166,7 +166,11 @@ check(/did-start-navigation[\s\S]{0,200}openContentReady\.delete/.test(bridge), 
 
 const hook = read("lib/features/content/use-native-open-content.ts");
 check(/ready:\s*true/.test(hook) && /ready:\s*false/.test(hook), "the page says ready on mount and un-ready on unmount");
-check(/requestOpenContent\(/.test(hook), "the page opens through requestOpenContent (D1)");
+const aiOpen = read("lib/features/content/use-ai-open-requests.ts");
+const openNowBody = /export function openNow\([\s\S]*?\n\}/.exec(aiOpen)?.[0] ?? "";
+check(openNowBody.length > 0, "use-ai-open-requests.ts: found openNow()");
+check(/openNow\(contentId,\s*normalizeWorkspaceRef\(message\.workspace\)\)/.test(hook), "the page hands the item and the link's workspace to openNow (the one open path)");
+check(/requestOpenContent\(/.test(openNowBody), "openNow opens through requestOpenContent (D1)");
 check(/normalizeContentId\(/.test(hook), "the page re-validates the id it is handed");
 check(/useNativeOpenContent\(\)/.test(read("components/content/MainPanelWorkspace.tsx")), "the workspace mounts useNativeOpenContent");
 
@@ -331,8 +335,9 @@ check(/links:\s*\{\s*openIn\s*\}/.test(launcher), "the launcher saves only the l
 
 // The desktop hook applies placement when the link arrives, not when the page mounted.
 const onMessage = /onNativeShellMessage\(\(message\) => \{[\s\S]*?\n    \}\);/.exec(hook)?.[0] ?? "";
-check(/useSettingsStore\.getState\(\)\.links\?\.placement/.test(onMessage), "the desktop hook reads the placement per message");
-check(/placementOpenOptions\(/.test(onMessage) && /resolveOppositePane\(/.test(onMessage), "the desktop hook turns it into open options through placementOpenOptions");
+check(/openNow\(/.test(onMessage), "the desktop hook opens per message through openNow");
+check(/useSettingsStore\.getState\(\)\.links\?\.placement/.test(openNowBody), "openNow reads the placement when the link arrives, not when the page mounted");
+check(/placementOpenOptions\(/.test(openNowBody) && /resolveOppositePane\(/.test(openNowBody), "openNow turns it into open options through placementOpenOptions");
 
 // Registered everywhere a setting must be.
 const validation = read("lib/features/settings/validation.ts");
