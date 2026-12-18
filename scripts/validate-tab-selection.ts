@@ -55,6 +55,15 @@ store.getState().toggle("top-right", "x");
 check("another pane starts fresh", store.getState().paneId === "top-right" && same(store.getState().tabIds, ["x"]));
 store.getState().toggle("top-right", "x");
 check("emptying the selection forgets the pane", store.getState().paneId === null);
+store.getState().clear();
+store.getState().toggle("top-left", "b", "a");
+check("⌘-click seeds the active tab into an empty selection", same(store.getState().tabIds, ["a", "b"]));
+store.getState().toggle("top-left", "c", "z");
+check("…but only while the selection is empty", same(store.getState().tabIds, ["a", "b", "c"]));
+store.getState().clear();
+store.getState().toggle("top-left", "a", "a");
+check("the active tab is not seeded twice", same(store.getState().tabIds, ["a"]));
+store.getState().clear();
 store.getState().toggle("top-left", "b");
 store.getState().range("top-left", strip5, "d");
 check("range runs from the last-clicked tab", same(store.getState().tabIds, ["b", "c", "d"]));
@@ -77,6 +86,8 @@ check("an empty group falls back to itself", same(tabsInDrag({ ...tab("a"), grou
 const header = strip(read("components/content/headers/MainPanelHeader.tsx"));
 check("strip: drag carries the selection only when the dragged tab is in it", /picked\.tabIds\.includes\(tab\.id\)/.test(header) && /self\.group\s*=/.test(header));
 check("strip: dragging an unpicked tab clears the selection", /picked\.clear\(\)/.test(header));
+check("strip: ⌘-click passes the movable active tab as the seed", /selection\.toggle\(\s*paneId,\s*tab\.id,\s*active && resolveTabMenuCapabilities\(active\.contentId\)\.move \? active\.id : null/.test(header));
+check("tab menu hints at drag, ⌥/Alt duplicate and ⌘/Ctrl select for mouse users", /!touch && can\.move/.test(read("extensions/workplaces/shell/WorkplacesTabMenuSection.tsx")) && /⌥\/Alt-drag duplicates/.test(read("extensions/workplaces/shell/WorkplacesTabMenuSection.tsx")));
 check("strip: ⌘/Ctrl toggles, Shift ranges", /metaKey \|\| event\.ctrlKey \|\| event\.shiftKey/.test(header) && /selection\.toggle\(/.test(header) && /selection\.range\(/.test(header));
 check("strip: drag allows copy (Alt duplicates)", /effectAllowed = "copyMove"/.test(header));
 

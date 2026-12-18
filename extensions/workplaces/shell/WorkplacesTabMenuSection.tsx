@@ -20,8 +20,8 @@ const ROW_CLASS =
  * Moving a tab to a workplace is a DRAG: drop it on the workplaces control in
  * the nav (extensions/workplaces/shell/WorkspaceDropTarget.tsx; hold to follow
  * it there, Alt to duplicate instead). This menu keeps one "Move to workspace"
- * row for the pointers that cannot drag an HTML5 tab: touch. Mouse users see
- * the Copy-link header and nothing else (owner ask, 2026-12-17: drop the
+ * row for the pointers that cannot drag an HTML5 tab: touch. Mouse users get
+ * a one-line hint under the Copy-link header (owner ask, 2026-12-17: drop the
  * duplicated "Move to" / "Duplicate to" flyouts).
  */
 function useTouchPointer() {
@@ -116,6 +116,11 @@ export function WorkplacesTabMenuSection({
         </button>
         )}
       </div>
+      {!touch && can.move ? (
+        <p className="px-2 pb-1.5 pt-0.5 text-[11px] leading-snug text-gray-500">
+          Drag to a workspace to move · ⌥/Alt-drag duplicates · ⌘/Ctrl-click selects several
+        </p>
+      ) : null}
       {touch && can.move ? (
         <>
           <div className="my-1 h-px bg-black/10 dark:bg-white/10" />

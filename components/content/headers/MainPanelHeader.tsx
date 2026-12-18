@@ -1006,7 +1006,12 @@ export function MainPanelHeader({
                             pane?.activeTabId ?? null,
                           );
                         } else {
-                          selection.toggle(paneId, tab.id);
+                          const active = visibleTabs.find((candidate) => candidate.id === pane?.activeTabId);
+                          selection.toggle(
+                            paneId,
+                            tab.id,
+                            active && resolveTabMenuCapabilities(active.contentId).move ? active.id : null,
+                          );
                         }
                         return;
                       }

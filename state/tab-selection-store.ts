@@ -2,7 +2,8 @@
  * Tab selection store: the tabs a person has picked in ONE pane's strip so a
  * drag (or the touch-device move row) carries all of them.
  *
- *   ⌘/Ctrl-click   toggle one tab in or out
+ *   ⌘/Ctrl-click   toggle one tab in or out (the active tab counts as already
+ *                  picked, so click A then ⌘-click B gathers both)
  *   Shift-click    select the run from the last-clicked tab to this one
  *   plain click    clears (and activates, as it always did)
  *
@@ -37,8 +38,12 @@ interface TabSelectionState {
   tabIds: string[];
   /** The last tab clicked: where a Shift-click range starts. */
   anchorId: string | null;
-  /** ⌘/Ctrl-click. Switching panes starts a fresh selection. */
-  toggle: (paneId: WorkspacePaneId, tabId: string) => void;
+  /**
+   * ⌘/Ctrl-click. Switching panes starts a fresh selection. `seedId` (the pane's
+   * active tab) joins a selection that is still empty, as the tab you are on is
+   * part of what you are gathering.
+   */
+  toggle: (paneId: WorkspacePaneId, tabId: string, seedId?: string | null) => void;
   /** Shift-click: replaces the selection with the run anchor → target. */
   range: (
     paneId: WorkspacePaneId,
@@ -53,9 +58,10 @@ export const useTabSelectionStore = create<TabSelectionState>((set, get) => ({
   paneId: null,
   tabIds: [],
   anchorId: null,
-  toggle: (paneId, tabId) => {
+  toggle: (paneId, tabId, seedId = null) => {
     const state = get();
-    const base = state.paneId === paneId ? state.tabIds : [];
+    const own = state.paneId === paneId ? state.tabIds : [];
+    const base = own.length === 0 && seedId !== null && seedId !== tabId ? [seedId] : own;
     const tabIds = base.includes(tabId)
       ? base.filter((id) => id !== tabId)
       : [...base, tabId];
