@@ -158,8 +158,7 @@ import { useEditorInstanceStore } from "@/state/editor-instance-store";
 import { MarkdownSourceView } from "../editor/MarkdownSourceView";
 import { useContentFullscreenStore } from "@/state/content-fullscreen-store";
 import { useContentAnchorStore } from "@/state/content-anchor-store";
-import { usePanelStore } from "@/state/panel-store";
-import { useIsMobile } from "@/components/common/useIsMobile";
+import { useIsMobileLayout } from "@/components/common/useViewport";
 
 import { setLinkAnchorLister, setLinkAnchorSuggester } from "@/lib/domain/content/link-anchor";
 import { listCommentAnchors } from "@/lib/domain/content/comment-link-anchors";
@@ -412,9 +411,10 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
   const contentFullscreen = useContentFullscreenStore(
     (s) => s.active && !!selectedContentId && s.contentId === selectedContentId
   );
-  const leftSidebarVisible = usePanelStore((s) => s.leftSidebarVisible);
-  const isMobileLayout = useIsMobile();
-  const fullscreenLeftInset = leftSidebarVisible && !isMobileLayout ? LEFT_RAIL_WIDTH_PX : 0;
+  // Same predicate that picks the layout (ConditionalNotesLayout): a landscape
+  // phone is mobile here too, so it is not given a rail inset it doesn't draw.
+  const isMobileLayout = useIsMobileLayout();
+  const fullscreenLeftInset = isMobileLayout ? 0 : LEFT_RAIL_WIDTH_PX;
   useEffect(() => {
     if (!contentFullscreen) return;
     const store = useContentFullscreenStore.getState;

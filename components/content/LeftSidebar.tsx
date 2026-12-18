@@ -21,7 +21,7 @@ import { AiImageGenDialog } from "./ai/AiImageGenDialog";
 import { useContentStore } from "@/state/content-store";
 import { useTreeStateStore } from "@/state/tree-state-store";
 import { PEOPLE_VIEW_KEY } from "@/extensions/people/manifest";
-import { useLeftPanelCollapseStore } from "@/state/left-panel-collapse-store";
+import { useLeftPanelMode } from "@/lib/domain/content/use-left-panel-mode";
 import { useLeftPanelViewStore } from "@/state/left-panel-view-store";
 import { useExtensionLeftSidebarPanel } from "@/lib/extensions/client-registry";
 import { useWorkspaceStore } from "@/extensions/workplaces/state/workspace-store";
@@ -30,7 +30,7 @@ import { DataRailPanel } from "./data/DataRailPanel";
 import { useOutsideTreeChanges } from "@/lib/features/content/use-outside-tree-changes";
 
 export function LeftSidebar() {
-  const { mode } = useLeftPanelCollapseStore();
+  const mode = useLeftPanelMode();
   const { activeView } = useLeftPanelViewStore();
 
   // Delay content switch on collapse so the panel width can animate before
