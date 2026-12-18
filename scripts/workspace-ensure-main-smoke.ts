@@ -68,6 +68,44 @@ async function main() {
     a.updatedAt.toISOString(),
   );
 
+  console.log("\nA new user's simultaneous first requests all get the one Main");
+
+  // Found by the color census: parallel tabs of a brand-new user raced the
+  // find-then-create and the losers got a 500. A throwaway user, because the
+  // race needs Main to not exist yet; it cascades away with its workspaces.
+  const host = new URL(process.env.DATABASE_URL ?? "").hostname;
+  if (!["localhost", "127.0.0.1", "::1", "postgres"].includes(host)) {
+    throw new Error(`refusing to create a throwaway user on ${host}; this smoke writes only to a local database`);
+  }
+  const fresh = await prisma.user.create({
+    data: {
+      username: `ensure_main_race_${Date.now()}`,
+      email: `ensure-main-race-${Date.now()}@test.local`,
+      role: "member",
+    },
+  });
+  try {
+    const results = await Promise.allSettled(
+      Array.from({ length: 6 }, () => ensureMainWorkspaceRow(fresh.id, defaults)),
+    );
+    check(
+      "six simultaneous ensures all succeed",
+      results.map((r) => r.status),
+      Array(6).fill("fulfilled"),
+    );
+    const ids = new Set(
+      results.flatMap((r) => (r.status === "fulfilled" ? [r.value.id] : [])),
+    );
+    check("…and all return the same row", ids.size, 1);
+    check(
+      "…and exactly one Main exists",
+      await prisma.contentWorkspace.count({ where: { ownerId: fresh.id, slug: "main" } }),
+      1,
+    );
+  } finally {
+    await prisma.user.delete({ where: { id: fresh.id } });
+  }
+
   console.log(
     `\nworkspace-ensure-main smoke: ${failures === 0 ? "PASS" : `FAIL (${failures})`}`,
   );
