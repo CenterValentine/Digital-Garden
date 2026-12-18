@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useIsMobile } from "./useIsMobile";
 
 /**
  * Phone + orientation detection for the mobile content-IDE layout.
@@ -58,4 +59,18 @@ export function useIsLandscape(): boolean {
     getIsLandscape,
     () => false,
   );
+}
+
+/**
+ * True when the content IDE draws its single-pane mobile layout: a narrow
+ * viewport OR a phone in any orientation (a landscape phone is ~844px wide, so
+ * width alone would drop it into the desktop three-pane layout). The ONE
+ * predicate — ConditionalNotesLayout picks the layout with it, and everything
+ * that must agree with that choice (left panel mode, content full screen)
+ * reads it too, instead of re-deriving it from width alone.
+ */
+export function useIsMobileLayout(): boolean {
+  const narrow = useIsMobile();
+  const phone = useIsPhone();
+  return narrow || phone;
 }

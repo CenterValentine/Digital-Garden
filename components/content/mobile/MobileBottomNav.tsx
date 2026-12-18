@@ -3,7 +3,6 @@
 import { Files, Search, Plus, PanelRight } from "lucide-react";
 import { useMobileUiStore } from "@/state/mobile-ui-store";
 import { useLeftPanelViewStore } from "@/state/left-panel-view-store";
-import { useLeftPanelCollapseStore } from "@/state/left-panel-collapse-store";
 import { useSearchStore } from "@/state/search-store";
 import { warmUpMobileKeyboard } from "@/lib/core/mobile-keyboard";
 
@@ -23,17 +22,14 @@ export function MobileBottomNav() {
   const setOpenDrawer = useMobileUiStore((s) => s.setOpenDrawer);
   const toggleDrawer = useMobileUiStore((s) => s.toggleDrawer);
   const setActiveView = useLeftPanelViewStore((s) => s.setActiveView);
-  const setMode = useLeftPanelCollapseStore((s) => s.setMode);
   const openSearch = useSearchStore((s) => s.openSearch);
 
   const openFilesDrawer = () => {
-    setMode("full"); // ensure the sidebar shows full content, not the collapsed icon bar
     setActiveView("files");
     setOpenDrawer("left");
   };
 
   const openSearchDrawer = () => {
-    setMode("full");
     setActiveView("search");
     openSearch();
     setOpenDrawer("left");
@@ -47,7 +43,6 @@ export function MobileBottomNav() {
   // that mounts a few frames later.
   const createNote = () => {
     warmUpMobileKeyboard();
-    setMode("full");
     setActiveView("files");
     setOpenDrawer("left");
     window.dispatchEvent(

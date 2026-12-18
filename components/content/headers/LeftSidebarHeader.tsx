@@ -11,6 +11,9 @@ import { useEffect } from "react";
 
 import { useSearchStore } from "@/state/search-store";
 import { useLeftPanelCollapseStore } from "@/state/left-panel-collapse-store";
+import { useLeftPanelMode } from "@/lib/domain/content/use-left-panel-mode";
+import { useIsMobileLayout } from "@/components/common/useViewport";
+import { useMobileUiStore } from "@/state/mobile-ui-store";
 import { useLeftPanelViewStore } from "@/state/left-panel-view-store";
 import { LeftSidebarHeaderActions } from "./LeftSidebarHeaderActions";
 import { FileTreeSortMenu } from "./FileTreeSortMenu";
@@ -72,7 +75,13 @@ export function LeftSidebarHeader({
   isCreateDisabled = false,
 }: LeftSidebarHeaderProps) {
   const { isSearchOpen, toggleSearch } = useSearchStore();
-  const { mode, toggleMode } = useLeftPanelCollapseStore();
+  const mode = useLeftPanelMode();
+  const toggleMode = useLeftPanelCollapseStore((state) => state.toggleMode);
+  // In the mobile slide-over the sidebar has no rail to collapse to: the toggle
+  // means "dismiss". Closing the drawer replaces the old effect that rewrote the
+  // persisted desktop preference just to make a collapsed drawer reopen full.
+  const isMobileLayout = useIsMobileLayout();
+  const closeMobileDrawer = useMobileUiStore((state) => state.closeDrawer);
   const { activeView, setActiveView } = useLeftPanelViewStore();
   const pathname = usePathname();
   // Both the side panel (/embed/panel) and the right-side tree overlay
@@ -263,9 +272,15 @@ export function LeftSidebarHeader({
         {!isPanelEmbed && (
           <div className="flex shrink-0 items-center gap-1">
             <button
-              onClick={toggleMode}
+              onClick={isMobileLayout ? closeMobileDrawer : toggleMode}
               className={`rounded p-1 transition-colors ${tabInactive}`}
-              title={mode === "full" ? "Collapse sidebar (Cmd+B)" : "Expand sidebar (Cmd+B)"}
+              title={
+                isMobileLayout
+                  ? "Close sidebar"
+                  : mode === "full"
+                    ? "Collapse sidebar (Cmd+Shift+L)"
+                    : "Expand sidebar (Cmd+Shift+L)"
+              }
               type="button"
             >
               {mode === "full" ? (

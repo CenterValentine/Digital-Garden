@@ -20,9 +20,8 @@ import { MobileNotesLayout } from "./mobile/MobileNotesLayout";
 import NotesNavBar from "@/components/client/nav/NotesNavBar";
 import { ExtensionGlobalDialogs } from "@/lib/extensions/ExtensionGlobalDialogs";
 import { AuthSessionSync } from "./AuthSessionSync";
-import { useIsMobile } from "@/components/common/useIsMobile";
 import { useContentFullscreenStore } from "@/state/content-fullscreen-store";
-import { useIsPhone, useIsLandscape } from "@/components/common/useViewport";
+import { useIsMobileLayout, useIsPhone, useIsLandscape } from "@/components/common/useViewport";
 import { useMobileUiStore } from "@/state/mobile-ui-store";
 
 interface ConditionalNotesLayoutProps {
@@ -58,9 +57,8 @@ export function ConditionalNotesLayout({
   // ~844px wide, so the width-only check alone would drop it into the desktop
   // 3-pane layout. Tablets (shorter side >= 768) stay on desktop.
   // Both hooks must run unconditionally (rules-of-hooks) — no `||` short-circuit.
-  const isMobileWidth = useIsMobile();
+  const isMobile = useIsMobileLayout();
   const isPhone = useIsPhone();
-  const isMobile = isMobileWidth || isPhone;
   const isLandscape = useIsLandscape();
   const focusMode = useMobileUiStore((s) => s.focusMode);
   const chromePeek = useMobileUiStore((s) => s.chromePeek);
