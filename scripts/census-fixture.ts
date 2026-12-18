@@ -4,7 +4,8 @@
  * The census compares this run's colors with a committed baseline, so the
  * screens it visits must be the same every time. Leftover tabs, workspaces or
  * notes from an earlier run would change what renders. So the census user is
- * DELETED and recreated each run, then given the same fixture content.
+ * DELETED and recreated each run, then given the same fixture content —
+ * one user per signed-in state per mode, so no state sees another's tabs.
  *
  * Safety: refuses any DATABASE_URL whose host is not local. `.env.local` also
  * holds the production Neon URL; this script must never write there.
@@ -24,12 +25,16 @@ import { Pool } from "pg";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../lib/database/generated/prisma";
 import {
+  CENSUS_MODES,
   CENSUS_SESSION_FILE,
   FIXTURE_VERSION,
+  censusUserKey,
+  type CensusFixture,
   type CensusSession,
 } from "../tests/e2e/census/shared";
+import { CENSUS_STATES } from "../tests/e2e/census/states";
 
-const CENSUS_EMAIL = "census@test.local";
+const CENSUS_EMAIL_DOMAIN = "@test.local";
 const CENSUS_USERNAME = "census_user";
 
 // .env.local also holds the production URL under other names; only
@@ -132,58 +137,82 @@ async function api(token: string, path: string, body: Json): Promise<Json> {
   return ((json.data as Json) ?? json) as Json;
 }
 
+/** One isolated user: account, session, Main workspace, the fixture notes. */
+async function seedUser(prisma: PrismaClient, index: number): Promise<CensusSession> {
+  const user = await prisma.user.create({
+    data: { username: `${CENSUS_USERNAME}_${index}`, email: `census-${index}${CENSUS_EMAIL_DOMAIN}`, role: "member" },
+  });
+  const token = randomUUID();
+  await prisma.session.create({
+    data: { userId: user.id, token, expiresAt: new Date(Date.now() + 6 * 60 * 60 * 1000) },
+  });
+
+  // Create the Main workspace before any page load does, so the first page
+  // never races its creation.
+  const ws = await fetch(BASE_URL + "/api/content/workspaces", { headers: { cookie: `session_token=${token}` } });
+  if (!ws.ok) throw new Error(`/api/content/workspaces → ${ws.status}`);
+
+  const folder = await api(token, "/api/content/content", {
+    title: "Census Fixture",
+    parentId: null,
+    isFolder: true,
+  });
+  const note = await api(token, "/api/content/content", {
+    title: "Contrast Fixture",
+    parentId: folder.id,
+    tiptapJson: FIXTURE_DOC,
+  });
+  const second = await api(token, "/api/content/content", {
+    title: "Second note",
+    parentId: folder.id,
+    tiptapJson: { type: "doc", content: [p("Second note")] },
+  });
+  return {
+    fixtureVersion: FIXTURE_VERSION,
+    token,
+    userId: user.id,
+    folderId: String(folder.id),
+    noteId: String(note.id),
+    secondNoteId: String(second.id),
+  };
+}
+
 async function main() {
   const pool = new Pool({ connectionString: assertLocalDatabase(process.env.DATABASE_URL) });
   const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
   try {
-    // Fresh user every run. ContentHistory.changedBy has no cascade, so it
-    // goes first; everything else the user owns cascades with the user.
-    const old = await prisma.user.findUnique({ where: { email: CENSUS_EMAIL } });
-    if (old) {
-      await prisma.contentHistory.deleteMany({ where: { changedBy: old.id } });
-      await prisma.user.delete({ where: { id: old.id } });
+    // Fresh users every run. ContentHistory.changedBy has no cascade, so it
+    // goes first; everything else a user owns cascades with the user.
+    const old = await prisma.user.findMany({
+      where: { email: { startsWith: "census", endsWith: CENSUS_EMAIL_DOMAIN } },
+      select: { id: true },
+    });
+    if (old.length) {
+      const ids = old.map((u) => u.id);
+      await prisma.contentHistory.deleteMany({ where: { changedBy: { in: ids } } });
+      await prisma.user.deleteMany({ where: { id: { in: ids } } });
     }
-    const user = await prisma.user.create({
-      data: { username: CENSUS_USERNAME, email: CENSUS_EMAIL, role: "member" },
-    });
-    const token = randomUUID();
-    await prisma.session.create({
-      data: { userId: user.id, token, expiresAt: new Date(Date.now() + 6 * 60 * 60 * 1000) },
-    });
 
-    // Create the Main workspace now. Left to the first page load, several
-    // parallel census tabs race its find-then-create and some get a 500, so
-    // the IDE would render a different state from run to run.
-    const ws = await fetch(BASE_URL + "/api/content/workspaces", { headers: { cookie: `session_token=${token}` } });
-    if (!ws.ok) throw new Error(`/api/content/workspaces → ${ws.status}`);
+    // One user per signed-in state per mode. The IDE stores tabs and layout
+    // on the server, so states sharing a user would restore each other's
+    // leftovers, in whatever order parallel workers happened to run.
+    const keys = [
+      "warm-up",
+      ...CENSUS_MODES.flatMap((mode) =>
+        CENSUS_STATES.filter((s) => !s.anon).map((s) => censusUserKey(mode, s.name)),
+      ),
+    ];
+    const users: Record<string, CensusSession> = {};
+    for (let i = 0; i < keys.length; i += 8) {
+      const batch = keys.slice(i, i + 8);
+      const made = await Promise.all(batch.map((_, j) => seedUser(prisma, i + j)));
+      batch.forEach((key, j) => (users[key] = made[j]));
+    }
 
-    const folder = await api(token, "/api/content/content", {
-      title: "Census Fixture",
-      parentId: null,
-      isFolder: true,
-    });
-    const note = await api(token, "/api/content/content", {
-      title: "Contrast Fixture",
-      parentId: folder.id,
-      tiptapJson: FIXTURE_DOC,
-    });
-    const second = await api(token, "/api/content/content", {
-      title: "Second note",
-      parentId: folder.id,
-      tiptapJson: { type: "doc", content: [p("Second note")] },
-    });
-
-    const session: CensusSession = {
-      fixtureVersion: FIXTURE_VERSION,
-      token,
-      userId: user.id,
-      folderId: String(folder.id),
-      noteId: String(note.id),
-      secondNoteId: String(second.id),
-    };
+    const fixture: CensusFixture = { fixtureVersion: FIXTURE_VERSION, users };
     mkdirSync(dirname(CENSUS_SESSION_FILE), { recursive: true });
-    writeFileSync(CENSUS_SESSION_FILE, JSON.stringify(session, null, 2));
-    console.log(`census fixture ready (v${FIXTURE_VERSION}) → ${CENSUS_SESSION_FILE}`);
+    writeFileSync(CENSUS_SESSION_FILE, JSON.stringify(fixture, null, 2));
+    console.log(`census fixture ready (v${FIXTURE_VERSION}, ${keys.length} users) → ${CENSUS_SESSION_FILE}`);
   } finally {
     await prisma.$disconnect();
     await pool.end();

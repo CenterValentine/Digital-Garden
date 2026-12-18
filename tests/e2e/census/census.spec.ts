@@ -14,25 +14,121 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
-import { collectTextColors, type RawEntry } from "./collect";
+import { collectTextColors, PIXEL_RESOLVABLE, type RawEntry } from "./collect";
 import { CENSUS_STATES } from "./states";
 import {
   CENSUS_OUTPUT_DIR,
   CENSUS_SESSION_FILE,
+  censusUserKey,
   measure,
-  type CensusSession,
+  type CensusFixture,
   type CensusState,
 } from "./shared";
 
 const enabled = process.env.CENSUS === "1" && existsSync(CENSUS_SESSION_FILE);
-const session: CensusSession | null = enabled
-  ? (JSON.parse(readFileSync(CENSUS_SESSION_FILE, "utf8")) as CensusSession)
+const fixture: CensusFixture | null = enabled
+  ? (JSON.parse(readFileSync(CENSUS_SESSION_FILE, "utf8")) as CensusFixture)
   : null;
 
 // Transitions and animations would let us sample a color mid-fade.
 const FREEZE_MOTION = `*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important}`;
 
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+// Every glyph transparent: what's left in a screenshot is the background.
+const HIDE_TEXT = `*,*::before,*::after,*::placeholder{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;text-decoration-color:transparent!important}`;
+
+/**
+ * Glass, gradients and translucent overlays: computed styles can't say what
+ * is behind the text, so read the pixels. One screenshot per state with all
+ * text hidden; the page itself decodes it (no PNG dependency) and, for each
+ * text box, takes the background pixel at the 5th percentile of contrast:
+ * the worst part of the background, minus stray pixels.
+ */
+async function samplePass(page: Page, todo: RawEntry[]): Promise<void> {
+  const style = await page.addStyleTag({ content: HIDE_TEXT });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const png = await page.screenshot({ scale: "css", animations: "disabled", caret: "hide" });
+  await style.evaluate((el) => (el as Element).remove());
+
+  const results = await page.evaluate(
+    async ({ b64, samples }) => {
+      const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+      const bmp = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+      const cv = new OffscreenCanvas(bmp.width, bmp.height);
+      const cx = cv.getContext("2d", { willReadFrequently: true })!;
+      cx.drawImage(bmp, 0, 0);
+      const lin = (v: number) => {
+        const c = v / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      };
+      const lum = (p: number[]) => 0.2126 * lin(p[0]) + 0.7152 * lin(p[1]) + 0.0722 * lin(p[2]);
+      return samples.map(({ rect, fg }) => {
+        const x = Math.floor(rect[0]), y = Math.floor(rect[1]);
+        const w = Math.max(1, Math.min(bmp.width - x, Math.ceil(rect[2])));
+        const h = Math.max(1, Math.min(bmp.height - y, Math.ceil(rect[3])));
+        const data = cx.getImageData(x, y, w, h).data;
+        // Cap the work on big paragraphs: ~4k pixels on an even grid.
+        const step = Math.max(1, Math.floor(Math.sqrt((w * h) / 4096)));
+        const pool: { ratio: number; bg: number[]; fg: number[] }[] = [];
+        for (let j = 0; j < h; j += step) {
+          for (let i = 0; i < w; i += step) {
+            const o = (j * w + i) * 4;
+            const bg = [data[o], data[o + 1], data[o + 2]];
+            const a = fg[3];
+            const f = [0, 1, 2].map((k) => Math.round(fg[k] * a + bg[k] * (1 - a)));
+            const l1 = lum(f), l2 = lum(bg);
+            pool.push({ ratio: (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05), bg, fg: f });
+          }
+        }
+        pool.sort((p, q) => p.ratio - q.ratio);
+        const pick = pool[Math.floor((pool.length - 1) * 0.05)];
+        return { bg: pick.bg, fg: pick.fg };
+      });
+    },
+    { b64: png.toString("base64"), samples: todo.map((r) => ({ rect: r.sample!.rect!, fg: r.sample!.fg })) },
+  );
+
+  todo.forEach((r, i) => {
+    r.bg = results[i].bg as [number, number, number];
+    r.fg = results[i].fg as [number, number, number];
+    r.flags = [...r.flags.filter((f) => !PIXEL_RESOLVABLE.includes(f)), "sampled"].sort();
+    delete r.sample;
+  });
+}
+
+/**
+ * Sample what is on screen, then scroll the next unseen entry into view and
+ * sample again, until every eligible entry is measured or proves unreachable
+ * (covered by something else at its own position). Long settings pages and the
+ * design-system page keep most of their glass below the fold.
+ */
+async function sampleBackgrounds(page: Page, raws: RawEntry[]): Promise<void> {
+  let pending = raws.map((r, index) => ({ r, index })).filter(({ r }) => r.sample);
+  for (let pass = 0; pending.length && pass < 60; pass++) {
+    const ready = pending.filter(({ r }) => r.sample!.rect);
+    if (ready.length) await samplePass(page, ready.map(({ r }) => r));
+    pending = pending.filter(({ r }) => r.sample);
+    if (!pending.length) break;
+
+    const first = pending[0].index;
+    const rects = await page.evaluate(
+      ({ first, indices }) => {
+        const c = (window as unknown as { __census: import("./collect").CensusPageHandle }).__census;
+        c.els[first].scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+        return indices.map((i) => c.textBox(c.els[i], c.placeholder[i]));
+      },
+      { first, indices: pending.map((p) => p.index) },
+    );
+    pending.forEach((p, k) => (p.r.sample!.rect = rects[k]));
+    // Still not reachable in view: something covers it. It stays unmeasurable.
+    if (!pending[0].r.sample!.rect) {
+      delete pending[0].r.sample;
+      pending = pending.slice(1);
+    }
+  }
+  for (const { r } of pending) delete r.sample;
+}
 
 /** Collect until two consecutive samples agree, so a late repaint can't sneak in. */
 async function stableSample(page: Page): Promise<RawEntry[]> {
@@ -61,7 +157,11 @@ test.describe("color census", () => {
         reducedMotion: "reduce",
         viewport: { width: 1440, height: 900 },
       });
-      if (!def.anon && session) {
+      // Each signed-in state has its own user (see census-fixture.ts); signed-out
+      // states only need some ids to build their path.
+      const session = fixture!.users[def.anon ? "warm-up" : censusUserKey(mode, def.name)];
+      if (!session) throw new Error(`no fixture user for ${mode}:${def.name}; rerun pnpm census`);
+      if (!def.anon) {
         await context.addCookies([
           { name: "session_token", value: session.token, url: baseURL ?? "http://localhost:3015" },
         ]);
@@ -92,8 +192,15 @@ test.describe("color census", () => {
       const page = await context.newPage();
       const record: CensusState = { axe: {}, entries: {} };
       try {
-        const res = await page.goto(def.path(session!), { waitUntil: "domcontentloaded", timeout: 90_000 });
-        if (res && res.status() >= 400) throw new Error(`HTTP ${res.status()} for ${def.path(session!)}`);
+        // fromApp: arrive the way an in-app navigation does (same-origin
+        // referrer), not as an opened link, which hides the left pane
+        // (lib/domain/content/url-arrival.ts).
+        const res = await page.goto(def.path(session), {
+          waitUntil: "domcontentloaded",
+          timeout: 90_000,
+          ...(def.fromApp ? { referer: `${baseURL}/content` } : {}),
+        });
+        if (res && res.status() >= 400) throw new Error(`HTTP ${res.status()} for ${def.path(session)}`);
         await page.locator(def.ready ?? "body").first().waitFor({ timeout: 60_000 });
         // The IDE keeps sockets open, so networkidle may never arrive; cap it.
         await page.waitForLoadState("networkidle", { timeout: 8_000 }).catch(() => {});
@@ -103,7 +210,9 @@ test.describe("color census", () => {
         const isDark = await page.evaluate(() => document.documentElement.classList.contains("dark"));
         expect(isDark, "theme seeding failed: html.dark does not match the project").toBe(mode === "dark");
 
-        for (const raw of await stableSample(page)) record.entries[raw.key] = measure(raw);
+        const raws = await stableSample(page);
+        await sampleBackgrounds(page, raws);
+        for (const raw of raws) record.entries[raw.key] = measure(raw);
 
         const axe = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
         for (const v of axe.violations) record.axe[v.id] = v.nodes.length;

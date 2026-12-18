@@ -20,6 +20,11 @@ export interface CensusStateDef {
   path: (s: CensusSession) => string;
   /** Visit signed out. */
   anon?: boolean;
+  /**
+   * Arrive as an in-app navigation (same-origin referrer). Without it a
+   * `?content=` URL counts as an opened link and the left pane starts hidden.
+   */
+  fromApp?: boolean;
   /** Wait for this before measuring. */
   ready?: string;
   /** Put the page into the state to measure (open a menu, hover…). */
@@ -66,11 +71,12 @@ export const CENSUS_STATES: CensusStateDef[] = [
   // ── The IDE ─────────────────────────────────────────────────────────────
   { name: "ide", route: "(authenticated)/content", path: () => "/content", ready: TREE_ROW },
   { name: "ide-note", route: "(authenticated)/content", path: (s) => `/content?content=${s.noteId}`, ready: EDITOR },
-  { name: "ide-folder", route: "(authenticated)/content", path: (s) => `/content?content=${s.folderId}`, ready: TREE_ROW },
+  { name: "ide-folder", route: "(authenticated)/content", path: (s) => `/content?content=${s.folderId}`, fromApp: true, ready: TREE_ROW },
   {
     name: "ide-note:tree-hover",
     route: "(authenticated)/content",
     path: (s) => `/content?content=${s.noteId}`,
+    fromApp: true,
     ready: EDITOR,
     act: async (page) => {
       await rowNamed(page, "Second note").hover();
@@ -80,6 +86,7 @@ export const CENSUS_STATES: CensusStateDef[] = [
     name: "ide-note:tree-context-menu",
     route: "(authenticated)/content",
     path: (s) => `/content?content=${s.noteId}`,
+    fromApp: true,
     ready: EDITOR,
     act: async (page) => {
       await rowNamed(page, "Second note").click({ button: "right" });
