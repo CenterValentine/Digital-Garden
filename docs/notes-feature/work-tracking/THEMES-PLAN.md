@@ -77,13 +77,14 @@ The ban starts in each region when that region's migration PR lands: a list of m
 
 - [x] Plan doc (this file)
 - [x] `@axe-core/playwright` and `apca-w3` as devDependencies (`culori` arrives with the palette generator in Step 1)
-- [x] `scripts/census-fixture.ts`: a dedicated `census_user`, recreated on every run so runs are deterministic. It refuses any non-local database.
+- [x] `scripts/census-fixture.ts`: one fixture user per signed-in state per mode (the IDE stores tabs and layout server-side, so a shared user leaked state between parallel tests), all recreated on every run. It refuses any non-local database.
 - [x] `tests/e2e/census/`: in-page collector, state registry (routes × states), spec
 - [x] `scripts/census-diff.ts`: compares against the baseline, enforces the three PR types and the ratchets, and writes a markdown report
 - [x] `scripts/validate-census-coverage.ts`: every page route is covered or listed with a reason (in `build`)
 - [x] Baselines from `main`, committed
-- [x] Determinism: two back-to-back runs give identical output
-- [ ] `.github/workflows/color-census.yml`: Postgres service container, migrations, census on styling PRs and nightly
+- [x] Pixel sampling for glass, image and overlay backgrounds; off-screen text scrolled into view (measured coverage 22% → 99%)
+- [ ] Determinism: two back-to-back runs give identical output (not yet run against this baseline)
+- [x] `.github/workflows/color-census.yml`: Postgres service container, migrations, census on styling PRs and nightly
 
 ### Step 1: The machinery (`census:identical`)
 
