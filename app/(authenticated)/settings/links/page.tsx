@@ -8,7 +8,7 @@
 
 "use client";
 
-import { AppWindow, ArrowRightLeft, Ban, Columns2, Globe, HelpCircle, Layers, PanelTop, Zap } from "lucide-react";
+import { AppWindow, ArrowRightLeft, Ban, Columns2, Globe, HelpCircle, LayoutGrid, Layers, PanelTop, Sparkles, Zap } from "lucide-react";
 
 import {
   RadioCardGroup,
@@ -21,9 +21,11 @@ import {
 } from "@/components/settings/ui";
 import {
   DEFAULT_AI_OPEN,
+  DEFAULT_ARRANGEMENT,
   DEFAULT_OPEN_IN,
   DEFAULT_PLACEMENT,
   type AiOpenPreference,
+  type ArrangementPreference,
   type OpenInPreference,
   type OpenPlacement,
 } from "@/lib/domain/content/open-link-preferences";
@@ -92,11 +94,33 @@ const AI_OPEN_OPTIONS: RadioCardOption<AiOpenPreference>[] = [
   },
 ];
 
+const ARRANGEMENT_OPTIONS: RadioCardOption<ArrangementPreference>[] = [
+  {
+    value: "auto",
+    title: "Fewer than 4 — split",
+    description: "Two or three related items each get their own pane, side by side. Four or more open as tabs in one pane.",
+    icon: <Sparkles className="h-4 w-4" />,
+  },
+  {
+    value: "tabs",
+    title: "Always tabs",
+    description: "Related items open as tabs in one pane, however few. Nothing is ever split.",
+    icon: <PanelTop className="h-4 w-4" />,
+  },
+  {
+    value: "split",
+    title: "Always split",
+    description: "A pane for each item, up to four. Past four it falls back to tabs, since a screen can't show more.",
+    icon: <LayoutGrid className="h-4 w-4" />,
+  },
+];
+
 export default function LinksSettingsPage() {
   const setLinksSettings = useSettingsStore((state) => state.setLinksSettings);
   const openIn = useSettingsStore((state) => state.links?.openIn ?? DEFAULT_OPEN_IN);
   const placement = useSettingsStore((state) => state.links?.placement ?? DEFAULT_PLACEMENT);
   const aiOpen = useSettingsStore((state) => state.links?.aiOpen ?? DEFAULT_AI_OPEN);
+  const arrangement = useSettingsStore((state) => state.links?.arrangement ?? DEFAULT_ARRANGEMENT);
   const { status, error, track } = useSaveTracker();
 
   return (
@@ -157,6 +181,26 @@ export default function LinksSettingsPage() {
               if (next !== aiOpen) void track(setLinksSettings({ aiOpen: next }));
             }}
             options={AI_OPEN_OPTIONS}
+          />
+        </SettingRow>
+      </SettingSection>
+
+      <SettingSection
+        title="AI arranging a project"
+        description="How an AI you have connected lays out several related items when it gives you one link to them."
+      >
+        <SettingRow
+          label="Arrange related items"
+          info="When an AI has two or more items that belong together (to compare them, or for one project), it can hand you ONE link that opens them arranged in your workspace instead of a link for each. “Fewer than 4” splits two or three items side by side and uses tabs for four or more. “Always tabs” never splits; “Always split” gives each item (up to four) its own pane. What you say in the chat, such as “put these side by side” or “stack them”, always wins over this. These links open in the browser workspace."
+          layout="stack"
+        >
+          <RadioCardGroup
+            aria-label="Arrange related items"
+            value={arrangement}
+            onValueChange={(next) => {
+              if (next !== arrangement) void track(setLinksSettings({ arrangement: next }));
+            }}
+            options={ARRANGEMENT_OPTIONS}
           />
         </SettingRow>
       </SettingSection>

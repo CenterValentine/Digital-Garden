@@ -265,7 +265,20 @@ export const recordSittingInput = z.object({
 });
 
 export const openInput = z.object({
-  id: z.string().describe("The id (a UUID) of the note, file, folder or database to show the user — from garden_search, garden_list_tree or a result."),
+  id: z.string().describe("The id (a UUID) of the note, file, folder or database to show the user — from garden_search, garden_list_tree or a result. With `alongside`, the one that is in focus."),
+  alongside: z
+    .array(z.string())
+    .max(11)
+    .optional()
+    .describe(
+      "Ids of other items to show WITH this one, when they belong together: to compare them, or the few content types of one project (a note and its spreadsheet and its PDF). You get ONE link that opens them all arranged in the user's workspace, instead of a link per item. Leave it out for a single item."
+    ),
+  arrange: z
+    .enum(["side-by-side", "stacked", "tabs"])
+    .optional()
+    .describe(
+      "Only with `alongside`, and only when the user asked for a layout in the conversation (\"side by side\", \"one above the other\", \"in tabs\"). Leave it out otherwise: their saved preference decides, and by default two or three items open side by side and four or more as tabs."
+    ),
 });
 
 export const recordPhaseInput = z.object({

@@ -26,6 +26,7 @@ import { getUserSettings } from "@/lib/features/settings/operations";
 import type { McpPrincipal } from "../auth";
 import type { McpScope } from "../jurisdiction";
 import { enqueueOpen, isWindowAlive } from "../open-inbox";
+import { openLayoutForUser } from "./open-layout";
 import { buildOpenRequest, decideOpen, describeOpenOutcome, type LinkReason, type QueuedMode } from "../open-inbox-pure";
 import { internalError, ok, refuse, type McpToolResult } from "../results";
 import type { openInput } from "../schemas";
@@ -33,6 +34,8 @@ import type { openInput } from "../schemas";
 type OpenArgs = z.infer<typeof openInput>;
 
 export async function openForUser(scope: McpScope, principal: McpPrincipal, args: OpenArgs): Promise<McpToolResult> {
+  // Several items that belong together: ONE arranged link, never queued (open-layout.ts).
+  if (args.alongside && args.alongside.length > 0) return openLayoutForUser(scope, principal, args);
   try {
     const id = normalizeContentId(args.id);
     if (!id) return refuse("garden_open takes an item's id (the UUID garden_search or garden_list_tree returned).");

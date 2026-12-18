@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import * as LucideIcons from "lucide-react";
 import {
   Briefcase,
@@ -1799,7 +1800,14 @@ export function WorkspaceSelector() {
         />
       ) : null}
 
-      {workspaceContextMenu ? (
+      {/* Both floating menus below are PORTALED to <body>. They are `fixed`, but
+          a fixed element's z-index only counts inside its nearest stacking
+          context — and the right sidebar (a transformed, sliding panel) forms
+          one that paints over this selector's, so a flyout opened near the right
+          edge was cut off by the sidebar however high its z-index was. The root
+          dropdown escapes the same way through Radix's own portal. */}
+      {workspaceContextMenu && typeof document !== "undefined"
+        ? createPortal(
         <div
           data-workspace-context="true"
           className="fixed z-[70] min-w-52 overflow-hidden rounded-xl border border-white/10 bg-white/95 p-1 text-sm text-gray-900 shadow-2xl backdrop-blur-sm dark:bg-gray-950/95 dark:text-white"
@@ -1821,11 +1829,13 @@ export function WorkspaceSelector() {
             <Copy className="h-4 w-4" />
             <span>Duplicate this workspace</span>
           </button>
-        </div>
-      ) : null}
+        </div>,
+        document.body
+      )
+        : null}
 
-      {workbenchMenu
-        ? (() => {
+      {workbenchMenu && typeof document !== "undefined"
+        ? createPortal((() => {
             const parentWorkspace =
               workspaces.find(
                 (candidate) => candidate.id === workbenchMenu.workspaceId,
@@ -2135,7 +2145,7 @@ export function WorkspaceSelector() {
                 </div>
               );
             });
-          })()
+          })(), document.body)
         : null}
 
       <Dialog

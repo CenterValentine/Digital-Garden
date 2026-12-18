@@ -13,6 +13,9 @@
  *
  *   aiOpen     whether an AI may open a note in the garden WITHOUT a click
  *              (`garden_open`, P6): off · ask · always.
+ *   arrangement how an AI lays out items that belong together when it hands you
+ *              ONE link for them (`garden_open` with `alongside`): auto · tabs ·
+ *              split. The planning rules live in workspace-layout-link.ts.
  *
  * Not here on purpose: "Bring the app to the front" waits for the desktop app's
  * own background check (P6b), the only place that could take focus. A link a
@@ -31,10 +34,26 @@ export type OpenPlacement = (typeof PLACEMENT_VALUES)[number];
 export const AI_OPEN_VALUES = ["off", "ask", "always"] as const;
 export type AiOpenPreference = (typeof AI_OPEN_VALUES)[number];
 
+/**
+ * How an AI arranges several items it opens together.
+ *
+ *   auto   the "fewer than 4" principle (default): 2 or 3 items each get their
+ *          own pane, side by side; 4 or more become tabs in one pane. Three
+ *          panes you can read at once is the most a screen holds comfortably.
+ *   tabs   always tabs in one pane, however few.
+ *   split  a pane each for up to 4 items (a quad), tabs past that.
+ *
+ * What the person says in the conversation ("put these side by side") always
+ * wins over this: it is the default, not a lock.
+ */
+export const ARRANGEMENT_VALUES = ["auto", "tabs", "split"] as const;
+export type ArrangementPreference = (typeof ARRANGEMENT_VALUES)[number];
+
 export const DEFAULT_OPEN_IN: OpenInPreference = "desktop";
 /** Asking first is the default: a note appearing on its own is the person's call. */
 export const DEFAULT_AI_OPEN: AiOpenPreference = "ask";
 export const DEFAULT_PLACEMENT: OpenPlacement = "tab";
+export const DEFAULT_ARRANGEMENT: ArrangementPreference = "auto";
 
 export function isOpenIn(value: unknown): value is OpenInPreference {
   return typeof value === "string" && (OPEN_IN_VALUES as readonly string[]).includes(value);
@@ -47,6 +66,15 @@ export function isAiOpen(value: unknown): value is AiOpenPreference {
 /** The stored value, or the default for anything unknown (never trusts a stale setting). */
 export function resolveAiOpen(value: unknown): AiOpenPreference {
   return isAiOpen(value) ? value : DEFAULT_AI_OPEN;
+}
+
+export function isArrangement(value: unknown): value is ArrangementPreference {
+  return typeof value === "string" && (ARRANGEMENT_VALUES as readonly string[]).includes(value);
+}
+
+/** The stored value, or the default for anything unknown. */
+export function resolveArrangement(value: unknown): ArrangementPreference {
+  return isArrangement(value) ? value : DEFAULT_ARRANGEMENT;
 }
 
 export function isPlacement(value: unknown): value is OpenPlacement {
