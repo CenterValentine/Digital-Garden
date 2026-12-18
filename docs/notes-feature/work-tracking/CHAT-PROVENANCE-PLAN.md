@@ -38,8 +38,8 @@ MCP Apps already carries the user **from a chat into the garden** (`/open/<id>`,
 | App | Back to the **same** chat? | How the garden learns which chat |
 |---|---|---|
 | **Codex** (ChatGPT desktop app) | **Yes** — `codex://threads/<id>` | **The server can build it itself.** Codex sends its ids on every tool call (F14): no click, no extension. To verify in P4-0: that the id in the metadata is the one the link wants. Fallback: ⌘⌥L, then paste into the chip. |
-| **Claude Desktop** (chat) | Possible — `claude://claude.ai/chat/<uuid>` | **Unknown.** No documented id (F12), and Desktop cannot copy a link (F15). P4-0 decides. Until then: label plus "Continue in Claude". |
-| **ChatGPT chat** (desktop) | Not reliably | Grouping key only (F11). The app's copy-link is a **public share URL** (F16): refuse it. Label plus grouping. |
+| **Claude Desktop** (chat) | Possible — `claude://claude.ai/chat/<uuid>` | **Unknown.** No documented id (F12), and Desktop cannot copy a link (F15). P4-0 decides. Until then: label plus "Switch to Claude". |
+| **ChatGPT chat** (desktop) | Not reliably | Grouping key only (F11). The app's copy-link is a **public share URL** (F16): refuse it. Label, grouping, and "Switch to ChatGPT". |
 | **Any web chat** | Yes | The browser extension records the click (web only). |
 
 Honest summary: **Codex is solved in principle; Claude Desktop and ChatGPT chat depend on what the clients actually send**, which only P4-0 can tell us. The plan degrades gracefully instead of promising a link it cannot build.
@@ -53,12 +53,12 @@ Honest summary: **Codex is solved in principle; Claude Desktop and ChatGPT chat 
 3. **L2 — assisted paste.** The chip's "Link this chat…" reads the clipboard on click and pre-fills if it holds an allowed address. For Codex: ⌘⌥L in the app, then click the chip. Validated against the allowlist below.
 4. **L3 — the extension (web chats only).** Records a click on a garden link from a known chat tab, as MCP-APPS-PLAN §4.2 designed. The earlier idea of also recording links merely *shown* on a page (C1) is **dropped**: it would widen the privacy guardrail to serve a case that is no longer the main one.
 5. **Never from the model's own answer.** Write tools do not take a chat URL from the AI (F17): an invented address would pass every format check. Ids come from the client's request metadata (L0/L1) or from the user (L2), never from what the model says.
-6. **Fallback — "Continue in <app>".** When no id exists, open a **new** chat seeded with a short prompt (the note's title and its garden link only, **never its content**): `claude://claude.ai/new?q=…` (about 14,000 characters allowed, F9) and `codex://threads/new?<query>`. This is not the original chat, and the chip says so. ChatGPT's equivalent is unverified, so it is omitted.
+6. **Floor — "Switch to <app>" (owner, 2026-12-18).** With no link, the chip still **brings the chat app to the front and changes nothing inside it**: the user lands wherever they left off, which in most cases is this chat. It claims nothing about *which* chat, so it cannot be wrong; the chip shows when the note was written to help them find it. Built as a desktop-app bridge message (`native:activate-app`) mapped to **hard-coded bundle ids** and run as `open -b <id>` (macOS: a running app is activated without being sent a URL, a closed one is launched). Checked on the owner's Mac: Claude `com.anthropic.claudefordesktop`; the ChatGPT app that hosts Codex `com.openai.codex` (declares only `codex://`); ChatGPT Classic `com.openai.chat`. A browser tab cannot activate an app without navigating it through a URL scheme, so in a browser the button is hidden unless P4-0(e) shows a bare scheme only brings the app forward. **Rejected: a "Continue in <app>" fallback that opens a new seeded chat.** It is not the original chat, it adds to the user's history, and the owner does not want a fallback that is not solid.
 
 ### Where it shows
 
 - **A chip on the breadcrumb row, right-aligned**, in the flow of the header so it never covers text. In a narrow pane it collapses to its icon (container query); if even that cannot fit it drops to its own line under the breadcrumb. Never absolutely positioned over the document.
-- **Three states:** *"Back to Codex thread ↗"* (link known); *"Written by Claude · Continue in Claude"* (no id); *"Written by ChatGPT"* (grouping only, click → how to link it).
+- **Three states:** *"Back to Codex thread ↗"* (link known); *"Written by Claude · Dec 17, 2:14 pm · Switch to Claude"* (no link); *"Written by ChatGPT · Switch to ChatGPT"* (grouping only; "Link this chat…" is in the menu).
 - **Chip menu:** Open chat · Open in browser (where a web URL exists) · Details (opens the **right sidebar** Details view) · Clear link.
 - **Not on the toolbar** (tools that apply to every content type live there; this is one kind of content, and it already holds thirteen icons). Revisit only if the owner wants a shortcut (C2).
 - **Born-compliant** for the themes work: role variables only, no `dark:` color utilities, no translucent fills.
@@ -71,7 +71,7 @@ Honest summary: **Codex is solved in principle; Claude Desktop and ChatGPT chat 
 | Claude | `claude://claude.ai/chat/<uuid>`; `https://claude.ai/chat/<uuid>` if no app | F9 |
 | ChatGPT, Copilot, Gemini | the https chat URL | web |
 
-The desktop app opens these through an **allowlisted external-open** (a new entry per scheme; needs `pnpm desktop:rebuild`). In a browser the user sees the standard "open this app?" prompt once.
+The desktop app opens these through an **allowlisted external-open** (a new entry per scheme) and activates apps through its own bridge message with hard-coded bundle ids (today the bridge only forwards `http(s):` and `mailto:`); both need `pnpm desktop:rebuild`. In a browser the user sees the standard "open this app?" prompt once.
 
 **Allowlist:** known hosts and only *private conversation* paths, plus the two app schemes above with a UUID. **Share URLs are rejected** (`chatgpt.com/share/…`, `claude.ai/share/…`): public pages, the opposite of this link.
 
@@ -92,12 +92,12 @@ Planned in MCP-APPS-PLAN §13; sharpened here. Pattern: `private:content:check`.
 
 | Step | Work | Pts | Needs |
 |---|---|---|---|
-| **P4-0** | **Spike: what do the clients really send?** Behind an env flag, log on `tools/call` the **key names** of `_meta` and request headers, plus a 6-character hash prefix of any candidate id. Owner runs two conversations in each: Codex, Claude Desktop, ChatGPT desktop, and each on the web. **Three comparisons to settle:** (a) Codex's metadata id vs what ⌘⌥L copies; (b) ChatGPT's `openai/session` vs the id in the same chat's web URL (equal, or hashed?); (c) any Claude id at all; (d) ask each model in a fresh chat for "this conversation's URL" and compare with the real one, to prove (or rule out) a model-supplied link. | 1 | Owner runs the conversations on production |
+| **P4-0** | **Spike: what do the clients really send?** Behind an env flag, log on `tools/call` the **key names** of `_meta` and request headers, plus a 6-character hash prefix of any candidate id. Owner runs two conversations in each: Codex, Claude Desktop, ChatGPT desktop, and each on the web. **Three comparisons to settle:** (a) Codex's metadata id vs what ⌘⌥L copies; (b) ChatGPT's `openai/session` vs the id in the same chat's web URL (equal, or hashed?); (c) any Claude id at all; (d) ask each model in a fresh chat for "this conversation's URL" and compare with the real one, to prove (or rule out) a model-supplied link; (e) with an app already on a chat, does opening a bare `claude://` or `codex://` just bring it forward? (If yes, a browser can offer "Switch" too.) | 1 | Owner runs the conversations on production |
 | **P4-1** | Table + migration script + L0 stamp. The gate skeleton lands here, **before** anything displays the data. | 3 | Owner runs the migration |
 | **P4-2** | The chip: states, menu, collapse, Details view, openers, Clear; the desktop app's external-open allowlist. | 3 | `pnpm desktop:rebuild` |
 | **P4-3** | `chat-provenance:check`, mutation-tested. | 2 | — |
 | **P4-4** | L1 server-built link (Codex) + L2 assisted paste. | 2 | P4-0 result |
-| **P4-5** | "Continue in <app>" fallback. | 1 | — |
+| **P4-5** | "Switch to <app>": bridge message, bundle-id allowlist, chip button (desktop app only). | 1 | `pnpm desktop:rebuild` |
 | **P4-6** *(stretch)* | L3 extension: record a click from a web chat. | 3 | Owner reloads the extension |
 | **P4-7** *(stretch)* | The other half of P4: native messaging so the extension hands `/open/<id>` links to the desktop app. | 3 | Owner registers the native host |
 
@@ -113,17 +113,18 @@ Order: P4-0 → P4-1 with P4-3 → P4-2 → P4-4 → P4-5. About 12 committed po
 | D24 | **Reverse the link (owner, 2026-12-18).** AI-written content links back to its chat. The chip on the breadcrumb row is the primary surface; the toolbar is not used. |
 | D25 | **Never shared, never published (owner, 2026-12-18).** Enforced by the design (a separate per-user table) and by `chat-provenance:check`. |
 | D26 | **Desktop-first (owner, 2026-12-18).** Most use is in the Claude and ChatGPT/Codex desktop apps. The server-built link and assisted paste come first; the browser extension serves web chats only; the "link shown on a page" recording (old C1) is dropped. |
+| D27 | **No fallback that pretends to be the chat (owner, 2026-12-18).** The exact link is a convenience, used only when the client supplied a real id. The floor is **Switch to <app>**: bring the app forward, touch nothing inside it, claim nothing. A "Continue in <app>" new-chat fallback is rejected. |
 
 **Open — for the owner:**
 
 - **C2 — a toolbar shortcut for narrow panes.** Recommended: no.
-- **C3 — the "Continue in <app>" fallback.** It opens a *new* chat seeded with the note's title and garden link (never its content). Recommended: yes; it uses documented schemes and gives every desktop chat some way back into the app. The chip labels it plainly so it is never mistaken for the original conversation.
+- **C3 — a "Continue in <app>" fallback: withdrawn** (owner, 2026-12-18; D27). Replaced by "Switch to <app>".
 
 ## Smoke (post-production, per the owner's rule for MCP work)
 
 - [ ] **Codex:** write a note from a Codex thread → the chip reads "Back to Codex thread ↗" with no click, and it opens that thread.
-- [ ] **Claude Desktop:** write a note → the chip shows what P4-0 allows (link, or "Written by Claude · Continue in Claude"); "Continue in Claude" opens a new chat naming the note, with none of its content.
-- [ ] **ChatGPT desktop:** write a note → "Written by ChatGPT"; pasting a `chatgpt.com/share/…` address into "Link this chat" is refused.
+- [ ] **Claude Desktop:** write a note → the chip shows what P4-0 allows (link, or "Written by Claude · Switch to Claude"); "Switch to Claude" brings the app forward and leaves the open chat exactly as it was.
+- [ ] **ChatGPT desktop:** write a note → "Written by ChatGPT · Switch to ChatGPT"; pasting a `chatgpt.com/share/…` address into "Link this chat" is refused.
 - [ ] Copy a Codex deep link (⌘⌥L), click "Link this chat…" → the chip links and opens the thread.
 - [ ] Publish, share and export the note → no trace of the chat anywhere; `garden_read` of it omits it.
 - [ ] Narrow the pane → the chip collapses and never overlaps the text.
