@@ -77,6 +77,21 @@ To activate a stub:
 3. Update the file's top-level docstring with new scope.
 4. Run the test and commit the resulting snapshot (if visual).
 
+## Color census (`census/`)
+
+A permanent contrast check, separate from the screenshot suite. It records the **computed** text color and effective background of every visible piece of text on every measured screen, in light and dark, and compares with the committed baseline in `census/baseline/`. Computed styles are the same on macOS and Linux, so the comparison is exact, with no pixel tolerance. Plan: `docs/notes-feature/work-tracking/THEMES-PLAN.md`.
+
+```bash
+~/.claude/hooks/memguard/memguard --max-gb 8 -- pnpm census          # judge this checkout (default: --expect=migrate)
+~/.claude/hooks/memguard/memguard --max-gb 8 -- pnpm census:update   # write this checkout as the baseline
+pnpm census:coverage:check                                           # every page route measured or listed (in build)
+```
+
+- **Sealed environment.** `pnpm census` starts its own app (:3026) and Hocuspocus (:1236) against a throwaway `census` database. Every `.env.local` key is blanked, so a local run renders exactly what CI renders. It needs only Docker Postgres up, not `pnpm dev`.
+- **PR types** (CI reads labels): `census:identical` means nothing may change; `census:raise` means contrast may only go up; no label means every changed or new pair must pass.
+- **CI judges against `main`'s baseline**, never the PR's own copy, and also requires the PR's committed baseline to match what it renders (`--check-fresh`).
+- **Adding a screen:** add a state in `census/states.ts`, or list the route in `census/uncovered.ts` with a reason. Then run `pnpm census:update`.
+
 ## Authentication
 
 Currently the operational tests cover only **signed-out** routes (no auth required). To enable authenticated route tests:

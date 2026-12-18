@@ -1,0 +1,117 @@
+/**
+ * What the census visits: routes × interaction states.
+ *
+ * `route` is the app directory of the page (relative to `app/`). The coverage
+ * gate (scripts/validate-census-coverage.ts) requires every page route to be
+ * either listed here or in `uncovered.ts` with a reason, so a new page can't
+ * ship unmeasured.
+ *
+ * Adding a state changes the baseline: run `pnpm census:update` and commit.
+ */
+import type { Page } from "@playwright/test";
+import { EXTENSION_IDS } from "@/lib/extensions/manifests";
+import type { CensusSession } from "./shared";
+
+export interface CensusStateDef {
+  /** Unique, stable name; the baseline is keyed by it. */
+  name: string;
+  /** Page directory under app/, for the coverage gate. */
+  route: string;
+  path: (s: CensusSession) => string;
+  /** Visit signed out. */
+  anon?: boolean;
+  /** Wait for this before measuring. */
+  ready?: string;
+  /** Put the page into the state to measure (open a menu, hover…). */
+  act?: (page: Page) => Promise<void>;
+}
+
+const TREE_ROW = "[data-tree-node-id]";
+const EDITOR = ".ProseMirror";
+
+const rowNamed = (page: Page, title: string) =>
+  page.locator(TREE_ROW).filter({ hasText: title }).first();
+
+const SETTINGS_PAGES = [
+  "account",
+  "ai",
+  "ai/connections",
+  "ai/feature-routing",
+  "api",
+  "appearance",
+  "browser-bookmarks",
+  "calendar",
+  "export",
+  "extensions",
+  "files",
+  "general",
+  "links",
+  "mcp",
+  "preferences",
+  "site-pages",
+  "sites",
+  "storage",
+  "templates",
+  "trash",
+];
+
+export const CENSUS_STATES: CensusStateDef[] = [
+  // ── Signed out ──────────────────────────────────────────────────────────
+  { name: "sign-in", route: "(auth)/sign-in", path: () => "/sign-in", anon: true, ready: "form" },
+  { name: "sign-up", route: "(auth)/sign-up", path: () => "/sign-up", anon: true, ready: "form" },
+  { name: "forgot-password", route: "(auth)/forgot-password", path: () => "/forgot-password", anon: true, ready: "form" },
+  { name: "reset-password", route: "(auth)/reset-password", path: () => "/reset-password", anon: true },
+  { name: "design-system", route: "design-system", path: () => "/design-system", anon: true },
+
+  // ── The IDE ─────────────────────────────────────────────────────────────
+  { name: "ide", route: "(authenticated)/content", path: () => "/content", ready: TREE_ROW },
+  { name: "ide-note", route: "(authenticated)/content", path: (s) => `/content?content=${s.noteId}`, ready: EDITOR },
+  { name: "ide-folder", route: "(authenticated)/content", path: (s) => `/content?content=${s.folderId}`, ready: TREE_ROW },
+  {
+    name: "ide-note:tree-hover",
+    route: "(authenticated)/content",
+    path: (s) => `/content?content=${s.noteId}`,
+    ready: EDITOR,
+    act: async (page) => {
+      await rowNamed(page, "Second note").hover();
+    },
+  },
+  {
+    name: "ide-note:tree-context-menu",
+    route: "(authenticated)/content",
+    path: (s) => `/content?content=${s.noteId}`,
+    ready: EDITOR,
+    act: async (page) => {
+      await rowNamed(page, "Second note").click({ button: "right" });
+      await page.locator("[role=menu]").first().waitFor({ timeout: 5000 });
+    },
+  },
+  { name: "ide-focus", route: "(authenticated)/content/focus/[id]", path: (s) => `/content/focus/${s.noteId}`, ready: EDITOR },
+  { name: "inbox", route: "(authenticated)/inbox", path: () => "/inbox" },
+  { name: "help-image-generation", route: "(authenticated)/help/image-generation", path: () => "/help/image-generation" },
+
+  // ── Settings ────────────────────────────────────────────────────────────
+  { name: "settings", route: "(authenticated)/settings", path: () => "/settings" },
+  ...SETTINGS_PAGES.map<CensusStateDef>((p) => ({
+    name: `settings/${p}`,
+    route: `(authenticated)/settings/${p}`,
+    path: () => `/settings/${p}`,
+  })),
+  ...EXTENSION_IDS.map<CensusStateDef>((id) => ({
+    name: `settings/extensions/${id}`,
+    route: "(authenticated)/settings/extensions/[id]",
+    path: () => `/settings/extensions/${id}`,
+  })),
+
+  // ── Embedded and companion surfaces (browser extension, desktop, mobile) ──
+  { name: "embed-tree", route: "embed/tree", path: () => "/embed/tree" },
+  { name: "embed-panel", route: "embed/panel", path: () => "/embed/panel" },
+  { name: "embed-blank", route: "embed/blank", path: () => "/embed/blank" },
+  { name: "embed-content", route: "embed/content/[id]", path: (s) => `/embed/content/${s.noteId}` },
+  { name: "overlay-note", route: "extension-overlay/note/[id]", path: (s) => `/extension-overlay/note/${s.noteId}` },
+  { name: "mobile", route: "mobile", path: () => "/mobile" },
+  { name: "mobile-note", route: "mobile/note/[id]", path: (s) => `/mobile/note/${s.noteId}` },
+  { name: "desktop-capture", route: "desktop/capture", path: () => "/desktop/capture" },
+  { name: "desktop-link", route: "desktop/link", path: () => "/desktop/link" },
+  { name: "desktop-today", route: "desktop/today", path: () => "/desktop/today" },
+];
