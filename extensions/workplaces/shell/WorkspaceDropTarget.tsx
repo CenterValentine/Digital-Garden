@@ -20,6 +20,8 @@ import {
   type DraggingTab,
 } from "@/state/tab-drag-store";
 import { resolveTabMenuCapabilities } from "@/lib/extensions/client-registry";
+import { dropWantsCopy } from "@/lib/domain/workspaces/drop-intent";
+import { ensureAltTracker, isAltHeld } from "@/lib/features/content/tree-clipboard";
 import {
   useTreeDragStore,
   type DraggingTreeNode,
@@ -260,6 +262,12 @@ function DropPanel({
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [armedKey, setArmedKey] = useState<string | null>(null);
   const hoveredKeyRef = useRef<string | null>(null);
+  /** What the last dragover decided: duplicate (true) or move. */
+  const copyIntentRef = useRef(false);
+  // ⌥/Alt may be pressed before the drag starts; the tracker must already be live.
+  useEffect(() => {
+    if (isTab) ensureAltTracker();
+  }, [isTab]);
   const armedKeyRef = useRef<string | null>(null);
   const holdTimerRef = useRef<number | null>(null);
 
@@ -292,8 +300,19 @@ function DropPanel({
     const valid = key !== null && targets.has(key);
     if (valid) {
       event.preventDefault();
-      // Alt duplicates a tab into the workplace (the cursor shows the plus).
-      event.dataTransfer.dropEffect = isTab && event.altKey ? "copy" : "move";
+      // Alt/Option duplicates a tab into the workplace (the cursor shows the
+      // plus). Read the browser's own dropEffect BEFORE overwriting it, and
+      // remember the answer for the drop (dropWantsCopy: no single signal is
+      // reliable across browsers).
+      const copy =
+        isTab &&
+        dropWantsCopy({
+          altKey: event.altKey,
+          altHeld: isAltHeld(),
+          dropEffect: event.dataTransfer.dropEffect,
+        });
+      copyIntentRef.current = copy;
+      event.dataTransfer.dropEffect = copy ? "copy" : "move";
     }
     hover(valid ? key : null);
   };
@@ -391,7 +410,11 @@ function DropPanel({
     if (!targets.has(key ?? "")) return;
     event.preventDefault();
     event.stopPropagation();
-    performDrop(key, event.altKey);
+    const duplicate =
+      copyIntentRef.current ||
+      dropWantsCopy({ altKey: event.altKey, altHeld: isAltHeld(), dropEffect: event.dataTransfer.dropEffect });
+    copyIntentRef.current = false;
+    performDrop(key, duplicate);
   };
 
   const [, dropRef] = useDrop(

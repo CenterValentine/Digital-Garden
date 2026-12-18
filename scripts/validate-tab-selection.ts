@@ -21,6 +21,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { selectRange, useTabSelectionStore } from "@/state/tab-selection-store";
 import { tabsInDrag, type DraggingTab } from "@/state/tab-drag-store";
+import { dropWantsCopy } from "@/lib/domain/workspaces/drop-intent";
 
 const ROOT = process.env.TAB_SELECTION_ROOT || process.cwd();
 const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8");
@@ -94,7 +95,18 @@ check("strip: drag allows copy (Alt duplicates)", /effectAllowed = "copyMove"/.t
 const drop = strip(read("extensions/workplaces/shell/WorkspaceDropTarget.tsx"));
 check("drop: tabs come from tabsInDrag", /tabsInDrag\(payload\.tab\)/.test(drop));
 check("drop: ONE bulk move call", /moveTabsToWorkspace\(/.test(drop) && !/moveTabToWorkspace\(/.test(drop));
-check("drop: Alt at the DROP duplicates through sendContentToWorkspace", /performDrop\(key,\s*event\.altKey\)/.test(drop) && /duplicate\s*\?|else if \(duplicate\)/.test(drop) && /sendContentToWorkspace\(\s*workspaceId,\s*movable/.test(drop));
+check("drop: Alt at the DROP duplicates through sendContentToWorkspace", /performDrop\(key,\s*duplicate\)/.test(drop) && /dropWantsCopy\(\{\s*altKey:\s*event\.altKey/.test(drop) && /duplicate\s*\?|else if \(duplicate\)/.test(drop) && /sendContentToWorkspace\(\s*workspaceId,\s*movable/.test(drop));
+
+// 2b. copy intent: any ONE signal is enough, none alone is reliable
+check("copy intent: nothing → move", dropWantsCopy({}) === false && dropWantsCopy({ altKey: false, altHeld: false, dropEffect: "move" }) === false);
+check("copy intent: altKey on the event", dropWantsCopy({ altKey: true }) === true);
+check("copy intent: the window Alt tracker alone", dropWantsCopy({ altHeld: true }) === true);
+check("copy intent: the browser's own dropEffect alone (⌥ on macOS)", dropWantsCopy({ dropEffect: "copy" }) === true);
+check("copy intent: 'link' or 'none' is not copy", dropWantsCopy({ dropEffect: "link" }) === false && dropWantsCopy({ dropEffect: "none" }) === false && dropWantsCopy({ dropEffect: null }) === false);
+const overOrder = /const copy =[\s\S]*?dropWantsCopy\([\s\S]*?dropEffect:\s*event\.dataTransfer\.dropEffect[\s\S]*?\);[\s\S]*?event\.dataTransfer\.dropEffect = copy/.exec(drop);
+check("dragover reads the browser's dropEffect BEFORE overwriting it", overOrder !== null);
+check("dragover remembers its answer for the drop", /copyIntentRef\.current = copy/.test(drop) && /copyIntentRef\.current \|\|/.test(drop));
+check("the Alt tracker is live during a tab drag", /ensureAltTracker\(\)/.test(drop) && /isAltHeld\(\)/.test(drop));
 
 const menu = strip(read("extensions/workplaces/shell/WorkplacesTabMenuSection.tsx"));
 check("menu: the duplicated flyouts are gone", !/Duplicate tab to/.test(menu) && !/Move tab to/.test(menu));
