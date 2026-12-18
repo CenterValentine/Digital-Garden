@@ -3368,12 +3368,16 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
                 onSaveAsPageTemplate={handleSaveAsTemplate}
                 fill={isFolderLayout && folderContents.collapsed}
                 positionLocked={isFolderLayout}
+                placement={effectiveNotesPosition}
               />
             )}
             {promotedRowBanner}
             {propsStripAbove}
             <div
               ref={primaryViewportRef}
+              // The notes drawer measures this to know how far its resize handle
+              // may go without taking the viewer's last 150px.
+              data-notes-viewer
               className={
                 isFolderLayout && folderContents.collapsed
                   ? "flex-none"
@@ -3397,6 +3401,7 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
                 fetchPeopleMentions={fetchPeopleMentions}
                 onPersonMentionClick={handlePersonMentionClick}
                 onSaveAsPageTemplate={handleSaveAsTemplate}
+                placement={effectiveNotesPosition}
               />
             )}
           </div>

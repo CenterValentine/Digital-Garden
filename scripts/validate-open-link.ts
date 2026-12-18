@@ -51,6 +51,10 @@ import {
 import { safeRedirectPath } from "@/lib/infrastructure/auth/safe-redirect";
 import { CARD_TOOLS } from "@/lib/domain/mcp/cards/note-card";
 import {
+  ARRANGEMENT_VALUES,
+  DEFAULT_ARRANGEMENT,
+  isArrangement,
+  resolveArrangement,
   DEFAULT_OPEN_IN,
   DEFAULT_PLACEMENT,
   OPEN_IN_VALUES,
@@ -59,6 +63,16 @@ import {
   placementOpenOptions,
   resolveOpenIn,
 } from "@/lib/domain/content/open-link-preferences";
+import { ARRANGE_PARAM, deepLinkLayoutIntent, urlAsksToArrange } from "@/lib/domain/workspaces/deep-link-layout";
+import {
+  LAYOUT_PANES,
+  MAX_LAYOUT_ITEMS,
+  layoutPath,
+  layoutUrl,
+  planLayout,
+  tabsParamFor,
+  type LayoutMode,
+} from "@/lib/domain/content/workspace-layout-link";
 import {
   linkedItemId,
   ok,
@@ -345,8 +359,130 @@ check(/info\?:\s*string/.test(settingRow) && /<InfoTip\b/.test(settingRow), "Set
 const infoTip = read("components/settings/ui/InfoTip.tsx");
 check(/aria-describedby=\{descriptionId\}/.test(infoTip) && /onMouseDown=\{\(event\) => event\.preventDefault\(\)\}/.test(infoTip), "the (i) is described for screen readers and doesn't steal focus");
 
+// ── 10. Layout links: ONE link that arranges related items ──────────────────
+// The grammar is the workspace's own (MainPanelWorkspace reads it, the content
+// store writes it). Three things must never drift apart: the planner's choice,
+// the URL it writes, and what the app actually reads.
+const ID2 = "11111111-2222-4333-8444-555555555555";
+const ID3 = "66666666-7777-4888-8999-aaaaaaaaaaaa";
+const ID4 = "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff";
+const ids4 = [ID, ID2, ID3, ID4];
+
+check(ARRANGEMENT_VALUES.length === 3 && DEFAULT_ARRANGEMENT === "auto", "the arrangement choices are auto · tabs · split, and auto is the default");
+check(isArrangement("auto") && isArrangement("tabs") && isArrangement("split") && !isArrangement("grid") && !isArrangement(undefined), "only the three values are arrangements");
+check(resolveArrangement("grid") === "auto" && resolveArrangement(undefined) === "auto" && resolveArrangement("tabs") === "tabs", "a stale or unknown stored value falls back to the default");
+
+// The default rule: fewer than 4 → panes, 4 or more → tabs.
+const auto = (n: number, hint?: "side-by-side" | "stacked" | "tabs") => planLayout(n, "auto", hint);
+check(auto(1).layout === "single" && !auto(1).tabs, "one item is one pane, whatever the preference");
+check(auto(2).layout === "dual-vertical" && !auto(2).tabs, "auto: two items side by side");
+check(auto(3).layout === "quad" && !auto(3).tabs, "auto: three items get a pane each (a quad with one pane empty)");
+check(auto(4).layout === "single" && auto(4).tabs, 'auto: FOUR items become tabs — the "fewer than 4" rule');
+check(auto(9).layout === "single" && auto(9).tabs, "auto: many items are tabs");
+check(planLayout(2, "tabs").tabs && planLayout(3, "tabs").tabs, "tabs preference: never split");
+check(planLayout(2, "split").layout === "dual-vertical" && planLayout(4, "split").layout === "quad", "split preference: a pane each, up to four");
+check(planLayout(5, "split").tabs && planLayout(5, "split").reason === "too-many", "split preference: more than four items can only be tabs");
+check(auto(2, "stacked").layout === "dual-horizontal", "asked for stacked: one above the other");
+check(planLayout(2, "tabs", "side-by-side").layout === "dual-vertical", "what the person asked for in the chat beats their saved preference");
+check(planLayout(3, "auto", "tabs").tabs, "asked for tabs: tabs, even for three");
+check(auto(4, "side-by-side").layout === "quad" && !auto(4, "side-by-side").tabs, "asked to see four side by side: they get a quad, not tabs");
+check(auto(6, "side-by-side").tabs, "no layout can show six panes: asked-for or not, it is tabs");
+check(auto(0).layout === "single" && auto(-3).layout === "single" && auto(2.9).layout === "dual-vertical", "a nonsense count never throws");
+
+// The URL: parse it back the way the app does.
+const q = (path: string | null) => new URL(path ?? "/x", "https://g.example").searchParams;
+check(layoutPath([ID], auto(1)) === `/content?content=${ID}` && layoutPath([ID], auto(1)) === workspacePathFor(ID), "one item is exactly the existing /content?content=<id> link");
+const two = q(layoutPath([ID, ID2], auto(2)));
+check(two.get("content") === ID && two.get("layout") === "dual-vertical" && two.get("tabs_top_left") === ID && two.get("tabs_top_right") === ID2, "two items: content= is the first; each pane gets one");
+const stacked = q(layoutPath([ID, ID2], auto(2, "stacked")));
+check(stacked.get("layout") === "dual-horizontal" && stacked.get("tabs_bottom_left") === ID2, "stacked puts the second item in the BOTTOM-left pane (what dual-horizontal shows)");
+const three = q(layoutPath([ID, ID2, ID3], auto(3)));
+check(three.get("layout") === "quad" && three.get("tabs_bottom_left") === ID3 && three.get("tabs_bottom_right") === null, "three items fill top-left, top-right, bottom-left; bottom-right stays empty");
+const tabbed = q(layoutPath(ids4, auto(4)));
+check(tabbed.get("layout") === null && tabbed.get("tabs_top_left") === ids4.join(",") && tabbed.get("content") === ID, "four items: no layout, all tabs of the one pane, the first in focus");
+check(layoutPath([ID, ID.toUpperCase(), ID2], auto(2)) === layoutPath([ID, ID2], auto(2)), "duplicates (any case) collapse to one");
+check(layoutPath(["nope", "../x"], auto(2)) === null, "no valid id, no link");
+check(!layoutPath([ID, "nope", ID2], auto(3))!.includes("nope"), "a non-UUID is dropped, never written into the URL");
+const many = Array.from({ length: 30 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`);
+check(q(layoutPath(many, planLayout(30, "auto"))).get("tabs_top_left")!.split(",").length === MAX_LAYOUT_ITEMS, `one link carries at most ${MAX_LAYOUT_ITEMS} items`);
+const overflow = q(layoutPath(ids4, { layout: "dual-vertical", tabs: false, reason: "asked" }));
+check(overflow.get("tabs_top_right") === `${ID2},${ID3},${ID4}`, "a plan with too few panes keeps every item as tabs in the last pane, never drops one");
+check(layoutUrl("https://thinketh.is/", [ID, ID2], auto(2))!.startsWith("https://thinketh.is/content?"), "the URL is absolute on the request's origin");
+check(layoutUrl("https://thinketh.is", ["x"], auto(1)) === null, "layoutUrl is null when no id is valid");
+check(tabsParamFor("top-left") === "tabs_top_left" && tabsParamFor("bottom-right") === "tabs_bottom_right", "pane names become the app's tabs_* parameters");
+
+// The places that know the grammar agree.
+const workspaceSrc = read("components/content/MainPanelWorkspace.tsx");
+for (const param of ["tabs_top_left", "tabs_top_right", "tabs_bottom_left", "tabs_bottom_right"]) {
+  check(workspaceSrc.includes(`"${param}"`), `the workspace reads ${param}`);
+}
+check(/urlParams\.get\("layout"\)/.test(workspaceSrc) && /"dual-vertical"/.test(workspaceSrc) && /"dual-horizontal"/.test(workspaceSrc) && /"quad"/.test(workspaceSrc), "the workspace reads layout= with dual-vertical, dual-horizontal and quad");
+const contentStore = read("state/content-store.ts");
+const visible = /const LAYOUT_VISIBLE_PANES[\s\S]*?\n\};/.exec(contentStore)?.[0] ?? "";
+const paneIds: Record<string, string> = { TOP_LEFT_PANE_ID: "top-left", TOP_RIGHT_PANE_ID: "top-right", BOTTOM_LEFT_PANE_ID: "bottom-left", BOTTOM_RIGHT_PANE_ID: "bottom-right" };
+for (const mode of ["single", "dual-vertical", "dual-horizontal"] as LayoutMode[]) {
+  const m = new RegExp(`"?${mode}"?:\\s*\\[([^\\]]*)\\]`).exec(visible);
+  const panes = (m?.[1] ?? "").split(",").map((x) => paneIds[x.trim()]).filter(Boolean);
+  check(JSON.stringify(panes) === JSON.stringify(LAYOUT_PANES[mode]), `${mode} shows ${LAYOUT_PANES[mode].join(" + ")} in the store too (the planner fills the panes the layout shows)`);
+}
+check(/quad:\s*\[\.\.\.WORKSPACE_PANE_IDS\]/.test(visible), "quad shows all four panes in the store too");
+
+// The tool: reach per item, no queue, no writes; the setting is read; the model is told.
+const layoutTool = read("lib/domain/mcp/tools/open-layout.ts");
+const lReach = layoutTool.indexOf("scope.nodeInScope(id)");
+const lFind = layoutTool.indexOf("prisma.contentNode.findMany");
+const lSettings = layoutTool.indexOf("getUserSettings(");
+const lPlan = layoutTool.indexOf("planLayout(");
+check(lReach > 0 && lReach < lFind && lFind < lSettings && lSettings < lPlan, "layout: reach for EACH item, then the items, then the setting, then the plan");
+check(/ownerId: scope\.userId, deletedAt: null/.test(layoutTool) && /id: \{ in: reachable \}/.test(layoutTool), "layout: only reachable, own, undeleted items");
+check(!/enqueueOpen|isWindowAlive/.test(layoutTool.replace(/\/\*[\s\S]*?\*\//g, "")), "layout: nothing is queued — a layout is a link, not an open request");
+check(!/prisma\.\w+\.(create|update|delete|upsert)|writeNoteContent|createRows/.test(layoutTool), "layout: writes nothing to the user's content");
+check(/resolveArrangement\(settings\.links\?\.arrangement\)/.test(layoutTool) && /args\.arrange \?\? null/.test(layoutTool), "layout: the saved preference is read, and the person's words in the chat override it");
+check(/leftOut/.test(layoutTool) && /can't see it open/.test(layoutTool), "layout: says which items were left out, and never claims it opened");
+check(/principal\.origin/.test(layoutTool), "layout: the link is on the request's public origin");
+check(/args\.alongside && args\.alongside\.length > 0\) return openLayoutForUser/.test(read("lib/domain/mcp/tools/open.ts")), "garden_open routes alongside to the layout flow, before anything is queued");
+const serverSrc = read("lib/domain/mcp/server.ts");
+check(/garden_open with id plus alongside/.test(serverSrc) && /layout=dual-vertical/.test(serverSrc) && /dual-horizontal/.test(serverSrc) && /tabs_top_left/.test(serverSrc), "the server instructions teach the layout parameters and the tool");
+check(/Let garden_open build it/.test(serverSrc), "the instructions tell the model to let the tool build the URL");
+check(/z\.enum\(ARRANGEMENT_VALUES\)/.test(validation) && /arrangement:\s*DEFAULT_ARRANGEMENT/.test(validation), "the arrangement setting is in the schema and the defaults");
+for (const value of ARRANGEMENT_VALUES) {
+  check(new RegExp(`value:\\s*"${value}"`).test(linksPage), `the settings page offers arrangement "${value}"`);
+}
+
+
+// ── 11. An arranged link survives the saved workspace — only if it SAYS so ────
+// The workspace restores from the URL, then the saved workspace replaces it. A
+// stale address (the app writes layout= and tabs_* into its own URL) must keep
+// being dropped (owner bug 2), so an arranged link carries a marker the app never
+// writes, and the link builder, the reader and the model's instructions agree on it.
+check(ARRANGE_PARAM === "arrange", "the marker is arrange=1");
+check(q(layoutPath([ID, ID2], auto(2))).get(ARRANGE_PARAM) === "1" && q(layoutPath(ids4, auto(4))).get(ARRANGE_PARAM) === "1" && q(layoutPath([ID, ID2, ID3], auto(3))).get(ARRANGE_PARAM) === "1", "every multi-item link carries the marker (side by side, tabs, quad)");
+check(q(layoutPath([ID], auto(1))).get(ARRANGE_PARAM) === null, "a single-item link carries none: it is just an open");
+check(urlAsksToArrange("?content=a&arrange=1") && urlAsksToArrange("arrange=1") && !urlAsksToArrange("?arrange=0") && !urlAsksToArrange("?arrange=true") && !urlAsksToArrange("?layout=quad&tabs_top_left=a,b") && !urlAsksToArrange("") && !urlAsksToArrange(null) && !urlAsksToArrange(undefined), "only arrange=1 asks: a stale address with layout= and tabs_* does not");
+
+const intent = deepLinkLayoutIntent({ layoutMode: "dual-vertical", paneContentIds: { "top-left": [ID], "top-right": [ID2] }, focusContentId: ID });
+check(intent?.layoutMode === "dual-vertical" && intent.opens.length === 2, "a two-pane link yields a layout and two opens");
+check(intent?.opens[intent.opens.length - 1].contentId === ID && intent.opens[intent.opens.length - 1].focus === true && intent.opens.filter((o) => o.focus).length === 1, "the link's own item is opened last and is the one with focus");
+check(intent?.opens.find((o) => o.contentId === ID2)?.paneId === "top-right" && intent.opens.find((o) => o.contentId === ID)?.paneId === "top-left", "each item keeps the pane the link named");
+check(deepLinkLayoutIntent({ layoutMode: "single", paneContentIds: { "top-left": [ID] }, focusContentId: ID }) === null, "one item in one pane is not an arrangement (the existing deep-link open handles it)");
+check(deepLinkLayoutIntent({ layoutMode: "single", paneContentIds: { "top-left": [ID, ID2, ID3] }, focusContentId: ID })?.opens.length === 3, "several tabs in one pane are an arrangement");
+check(deepLinkLayoutIntent({ layoutMode: "dual-vertical", paneContentIds: { "top-left": [ID] }, focusContentId: ID })?.layoutMode === "dual-vertical", "a layout with nothing for the second pane still asks for the layout");
+check(deepLinkLayoutIntent({ layoutMode: "quad", paneContentIds: {}, focusContentId: null }) === null, "nothing to open is no intent");
+check(deepLinkLayoutIntent({ layoutMode: "dual-vertical", paneContentIds: { "top-left": [ID, ID, "temp-123"], "top-right": [ID2] }, focusContentId: ID })?.opens.length === 2, "duplicates and optimistic temp- ids are never opened");
+check(deepLinkLayoutIntent({ layoutMode: "dual-vertical", paneContentIds: { "top-left": [ID], "top-right": [ID2] }, focusContentId: "somebody-else" })?.opens.every((o) => !o.focus) === true, "a focus item that isn't in the link steals no focus");
+
+const wsStore = read("extensions/workplaces/state/workspace-store.ts");
+const capAt = wsStore.indexOf("deepLinkLayoutIntent({");
+const restoreAt = wsStore.indexOf("restoreContentWorkspace(activeWorkspace);", capAt);
+const applyAt = wsStore.indexOf("applyDeepLinkLayout(deepLinkLayout);", restoreAt);
+check(capAt > 0 && capAt < restoreAt && restoreAt < applyAt, "the link's layout is captured BEFORE the saved workspace replaces it and re-applied AFTER");
+check(/hasOpenTabs &&\s*coldStart &&\s*!initialWorkspaceId &&[\s\S]*?urlAsksToArrange\(window\.location\.search\)\s*\? deepLinkLayoutIntent/.test(wsStore), "it only runs on a cold start whose address names no workspace AND carries arrange=1");
+check(/directOpenContent\(contentId, \{ pin: true, paneId, focusPane: focus \}\)/.test(wsStore) && /setLayoutMode\(intent\.layoutMode\)/.test(wsStore), "items open through the ordinary open path, pinned, into their pane; the layout is set explicitly");
+check(!/closeContent|closeTab|clearAllWorkspaceTabs/.test(/function applyDeepLinkLayout[\s\S]*?\n\}/.exec(wsStore)?.[0] ?? "x"), "arranging a link closes nothing");
+check(/content=<id>&arrange=1&layout=/.test(serverSrc) && /without it will not arrange/.test(serverSrc) && /REQUIRED/.test(read("lib/domain/content/workspace-layout-link.ts")), "the grammar puts the marker in the model's link shape and says why it is needed");
+
 if (failures > 0) {
   console.error(`\nopen-link:check — ${failures} failure(s)`);
   process.exit(1);
 }
-console.log("open-link:check — UUID-in-path links, no open redirect, nothing revealed, one scheme, in-place opens, id survives sign-in, MCP results link, the person's link choices honoured");
+console.log("open-link:check — UUID-in-path links, no open redirect, nothing revealed, one scheme, in-place opens, id survives sign-in, MCP results link, the person's link choices honoured, layout links arrange related items");

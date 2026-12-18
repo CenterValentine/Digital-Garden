@@ -8,6 +8,7 @@ import {
   clearPendingWorkspaceIntents,
   confirmWorkspaceWrite,
   isSurfaceLayoutAuthoritative,
+  isPaneVisible,
   type ContentSelectionOptions,
   type WorkspaceLayoutMode,
   type WorkspacePaneId,
@@ -17,6 +18,12 @@ import {
   type TreeStateSnapshot,
 } from "@/state/tree-state-store";
 import { useWorkspaceTabFilterStore } from "@/state/workspace-tab-filter-store";
+import {
+  DEEP_LINK_PANE_ORDER,
+  deepLinkLayoutIntent,
+  urlAsksToArrange,
+  type DeepLinkLayoutIntent,
+} from "@/lib/domain/workspaces/deep-link-layout";
 import type {
   ContentWorkspaceResponse,
   WorkspaceLayoutRecordSummary,
@@ -715,6 +722,36 @@ function syncWorkspaceUrl(workspaceId: string | null) {
   window.history.replaceState({}, "", url);
 }
 
+/**
+ * What the URL restore put in each visible pane, as content ids in tab order.
+ * Read BEFORE `restoreContentWorkspace` rebuilds the panes from the saved
+ * workspace (see lib/domain/workspaces/deep-link-layout.ts).
+ */
+function urlRestoredPaneContentIds(state: ReturnType<typeof useContentStore.getState>) {
+  const out: Partial<Record<WorkspacePaneId, string[]>> = {};
+  for (const paneId of DEEP_LINK_PANE_ORDER) {
+    if (!isPaneVisible(state.layoutMode, paneId)) continue;
+    out[paneId] = (state.panes[paneId]?.tabIds ?? [])
+      .map((tabId) => state.tabs[tabId]?.contentId)
+      .filter((id): id is string => typeof id === "string");
+  }
+  return out;
+}
+
+/**
+ * Re-apply an arranged link over the saved workspace it just loaded: set the
+ * layout, then open each item into its pane through the ordinary open path
+ * (pinned, so a preview tab never swallows one), the link's own item last so
+ * focus ends there. Closes nothing: the person's other tabs stay where the saved
+ * workspace put them.
+ */
+function applyDeepLinkLayout(intent: DeepLinkLayoutIntent) {
+  useContentStore.getState().setLayoutMode(intent.layoutMode);
+  for (const { contentId, paneId, focus } of intent.opens) {
+    directOpenContent(contentId, { pin: true, paneId, focusPane: focus });
+  }
+}
+
 function directOpenContent(
   contentId: string,
   options: ContentSelectionOptions = {},
@@ -996,6 +1033,24 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
             hasOpenTabs && coldStart && !initialWorkspaceId
               ? storeBefore.selectedContentId
               : null;
+          // A link that asks to ARRANGE things (`layout=` / `tabs_*`, e.g. an AI's
+          // "these two side by side") is the other thing worth carrying across:
+          // the restore below replaces the layout and every pane with the saved
+          // workspace's, so capture what the URL asked for first.
+          const deepLinkLayout =
+            hasOpenTabs &&
+            coldStart &&
+            !initialWorkspaceId &&
+            // Only a link that SAYS it wants arranging (`arrange=1`). A stale
+            // address carries `layout=`/`tabs_*` too and must keep dropping them.
+            typeof window !== "undefined" &&
+            urlAsksToArrange(window.location.search)
+              ? deepLinkLayoutIntent({
+                  layoutMode: storeBefore.layoutMode,
+                  paneContentIds: urlRestoredPaneContentIds(storeBefore),
+                  focusContentId: storeBefore.selectedContentId,
+                })
+              : null;
           restoreContentWorkspace(activeWorkspace);
           if (
             deepLink &&
@@ -1003,6 +1058,18 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
             !useContentStore.getState().openContentIds.includes(deepLink)
           ) {
             void get().requestOpenContent(deepLink);
+          }
+          if (deepLinkLayout) {
+            applyDeepLinkLayout(deepLinkLayout);
+            // One save for the whole arrangement, not one per item.
+            void get()
+              .persistActiveWorkspace()
+              .catch((error) => {
+                console.error(
+                  "[Workspace Store] Failed to persist active workspace after a deep-link layout:",
+                  error,
+                );
+              });
           }
         } else {
           // Kept as this workspace's own — RECORD that, or the next run treats

@@ -15,13 +15,20 @@
 
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useRef, useState } from "react";
+import type { KeyboardEvent, PointerEvent } from "react";
 import type { SaveMeta } from "@/lib/domain/content/save-meta";
 import { ChevronRight, ArrowUp, ArrowDown, BookmarkPlus } from "lucide-react";
 import { cn } from "@/lib/core/utils";
 import { MarkdownEditor } from "./MarkdownEditor";
 import { ReadAloudButton } from "@/components/content/tts/ReadAloudButton";
-import { useNotesPanelStore } from "@/state/notes-panel-store";
+import { useNotesPanelStore, type NotesPanelPosition } from "@/state/notes-panel-store";
+import {
+  NOTES_MIN_HEIGHT,
+  heightAfterDrag,
+  heightAfterKey,
+  maxNotesHeight,
+} from "@/lib/domain/content/notes-pane-size";
 import { useViewportMemory } from "@/lib/domain/content/use-viewport-memory";
 import type { JSONContent } from "@tiptap/core";
 import type { WikiLinkClickTarget } from "@/lib/domain/editor/extensions/wiki-link";
@@ -64,6 +71,19 @@ interface ExpandableEditorProps {
   fill?: boolean;
   /** The layout fixes where notes go (folders: notes on top); hide the toggle. */
   positionLocked?: boolean;
+  /**
+   * Where the drawer actually sits relative to the viewer, when the layout
+   * decides (a folder forces "above" whatever the saved toggle says). The
+   * resize handle goes on the edge that touches the viewer, so it must know.
+   * Omitted: the saved toggle.
+   */
+  placement?: NotesPanelPosition;
+  /**
+   * Offer the resize handle and honour the saved height. On by default: the
+   * drawer normally shares a pane with a viewer it can trade room with. Turn off
+   * where it sits inside a scrolling page instead (a contact's profile card).
+   */
+  resizable?: boolean;
 }
 
 /** Extract word count from TipTap JSON content */
@@ -108,8 +128,98 @@ export function ExpandableEditor({
   onSaveAsPageTemplate,
   fill = false,
   positionLocked = false,
+  placement,
+  resizable: allowResize = true,
 }: ExpandableEditorProps) {
-  const { isExpanded, toggleExpanded, position, togglePosition } = useNotesPanelStore();
+  const {
+    isExpanded,
+    toggleExpanded,
+    position: savedPosition,
+    togglePosition,
+    height,
+    setHeight,
+    resetHeight,
+  } = useNotesPanelStore();
+  const position = placement ?? savedPosition;
+
+  // ── Resize handle ─────────────────────────────────────────────────────
+  // While the pointer is down the height lives in local state, so a drag is
+  // one React update per frame and ONE localStorage write on release.
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ startY: number; startHeight: number; max: number } | null>(null);
+  const [dragHeight, setDragHeight] = useState<number | null>(null);
+
+  /** Current body height and the most it may grow to, read from the live DOM. */
+  const measure = useCallback((): { current: number; max: number } | null => {
+    const wrapper = wrapperRef.current;
+    const body = wrapper?.querySelector<HTMLElement>("[data-notes-body]");
+    const viewer = wrapper?.parentElement?.querySelector<HTMLElement>("[data-notes-viewer]");
+    if (!body) return null;
+    const current = body.offsetHeight;
+    // Without a measurable viewer (it isn't there on every layout), allow what
+    // the window would: never more than 70% of it.
+    const max = viewer
+      ? maxNotesHeight({ bodyHeight: current, viewerHeight: viewer.offsetHeight })
+      : Math.floor(window.innerHeight * 0.7);
+    return { current, max };
+  }, []);
+
+  const onHandlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    const m = measure();
+    if (!m) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { startY: event.clientY, startHeight: m.current, max: m.max };
+    setDragHeight(m.current);
+  };
+  const onHandlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    setDragHeight(
+      heightAfterDrag({ startHeight: d.startHeight, startY: d.startY, y: event.clientY, placement: position, max: d.max })
+    );
+  };
+  const endDrag = (event: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    drag.current = null;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    const next = heightAfterDrag({
+      startHeight: d.startHeight,
+      startY: d.startY,
+      y: event.clientY,
+      placement: position,
+      max: d.max,
+    });
+    setDragHeight(null);
+    // A click that never moved is not a resize: don't pin the height.
+    if (next !== d.startHeight) setHeight(next);
+  };
+  const onHandleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      resetHeight();
+      return;
+    }
+    const m = measure();
+    if (!m) return;
+    const next = heightAfterKey({
+      key: event.key,
+      shift: event.shiftKey,
+      startHeight: m.current,
+      placement: position,
+      max: m.max,
+    });
+    if (next === null) return;
+    event.preventDefault();
+    setHeight(next);
+  };
+
+  const shownHeight = allowResize ? (dragHeight ?? height) : null;
+  const resizable = allowResize && isExpanded && !fill;
 
   // This drawer owns the "note" region for non-note content — the inner
   // MarkdownEditor is in `compact` mode and defers to us (see its
@@ -136,22 +246,66 @@ export function ExpandableEditor({
     // on self-edit `NotePayloadCard`s — see ChatMessage.tsx.
     <div
       id="notes-panel-anchor"
+      ref={wrapperRef}
       className={cn(
-        "border-t border-white/10",
-        fill && isExpanded && "flex min-h-0 flex-1 flex-col"
+        "relative flex flex-col border-t border-white/10",
+        // The edge that touches the viewer always has a border: the top edge is
+        // already drawn above; with the notes ABOVE the viewer, the bottom is
+        // the touching edge and needs its own.
+        position === "above" && "border-b",
+        // Open: free to shrink when the pane is short, so a saved height from a
+        // tall window can never push the viewer out. Closed: just the header.
+        isExpanded ? "min-h-0" : "shrink-0",
+        fill && isExpanded && "flex-1"
       )}
     >
+      {/* Resize handle — on the edge that TOUCHES the viewer: the top edge when
+          the notes are below it, the bottom edge when they are above. Straddles
+          the border so the grab area is wider than the 1px line. */}
+      {resizable && (
+        <div
+          role="separator"
+          aria-orientation="horizontal"
+          aria-label="Resize notes"
+          aria-valuemin={NOTES_MIN_HEIGHT}
+          aria-valuenow={shownHeight ?? undefined}
+          tabIndex={0}
+          title="Drag to resize notes · double-click to reset"
+          className={cn(
+            "group absolute inset-x-0 z-10 h-2 cursor-row-resize touch-none select-none outline-none",
+            position === "below" ? "-top-1" : "-bottom-1"
+          )}
+          onPointerDown={onHandlePointerDown}
+          onPointerMove={onHandlePointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onDoubleClick={resetHeight}
+          onKeyDown={onHandleKeyDown}
+        >
+          {/* Nothing is drawn while idle: the row-resize cursor is the signal
+              (owner, 2026-12-17). The line shows only while dragging, or when a
+              keyboard user has focused the handle. */}
+          <div
+            className={cn(
+              "absolute inset-x-0 top-1/2 h-px -translate-y-1/2",
+              dragHeight !== null
+                ? "bg-blue-400/80"
+                : "bg-transparent group-focus-visible:bg-blue-400/80"
+            )}
+          />
+        </div>
+      )}
       {/* Collapsible Header */}
       <div
         className={cn(
-          "flex items-center w-full px-3",
+          "flex w-full shrink-0 items-center px-3",
           isExpanded && "border-b border-white/5"
         )}
       >
         {/* Toggle button — takes remaining space */}
         <button
           onClick={toggleExpanded}
-          className="flex flex-1 items-center gap-2 py-1.5 text-left hover:bg-white/5 transition-colors duration-150 rounded"
+          className="flex flex-1 items-center gap-2 py-1.5 text-left rounded"
         >
           <ChevronRight
             className={cn(
@@ -214,8 +368,12 @@ export function ExpandableEditor({
       {isExpanded && (
         <div
           ref={notesViewportRef}
-          className={cn("overflow-y-auto px-2 pb-1 pt-0", fill && "min-h-0 flex-1")}
-          style={fill ? undefined : { maxHeight: "35vh" }}
+          data-notes-body
+          className={cn("min-h-0 overflow-y-auto px-2 pb-1 pt-0", fill && "flex-1")}
+          // Never resized: size to the note, up to 35vh (the original rule).
+          // Resized: exactly the height the person chose — it may still shrink
+          // (min-h-0 on the wrapper and here) if the pane gets shorter.
+          style={fill ? undefined : shownHeight !== null ? { height: shownHeight } : { maxHeight: "35vh" }}
           onKeyDown={(e) => e.stopPropagation()}
         >
           <MarkdownEditor
