@@ -1588,6 +1588,10 @@ The following sprints were originally 38-42 in Epoch 9 but are deferred to Epoch
 - [ ] GitHub repository sync
 - [ ] Notion import/export
 
+### MCP Apps follow-ups (2026-12-18)
+- [ ] **In-app display of run progress** — show Way A phase reports ("ChatGPT · phase 3 of 5") inside the garden. The data already exists (`garden_record_phase`, Redis, 2 h / 30 min TTL); the open design question is where it lives (a right-sidebar view, or the AI-presence chip). Reused later if Scribe adopts a garden-side run. (MCP-APPS-PLAN §5.2, §10.1)
+- [ ] **Way B — the garden runs a charter for an outside AI** — deferred by the owner 2026-12-18 (D23); revisit only as part of Scribe, an in-app feature. (MCP-APPS-PLAN §5.3)
+
 ---
 
 ## Estimation Reference
