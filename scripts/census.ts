@@ -25,7 +25,8 @@ import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, openSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { Client } from "pg";
-import { CENSUS_OUTPUT_DIR } from "../tests/e2e/census/shared";
+import { CENSUS_OUTPUT_DIR, CENSUS_SESSION_FILE, type CensusSession } from "../tests/e2e/census/shared";
+import { CENSUS_STATES } from "../tests/e2e/census/states";
 
 const APP_PORT = 3026;
 const COLLAB_PORT = 1236;
@@ -125,6 +126,28 @@ process.on("SIGINT", () => {
   process.exit(130);
 });
 
+/**
+ * `next dev` compiles a route on its first request (10-15 s here). Measuring
+ * while that happens races the compile and the hot reload it triggers, so
+ * request every distinct page once, one at a time, before Playwright starts.
+ */
+async function warmRoutes() {
+  const session = JSON.parse(readFileSync(CENSUS_SESSION_FILE, "utf8")) as CensusSession;
+  const paths = [...new Set(CENSUS_STATES.map((s) => s.path(session).split("#")[0]))];
+  const started = Date.now();
+  for (const path of paths) {
+    await fetch(`${BASE_URL}${path}`, {
+      headers: { cookie: `session_token=${session.token}` },
+      redirect: "manual",
+      signal: AbortSignal.timeout(180_000),
+    }).then(
+      (res) => res.arrayBuffer(),
+      (err) => console.warn(`  warm-up ${path}: ${err instanceof Error ? err.message : err}`),
+    );
+  }
+  console.log(`✓ census: compiled ${paths.length} pages in ${Math.round((Date.now() - started) / 1000)}s`);
+}
+
 async function main(): Promise<number> {
   const local = readLocalEnv();
   const databaseUrl = censusDatabaseUrl(local);
@@ -147,6 +170,7 @@ async function main(): Promise<number> {
 
   rmSync(join(CENSUS_OUTPUT_DIR, "parts"), { recursive: true, force: true });
   if (run("npx", ["tsx", "scripts/census-fixture.ts"]) !== 0) throw new Error("census fixture failed");
+  await warmRoutes();
 
   // Capture problems are recorded per state and judged by the diff, so the
   // Playwright exit code is informational.

@@ -151,6 +151,12 @@ async function main() {
       data: { userId: user.id, token, expiresAt: new Date(Date.now() + 6 * 60 * 60 * 1000) },
     });
 
+    // Create the Main workspace now. Left to the first page load, several
+    // parallel census tabs race its find-then-create and some get a 500, so
+    // the IDE would render a different state from run to run.
+    const ws = await fetch(BASE_URL + "/api/content/workspaces", { headers: { cookie: `session_token=${token}` } });
+    if (!ws.ok) throw new Error(`/api/content/workspaces → ${ws.status}`);
+
     const folder = await api(token, "/api/content/content", {
       title: "Census Fixture",
       parentId: null,
