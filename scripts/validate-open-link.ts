@@ -41,9 +41,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   DESKTOP_URL_SCHEME,
+  MAIN_WORKSPACE_REF,
   browserOpenLinkUrl,
   desktopOpenLink,
   normalizeContentId,
+  normalizeWorkspaceRef,
   openLinkPath,
   openLinkUrl,
   workspacePathFor,
@@ -63,7 +65,7 @@ import {
   placementOpenOptions,
   resolveOpenIn,
 } from "@/lib/domain/content/open-link-preferences";
-import { ARRANGE_PARAM, deepLinkLayoutIntent, urlAsksToArrange } from "@/lib/domain/workspaces/deep-link-layout";
+import { ARRANGE_PARAM, deepLinkLayoutIntent, pickLinkWorkspaceId, searchWithoutMarker, urlAsksToArrange } from "@/lib/domain/workspaces/deep-link-layout";
 import {
   LAYOUT_PANES,
   MAX_LAYOUT_ITEMS,
@@ -122,11 +124,11 @@ check(url.pathname === `/open/${ID}` && url.search === "", "openLinkUrl puts the
 
 check(desktopOpenLink(ID) === `digitalgarden://open/${ID}`, "the desktop link is digitalgarden://open/<uuid>");
 check(throws(() => desktopOpenLink("x")), "desktopOpenLink throws on a non-UUID");
-check(workspacePathFor(ID) === `/content?content=${ID}`, "the workspace fallback is /content?content=<uuid>");
+check(workspacePathFor(ID) === `/content?content=${ID}&workspace=main&arrange=1`, "the workspace fallback is /content?content=<uuid>&workspace=main&arrange=1: Main by default, marked as a link");
 check(throws(() => workspacePathFor("x")), "workspacePathFor throws on a non-UUID");
 
 // ── 2 + 3. The launcher page ────────────────────────────────────────────────
-const page = read("app/open/[id]/page.tsx");
+const page = read("app/open/[id]/page.tsx") + read("app/open/[id]/OpenFor.tsx");
 check(/normalizeContentId\(/.test(page) && /notFound\(\)/.test(page), "the page normalizes the id and 404s anything else");
 check(!/searchParams/.test(page), "the page reads no query string");
 const selects = [...page.matchAll(/select:\s*\{([^}]*)\}/g)].map((m) => m[1]!.replace(/\s+/g, ""));
@@ -139,7 +141,7 @@ for (const target of navigations) {
   check(target === "workspaceHref" || target === "appHref", `the launcher navigates only to workspaceHref / appHref (found ${target})`);
 }
 check(!/searchParams|location\.search|URLSearchParams/.test(launcher), "the launcher reads no query string");
-check(/workspacePathFor\(contentId\)/.test(launcher) && /desktopOpenLink\(contentId\)/.test(launcher), "the launcher builds both URLs from the id");
+check(/workspacePathFor\(contentId, workspace\)/.test(launcher) && /desktopOpenLink\(contentId, workspace\)/.test(launcher), "the launcher builds both URLs from the id and the workspace");
 
 const proxy = read("proxy.ts");
 const prefixes = /PROTECTED_PREFIXES\s*=\s*\[([^\]]*)\]/.exec(proxy)?.[1] ?? "";
@@ -391,7 +393,7 @@ check(auto(0).layout === "single" && auto(-3).layout === "single" && auto(2.9).l
 
 // The URL: parse it back the way the app does.
 const q = (path: string | null) => new URL(path ?? "/x", "https://g.example").searchParams;
-check(layoutPath([ID], auto(1)) === `/content?content=${ID}` && layoutPath([ID], auto(1)) === workspacePathFor(ID), "one item is exactly the existing /content?content=<id> link");
+check(layoutPath([ID], auto(1)) === workspacePathFor(ID), "one item is exactly the workspace fallback link");
 const two = q(layoutPath([ID, ID2], auto(2)));
 check(two.get("content") === ID && two.get("layout") === "dual-vertical" && two.get("tabs_top_left") === ID && two.get("tabs_top_right") === ID2, "two items: content= is the first; each pane gets one");
 const stacked = q(layoutPath([ID, ID2], auto(2, "stacked")));
@@ -457,7 +459,7 @@ for (const value of ARRANGEMENT_VALUES) {
 // writes, and the link builder, the reader and the model's instructions agree on it.
 check(ARRANGE_PARAM === "arrange", "the marker is arrange=1");
 check(q(layoutPath([ID, ID2], auto(2))).get(ARRANGE_PARAM) === "1" && q(layoutPath(ids4, auto(4))).get(ARRANGE_PARAM) === "1" && q(layoutPath([ID, ID2, ID3], auto(3))).get(ARRANGE_PARAM) === "1", "every multi-item link carries the marker (side by side, tabs, quad)");
-check(q(layoutPath([ID], auto(1))).get(ARRANGE_PARAM) === null, "a single-item link carries none: it is just an open");
+check(q(layoutPath([ID], auto(1))).get(ARRANGE_PARAM) === "1", "a single-item link carries the marker too: it names a workspace, and an address that names one is otherwise the app's own saved state");
 check(urlAsksToArrange("?content=a&arrange=1") && urlAsksToArrange("arrange=1") && !urlAsksToArrange("?arrange=0") && !urlAsksToArrange("?arrange=true") && !urlAsksToArrange("?layout=quad&tabs_top_left=a,b") && !urlAsksToArrange("") && !urlAsksToArrange(null) && !urlAsksToArrange(undefined), "only arrange=1 asks: a stale address with layout= and tabs_* does not");
 
 const intent = deepLinkLayoutIntent({ layoutMode: "dual-vertical", paneContentIds: { "top-left": [ID], "top-right": [ID2] }, focusContentId: ID });
@@ -476,10 +478,42 @@ const capAt = wsStore.indexOf("deepLinkLayoutIntent({");
 const restoreAt = wsStore.indexOf("restoreContentWorkspace(activeWorkspace);", capAt);
 const applyAt = wsStore.indexOf("applyDeepLinkLayout(deepLinkLayout);", restoreAt);
 check(capAt > 0 && capAt < restoreAt && restoreAt < applyAt, "the link's layout is captured BEFORE the saved workspace replaces it and re-applied AFTER");
-check(/hasOpenTabs &&\s*coldStart &&\s*!initialWorkspaceId &&[\s\S]*?urlAsksToArrange\(window\.location\.search\)\s*\? deepLinkLayoutIntent/.test(wsStore), "it only runs on a cold start whose address names no workspace AND carries arrange=1");
+check(/const asksLink =\s*contentStoreOwnerWorkspaceId === null &&[\s\S]*?urlAsksToArrange\(window\.location\.search\)/.test(wsStore) && /hasOpenTabs &&\s*coldStart &&[\s\S]*?asksLink\s*\? deepLinkLayoutIntent/.test(wsStore), "it only runs on a cold start whose address carries arrange=1: a link, never a restore, whatever workspace= says");
 check(/directOpenContent\(contentId, \{ pin: true, paneId, focusPane: focus \}\)/.test(wsStore) && /setLayoutMode\(intent\.layoutMode\)/.test(wsStore), "items open through the ordinary open path, pinned, into their pane; the layout is set explicitly");
 check(!/closeContent|closeTab|clearAllWorkspaceTabs/.test(/function applyDeepLinkLayout[\s\S]*?\n\}/.exec(wsStore)?.[0] ?? "x"), "arranging a link closes nothing");
 check(/content=<id>&arrange=1&layout=/.test(serverSrc) && /without it will not arrange/.test(serverSrc) && /REQUIRED/.test(read("lib/domain/content/workspace-layout-link.ts")), "the grammar puts the marker in the model's link shape and says why it is needed");
+
+
+// ── 12. Which workspace a link opens in ──────────────────────────────────────
+// A link may name the workspace (or workbench) an item belongs in, so related
+// content stays together. Nothing is gated: a name that no longer resolves means
+// Main, and a link without one means Main.
+const WS = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
+check(normalizeWorkspaceRef(WS) === WS && normalizeWorkspaceRef(WS.toUpperCase()) === WS, "a workspace reference is a UUID, lowercased");
+check(normalizeWorkspaceRef("main") === MAIN_WORKSPACE_REF && normalizeWorkspaceRef(" MAIN ") === "main", "or the word main");
+check(normalizeWorkspaceRef("../x") === null && normalizeWorkspaceRef(`${WS}/x`) === null && normalizeWorkspaceRef("my-workspace") === null && normalizeWorkspaceRef(7) === null, "anything else is refused (no slug, no path, no query)");
+check(openLinkPath(ID, WS) === `/open/${ID}/w/${WS}` && openLinkPath(ID, "main") === openLinkPath(ID) && openLinkPath(ID, null) === `/open/${ID}`, "the launcher path carries the workspace in the PATH; Main and none are the same link");
+check(browserOpenLinkUrl(ORIGIN, ID, WS) === `${ORIGIN}/open/${ID}/w/${WS}/web` && openLinkUrl(ORIGIN, ID, WS) === `${ORIGIN}/open/${ID}/w/${WS}`, "the browser and launcher URLs carry it too");
+check(desktopOpenLink(ID, WS) === `digitalgarden://open/${ID}/${WS}` && desktopOpenLink(ID, "main") === desktopOpenLink(ID), "the desktop link carries it after the id");
+check(throws(() => openLinkPath(ID, "nope")) && throws(() => desktopOpenLink(ID, "../x")) && throws(() => workspacePathFor(ID, "nope")), "a bad workspace reference throws: callers validate first");
+check(workspacePathFor(ID, WS) === `/content?content=${ID}&workspace=${WS}&arrange=1`, "the web link names the workspace and carries the marker");
+check(q(layoutPath([ID, ID2], auto(2), WS)).get("workspace") === WS && q(layoutPath([ID, ID2], auto(2))).get("workspace") === "main", "an arranged link names its workspace; Main when none is given");
+check(q(layoutPath([ID, ID2], auto(2), "garbage")).get("workspace") === "main", "an unusable workspace never reaches the URL");
+
+const accounts = [{ id: WS, isMain: false }, { id: "aaaaaaaa-0000-4000-8000-000000000001", isMain: true }];
+check(pickLinkWorkspaceId(accounts, WS) === WS, "a link opens in the workspace it names");
+check(pickLinkWorkspaceId(accounts, WS.toUpperCase()) === WS, "…whatever the case");
+check(pickLinkWorkspaceId(accounts, "main") === "aaaaaaaa-0000-4000-8000-000000000001" && pickLinkWorkspaceId(accounts, null) === "aaaaaaaa-0000-4000-8000-000000000001" && pickLinkWorkspaceId(accounts, undefined) === "aaaaaaaa-0000-4000-8000-000000000001", "main, or none, is Main");
+check(pickLinkWorkspaceId(accounts, "bbbbbbbb-0000-4000-8000-000000000002") === "aaaaaaaa-0000-4000-8000-000000000001", "a workspace that is gone (archived, expired, deleted) is Main: the open is never refused");
+check(pickLinkWorkspaceId([{ id: WS }], "x") === null && pickLinkWorkspaceId([], WS) === null, "no Main at all is null, not a throw");
+check(searchWithoutMarker("?content=a&workspace=b&arrange=1&layout=quad") === "?content=a&workspace=b&layout=quad" && searchWithoutMarker("?arrange=1") === "" && searchWithoutMarker("") === "", "consuming a link takes out ONLY the marker");
+
+const launcherRoute = read("app/open/[id]/w/[workspaceId]/page.tsx");
+check(/normalizeWorkspaceRef\(/.test(launcherRoute) && /notFound\(\)/.test(launcherRoute), "the workspace launcher validates the segment (a non-reference is a 404)");
+check(/<OpenFor[\s\S]*?workspace=\{workspace\}/.test(launcherRoute) && /<OpenLauncher[\s\S]*?workspace=\{workspace\}/.test(read("app/open/[id]/OpenFor.tsx")), "…and hands it to the launcher");
+const wsWebRoute = read("app/open/[id]/w/[workspaceId]/web/route.ts");
+check(/Location:\s*workspacePathFor\(contentId, workspace\)/.test(wsWebRoute) && /normalizeWorkspaceRef\(/.test(wsWebRoute), "the workspace /web route redirects only to the path built from the validated id and reference");
+check(/workspacePathFor\(contentId, workspace\)/.test(launcher) && /desktopOpenLink\(contentId, workspace\)/.test(launcher), "the launcher builds both URLs from the id AND the workspace");
 
 if (failures > 0) {
   console.error(`\nopen-link:check — ${failures} failure(s)`);

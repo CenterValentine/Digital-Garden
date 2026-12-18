@@ -21,6 +21,8 @@ import { useWorkspaceTabFilterStore } from "@/state/workspace-tab-filter-store";
 import {
   DEEP_LINK_PANE_ORDER,
   deepLinkLayoutIntent,
+  pickLinkWorkspaceId,
+  searchWithoutMarker,
   urlAsksToArrange,
   type DeepLinkLayoutIntent,
 } from "@/lib/domain/workspaces/deep-link-layout";
@@ -721,6 +723,23 @@ export function restoreContentWorkspace(
   contentStoreOwnerWorkspaceId = workspace.id;
 }
 
+/**
+ * The link has been applied: take its marker out of the address. The app never
+ * writes `arrange=1`, so leaving it would make every reload of this tab look
+ * like the link arriving again, re-opening what the person has since closed and
+ * forcing the layout back. (The `?workspace=` the app writes right after load is
+ * what used to keep a reload from re-applying a link; a link that names its
+ * workspace has to be consumed explicitly instead.)
+ */
+function consumeLinkMarker() {
+  if (typeof window === "undefined") return;
+  const url = new URL(window.location.href);
+  const search = searchWithoutMarker(url.search);
+  if (search === url.search) return;
+  url.search = search;
+  window.history.replaceState({}, "", url);
+}
+
 function syncWorkspaceUrl(workspaceId: string | null) {
   if (typeof window === "undefined") return;
   const url = new URL(window.location.href);
@@ -996,12 +1015,25 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       // instead of where you were. Main is the LAST resort, not a candidate.
       const byId = (id: string | null) =>
         (id && workspaces.find((workspace) => workspace.id === id)) || null;
-      const requestedWorkspace =
-        byId(initialWorkspaceId ?? null) ??
-        byId(get().activeWorkspaceId) ??
-        // The last active workspace persisted across reloads — covers
-        // navigations that drop the `?workspace=` URL param.
-        byId(readPersistedActiveWorkspaceId());
+      // A LINK, not a restore: a cold start whose address carries the marker the
+      // app never writes (`arrange=1`). The link's workspace wins over the
+      // persisted one, and a workspace that is gone (archived, expired, deleted)
+      // means Main: opens are never gated, so a link never fails over where it
+      // lands. See lib/domain/workspaces/deep-link-layout.ts.
+      const asksLink =
+        contentStoreOwnerWorkspaceId === null &&
+        typeof window !== "undefined" &&
+        urlAsksToArrange(window.location.search);
+      // (A marker with NO `workspace=` keeps the old chain: hand-written links
+      // and PR #369's first arranged links name none, and they open where the
+      // person was. Every link the garden builds now names one.)
+      const requestedWorkspace = asksLink && initialWorkspaceId
+        ? byId(pickLinkWorkspaceId(workspaces, initialWorkspaceId))
+        : (byId(initialWorkspaceId ?? null) ??
+          byId(get().activeWorkspaceId) ??
+          // The last active workspace persisted across reloads — covers
+          // navigations that drop the `?workspace=` URL param.
+          byId(readPersistedActiveWorkspaceId()));
       const activeWorkspace =
         requestedWorkspace ?? getMainWorkspace(workspaces);
 
@@ -1029,8 +1061,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         // restore rebuilds every pane.
         const coldStart = contentStoreOwnerWorkspaceId === null;
         const tabsOwner = contentStoreOwnerWorkspaceId ?? initialWorkspaceId ?? null;
+        // A link is never "this workspace's own" tabs: its address was handed
+        // to the app, so the saved workspace loads and the link is applied on top.
         const tabsAreThisWorkspaces =
-          hasOpenTabs && tabsOwner === activeWorkspace.id;
+          !asksLink && hasOpenTabs && tabsOwner === activeWorkspace.id;
         if (!tabsAreThisWorkspaces) {
           // The one thing worth carrying across is an external deep link to a
           // note: a cold start whose URL names NO workspace (the app always
@@ -1039,8 +1073,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
           // rewrites the store. A URL that names a workspace that did not open
           // is that workspace's state, and a known owner means the selection is
           // the OTHER workspace's — neither may follow us.
+          // (A link that names a workspace is the exception: its `?workspace=`
+          // was typed by whoever made the link, not written by the app.)
           const deepLink =
-            hasOpenTabs && coldStart && !initialWorkspaceId
+            hasOpenTabs && coldStart && (!initialWorkspaceId || asksLink)
               ? storeBefore.selectedContentId
               : null;
           // A link that asks to ARRANGE things (`layout=` / `tabs_*`, e.g. an AI's
@@ -1050,11 +1086,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
           const deepLinkLayout =
             hasOpenTabs &&
             coldStart &&
-            !initialWorkspaceId &&
             // Only a link that SAYS it wants arranging (`arrange=1`). A stale
             // address carries `layout=`/`tabs_*` too and must keep dropping them.
-            typeof window !== "undefined" &&
-            urlAsksToArrange(window.location.search)
+            asksLink
               ? deepLinkLayoutIntent({
                   layoutMode: storeBefore.layoutMode,
                   paneContentIds: urlRestoredPaneContentIds(storeBefore),
@@ -1069,6 +1103,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
           ) {
             void get().requestOpenContent(deepLink);
           }
+          if (asksLink) consumeLinkMarker();
           if (deepLinkLayout) {
             applyDeepLinkLayout(deepLinkLayout);
             // One save for the whole arrangement, not one per item.

@@ -13,9 +13,11 @@
  *   &tabs_top_right= / tabs_bottom_left= / tabs_bottom_right=
  *   &pane=top-right                               which pane has focus (default top-left)
  *   (no layout)                                   one pane
- *   &arrange=1                                    "arrange these": REQUIRED for the layout to
- *                                                 apply over the person's saved workspace
- *                                                 (lib/domain/workspaces/deep-link-layout.ts)
+ *   &workspace=<uuid>|main                        WHICH workspace (or workbench) it opens in;
+ *                                                 Main when absent or no longer there
+ *   &arrange=1                                    "this is a link": REQUIRED for the layout (and
+ *                                                 the workspace) to apply over the person's saved
+ *                                                 workspace (lib/domain/workspaces/deep-link-layout.ts)
  *
  * An AI that hands a person several related items should give ONE link that opens
  * them arranged, not N links to click. This module is the single place that knows
@@ -29,7 +31,7 @@
  */
 
 import type { ArrangementPreference } from "./open-link-preferences";
-import { normalizeContentId } from "./open-link";
+import { MAIN_WORKSPACE_REF, normalizeContentId, normalizeWorkspaceRef } from "./open-link";
 import { ARRANGE_PARAM } from "@/lib/domain/workspaces/deep-link-layout";
 
 export type LayoutMode = "single" | "dual-vertical" | "dual-horizontal" | "quad";
@@ -103,7 +105,7 @@ export function planLayout(count: number, preference: ArrangementPreference, hin
  * focus. Duplicates and non-UUIDs are dropped (a link to nothing is worse than
  * none); returns null when nothing valid remains.
  */
-export function layoutPath(ids: readonly string[], plan: LayoutPlan): string | null {
+export function layoutPath(ids: readonly string[], plan: LayoutPlan, workspace: string | null = null): string | null {
   const seen = new Set<string>();
   const clean: string[] = [];
   for (const raw of ids) {
@@ -118,11 +120,13 @@ export function layoutPath(ids: readonly string[], plan: LayoutPlan): string | n
 
   const params = new URLSearchParams();
   params.set("content", clean[0]);
+  // Every link names its workspace (Main when none was given) and carries the
+  // marker: without it the app treats the address as its own saved state, and
+  // keeps the saved workspace's tabs, not the link's.
+  params.set("workspace", normalizeWorkspaceRef(workspace) ?? MAIN_WORKSPACE_REF);
+  params.set(ARRANGE_PARAM, "1");
   if (clean.length === 1) return `/content?${params.toString()}`;
 
-  // More than one item: say so. Without the marker the app treats the layout
-  // and tabs as a stale address and keeps only the one selected item.
-  params.set(ARRANGE_PARAM, "1");
   if (plan.tabs || plan.layout === "single") {
     params.set(tabsParamFor("top-left"), clean.join(","));
     return `/content?${params.toString()}`;
@@ -146,8 +150,8 @@ export function layoutPath(ids: readonly string[], plan: LayoutPlan): string | n
 }
 
 /** Absolute URL on `origin` (a public origin such as `https://thinketh.is`). */
-export function layoutUrl(origin: string, ids: readonly string[], plan: LayoutPlan): string | null {
-  const path = layoutPath(ids, plan);
+export function layoutUrl(origin: string, ids: readonly string[], plan: LayoutPlan, workspace: string | null = null): string | null {
+  const path = layoutPath(ids, plan, workspace);
   return path ? new URL(path, origin).toString() : null;
 }
 
