@@ -12,7 +12,8 @@
 import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
 import { getSurfaceStyles } from "@/lib/design/system";
-import { Upload, Link, Cloud, Folder } from "lucide-react";
+import { Upload, Link, Cloud } from "lucide-react";
+import { ContentIcon } from "@/lib/domain/content/content-icon";
 import { useUploadSettingsStore } from "@/state/upload-settings-store";
 import { clientLogger } from "@/lib/core/logger/client";
 
@@ -523,7 +524,7 @@ export function FileUploadDialog({
                   </option>
                 ))}
               </select>
-              <Folder className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
+              <ContentIcon facts={{ contentType: "folder" }} size="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 pointer-events-none" />
               <svg
                 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none"
                 fill="none"

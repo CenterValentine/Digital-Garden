@@ -160,7 +160,10 @@ check("the tree and People panel honour the rule; the server enforces it", () =>
   assert.ok(node.includes("<ContentIcon facts={iconFactsOf(data)}"));
   assert.equal(node.includes("data.folder?.viewMode"), false, "a folder's view must not pick its icon");
   assert.equal(icon.includes("folder?.viewMode"), false, "a folder's view must not pick its icon");
-  assert.ok(read("components/content/people/PeoplePanel.tsx").includes("customizable && content.customIcon"));
+  // The people panel no longer keeps its own copy of the rule: it hands the node's icon facts to the shared module.
+  const people = read("components/content/people/PeoplePanel.tsx");
+  assert.ok(people.includes("customIcon={content.customIcon}") && people.includes("<ItemIcon"));
+  assert.equal(people.includes("customizable && content.customIcon"), false, "the people panel must not keep its own custom-icon rule");
   assert.ok(read("app/api/content/content/[id]/route.ts").includes("!supportsCustomIcon(existing)"));
 });
 

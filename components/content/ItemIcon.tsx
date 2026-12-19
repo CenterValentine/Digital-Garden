@@ -14,6 +14,9 @@ export function ItemIcon({
   contentType,
   charter,
   fileName,
+  mimeType,
+  customIcon,
+  iconColor,
   isOpen,
   size = "h-4 w-4 shrink-0",
 }: {
@@ -21,6 +24,10 @@ export function ItemIcon({
   contentType: string;
   charter?: boolean;
   fileName?: string | null;
+  /** What the caller knows when the tree hasn't published the item: used only as the fallback. */
+  mimeType?: string | null;
+  customIcon?: string | null;
+  iconColor?: string | null;
   isOpen?: boolean;
   size?: string;
 }) {
@@ -29,6 +36,6 @@ export function ItemIcon({
     ? charter
       ? { ...entry.facts, charter: true }
       : entry.facts
-    : { contentType, charter, fileName };
+    : { contentType, charter, fileName, mimeType, customIcon, iconColor };
   return <ContentIcon facts={facts} isOpen={isOpen} size={size} />;
 }

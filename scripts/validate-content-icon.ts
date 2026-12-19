@@ -162,6 +162,18 @@ check("navigation history draws through ItemIcon", /<ItemIcon id=\{item\.content
 check("the breadcrumb and output-target chip draw folders through ContentIcon", /<ContentIcon facts=\{\{ contentType: "folder" \}\}/.test(strip(read("components/content/content/ContentPathBreadcrumb.tsx"))) && /<ContentIcon facts=\{\{ contentType: "folder" \}\}/.test(strip(read("components/content/ai/OutputTargetChip.tsx"))));
 check("no menu hard-codes the folder colour any more", !/text-yellow-(400|500)(\/80)?/.test(strip(read("components/content/ai/ChatSuggestionMenu.tsx"))) && !/text-yellow-500\/80/.test(strip(read("components/content/content/ContentPathBreadcrumb.tsx"))) && !/text-yellow-500\/80/.test(strip(read("components/content/ai/OutputTargetChip.tsx"))));
 
+// ── 5. Every other surface that shows an item draws the tree's icon ─────────
+const folderViews = { list: strip(read("components/content/folder-views/ListView.tsx")), canvas: strip(read("components/content/folder-views/CanvasView.tsx")) };
+check("the folder list view draws items through ItemIcon, with no mapping of its own", /<ItemIcon id=\{child\.id\}/.test(folderViews.list) && !/const getIcon\b/.test(folderViews.list));
+check("the folder canvas view draws items through ItemIcon", /<ItemIcon id=\{item\.id\}/.test(folderViews.canvas));
+check("the canvas minimap swatches follow the tree's tints", /"#eab308"/.test(folderViews.canvas) && /"#c9a86c"/.test(folderViews.canvas) && /"#0d9488"/.test(folderViews.canvas) && /"#65a30d"/.test(folderViews.canvas));
+const chatMsg = strip(read("components/content/ai/ChatMessage.tsx"));
+check("chat receipts and attachments draw through ItemIcon", /<ItemIcon\s+id=\{receipt\.contentId\}/.test(chatMsg) && /<ItemIcon contentType="file"/.test(chatMsg) && !/const ReceiptIcon\b/.test(chatMsg));
+const people = strip(read("components/content/people/PeoplePanel.tsx"));
+check("the people panel draws groups, contacts and content through the shared icon", /<ContentIcon facts=\{\{ contentType: "folder", treeNodeKind: kind \}\}/.test(people) && /<ItemIcon\s+id=\{content\.contentId\}/.test(people) && !/function renderPeopleContentIcon\b/.test(people));
+check("…its folder buttons wear the folder colour", !/<Folder className=/.test(people));
+check("the upload dialog's folder field wears the folder colour", /<ContentIcon facts=\{\{ contentType: "folder" \}\}/.test(strip(read("components/content/dialogs/FileUploadDialog.tsx"))) && !/<Folder className=/.test(strip(read("components/content/dialogs/FileUploadDialog.tsx"))));
+
 if (failures) {
   console.error(`\ncontent-icon:check — ${failures} failure(s)`);
   process.exit(1);

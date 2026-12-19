@@ -9,7 +9,8 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useContentTreeVersionStore } from "@/state/content-tree-version-store";
-import { Folder, FileText, File as FileIcon, Code, FileCode, ExternalLink, Table, MessageCircle, BarChart3, Target, GitBranch, ArrowUpRight } from "lucide-react";
+import { Folder } from "lucide-react";
+import { ItemIcon } from "@/components/content/ItemIcon";
 import { toast } from "sonner";
 import { getSurfaceStyles } from "@/lib/design/system";
 import type { FolderViewProps } from "./FolderViewContainer";
@@ -98,38 +99,6 @@ export function ListView({
     }
   };
 
-  const getIcon = (contentType: string) => {
-    switch (contentType) {
-      case "folder":
-        return <Folder className="h-4 w-4" />;
-      case "note":
-        return <FileText className="h-4 w-4" />;
-      case "file":
-        return <FileIcon className="h-4 w-4" />;
-      case "code":
-        return <Code className="h-4 w-4" />;
-      case "html":
-      case "template":
-        return <FileCode className="h-4 w-4" />;
-      case "external":
-        return <ExternalLink className="h-4 w-4" />;
-      case "data":
-        return <Table className="h-4 w-4" />;
-      case "chat":
-        return <MessageCircle className="h-4 w-4" />;
-      case "visualization":
-        return <BarChart3 className="h-4 w-4" />;
-      case "hope":
-        return <Target className="h-4 w-4" />;
-      case "workflow":
-        return <GitBranch className="h-4 w-4" />;
-      case "shortcut":
-        return <ArrowUpRight className="h-4 w-4" />;
-      default:
-        return <FileText className="h-4 w-4" />;
-    }
-  };
-
   const handleItemClick = (child: ContentChild) => {
     setSelectedContentId(child.id, {
       title: child.title,
@@ -183,9 +152,7 @@ export function ListView({
                     }
               }
             >
-              <div className={isSelected ? "text-primary" : "text-gray-600 dark:text-gray-400"}>
-                {getIcon(child.contentType)}
-              </div>
+              <ItemIcon id={child.id} contentType={child.contentType} fileName={child.title} />
               <div className="flex-1 min-w-0">
                 <div className={`text-sm font-medium truncate ${isSelected ? "text-primary" : "text-gray-900 dark:text-gray-100"}`}>
                   {child.title}
