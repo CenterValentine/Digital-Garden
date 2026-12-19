@@ -100,8 +100,23 @@ export async function findOrphanNotes(userId: string, cutoff: Date, scope: IdSco
     },
     select: { id: true, title: true, contentType: true, createdAt: true, updatedAt: true },
   });
-  return rows
-    .filter((r) => inScope(scope, r.id))
+  // The daily/weekly/… notes the garden makes for itself sit at the top level by default
+  // (Settings → Periodic notes has no folder until the user picks one). They are generated
+  // structure, not drift, so they are never "orphans". Asked of the database as a key test
+  // (`metadata -> 'periodicNote'`), so no metadata is read into the app.
+  const candidates = rows.filter((r) => inScope(scope, r.id));
+  const periodic = candidates.length
+    ? new Set(
+        (
+          await prisma.$queryRaw<Array<{ id: string }>>`
+            SELECT "contentId" AS id FROM "NotePayload"
+            WHERE "contentId" = ANY(${candidates.map((r) => r.id)}::uuid[]) AND metadata -> 'periodicNote' IS NOT NULL
+          `
+        ).map((r) => r.id)
+      )
+    : new Set<string>();
+  return candidates
+    .filter((r) => !periodic.has(r.id))
     .map((r) => ({ id: r.id, title: r.title, type: r.contentType, parent: null, createdAt: r.createdAt, updatedAt: r.updatedAt }));
 }
 

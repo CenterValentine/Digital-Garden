@@ -295,6 +295,7 @@ export function pageOf<T>(all: readonly T[], limit: number, offset: number): Pag
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const where = (parent: string | null) => (parent ? ` in "${parent}"` : " at the top level");
+const short = (name: string) => (name.length > 60 ? `${name.slice(0, 59)}…` : name);
 const quote = (title: string) => `"${title.replace(/\s+/g, " ").trim().slice(0, 120) || "Untitled"}"`;
 
 /** The last lines of a page: where it stopped, and the levers that change it. Never absent when a page is partial. */
@@ -322,7 +323,7 @@ export function describeStaleTabs(rows: readonly StaleTabRow[], page: Page<Stale
   const out = [`Stale tabs: ${plural(page.total, "item")} sitting in a workspace for ${days}+ days without being edited.`];
   if (page.total === 0) out.push("None. (There is no view history, so this means 'in a workspace and not edited', not 'unread'.)");
   for (const row of page.items) {
-    out.push(`- ${quote(row.title)} [${row.type}] (id: ${row.id})${where(row.parent)} · in workspace "${row.workspaceName}" · idle ${idleDays(row, now)}d`);
+    out.push(`- ${quote(row.title)} [${row.type}] (id: ${row.id})${where(row.parent)} · in workspace "${short(row.workspaceName)}" · idle ${idleDays(row, now)}d`);
   }
   out.push(...footerFor(page, levers, rows.length ? ["There is no view history, so 'idle' = in the workspace and not edited; the user may still read it."] : []));
   return out.join("\n");

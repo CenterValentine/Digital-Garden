@@ -154,7 +154,8 @@ for (const n of [16, 50, 101]) {
   const text = describeStaleTabs(rows, pageOf(rankStaleTabs(rows, NOW), 15, 0), levers(), NOW);
   check(text.includes(`of ${n}`) && /offset 15/.test(text), `${n} stale tabs: the report states the total and how to read on (nothing is silently cut)`);
 }
-check(describeStaleTabs([], pageOf([], 15, 0), levers(), NOW).includes("None"), "an empty result says None");
+const noStale = describeStaleTabs([], pageOf([], 15, 0), levers(), NOW);
+check(noStale.includes("None") && /no view history/.test(noStale) && /not edited/.test(noStale), "an empty result says None, and still says 'not edited' rather than implying nothing was unread");
 
 // ── 5. Honest words ───────────────────────────────────────────────────────────
 const staleText = describeStaleTabs([tab("a", "Draft", 30, 30)], pageOf([tab("a", "Draft", 30, 30)], 15, 0), levers(), NOW);
@@ -196,11 +197,18 @@ const visibility = code("extensions/workplaces/server/ai-visibility.ts");
 const loader = /export async function loadAiStaleTabs[\s\S]*?\n\}\n/.exec(visibility)?.[0] ?? "";
 check(loader.length > 400 && !WRITE_CALL.test(loader), "loadAiStaleTabs reads and does not write");
 const queries = code("lib/domain/organizing/hygiene-queries.ts");
-check(!/tiptapJson|notePayload:|\bmetadata\b/.test(queries) && !/select:\s*\{[^}]*searchText/.test(queries), "no query selects a note's body, its JSON or its metadata");
+const orphanFn = /export async function findOrphanNotes[\s\S]*?\n\}\n/.exec(queries)?.[0] ?? "";
+check(!/tiptapJson|notePayload:|metadata:\s*true/.test(queries) && !/select:\s*\{[^}]*searchText/.test(queries), "no query selects a note's body, its JSON or its metadata");
+check(/metadata -> 'periodicNote' IS NOT NULL/.test(orphanFn) && /\.filter\(\(r\) => !periodic\.has\(r\.id\)\)/.test(orphanFn), "the daily/weekly notes the garden generates for itself are never called orphans (a key test in the database, no metadata read)");
 check(/md5\(np\."searchText"\)/.test(queries) && /length\(btrim\(np\."searchText"\)\) >= \$\{MIN_DUPLICATE_TEXT_CHARS\}/.test(queries), "duplicate detection fingerprints the private-stripped column in the database and returns only the hash");
-check((queries.match(/ownerId: userId/g) ?? []).length >= 4 && /n\."ownerId" = \$\{userId\}::uuid/.test(queries), "every query is scoped to the user's own content");
+const fn = (name: string) => new RegExp(`export async function ${name}[\\s\\S]*?\\n\\}\\n`).exec(queries)?.[0] ?? "";
+for (const name of ["findOrphanNotes", "findEmptyFolders", "resolveFolderScope"]) {
+  check(fn(name).length > 200 && /where: \{\s*ownerId: userId,/.test(fn(name)), `${name} is scoped to the user's own content (its first filter is the owner)`);
+}
+check((fn("resolveFolderScope").match(/ownerId: userId/g) ?? []).length >= 2 && /"ownerId" = \$\{userId\}::uuid/.test(fn("resolveFolderScope")), "…including the folder lookup by name and the subtree walk");
+check(/n\."ownerId" = \$\{userId\}::uuid/.test(fn("findDuplicateCandidates")), "the duplicate scan is scoped to the user's own content");
 check((queries.match(/deletedAt: null/g) ?? []).length >= 6 && /n\."deletedAt" IS NULL/.test(queries), "the trash is never reported");
-const orphanQuery = /export async function findOrphanNotes[\s\S]*?\n\}\n/.exec(queries)?.[0] ?? "";
+const orphanQuery = orphanFn;
 for (const [clause, why] of [
   [/contentType: "note"/, "notes only"], [/role: "primary"/, "primary nodes only"], [/parentId: null/, "no folder home"], [/ownedByNoteId: null/, "not an embed owned by a note"],
   [/createdAt: \{ lt: cutoff \}/, "old enough to be clutter"], [/promotedFromRow: null/, "not a database row's page"], [/children: \{ none: \{ deletedAt: null \} \}/, "holding nothing"],
