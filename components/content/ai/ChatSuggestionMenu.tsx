@@ -9,7 +9,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { FileText, Folder, MessageCircle, File, Wrench, ScrollText, Table, Columns3, Database } from "lucide-react";
+import { Wrench, ScrollText, Table, Columns3 } from "lucide-react";
+import { ItemIcon } from "@/components/content/ItemIcon";
 import { cn } from "@/lib/core/utils";
 
 export interface SuggestionItem {
@@ -46,20 +47,14 @@ function getItemIcon(item: SuggestionItem, mode: "mention" | "command") {
     return <Wrench className={cn(cls, "text-purple-400")} />;
   }
   switch (item.contentType) {
-    case "note":
-      return <FileText className={cn(cls, "text-blue-400")} />;
-    case "folder":
-      return <Folder className={cn(cls, "text-yellow-400")} />;
-    case "chat":
-      return <MessageCircle className={cn(cls, "text-green-400")} />;
+    // Database rows and columns are not tree items: they keep their own glyphs.
     case "data-row":
       return <Table className={cn(cls, "text-teal-400")} />;
-    case "data":
-      return <Database className={cn(cls, "text-teal-400")} />;
     case "data-column":
       return <Columns3 className={cn(cls, "text-teal-400")} />;
+    // Everything else is a tree item: the file tree's icon and tint.
     default:
-      return <File className={cn(cls, "text-gray-600 dark:text-gray-400")} />;
+      return <ItemIcon id={item.id} contentType={item.contentType ?? "file"} size={cls} />;
   }
 }
 

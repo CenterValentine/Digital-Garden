@@ -25,6 +25,7 @@ import { getUserSettings } from "@/lib/features/settings/operations";
 import type { McpPrincipal } from "../auth";
 import type { McpScope } from "../jurisdiction";
 import { internalError, ok, refuse, type McpToolResult } from "../results";
+import { resolveOpenWorkspace } from "./workspaces";
 import type { openInput } from "../schemas";
 
 type OpenArgs = z.infer<typeof openInput>;
@@ -64,7 +65,10 @@ export async function openLayoutForUser(scope: McpScope, principal: McpPrincipal
 
     const settings = await getUserSettings(scope.userId);
     const plan = planLayout(ids.length, resolveArrangement(settings.links?.arrangement), args.arrange ?? null);
-    const url = layoutUrl(principal.origin, ids, plan);
+    // Which workspace the arrangement lands in: the one the AI chose to keep these
+    // together in, else Main. The saved layout belongs to THAT workspace.
+    const workspace = await resolveOpenWorkspace(scope, args.workspaceId);
+    const url = layoutUrl(principal.origin, ids, plan, workspace.ref);
     if (!url) return refuse("Could not build a link for those items.");
 
     const titles = ids.map((id) => `"${byId.get(id) ?? "Untitled"}"`).join(", ");
@@ -72,6 +76,8 @@ export async function openLayoutForUser(scope: McpScope, principal: McpPrincipal
       `${LAYOUT_LINK_LABEL} ${url}`,
       `It ${describeLayout(plan, ids.length)}: ${titles}. They are added to the user's workspace and their other tabs stay. I can't see it open, so say it should open arranged, not that it did.`,
     ];
+    if (workspace.name && workspace.ref !== null) lines.push(`It opens in the workspace "${workspace.name}".`);
+    if (workspace.note) lines.push(workspace.note);
     if (leftOut > 0) {
       lines.push(`${leftOut} of the items you asked for ${leftOut === 1 ? "was" : "were"} left out (not reachable with this token, in the trash, or not an id).`);
     }
@@ -87,6 +93,7 @@ export async function openLayoutForUser(scope: McpScope, principal: McpPrincipal
       arrangedBy: plan.reason,
       items: ids,
       leftOut,
+      ...(workspace.ref ? { workspaceId: workspace.ref } : {}),
     });
   } catch (error) {
     logger.warn({ layer: "ai", event: "mcp:open_layout_caught", summary: "garden_open with alongside failed", error });

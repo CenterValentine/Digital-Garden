@@ -41,9 +41,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   DESKTOP_URL_SCHEME,
+  MAIN_WORKSPACE_REF,
   browserOpenLinkUrl,
   desktopOpenLink,
   normalizeContentId,
+  normalizeWorkspaceRef,
   openLinkPath,
   openLinkUrl,
   workspacePathFor,
@@ -63,13 +65,15 @@ import {
   placementOpenOptions,
   resolveOpenIn,
 } from "@/lib/domain/content/open-link-preferences";
-import { ARRANGE_PARAM, deepLinkLayoutIntent, urlAsksToArrange } from "@/lib/domain/workspaces/deep-link-layout";
+import { ARRANGE_PARAM, deepLinkLayoutIntent, pickLinkWorkspaceId, searchWithoutMarker, urlAsksToArrange } from "@/lib/domain/workspaces/deep-link-layout";
 import {
   LAYOUT_PANES,
   MAX_LAYOUT_ITEMS,
   layoutPath,
   layoutUrl,
   planLayout,
+  spreadAcross,
+  describeLayout,
   tabsParamFor,
   type LayoutMode,
 } from "@/lib/domain/content/workspace-layout-link";
@@ -122,11 +126,11 @@ check(url.pathname === `/open/${ID}` && url.search === "", "openLinkUrl puts the
 
 check(desktopOpenLink(ID) === `digitalgarden://open/${ID}`, "the desktop link is digitalgarden://open/<uuid>");
 check(throws(() => desktopOpenLink("x")), "desktopOpenLink throws on a non-UUID");
-check(workspacePathFor(ID) === `/content?content=${ID}`, "the workspace fallback is /content?content=<uuid>");
+check(workspacePathFor(ID) === `/content?content=${ID}&workspace=main&arrange=1`, "the workspace fallback is /content?content=<uuid>&workspace=main&arrange=1: Main by default, marked as a link");
 check(throws(() => workspacePathFor("x")), "workspacePathFor throws on a non-UUID");
 
 // ── 2 + 3. The launcher page ────────────────────────────────────────────────
-const page = read("app/open/[id]/page.tsx");
+const page = read("app/open/[id]/page.tsx") + read("app/open/[id]/OpenFor.tsx");
 check(/normalizeContentId\(/.test(page) && /notFound\(\)/.test(page), "the page normalizes the id and 404s anything else");
 check(!/searchParams/.test(page), "the page reads no query string");
 const selects = [...page.matchAll(/select:\s*\{([^}]*)\}/g)].map((m) => m[1]!.replace(/\s+/g, ""));
@@ -139,7 +143,7 @@ for (const target of navigations) {
   check(target === "workspaceHref" || target === "appHref", `the launcher navigates only to workspaceHref / appHref (found ${target})`);
 }
 check(!/searchParams|location\.search|URLSearchParams/.test(launcher), "the launcher reads no query string");
-check(/workspacePathFor\(contentId\)/.test(launcher) && /desktopOpenLink\(contentId\)/.test(launcher), "the launcher builds both URLs from the id");
+check(/workspacePathFor\(contentId, workspace\)/.test(launcher) && /desktopOpenLink\(contentId, workspace\)/.test(launcher), "the launcher builds both URLs from the id and the workspace");
 
 const proxy = read("proxy.ts");
 const prefixes = /PROTECTED_PREFIXES\s*=\s*\[([^\]]*)\]/.exec(proxy)?.[1] ?? "";
@@ -164,7 +168,11 @@ check(/did-start-navigation[\s\S]{0,200}openContentReady\.delete/.test(bridge), 
 
 const hook = read("lib/features/content/use-native-open-content.ts");
 check(/ready:\s*true/.test(hook) && /ready:\s*false/.test(hook), "the page says ready on mount and un-ready on unmount");
-check(/requestOpenContent\(/.test(hook), "the page opens through requestOpenContent (D1)");
+const aiOpen = read("lib/features/content/use-ai-open-requests.ts");
+const openNowBody = /export function openNow\([\s\S]*?\n\}/.exec(aiOpen)?.[0] ?? "";
+check(openNowBody.length > 0, "use-ai-open-requests.ts: found openNow()");
+check(/openNow\(contentId,\s*normalizeWorkspaceRef\(message\.workspace\)\)/.test(hook), "the page hands the item and the link's workspace to openNow (the one open path)");
+check(/requestOpenContent\(/.test(openNowBody), "openNow opens through requestOpenContent (D1)");
 check(/normalizeContentId\(/.test(hook), "the page re-validates the id it is handed");
 check(/useNativeOpenContent\(\)/.test(read("components/content/MainPanelWorkspace.tsx")), "the workspace mounts useNativeOpenContent");
 
@@ -329,8 +337,9 @@ check(/links:\s*\{\s*openIn\s*\}/.test(launcher), "the launcher saves only the l
 
 // The desktop hook applies placement when the link arrives, not when the page mounted.
 const onMessage = /onNativeShellMessage\(\(message\) => \{[\s\S]*?\n    \}\);/.exec(hook)?.[0] ?? "";
-check(/useSettingsStore\.getState\(\)\.links\?\.placement/.test(onMessage), "the desktop hook reads the placement per message");
-check(/placementOpenOptions\(/.test(onMessage) && /resolveOppositePane\(/.test(onMessage), "the desktop hook turns it into open options through placementOpenOptions");
+check(/openNow\(/.test(onMessage), "the desktop hook opens per message through openNow");
+check(/useSettingsStore\.getState\(\)\.links\?\.placement/.test(openNowBody), "openNow reads the placement when the link arrives, not when the page mounted");
+check(/placementOpenOptions\(/.test(openNowBody) && /resolveOppositePane\(/.test(openNowBody), "openNow turns it into open options through placementOpenOptions");
 
 // Registered everywhere a setting must be.
 const validation = read("lib/features/settings/validation.ts");
@@ -372,41 +381,62 @@ check(ARRANGEMENT_VALUES.length === 3 && DEFAULT_ARRANGEMENT === "auto", "the ar
 check(isArrangement("auto") && isArrangement("tabs") && isArrangement("split") && !isArrangement("grid") && !isArrangement(undefined), "only the three values are arrangements");
 check(resolveArrangement("grid") === "auto" && resolveArrangement(undefined) === "auto" && resolveArrangement("tabs") === "tabs", "a stale or unknown stored value falls back to the default");
 
-// The default rule: fewer than 4 → panes, 4 or more → tabs.
+// The default rule: up to 4 items → a pane each; 5 or more → spread over a quad as tabs.
 const auto = (n: number, hint?: "side-by-side" | "stacked" | "tabs") => planLayout(n, "auto", hint);
 check(auto(1).layout === "single" && !auto(1).tabs, "one item is one pane, whatever the preference");
 check(auto(2).layout === "dual-vertical" && !auto(2).tabs, "auto: two items side by side");
 check(auto(3).layout === "quad" && !auto(3).tabs, "auto: three items get a pane each (a quad with one pane empty)");
-check(auto(4).layout === "single" && auto(4).tabs, 'auto: FOUR items become tabs — the "fewer than 4" rule');
-check(auto(9).layout === "single" && auto(9).tabs, "auto: many items are tabs");
+check(auto(4).layout === "quad" && !auto(4).tabs, "auto: FOUR items get a pane each (a full quad), not one tab strip");
+check(auto(9).layout === "quad" && !auto(9).tabs && auto(9).reason === "spread", "auto: five or more are spread over a quad as tabs");
+check(auto(5).layout === "quad" && auto(5).reason === "spread" && auto(4).reason === "default", "four is a pane each; five is the first spread");
 check(planLayout(2, "tabs").tabs && planLayout(3, "tabs").tabs, "tabs preference: never split");
 check(planLayout(2, "split").layout === "dual-vertical" && planLayout(4, "split").layout === "quad", "split preference: a pane each, up to four");
-check(planLayout(5, "split").tabs && planLayout(5, "split").reason === "too-many", "split preference: more than four items can only be tabs");
+check(planLayout(5, "split").layout === "quad" && !planLayout(5, "split").tabs && planLayout(5, "split").reason === "spread", "split preference: more than four items are spread over a quad, not piled into tabs");
 check(auto(2, "stacked").layout === "dual-horizontal", "asked for stacked: one above the other");
 check(planLayout(2, "tabs", "side-by-side").layout === "dual-vertical", "what the person asked for in the chat beats their saved preference");
 check(planLayout(3, "auto", "tabs").tabs, "asked for tabs: tabs, even for three");
 check(auto(4, "side-by-side").layout === "quad" && !auto(4, "side-by-side").tabs, "asked to see four side by side: they get a quad, not tabs");
-check(auto(6, "side-by-side").tabs, "no layout can show six panes: asked-for or not, it is tabs");
+check(auto(6, "side-by-side").layout === "dual-vertical" && auto(6, "stacked").layout === "dual-horizontal" && auto(6, "tabs").tabs, "six items: the geometry asked for, spread over its panes; \"tabs\" still one strip");
+check(planLayout(MAX_LAYOUT_ITEMS + 1, "auto").tabs && planLayout(MAX_LAYOUT_ITEMS + 1, "auto").reason === "too-many", "past what one link carries: the one layout that can hold them all");
 check(auto(0).layout === "single" && auto(-3).layout === "single" && auto(2.9).layout === "dual-vertical", "a nonsense count never throws");
 
 // The URL: parse it back the way the app does.
 const q = (path: string | null) => new URL(path ?? "/x", "https://g.example").searchParams;
-check(layoutPath([ID], auto(1)) === `/content?content=${ID}` && layoutPath([ID], auto(1)) === workspacePathFor(ID), "one item is exactly the existing /content?content=<id> link");
+check(layoutPath([ID], auto(1)) === workspacePathFor(ID), "one item is exactly the workspace fallback link");
 const two = q(layoutPath([ID, ID2], auto(2)));
 check(two.get("content") === ID && two.get("layout") === "dual-vertical" && two.get("tabs_top_left") === ID && two.get("tabs_top_right") === ID2, "two items: content= is the first; each pane gets one");
 const stacked = q(layoutPath([ID, ID2], auto(2, "stacked")));
 check(stacked.get("layout") === "dual-horizontal" && stacked.get("tabs_bottom_left") === ID2, "stacked puts the second item in the BOTTOM-left pane (what dual-horizontal shows)");
 const three = q(layoutPath([ID, ID2, ID3], auto(3)));
 check(three.get("layout") === "quad" && three.get("tabs_bottom_left") === ID3 && three.get("tabs_bottom_right") === null, "three items fill top-left, top-right, bottom-left; bottom-right stays empty");
-const tabbed = q(layoutPath(ids4, auto(4)));
-check(tabbed.get("layout") === null && tabbed.get("tabs_top_left") === ids4.join(",") && tabbed.get("content") === ID, "four items: no layout, all tabs of the one pane, the first in focus");
+const four = q(layoutPath(ids4, auto(4)));
+check(four.get("layout") === "quad" && four.get("tabs_top_left") === ids4[0] && four.get("tabs_top_right") === ids4[1] && four.get("tabs_bottom_left") === ids4[2] && four.get("tabs_bottom_right") === ids4[3], "four items: a full quad, one item per pane");
+const tabbed = q(layoutPath(ids4, planLayout(4, "tabs")));
+check(tabbed.get("layout") === null && tabbed.get("tabs_top_left") === ids4.join(",") && tabbed.get("content") === ID, "the tabs preference: no layout, all tabs of the one pane, the first in focus");
 check(layoutPath([ID, ID.toUpperCase(), ID2], auto(2)) === layoutPath([ID, ID2], auto(2)), "duplicates (any case) collapse to one");
 check(layoutPath(["nope", "../x"], auto(2)) === null, "no valid id, no link");
 check(!layoutPath([ID, "nope", ID2], auto(3))!.includes("nope"), "a non-UUID is dropped, never written into the URL");
 const many = Array.from({ length: 30 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`);
 check(q(layoutPath(many, planLayout(30, "auto"))).get("tabs_top_left")!.split(",").length === MAX_LAYOUT_ITEMS, `one link carries at most ${MAX_LAYOUT_ITEMS} items`);
 const overflow = q(layoutPath(ids4, { layout: "dual-vertical", tabs: false, reason: "asked" }));
-check(overflow.get("tabs_top_right") === `${ID2},${ID3},${ID4}`, "a plan with too few panes keeps every item as tabs in the last pane, never drops one");
+check(overflow.get("tabs_top_left") === `${ID},${ID2}` && overflow.get("tabs_top_right") === `${ID3},${ID4}`, "a plan with too few panes spreads the items evenly as tabs, never drops one");
+// Even spread (owner, 2026-12-18): 12 over a quad is 3 each; the AI's order is kept; nothing is dropped.
+check(JSON.stringify(spreadAcross([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 4).map((g) => g.length)) === "[3,3,3,3]", "12 items over four panes: three each");
+check(JSON.stringify(spreadAcross(Array.from({ length: 13 }, (_, i) => i), 4).map((g) => g.length)) === "[4,3,3,3]", "13 items: the earlier panes take the extra (4 + 3 + 3 + 3)");
+check(JSON.stringify(spreadAcross([1, 2, 3, 4, 5], 4)) === "[[1,2],[3],[4],[5]]", "five items: consecutive runs, the first item heads the first pane");
+check(spreadAcross([1, 2, 3], 4).flat().join() === "1,2,3", "fewer items than panes: one each, the rest empty");
+const twelve = many.slice(0, 12);
+const spread12 = q(layoutPath(twelve, planLayout(12, "auto")));
+check(spread12.get("layout") === "quad" && spread12.get("content") === twelve[0] && spread12.get("tabs_top_left") === twelve.slice(0, 3).join(",") && spread12.get("tabs_bottom_right") === twelve.slice(9).join(","), "twelve items: a quad, three tabs a pane, the first in focus");
+const spread13 = q(layoutPath(many.slice(0, 13), planLayout(13, "auto")));
+check(spread13.get("tabs_top_left")!.split(",").length === 4 && spread13.get("tabs_bottom_right")!.split(",").length === 3, "thirteen is the most one link carries: 4 + 3 + 3 + 3");
+const sixSide = q(layoutPath(many.slice(0, 6), planLayout(6, "auto", "side-by-side")));
+check(sixSide.get("layout") === "dual-vertical" && sixSide.get("tabs_top_left")!.split(",").length === 3 && sixSide.get("tabs_top_right")!.split(",").length === 3 && sixSide.get("tabs_bottom_left") === null, "six side by side: two panes, three tabs each");
+check(/spread over 4 panes in a grid, as tabs \(3 \+ 3 \+ 3 \+ 3\)/.test(describeLayout(planLayout(12, "auto"), 12)), "the model is told how twelve items were spread");
+check(MAX_LAYOUT_ITEMS === 13, "one link carries at most thirteen items");
+// The tool's schema is the other half of that number: `id` plus `alongside` is what one link carries.
+const mcpSchemas = read("lib/domain/mcp/schemas.ts");
+check(new RegExp(`alongside: z\\s*\\.array\\(z\\.string\\(\\)\\)\\s*\\.max\\(${MAX_LAYOUT_ITEMS - 1}\\)`).test(mcpSchemas), "garden_open's `alongside` takes exactly one fewer than a link carries (the primary id is the other)");
 check(layoutUrl("https://thinketh.is/", [ID, ID2], auto(2))!.startsWith("https://thinketh.is/content?"), "the URL is absolute on the request's origin");
 check(layoutUrl("https://thinketh.is", ["x"], auto(1)) === null, "layoutUrl is null when no id is valid");
 check(tabsParamFor("top-left") === "tabs_top_left" && tabsParamFor("bottom-right") === "tabs_bottom_right", "pane names become the app's tabs_* parameters");
@@ -457,7 +487,7 @@ for (const value of ARRANGEMENT_VALUES) {
 // writes, and the link builder, the reader and the model's instructions agree on it.
 check(ARRANGE_PARAM === "arrange", "the marker is arrange=1");
 check(q(layoutPath([ID, ID2], auto(2))).get(ARRANGE_PARAM) === "1" && q(layoutPath(ids4, auto(4))).get(ARRANGE_PARAM) === "1" && q(layoutPath([ID, ID2, ID3], auto(3))).get(ARRANGE_PARAM) === "1", "every multi-item link carries the marker (side by side, tabs, quad)");
-check(q(layoutPath([ID], auto(1))).get(ARRANGE_PARAM) === null, "a single-item link carries none: it is just an open");
+check(q(layoutPath([ID], auto(1))).get(ARRANGE_PARAM) === "1", "a single-item link carries the marker too: it names a workspace, and an address that names one is otherwise the app's own saved state");
 check(urlAsksToArrange("?content=a&arrange=1") && urlAsksToArrange("arrange=1") && !urlAsksToArrange("?arrange=0") && !urlAsksToArrange("?arrange=true") && !urlAsksToArrange("?layout=quad&tabs_top_left=a,b") && !urlAsksToArrange("") && !urlAsksToArrange(null) && !urlAsksToArrange(undefined), "only arrange=1 asks: a stale address with layout= and tabs_* does not");
 
 const intent = deepLinkLayoutIntent({ layoutMode: "dual-vertical", paneContentIds: { "top-left": [ID], "top-right": [ID2] }, focusContentId: ID });
@@ -476,10 +506,42 @@ const capAt = wsStore.indexOf("deepLinkLayoutIntent({");
 const restoreAt = wsStore.indexOf("restoreContentWorkspace(activeWorkspace);", capAt);
 const applyAt = wsStore.indexOf("applyDeepLinkLayout(deepLinkLayout);", restoreAt);
 check(capAt > 0 && capAt < restoreAt && restoreAt < applyAt, "the link's layout is captured BEFORE the saved workspace replaces it and re-applied AFTER");
-check(/hasOpenTabs &&\s*coldStart &&\s*!initialWorkspaceId &&[\s\S]*?urlAsksToArrange\(window\.location\.search\)\s*\? deepLinkLayoutIntent/.test(wsStore), "it only runs on a cold start whose address names no workspace AND carries arrange=1");
+check(/const asksLink =\s*contentStoreOwnerWorkspaceId === null &&[\s\S]*?urlAsksToArrange\(window\.location\.search\)/.test(wsStore) && /hasOpenTabs &&\s*coldStart &&[\s\S]*?asksLink\s*\? deepLinkLayoutIntent/.test(wsStore), "it only runs on a cold start whose address carries arrange=1: a link, never a restore, whatever workspace= says");
 check(/directOpenContent\(contentId, \{ pin: true, paneId, focusPane: focus \}\)/.test(wsStore) && /setLayoutMode\(intent\.layoutMode\)/.test(wsStore), "items open through the ordinary open path, pinned, into their pane; the layout is set explicitly");
 check(!/closeContent|closeTab|clearAllWorkspaceTabs/.test(/function applyDeepLinkLayout[\s\S]*?\n\}/.exec(wsStore)?.[0] ?? "x"), "arranging a link closes nothing");
 check(/content=<id>&arrange=1&layout=/.test(serverSrc) && /without it will not arrange/.test(serverSrc) && /REQUIRED/.test(read("lib/domain/content/workspace-layout-link.ts")), "the grammar puts the marker in the model's link shape and says why it is needed");
+
+
+// ── 12. Which workspace a link opens in ──────────────────────────────────────
+// A link may name the workspace (or workbench) an item belongs in, so related
+// content stays together. Nothing is gated: a name that no longer resolves means
+// Main, and a link without one means Main.
+const WS = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
+check(normalizeWorkspaceRef(WS) === WS && normalizeWorkspaceRef(WS.toUpperCase()) === WS, "a workspace reference is a UUID, lowercased");
+check(normalizeWorkspaceRef("main") === MAIN_WORKSPACE_REF && normalizeWorkspaceRef(" MAIN ") === "main", "or the word main");
+check(normalizeWorkspaceRef("../x") === null && normalizeWorkspaceRef(`${WS}/x`) === null && normalizeWorkspaceRef("my-workspace") === null && normalizeWorkspaceRef(7) === null, "anything else is refused (no slug, no path, no query)");
+check(openLinkPath(ID, WS) === `/open/${ID}/w/${WS}` && openLinkPath(ID, "main") === openLinkPath(ID) && openLinkPath(ID, null) === `/open/${ID}`, "the launcher path carries the workspace in the PATH; Main and none are the same link");
+check(browserOpenLinkUrl(ORIGIN, ID, WS) === `${ORIGIN}/open/${ID}/w/${WS}/web` && openLinkUrl(ORIGIN, ID, WS) === `${ORIGIN}/open/${ID}/w/${WS}`, "the browser and launcher URLs carry it too");
+check(desktopOpenLink(ID, WS) === `digitalgarden://open/${ID}/${WS}` && desktopOpenLink(ID, "main") === desktopOpenLink(ID), "the desktop link carries it after the id");
+check(throws(() => openLinkPath(ID, "nope")) && throws(() => desktopOpenLink(ID, "../x")) && throws(() => workspacePathFor(ID, "nope")), "a bad workspace reference throws: callers validate first");
+check(workspacePathFor(ID, WS) === `/content?content=${ID}&workspace=${WS}&arrange=1`, "the web link names the workspace and carries the marker");
+check(q(layoutPath([ID, ID2], auto(2), WS)).get("workspace") === WS && q(layoutPath([ID, ID2], auto(2))).get("workspace") === "main", "an arranged link names its workspace; Main when none is given");
+check(q(layoutPath([ID, ID2], auto(2), "garbage")).get("workspace") === "main", "an unusable workspace never reaches the URL");
+
+const accounts = [{ id: WS, isMain: false }, { id: "aaaaaaaa-0000-4000-8000-000000000001", isMain: true }];
+check(pickLinkWorkspaceId(accounts, WS) === WS, "a link opens in the workspace it names");
+check(pickLinkWorkspaceId(accounts, WS.toUpperCase()) === WS, "…whatever the case");
+check(pickLinkWorkspaceId(accounts, "main") === "aaaaaaaa-0000-4000-8000-000000000001" && pickLinkWorkspaceId(accounts, null) === "aaaaaaaa-0000-4000-8000-000000000001" && pickLinkWorkspaceId(accounts, undefined) === "aaaaaaaa-0000-4000-8000-000000000001", "main, or none, is Main");
+check(pickLinkWorkspaceId(accounts, "bbbbbbbb-0000-4000-8000-000000000002") === "aaaaaaaa-0000-4000-8000-000000000001", "a workspace that is gone (archived, expired, deleted) is Main: the open is never refused");
+check(pickLinkWorkspaceId([{ id: WS }], "x") === null && pickLinkWorkspaceId([], WS) === null, "no Main at all is null, not a throw");
+check(searchWithoutMarker("?content=a&workspace=b&arrange=1&layout=quad") === "?content=a&workspace=b&layout=quad" && searchWithoutMarker("?arrange=1") === "" && searchWithoutMarker("") === "", "consuming a link takes out ONLY the marker");
+
+const launcherRoute = read("app/open/[id]/w/[workspaceId]/page.tsx");
+check(/normalizeWorkspaceRef\(/.test(launcherRoute) && /notFound\(\)/.test(launcherRoute), "the workspace launcher validates the segment (a non-reference is a 404)");
+check(/<OpenFor[\s\S]*?workspace=\{workspace\}/.test(launcherRoute) && /<OpenLauncher[\s\S]*?workspace=\{workspace\}/.test(read("app/open/[id]/OpenFor.tsx")), "…and hands it to the launcher");
+const wsWebRoute = read("app/open/[id]/w/[workspaceId]/web/route.ts");
+check(/Location:\s*workspacePathFor\(contentId, workspace\)/.test(wsWebRoute) && /normalizeWorkspaceRef\(/.test(wsWebRoute), "the workspace /web route redirects only to the path built from the validated id and reference");
+check(/workspacePathFor\(contentId, workspace\)/.test(launcher) && /desktopOpenLink\(contentId, workspace\)/.test(launcher), "the launcher builds both URLs from the id AND the workspace");
 
 if (failures > 0) {
   console.error(`\nopen-link:check — ${failures} failure(s)`);

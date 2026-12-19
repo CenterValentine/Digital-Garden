@@ -11,6 +11,7 @@
 
 "use client";
 
+import { ItemIcon } from "@/components/content/ItemIcon";
 import { memo, useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import ReactMarkdown from "react-markdown";
@@ -18,28 +19,21 @@ import remarkGfm from "remark-gfm";
 import { common, createLowlight } from "lowlight";
 import { LEGACY_TOOL_IDS } from "@/lib/domain/ai/tools/repair";
 import { AlertTriangle,
-  Activity,
   Bot,
   BrainCircuit,
   Check,
   ChevronRight,
   CircleStop,
   Copy,
-  ExternalLink,
-  File,
-  FileCode2,
   FileOutput,
   FileText,
-  FolderOpen,
   FolderPlus,
   GitBranch,
   Globe,
   ScrollText,
   GripVertical,
-  Image as ImageIcon,
   ImagePlus,
   Loader2,
-  MessageSquare,
   Pencil,
   RotateCcw,
   ShieldAlert,
@@ -1544,7 +1538,7 @@ export const ChatMessage = memo(function ChatMessage({
                   openContent && "hover:bg-black/[0.06] dark:hover:bg-white/10 transition-colors cursor-pointer",
                 )}
               >
-                <FileText className="h-3.5 w-3.5 shrink-0 opacity-60" />
+                <ItemIcon contentType="file" fileName={filePart.filename} mimeType={filePart.mediaType} size="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate max-w-[200px]">
                   {filePart.filename ?? "Attachment"}
                 </span>
@@ -4821,33 +4815,6 @@ function ContentWriteReceiptCard({
         ? `in ${receipt.location.title}`
         : `in ${receipt.location.title}`;
   const tooltipText = `${operation} ${receipt.noun} "${receipt.title}" ${location}. Click to ${midRunPaneOpen ? "open in a split pane" : "open"}; right-click for options.`;
-  const noun = receipt.noun.toLowerCase();
-  const ReceiptIcon =
-    receipt.contentType === "folder"
-      ? FolderOpen
-      : receipt.contentType === "external"
-        ? ExternalLink
-        : receipt.contentType === "workflow"
-          ? GitBranch
-          : receipt.contentType === "chat"
-            ? MessageSquare
-            : receipt.contentType === "visualization"
-              ? Activity
-              : receipt.contentType === "data"
-                ? Table2
-                : receipt.contentType === "code" ||
-                    receipt.contentType === "html" ||
-                    receipt.contentType === "template"
-                  ? FileCode2
-                  : receipt.contentType === "file" && noun.includes("image")
-                    ? ImageIcon
-                    : receipt.contentType === "file" &&
-                        (noun.includes("audio") || noun.includes("speech"))
-                      ? Volume2
-                      : receipt.contentType === "file"
-                        ? File
-                        : FileText;
-
   return (
     <>
       <button
@@ -4860,7 +4827,12 @@ function ContentWriteReceiptCard({
         className="group inline-flex max-w-[220px] items-center gap-1.5 rounded-md border border-emerald-500/25 bg-emerald-500/[0.07] px-2 py-1 text-left text-xs transition-colors hover:border-emerald-500/45 hover:bg-emerald-500/[0.11]"
         title={tooltipText}
       >
-        <ReceiptIcon className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+        <ItemIcon
+          id={receipt.contentId}
+          contentType={receipt.contentType}
+          fileName={receipt.title}
+          size="h-3.5 w-3.5 shrink-0"
+        />
         {/* Compact single-line chip (smoke finding: the old two-line cards
             ate the panel). The operation + location moved to the tooltip;
             the icon + green tone already signal "AI wrote this". */}

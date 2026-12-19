@@ -22,7 +22,8 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { registerPollingTask } from "@/lib/core/polling/scheduler";
-import { normalizeContentId } from "@/lib/domain/content/open-link";
+import { normalizeContentId, normalizeWorkspaceRef } from "@/lib/domain/content/open-link";
+import { pickLinkWorkspaceId } from "@/lib/domain/workspaces/deep-link-layout";
 import { placementOpenOptions } from "@/lib/domain/content/open-link-preferences";
 import { useWorkspaceStore } from "@/extensions/workplaces/state/workspace-store";
 import { resolveOppositePane, useContentStore, type WorkspacePaneId } from "@/state/content-store";
@@ -38,10 +39,29 @@ interface AiOpenRequest {
   title: string;
   client: string;
   mode: "ask" | "always";
+  /** The workspace (id or `main`) the AI chose to keep it in; absent = this window's own. */
+  workspaceId?: string;
 }
 
-/** Also how WebMCP's `open_note` opens an item: one placement rule for every way an AI opens a note. */
-export function openNow(contentId: string): void {
+/**
+ * Also how WebMCP's `open_note` opens an item: one placement rule for every way an
+ * AI opens a note.
+ *
+ * With a workspace (the AI kept related items together), an item meant for a
+ * workspace OTHER than the one on screen is sent there as a tab, with the usual
+ * "Go there" / Undo toast, instead of landing in whatever this window shows. It
+ * never refuses: a workspace that is gone is Main, the same as a link.
+ */
+export function openNow(contentId: string, workspaceRef?: string | null, title = ""): void {
+  const workspaceStore = useWorkspaceStore.getState();
+  const ref = normalizeWorkspaceRef(workspaceRef);
+  const targetId = ref ? pickLinkWorkspaceId(workspaceStore.workspaces, ref === "main" ? null : ref) : null;
+  if (targetId && targetId !== workspaceStore.activeWorkspaceId) {
+    void workspaceStore
+      .sendContentToWorkspace(targetId, [{ id: contentId, title, contentType: null }])
+      .catch((error) => toast.error(error instanceof Error ? error.message : "Couldn't send it to that workspace"));
+    return;
+  }
   const { layoutMode, activePaneId } = useContentStore.getState();
   const options = placementOpenOptions(
     useSettingsStore.getState().links?.placement,
@@ -58,7 +78,7 @@ function handle(request: AiOpenRequest): void {
   const contentId = normalizeContentId(request.contentId);
   if (!contentId) return;
   if (request.mode === "always") {
-    openNow(contentId);
+    openNow(contentId, request.workspaceId, request.title);
     return;
   }
   // The title and client come from the garden and the token's name; they are
@@ -66,7 +86,7 @@ function handle(request: AiOpenRequest): void {
   toast(`${request.client} wants to open “${request.title}”`, {
     id: `ai-open:${contentId}`,
     duration: PROMPT_MS,
-    action: { label: "Open", onClick: () => openNow(contentId) },
+    action: { label: "Open", onClick: () => openNow(contentId, request.workspaceId, request.title) },
   });
 }
 

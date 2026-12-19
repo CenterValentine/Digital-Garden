@@ -67,7 +67,7 @@ for (const [name, schema] of TOOL_SCHEMAS) {
 // ── B. registration ───────────────────────────────────────────────────
 
 const server = src("lib/domain/mcp/server.ts");
-const READ_TOOLS = ["garden_search", "garden_list_tree", "garden_read", "garden_query_rows", "garden_chats_search", "garden_chat_read", "search", "fetch", "garden_demo_files", "garden_demo_read", "garden_demo_search", "garden_demo_render", "garden_demo_check", "garden_dependency_status", "garden_n8n_read", "garden_n8n_runs", "garden_item_status"];
+const READ_TOOLS = ["garden_search", "garden_list_tree", "garden_workspaces", "garden_read", "garden_query_rows", "garden_chats_search", "garden_chat_read", "search", "fetch", "garden_demo_files", "garden_demo_read", "garden_demo_search", "garden_demo_render", "garden_demo_check", "garden_dependency_status", "garden_n8n_read", "garden_n8n_runs", "garden_item_status"];
 // Shows the user something in their garden (P6): not read-only, but it changes no content and needs no
 // write grant — reach is checked in the tool and the person's own setting decides (mcp:open:check pins that).
 const UI_TOOLS = ["garden_open"];

@@ -22,7 +22,8 @@ export type WebToNativeMessage =
   | { type: "web:capture-close"; result: "saved" | "cancelled" }
   | { type: "web:capture-clip" }
   | { type: "web:capture-resize"; height: number }
-  | { type: "web:open-content-ready"; ready: boolean };
+  | { type: "web:open-content-ready"; ready: boolean }
+  | { type: "web:active-workspace"; workspace: { id: string; isMain: boolean } | null };
 
 /** Mirror of desktop/src/shared/messages.ts (`NativeToWebMessage`), the parts the web reads. */
 export type NativeToWebMessage =
@@ -30,7 +31,7 @@ export type NativeToWebMessage =
   | { type: "native:connectivity"; online: boolean }
   | { type: "native:capture-shown" }
   | { type: "native:capture-clip"; dataUrl: string }
-  | { type: "native:open-content"; contentId: string };
+  | { type: "native:open-content"; contentId: string; workspace?: string };
 
 interface DesktopBridge {
   shell: "desktop";

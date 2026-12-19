@@ -289,7 +289,7 @@ async function main(): Promise<void> {
   check(/if \(cancelled\) return;\s*dispose = registerGardenWebMcp\(/.test(hookSrc) && /cancelled = true;\s*dispose\?\.\(\);/.test(hookSrc), "unmounting before the load finishes registers nothing; after, it takes the tools out");
   check(/openItem:\s*async \(id\) => \{\s*openNow\(id\);/.test(hookSrc) && /from "@\/lib\/features\/content\/use-ai-open-requests"/.test(hookSrc), "open_note opens through the same placement rule as an AI's garden_open");
   check(/useContentStore\.getState\(\)\.selectedContentId/.test(hookSrc), "the open note is the one in the focused pane");
-  check(/export function openNow\(contentId: string\)/.test(stripComments(read("lib/features/content/use-ai-open-requests.ts"))), "the shared open-with-placement function is exported for open_note to use");
+  check(/export function openNow\(contentId: string[,)]/.test(stripComments(read("lib/features/content/use-ai-open-requests.ts"))), "the shared open-with-placement function is exported for open_note to use");
   check(/\/api\/content\/content\/\$\{encodeURIComponent\(id\)\}/.test(hookSrc) && /\/api\/content\/search\?query=\$\{encodeURIComponent\(query\)\}/.test(hookSrc), "requests encode what an agent supplied");
 
   check(/\n\s*useWebMcp\(\);/.test(stripComments(read("components/content/MainPanelWorkspace.tsx"))), "the workspace mounts the hook");

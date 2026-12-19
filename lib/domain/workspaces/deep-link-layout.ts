@@ -32,6 +32,30 @@
 /** The query parameter that marks a link as asking to be arranged. */
 export const ARRANGE_PARAM = "arrange";
 
+/**
+ * The workspace a LINK means, among the user's active workspaces and workbenches
+ * (`ids` are as the app lists them): the one it names, else Main. A link never
+ * fails over where it opens: a missing, archived or expired workspace is Main, and
+ * no Main at all is null (the caller keeps whatever it would have chosen).
+ */
+export function pickLinkWorkspaceId(
+  workspaces: ReadonlyArray<{ id: string; isMain?: boolean }>,
+  requested: string | null | undefined,
+): string | null {
+  const wanted = typeof requested === "string" ? requested.trim().toLowerCase() : "";
+  const named = wanted ? workspaces.find((workspace) => workspace.id.toLowerCase() === wanted) : undefined;
+  if (named) return named.id;
+  return workspaces.find((workspace) => workspace.isMain)?.id ?? null;
+}
+
+/** `search` without the marker: what the address becomes once the link is consumed. */
+export function searchWithoutMarker(search: string): string {
+  const params = new URLSearchParams(search);
+  params.delete(ARRANGE_PARAM);
+  const rest = params.toString();
+  return rest ? `?${rest}` : "";
+}
+
 /** True when `search` (a `location.search`) carries the arrange marker. */
 export function urlAsksToArrange(search: string | null | undefined): boolean {
   if (!search) return false;

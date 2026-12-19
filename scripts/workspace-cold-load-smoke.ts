@@ -23,7 +23,7 @@
  * Run: pnpm workspace:cold-load:smoke
  */
 
-import { memoryStorage, setHref } from "./_workspace-window-shim";
+import { getHref, memoryStorage, setHref } from "./_workspace-window-shim";
 import type { WorkspaceLayoutMode } from "../state/content-store";
 import {
   useContentStore,
@@ -322,22 +322,109 @@ function urlRestore(panes: Panes, activeContentId: string, layoutMode: Workspace
       ["single", { "top-left": ["b1", "b2", "x1"] }],
     );
 
-    // A marker beside a workspace that did NOT open is still another workspace's address.
+    // A LINK that names a workspace: the marker is what tells it from a restore.
+    // (These two used to pin the opposite, "the marker beside ?workspace= is the
+    // app's own address". The app never writes the marker, so beside a workspace it
+    // can only mean a link that NAMES where it opens; without the marker the same
+    // address is still a restore, pinned just below.)
     freshPage("http://localhost/content?workspace=gone-id&content=x1&arrange=1&layout=dual-vertical&tabs_top_left=x1&tabs_top_right=x2", "b-id");
     urlRestore({ "top-left": ["x1"], "top-right": ["x2"] }, "x1", "dual-vertical");
     await useWorkspaceStore.getState().loadWorkspaces("gone-id");
     check(
-      "arrange=1 beside a ?workspace= that did not open is a stranger's address: nothing is carried over",
+      "a link naming a workspace that is gone opens in MAIN, arranged: an open is never refused or misplaced",
+      [active(), useContentStore.getState().layoutMode, placement()],
+      ["main-id", "dual-vertical", { "top-left": ["m1", "m2", "x1"], "top-right": ["x2"] }],
+    );
+
+    freshPage("http://localhost/content?workspace=b-id&content=x1&arrange=1&layout=dual-vertical&tabs_top_left=x1&tabs_top_right=x2", "main-id");
+    urlRestore({ "top-left": ["x1"], "top-right": ["x2"] }, "x1", "dual-vertical");
+    await useWorkspaceStore.getState().loadWorkspaces("b-id");
+    check(
+      "a link naming B opens in B (not the remembered Main), arranged, and B's own tabs stay",
+      [active(), useContentStore.getState().layoutMode, placement()],
+      ["b-id", "dual-vertical", { "top-left": ["b1", "b2", "x1"], "top-right": ["x2"] }],
+    );
+
+    freshPage("http://localhost/content?workspace=main&content=x1&arrange=1", "b-id");
+    urlRestore({ "top-left": ["x1"] }, "x1");
+    await useWorkspaceStore.getState().loadWorkspaces("main");
+    check(
+      "workspace=main means Main, whatever was remembered",
+      [active(), placement()],
+      ["main-id", { "top-left": ["m1", "m2", "x1"] }],
+    );
+
+    // A single item that names its workspace.
+    freshPage("http://localhost/content?workspace=s-id&content=x1&arrange=1", "b-id");
+    urlRestore({ "top-left": ["x1"] }, "x1");
+    await useWorkspaceStore.getState().loadWorkspaces("s-id");
+    check(
+      "one item named into S opens in S, beside what S already holds",
+      [active(), Object.values(placement()).flat().sort()],
+      ["s-id", ["s1", "s2", "x1"]],
+    );
+
+    // The item is already one of the workspace's tabs: it still comes to the front.
+    freshPage("http://localhost/content?workspace=b-id&content=b2&arrange=1", "b-id");
+    urlRestore({ "top-left": ["b2"] }, "b2");
+    await useWorkspaceStore.getState().loadWorkspaces("b-id");
+    check(
+      "a link to an item B already has open selects it (a restore would have left B's own active tab)",
+      [useContentStore.getState().selectedContentId, placement()],
+      ["b2", { "top-left": ["b1", "b2"] }],
+    );
+
+    // The marker is CONSUMED, or every reload would be the link arriving again.
+    freshPage("http://localhost/content?workspace=b-id&content=x1&arrange=1", "main-id");
+    urlRestore({ "top-left": ["x1"] }, "x1");
+    await useWorkspaceStore.getState().loadWorkspaces("b-id");
+    check(
+      "once applied, the marker is gone from the address (and the workspace stays)",
+      [getHref().includes("arrange="), getHref().includes("workspace=b-id")],
+      [false, true],
+    );
+
+    // …and so a reload of that address is a restore: the person's later closes stand.
+    const afterLink = getHref();
+    useContentStore.getState().closeContentTabs(["x1"]);
+    freshPage(afterLink, "b-id");
+    urlRestore({ "top-left": ["b1", "b2"] }, "b1");
+    await useWorkspaceStore.getState().loadWorkspaces("b-id");
+    check(
+      "reloading it does NOT re-apply the link: x1, closed since, stays closed",
+      Object.values(placement()).flat().includes("x1"),
+      false,
+    );
+
+    // A marker still in the address on a LATER load of the same page (it was not
+    // consumed, or a second call re-ran loadWorkspaces) is not the link arriving again.
+    freshPage("http://localhost/content?workspace=b-id&content=x1&arrange=1", "main-id");
+    urlRestore({ "top-left": ["x1"] }, "x1");
+    await useWorkspaceStore.getState().loadWorkspaces("b-id");
+    useContentStore.getState().closeContentTabs(["x1"]);
+    setHref("http://localhost/content?workspace=b-id&content=b1&arrange=1");
+    await useWorkspaceStore.getState().loadWorkspaces("b-id");
+    check(
+      "a second load with the marker still showing does not re-apply the link (only a COLD start is a link)",
+      Object.values(placement()).flat().includes("x1"),
+      false,
+    );
+
+    // The SAME address without the marker is a restore, whatever it names.
+    freshPage("http://localhost/content?workspace=gone-id&content=x1&layout=dual-vertical&tabs_top_left=x1&tabs_top_right=x2", "b-id");
+    urlRestore({ "top-left": ["x1"], "top-right": ["x2"] }, "x1", "dual-vertical");
+    await useWorkspaceStore.getState().loadWorkspaces("gone-id");
+    check(
+      "WITHOUT arrange=1, a ?workspace= that did not open is a stranger's address: nothing is carried over (owner bug 2)",
       [useContentStore.getState().layoutMode, placement()],
       ["single", { "top-left": ["b1", "b2"] }],
     );
 
-    // An arranged link that names a workspace is that workspace's own state, not a request.
-    freshPage("http://localhost/content?workspace=b-id&content=x1&arrange=1&layout=dual-vertical&tabs_top_left=x1&tabs_top_right=x2", "b-id");
+    freshPage("http://localhost/content?workspace=b-id&content=x1&layout=dual-vertical&tabs_top_left=x1&tabs_top_right=x2", "b-id");
     urlRestore({ "top-left": ["x1"], "top-right": ["x2"] }, "x1", "dual-vertical");
     await useWorkspaceStore.getState().loadWorkspaces("b-id");
     check(
-      "arrange=1 beside ?workspace= is the app's own address: its tabs stand as local state, exactly as before",
+      "WITHOUT arrange=1, ?workspace= beside layout is the app's own address: its tabs stand as local state, exactly as before",
       [useContentStore.getState().layoutMode, placement()],
       ["dual-vertical", { "top-left": ["x1"], "top-right": ["x2"] }],
     );

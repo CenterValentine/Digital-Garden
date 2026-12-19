@@ -139,7 +139,11 @@ check(/resolveAiOpen\(settings\.links\?\.aiOpen\)/.test(tool), "the person's set
 check(/mode === "off" \? false : await isWindowAlive\(scope\.userId\)/.test(tool), "Off doesn't even look for a window");
 check(/decision === "link-off"\) return asLink\("off"\)/.test(tool) && /decision === "link-no-window"\) return asLink\("no-window"\)/.test(tool), "Off and no-window end in a link before anything is queued");
 check(/queued !== "queued"\) return asLink\(queued === "full" \? "full" : "unavailable"\)/.test(tool), "a full or unavailable inbox ends in a link");
-check(/buildOpenRequest\(\{[^}]*\bmode: queuedMode\b[^}]*\}, new Date\(\)\)/.test(tool), "the queued request carries the mode the user had set (not a fixed one)");
+check(/buildOpenRequest\(\s*\{[^}]*\bmode: queuedMode\b[^}]*\},\s*new Date\(\)\s*\)/.test(tool), "the queued request carries the mode the user had set (not a fixed one)");
+check(/buildOpenRequest\(\s*\{[^}]*\bworkspaceId: workspace\.ref\b[^}]*\}/.test(tool), "…and the workspace the AI chose, as resolved (never the raw argument)");
+const resolveAt = tool.indexOf("resolveOpenWorkspace(scope, args.workspaceId)");
+check(resolveAt > tool.indexOf("deletedAt: null") && resolveAt < tool.indexOf("getUserSettings(scope.userId)") && resolveAt < tool.indexOf("enqueueOpen("), "the workspace is resolved after reach and the item, before the setting is read or anything is queued");
+check(/workspace\.note/.test(tool) && /workspaceId: workspace\.ref/.test(tool), "a workspace that could not be used is SAID, and the resolved one rides in the result so the link is built from it");
 check(!/prisma\.\w+\.(create|update|delete|upsert)|writeNoteContent|createRows/.test(tool), "garden_open writes nothing to the user's content");
 check(!/outcome:\s*"opened"/.test(tool), "the tool never reports \"opened\"");
 const server = stripComments(read("lib/domain/mcp/server.ts"));
@@ -162,9 +166,9 @@ check(!/prisma/.test(route), "the check itself never reads the database");
 
 // ── 5. The page ───────────────────────────────────────────────────────────────
 const hook = stripComments(read("lib/features/content/use-ai-open-requests.ts"));
-check((hook.match(/openNow\(contentId\)/g) ?? []).length === 2, "a note is opened in exactly two places: the Always branch and the Open button");
-check(/if \(request\.mode === "always"\) \{\s*openNow\(contentId\);\s*return;\s*\}/.test(hook), "only Always opens without a click");
-check(/action: \{ label: "Open", onClick: \(\) => openNow\(contentId\) \}/.test(hook), "Ask shows a prompt whose Open button is the only way in");
+check((hook.match(/openNow\(contentId, request\.workspaceId, request\.title\)/g) ?? []).length === 2, "a note is opened in exactly two places: the Always branch and the Open button");
+check(/if \(request\.mode === "always"\) \{\s*openNow\(contentId, request\.workspaceId, request\.title\);\s*return;\s*\}/.test(hook), "only Always opens without a click");
+check(/action: \{ label: "Open", onClick: \(\) => openNow\(contentId, request\.workspaceId, request\.title\) \}/.test(hook), "Ask shows a prompt whose Open button is the only way in");
 check(/normalizeContentId\(request\.contentId\)/.test(hook) && /if \(!contentId\) return;/.test(hook), "an id is validated before it is opened");
 check(!/whenHidden:\s*"run"|whenIdle:\s*"run"|keepAliveWhile/.test(hook), "the poll stays quiet while the page is hidden or idle");
 check(/placementOpenOptions\(/.test(hook) && /requestOpenContent\(/.test(hook), "an AI's open lands where the person's \"Where in the app\" choice says, through the normal open router");

@@ -74,18 +74,21 @@ function rememberAccountChoice(openIn: OpenInPreference): void {
 
 export function OpenLauncher({
   contentId,
+  workspace,
   inThisAccount,
   openIn,
 }: {
   contentId: string;
+  /** The workspace (UUID) or `main` the link names; null when it names none (Main). */
+  workspace: string | null;
   inThisAccount: boolean | null;
   /** The signed-in person's saved choice; null when signed out. */
   openIn: OpenInPreference | null;
 }) {
   const asking = openIn === "ask";
   const [phase, setPhase] = useState<Phase>(asking ? "choose" : "trying");
-  const workspaceHref = workspacePathFor(contentId);
-  const appHref = desktopOpenLink(contentId);
+  const workspaceHref = workspacePathFor(contentId, workspace);
+  const appHref = desktopOpenLink(contentId, workspace);
   const wrongAccount = inThisAccount === false;
 
   useEffect(() => {

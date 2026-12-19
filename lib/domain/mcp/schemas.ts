@@ -268,7 +268,7 @@ export const openInput = z.object({
   id: z.string().describe("The id (a UUID) of the note, file, folder or database to show the user — from garden_search, garden_list_tree or a result. With `alongside`, the one that is in focus."),
   alongside: z
     .array(z.string())
-    .max(11)
+    .max(12)
     .optional()
     .describe(
       "Ids of other items to show WITH this one, when they belong together: to compare them, or the few content types of one project (a note and its spreadsheet and its PDF). You get ONE link that opens them all arranged in the user's workspace, instead of a link per item. Leave it out for a single item."
@@ -277,9 +277,17 @@ export const openInput = z.object({
     .enum(["side-by-side", "stacked", "tabs"])
     .optional()
     .describe(
-      "Only with `alongside`, and only when the user asked for a layout in the conversation (\"side by side\", \"one above the other\", \"in tabs\"). Leave it out otherwise: their saved preference decides, and by default two or three items open side by side and four or more as tabs."
+      "Only with `alongside`, and only when the user asked for a layout in the conversation (\"side by side\", \"one above the other\", \"in tabs\"). Leave it out otherwise: their saved preference decides, and by default two or three items open side by side, four as tabs in one pane, and five or more spread evenly over four panes as tabs (up to 13 items). You may pass `arrange` whenever the way the user put it suggests one."
+    ),
+  workspaceId: z
+    .string()
+    .optional()
+    .describe(
+      "Which of the user's workspaces to open it in: an id or exact name from garden_workspaces, or \"main\". Keep related items in the SAME workspace so the user's work stays together; leave it out and it opens in Main. One that is not available opens in Main and the result says so."
     ),
 });
+
+export const workspacesInput = z.object({});
 
 export const recordPhaseInput = z.object({
   charter: z.string().describe("The charter's id, or its exact title (garden_search with types [\"charter\"] lists them)."),

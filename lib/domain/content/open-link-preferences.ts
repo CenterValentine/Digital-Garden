@@ -37,11 +37,12 @@ export type AiOpenPreference = (typeof AI_OPEN_VALUES)[number];
 /**
  * How an AI arranges several items it opens together.
  *
- *   auto   the "fewer than 4" principle (default): 2 or 3 items each get their
- *          own pane, side by side; 4 or more become tabs in one pane. Three
- *          panes you can read at once is the most a screen holds comfortably.
- *   tabs   always tabs in one pane, however few.
- *   split  a pane each for up to 4 items (a quad), tabs past that.
+ *   auto   (default): 2 to 4 items each get their own pane (2 side by side,
+ *          3 or 4 in a quad). 5 or more are spread evenly over a quad as
+ *          tabs (12 → 3 in each).
+ *   tabs   always tabs in one pane, however many.
+ *   split  a pane each for up to 4 items (a quad); past that, spread evenly
+ *          over the quad as tabs.
  *
  * What the person says in the conversation ("put these side by side") always
  * wins over this: it is the default, not a lock.

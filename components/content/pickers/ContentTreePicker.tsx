@@ -58,17 +58,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLongPress } from "@/components/common/useLongPress";
 import { createPortal } from "react-dom";
 import {
-  FileText,
   Folder,
-  FolderOpen,
-  Globe,
-  FileCode,
-  File as FileIcon,
-  Table,
-  MessageCircle,
-  BarChart3,
-  Target,
-  GitBranch,
   Link as LinkIcon,
   Plus,
   History,
@@ -81,6 +71,8 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/core/utils";
+import { ContentIcon, FOLDER_TINT } from "@/lib/domain/content/content-icon";
+import { ItemIcon } from "@/components/content/ItemIcon";
 import { calculateMenuPosition } from "@/lib/core/menu-positioning";
 import { useWorkspaceStore } from "@/state/workspace-store";
 import {
@@ -195,44 +187,6 @@ function ancestorIds(
     cursor = parentById.get(cursor) ?? null;
   }
   return out;
-}
-
-function TypeIcon({
-  contentType,
-  className,
-}: {
-  contentType: string;
-  className?: string;
-}) {
-  switch (contentType) {
-    case "folder":
-      return <Folder className={className} />;
-    case "external":
-      return <Globe className={className} />;
-    case "code":
-    case "html":
-      return <FileCode className={className} />;
-    case "note":
-      return <FileText className={className} />;
-    // Types the picker gained when callers started using it to address content
-    // rather than to window it. Without these a database, chat or diagram all
-    // rendered as the same generic file, which reads as "unknown thing" — the
-    // one thing a picker row must never say.
-    case "data":
-      return <Table className={className} />;
-    case "chat":
-      return <MessageCircle className={className} />;
-    case "visualization":
-      return <BarChart3 className={className} />;
-    case "hope":
-      return <Target className={className} />;
-    case "workflow":
-      return <GitBranch className={className} />;
-    case "demo":
-      return <Globe className={className} />;
-    default:
-      return <FileIcon className={className} />;
-  }
 }
 
 export interface QuickCreateConfig {
@@ -1411,7 +1365,11 @@ function JumpTo({
   // A plain render helper, not a nested component: a component declared
   // inside render remounts on every render (react/no-unstable-nested-components).
   const destIcon = (d: CreateDestination, className: string) =>
-    d.id === null ? <Home className={className} /> : <Folder className={className} />;
+    d.id === null ? (
+      <Home className={`${className} ${FOLDER_TINT}`} />
+    ) : (
+      <ContentIcon facts={{ contentType: "folder" }} size={className} />
+    );
   const list: Array<CreateDestination & { count?: number }> =
     section === "recent" ? recent : section === "open" ? open : [];
 
@@ -1525,7 +1483,7 @@ function JumpTo({
                       title={`${file.title} — go there in the tree`}
                       className="inline-flex max-w-[9rem] shrink-0 items-center gap-1 rounded px-1 py-px text-gray-700 hover:bg-black/[0.06] dark:text-gray-200 dark:hover:bg-white/10"
                     >
-                      <TypeIcon contentType={file.contentType} className="h-3 w-3 shrink-0 text-gray-400" />
+                      <ItemIcon id={file.id} contentType={file.contentType} size="h-3 w-3 shrink-0" />
                       <span className="truncate">{file.title}</span>
                     </button>
                   ))}
@@ -1540,7 +1498,7 @@ function JumpTo({
                   files.length > 0 && "pl-1 text-[10px]",
                 )}
               >
-                {destIcon(d, files.length > 0 ? "h-3 w-3 shrink-0 text-yellow-500/70" : "h-3.5 w-3.5 shrink-0 text-yellow-500/80")}
+                {destIcon(d, files.length > 0 ? "h-3 w-3 shrink-0" : "h-3.5 w-3.5 shrink-0")}
                 <span
                   className={cn(
                     "truncate",
@@ -1732,16 +1690,12 @@ export function PickRow({
         >
           {icon ? (
             icon
-          ) : row.contentType === "folder" ? (
-            isExpanded ? (
-              <FolderOpen className="h-3.5 w-3.5 shrink-0 text-yellow-500/80" />
-            ) : (
-              <Folder className="h-3.5 w-3.5 shrink-0 text-yellow-500/80" />
-            )
           ) : (
-            <TypeIcon
-              contentType={row.contentType}
-              className="h-3.5 w-3.5 shrink-0 text-gray-400"
+            // The file tree's own icon and tint (content-icon.tsx).
+            <ContentIcon
+              facts={row.icon ?? { contentType: row.contentType }}
+              isOpen={isExpanded}
+              size="h-3.5 w-3.5 shrink-0"
             />
           )}
           {row.isReference ? (
