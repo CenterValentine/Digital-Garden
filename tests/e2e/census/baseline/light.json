@@ -40,16 +40,6 @@
      "weight": 500,
      "flags": []
     },
-    "main>button::Default#2": {
-     "text": "Default",
-     "fg": "#e5d4b0",
-     "bg": "#465e73",
-     "ratio": 4.62,
-     "lc": -61.8,
-     "px": 14,
-     "weight": 500,
-     "flags": []
-    },
     "main>button::Destructive": {
      "text": "Destructive",
      "fg": "#ffffff",
@@ -1101,18 +1091,6 @@
       "sampled"
      ]
     },
-    "main>p::##A##2": {
-     "text": "#49A657",
-     "fg": "#6e869d",
-     "bg": "#4e667c",
-     "ratio": 1.58,
-     "lc": -13.5,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>p::##BC#": {
      "text": "#6BC578",
      "fg": "#6e869d",
@@ -1311,16 +1289,6 @@
      "bg": "#465e73",
      "ratio": 2.86,
      "lc": -35.8,
-     "px": 16,
-     "weight": 400,
-     "flags": []
-    },
-    "main>p::ABCDEFGHIJKLMNOPQRSTUVWXYZ#2": {
-     "text": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-     "fg": "#bca67c",
-     "bg": "#465e73",
-     "ratio": 2.86,
-     "lc": -35.8,
      "px": 14,
      "weight": 400,
      "flags": []
@@ -1331,18 +1299,6 @@
      "bg": "#486076",
      "ratio": 1.73,
      "lc": -15.9,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>p::CSS Variable:#2": {
-     "text": "CSS Variable:",
-     "fg": "#6e869d",
-     "bg": "#4c647a",
-     "ratio": 1.63,
-     "lc": -14.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -1463,30 +1419,10 @@
     },
     "main>p::Hover me": {
      "text": "Hover me",
-     "fg": "#6e869d",
-     "bg": "#5a7288",
-     "ratio": 1.32,
-     "lc": -8.5,
-     "px": 12,
-     "weight": 400,
-     "flags": []
-    },
-    "main>p::Hover me#2": {
-     "text": "Hover me",
      "fg": "#b8965a",
      "bg": "#c9a86c",
      "ratio": 1.23,
      "lc": 0,
-     "px": 12,
-     "weight": 400,
-     "flags": []
-    },
-    "main>p::Hover me#3": {
-     "text": "Hover me",
-     "fg": "#8fe39a",
-     "bg": "#49a657",
-     "ratio": 1.98,
-     "lc": -32.9,
      "px": 12,
      "weight": 400,
      "flags": []
@@ -1521,18 +1457,6 @@
      "bg": "#4d657b",
      "ratio": 1.61,
      "lc": -13.9,
-     "px": 10,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>p::Leaf #%#2": {
-     "text": "Leaf 30%",
-     "fg": "#6e869d",
-     "bg": "#4e667c",
-     "ratio": 1.58,
-     "lc": -13.5,
      "px": 10,
      "weight": 400,
      "flags": [
@@ -1714,16 +1638,6 @@
      ]
     },
     "main>p::abcdefghijklmnopqrstuvwxyz": {
-     "text": "abcdefghijklmnopqrstuvwxyz",
-     "fg": "#bca67c",
-     "bg": "#465e73",
-     "ratio": 2.86,
-     "lc": -35.8,
-     "px": 16,
-     "weight": 400,
-     "flags": []
-    },
-    "main>p::abcdefghijklmnopqrstuvwxyz#2": {
      "text": "abcdefghijklmnopqrstuvwxyz",
      "fg": "#bca67c",
      "bg": "#465e73",
@@ -2223,42 +2137,6 @@
       "sampled"
      ]
     },
-    "main>span::# (#.#rem / #px)#2": {
-     "text": "2 (0.5rem / 8px)",
-     "fg": "#d9b87e",
-     "bg": "#4d657b",
-     "ratio": 3.21,
-     "lc": -44.2,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::# (#.#rem / #px)#3": {
-     "text": "3 (0.75rem / 12px)",
-     "fg": "#d9b87e",
-     "bg": "#4d657b",
-     "ratio": 3.21,
-     "lc": -44.2,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::# (#.#rem / #px)#4": {
-     "text": "6 (1.5rem / 24px)",
-     "fg": "#d9b87e",
-     "bg": "#4d657b",
-     "ratio": 3.21,
-     "lc": -44.2,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>span::# (#rem / #px)": {
      "text": "4 (1rem / 16px)",
      "fg": "#d9b87e",
@@ -2271,108 +2149,12 @@
       "sampled"
      ]
     },
-    "main>span::# (#rem / #px)#2": {
-     "text": "8 (2rem / 32px)",
-     "fg": "#d9b87e",
-     "bg": "#4d657b",
-     "ratio": 3.21,
-     "lc": -44.2,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::# (#rem / #px)#3": {
-     "text": "12 (3rem / 48px)",
-     "fg": "#d9b87e",
-     "bg": "#4e667b",
-     "ratio": 3.16,
-     "lc": -43.8,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>span::#.#rem / #px": {
      "text": "0.75rem / 12px",
      "fg": "#6e869d",
      "bg": "#4c647a",
      "ratio": 1.63,
      "lc": -14.3,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::#.#rem / #px#2": {
-     "text": "0.875rem / 14px",
-     "fg": "#6e869d",
-     "bg": "#4c647a",
-     "ratio": 1.63,
-     "lc": -14.3,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::#.#rem / #px#3": {
-     "text": "1.125rem / 18px",
-     "fg": "#6e869d",
-     "bg": "#4c647a",
-     "ratio": 1.63,
-     "lc": -14.3,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::#.#rem / #px#4": {
-     "text": "1.25rem / 20px",
-     "fg": "#6e869d",
-     "bg": "#4c647a",
-     "ratio": 1.63,
-     "lc": -14.3,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::#.#rem / #px#5": {
-     "text": "1.5rem / 24px",
-     "fg": "#6e869d",
-     "bg": "#4d657a",
-     "ratio": 1.61,
-     "lc": -14,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::#.#rem / #px#6": {
-     "text": "1.875rem / 30px",
-     "fg": "#6e869d",
-     "bg": "#4d657b",
-     "ratio": 1.61,
-     "lc": -13.9,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::#.#rem / #px#7": {
-     "text": "2.25rem / 36px",
-     "fg": "#6e869d",
-     "bg": "#4d657b",
-     "ratio": 1.61,
-     "lc": -13.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -2450,18 +2232,6 @@
      ]
     },
     "main>span::Default": {
-     "text": "Default",
-     "fg": "#d9b87e",
-     "bg": "#4e667c",
-     "ratio": 3.16,
-     "lc": -43.8,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::Default#2": {
      "text": "Default",
      "fg": "#d9b87e",
      "bg": "#4e667c",
@@ -2556,18 +2326,6 @@
      ]
     },
     "main>span::Leaf": {
-     "text": "Leaf",
-     "fg": "#d9b87e",
-     "bg": "#4e667c",
-     "ratio": 3.16,
-     "lc": -43.8,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::Leaf#2": {
      "text": "Leaf",
      "fg": "#ffffff",
      "bg": "#49a657",
@@ -2679,18 +2437,6 @@
     },
     "main>span::Success": {
      "text": "Success",
-     "fg": "#d9b87e",
-     "bg": "#50687e",
-     "ratio": 3.07,
-     "lc": -43,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::Success#2": {
-     "text": "Success",
      "fg": "#ffffff",
      "bg": "#6bc578",
      "ratio": 2.12,
@@ -2700,18 +2446,6 @@
      "flags": []
     },
     "main>span::Warning": {
-     "text": "Warning",
-     "fg": "#d9b87e",
-     "bg": "#50687e",
-     "ratio": 3.07,
-     "lc": -43,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::Warning#2": {
      "text": "Warning",
      "fg": "#d9b87e",
      "bg": "#b8965a",
@@ -2740,30 +2474,6 @@
      "ratio": 3.26,
      "lc": -44.6,
      "px": 24,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::text-#xl#2": {
-     "text": "text-3xl",
-     "fg": "#d9b87e",
-     "bg": "#4c647a",
-     "ratio": 3.26,
-     "lc": -44.6,
-     "px": 30,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::text-#xl#3": {
-     "text": "text-4xl",
-     "fg": "#d9b87e",
-     "bg": "#4c647a",
-     "ratio": 3.26,
-     "lc": -44.6,
-     "px": 36,
      "weight": 400,
      "flags": [
       "sampled"
@@ -3768,9 +3478,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#99a1af",
-     "bg": "#e5e5e5",
-     "ratio": 2.07,
-     "lc": 35.5,
+     "bg": "#ededed",
+     "ratio": 2.22,
+     "lc": 40.1,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -4798,46 +4508,6 @@
      "weight": 400,
      "flags": []
     },
-    "main>ul>p:::#2": {
-     "text": ":",
-     "fg": "#2e2e2e",
-     "bg": "#ffffff",
-     "ratio": 13.58,
-     "lc": 100.1,
-     "px": 18,
-     "weight": 400,
-     "flags": []
-    },
-    "main>ul>p:::#3": {
-     "text": ":",
-     "fg": "#2e2e2e",
-     "bg": "#ffffff",
-     "ratio": 13.58,
-     "lc": 100.1,
-     "px": 18,
-     "weight": 400,
-     "flags": []
-    },
-    "main>ul>p:::#4": {
-     "text": ":",
-     "fg": "#2e2e2e",
-     "bg": "#ffffff",
-     "ratio": 13.58,
-     "lc": 100.1,
-     "px": 18,
-     "weight": 400,
-     "flags": []
-    },
-    "main>ul>p:::#5": {
-     "text": ":",
-     "fg": "#2e2e2e",
-     "bg": "#ffffff",
-     "ratio": 13.58,
-     "lc": 100.1,
-     "px": 18,
-     "weight": 400,
-     "flags": []
-    },
     "main>ul>p::Each card runs a real image-generation call, so ": {
      "text": "Each card runs a real image-generation call, so the cap keep",
      "fg": "#2e2e2e",
@@ -5192,9 +4862,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#99a1af",
-     "bg": "#e5e5e5",
-     "ratio": 2.07,
-     "lc": 35.5,
+     "bg": "#ededed",
+     "ratio": 2.22,
+     "lc": 40.1,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -5808,18 +5478,6 @@
     "target-size": 5
    },
    "entries": {
-    "main>[split-view-view]>[split-view-view]>a::AI settings → Feature Routing": {
-     "text": "AI settings → Feature Routing",
-     "fg": "#c86e2e",
-     "bg": "#fef4e5",
-     "ratio": 3.37,
-     "lc": 58,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "unmeasurable:backdrop"
-     ]
-    },
     "main>[split-view-view]>[split-view-view]>button::Generate context": {
      "text": "Generate context",
      "fg": "#c9a86c",
@@ -5845,18 +5503,6 @@
      ]
     },
     "main>[split-view-view]>[split-view-view]>div::Document": {
-     "text": "Document",
-     "fg": "#6a7282",
-     "bg": "#ffffff",
-     "ratio": 4.84,
-     "lc": 73.6,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>[split-view-view]>[split-view-view]>div::Document#2": {
      "text": "Document",
      "fg": "#6a7282",
      "bg": "#ffffff",
@@ -5964,43 +5610,7 @@
       "sampled"
      ]
     },
-    "main>[split-view-view]>[split-view-view]>span::.md#2": {
-     "text": ".md",
-     "fg": "#4a5565",
-     "bg": "#ffffff",
-     "ratio": 7.56,
-     "lc": 86.3,
-     "px": 14,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>[split-view-view]>[split-view-view]>span::AI": {
-     "text": "AI",
-     "fg": "#ceb17a",
-     "bg": "#ffffff",
-     "ratio": 2.06,
-     "lc": 40.1,
-     "px": 10,
-     "weight": 400,
-     "flags": [
-      "unmeasurable:backdrop"
-     ]
-    },
-    "main>[split-view-view]>[split-view-view]>span::AI#2": {
-     "text": "AI",
-     "fg": "#ceb17a",
-     "bg": "#ffffff",
-     "ratio": 2.06,
-     "lc": 40.1,
-     "px": 10,
-     "weight": 400,
-     "flags": [
-      "unmeasurable:backdrop"
-     ]
-    },
-    "main>[split-view-view]>[split-view-view]>span::AI#3": {
      "text": "AI",
      "fg": "#ceb17a",
      "bg": "#ffffff",
@@ -6032,18 +5642,6 @@
      "weight": 400,
      "flags": [
       "sampled"
-     ]
-    },
-    "main>[split-view-view]>[split-view-view]>span::Census Fixture#2": {
-     "text": "Census Fixture",
-     "fg": "#4a5565",
-     "bg": "#ffffff",
-     "ratio": 7.56,
-     "lc": 86.3,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "unmeasurable:backdrop"
      ]
     },
     "main>[split-view-view]>[split-view-view]>span::Contents": {
@@ -6212,9 +5810,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#99a1af",
-     "bg": "#e5e5e5",
-     "ratio": 2.07,
-     "lc": 35.5,
+     "bg": "#ededed",
+     "ratio": 2.22,
+     "lc": 40.1,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -6429,6 +6027,16 @@
      "lc": 104.7,
      "px": 30,
      "weight": 600,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>nav\"File path\">button::Census Fixture": {
+     "text": "Census Fixture",
+     "fg": "#717182",
+     "bg": "#ffffff",
+     "ratio": 4.79,
+     "lc": 73.2,
+     "px": 12,
+     "weight": 400,
      "flags": []
     },
     "main>[split-view-view]>[split-view-view]>nav\"File path\">button::Contrast Fixture": {
@@ -6816,9 +6424,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#99a1af",
-     "bg": "#d4d4d4",
-     "ratio": 1.76,
-     "lc": 25.8,
+     "bg": "#ededed",
+     "ratio": 2.22,
+     "lc": 40.1,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -6828,9 +6436,9 @@
     "main>span::Not saved": {
      "text": "Not saved",
      "fg": "#99a1af",
-     "bg": "#ededed",
-     "ratio": 2.22,
-     "lc": 40.1,
+     "bg": "#ffffff",
+     "ratio": 2.6,
+     "lc": 50.8,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -7444,6 +7052,16 @@
      "weight": 600,
      "flags": []
     },
+    "main>[split-view-view]>[split-view-view]>nav\"File path\">button::Census Fixture": {
+     "text": "Census Fixture",
+     "fg": "#717182",
+     "bg": "#ffffff",
+     "ratio": 4.79,
+     "lc": 73.2,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
     "main>[split-view-view]>[split-view-view]>nav\"File path\">button::Contrast Fixture": {
      "text": "Contrast Fixture",
      "fg": "#717182",
@@ -7814,18 +7432,6 @@
       "unmeasurable:backdrop"
      ]
     },
-    "main>[split-view-view]>tree>treeitem>span::.md#2": {
-     "text": ".md",
-     "fg": "#6a7282",
-     "bg": "#ffffff",
-     "ratio": 4.84,
-     "lc": 73.6,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "unmeasurable:backdrop"
-     ]
-    },
     "main>[split-view-view]>tree>treeitem>span::Census Fixture": {
      "text": "Census Fixture",
      "fg": "#171717",
@@ -7913,9 +7519,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#99a1af",
-     "bg": "#e4e4e4",
-     "ratio": 2.05,
-     "lc": 34.9,
+     "bg": "#ededed",
+     "ratio": 2.22,
+     "lc": 40.1,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -8135,6 +7741,16 @@
      "weight": 600,
      "flags": []
     },
+    "main>[split-view-view]>[split-view-view]>nav\"File path\">button::Census Fixture": {
+     "text": "Census Fixture",
+     "fg": "#717182",
+     "bg": "#ffffff",
+     "ratio": 4.79,
+     "lc": 73.2,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
     "main>[split-view-view]>[split-view-view]>nav\"File path\">button::Contrast Fixture": {
      "text": "Contrast Fixture",
      "fg": "#717182",
@@ -8505,18 +8121,6 @@
       "sampled"
      ]
     },
-    "main>[split-view-view]>tree>treeitem>span::.md#2": {
-     "text": ".md",
-     "fg": "#6a7282",
-     "bg": "#f7f7f7",
-     "ratio": 4.51,
-     "lc": 68.8,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>[split-view-view]>tree>treeitem>span::Census Fixture": {
      "text": "Census Fixture",
      "fg": "#171717",
@@ -8604,9 +8208,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#99a1af",
-     "bg": "#d4d4d4",
-     "ratio": 1.76,
-     "lc": 25.8,
+     "bg": "#ededed",
+     "ratio": 2.22,
+     "lc": 40.1,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -8616,9 +8220,9 @@
     "main>span::Not saved": {
      "text": "Not saved",
      "fg": "#99a1af",
-     "bg": "#ededed",
-     "ratio": 2.22,
-     "lc": 40.1,
+     "bg": "#ffffff",
+     "ratio": 2.6,
+     "lc": 50.8,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -8956,9 +8560,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#99a1af",
-     "bg": "#e4e4e4",
-     "ratio": 2.05,
-     "lc": 34.9,
+     "bg": "#ededed",
+     "ratio": 2.22,
+     "lc": 40.1,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -8998,6 +8602,67 @@
      "px": 12,
      "weight": 400,
      "flags": [
+      "sampled"
+     ]
+    },
+    "main>status>a::Wrong address?": {
+     "text": "Wrong address?",
+     "fg": "#6b4630",
+     "bg": "#fffcec",
+     "ratio": 8.01,
+     "lc": 86.3,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "opacity",
+      "sampled"
+     ]
+    },
+    "main>status>button::Resend email": {
+     "text": "Resend email",
+     "fg": "#ffffff",
+     "bg": "#e17100",
+     "ratio": 3.2,
+     "lc": -63.9,
+     "px": 12,
+     "weight": 600,
+     "flags": []
+    },
+    "main>status>button::×": {
+     "text": "×",
+     "fg": "#90745f",
+     "bg": "#fffcec",
+     "ratio": 4.2,
+     "lc": 67.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "opacity",
+      "sampled"
+     ]
+    },
+    "main>status>div::Confirm your email": {
+     "text": "Confirm your email",
+     "fg": "#461901",
+     "bg": "#fffcec",
+     "ratio": 14.56,
+     "lc": 99.3,
+     "px": 14,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>status>p::Until you do, Digital Garden won't send you noti": {
+     "text": "Until you do, Digital Garden won't send you notification ema",
+     "fg": "#6b4630",
+     "bg": "#fffcec",
+     "ratio": 8.01,
+     "lc": 86.3,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "opacity",
       "sampled"
      ]
     }
@@ -9100,16 +8765,6 @@
      "flags": []
     },
     "main>span::Dec #": {
-     "text": "Dec 18",
-     "fg": "#9ca3af",
-     "bg": "#ffffff",
-     "ratio": 2.54,
-     "lc": 49.8,
-     "px": 13,
-     "weight": 400,
-     "flags": []
-    },
-    "main>span::Dec ##2": {
      "text": "Dec 18",
      "fg": "#9ca3af",
      "bg": "#ffffff",
@@ -9984,18 +9639,6 @@
       "sampled"
      ]
     },
-    "main>nav\"Settings\">span::New#2": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>nav\"Settings\">span::Overview": {
      "text": "Overview",
      "fg": "#171717",
@@ -10653,18 +10296,6 @@
      ]
     },
     "main>nav\"Settings\">span::New": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>nav\"Settings\">span::New#2": {
      "text": "New",
      "fg": "#465e73",
      "bg": "#dadfe3",
@@ -11483,18 +11114,6 @@
      "ratio": 5.03,
      "lc": 64,
      "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>nav\"Settings\">span::New#2": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
      "weight": 400,
      "flags": [
       "sampled"
@@ -11641,7 +11260,7 @@
      "px": 14,
      "weight": 400,
      "flags": [
-      "unmeasurable:backdrop"
+      "sampled"
      ]
     },
     "main>nav>span::C": {
@@ -11892,18 +11511,6 @@
     },
     "main>span::#.#": {
      "text": "0.0",
-     "fg": "#717182",
-     "bg": "#ffffff",
-     "ratio": 4.79,
-     "lc": 73.2,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::#.##2": {
-     "text": "2.0",
      "fg": "#717182",
      "bg": "#ffffff",
      "ratio": 4.79,
@@ -12252,31 +11859,7 @@
       "sampled"
      ]
     },
-    "main>tabpanel>div::No Connections support image generation yet. Add#2": {
-     "text": "No Connections support image generation yet. Add an OpenAI o",
-     "fg": "#717182",
-     "bg": "#fafafa",
-     "ratio": 4.59,
-     "lc": 70.3,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>tabpanel>div::Override: always route this tool through a speci": {
-     "text": "Override: always route this tool through a specific Connecti",
-     "fg": "#717182",
-     "bg": "#fafafa",
-     "ratio": 4.59,
-     "lc": 70.3,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>tabpanel>div::Override: always route this tool through a speci#2": {
      "text": "Override: always route this tool through a specific Connecti",
      "fg": "#717182",
      "bg": "#fafafa",
@@ -12553,18 +12136,6 @@
      ]
     },
     "main>tabpanel>span::Calls AI": {
-     "text": "Calls AI",
-     "fg": "#bb4d00",
-     "bg": "#fbe7c8",
-     "ratio": 4.16,
-     "lc": 61.2,
-     "px": 10,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>tabpanel>span::Calls AI#2": {
      "text": "Calls AI",
      "fg": "#bb4d00",
      "bg": "#fbe7c8",
@@ -13431,18 +13002,6 @@
      "ratio": 5.03,
      "lc": 64,
      "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>nav\"Settings\">span::New#2": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
      "weight": 400,
      "flags": [
       "sampled"
@@ -13850,18 +13409,6 @@
       "sampled"
      ]
     },
-    "main>span::#.##2": {
-     "text": "2.0",
-     "fg": "#717182",
-     "bg": "#ffffff",
-     "ratio": 4.79,
-     "lc": 73.2,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>span::Creative": {
      "text": "Creative",
      "fg": "#717182",
@@ -14200,31 +13747,7 @@
       "sampled"
      ]
     },
-    "main>tabpanel>div::No Connections support image generation yet. Add#2": {
-     "text": "No Connections support image generation yet. Add an OpenAI o",
-     "fg": "#717182",
-     "bg": "#fafafa",
-     "ratio": 4.59,
-     "lc": 70.3,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>tabpanel>div::Override: always route this tool through a speci": {
-     "text": "Override: always route this tool through a specific Connecti",
-     "fg": "#717182",
-     "bg": "#fafafa",
-     "ratio": 4.59,
-     "lc": 70.3,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>tabpanel>div::Override: always route this tool through a speci#2": {
      "text": "Override: always route this tool through a specific Connecti",
      "fg": "#717182",
      "bg": "#fafafa",
@@ -14501,18 +14024,6 @@
      ]
     },
     "main>tabpanel>span::Calls AI": {
-     "text": "Calls AI",
-     "fg": "#bb4d00",
-     "bg": "#fbe7c8",
-     "ratio": 4.16,
-     "lc": 61.2,
-     "px": 10,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>tabpanel>span::Calls AI#2": {
      "text": "Calls AI",
      "fg": "#bb4d00",
      "bg": "#fbe7c8",
@@ -15379,18 +14890,6 @@
      "ratio": 5.03,
      "lc": 64,
      "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>nav\"Settings\">span::New#2": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
      "weight": 400,
      "flags": [
       "sampled"
@@ -15798,18 +15297,6 @@
       "sampled"
      ]
     },
-    "main>span::#.##2": {
-     "text": "2.0",
-     "fg": "#717182",
-     "bg": "#ffffff",
-     "ratio": 4.79,
-     "lc": 73.2,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>span::Creative": {
      "text": "Creative",
      "fg": "#717182",
@@ -16148,31 +15635,7 @@
       "sampled"
      ]
     },
-    "main>tabpanel>div::No Connections support image generation yet. Add#2": {
-     "text": "No Connections support image generation yet. Add an OpenAI o",
-     "fg": "#717182",
-     "bg": "#fafafa",
-     "ratio": 4.59,
-     "lc": 70.3,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>tabpanel>div::Override: always route this tool through a speci": {
-     "text": "Override: always route this tool through a specific Connecti",
-     "fg": "#717182",
-     "bg": "#fafafa",
-     "ratio": 4.59,
-     "lc": 70.3,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>tabpanel>div::Override: always route this tool through a speci#2": {
      "text": "Override: always route this tool through a specific Connecti",
      "fg": "#717182",
      "bg": "#fafafa",
@@ -16449,18 +15912,6 @@
      ]
     },
     "main>tabpanel>span::Calls AI": {
-     "text": "Calls AI",
-     "fg": "#bb4d00",
-     "bg": "#fbe7c8",
-     "ratio": 4.16,
-     "lc": 61.2,
-     "px": 10,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>tabpanel>span::Calls AI#2": {
      "text": "Calls AI",
      "fg": "#bb4d00",
      "bg": "#fbe7c8",
@@ -16757,18 +16208,6 @@
     },
     "main>div::Created #/#/# • Last used #/#/#": {
      "text": "Created 1/14/2026 • Last used 1/19/2026",
-     "fg": "#717182",
-     "bg": "#ffffff",
-     "ratio": 4.79,
-     "lc": 73.2,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>div::Created #/#/# • Last used #/#/##2": {
-     "text": "Created 1/9/2026 • Last used 1/18/2026",
      "fg": "#717182",
      "bg": "#ffffff",
      "ratio": 4.79,
@@ -17090,18 +16529,6 @@
      ]
     },
     "main>nav\"Settings\">span::New": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>nav\"Settings\">span::New#2": {
      "text": "New",
      "fg": "#465e73",
      "bg": "#dadfe3",
@@ -17584,18 +17011,6 @@
      ]
     },
     "main>nav\"Settings\">span::New": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>nav\"Settings\">span::New#2": {
      "text": "New",
      "fg": "#465e73",
      "bg": "#dadfe3",
@@ -18620,9 +18035,9 @@
     "main>nav\"Settings\">span::Calendar": {
      "text": "Calendar",
      "fg": "#171717",
-     "bg": "#333333",
-     "ratio": 1.42,
-     "lc": 0,
+     "bg": "#ffffff",
+     "ratio": 17.93,
+     "lc": 104.7,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -18632,9 +18047,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#171717",
-     "bg": "#d4d4d4",
-     "ratio": 12.09,
-     "lc": 79.6,
+     "bg": "#ededed",
+     "ratio": 15.31,
+     "lc": 94,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -18726,18 +18141,6 @@
      ]
     },
     "main>nav\"Settings\">span::New": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>nav\"Settings\">span::New#2": {
      "text": "New",
      "fg": "#465e73",
      "bg": "#dadfe3",
@@ -18884,9 +18287,9 @@
     "main>nav\"Settings\">span::Workplaces": {
      "text": "Workplaces",
      "fg": "#171717",
-     "bg": "#333333",
-     "ratio": 1.42,
-     "lc": 0,
+     "bg": "#ffffff",
+     "ratio": 17.93,
+     "lc": 104.7,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -19063,18 +18466,6 @@
      ]
     },
     "main>button::Remove": {
-     "text": "Remove",
-     "fg": "#c10007",
-     "bg": "#ffeeef",
-     "ratio": 5.73,
-     "lc": 71.2,
-     "px": 14,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>button::Remove#2": {
      "text": "Remove",
      "fg": "#c10007",
      "bg": "#ffeeef",
@@ -19455,18 +18846,6 @@
       "sampled"
      ]
     },
-    "main>nav\"Settings\">span::New#2": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>nav\"Settings\">span::Overview": {
      "text": "Overview",
      "fg": "#171717",
@@ -19717,18 +19096,6 @@
       "sampled"
      ]
     },
-    "main>p::Personal#2": {
-     "text": "Personal",
-     "fg": "#171717",
-     "bg": "#ffffff",
-     "ratio": 17.93,
-     "lc": 104.7,
-     "px": 16,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>p::Show Weekends": {
      "text": "Show Weekends",
      "fg": "#171717",
@@ -19765,31 +19132,7 @@
       "sampled"
      ]
     },
-    "main>p::Visible · Primary#2": {
-     "text": "Visible · Primary",
-     "fg": "#4a5565",
-     "bg": "#ffffff",
-     "ratio": 7.56,
-     "lc": 86.3,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>span::Visible": {
-     "text": "Visible",
-     "fg": "#4a5565",
-     "bg": "#ffffff",
-     "ratio": 7.56,
-     "lc": 86.3,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::Visible#2": {
      "text": "Visible",
      "fg": "#4a5565",
      "bg": "#ffffff",
@@ -20185,18 +19528,6 @@
       "sampled"
      ]
     },
-    "main>nav\"Settings\">span::New#2": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>nav\"Settings\">span::Overview": {
      "text": "Overview",
      "fg": "#171717",
@@ -20579,19 +19910,6 @@
      ]
     },
     "main>radiogroup\"Export format\">span::Not yet implemented.": {
-     "text": "Not yet implemented.",
-     "fg": "#b8b8c1",
-     "bg": "#ffffff",
-     "ratio": 1.97,
-     "lc": 38,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "opacity",
-      "sampled"
-     ]
-    },
-    "main>radiogroup\"Export format\">span::Not yet implemented.#2": {
      "text": "Not yet implemented.",
      "fg": "#b8b8c1",
      "bg": "#ffffff",
@@ -21089,18 +20407,6 @@
       "sampled"
      ]
     },
-    "main>nav\"Settings\">span::New#2": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>nav\"Settings\">span::Overview": {
      "text": "Overview",
      "fg": "#171717",
@@ -21425,127 +20731,7 @@
       "sampled"
      ]
     },
-    "main>span::Always on#2": {
-     "text": "Always on",
-     "fg": "#717182",
-     "bg": "#ffffff",
-     "ratio": 4.79,
-     "lc": 73.2,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::Always on#3": {
-     "text": "Always on",
-     "fg": "#717182",
-     "bg": "#ffffff",
-     "ratio": 4.79,
-     "lc": 73.2,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>span::Enabled": {
-     "text": "Enabled",
-     "fg": "#364153",
-     "bg": "#f7f7f7",
-     "ratio": 9.62,
-     "lc": 89.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::Enabled#2": {
-     "text": "Enabled",
-     "fg": "#364153",
-     "bg": "#f7f7f7",
-     "ratio": 9.62,
-     "lc": 89.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::Enabled#3": {
-     "text": "Enabled",
-     "fg": "#364153",
-     "bg": "#f7f7f7",
-     "ratio": 9.62,
-     "lc": 89.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::Enabled#4": {
-     "text": "Enabled",
-     "fg": "#364153",
-     "bg": "#f7f7f7",
-     "ratio": 9.62,
-     "lc": 89.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::Enabled#5": {
-     "text": "Enabled",
-     "fg": "#364153",
-     "bg": "#f7f7f7",
-     "ratio": 9.62,
-     "lc": 89.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::Enabled#6": {
-     "text": "Enabled",
-     "fg": "#364153",
-     "bg": "#f7f7f7",
-     "ratio": 9.62,
-     "lc": 89.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::Enabled#7": {
-     "text": "Enabled",
-     "fg": "#364153",
-     "bg": "#f7f7f7",
-     "ratio": 9.62,
-     "lc": 89.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::Enabled#8": {
-     "text": "Enabled",
-     "fg": "#364153",
-     "bg": "#f7f7f7",
-     "ratio": 9.62,
-     "lc": 89.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::Enabled#9": {
      "text": "Enabled",
      "fg": "#364153",
      "bg": "#f7f7f7",
@@ -22323,18 +21509,6 @@
       "sampled"
      ]
     },
-    "main>nav\"Settings\">span::New#2": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>nav\"Settings\">span::Overview": {
      "text": "Overview",
      "fg": "#171717",
@@ -22603,7 +21777,7 @@
   },
   "settings/extensions/calendar": {
    "axe": {
-    "button-name": 3,
+    "button-name": 4,
     "color-contrast": 6,
     "label-content-name-mismatch": 1
    },
@@ -23029,18 +22203,6 @@
       "sampled"
      ]
     },
-    "main>nav\"Settings\">span::New#2": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>nav\"Settings\">span::Overview": {
      "text": "Overview",
      "fg": "#171717",
@@ -23378,16 +22540,6 @@
      "weight": 500,
      "flags": []
     },
-    "main>header>span::Enabled#2": {
-     "text": "Enabled",
-     "fg": "#364153",
-     "bg": "#f7f7f7",
-     "ratio": 9.62,
-     "lc": 89.1,
-     "px": 12,
-     "weight": 500,
-     "flags": []
-    },
     "main>nav\"Settings\">button\"Back\">span::Back": {
      "text": "Back",
      "fg": "#717182",
@@ -23617,18 +22769,6 @@
      ]
     },
     "main>nav\"Settings\">span::New": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>nav\"Settings\">span::New#2": {
      "text": "New",
      "fg": "#465e73",
      "bg": "#dadfe3",
@@ -24075,18 +23215,6 @@
     },
     "main>tabpanel>span::Root": {
      "text": "Root",
-     "fg": "#171717",
-     "bg": "#cccccc",
-     "ratio": 11.16,
-     "lc": 75.2,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>tabpanel>span::Root#2": {
-     "text": "Root",
      "fg": "#c9a86c",
      "bg": "#cbc8c2",
      "ratio": 1.35,
@@ -24164,16 +23292,6 @@
      "ratio": 4.86,
      "lc": 69.3,
      "px": 10,
-     "weight": 500,
-     "flags": []
-    },
-    "main>header>span::Enabled#2": {
-     "text": "Enabled",
-     "fg": "#364153",
-     "bg": "#f7f7f7",
-     "ratio": 9.62,
-     "lc": 89.1,
-     "px": 12,
      "weight": 500,
      "flags": []
     },
@@ -24446,18 +23564,6 @@
      ]
     },
     "main>nav\"Settings\">span::New": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>nav\"Settings\">span::New#2": {
      "text": "New",
      "fg": "#465e73",
      "bg": "#dadfe3",
@@ -24794,16 +23900,6 @@
      "weight": 500,
      "flags": []
     },
-    "main>header>span::Enabled#2": {
-     "text": "Enabled",
-     "fg": "#364153",
-     "bg": "#f7f7f7",
-     "ratio": 9.62,
-     "lc": 89.1,
-     "px": 12,
-     "weight": 500,
-     "flags": []
-    },
     "main>nav\"Settings\">button\"Back\">span::Back": {
      "text": "Back",
      "fg": "#717182",
@@ -25033,18 +24129,6 @@
      ]
     },
     "main>nav\"Settings\">span::New": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>nav\"Settings\">span::New#2": {
      "text": "New",
      "fg": "#465e73",
      "bg": "#dadfe3",
@@ -25366,36 +24450,6 @@
    "entries": {
     "main>div::#": {
      "text": "1",
-     "fg": "#101828",
-     "bg": "#f9f6f0",
-     "ratio": 16.45,
-     "lc": 99.3,
-     "px": 20,
-     "weight": 600,
-     "flags": []
-    },
-    "main>div::##2": {
-     "text": "0",
-     "fg": "#101828",
-     "bg": "#fafafa",
-     "ratio": 17,
-     "lc": 101.5,
-     "px": 20,
-     "weight": 600,
-     "flags": []
-    },
-    "main>div::##3": {
-     "text": "0",
-     "fg": "#101828",
-     "bg": "#fafafa",
-     "ratio": 17,
-     "lc": 101.5,
-     "px": 20,
-     "weight": 600,
-     "flags": []
-    },
-    "main>div::##4": {
-     "text": "1",
      "fg": "#4a5565",
      "bg": "#fafafa",
      "ratio": 7.24,
@@ -25714,18 +24768,6 @@
       "sampled"
      ]
     },
-    "main>nav\"Settings\">span::New#2": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>nav\"Settings\">span::Overview": {
      "text": "Overview",
      "fg": "#171717",
@@ -26022,16 +25064,6 @@
      "weight": 500,
      "flags": []
     },
-    "main>header>span::Enabled#2": {
-     "text": "Enabled",
-     "fg": "#364153",
-     "bg": "#f7f7f7",
-     "ratio": 9.62,
-     "lc": 89.1,
-     "px": 12,
-     "weight": 500,
-     "flags": []
-    },
     "main>nav\"Settings\">button\"Back\">span::Back": {
      "text": "Back",
      "fg": "#717182",
@@ -26272,18 +25304,6 @@
       "sampled"
      ]
     },
-    "main>nav\"Settings\">span::New#2": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>nav\"Settings\">span::Overview": {
      "text": "Overview",
      "fg": "#171717",
@@ -26492,30 +25512,6 @@
       "sampled"
      ]
     },
-    "main>a::Get a token#2": {
-     "text": "Get a token",
-     "fg": "#465e73",
-     "bg": "#ffffff",
-     "ratio": 6.75,
-     "lc": 83.3,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>a::Get a token#3": {
-     "text": "Get a token",
-     "fg": "#465e73",
-     "bg": "#ffffff",
-     "ratio": 6.75,
-     "lc": 83.3,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>button::Choose file": {
      "text": "Choose file",
      "fg": "#e5d4b0",
@@ -26527,32 +25523,6 @@
      "flags": []
     },
     "main>button::Connect": {
-     "text": "Connect",
-     "fg": "#969992",
-     "bg": "#465e73",
-     "ratio": 2.34,
-     "lc": -27,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "disabled",
-      "opacity"
-     ]
-    },
-    "main>button::Connect#2": {
-     "text": "Connect",
-     "fg": "#969992",
-     "bg": "#465e73",
-     "ratio": 2.34,
-     "lc": -27,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "disabled",
-      "opacity"
-     ]
-    },
-    "main>button::Connect#3": {
      "text": "Connect",
      "fg": "#969992",
      "bg": "#465e73",
@@ -26779,18 +25749,6 @@
       "sampled"
      ]
     },
-    "main>h3::Readwise#2": {
-     "text": "Readwise",
-     "fg": "#171717",
-     "bg": "#ffffff",
-     "ratio": 17.93,
-     "lc": 104.7,
-     "px": 14,
-     "weight": 600,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>header>h1::Reader": {
      "text": "Reader",
      "fg": "#171717",
@@ -26818,16 +25776,6 @@
      "ratio": 4.86,
      "lc": 69.3,
      "px": 10,
-     "weight": 500,
-     "flags": []
-    },
-    "main>header>span::Enabled#2": {
-     "text": "Enabled",
-     "fg": "#364153",
-     "bg": "#f7f7f7",
-     "ratio": 9.62,
-     "lc": 89.1,
-     "px": 12,
      "weight": 500,
      "flags": []
     },
@@ -27099,18 +26047,6 @@
      ]
     },
     "main>nav\"Settings\">span::New": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>nav\"Settings\">span::New#2": {
      "text": "New",
      "fg": "#465e73",
      "bg": "#dadfe3",
@@ -27575,16 +26511,6 @@
      "weight": 400,
      "flags": []
     },
-    "main>div::##2": {
-     "text": "0",
-     "fg": "#101828",
-     "bg": "#fafafa",
-     "ratio": 17,
-     "lc": 101.5,
-     "px": 20,
-     "weight": 600,
-     "flags": []
-    },
     "main>div::#s": {
      "text": "0s",
      "fg": "#101828",
@@ -27875,16 +26801,6 @@
      "weight": 500,
      "flags": []
     },
-    "main>header>span::Enabled#2": {
-     "text": "Enabled",
-     "fg": "#364153",
-     "bg": "#f7f7f7",
-     "ratio": 9.62,
-     "lc": 89.1,
-     "px": 12,
-     "weight": 500,
-     "flags": []
-    },
     "main>label::Font size ( #.# rem)": {
      "text": "Font size ( 4.0 rem)",
      "fg": "#364153",
@@ -28134,18 +27050,6 @@
      ]
     },
     "main>nav\"Settings\">span::New": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>nav\"Settings\">span::New#2": {
      "text": "New",
      "fg": "#465e73",
      "bg": "#dadfe3",
@@ -28543,16 +27447,6 @@
      "weight": 500,
      "flags": []
     },
-    "main>header>span::Enabled#2": {
-     "text": "Enabled",
-     "fg": "#364153",
-     "bg": "#f7f7f7",
-     "ratio": 9.62,
-     "lc": 89.1,
-     "px": 12,
-     "weight": 500,
-     "flags": []
-    },
     "main>label::Daily auto-update budget ( # generation calls)": {
      "text": "Daily auto-update budget ( 200 generation calls)",
      "fg": "#364153",
@@ -28822,18 +27716,6 @@
      ]
     },
     "main>nav\"Settings\">span::New": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>nav\"Settings\">span::New#2": {
      "text": "New",
      "fg": "#465e73",
      "bg": "#dadfe3",
@@ -29235,16 +28117,6 @@
      "weight": 500,
      "flags": []
     },
-    "main>header>span::Enabled#2": {
-     "text": "Enabled",
-     "fg": "#364153",
-     "bg": "#f7f7f7",
-     "ratio": 9.62,
-     "lc": 89.1,
-     "px": 12,
-     "weight": 500,
-     "flags": []
-    },
     "main>input::e.g. n#n on home server": {
      "text": "e.g. n8n on home server",
      "fg": "#717182",
@@ -29499,18 +28371,6 @@
      ]
     },
     "main>nav\"Settings\">span::New": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>nav\"Settings\">span::New#2": {
      "text": "New",
      "fg": "#465e73",
      "bg": "#dadfe3",
@@ -29817,18 +28677,6 @@
      "flags": [
       "sampled"
      ]
-    },
-    "main>strong::failed#2": {
-     "text": "failed",
-     "fg": "#717182",
-     "bg": "#ffffff",
-     "ratio": 4.79,
-     "lc": 73.2,
-     "px": 14,
-     "weight": 700,
-     "flags": [
-      "sampled"
-     ]
     }
    }
   },
@@ -29905,16 +28753,6 @@
      "ratio": 4.86,
      "lc": 69.3,
      "px": 10,
-     "weight": 500,
-     "flags": []
-    },
-    "main>header>span::Enabled#2": {
-     "text": "Enabled",
-     "fg": "#364153",
-     "bg": "#f7f7f7",
-     "ratio": 9.62,
-     "lc": 89.1,
-     "px": 12,
      "weight": 500,
      "flags": []
     },
@@ -30147,18 +28985,6 @@
      ]
     },
     "main>nav\"Settings\">span::New": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>nav\"Settings\">span::New#2": {
      "text": "New",
      "fg": "#465e73",
      "bg": "#dadfe3",
@@ -30973,18 +29799,6 @@
       "sampled"
      ]
     },
-    "main>nav\"Settings\">span::New#2": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>nav\"Settings\">span::Overview": {
      "text": "Overview",
      "fg": "#171717",
@@ -31167,54 +29981,6 @@
     },
     "main>p::#.# MB download on first use.": {
      "text": "2.1 MB download on first use.",
-     "fg": "#717182",
-     "bg": "#ffffff",
-     "ratio": 4.79,
-     "lc": 73.2,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>p::#.# MB download on first use.#2": {
-     "text": "0.7 MB download on first use.",
-     "fg": "#717182",
-     "bg": "#ffffff",
-     "ratio": 4.79,
-     "lc": 73.2,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>p::#.# MB download on first use.#3": {
-     "text": "1.3 MB download on first use.",
-     "fg": "#717182",
-     "bg": "#ffffff",
-     "ratio": 4.79,
-     "lc": 73.2,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>p::#.# MB download on first use.#4": {
-     "text": "1.4 MB download on first use.",
-     "fg": "#717182",
-     "bg": "#ffffff",
-     "ratio": 4.79,
-     "lc": 73.2,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>p::#.# MB download on first use.#5": {
-     "text": "1.7 MB download on first use.",
      "fg": "#717182",
      "bg": "#ffffff",
      "ratio": 4.79,
@@ -31718,510 +30484,6 @@
      ]
     },
     "main>ul>button::Remove": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#10": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#11": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#ffffff",
-     "ratio": 4.77,
-     "lc": 70.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#12": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#13": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#14": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#ffffff",
-     "ratio": 4.77,
-     "lc": 70.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#15": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#16": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#17": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#ffffff",
-     "ratio": 4.77,
-     "lc": 70.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#18": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#19": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#2": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#20": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#ffffff",
-     "ratio": 4.77,
-     "lc": 70.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#21": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#22": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#23": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#ffffff",
-     "ratio": 4.77,
-     "lc": 70.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#24": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#25": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#26": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#ffffff",
-     "ratio": 4.77,
-     "lc": 70.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#27": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#28": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#29": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#ffffff",
-     "ratio": 4.77,
-     "lc": 70.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#3": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#30": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#31": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#32": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#ffffff",
-     "ratio": 4.77,
-     "lc": 70.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#33": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#34": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#35": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#ffffff",
-     "ratio": 4.77,
-     "lc": 70.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#36": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#37": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#38": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#ffffff",
-     "ratio": 4.77,
-     "lc": 70.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#39": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#4": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#40": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#41": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#ffffff",
-     "ratio": 4.77,
-     "lc": 70.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#42": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#43": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#5": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#6": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#7": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#fafafa",
-     "ratio": 4.57,
-     "lc": 67.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#8": {
-     "text": "Remove",
-     "fg": "#e7000b",
-     "bg": "#ffffff",
-     "ratio": 4.77,
-     "lc": 70.1,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>ul>button::Remove#9": {
      "text": "Remove",
      "fg": "#e7000b",
      "bg": "#fafafa",
@@ -33019,18 +31281,6 @@
       "sampled"
      ]
     },
-    "main>nav\"Settings\">span::New#2": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>nav\"Settings\">span::Overview": {
      "text": "Overview",
      "fg": "#171717",
@@ -33573,18 +31823,6 @@
       "sampled"
      ]
     },
-    "main>nav\"Settings\">span::New#2": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>nav\"Settings\">span::Overview": {
      "text": "Overview",
      "fg": "#171717",
@@ -34097,54 +32335,6 @@
       "sampled"
      ]
     },
-    "main>button::Copy#2": {
-     "text": "Copy",
-     "fg": "#717182",
-     "bg": "#ffffff",
-     "ratio": 4.79,
-     "lc": 73.2,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>button::Copy#3": {
-     "text": "Copy",
-     "fg": "#717182",
-     "bg": "#ffffff",
-     "ratio": 4.79,
-     "lc": 73.2,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>button::Copy#4": {
-     "text": "Copy",
-     "fg": "#717182",
-     "bg": "#ffffff",
-     "ratio": 4.79,
-     "lc": 73.2,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>button::Copy#5": {
-     "text": "Copy",
-     "fg": "#717182",
-     "bg": "#ffffff",
-     "ratio": 4.79,
-     "lc": 73.2,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>code::http://localhost:#/api/mcp": {
      "text": "http://localhost:3026/api/mcp",
      "fg": "#171717",
@@ -34487,18 +32677,6 @@
      "lc": 64,
      "px": 12,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>nav\"Settings\">span::New#2": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 500,
      "flags": [
       "sampled"
      ]
@@ -35499,18 +33677,6 @@
       "sampled"
      ]
     },
-    "main>nav\"Settings\">span::New#2": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>nav\"Settings\">span::Overview": {
      "text": "Overview",
      "fg": "#171717",
@@ -36145,18 +34311,6 @@
       "sampled"
      ]
     },
-    "main>nav\"Settings\">span::New#2": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>nav\"Settings\">span::Overview": {
      "text": "Overview",
      "fg": "#171717",
@@ -36734,18 +34888,6 @@
       "sampled"
      ]
     },
-    "main>nav\"Settings\">span::New#2": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>nav\"Settings\">span::Overview": {
      "text": "Overview",
      "fg": "#171717",
@@ -37214,18 +35356,6 @@
       "sampled"
      ]
     },
-    "main>nav\"Settings\">span::New#2": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>nav\"Settings\">span::Overview": {
      "text": "Overview",
      "fg": "#171717",
@@ -37542,20 +35672,6 @@
       "sampled"
      ]
     },
-    "main>button::Add#2": {
-     "text": "Add",
-     "fg": "#acb7c0",
-     "bg": "#f0f2f4",
-     "ratio": 1.82,
-     "lc": 31.8,
-     "px": 14,
-     "weight": 500,
-     "flags": [
-      "disabled",
-      "opacity",
-      "sampled"
-     ]
-    },
     "main>code::{{ fields }}": {
      "text": "{{ fields }}",
      "fg": "#4a5565",
@@ -37627,32 +35743,6 @@
      ]
     },
     "main>input::New category name...": {
-     "text": "New category name...",
-     "fg": "#727272",
-     "bg": "#cccccc",
-     "ratio": 3,
-     "lc": 43.9,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "placeholder",
-      "sampled"
-     ]
-    },
-    "main>input::New category name...#2": {
-     "text": "New category name...",
-     "fg": "#727272",
-     "bg": "#cccccc",
-     "ratio": 3,
-     "lc": 43.9,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "placeholder",
-      "sampled"
-     ]
-    },
-    "main>input::New category name...#3": {
      "text": "New category name...",
      "fg": "#727272",
      "bg": "#cccccc",
@@ -37905,18 +35995,6 @@
       "sampled"
      ]
     },
-    "main>nav\"Settings\">span::New#2": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>nav\"Settings\">span::Overview": {
      "text": "Overview",
      "fg": "#171717",
@@ -38108,18 +36186,6 @@
      "flags": []
     },
     "main>p::No categories yet. Create one below.": {
-     "text": "No categories yet. Create one below.",
-     "fg": "#6a7282",
-     "bg": "#ffffff",
-     "ratio": 4.84,
-     "lc": 73.6,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>p::No categories yet. Create one below.#2": {
      "text": "No categories yet. Create one below.",
      "fg": "#6a7282",
      "bg": "#ffffff",
@@ -38460,18 +36526,6 @@
      ]
     },
     "main>nav\"Settings\">span::New": {
-     "text": "New",
-     "fg": "#465e73",
-     "bg": "#dadfe3",
-     "ratio": 5.03,
-     "lc": 64,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>nav\"Settings\">span::New#2": {
      "text": "New",
      "fg": "#465e73",
      "bg": "#dadfe3",
