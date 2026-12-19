@@ -62,6 +62,13 @@ Honest summary: **Codex is solved in principle; Claude Desktop and ChatGPT chat 
 - **Chip menu:** Open chat · Open in browser (where a web URL exists) · Details (opens the **right sidebar** Details view) · Clear link.
 - **Not on the toolbar** (tools that apply to every content type live there; this is one kind of content, and it already holds thirteen icons). Revisit only if the owner wants a shortcut (C2).
 - **Born-compliant** for the themes work: role variables only, no `dark:` color utilities, no translucent fills.
+- **Overlap rules** (owner asked 2026-12-18; visuals in the mockup's "Long paths" section):
+  - **One row decision owns breadcrumb + chip.** `ContentPathBreadcrumb` already folds middle folders into `…` by measuring overflow; a chip beside it that also adapts would fight it (the chip narrows, the path unfolds, it overflows again). So a single pure function walks a fixed ladder and takes the first step that fits: chip drops "Written by" and the time → folders fold → chip shrinks to its mark (path unfolds into the freed room) → chip takes its own line → only then do names truncate. Pure and deterministic, so it gets a `tsx` gate like the repo's other logic, and dragging a pane edge crosses each threshold at one fixed width.
+  - **Mounted once, in the shared row.** The breadcrumb is rendered by both the note editor and `DataTableViewer` (a different layout with an action cluster on its right), so the chip lives in a shared row component, not in either viewer. Content with no breadcrumb (reader, folder views, files) gets no chip in v1; its Details view in the right sidebar is enough.
+  - **Always in flow.** Never absolutely positioned and never over text. The only overlap is its menu, which portals to `body` like the breadcrumb's `…` menu (`useAnchoredMenu`); opening either closes the other, Esc closes, focus returns to the trigger.
+  - **No second layout shift.** The breadcrumb path already arrives async; the chip must not add a second reflow. Whether a note is AI-written arrives with the note, so the row reserves the chip's slot from the first paint.
+  - **Target size.** 24px tall, every segment at least 24px wide (WCAG 2.2 AA target size), including the mark-only form. Visible text shortens; the accessible name never does.
+  - **Collaborator avatars** hang from the tab strip, above the title (`TabPresenceDiscs`), so they never reach this row. The AI-presence disc ("an AI is in this note now") and this chip ("an AI wrote this") must use the same vendor names and marks.
 
 ### Opening the chat
 

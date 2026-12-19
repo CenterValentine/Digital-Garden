@@ -66,11 +66,18 @@ section>h2{font-size:17px;margin:0 0 4px;display:flex;align-items:center;gap:10p
 .tb>button:hover,.tb .mkbtn:hover{background:var(--muted);color:var(--fg)}
 .tb>button:focus-visible,.tb .mkbtn:focus-visible,.crumb:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
 .tb .mkbtn{color:var(--vc)}
-.crumbrow{display:flex;align-items:center;gap:8px;margin-top:4px;min-height:22px}
+.crumbrow{display:flex;align-items:center;gap:8px;margin-top:4px;min-height:24px}
 .crumbs{display:flex;align-items:center;flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;font-size:12px;color:var(--muted-fg)}
-.crumb{all:unset;box-sizing:border-box;padding:2px 4px;border-radius:4px;cursor:pointer;flex:0 0 auto}
-.crumb.cur{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.crumb{all:unset;box-sizing:border-box;padding:2px 4px;border-radius:4px;cursor:pointer;flex:0 0 auto;white-space:nowrap}
 .crumb:hover{background:var(--muted);color:var(--fg)}
+.cs,.dotsg{display:inline-flex;align-items:center;flex:0 0 auto}
+.cs.fold{display:none}
+.dotsg{display:none}
+.dotsg.on{display:inline-flex}
+/* names only shrink once nothing is left to fold (same as the real component's `squeeze`) */
+.squeeze .crumbs>.crumb:first-child{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.squeeze .cs:last-child{flex:0 1 auto;min-width:0}
+.squeeze .cs:last-child .crumb{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .chev{display:inline-flex;opacity:.6;flex:0 0 auto}
 .bodyg{padding:6px 20px 22px}
 .g{height:9px;border-radius:5px;background:var(--muted);opacity:.65;margin:11px 0}
@@ -82,22 +89,33 @@ html[data-theme=dark] .v-claude{--vc:#F2A98A}
 html[data-theme=dark] .v-codex{--vc:#B4C0FF}
 html[data-theme=dark] .v-chatgpt{--vc:#6FE3BD}
 .chipwrap{position:relative;flex:0 0 auto;margin-left:auto}
-.chip{display:inline-flex;align-items:stretch;height:22px;border:1px solid var(--chip-bd);background:var(--chip-bg);color:var(--chip-fg);border-radius:999px;font-size:12px;line-height:1;overflow:hidden}
+.chip{display:inline-flex;align-items:stretch;height:24px;border:1px solid var(--chip-bd);background:var(--chip-bg);color:var(--chip-fg);border-radius:999px;font-size:12px;line-height:1;overflow:hidden}
 .chip .seg{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;padding:0 9px;cursor:pointer;white-space:nowrap}
 .chip .seg:hover{background:var(--chip-hover)}
 .chip .seg:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
 .chip .seg+.seg{border-left:1px solid var(--chip-bd)}
 .chip .seg.main{padding-left:4px}
-.chip .seg.more{padding:0 6px}
+.chip .seg.more{padding:0 7px}
 .chip b{font-weight:600}
 .mk{width:16px;height:16px;border-radius:50%;display:inline-grid;place-items:center;flex:0 0 auto;color:var(--vc);background:color-mix(in srgb,var(--vc) 16%,transparent)}
 .t-mid{display:none}
 
-/* the collapse rules the real component would use (container queries on the pane) */
-@container pane (max-width:640px){ .t-prefix{display:none} }
-@container pane (max-width:520px){ .t-full{display:none} .t-mid{display:inline} .t-meta{display:none} .tb .opt{display:none} }
-@container pane (max-width:420px){ .t-mid,.t-act{display:none} .titlerow h1{font-size:24px} }
-@container pane (max-width:340px){ .crumbrow{flex-wrap:wrap} .crumbrow .crumbs{flex-basis:100%} .chipwrap{margin-left:0;margin-top:4px} .tb .opt2{display:none} }
+/* chip levels + own line: set by ONE row decision (fit() below), never by the window size */
+.pane[data-chip=short] .t-prefix,.pane[data-chip=short] .t-meta,.pane[data-chip=short] .t-full{display:none}
+.pane[data-chip=short] .t-mid{display:inline}
+.pane[data-chip=icon] .t-prefix,.pane[data-chip=icon] .t-meta,.pane[data-chip=icon] .t-act,.pane[data-chip=icon] .t-full,.pane[data-chip=icon] .t-mid,.pane[data-chip=icon] .t-name{display:none}
+.pane[data-own=true] .crumbrow{flex-wrap:wrap}
+.pane[data-own=true] .crumbs{flex:1 1 100%}
+.pane[data-own=true] .crumbrow>.chipwrap{margin-left:0;margin-top:4px}
+.pane[data-own=true] .crumbrow>.chipwrap .menu{right:auto;left:0}
+/* title row still follows the pane width */
+@container pane (max-width:520px){ .tb .opt{display:none} }
+@container pane (max-width:420px){ .titlerow h1{font-size:24px} }
+@container pane (max-width:340px){ .tb .opt2{display:none} }
+.readout{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--soft);margin-top:6px}
+.ladder{margin:0 0 6px;padding-left:20px;font-size:13px;color:var(--page-fg);max-width:820px}
+.ladder li{margin:3px 0}
+.ladder li span{color:var(--soft)}
 
 /* ---------- menus & popovers ---------- */
 .menu,.pop{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:30;border-radius:10px;border:1px solid var(--menu-bd);background:var(--menu-bg);color:var(--menu-fg);box-shadow:0 12px 32px rgba(0,0,0,.24);font-size:12px}
@@ -163,7 +181,7 @@ html[data-theme=dark] .btn.pri{color:#0f1f12}
 <div class="wrap">
   <div class="top">
     <h1>Chat provenance — header mockups</h1>
-    <nav><a href="#a">A · Chip</a><a href="#w">Narrow panes</a><a href="#b">B · Banner</a><a href="#c">C · Toolbar</a><a href="#n">Never shown</a><a href="#p">Linking</a><a href="#f">Admin flag</a></nav>
+    <nav><a href="#a">A · Chip</a><a href="#w">Narrow panes</a><a href="#l">Long paths</a><a href="#b">B · Banner</a><a href="#c">C · Toolbar</a><a href="#n">Never shown</a><a href="#p">Linking</a><a href="#f">Admin flag</a></nav>
     <button class="themebtn" id="theme" aria-label="Toggle light and dark">Light / Dark</button>
   </div>
   <p class="intro">What an AI-written note could look like in the header band you already have. Click the chevrons, the toolbar mark and the switch. Everything is a fixture; the vendor marks are placeholders, not logos. Use the Light / Dark button to see both app themes.</p>
@@ -184,12 +202,31 @@ html[data-theme=dark] .btn.pri{color:#0f1f12}
 
   <section id="w">
     <h2>The chip in narrow panes</h2>
-    <p class="cap">One component, four widths — the same container-query collapse the breadcrumb already does for long paths. Drag the corner of the first pane to resize it live.</p>
+    <p class="cap">A short path at four widths. The chip stays whole until the row genuinely runs out of room; the readout under each pane is computed by the same decision the real row would make. Drag the corner of the first pane.</p>
     <div class="lbl">Resize me</div>
     <div id="w0"></div>
     <div class="lbl">Snapshots · 640 · 520 · 400 · 320 px</div>
     <div class="stack"><div id="w1"></div><div id="w2"></div><div id="w3"></div><div id="w4"></div></div>
-    <p class="note">≤640 drops "Written by" · ≤520 drops the time and shortens the label · ≤420 keeps only the mark, name and arrow · ≤340 moves the chip to its own line under the breadcrumb (never over the text).</p>
+    <p class="note">The chip keeps its words for as long as the row has room for them. The next section shows what gives first when the path is deep.</p>
+  </section>
+
+  <section id="l">
+    <h2>Long paths — who gives way first</h2>
+    <p class="cap">The breadcrumb already folds middle folders into … when it overflows. The chip must not fight that, so one decision owns the whole row and walks this ladder, stopping at the first step that fits. The chip is always in the row's flow, never on top of anything.</p>
+    <ol class="ladder">
+      <li>The chip drops <b>"Written by"</b> and the time. <span>Words you can infer; the full text stays in its accessible name and tooltip.</span></li>
+      <li>Middle folders fold into <b>…</b>. <span>Today's behaviour; the full path is one click away.</span></li>
+      <li>The chip shrinks to its <b>mark and arrow</b>.</li>
+      <li>The chip moves to <b>its own line</b> under the breadcrumb, and the path gets the whole row back.</li>
+      <li>Only then do <b>folder names truncate</b>.</li>
+    </ol>
+    <div class="lbl">Resize me — a deep path</div>
+    <div id="l0"></div>
+    <div class="lbl">The same path at six widths</div>
+    <div class="stack" id="l1"></div>
+    <div class="lbl">One very long name (nothing to fold)</div>
+    <div id="l2"></div>
+    <p class="note">Two steps are visible jumps: when the chip shrinks to its mark, and when it leaves for its own line, the path unfolds into the room that frees up (and on its own line the header grows by one line). Each happens at one fixed width, so dragging back and forth crosses the same line, never flickers.</p>
   </section>
 
   <section id="b">
@@ -263,9 +300,17 @@ const MK={
 const NAME={claude:'Claude',codex:'Codex',chatgpt:'ChatGPT'};
 const TB=['search','copy','down','share','max','book','clock','link','eye','more'];
 
-function crumbs(){
-  const c=['Garden','Orchard','Planting plan'];
-  return c.map((t,i)=>(i?`<span class="chev">${svg(I.chev,12)}</span>`:'')+`<button class="crumb${i===c.length-1?' cur':''}">${t}</button>`).join('');
+
+const SHORT=['Garden','Orchard','Planting plan'];
+const LONG=['Pathways','Playbooks','Rapid Scout II','Shortlists','Unfiltered','Round 3 candidates'];
+const WORDY=['Garden','Orchard — spring pruning and grafting schedule for the north terraces, revised after the late frost'];
+
+/* The breadcrumb: root, a hidden "…" group, then foldable crumbs (chevron + name travel together). */
+function crumbs(path){
+  const root=`<button class="crumb">${path[0]}</button>`;
+  const dots=`<span class="dotsg"><span class="chev">${svg(I.chev,12)}</span><button class="crumb" title="Show hidden folders" aria-label="Show hidden folders">${svg(I.more,12)}</button></span>`;
+  const rest=path.slice(1).map((t,i)=>`<span class="cs"><span class="chev">${svg(I.chev,12)}</span><button class="crumb${i===path.length-2?' cur':''}">${t}</button></span>`).join('');
+  return root+dots+rest;
 }
 function menu(v,kind){
   const n=NAME[v];
@@ -276,21 +321,23 @@ function menu(v,kind){
 }
 function chip(v,kind,pinned){
   const n=NAME[v], mk=`<span class="mk">${svg(MK[v],11)}</span>`;
+  const full = kind==='link' ? `Back to ${n} thread` : `Written by ${n}, Dec 17 at 2:14 pm`;
   let segs;
   if(kind==='link'){
-    segs=`<button class="seg main" data-toast="Mockup: would open this thread in ${n}" title="Open this chat in ${n}">${mk}<span class="t-full">Back to ${n} thread</span><span class="t-mid">${n} thread</span>${svg(I.up,12)}</button>`;
+    segs=`<button class="seg main" data-toast="Mockup: would open this thread in ${n}" title="${full}">${mk}<span class="t-full">Back to ${n} thread</span><span class="t-mid">${n} thread</span>${svg(I.up,12)}</button>`;
   }else{
-    segs=`<button class="seg main" data-act="menu" title="Written by ${n}">${mk}<span class="t-prefix">Written by&nbsp;</span><b>${n}</b><span class="t-meta">&nbsp;· Dec 17, 2:14 pm</span></button>`+
-         `<button class="seg" data-toast="Mockup: would bring ${n} to the front" title="Switch to ${n}"><span class="t-act">Switch to ${n}</span>${svg(I.up,12)}</button>`;
+    segs=`<button class="seg main" data-act="menu" title="${full}">${mk}<span class="t-prefix">Written by&nbsp;</span><b class="t-name">${n}</b><span class="t-meta">&nbsp;· Dec 17, 2:14 pm</span></button>`+
+         `<button class="seg" data-toast="Mockup: would bring ${n} to the front" title="Switch to ${n}" aria-label="Switch to ${n}"><span class="t-act">Switch to ${n}</span>${svg(I.up,12)}</button>`;
   }
   segs+=`<button class="seg more" data-act="menu" aria-haspopup="menu" aria-label="Chat link options">${svg(I.chevd,12)}</button>`;
-  return `<div class="chipwrap v-${v}${pinned?' open pinned':''}"><div class="chip">${segs}</div>${menu(v,kind)}</div>`;
+  /* the accessible name never shortens, only the visible text does */
+  return `<div class="chipwrap v-${v}${pinned?' open pinned':''}"><div class="chip" role="group" aria-label="${full}">${segs}</div>${menu(v,kind)}</div>`;
 }
 function toolbar(extra){
   const ic=TB.map((k,i)=>`<button aria-label="${k}" class="${i>3?'opt':''} ${i>6?'opt2':''}">${svg(I[k])}</button>`).join('');
   return `<div class="tb">${extra||''}${ic}</div>`;
 }
-function pane({v,kind,width,resizable,pinned,gap,banner,tbMark,none,id}){
+function pane({v,kind,width,resizable,pinned,gap,banner,tbMark,none,id,path=SHORT,title,readout}){
   const w = width?`style="width:${width}px"`:'';
   const cls = 'pane'+(resizable?' resizable':'')+(v?' v-'+v:'');
   const chipHtml = none?'':(banner||tbMark?'':chip(v,kind,pinned));
@@ -302,21 +349,78 @@ function pane({v,kind,width,resizable,pinned,gap,banner,tbMark,none,id}){
   }
   const bn = banner?`<div class="banner v-${v}"><span class="mk">${svg(MK[v],11)}</span><span><b>Drafted by ${NAME[v]}</b> in a chat · Dec 17, 2:14 pm</span><span class="sp"></span><button class="btn" data-toast="Mockup: would bring ${NAME[v]} to the front">Switch to ${NAME[v]} ${svg(I.up,12)}</button><button class="btn">Details</button></div>`:'';
   const ghost = none?`<span class="ghostchip">not shown to anyone else</span>`:'';
-  return `<div class="${cls}" ${w} ${id?`id="${id}"`:''}><div class="hdr">
-    <div class="titlerow"><h1>Planting plan</h1>${toolbar(mkbtn)}</div>
-    <div class="crumbrow"><nav class="crumbs" aria-label="File path">${crumbs()}</nav>${chipHtml}${ghost?`<div class="chipwrap">${ghost}</div>`:''}</div>${bn}
-  </div><div class="bodyg ${gap?'gap':''}"><div class="g"></div><div class="g" style="width:92%"></div><div class="g" style="width:76%"></div><div class="g" style="width:84%"></div></div></div>`;
+  const h1 = title || path[path.length-1];
+  return `<div class="${cls}" data-chip="full" data-own="false" ${w} ${id?`id="${id}"`:''}><div class="hdr">
+    <div class="titlerow"><h1 title="${h1}">${h1}</h1>${toolbar(mkbtn)}</div>
+    <div class="crumbrow"><nav class="crumbs" aria-label="File path">${crumbs(path)}</nav>${chipHtml}${ghost?`<div class="chipwrap">${ghost}</div>`:''}</div>${bn}
+  </div><div class="bodyg ${gap?'gap':''}"><div class="g"></div><div class="g" style="width:92%"></div><div class="g" style="width:76%"></div><div class="g" style="width:84%"></div></div></div>${readout?'<div class="readout"></div>':''}`;
 }
+
+/* ---------- the row decision (pure; this is what would move into the app and get a tsx gate) ---------- */
+function ladder(hasChip,maxH){
+  const c=[], range=n=>Array.from({length:n+1},(_,i)=>i);
+  if(!hasChip){
+    range(maxH).forEach(h=>c.push({chip:'full',hidden:h}));
+    c.push({chip:'full',hidden:maxH,squeeze:true});
+    return c;
+  }
+  c.push({chip:'full',hidden:0});                                                                   // everything fits
+  range(maxH).forEach(h=>c.push({chip:'short',hidden:h}));                                          // 1. chip drops words, 2. then folders fold
+  range(maxH).forEach(h=>c.push({chip:'icon',hidden:h}));                                           // 3. chip shrinks to its mark (path unfolds into the room it frees)
+  ['full','short','icon'].forEach(l=>range(maxH).forEach(h=>c.push({chip:l,hidden:h,own:true})));   // 4. chip takes its own line
+  ['full','short','icon'].forEach(l=>c.push({chip:l,hidden:maxH,own:true,squeeze:true}));           // 5. only now do names truncate
+  return c;
+}
+function choose(cfgs,fits){
+  for(const c of cfgs){ if(fits(c)) return c; }
+  return cfgs[cfgs.length-1];
+}
+function applyCfg(pane,c){
+  pane.dataset.chip=c.chip; pane.dataset.own=c.own?'true':'false';
+  pane.classList.toggle('squeeze',!!c.squeeze);
+  pane.querySelectorAll('.crumbs .cs').forEach((el,k)=>el.classList.toggle('fold',k<c.hidden));
+  const dg=pane.querySelector('.dotsg'); if(dg) dg.classList.toggle('on',c.hidden>0);
+}
+function overflows(pane){
+  const row=pane.querySelector('.crumbrow'), cr=pane.querySelector('.crumbs');
+  return cr.scrollWidth>cr.clientWidth+1 || row.scrollWidth>row.clientWidth+1;
+}
+function fit(pane){
+  const n=pane.querySelectorAll('.crumbs .cs').length+1, maxH=Math.max(0,n-2);
+  const cfgs=ladder(!!pane.querySelector('.chip'),maxH);
+  const c=choose(cfgs,cfg=>{applyCfg(pane,cfg);return !overflows(pane)});
+  applyCfg(pane,c);
+  const ro=pane.nextElementSibling;
+  if(ro&&ro.classList.contains('readout')){
+    const steps=[c.chip==='full'?'chip whole':c.chip==='short'?'chip: words dropped':'chip: mark only'];
+    if(c.hidden) steps.push('folded '+c.hidden); if(c.own) steps.push('chip on its own line'); if(c.squeeze) steps.push('names truncated');
+    ro.textContent='Row decision → '+steps.join(' · ');
+  }
+}
+
 const put=(id,html)=>{const e=document.getElementById(id); if(e) e.innerHTML=html};
 put('a1',pane({v:'codex',kind:'link'}));
 put('a2',pane({v:'claude',kind:'stamp'}));
 put('a3',pane({v:'chatgpt',kind:'stamp'}));
 put('a4',pane({v:'codex',kind:'link',pinned:true,gap:true}));
-put('w0',pane({v:'claude',kind:'stamp',resizable:true}));
-[[640,'w1'],[520,'w2'],[400,'w3'],[320,'w4']].forEach(([w,id])=>put(id,pane({v:'claude',kind:'stamp',width:w})));
+put('w0',pane({v:'claude',kind:'stamp',resizable:true,readout:true}));
+[[640,'w1'],[520,'w2'],[400,'w3'],[320,'w4']].forEach(([w,id])=>put(id,pane({v:'claude',kind:'stamp',width:w,readout:true})));
+put('l0',pane({v:'claude',kind:'stamp',resizable:true,path:LONG,readout:true}));
+put('l1',[920,760,620,500,400,320].map(w=>`<div>${pane({v:'claude',kind:'stamp',width:w,path:LONG,readout:true})}</div>`).join(''));
+put('l2',pane({v:'claude',kind:'stamp',width:560,path:WORDY,readout:true}));
 put('b1',pane({v:'claude',kind:'stamp',banner:true}));
 put('c1',pane({v:'claude',kind:'stamp',tbMark:true,gap:true}));
 document.getElementById('n2').outerHTML=pane({v:'claude',kind:'stamp',none:true});
+
+/* run the decision for every pane, again whenever its width changes (like the real breadcrumb's ResizeObserver) */
+function wire(){
+  const panes=[...document.querySelectorAll('.pane')];
+  const last=new WeakMap();
+  const run=p=>{last.set(p,p.clientWidth);fit(p)};
+  if(typeof ResizeObserver==='undefined'){panes.forEach(run);return}
+  const ro=new ResizeObserver(es=>es.forEach(e=>{if(last.get(e.target)!==e.target.clientWidth)run(e.target)}));
+  panes.forEach(p=>{ro.observe(p);run(p)});
+}
 
 // interactions
 const root=document.documentElement;
@@ -333,6 +437,7 @@ document.addEventListener('click',e=>{
 });
 const flag=document.getElementById('flag'),fs=document.getElementById('flagstate');
 flag.onclick=()=>{const on=flag.getAttribute('aria-checked')!=='true';flag.setAttribute('aria-checked',on);fs.textContent=on?'On — visible to you on AI-written notes':'Off — hidden everywhere';fs.style.color=on?'var(--fg)':''};
+wire();
 </script>
 </body>
 </html>
