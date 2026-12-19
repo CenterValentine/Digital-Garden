@@ -130,16 +130,46 @@ async function sampleBackgrounds(page: Page, raws: RawEntry[]): Promise<void> {
   for (const { r } of pending) delete r.sample;
 }
 
-/** Collect until two consecutive samples agree, so a late repaint can't sneak in. */
+/**
+ * Text that means "the page isn't finished": loading placeholders and busy
+ * regions. Matched at the start of a line so ordinary prose isn't caught.
+ */
+const LOADING_TEXT = /^\s*(loading|checking whether|collaboration bootstrap|connecting|syncing)\b/im;
+
+/**
+ * Collect once the page has finished loading: no loading text or busy region,
+ * at least one text entry, and the same entries across three samples in a row.
+ * A slower machine (CI) hits the loading window far more often than a fast
+ * one, and a capture of a half-loaded page is worse than a failed capture
+ * because a baseline would then record the shell as the truth.
+ */
 async function stableSample(page: Page): Promise<RawEntry[]> {
-  let prev = JSON.stringify(await page.evaluate(collectTextColors));
-  for (let i = 0; i < 8; i++) {
-    await page.waitForTimeout(400);
+  const deadline = Date.now() + 90_000;
+  let agree = 0;
+  let prev = "";
+  let pending = "";
+  while (Date.now() < deadline) {
+    const busy = await page.evaluate((src) => {
+      const re = new RegExp(src, "im");
+      const hit = document.body.innerText.match(re);
+      if (hit) return hit[0].trim().slice(0, 60);
+      return document.querySelector('[aria-busy="true"]') ? "[aria-busy]" : "";
+    }, LOADING_TEXT.source);
     const next = JSON.stringify(await page.evaluate(collectTextColors));
-    if (next === prev) return JSON.parse(next) as RawEntry[];
+    const empty = next === "[]";
+    if (busy || empty) {
+      pending = busy || "no text on the page yet";
+      agree = 0;
+    } else if (next === prev) {
+      agree += 1;
+      if (agree >= 2) return JSON.parse(next) as RawEntry[];
+    } else {
+      agree = 0;
+    }
     prev = next;
+    await page.waitForTimeout(700);
   }
-  throw new Error("page never settled: text colors kept changing across 8 samples");
+  throw new Error(`page never finished loading (still waiting on: ${pending || "text kept changing"})`);
 }
 
 test.describe("color census", () => {

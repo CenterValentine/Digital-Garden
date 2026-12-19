@@ -115,11 +115,11 @@ export const CENSUS_STATES: CensusStateDef[] = [
   { name: "embed-tree", route: "embed/tree", path: () => "/embed/tree" },
   { name: "embed-panel", route: "embed/panel", path: () => "/embed/panel" },
   { name: "embed-blank", route: "embed/blank", path: () => "/embed/blank" },
-  { name: "embed-content", route: "embed/content/[id]", path: (s) => `/embed/content/${s.noteId}` },
+  { name: "embed-content", route: "embed/content/[id]", path: (s) => `/embed/content/${s.noteId}`, ready: EDITOR },
   { name: "overlay-note", route: "extension-overlay/note/[id]", path: (s) => `/extension-overlay/note/${s.noteId}` },
   { name: "mobile", route: "mobile", path: () => "/mobile" },
   { name: "mobile-note", route: "mobile/note/[id]", path: (s) => `/mobile/note/${s.noteId}` },
   { name: "desktop-capture", route: "desktop/capture", path: () => "/desktop/capture" },
   { name: "desktop-link", route: "desktop/link", path: () => "/desktop/link" },
-  { name: "desktop-today", route: "desktop/today", path: () => "/desktop/today" },
+  { name: "desktop-today", route: "desktop/today", path: () => "/desktop/today", ready: EDITOR },
 ];
