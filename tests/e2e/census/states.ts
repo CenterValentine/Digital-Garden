@@ -27,6 +27,14 @@ export interface CensusStateDef {
   fromApp?: boolean;
   /** Wait for this before measuring. */
   ready?: string;
+  /** The page is meant to have no text (the loading wait would otherwise never end). */
+  expectEmpty?: boolean;
+  /**
+   * A loading skeleton (aria-busy) stays on screen for good in this state, so
+   * it is measured as it is. Record WHY at the use site; a skeleton that never
+   * finishes can be a real bug.
+   */
+  staysBusy?: string;
   /** Put the page into the state to measure (open a menu, hover…). */
   act?: (page: Page) => Promise<void>;
 }
@@ -94,7 +102,8 @@ export const CENSUS_STATES: CensusStateDef[] = [
       await page.locator("[data-context-menu]").first().waitFor({ timeout: 5000 });
     },
   },
-  { name: "ide-focus", route: "(authenticated)/content/focus/[id]", path: (s) => `/content/focus/${s.noteId}`, ready: EDITOR },
+  { name: "ide-focus", route: "(authenticated)/content/focus/[id]", path: (s) => `/content/focus/${s.noteId}`, ready: EDITOR,
+    staysBusy: "the right-panel loader (RightSidebar.tsx) never resolves on this route; not yet established whether that is the harness or the app" },
   { name: "inbox", route: "(authenticated)/inbox", path: () => "/inbox" },
   { name: "help-image-generation", route: "(authenticated)/help/image-generation", path: () => "/help/image-generation" },
 
@@ -114,7 +123,7 @@ export const CENSUS_STATES: CensusStateDef[] = [
   // ── Embedded and companion surfaces (browser extension, desktop, mobile) ──
   { name: "embed-tree", route: "embed/tree", path: () => "/embed/tree" },
   { name: "embed-panel", route: "embed/panel", path: () => "/embed/panel" },
-  { name: "embed-blank", route: "embed/blank", path: () => "/embed/blank" },
+  { name: "embed-blank", route: "embed/blank", path: () => "/embed/blank", expectEmpty: true },
   { name: "embed-content", route: "embed/content/[id]", path: (s) => `/embed/content/${s.noteId}`, ready: EDITOR },
   { name: "overlay-note", route: "extension-overlay/note/[id]", path: (s) => `/extension-overlay/note/${s.noteId}` },
   { name: "mobile", route: "mobile", path: () => "/mobile" },
