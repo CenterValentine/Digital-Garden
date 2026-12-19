@@ -381,14 +381,14 @@ check(ARRANGEMENT_VALUES.length === 3 && DEFAULT_ARRANGEMENT === "auto", "the ar
 check(isArrangement("auto") && isArrangement("tabs") && isArrangement("split") && !isArrangement("grid") && !isArrangement(undefined), "only the three values are arrangements");
 check(resolveArrangement("grid") === "auto" && resolveArrangement(undefined) === "auto" && resolveArrangement("tabs") === "tabs", "a stale or unknown stored value falls back to the default");
 
-// The default rule: fewer than 4 → panes, 4 or more → tabs.
+// The default rule: up to 4 items → a pane each; 5 or more → spread over a quad as tabs.
 const auto = (n: number, hint?: "side-by-side" | "stacked" | "tabs") => planLayout(n, "auto", hint);
 check(auto(1).layout === "single" && !auto(1).tabs, "one item is one pane, whatever the preference");
 check(auto(2).layout === "dual-vertical" && !auto(2).tabs, "auto: two items side by side");
 check(auto(3).layout === "quad" && !auto(3).tabs, "auto: three items get a pane each (a quad with one pane empty)");
-check(auto(4).layout === "single" && auto(4).tabs, 'auto: FOUR items become tabs — the "fewer than 4" rule');
+check(auto(4).layout === "quad" && !auto(4).tabs, "auto: FOUR items get a pane each (a full quad), not one tab strip");
 check(auto(9).layout === "quad" && !auto(9).tabs && auto(9).reason === "spread", "auto: five or more are spread over a quad as tabs");
-check(auto(4).tabs && auto(5).layout === "quad", "four stays the \"fewer than 4\" tab strip; five is the first spread");
+check(auto(5).layout === "quad" && auto(5).reason === "spread" && auto(4).reason === "default", "four is a pane each; five is the first spread");
 check(planLayout(2, "tabs").tabs && planLayout(3, "tabs").tabs, "tabs preference: never split");
 check(planLayout(2, "split").layout === "dual-vertical" && planLayout(4, "split").layout === "quad", "split preference: a pane each, up to four");
 check(planLayout(5, "split").layout === "quad" && !planLayout(5, "split").tabs && planLayout(5, "split").reason === "spread", "split preference: more than four items are spread over a quad, not piled into tabs");
@@ -409,8 +409,10 @@ const stacked = q(layoutPath([ID, ID2], auto(2, "stacked")));
 check(stacked.get("layout") === "dual-horizontal" && stacked.get("tabs_bottom_left") === ID2, "stacked puts the second item in the BOTTOM-left pane (what dual-horizontal shows)");
 const three = q(layoutPath([ID, ID2, ID3], auto(3)));
 check(three.get("layout") === "quad" && three.get("tabs_bottom_left") === ID3 && three.get("tabs_bottom_right") === null, "three items fill top-left, top-right, bottom-left; bottom-right stays empty");
-const tabbed = q(layoutPath(ids4, auto(4)));
-check(tabbed.get("layout") === null && tabbed.get("tabs_top_left") === ids4.join(",") && tabbed.get("content") === ID, "four items: no layout, all tabs of the one pane, the first in focus");
+const four = q(layoutPath(ids4, auto(4)));
+check(four.get("layout") === "quad" && four.get("tabs_top_left") === ids4[0] && four.get("tabs_top_right") === ids4[1] && four.get("tabs_bottom_left") === ids4[2] && four.get("tabs_bottom_right") === ids4[3], "four items: a full quad, one item per pane");
+const tabbed = q(layoutPath(ids4, planLayout(4, "tabs")));
+check(tabbed.get("layout") === null && tabbed.get("tabs_top_left") === ids4.join(",") && tabbed.get("content") === ID, "the tabs preference: no layout, all tabs of the one pane, the first in focus");
 check(layoutPath([ID, ID.toUpperCase(), ID2], auto(2)) === layoutPath([ID, ID2], auto(2)), "duplicates (any case) collapse to one");
 check(layoutPath(["nope", "../x"], auto(2)) === null, "no valid id, no link");
 check(!layoutPath([ID, "nope", ID2], auto(3))!.includes("nope"), "a non-UUID is dropped, never written into the URL");

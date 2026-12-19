@@ -56,8 +56,6 @@ export function tabsParamFor(pane: PaneName): string {
 
 /** At most this many items in one link (13 = 4 + 3 + 3 + 3 over a quad); past it the AI should open a folder instead. */
 export const MAX_LAYOUT_ITEMS = 13;
-/** "Fewer than 4": under the default rule, this many items or more become tabs. */
-export const TABS_FROM = 4;
 /** The most panes any layout has. */
 export const MAX_PANES = 4;
 
@@ -66,7 +64,7 @@ export interface LayoutPlan {
   /** True when every item is a tab of the one pane (layout "single", 2+ items). */
   tabs: boolean;
   /** Why this arrangement: shown to the model so it can say so. */
-  reason: "one" | "preference" | "asked" | "too-many" | "fewer-than-four" | "spread";
+  reason: "one" | "preference" | "asked" | "too-many" | "default" | "spread";
 }
 
 /**
@@ -101,8 +99,7 @@ export function spreadAcross<T>(items: readonly T[], paneCount: number): T[][] {
  *   hint side-by-side                  2 → dual-vertical, 3–4 → quad
  *   hint stacked                       2 → dual-horizontal, 3–4 → quad
  *   preference split                   2 → dual-vertical, 3–4 → quad
- *   preference auto                    2–3 → panes (2 → dual-vertical, 3 → quad);
- *                                      4 → tabs   ("fewer than 4")
+ *   preference auto                    2 → dual-vertical, 3–4 → quad (a pane each)
  *
  * More items than a quad has panes (5 to MAX_LAYOUT_ITEMS) are not piled into one
  * tab strip: they are SPREAD evenly over the panes as tabs, each still one click
@@ -123,12 +120,9 @@ export function planLayout(count: number, preference: ArrangementPreference, hin
     const layout: LayoutMode = asked === "side-by-side" ? "dual-vertical" : asked === "stacked" ? "dual-horizontal" : "quad";
     return { layout, tabs: false, reason: "spread" };
   }
-  if (asked === null && preference === "auto" && n >= TABS_FROM) {
-    return { layout: "single", tabs: true, reason: "fewer-than-four" };
-  }
 
   const layout: LayoutMode = n === 2 ? (asked === "stacked" ? "dual-horizontal" : "dual-vertical") : "quad";
-  return { layout, tabs: false, reason: asked ? "asked" : preference === "auto" ? "fewer-than-four" : "preference" };
+  return { layout, tabs: false, reason: asked ? "asked" : preference === "auto" ? "default" : "preference" };
 }
 
 /**
