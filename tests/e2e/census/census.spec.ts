@@ -21,6 +21,8 @@ import {
   CENSUS_SESSION_FILE,
   censusUserKey,
   measure,
+  statusOf,
+  type CensusEntry,
   type CensusFixture,
   type CensusState,
 } from "./shared";
@@ -130,13 +132,28 @@ async function sampleBackgrounds(page: Page, raws: RawEntry[]): Promise<void> {
   for (const { r } of pending) delete r.sample;
 }
 
+const STATUS_RANK: Record<string, number> = { fail: 0, unmeasurable: 1, pass: 2, exempt: 3 };
+
+/**
+ * Of two entries that share a key (the same text in the same place), keep the
+ * worse one, so the key means "worst case here" whatever order the DOM mounts
+ * in. Ties break on the values themselves, never on arrival order.
+ */
+function worseEntry(a: CensusEntry, b: CensusEntry): CensusEntry {
+  const ra = STATUS_RANK[statusOf(a)];
+  const rb = STATUS_RANK[statusOf(b)];
+  if (ra !== rb) return ra < rb ? a : b;
+  if (a.ratio !== b.ratio) return a.ratio < b.ratio ? a : b;
+  return JSON.stringify(a) <= JSON.stringify(b) ? a : b;
+}
+
 /**
  * Wait until the DOM has stopped changing for `quietMs`. Banners, titles and
  * whole shells arrive after fetches resolve; "same text three times in a row"
  * can't see them coming, a quiet window can. Capped, so a page that never
  * stops changing (a ticking clock) still gets measured.
  */
-async function waitForQuiet(page: Page, quietMs = 1500, capMs = 10_000): Promise<void> {
+async function waitForQuiet(page: Page, quietMs = 3000, capMs = 12_000): Promise<void> {
   await page.evaluate(
     ({ quietMs: q, capMs: c }) =>
       new Promise<void>((resolve) => {
@@ -282,7 +299,11 @@ test.describe("color census", () => {
 
         const raws = await stableSample(page, { expectEmpty: def.expectEmpty, staysBusy: !!def.staysBusy });
         await sampleBackgrounds(page, raws);
-        for (const raw of raws) record.entries[raw.key] = measure(raw);
+        for (const raw of raws) {
+          const m = measure(raw);
+          const prev = record.entries[raw.key];
+          record.entries[raw.key] = prev ? worseEntry(prev, m) : m;
+        }
 
         const axe = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
         for (const v of axe.violations) record.axe[v.id] = v.nodes.length;
