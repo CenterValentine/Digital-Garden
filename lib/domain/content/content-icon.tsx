@@ -50,6 +50,15 @@ const BASE_TINT: Record<string, string> = {
   chat: CHAT_TINT,
 };
 
+/**
+ * The colour an item of this type wears when nothing more specific is known: all a
+ * surface needs to paint the right colour BEFORE the tree has told it about the item
+ * (a workspace tab on a cold load), so the colour never arrives after the glyph.
+ */
+export function baseTintFor(contentType: string | null): string {
+  return (contentType && BASE_TINT[contentType]) || DEFAULT_TINT;
+}
+
 export function ContentIcon({
   facts,
   isOpen = false,

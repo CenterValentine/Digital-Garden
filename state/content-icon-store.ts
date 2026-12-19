@@ -9,7 +9,13 @@
  * scoped tree shows only part of the garden, and a tab can be for an item
  * outside that scope, so an entry survives until the tree sends a newer one.
  * An entry is rewritten only when its facts changed, so a tab re-renders only
- * when its own icon does. Session-lived, never persisted.
+ * when its own icon does.
+ *
+ * The facts a tab could NOT work out for itself (a custom icon or colour, a charter, a
+ * person, a drawing's engine, a shortcut) are remembered in localStorage, so a cold
+ * load draws them right away instead of grey-then-recoloured once the tree arrives.
+ * Everything a type alone decides is left out (`baseTintFor`), and a file's glyph
+ * comes from the name its tab carries. Forgotten on sign-out like the tab titles.
  */
 
 import { create } from "zustand";
@@ -23,6 +29,60 @@ import type { TreeNode } from "@/lib/domain/content/types";
 interface Entry {
   facts: ContentIconFacts;
   key: string;
+}
+
+const STORAGE_KEY = "dg:content-icons:v1";
+const MAX_REMEMBERED = 300;
+
+/** True when the facts say more than the content type and file name already do. */
+function worthRemembering(facts: ContentIconFacts): boolean {
+  return !!(
+    facts.customIcon ||
+    facts.iconColor ||
+    facts.charter ||
+    (facts.treeNodeKind && facts.treeNodeKind !== "content") ||
+    facts.vizEngine ||
+    facts.shortcut
+  );
+}
+
+function readRemembered(): Record<string, Entry> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    if (!parsed || typeof parsed !== "object") return {};
+    const out: Record<string, Entry> = {};
+    for (const [id, facts] of Object.entries(parsed as Record<string, ContentIconFacts>)) {
+      if (facts && typeof facts.contentType === "string") out[id] = { facts, key: iconFactsKey(facts) };
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function remember(byId: Record<string, Entry>): void {
+  if (typeof window === "undefined") return;
+  try {
+    const kept = Object.entries(byId)
+      .filter(([, entry]) => worthRemembering(entry.facts))
+      .slice(-MAX_REMEMBERED);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(Object.fromEntries(kept.map(([id, entry]) => [id, entry.facts]))));
+  } catch {
+    // Storage blocked or full: the icon just arrives with the tree.
+  }
+}
+
+/** Sign-out / sign-up: the next account here must not inherit this one's icons. */
+export function forgetContentIconBrowserState(): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Nothing persisted to forget.
+  }
+  useContentIconStore.setState({ byId: {} });
 }
 
 interface ContentIconState {
@@ -40,7 +100,7 @@ function collect(nodes: readonly TreeNode[], into: Map<string, ContentIconFacts>
 }
 
 export const useContentIconStore = create<ContentIconState>((set, get) => ({
-  byId: {},
+  byId: readRemembered(),
   setFromTree: (nodes) => {
     const incoming = new Map<string, ContentIconFacts>();
     collect(nodes, incoming);
@@ -52,6 +112,9 @@ export const useContentIconStore = create<ContentIconState>((set, get) => ({
       next ??= { ...current };
       next[id] = { facts, key };
     }
-    if (next) set({ byId: next });
+    if (next) {
+      set({ byId: next });
+      remember(next);
+    }
   },
 }));

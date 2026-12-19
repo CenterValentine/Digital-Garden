@@ -2,7 +2,7 @@
 
 import { createElement } from "react";
 import { ScrollText } from "lucide-react";
-import { ContentIcon } from "@/lib/domain/content/content-icon";
+import { ContentIcon, baseTintFor } from "@/lib/domain/content/content-icon";
 import { useContentIconStore } from "@/state/content-icon-store";
 import { getTabIcon } from "./tab-icons";
 
@@ -13,7 +13,10 @@ const SIZE = "h-3.5 w-3.5 shrink-0";
  * 2026-12-18), taken from the facts the tree published (`content-icon-store`).
  * Until the tree has the item — a scoped tree, a tab for something outside the
  * view — a file still gets its document glyph from the name its tab carries
- * (a tab's title keeps the extension), and anything else the content-type icon.
+ * (a tab's title keeps the extension), and anything else the content-type icon in
+ * the content type's own colour (`baseTintFor`), so no tab is ever drawn grey and
+ * recoloured later. What the fallback can't know (a custom icon or colour, a
+ * charter) comes from the store, which remembers it across reloads.
  */
 export function TabIcon({
   contentId,
@@ -36,7 +39,7 @@ export function TabIcon({
   }
   // createElement: the React Compiler rejects `const Icon = pick(); <Icon />` in a component.
   return createElement(charter ? ScrollText : getTabIcon(contentType), {
-    className: `${SIZE}${charter ? " text-indigo-500 dark:text-indigo-400" : ""}`,
+    className: `${SIZE} ${charter ? "text-indigo-500 dark:text-indigo-400" : baseTintFor(contentType)}`,
     "aria-hidden": true,
   });
 }

@@ -21,7 +21,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as LucideIcons from "lucide-react";
 import type { ReactElement } from "react";
-import { CHAT_TINT, ContentIcon, DATA_TINT, FOLDER_TINT, NOTE_TINT, iconFactsOf, type ContentIconFacts } from "@/lib/domain/content/content-icon";
+import { CHAT_TINT, ContentIcon, DATA_TINT, baseTintFor, FOLDER_TINT, NOTE_TINT, iconFactsOf, type ContentIconFacts } from "@/lib/domain/content/content-icon";
 import { flattenEligible, type TreeNodeLite } from "@/lib/domain/content/picker-tree";
 import { documentIconFor } from "@/lib/domain/content/document-icons";
 import { useContentIconStore } from "@/state/content-icon-store";
@@ -121,6 +121,12 @@ check("a file the tree hasn't loaded still gets its document glyph from the tab 
 check("anything else keeps the content-type icon (virtual tabs)", /getTabIcon\(contentType\)/.test(tabIcon));
 const header = strip(read("components/content/headers/MainPanelHeader.tsx"));
 check("the tab strip draws <TabIcon>, not its own mapping", /<TabIcon\b/.test(header) && !/getTabIcon\(tab\.contentType\)/.test(header));
+// Cold load (owner, 2026-12-18): the colour must be there with the glyph, never arriving with the tree.
+check("a tab with no tree facts yet still wears its type's colour", /baseTintFor\(contentType\)/.test(tabIcon));
+check("baseTintFor gives each type the tint the tree gives it", baseTintFor("note") === NOTE_TINT && baseTintFor("folder") === FOLDER_TINT && baseTintFor("data") === DATA_TINT && baseTintFor("chat") === CHAT_TINT && baseTintFor("code") === baseTintFor(null));
+const iconStore = strip(read("state/content-icon-store.ts"));
+check("the store remembers what a tab can't derive (custom icon/colour, charter, …)", /worthRemembering/.test(iconStore) && /localStorage\.setItem\(STORAGE_KEY/.test(iconStore) && /byId: readRemembered\(\)/.test(iconStore));
+check("…bounded, and forgotten with the rest of the account's browser state", /\.slice\(-MAX_REMEMBERED\)/.test(iconStore) && /forgetContentIconBrowserState\(\)/.test(strip(read("state/account-browser-state.ts"))));
 check("the tree publishes icon facts to the store", /useContentIconStore\.getState\(\)\.setFromTree\(treeData\)/.test(strip(read("components/content/content/LeftSidebarContent.tsx"))));
 
 const parts = strip(read("extensions/workplaces/components/workspace-row-parts.tsx"));
