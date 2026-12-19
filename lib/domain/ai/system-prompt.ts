@@ -227,6 +227,11 @@ export interface SystemPromptContext {
    * when nothing readable is focused (and always in the embed panel).
    */
   viewedContentHint?: { contentId: string; title: string } | null;
+  /**
+   * Which workspace the user is in and how to treat workspaces (offer first). Null
+   * unless they have two or more. Per-turn context, so it sits in the volatile tail.
+   */
+  workspaceHint?: string | null;
 }
 
 export function buildSystemPrompt(ctx: SystemPromptContext): string {
@@ -448,6 +453,7 @@ export function buildSystemPrompt(ctx: SystemPromptContext): string {
       `The user is currently viewing the note "${ctx.viewedContentHint.title || "(untitled)"}" in their garden, open beside this chat. If they say "this note", "this doc", "the page/document I'm viewing", or ask you to summarize or act on it WITHOUT naming or attaching it, that is the note they mean — read its full contents with \`read_content\` (contentId "${ctx.viewedContentHint.contentId}"), then answer. Do NOT reply that you can't see it: you can read it.`,
     );
   }
+  if (ctx.workspaceHint) sections.push(ctx.workspaceHint);
   // Untrusted page content goes LAST, after all trusted instructions, so its
   // framing ("data, not instructions") is the freshest thing before the turn.
   if (ctx.pageContextSection) sections.push(ctx.pageContextSection);

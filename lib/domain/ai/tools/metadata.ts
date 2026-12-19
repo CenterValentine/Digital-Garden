@@ -22,6 +22,11 @@ import {
   type WorkflowToolId as _WorkflowToolId,
 } from "./workflow-metadata";
 import {
+  WORKSPACE_TOOL_IDS as _WORKSPACE_TOOL_IDS,
+  WORKSPACE_TOOL_METADATA as _WORKSPACE_TOOL_METADATA,
+  type WorkspaceToolId as _WorkspaceToolId,
+} from "./workspace-metadata";
+import {
   DATA_TOOL_IDS as _DATA_TOOL_IDS,
   DATA_TOOL_METADATA as _DATA_TOOL_METADATA,
   type DataToolId as _DataToolId,
@@ -200,6 +205,10 @@ export const EDITOR_TOOL_METADATA = _EDITOR_TOOL_METADATA;
 export type EditorToolId = _EditorToolId;
 
 // Re-export flashcard tool metadata for unified access
+export const WORKSPACE_TOOL_IDS = _WORKSPACE_TOOL_IDS;
+export const WORKSPACE_TOOL_METADATA = _WORKSPACE_TOOL_METADATA;
+export type WorkspaceToolId = _WorkspaceToolId;
+
 export const FLASHCARD_TOOL_IDS = _FLASHCARD_TOOL_IDS;
 export const FLASHCARD_TOOL_METADATA = _FLASHCARD_TOOL_METADATA;
 export type FlashcardToolId = _FlashcardToolId;
@@ -220,6 +229,7 @@ export const ALL_TOOL_IDS = [
   ..._EDITOR_TOOL_IDS,
   ..._FLASHCARD_TOOL_IDS,
   ..._WORKFLOW_TOOL_IDS,
+  ..._WORKSPACE_TOOL_IDS,
   ..._DATA_TOOL_IDS,
 ] as const;
 
@@ -270,6 +280,7 @@ export const ALL_TOOL_METADATA: Record<
   ..._EDITOR_TOOL_METADATA,
   ..._FLASHCARD_TOOL_METADATA,
   ..._WORKFLOW_TOOL_METADATA,
+  ..._WORKSPACE_TOOL_METADATA,
   ..._DATA_TOOL_METADATA,
 };
 
@@ -302,6 +313,12 @@ export const TOOL_GROUPS: ReadonlyArray<{
     label: "Workflows",
     description: "Contributed by the Workflows extension.",
     ids: _WORKFLOW_TOOL_IDS,
+  },
+  {
+    label: "Workspaces",
+    description:
+      "Seeing your workspaces, showing you content in the right one, and keeping their descriptions current. Opening follows Settings → Links & Desktop.",
+    ids: _WORKSPACE_TOOL_IDS,
   },
   {
     label: "Databases",

@@ -85,6 +85,7 @@ const WRITE_TOOLS: Record<string, string> = {
   garden_update_block: "garden:write-files",
   garden_update_ai_context: "garden:write-files",
   garden_change_columns: "garden:write-schema",
+  garden_update_workspace: "garden:write-workspaces",
   garden_rename_columns: "garden:rename-delete-columns",
   garden_delete_columns: "garden:rename-delete-columns",
   garden_record_sitting: "garden:write-rows",

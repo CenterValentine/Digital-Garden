@@ -13,6 +13,7 @@
 
 import { ItemIcon } from "@/components/content/ItemIcon";
 import { memo, useState, useCallback, useEffect, useMemo, useRef } from "react";
+import { refreshWorkspacesNow } from "@/extensions/workplaces/state/workspace-sync";
 import { createPortal } from "react-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -3751,6 +3752,21 @@ function ApprovalPreview({
     return <DocumentApprovalPreview toolName={toolName} args={args} str={str} />;
   }
 
+  // A workspace's description: the user approves the exact new text.
+  if (toolName === "update_workspace_description") {
+    return (
+      <div className="mx-3 mb-1.5 rounded-md border border-black/10 bg-white/70 px-3 py-1.5 text-[11px] leading-snug dark:border-white/10 dark:bg-black/25">
+        <div className="font-semibold">
+          New description for &ldquo;{str("workspaceId") ?? "a workspace"}&rdquo;
+        </div>
+        <div className="mt-0.5 whitespace-pre-wrap">{str("description") ?? ""}</div>
+        <div className="mt-0.5 text-gray-500 dark:text-gray-400">
+          The old text is kept; you can restore it in Workspace settings.
+        </div>
+      </div>
+    );
+  }
+
   return <ApprovalPreviewRest toolName={toolName} args={args} a={a} str={str} />;
 }
 
@@ -4237,6 +4253,17 @@ function ToolCallBubble({
   isRevertable?: boolean;
   onRevertEdit?: (toolCallId: string) => void;
 }) {
+  // An AI-edited workspace description: the workspace list keeps its own copy, which
+  // would show the old text until the next poll. One refetch when the edit lands
+  // (the same fetch the sync poll runs; the workspace's `updatedAt` is untouched, so
+  // no window reconciles its tabs), once per tool call.
+  const refreshedWorkspacesRef = useRef(false);
+  useEffect(() => {
+    if (toolName !== "update_workspace_description" || state !== "output-available") return;
+    if (refreshedWorkspacesRef.current) return;
+    refreshedWorkspacesRef.current = true;
+    refreshWorkspacesNow();
+  }, [toolName, state]);
   const isRunning = state === "input-streaming" || state === "input-available";
   const hasResult = state === "output-available";
   const hasError = state === "output-error";

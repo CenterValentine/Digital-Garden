@@ -76,20 +76,20 @@ const PLACEMENT_OPTIONS: RadioCardOption<OpenPlacement>[] = [
 const AI_OPEN_OPTIONS: RadioCardOption<AiOpenPreference>[] = [
   {
     value: "ask",
-    title: "Ask me",
-    description: "A prompt appears in your garden first, and you choose whether to open it.",
+    title: "Offer, and I click to open",
+    description: "The AI offers, and an Open button appears in your garden. Nothing opens until you click it.",
     icon: <HelpCircle className="h-4 w-4" />,
   },
   {
     value: "always",
-    title: "Always",
-    description: "The note opens straight away in the garden window you have open.",
+    title: "Open it for me",
+    description: "When the AI decides showing you a note helps, it opens straight away in the garden window you have open.",
     icon: <Zap className="h-4 w-4" />,
   },
   {
     value: "off",
-    title: "Off",
-    description: "The AI gives you a link to click instead. Nothing opens on its own.",
+    title: "Don't open anything",
+    description: "The AI gives you a link to click instead, and the in-app chat is not offered the open tool at all.",
     icon: <Ban className="h-4 w-4" />,
   },
 ];
@@ -97,8 +97,8 @@ const AI_OPEN_OPTIONS: RadioCardOption<AiOpenPreference>[] = [
 const ARRANGEMENT_OPTIONS: RadioCardOption<ArrangementPreference>[] = [
   {
     value: "auto",
-    title: "Fewer than 4 — split",
-    description: "Two or three related items each get their own pane, side by side. Four open as tabs in one pane. Five or more are spread evenly over four panes as tabs.",
+    title: "A pane each — split",
+    description: "Two related items open side by side; three or four each get their own pane. Five or more are spread evenly over four panes as tabs.",
     icon: <Sparkles className="h-4 w-4" />,
   },
   {
@@ -170,12 +170,12 @@ export default function LinksSettingsPage() {
         description="What an AI you have connected (ChatGPT, Claude) may do without you clicking a link."
       >
         <SettingRow
-          label="Let AI open notes on its own"
-          info="Whether an AI you have connected may open a note for you without you clicking a link. “Ask me” shows a prompt in the garden first; “Always” opens it straight away; “Off” makes the AI give you a link instead. This only reaches a garden window that is open and in use. Otherwise the AI gives you a link."
+          label="When an AI wants to show you a note"
+          info="Applies to an AI you have connected (ChatGPT, Claude) and to the chat in the garden. “Offer” leaves an Open button in your garden and waits for your click; “Open it for me” opens the note straight away, in the workspace the AI chose; “Don't open anything” makes the AI give you a link instead. Either way it opens at most one thing per message. This only reaches a garden window that is open and in use. Otherwise the AI gives you a link."
           layout="stack"
         >
           <RadioCardGroup
-            aria-label="Let AI open notes on its own"
+            aria-label="When an AI wants to show you a note"
             value={aiOpen}
             onValueChange={(next) => {
               if (next !== aiOpen) void track(setLinksSettings({ aiOpen: next }));
@@ -191,7 +191,7 @@ export default function LinksSettingsPage() {
       >
         <SettingRow
           label="Arrange related items"
-          info="When an AI has two or more items that belong together (to compare them, or for one project), it can hand you ONE link that opens them arranged in your workspace instead of a link for each. “Fewer than 4” splits two or three items side by side and uses tabs for four; five or more are spread evenly over four panes as tabs. “Always tabs” never splits; “Always split” gives each item (up to four) its own pane and spreads any more over four panes. What you say in the chat, such as “put these side by side” or “stack them”, always wins over this. These links open in the browser workspace."
+          info="When an AI has two or more items that belong together (to compare them, or for one project), it can hand you ONE link that opens them arranged in your workspace instead of a link for each. “A pane each” puts two items side by side and gives three or four their own pane; five or more are spread evenly over four panes as tabs. “Always tabs” never splits; “Always split” gives each item (up to four) its own pane and spreads any more over four panes. What you say in the chat, such as “put these side by side” or “stack them”, always wins over this. These links open in the browser workspace."
           layout="stack"
         >
           <RadioCardGroup

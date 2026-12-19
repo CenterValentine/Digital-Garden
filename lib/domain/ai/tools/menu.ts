@@ -32,6 +32,7 @@ export type ToolFamily =
   | "runs"
   | "flashcards"
   | "workflows"
+  | "workspaces"
   | "media"
   | "dialog";
 
@@ -126,6 +127,10 @@ export const TOOL_MENU: Readonly<Record<string, ToolMenuEntry>> = {
   propose_cards_from_media: { family: "flashcards", selectWhen: "Propose cards drawn from a media file the user has" },
 
   // ── workflows ──────────────────────────────────────────────────────────
+  list_workspaces: { family: "workspaces", selectWhen: "See which workspaces the user has and what each is for, before offering to show them something" },
+  open_content: { family: "workspaces", selectWhen: "Offer to show the user content in the workspace where it belongs — offer first, open when they say yes" },
+  update_workspace_description: { family: "workspaces", selectWhen: "Rewrite a workspace's description — only when the user asked or agreed" },
+
   list_workflows: { family: "workflows", selectWhen: "See what automation workflows exist" },
   get_workflow: { family: "workflows", selectWhen: "Read one workflow's definition" },
   get_workflow_node_catalog: { family: "workflows", selectWhen: "See which workflow node types are available before authoring" },
@@ -213,6 +218,7 @@ const FAMILY_ORDER: readonly ToolFamily[] = [
   "media",
   "flashcards",
   "workflows",
+  "workspaces",
   "dialog",
 ];
 
@@ -226,6 +232,7 @@ const FAMILY_LABELS: Readonly<Record<ToolFamily, string>> = {
   runs: "Bounded runs",
   flashcards: "Flashcards",
   workflows: "Workflows",
+  workspaces: "Workspaces and how your work is presented",
   media: "Media",
   dialog: "Talking to the user",
 };

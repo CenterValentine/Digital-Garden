@@ -27,6 +27,21 @@
 export const HIDDEN_FROM_AI_KEY = "hiddenFromAi";
 /** `settings.workspaceDescription`: the text shown on hover, and read by AI. */
 export const WORKSPACE_DESCRIPTION_KEY = "workspaceDescription";
+/**
+ * An AI's edit of the description keeps what it replaced and marks itself, so
+ * Workspace settings can say "edited by AI" and offer the old text back. A hand
+ * edit by the user clears both (the description is theirs again).
+ */
+export const DESCRIPTION_PREVIOUS_KEY = "workspaceDescriptionPrevious";
+export const DESCRIPTION_EDITED_BY_AI_KEY = "workspaceDescriptionEditedByAi";
+
+/** The text an AI's last edit replaced, when that edit is still the current one. Null otherwise. */
+export function readAiDescriptionEdit(settings: Record<string, unknown> | null | undefined): { previous: string } | null {
+  if (settings?.[DESCRIPTION_EDITED_BY_AI_KEY] !== true) return null;
+  const previous = settings?.[DESCRIPTION_PREVIOUS_KEY];
+  return { previous: typeof previous === "string" ? previous : "" };
+}
+
 /** An AI listing carries at most this much of a description (principle: AI context is the user's money). */
 export const AI_DESCRIPTION_MAX_CHARS = 400;
 

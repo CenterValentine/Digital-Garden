@@ -344,6 +344,7 @@ const FACTORY_FILES: Record<string, string> = {
   Flashcard: "lib/domain/ai/tools/flashcard-tools.ts",
   Workflow: "lib/domain/ai/tools/workflow-tools.ts",
   Data: "lib/domain/ai/tools/data-tools.ts",
+  Workspace: "lib/domain/ai/tools/workspace-tools.ts",
 };
 
 const serverToolDefs = Object.values(FACTORY_FILES).flatMap((file) =>
