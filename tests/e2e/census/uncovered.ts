@@ -46,6 +46,7 @@ export const UNCOVERED_ROUTES: Record<string, string> = {
   "approve/[id]": "Needs a pending MCP approval fixture",
   "oauth/authorize": "Needs an OAuth client + request fixture",
   "open/[id]": "Launcher that hands off to the desktop app; nothing to read",
+  "open/[id]/w/[workspaceId]": "Same launcher as open/[id], naming a workspace; nothing to read",
 
   // Not product UI.
   "(authenticated)/editor/playground/v1": "Developer playground",
