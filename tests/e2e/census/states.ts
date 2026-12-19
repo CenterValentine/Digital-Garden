@@ -104,7 +104,8 @@ export const CENSUS_STATES: CensusStateDef[] = [
   },
   { name: "ide-focus", route: "(authenticated)/content/focus/[id]", path: (s) => `/content/focus/${s.noteId}`, ready: EDITOR,
     staysBusy: "the right-panel loader (RightSidebar.tsx) never resolves on this route; not yet established whether that is the harness or the app" },
-  { name: "inbox", route: "(authenticated)/inbox", path: () => "/inbox", ready: TREE_ROW },
+  { name: "inbox", route: "(authenticated)/inbox", path: () => "/inbox", // /inbox redirects to /content with the inbox view open (app/(authenticated)/inbox/page.tsx)
+    ready: "text=Your notifications open in the main panel" },
   { name: "help-image-generation", route: "(authenticated)/help/image-generation", path: () => "/help/image-generation" },
 
   // ── Settings ────────────────────────────────────────────────────────────
