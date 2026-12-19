@@ -172,7 +172,7 @@ html[data-theme=dark] .btn.pri{color:#0f1f12}
 <div class="wrap">
   <div class="top">
     <h1>Chat provenance — header mockups</h1>
-    <nav><a href="#a">A · The chip</a><a href="#w">Small views</a><a href="#l">Deep paths</a><a href="#c">C · Toolbar</a><a href="#n">Never shown</a><a href="#p">Linking</a><a href="#f">Admin flag</a></nav>
+    <nav><a href="#a">A · The chip</a><a href="#w">Small views</a><a href="#l">Deep paths</a><a href="#c">Toolbar</a><a href="#n">Never shown</a><a href="#p">Linking</a><a href="#f">Admin flag</a></nav>
     <button class="themebtn" id="theme" aria-label="Toggle light and dark">Light / Dark</button>
   </div>
   <p class="intro">What an AI-written note could look like in the header band you already have. A is the chip laid over the right end of the breadcrumb (your choice: the plain overlay, compact in small views). Click the chevrons, the toolbar mark and the switch. Everything is a fixture; the vendor marks are placeholders, not logos. Use the Light / Dark button to see both app themes.</p>
@@ -214,9 +214,17 @@ html[data-theme=dark] .btn.pri{color:#0f1f12}
   </section>
 
   <section id="c">
-    <h2>C · Toolbar button with a popover <span class="tag alt">Alternative</span></h2>
-    <p class="cap">Where tools "belong", but the toolbar already holds a dozen icons and a bare mark says little. The popover gives it room to jump out, at the cost of a click before you learn anything.</p>
+    <h2>Also on the toolbar <span class="tag rec">Ships with the chip</span></h2>
+    <p class="cap">The toolbar button is the quiet, always-in-the-same-place way in: one vendor mark at the right end of the title row, and a popover with room for what the chip has no space for (when it was drafted, where, and every action). It appears only on an AI-written note, only when the admin switch is on, and it never changes position when the chip shrinks or a long path fades under it. The popover is the same menu as the chip's, built once.</p>
+    <div class="lbl">At rest · the chip and the toolbar mark together (click the mark)</div>
+    <div id="c0"></div>
+    <div class="lbl">Popover · Claude (no link known)</div>
     <div id="c1"></div>
+    <div class="lbl">Popover · Codex (link known)</div>
+    <div id="c2"></div>
+    <div class="lbl">Popover · ChatGPT (grouping only)</div>
+    <div id="c3"></div>
+    <p class="note">While the popover is open it sits over the chip row, like the chip's own menu; opening one closes the other. The two are not redundant: the chip is the signal you see, the toolbar button is the tool you reach for.</p>
   </section>
 
   <section id="n">
@@ -297,6 +305,17 @@ function menu(v,kind){
     : `<button data-toast="Mockup: would bring ${n} to the front">${svg(I.up,13)}Switch to ${n}</button><button>${svg(I.link,13)}Link this chat…</button>`;
   return `<div class="menu" role="menu">${open}<button>${svg(I.eye,13)}Details<span class="hint">right sidebar</span></button><hr><button>Clear link</button></div>`;
 }
+function pop(v,kind){
+  const n=NAME[v];
+  const head = kind==='link' ? `Linked to a ${n} thread` : `Drafted by ${n}`;
+  const sub  = kind==='link' ? 'Dec 17, 2:14 pm · the exact thread is known'
+             : v==='chatgpt' ? 'Dec 17, 2:14 pm · grouped with your other notes from this chat'
+             : 'Dec 17, 2:14 pm · desktop app';
+  const acts = kind==='link'
+    ? `<button class="btn pri" data-toast="Mockup: would open this thread in ${n}">${svg(I.up,13)}Back to ${n} thread</button>`
+    : `<button class="btn pri" data-toast="Mockup: would bring ${n} to the front">${svg(I.up,13)}Switch to ${n}</button><button class="btn">Link this chat…</button>`;
+  return `<div class="pop" role="dialog" aria-label="${head}"><h4>${head}</h4><p>${sub}</p><div class="acts">${acts}</div><p style="margin:10px 0 0"><a href="#" onclick="return false" style="color:inherit">Details</a> · <a href="#" onclick="return false" style="color:inherit">${kind==='link'?'Clear link':'Clear'}</a></p></div>`;
+}
 function chip(v,kind,pinned){
   const n=NAME[v], mk=`<span class="mk">${svg(MK[v],11)}</span>`;
   const full = kind==='link' ? `Back to ${n} thread` : `Written by ${n}, Dec 17 at 2:14 pm`;
@@ -315,15 +334,15 @@ function toolbar(extra){
   const ic=TB.map((k,i)=>`<button aria-label="${k}" class="${i>3?'opt':''} ${i>6?'opt2':''}">${svg(I[k])}</button>`).join('');
   return `<div class="tb">${extra||''}${ic}</div>`;
 }
-function pane({v,kind,width,resizable,pinned,gap,tbMark,none,id,path=SHORT,title,readout}){
+function pane({v,kind,width,resizable,pinned,gap,tbMark,tbOpen,none,id,path=SHORT,title,readout}){
   const w = width?`style="width:${width}px"`:'';
   const cls = 'pane'+(resizable?' resizable':'')+(v?' v-'+v:'');
-  const chipHtml = none?'':(tbMark?'':chip(v,kind,pinned));
+  const chipHtml = none?'':chip(v,kind,pinned);
   let mkbtn='';
   if(tbMark){
     const n=NAME[v];
-    mkbtn=`<div class="chipwrap v-${v} open pinned" style="margin-left:0"><button class="mkbtn" data-act="menu" aria-label="Chat details" title="Written by ${n}"><span class="mk" style="width:20px;height:20px">${svg(MK[v],13)}</span></button>
-      <div class="pop"><h4>Drafted by ${n}</h4><p>Dec 17, 2:14 pm · desktop app</p><div class="acts"><button class="btn pri" data-toast="Mockup: would bring ${n} to the front">${svg(I.up,13)}Switch to ${n}</button><button class="btn">Link this chat…</button></div><p style="margin:10px 0 0"><a href="#" onclick="return false" style="color:inherit">Details</a> · <a href="#" onclick="return false" style="color:inherit">Clear</a></p></div></div>`;
+    const cls2 = tbOpen===false ? '' : ' open pinned';
+    mkbtn=`<div class="chipwrap v-${v}${cls2}" style="margin-left:0"><button class="mkbtn" data-act="menu" aria-haspopup="dialog" aria-label="Chat details" title="Written by ${n}"><span class="mk" style="width:20px;height:20px">${svg(MK[v],13)}</span></button>${pop(v,kind)}</div>`;
   }
   const ghost = none?`<span class="ghostchip">not shown to anyone else</span>`:'';
   const h1 = title || path[path.length-1];
@@ -377,7 +396,10 @@ put('s0',pane({v:'claude',kind:'stamp',resizable:true,readout:true}));
 put('l0',pane({v:'claude',kind:'stamp',resizable:true,path:LONG,readout:true}));
 put('l1',[920,760,600,440,340].map(w=>`<div>${pane({v:'claude',kind:'stamp',width:w,path:LONG,readout:true})}</div>`).join(''));
 put('l2',pane({v:'claude',kind:'stamp',width:560,path:WORDY,readout:true}));
+put('c0',pane({v:'claude',kind:'stamp',tbMark:true,tbOpen:false}));
 put('c1',pane({v:'claude',kind:'stamp',tbMark:true,gap:true}));
+put('c2',pane({v:'codex',kind:'link',tbMark:true,gap:true}));
+put('c3',pane({v:'chatgpt',kind:'stamp',tbMark:true,gap:true}));
 document.getElementById('n2').outerHTML=pane({v:'claude',kind:'stamp',none:true});
 
 /* run the decision for every pane, again whenever its width changes (like the real breadcrumb's ResizeObserver) */
