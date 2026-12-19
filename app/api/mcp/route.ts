@@ -25,25 +25,26 @@ const handler = createMcpHandler(createGardenMcpServer, GARDEN_HANDLER_OPTIONS);
 // The challenge's `resource_metadata` URL is built from this constant, and the
 // route at app/.well-known/oauth-protected-resource serves it —
 // `pnpm mcp:oauth:check` fails if the two ever stop meeting.
-const authed = withMcpAuth(handler, verifyMcpBearer, {
+const bearerAuthed = withMcpAuth(handler, verifyMcpBearer, {
   required: true,
   resourceMetadataPath: PROTECTED_RESOURCE_METADATA_PATH,
 });
 
+// CHAT-PROVENANCE-PLAN: which chat is calling, read from the client's own request
+// metadata (never from the model) before the handler runs, and carried to the tool
+// wrappers in an AsyncLocalStorage. Read on a clone, so the handler's body is
+// untouched. The P4-0 probe (off unless CHAT_PROVENANCE_PROBE=1) also works on a clone.
+async function authed(req: Request): Promise<Response> {
+  const identity = await readChatIdentity(req);
+  probeMcpRequest(req);
+  return runWithChatIdentity(identity, () => bearerAuthed(req));
+}
+
 // Every tool runs inside a trace, like every other API route: domain services
 // open logger spans (trash, move, publish), and a span outside a trace throws.
 // Without this, any MCP tool calling one of them failed with an internal error.
-async function traced(req: Request): Promise<Response> {
-  // CHAT-PROVENANCE-PLAN: which chat is calling, read from the client's own request
-  // metadata (never from the model) before the handler runs; it travels to the tool
-  // wrappers in an AsyncLocalStorage. Read on a clone, so the handler's body is untouched.
-  const identity = await readChatIdentity(req);
-  return withRouteTrace(req, { route: "/api/mcp" }, () => {
-    // P4-0 spike (CHAT-PROVENANCE-PLAN): off unless CHAT_PROVENANCE_PROBE=1.
-    // Works on a clone of the body, so it cannot change what `authed` reads.
-    probeMcpRequest(req);
-    return runWithChatIdentity(identity, () => authed(req));
-  });
+function traced(req: Request): Promise<Response> {
+  return withRouteTrace(req, { route: "/api/mcp" }, () => authed(req));
 }
 
 export { traced as GET, traced as POST, traced as DELETE };
