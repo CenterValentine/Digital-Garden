@@ -131,6 +131,40 @@ async function sampleBackgrounds(page: Page, raws: RawEntry[]): Promise<void> {
 }
 
 /**
+ * Wait until the DOM has stopped changing for `quietMs`. Banners, titles and
+ * whole shells arrive after fetches resolve; "same text three times in a row"
+ * can't see them coming, a quiet window can. Capped, so a page that never
+ * stops changing (a ticking clock) still gets measured.
+ */
+async function waitForQuiet(page: Page, quietMs = 1500, capMs = 10_000): Promise<void> {
+  await page.evaluate(
+    ({ quietMs: q, capMs: c }) =>
+      new Promise<void>((resolve) => {
+        let timer = setTimeout(done, q);
+        const cap = setTimeout(done, c);
+        const obs = new MutationObserver(() => {
+          clearTimeout(timer);
+          timer = setTimeout(done, q);
+        });
+        obs.observe(document.documentElement, {
+          subtree: true,
+          childList: true,
+          characterData: true,
+          attributes: true,
+          attributeFilter: ["class"],
+        });
+        function done() {
+          obs.disconnect();
+          clearTimeout(timer);
+          clearTimeout(cap);
+          resolve();
+        }
+      }),
+    { quietMs, capMs },
+  );
+}
+
+/**
  * Text that means "the page isn't finished": loading placeholders and busy
  * regions. Matched at the start of a line so ordinary prose isn't caught.
  */
@@ -147,6 +181,7 @@ async function stableSample(
   page: Page,
   opts: { expectEmpty?: boolean; staysBusy?: boolean } = {},
 ): Promise<RawEntry[]> {
+  await waitForQuiet(page);
   const deadline = Date.now() + 90_000;
   let agree = 0;
   let prev = "";
