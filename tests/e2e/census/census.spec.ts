@@ -262,6 +262,12 @@ test.describe("color census", () => {
       await context.addInitScript(
         ({ theme, css }) => {
           try {
+            // Shown once per browser session; a retry in the same context must still see it.
+            sessionStorage.removeItem("dg:studio-ai-context-banner-shown");
+          } catch {
+            /* storage blocked */
+          }
+          try {
             const raw = localStorage.getItem("notes:settings");
             const s = raw ? JSON.parse(raw) : { state: {}, version: 1 };
             s.state = s.state ?? {};
@@ -312,6 +318,7 @@ test.describe("color census", () => {
             .waitFor({ state: "visible", timeout: 60_000 })
             .catch(() => {});
         }
+        if (def.settle) await page.locator(def.settle).first().waitFor({ state: "visible", timeout: 45_000 });
         if (def.act) await def.act(page);
 
         const isDark = await page.evaluate(() => document.documentElement.classList.contains("dark"));
