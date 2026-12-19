@@ -135,11 +135,19 @@ html[data-theme=dark] .btn.pri{color:#0f1f12}
 .btn:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .pop .acts{display:flex;gap:6px;flex-wrap:wrap}
 
-/* ---------- option B: banner ---------- */
-.banner{display:flex;align-items:center;gap:10px;margin-top:10px;padding:7px 10px 7px 12px;border-radius:8px;border:1px solid var(--chip-bd);border-left:3px solid var(--vc);background:var(--chip-bg);font-size:12px;color:var(--chip-fg);flex-wrap:wrap}
-.banner .sp{flex:1}
-.banner .btn{background:transparent;border-color:var(--chip-bd);color:var(--chip-fg);padding:4px 10px}
-.banner .btn:hover{background:var(--chip-hover)}
+/* ---------- A as an overlay (out of the row) ---------- */
+.pane.ovl .crumbrow{position:relative}
+.pane.ovl .crumbrow>.chipwrap{position:absolute;right:0;top:50%;transform:translateY(-50%);margin:0;z-index:5}
+.pane.ovl .crumbs{flex:1 1 100%}
+.pane.o1 .crumbs{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - var(--chipw,0px) - 34px),transparent calc(100% - var(--chipw,0px) - 6px));mask-image:linear-gradient(to right,#000 calc(100% - var(--chipw,0px) - 34px),transparent calc(100% - var(--chipw,0px) - 6px))}
+.pane.o2 .crumbs{flex:1 1 0;margin-right:calc(var(--chipw,88px) + 8px)}
+.pane.o2 .chipwrap:is(:hover,:focus-within,.xp) .chip{box-shadow:0 8px 22px rgba(0,0,0,.3)}
+.pane.o2 .chipwrap:is(:hover,:focus-within,.xp) :is(.t-prefix,.t-meta,.t-act,.t-name,.t-full){display:inline}
+.modes{display:inline-flex;border:1px solid var(--rule);border-radius:999px;overflow:hidden;margin-bottom:10px}
+.mode{all:unset;box-sizing:border-box;padding:5px 14px;font-size:13px;cursor:pointer;color:var(--page-fg)}
+.mode+.mode{border-left:1px solid var(--rule)}
+.mode.on{background:var(--page-fg);color:var(--page)}
+.mode:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
 
 /* ---------- never-appears frames ---------- */
 .ghostchip{display:inline-flex;align-items:center;height:22px;padding:0 10px;border-radius:999px;border:1px dashed var(--muted-fg);color:var(--muted-fg);font-size:11px}
@@ -181,13 +189,13 @@ html[data-theme=dark] .btn.pri{color:#0f1f12}
 <div class="wrap">
   <div class="top">
     <h1>Chat provenance — header mockups</h1>
-    <nav><a href="#a">A · Chip</a><a href="#w">Narrow panes</a><a href="#l">Long paths</a><a href="#b">B · Banner</a><a href="#c">C · Toolbar</a><a href="#n">Never shown</a><a href="#p">Linking</a><a href="#f">Admin flag</a></nav>
+    <nav><a href="#a">A · In the row</a><a href="#o">A · Overlaid</a><a href="#w">Narrow panes</a><a href="#l">Long paths</a><a href="#c">C · Toolbar</a><a href="#n">Never shown</a><a href="#p">Linking</a><a href="#f">Admin flag</a></nav>
     <button class="themebtn" id="theme" aria-label="Toggle light and dark">Light / Dark</button>
   </div>
-  <p class="intro">What an AI-written note could look like in the header band you already have. Click the chevrons, the toolbar mark and the switch. Everything is a fixture; the vendor marks are placeholders, not logos. Use the Light / Dark button to see both app themes.</p>
+  <p class="intro">What an AI-written note could look like in the header band you already have. A is the chip on the breadcrumb row: first sitting in the row, then laid over the breadcrumb. Click the chevrons, the toolbar mark and the switch. Everything is a fixture; the vendor marks are placeholders, not logos. Use the Light / Dark button to see both app themes.</p>
 
   <section id="a">
-    <h2>A · Chip on the breadcrumb row <span class="tag rec">Recommended</span></h2>
+    <h2>A · Chip on the breadcrumb row — in the row <span class="tag alt">In flow</span></h2>
     <p class="cap">Right-aligned on the row that already exists, in the flow, so it never covers anything and adds no new row. Three states depending on what the garden knows about the chat.</p>
     <div class="lbl">A1 · Link known (Codex — the app sends its thread id)</div>
     <div id="a1"></div>
@@ -198,6 +206,23 @@ html[data-theme=dark] .btn.pri{color:#0f1f12}
     <div class="lbl">A4 · Menu open (the chevron)</div>
     <div id="a4"></div>
     <p class="note">The second segment of A2/A3 only brings the app to the front and changes nothing inside it, so it can never land on the wrong chat. The time is there to help you find the chat in a long list.</p>
+  </section>
+
+  <section id="o">
+    <h2>A, laid over the breadcrumb <span class="tag rec">What you asked to see</span></h2>
+    <p class="cap">The chip leaves the row and floats at its right end, absolutely positioned. The path now runs the full width underneath it, so there is no row to negotiate and nothing reflows. What it does to the path under it is the whole question, so here are the two honest ways to do it.</p>
+    <div class="lbl">O1 · Plain overlay, short path — nothing is hidden</div>
+    <div id="o1a"></div>
+    <div class="lbl">O1 · Plain overlay, deep path — the tail of the path slides under the chip</div>
+    <div id="o1b"></div>
+    <div class="lbl">O2 · Compact at rest — a small mark that reserves its slot, so nothing is covered</div>
+    <div id="o2a"></div>
+    <div class="lbl">O2 · …and on hover or keyboard focus it opens over the path (pinned open here; hover the one above to try it)</div>
+    <div id="o2b"></div>
+    <div class="lbl">Try both while you resize</div>
+    <div class="modes" role="group" aria-label="Overlay style"><button class="mode on" data-mode="o1">O1 · Plain overlay</button><button class="mode" data-mode="o2">O2 · Compact, opens on hover</button></div>
+    <div id="o3"></div>
+    <p class="note">O1 gives the strongest signal at all times but covers the end of a long path, and the end is the most useful part (the parent folder and the current item). The path fades out under the chip instead of colliding with it, but the text is still gone. O2 covers nothing at rest and only covers the path while you are pointing at the chip, at the cost of a quieter chip until then. Touch has no hover, so on touch the mark opens the menu with the same content.</p>
   </section>
 
   <section id="w">
@@ -227,12 +252,6 @@ html[data-theme=dark] .btn.pri{color:#0f1f12}
     <div class="lbl">One very long name (nothing to fold)</div>
     <div id="l2"></div>
     <p class="note">Two steps are visible jumps: when the chip shrinks to its mark, and when it leaves for its own line, the path unfolds into the room that frees up (and on its own line the header grows by one line). Each happens at one fixed width, so dragging back and forth crosses the same line, never flickers.</p>
-  </section>
-
-  <section id="b">
-    <h2>B · Banner under the breadcrumb <span class="tag alt">Alternative</span></h2>
-    <p class="cap">More room and more explicit, but it is a full new row on every AI-written note, so the document starts lower. Cannot block itself because it is in the flow.</p>
-    <div id="b1"></div>
   </section>
 
   <section id="c">
@@ -319,7 +338,7 @@ function menu(v,kind){
     : `<button data-toast="Mockup: would bring ${n} to the front">${svg(I.up,13)}Switch to ${n}</button><button>${svg(I.link,13)}Link this chat…</button>`;
   return `<div class="menu" role="menu">${open}<button>${svg(I.eye,13)}Details<span class="hint">right sidebar</span></button><hr><button>Clear link</button></div>`;
 }
-function chip(v,kind,pinned){
+function chip(v,kind,pinned,xp){
   const n=NAME[v], mk=`<span class="mk">${svg(MK[v],11)}</span>`;
   const full = kind==='link' ? `Back to ${n} thread` : `Written by ${n}, Dec 17 at 2:14 pm`;
   let segs;
@@ -331,28 +350,27 @@ function chip(v,kind,pinned){
   }
   segs+=`<button class="seg more" data-act="menu" aria-haspopup="menu" aria-label="Chat link options">${svg(I.chevd,12)}</button>`;
   /* the accessible name never shortens, only the visible text does */
-  return `<div class="chipwrap v-${v}${pinned?' open pinned':''}"><div class="chip" role="group" aria-label="${full}">${segs}</div>${menu(v,kind)}</div>`;
+  return `<div class="chipwrap v-${v}${pinned?' open pinned':''}${xp?' xp':''}"><div class="chip" role="group" aria-label="${full}">${segs}</div>${menu(v,kind)}</div>`;
 }
 function toolbar(extra){
   const ic=TB.map((k,i)=>`<button aria-label="${k}" class="${i>3?'opt':''} ${i>6?'opt2':''}">${svg(I[k])}</button>`).join('');
   return `<div class="tb">${extra||''}${ic}</div>`;
 }
-function pane({v,kind,width,resizable,pinned,gap,banner,tbMark,none,id,path=SHORT,title,readout}){
+function pane({v,kind,width,resizable,pinned,gap,tbMark,none,id,path=SHORT,title,readout,ovl,xp}){
   const w = width?`style="width:${width}px"`:'';
-  const cls = 'pane'+(resizable?' resizable':'')+(v?' v-'+v:'');
-  const chipHtml = none?'':(banner||tbMark?'':chip(v,kind,pinned));
+  const cls = 'pane'+(resizable?' resizable':'')+(v?' v-'+v:'')+(ovl?' ovl '+ovl:'');
+  const chipHtml = none?'':(tbMark?'':chip(v,kind,pinned,xp));
   let mkbtn='';
   if(tbMark){
     const n=NAME[v];
     mkbtn=`<div class="chipwrap v-${v} open pinned" style="margin-left:0"><button class="mkbtn" data-act="menu" aria-label="Chat details" title="Written by ${n}"><span class="mk" style="width:20px;height:20px">${svg(MK[v],13)}</span></button>
       <div class="pop"><h4>Drafted by ${n}</h4><p>Dec 17, 2:14 pm · desktop app</p><div class="acts"><button class="btn pri" data-toast="Mockup: would bring ${n} to the front">${svg(I.up,13)}Switch to ${n}</button><button class="btn">Link this chat…</button></div><p style="margin:10px 0 0"><a href="#" onclick="return false" style="color:inherit">Details</a> · <a href="#" onclick="return false" style="color:inherit">Clear</a></p></div></div>`;
   }
-  const bn = banner?`<div class="banner v-${v}"><span class="mk">${svg(MK[v],11)}</span><span><b>Drafted by ${NAME[v]}</b> in a chat · Dec 17, 2:14 pm</span><span class="sp"></span><button class="btn" data-toast="Mockup: would bring ${NAME[v]} to the front">Switch to ${NAME[v]} ${svg(I.up,12)}</button><button class="btn">Details</button></div>`:'';
   const ghost = none?`<span class="ghostchip">not shown to anyone else</span>`:'';
   const h1 = title || path[path.length-1];
   return `<div class="${cls}" data-chip="full" data-own="false" ${w} ${id?`id="${id}"`:''}><div class="hdr">
     <div class="titlerow"><h1 title="${h1}">${h1}</h1>${toolbar(mkbtn)}</div>
-    <div class="crumbrow"><nav class="crumbs" aria-label="File path">${crumbs(path)}</nav>${chipHtml}${ghost?`<div class="chipwrap">${ghost}</div>`:''}</div>${bn}
+    <div class="crumbrow"><nav class="crumbs" aria-label="File path">${crumbs(path)}</nav>${chipHtml}${ghost?`<div class="chipwrap">${ghost}</div>`:''}</div>
   </div><div class="bodyg ${gap?'gap':''}"><div class="g"></div><div class="g" style="width:92%"></div><div class="g" style="width:76%"></div><div class="g" style="width:84%"></div></div></div>${readout?'<div class="readout"></div>':''}`;
 }
 
@@ -385,7 +403,34 @@ function overflows(pane){
   const row=pane.querySelector('.crumbrow'), cr=pane.querySelector('.crumbs');
   return cr.scrollWidth>cr.clientWidth+1 || row.scrollWidth>row.clientWidth+1;
 }
+function fitOverlay(pane){
+  const row=pane.querySelector('.crumbrow'), cr=pane.querySelector('.crumbs'), cw=row.querySelector(':scope>.chipwrap');
+  const n=pane.querySelectorAll('.crumbs .cs').length+1, maxH=Math.max(0,n-2);
+  const o2=pane.classList.contains('o2');
+  pane.dataset.own='false'; pane.classList.remove('squeeze');
+  // chip size: O1 picks the largest form that takes at most half the row; O2 always rests as the mark
+  let level='icon';
+  if(!o2){ for(const l of ['full','short','icon']){ pane.dataset.chip=l; if(cw.offsetWidth<=row.clientWidth*0.5){level=l;break} } }
+  pane.dataset.chip=o2?'icon':level;
+  const xp=cw.classList.contains('xp'); if(o2&&xp) cw.classList.remove('xp');
+  const chipW=cw.offsetWidth; if(o2&&xp) cw.classList.add('xp');
+  pane.style.setProperty('--chipw',chipW+'px');
+  // the path folds only against what it can actually use: the full row (O1) or the row minus the resting slot (O2)
+  const c=choose(ladder(false,maxH),cfg=>{applyCfg(pane,cfg);return cr.scrollWidth<=cr.clientWidth+1});
+  applyCfg(pane,c);
+  pane.dataset.chip=o2?'icon':level;
+  const ro=pane.nextElementSibling;
+  if(ro&&ro.classList.contains('readout')){
+    const content=[...cr.children].reduce((a,e)=>a+e.offsetWidth,0);
+    const under=Math.max(0,Math.round(content-(row.clientWidth-chipW-8)));
+    const fold=c.hidden?` · path folded ${c.hidden}`:'';
+    ro.textContent=o2
+      ? `Overlay O2 → rests as mark only, reserves ${chipW}px${fold} · opens over the path on hover or focus`
+      : `Overlay O1 → chip: ${level==='full'?'whole':level==='short'?'words dropped':'mark only'}${fold} · `+(under>0?`about ${under}px of the path sits under the chip`:'nothing is hidden');
+  }
+}
 function fit(pane){
+  if(pane.classList.contains('ovl')) return fitOverlay(pane);
   const n=pane.querySelectorAll('.crumbs .cs').length+1, maxH=Math.max(0,n-2);
   const cfgs=ladder(!!pane.querySelector('.chip'),maxH);
   const c=choose(cfgs,cfg=>{applyCfg(pane,cfg);return !overflows(pane)});
@@ -405,10 +450,14 @@ put('a3',pane({v:'chatgpt',kind:'stamp'}));
 put('a4',pane({v:'codex',kind:'link',pinned:true,gap:true}));
 put('w0',pane({v:'claude',kind:'stamp',resizable:true,readout:true}));
 [[640,'w1'],[520,'w2'],[400,'w3'],[320,'w4']].forEach(([w,id])=>put(id,pane({v:'claude',kind:'stamp',width:w,readout:true})));
+put('o1a',pane({v:'claude',kind:'stamp',width:640,ovl:'o1',readout:true}));
+put('o1b',pane({v:'claude',kind:'stamp',width:640,path:LONG,ovl:'o1',readout:true}));
+put('o2a',pane({v:'claude',kind:'stamp',width:640,path:LONG,ovl:'o2',readout:true}));
+put('o2b',pane({v:'claude',kind:'stamp',width:640,path:LONG,ovl:'o2',xp:true,readout:true}));
+put('o3',pane({v:'claude',kind:'stamp',resizable:true,path:LONG,ovl:'o1',readout:true}));
 put('l0',pane({v:'claude',kind:'stamp',resizable:true,path:LONG,readout:true}));
 put('l1',[920,760,620,500,400,320].map(w=>`<div>${pane({v:'claude',kind:'stamp',width:w,path:LONG,readout:true})}</div>`).join(''));
 put('l2',pane({v:'claude',kind:'stamp',width:560,path:WORDY,readout:true}));
-put('b1',pane({v:'claude',kind:'stamp',banner:true}));
 put('c1',pane({v:'claude',kind:'stamp',tbMark:true,gap:true}));
 document.getElementById('n2').outerHTML=pane({v:'claude',kind:'stamp',none:true});
 
@@ -430,6 +479,8 @@ document.getElementById('theme').onclick=()=>{root.dataset.theme=root.dataset.th
 const toast=document.getElementById('toast');let tt;
 function say(t){toast.textContent=t;toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),2200)}
 document.addEventListener('click',e=>{
+  const md=e.target.closest('.mode');
+  if(md){const pn=document.querySelector('#o3 .pane');pn.classList.remove('o1','o2');pn.classList.add(md.dataset.mode);document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('on',b===md));fit(pn);return}
   const m=e.target.closest('[data-act=menu]');
   document.querySelectorAll('.chipwrap.open:not(.pinned)').forEach(x=>{if(!m||!x.contains(m))x.classList.remove('open')});
   if(m){const w=m.closest('.chipwrap');if(!w.classList.contains('pinned'))w.classList.toggle('open');return}
