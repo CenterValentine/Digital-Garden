@@ -27,6 +27,12 @@ export interface CensusStateDef {
   fromApp?: boolean;
   /** Wait for this before measuring. */
   ready?: string;
+  /**
+   * Something that arrives after the page looks finished (a list after its
+   * fetch, a banner after a status request). The capture waits up to 45s for it
+   * and FAILS without it, so a slow machine can't record the page a moment early.
+   */
+  settle?: string;
   /** The page is meant to have no text (the loading wait would otherwise never end). */
   expectEmpty?: boolean;
   /**
@@ -41,6 +47,8 @@ export interface CensusStateDef {
 
 const TREE_ROW = "[data-tree-node-id]";
 const EDITOR = ".ProseMirror";
+// the calendar list renders after /api/calendar/sources resolves (CalendarSettingsPage.tsx)
+const CALENDAR_LOADED = "text=/^Visible$/";
 
 const rowNamed = (page: Page, title: string) =>
   page.locator(TREE_ROW).filter({ hasText: title }).first();
@@ -79,7 +87,9 @@ export const CENSUS_STATES: CensusStateDef[] = [
   // ── The IDE ─────────────────────────────────────────────────────────────
   { name: "ide", route: "(authenticated)/content", path: () => "/content", ready: TREE_ROW },
   { name: "ide-note", route: "(authenticated)/content", path: (s) => `/content?content=${s.noteId}`, ready: EDITOR },
-  { name: "ide-folder", route: "(authenticated)/content", path: (s) => `/content?content=${s.folderId}`, fromApp: true, ready: TREE_ROW },
+  { name: "ide-folder", route: "(authenticated)/content", path: (s) => `/content?content=${s.folderId}`, fromApp: true, ready: TREE_ROW,
+    // the once-per-session "no model configured" banner (AiContextBanner.tsx), shown when its status request resolves
+    settle: "text=AI settings → Feature Routing" },
   {
     name: "ide-note:tree-hover",
     route: "(authenticated)/content",
@@ -114,11 +124,13 @@ export const CENSUS_STATES: CensusStateDef[] = [
     name: `settings/${p}`,
     route: `(authenticated)/settings/${p}`,
     path: () => `/settings/${p}`,
+    ...(p === "calendar" ? { settle: CALENDAR_LOADED } : {}),
   })),
   ...EXTENSION_IDS.map<CensusStateDef>((id) => ({
     name: `settings/extensions/${id}`,
     route: "(authenticated)/settings/extensions/[id]",
     path: () => `/settings/extensions/${id}`,
+    ...(id === "calendar" ? { settle: CALENDAR_LOADED } : {}),
   })),
 
   // ── Embedded and companion surfaces (browser extension, desktop, mobile) ──
