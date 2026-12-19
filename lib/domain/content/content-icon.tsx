@@ -40,8 +40,8 @@ const DEFAULT_TINT = "text-gray-600 dark:text-gray-400";
 export const FOLDER_TINT = "text-yellow-500/80";
 /** Databases have their own colour (the chat menu already drew them teal). */
 export const DATA_TINT = "text-teal-600 dark:text-teal-400";
-/** Notes and chats each have their own colour too (the tree's palette: see document-icons.ts TONE for the documents'). */
-export const NOTE_TINT = "text-fuchsia-600 dark:text-fuchsia-400";
+/** Notes and chats each have their own colour too (the tree's palette: see document-icons.ts TONE for the documents'). Notes wear the brand gold token (`--gold-primary`, a muted tan), since a note is the product; folders keep the brighter yellow so the two stay apart. */
+export const NOTE_TINT = "text-gold-dark dark:text-gold-primary";
 export const CHAT_TINT = "text-lime-600 dark:text-lime-400";
 const BASE_TINT: Record<string, string> = {
   folder: FOLDER_TINT,
