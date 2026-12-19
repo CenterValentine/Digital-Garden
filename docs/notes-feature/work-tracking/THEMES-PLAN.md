@@ -81,9 +81,14 @@ The ban starts in each region when that region's migration PR lands: a list of m
 - [x] `tests/e2e/census/`: in-page collector, state registry (routes × states), spec
 - [x] `scripts/census-diff.ts`: compares against the baseline, enforces the three PR types and the ratchets, and writes a markdown report
 - [x] `scripts/validate-census-coverage.ts`: every page route is covered or listed with a reason (in `build`)
-- [x] Baselines from `main`, committed
+- [x] Baselines committed. **CI owns them**: a baseline made on a Mac never reproduces on Linux (fonts, rasterization, timing). To regenerate, add the `census:rebaseline` label; CI writes the baseline, re-checks it against itself, and uploads the `census-baseline` artifact to commit. Remove the label before pushing it.
 - [x] Pixel sampling for glass, image and overlay backgrounds; off-screen text scrolled into view (measured coverage 22% → 99%)
-- [ ] Determinism: two back-to-back runs give identical output (not yet run against this baseline)
+- [~] Determinism: CI wrote the baseline and its same-job re-check found zero differences (run 50509319000). Still owed: two normal PR runs from the committed baseline, each showing zero differences.
+- [x] Known coverage gaps (the census cannot see these yet):
+  - the AI-context banner in the folder view (a dev-build double fetch makes it blink, so the census marks it already shown)
+  - live collaboration states (collab doesn't connect in CI, so notes are measured on the local-fallback path)
+  - `ide-focus`'s right-panel skeleton never resolves (harness or app bug, undetermined)
+  - 43 page routes are listed in `tests/e2e/census/uncovered.ts` with reasons
 - [x] `.github/workflows/color-census.yml`: Postgres service container, migrations, census on styling PRs and nightly
 
 ### Step 1: The machinery (`census:identical`)
