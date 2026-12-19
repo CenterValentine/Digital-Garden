@@ -33,7 +33,13 @@ const fixture: CensusFixture | null = enabled
   : null;
 
 // Transitions and animations would let us sample a color mid-fade.
-const FREEZE_MOTION = `*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important}`;
+// nextjs-portal is the dev server's own overlay (the corner badge that spins
+// while a route compiles, error toasts). It is not the app, and it animates in
+// a shadow root the rule above can't reach, so a light page sampled as
+// #333333 in one run and #fcfcfc in the next.
+const FREEZE_MOTION = `*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important}nextjs-portal{display:none!important}`;
+
+const EDITOR_SELECTOR = ".ProseMirror";
 
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -292,6 +298,20 @@ test.describe("color census", () => {
         // The IDE keeps sockets open, so networkidle may never arrive; cap it.
         await page.waitForLoadState("networkidle", { timeout: 8_000 }).catch(() => {});
         await page.evaluate(() => document.fonts.ready);
+        // IDE note views show the note title (and, when live sync isn't up, a
+        // collaboration notice) only once the collaboration bootstrap resolves.
+        // On a Mac it connects at once; the CI runner's browser has not been
+        // seen to connect, so the app falls back to saved content after
+        // BOOTSTRAP_LOCAL_FALLBACK_MS (25s, lib/domain/collaboration/runtime.ts).
+        // A capture before that moment and one after it differ, so wait for the
+        // settled state: the title on screen. Best effort, never fails a capture.
+        if (def.route.startsWith("(authenticated)/content") && (await page.locator(EDITOR_SELECTOR).count()) > 0) {
+          await page
+            .getByText("Census Fixture", { exact: true })
+            .first()
+            .waitFor({ state: "visible", timeout: 60_000 })
+            .catch(() => {});
+        }
         if (def.act) await def.act(page);
 
         const isDark = await page.evaluate(() => document.documentElement.classList.contains("dark"));
