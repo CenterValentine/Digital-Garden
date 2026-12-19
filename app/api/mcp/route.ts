@@ -14,6 +14,7 @@
 import { createMcpHandler, withMcpAuth } from "mcp-handler";
 import { withRouteTrace } from "@/lib/core/logger";
 import { verifyMcpBearer } from "@/lib/domain/mcp/auth";
+import { probeMcpRequest } from "@/lib/domain/mcp/chat-provenance-probe";
 import { PROTECTED_RESOURCE_METADATA_PATH } from "@/lib/domain/mcp/oauth/discovery";
 import { createGardenMcpServer, GARDEN_HANDLER_OPTIONS } from "@/lib/domain/mcp/server";
 
@@ -32,7 +33,12 @@ const authed = withMcpAuth(handler, verifyMcpBearer, {
 // open logger spans (trash, move, publish), and a span outside a trace throws.
 // Without this, any MCP tool calling one of them failed with an internal error.
 function traced(req: Request): Promise<Response> {
-  return withRouteTrace(req, { route: "/api/mcp" }, () => authed(req));
+  return withRouteTrace(req, { route: "/api/mcp" }, () => {
+    // P4-0 spike (CHAT-PROVENANCE-PLAN): off unless CHAT_PROVENANCE_PROBE=1.
+    // Works on a clone of the body, so it cannot change what `authed` reads.
+    probeMcpRequest(req);
+    return authed(req);
+  });
 }
 
 export { traced as GET, traced as POST, traced as DELETE };
