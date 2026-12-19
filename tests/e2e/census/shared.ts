@@ -9,7 +9,16 @@
  *   - Disabled controls are recorded but exempt (WCAG allows it).
  */
 import { resolve } from "node:path";
-import { APCAcontrast, sRGBtoY } from "apca-w3";
+import {
+  APCA_CONTENT_MIN,
+  APCA_FINE_MIN,
+  WCAG_TEXT_MIN,
+  apcaLc,
+  wcagRatio,
+} from "@/lib/design/palettes/contrast";
+
+// One definition of "readable", shared with the palette gate.
+export { APCA_CONTENT_MIN, APCA_FINE_MIN, WCAG_TEXT_MIN, apcaLc, wcagRatio };
 
 /** Bump when the fixture content in scripts/census-fixture.ts changes. */
 export const FIXTURE_VERSION = 1;
@@ -19,10 +28,6 @@ export const CENSUS_FORMAT = 1;
 export const CENSUS_SESSION_FILE = resolve(process.cwd(), ".local/census/session.json");
 export const CENSUS_BASELINE_DIR = resolve(process.cwd(), "tests/e2e/census/baseline");
 export const CENSUS_OUTPUT_DIR = resolve(process.cwd(), "test-results/census");
-
-export const WCAG_TEXT_MIN = 4.5;
-export const APCA_CONTENT_MIN = 45;
-export const APCA_FINE_MIN = 30;
 
 export interface CensusSession {
   fixtureVersion: number;
@@ -73,24 +78,6 @@ export type EntryStatus = "pass" | "fail" | "unmeasurable" | "exempt";
 
 const hex = (rgb: [number, number, number]) =>
   "#" + rgb.map((v) => v.toString(16).padStart(2, "0")).join("");
-
-function luminance([r, g, b]: [number, number, number]): number {
-  const lin = (v: number) => {
-    const c = v / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-}
-
-export function wcagRatio(fg: [number, number, number], bg: [number, number, number]): number {
-  const a = luminance(fg);
-  const b = luminance(bg);
-  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-}
-
-export function apcaLc(fg: [number, number, number], bg: [number, number, number]): number {
-  return Number(APCAcontrast(sRGBtoY(fg), sRGBtoY(bg)));
-}
 
 export function measure(raw: {
   text: string;
