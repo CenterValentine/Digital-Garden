@@ -3751,6 +3751,21 @@ function ApprovalPreview({
     return <DocumentApprovalPreview toolName={toolName} args={args} str={str} />;
   }
 
+  // A workspace's description: the user approves the exact new text.
+  if (toolName === "update_workspace_description") {
+    return (
+      <div className="mx-3 mb-1.5 rounded-md border border-black/10 bg-white/70 px-3 py-1.5 text-[11px] leading-snug dark:border-white/10 dark:bg-black/25">
+        <div className="font-semibold">
+          New description for &ldquo;{str("workspaceId") ?? "a workspace"}&rdquo;
+        </div>
+        <div className="mt-0.5 whitespace-pre-wrap">{str("description") ?? ""}</div>
+        <div className="mt-0.5 text-gray-500 dark:text-gray-400">
+          The old text is kept; you can restore it in Workspace settings.
+        </div>
+      </div>
+    );
+  }
+
   return <ApprovalPreviewRest toolName={toolName} args={args} a={a} str={str} />;
 }
 

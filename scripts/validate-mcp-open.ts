@@ -111,7 +111,7 @@ const reasons: LinkReason[] = ["off", "no-window", "full", "unavailable"];
 const linkTexts = reasons.map((reason) => describeOpenOutcome({ outcome: "link", reason, title: "Trip plan" }));
 check(new Set(linkTexts).size === 4, "each reason a request ends in a link has its own words");
 check(linkTexts.every((t) => /link below/.test(t)), "every link outcome points at the link");
-check(/turned off/.test(linkTexts[0]) && /No garden window/.test(linkTexts[1]) && /several open requests/.test(linkTexts[2]) && /can't reach/.test(linkTexts[3]), "each reason is named");
+check(/Don.t open anything/.test(linkTexts[0]) && /No garden window/.test(linkTexts[1]) && /several open requests/.test(linkTexts[2]) && /can't reach/.test(linkTexts[3]), "each reason is named");
 check(![queuedAlways, queuedAsk, ...linkTexts].some((t) => /\bhas opened\b|\bwas opened\b(?! ?\))|\bis now open\b/i.test(t.replace("nothing was opened", ""))), "no outcome claims the note opened");
 
 // ── 3. The inbox ──────────────────────────────────────────────────────────────
@@ -181,7 +181,7 @@ check(/aiOpen:\s*z\.enum\(AI_OPEN_VALUES\)\.optional\(\)/.test(validation), "the
 check(/aiOpen:\s*DEFAULT_AI_OPEN/.test(validation), "DEFAULT_SETTINGS carries the default");
 const page = read("app/(authenticated)/settings/links/page.tsx");
 for (const value of AI_OPEN_VALUES) check(new RegExp(`value:\\s*"${value}"`).test(page), `the settings page offers "${value}"`);
-const rowTag = /<SettingRow\s+label="Let AI open notes on its own"[\s\S]*?>/.exec(page)?.[0] ?? "";
+const rowTag = /<SettingRow\s+label="When an AI wants to show you a note"[\s\S]*?>/.exec(page)?.[0] ?? "";
 check(/\binfo=/.test(rowTag), "the setting carries an (i) explanation");
 check(/setLinksSettings\(\{ aiOpen: next \}\)/.test(page), "changing it sends only its own delta");
 

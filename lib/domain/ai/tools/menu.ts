@@ -62,6 +62,7 @@ export const TOOL_MENU: Readonly<Record<string, ToolMenuEntry>> = {
   rename_note: { family: "writing", selectWhen: "Change an item's title" },
   create_folder: { family: "writing", selectWhen: "Create a folder to hold new items" },
   create_shortcut: { family: "writing", selectWhen: "Place an alias to an existing item somewhere else in the tree" },
+  update_workspace_description: { family: "writing", selectWhen: "Rewrite a workspace's description — only when the user asked or agreed" },
   create_docx: { family: "writing", selectWhen: "Produce a .docx file the user can download" },
   read_docx_template: { family: "writing", selectWhen: "See which document templates exist, or the fields one of them needs" },
   fill_docx_template: { family: "writing", selectWhen: "Produce a .docx from one of the user's own templates, keeping its layout" },
@@ -140,6 +141,8 @@ export const TOOL_MENU: Readonly<Record<string, ToolMenuEntry>> = {
 
   // ── dialog ─────────────────────────────────────────────────────────────
   ask_user: { family: "dialog", selectWhen: "Ask a blocking question only the user can answer" },
+  list_workspaces: { family: "dialog", selectWhen: "See which workspaces the user has and what each is for, before offering to show them something" },
+  open_content: { family: "dialog", selectWhen: "Offer to show the user content in the workspace where it belongs — offer first, open when they say yes" },
   notify_user: { family: "dialog", selectWhen: "Tell the user something mid-task without stopping" },
   finish_with_summary: { family: "dialog", selectWhen: "Close a long task with a structured summary" },
   plan: { family: "dialog", selectWhen: "Lay out the steps of a multi-step task before doing it" },

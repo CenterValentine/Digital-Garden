@@ -65,6 +65,9 @@ export const BASE_TOOL_IDS = [
   "generate_image",
   "generate_speech",
   "notify_user",
+  "list_workspaces",
+  "open_content",
+  "update_workspace_description",
 ] as const;
 
 export type BaseToolId = (typeof BASE_TOOL_IDS)[number];
@@ -186,6 +189,21 @@ export const BASE_TOOL_METADATA: Record<BaseToolId, BaseToolMeta> = {
       "Convert text to spoken audio using OpenAI, ElevenLabs, or Google text-to-speech voices",
     callsAi: true,
     requiredCapabilities: ["speech"],
+  },
+  list_workspaces: {
+    name: "List Workspaces",
+    description:
+      "See which workspaces you have and what each is for, so related content is kept together (workspaces you hide from AI are not shown)",
+  },
+  open_content: {
+    name: "Open Content",
+    description:
+      "Offer to show you content in the right workspace. What it does is up to Settings → Links & Desktop → \"AI opening notes\"; when that is off, this tool is not available",
+  },
+  update_workspace_description: {
+    name: "Update Workspace Description",
+    description:
+      "Rewrite a workspace's description when you ask. You approve the new text first, and the old text is kept so you can restore it",
   },
   notify_user: {
     name: "Notify User",
