@@ -159,7 +159,7 @@ function worseEntry(a: CensusEntry, b: CensusEntry): CensusEntry {
  * can't see them coming, a quiet window can. Capped, so a page that never
  * stops changing (a ticking clock) still gets measured.
  */
-async function waitForQuiet(page: Page, quietMs = 3000, capMs = 12_000): Promise<void> {
+async function waitForQuiet(page: Page, quietMs = 5000, capMs = 15_000): Promise<void> {
   await page.evaluate(
     ({ quietMs: q, capMs: c }) =>
       new Promise<void>((resolve) => {
@@ -262,8 +262,13 @@ test.describe("color census", () => {
       await context.addInitScript(
         ({ theme, css }) => {
           try {
-            // Shown once per browser session; a retry in the same context must still see it.
-            sessionStorage.removeItem("dg:studio-ai-context-banner-shown");
+            // The "no model configured" banner (ContextAiPanel / AiContextBanner)
+            // is shown by whichever of TWO dev-mode status requests (React
+            // StrictMode runs the effect twice) resolves first and hidden by
+            // the second ("already shown this session"), so it exists only in
+            // the gap between them. Mark it shown so it never appears: it is
+            // NOT covered by the census (a production build would show it once).
+            sessionStorage.setItem("dg:studio-ai-context-banner-shown", "1");
           } catch {
             /* storage blocked */
           }
@@ -310,13 +315,13 @@ test.describe("color census", () => {
         // seen to connect, so the app falls back to saved content after
         // BOOTSTRAP_LOCAL_FALLBACK_MS (25s, lib/domain/collaboration/runtime.ts).
         // A capture before that moment and one after it differ, so wait for the
-        // settled state: the title on screen. Best effort, never fails a capture.
+        // settled state: the title on screen. Required: a capture without it is
+        // a capture of a note that never finished loading.
         if (def.route.startsWith("(authenticated)/content") && (await page.locator(EDITOR_SELECTOR).count()) > 0) {
           await page
             .getByText("Census Fixture", { exact: true })
             .first()
-            .waitFor({ state: "visible", timeout: 60_000 })
-            .catch(() => {});
+            .waitFor({ state: "visible", timeout: 75_000 });
         }
         if (def.settle) await page.locator(def.settle).first().waitFor({ state: "visible", timeout: 45_000 });
         if (def.act) await def.act(page);

@@ -48,7 +48,7 @@ jobs:
   census:
     # Pinned for Playwright's Chromium (see publishing-visual.yml).
     runs-on: ubuntu-24.04
-    timeout-minutes: 70
+    timeout-minutes: 90
     services:
       postgres:
         image: postgres:16-alpine

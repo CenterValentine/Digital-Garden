@@ -87,9 +87,7 @@ export const CENSUS_STATES: CensusStateDef[] = [
   // ── The IDE ─────────────────────────────────────────────────────────────
   { name: "ide", route: "(authenticated)/content", path: () => "/content", ready: TREE_ROW },
   { name: "ide-note", route: "(authenticated)/content", path: (s) => `/content?content=${s.noteId}`, ready: EDITOR },
-  { name: "ide-folder", route: "(authenticated)/content", path: (s) => `/content?content=${s.folderId}`, fromApp: true, ready: TREE_ROW,
-    // the once-per-session "no model configured" banner (AiContextBanner.tsx), shown when its status request resolves
-    settle: "text=AI settings → Feature Routing" },
+  { name: "ide-folder", route: "(authenticated)/content", path: (s) => `/content?content=${s.folderId}`, fromApp: true, ready: TREE_ROW },
   {
     name: "ide-note:tree-hover",
     route: "(authenticated)/content",
