@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chat provenance — header mockups (Sprint 79)</title>
+<!--
+  MOCKUP ONLY. Nothing here is wired to the app. Colours are the app's real
+  tokens (app/globals.css :root and .dark), the layout copies the real header
+  band (components/content/content/MainPanelContent.tsx title row +
+  ContentPathBreadcrumb.tsx), and the marks are PLACEHOLDERS, not vendor logos.
+  Plan: ../CHAT-PROVENANCE-PLAN.md
+-->
+<style>
+*{box-sizing:border-box}
+:root{
+  /* page chrome (outside the simulated app) */
+  --page:#f1f2f5; --page-fg:#171717; --soft:#52525b; --rule:rgba(23,23,23,.12);
+  /* the app's real tokens */
+  --app-bg:#ffffff; --fg:#171717; --card:#ffffff; --muted:#ececf0; --muted-fg:#717182;
+  --border:rgba(70,94,115,.2); --primary:#465E73; --ring:#49A657;
+  /* chip (role-based, born-compliant: no dark: utilities, no translucent fills) */
+  --chip-bg:#eef1f4; --chip-bd:rgba(70,94,115,.32); --chip-hover:#e0e7ee; --chip-fg:#171717;
+  /* menus (the real breadcrumb overflow menu: white / #1a1a1a) */
+  --menu-bg:#ffffff; --menu-bd:rgba(0,0,0,.1); --menu-fg:#374151; --menu-hover:rgba(0,0,0,.05); --menu-soft:#6b7280;
+  --ok:#1a7f4b; --warn:#9a5b00;
+}
+html[data-theme=dark]{
+  color-scheme:dark;
+  --page:#2f4152; --page-fg:#E5D4B0; --soft:#d6c8a6; --rule:rgba(229,212,176,.2);
+  --app-bg:#465E73; --fg:#E5D4B0; --card:#2D4A4B; --muted:#5A7A7A; --muted-fg:#7A9A9A;
+  --border:rgba(229,212,176,.28); --primary:#49A657; --ring:#81C784;
+  --chip-bg:#2D4A4B; --chip-bd:rgba(229,212,176,.38); --chip-hover:#386062; --chip-fg:#E5D4B0;
+  --menu-bg:#1a1a1a; --menu-bd:rgba(255,255,255,.1); --menu-fg:#e5e7eb; --menu-hover:rgba(255,255,255,.08); --menu-soft:#9ca3af;
+  --ok:#7ddba0; --warn:#f3c26b;
+}
+body{margin:0;font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--page);color:var(--page-fg)}
+button{font:inherit}
+.wrap{max-width:1020px;margin:0 auto;padding:24px 20px 96px}
+.top{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;justify-content:space-between;padding:12px 20px;margin:0 -20px 8px;background:var(--page);border-bottom:1px solid var(--rule)}
+.top h1{font-size:16px;margin:0}
+.top nav{display:flex;gap:14px;font-size:13px}
+.top a{color:var(--page-fg)}
+.themebtn{border:1px solid var(--rule);background:transparent;color:var(--page-fg);border-radius:999px;padding:5px 12px;cursor:pointer;font-size:13px}
+.themebtn:hover{background:var(--rule)}
+.intro{max-width:760px;color:var(--soft);margin:14px 0 4px}
+section{margin:40px 0}
+section>h2{font-size:17px;margin:0 0 4px;display:flex;align-items:center;gap:10px}
+.cap{color:var(--soft);font-size:13px;margin:0 0 14px;max-width:820px}
+.tag{font-size:11px;font-weight:600;letter-spacing:.02em;padding:2px 9px;border-radius:999px;border:1px solid var(--rule)}
+.tag.rec{color:var(--ok);border-color:currentColor}
+.tag.alt{color:var(--soft)}
+.lbl{font-size:12px;font-weight:600;color:var(--soft);margin:18px 0 6px;text-transform:uppercase;letter-spacing:.06em}
+.stack{display:flex;flex-direction:column;gap:16px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:820px){.row2{grid-template-columns:1fr}}
+
+/* ---------- simulated pane ---------- */
+.pane{container-type:inline-size;container-name:pane;position:relative;z-index:0;background:var(--app-bg);color:var(--fg);border:1px solid var(--border);border-radius:10px;max-width:100%}
+.pane.resizable{resize:horizontal;overflow:auto;min-width:240px;width:700px}
+.hdr{padding:16px 20px 10px}
+.titlerow{display:flex;align-items:center;gap:12px;min-width:0}
+.titlerow h1{font-size:30px;line-height:1.15;font-weight:600;margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb{display:flex;align-items:center;gap:2px;margin-left:auto;flex:0 0 auto}
+.tb>button,.tb .mkbtn{all:unset;box-sizing:border-box;width:28px;height:28px;display:grid;place-items:center;border-radius:6px;color:var(--muted-fg);cursor:pointer}
+.tb>button:hover,.tb .mkbtn:hover{background:var(--muted);color:var(--fg)}
+.tb>button:focus-visible,.tb .mkbtn:focus-visible,.crumb:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.tb .mkbtn{color:var(--vc)}
+.crumbrow{display:flex;align-items:center;gap:8px;margin-top:4px;min-height:22px}
+.crumbs{display:flex;align-items:center;flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;font-size:12px;color:var(--muted-fg)}
+.crumb{all:unset;box-sizing:border-box;padding:2px 4px;border-radius:4px;cursor:pointer;flex:0 0 auto}
+.crumb.cur{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.crumb:hover{background:var(--muted);color:var(--fg)}
+.chev{display:inline-flex;opacity:.6;flex:0 0 auto}
+.bodyg{padding:6px 20px 22px}
+.g{height:9px;border-radius:5px;background:var(--muted);opacity:.65;margin:11px 0}
+.gap{min-height:150px}
+
+/* ---------- the chip ---------- */
+.v-claude{--vc:#C4623F}.v-codex{--vc:#3F5FD8}.v-chatgpt{--vc:#0E8A6A}
+html[data-theme=dark] .v-claude{--vc:#F2A98A}
+html[data-theme=dark] .v-codex{--vc:#B4C0FF}
+html[data-theme=dark] .v-chatgpt{--vc:#6FE3BD}
+.chipwrap{position:relative;flex:0 0 auto;margin-left:auto}
+.chip{display:inline-flex;align-items:stretch;height:22px;border:1px solid var(--chip-bd);background:var(--chip-bg);color:var(--chip-fg);border-radius:999px;font-size:12px;line-height:1;overflow:hidden}
+.chip .seg{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;padding:0 9px;cursor:pointer;white-space:nowrap}
+.chip .seg:hover{background:var(--chip-hover)}
+.chip .seg:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.chip .seg+.seg{border-left:1px solid var(--chip-bd)}
+.chip .seg.main{padding-left:4px}
+.chip .seg.more{padding:0 6px}
+.chip b{font-weight:600}
+.mk{width:16px;height:16px;border-radius:50%;display:inline-grid;place-items:center;flex:0 0 auto;color:var(--vc);background:color-mix(in srgb,var(--vc) 16%,transparent)}
+.t-mid{display:none}
+
+/* the collapse rules the real component would use (container queries on the pane) */
+@container pane (max-width:640px){ .t-prefix{display:none} }
+@container pane (max-width:520px){ .t-full{display:none} .t-mid{display:inline} .t-meta{display:none} .tb .opt{display:none} }
+@container pane (max-width:420px){ .t-mid,.t-act{display:none} .titlerow h1{font-size:24px} }
+@container pane (max-width:340px){ .crumbrow{flex-wrap:wrap} .crumbrow .crumbs{flex-basis:100%} .chipwrap{margin-left:0;margin-top:4px} .tb .opt2{display:none} }
+
+/* ---------- menus & popovers ---------- */
+.menu,.pop{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:30;border-radius:10px;border:1px solid var(--menu-bd);background:var(--menu-bg);color:var(--menu-fg);box-shadow:0 12px 32px rgba(0,0,0,.24);font-size:12px}
+.menu{min-width:236px;padding:4px 0}
+.open>.menu,.open>.pop{display:block}
+.menu button{all:unset;box-sizing:border-box;display:flex;width:100%;align-items:center;gap:8px;padding:7px 12px;cursor:pointer;color:var(--menu-fg)}
+.menu button:hover,.menu button:focus-visible{background:var(--menu-hover)}
+.menu hr{border:0;border-top:1px solid var(--menu-bd);margin:4px 0}
+.menu .hint{margin-left:auto;color:var(--menu-soft);font-size:11px}
+.pop{width:272px;padding:12px}
+.pop h4{margin:0 0 2px;font-size:13px}
+.pop p{margin:0 0 10px;color:var(--menu-soft)}
+.btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:7px;border:1px solid var(--menu-bd);cursor:pointer;font-size:12px;color:var(--menu-fg)}
+.btn:hover{background:var(--menu-hover)}
+.btn.pri{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+html[data-theme=dark] .btn.pri{color:#0f1f12}
+.btn:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.pop .acts{display:flex;gap:6px;flex-wrap:wrap}
+
+/* ---------- option B: banner ---------- */
+.banner{display:flex;align-items:center;gap:10px;margin-top:10px;padding:7px 10px 7px 12px;border-radius:8px;border:1px solid var(--chip-bd);border-left:3px solid var(--vc);background:var(--chip-bg);font-size:12px;color:var(--chip-fg);flex-wrap:wrap}
+.banner .sp{flex:1}
+.banner .btn{background:transparent;border-color:var(--chip-bd);color:var(--chip-fg);padding:4px 10px}
+.banner .btn:hover{background:var(--chip-hover)}
+
+/* ---------- never-appears frames ---------- */
+.ghostchip{display:inline-flex;align-items:center;height:22px;padding:0 10px;border-radius:999px;border:1px dashed var(--muted-fg);color:var(--muted-fg);font-size:11px}
+.public{background:#fff;color:#1b1b1b;border:1px solid rgba(0,0,0,.14);border-radius:10px;overflow:hidden}
+.public .bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#f3f3f3;border-bottom:1px solid rgba(0,0,0,.1);font-size:12px;color:#555}
+.public .bar i{width:9px;height:9px;border-radius:50%;background:#d0d0d0;display:inline-block}
+.public .url{background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:6px;padding:2px 10px;flex:1}
+.public .pg{padding:22px 26px 26px}
+.public h3{font:600 28px/1.15 Georgia,"Times New Roman",serif;margin:0 0 6px}
+.public .g{background:#e5e5e5}
+.pline{display:flex;align-items:center;gap:8px;margin-top:4px;min-height:22px;font-size:12px;color:#707070}
+
+/* ---------- admin card ---------- */
+.admin{background:var(--card);color:var(--fg);border:1px solid var(--border);border-radius:12px;padding:6px 20px}
+.arow{display:flex;gap:18px;align-items:flex-start;padding:16px 0;border-bottom:1px solid var(--border)}
+.arow:last-child{border-bottom:0}
+.arow h3{font-size:14px;margin:0 0 3px}
+.arow p{margin:0;font-size:12.5px;color:var(--fg);opacity:.86;max-width:560px}
+.sw{all:unset;box-sizing:border-box;flex:0 0 auto;margin-left:auto;width:42px;height:24px;border-radius:999px;background:var(--muted);position:relative;cursor:pointer;border:1px solid var(--border)}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .15s}
+.sw[aria-checked=true]{background:var(--primary)}
+.sw[aria-checked=true]::after{transform:translateX(18px)}
+.sw:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.state{font-size:12px;margin-top:8px;font-weight:600}
+
+/* ---------- paste assist ---------- */
+.card{position:relative;display:block;width:100%;max-width:360px;padding:14px;border-radius:12px;border:1px solid var(--menu-bd);background:var(--menu-bg);color:var(--menu-fg);box-shadow:0 8px 24px rgba(0,0,0,.16);font-size:12px}
+.card h4{margin:0 0 4px;font-size:13px}
+.card p{margin:0 0 10px;color:var(--menu-soft)}
+.card code{font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--menu-hover);padding:2px 6px;border-radius:5px;color:var(--menu-fg);word-break:break-all}
+.card.err h4{color:var(--warn)}
+
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#171717;color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;transition:.2s;z-index:99}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.note{font-size:12.5px;color:var(--soft);border-left:3px solid var(--rule);padding:2px 0 2px 12px;margin:14px 0 0;max-width:820px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>Chat provenance — header mockups</h1>
+    <nav><a href="#a">A · Chip</a><a href="#w">Narrow panes</a><a href="#b">B · Banner</a><a href="#c">C · Toolbar</a><a href="#n">Never shown</a><a href="#p">Linking</a><a href="#f">Admin flag</a></nav>
+    <button class="themebtn" id="theme" aria-label="Toggle light and dark">Light / Dark</button>
+  </div>
+  <p class="intro">What an AI-written note could look like in the header band you already have. Click the chevrons, the toolbar mark and the switch. Everything is a fixture; the vendor marks are placeholders, not logos. Use the Light / Dark button to see both app themes.</p>
+
+  <section id="a">
+    <h2>A · Chip on the breadcrumb row <span class="tag rec">Recommended</span></h2>
+    <p class="cap">Right-aligned on the row that already exists, in the flow, so it never covers anything and adds no new row. Three states depending on what the garden knows about the chat.</p>
+    <div class="lbl">A1 · Link known (Codex — the app sends its thread id)</div>
+    <div id="a1"></div>
+    <div class="lbl">A2 · No link yet (Claude — the garden knows the app and the time, not which chat)</div>
+    <div id="a2"></div>
+    <div class="lbl">A3 · Grouping only (ChatGPT chat)</div>
+    <div id="a3"></div>
+    <div class="lbl">A4 · Menu open (the chevron)</div>
+    <div id="a4"></div>
+    <p class="note">The second segment of A2/A3 only brings the app to the front and changes nothing inside it, so it can never land on the wrong chat. The time is there to help you find the chat in a long list.</p>
+  </section>
+
+  <section id="w">
+    <h2>The chip in narrow panes</h2>
+    <p class="cap">One component, four widths — the same container-query collapse the breadcrumb already does for long paths. Drag the corner of the first pane to resize it live.</p>
+    <div class="lbl">Resize me</div>
+    <div id="w0"></div>
+    <div class="lbl">Snapshots · 640 · 520 · 400 · 320 px</div>
+    <div class="stack"><div id="w1"></div><div id="w2"></div><div id="w3"></div><div id="w4"></div></div>
+    <p class="note">≤640 drops "Written by" · ≤520 drops the time and shortens the label · ≤420 keeps only the mark, name and arrow · ≤340 moves the chip to its own line under the breadcrumb (never over the text).</p>
+  </section>
+
+  <section id="b">
+    <h2>B · Banner under the breadcrumb <span class="tag alt">Alternative</span></h2>
+    <p class="cap">More room and more explicit, but it is a full new row on every AI-written note, so the document starts lower. Cannot block itself because it is in the flow.</p>
+    <div id="b1"></div>
+  </section>
+
+  <section id="c">
+    <h2>C · Toolbar button with a popover <span class="tag alt">Alternative</span></h2>
+    <p class="cap">Where tools "belong", but the toolbar already holds a dozen icons and a bare mark says little. The popover gives it room to jump out, at the cost of a click before you learn anything.</p>
+    <div id="c1"></div>
+  </section>
+
+  <section id="n">
+    <h2>Where it must never appear</h2>
+    <p class="cap">Published pages, shared notes, exports and AI context carry no trace of the chat link. The dashed outline marks where the chip would be; the real build shows nothing at all, and a CI gate fails if it ever leaks.</p>
+    <div class="row2">
+      <div>
+        <div class="lbl">Published page</div>
+        <div class="public"><div class="bar"><i></i><i></i><i></i><span class="url">yourname.thinketh.is/planting-plan</span></div>
+          <div class="pg"><h3>Planting plan</h3><div class="pline"><span>Garden › Orchard</span><span style="margin-left:auto"><span class="ghostchip" style="border-color:#aaa;color:#888">nothing here</span></span></div><div class="g"></div><div class="g" style="width:88%"></div><div class="g" style="width:70%"></div></div></div>
+      </div>
+      <div>
+        <div class="lbl">Shared with a collaborator</div>
+        <div class="pane" id="n2"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="p">
+    <h2>Linking a chat by hand</h2>
+    <p class="cap">For a chat the garden could not identify. "Link this chat…" reads the clipboard only when you click, accepts a private chat address, and refuses public share links.</p>
+    <div class="row2" style="align-items:start">
+      <div class="card"><h4>Link this chat</h4><p>Found a Codex thread address on your clipboard:</p><p><code>codex://threads/019a…7f3a91</code></p><div class="acts" style="display:flex;gap:6px"><button class="btn pri">Use this link</button><button class="btn">Cancel</button></div></div>
+      <div class="card err"><h4>That's a public share link</h4><p>Share links are visible to anyone, so the garden won't store them. In Codex press ⌘⌥L to copy the chat's own link, then try again.</p><div class="acts" style="display:flex;gap:6px"><button class="btn">Try again</button><button class="btn">Cancel</button></div></div>
+    </div>
+  </section>
+
+  <section id="f">
+    <h2>Launching quietly: the admin switch</h2>
+    <p class="cap">One instance-wide switch in the admin panel, off by default, the same kind as the Live Demos switches. The garden keeps recording which chat wrote a note while it is off, so notes written before launch already have their link when you turn it on.</p>
+    <div class="admin"><div class="arow"><div><h3>Show where an AI-written note came from</h3><p>A small chip under the note title returns to the chat that wrote it. Only you see it. It never appears in shared, published or exported content.</p><div class="state" id="flagstate">Off — hidden everywhere</div></div><button class="sw" id="flag" role="switch" aria-checked="false" aria-label="Show where an AI-written note came from"></button></div></div>
+  </section>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+const svg=(p,s=16)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const I={
+ search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+ copy:'<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+ down:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+ share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/>',
+ max:'<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
+ book:'<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
+ clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+ link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+ eye:'<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+ more:'<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+ code:'<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>',
+ chev:'<path d="m9 18 6-6-6-6"/>',
+ chevd:'<path d="m6 9 6 6 6-6"/>',
+ up:'<path d="M7 7h10v10"/><path d="M7 17 17 7"/>'
+};
+const MK={
+ claude:'<path d="M12 3v6M12 15v6M3 12h6M15 12h6M5.6 5.6l4.2 4.2M14.2 14.2l4.2 4.2M18.4 5.6l-4.2 4.2M9.8 14.2l-4.2 4.2"/>',
+ codex:'<path d="m8 8-4 4 4 4"/><path d="M13 16h6"/>',
+ chatgpt:'<path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/><circle cx="12" cy="12" r="2.5"/>'
+};
+const NAME={claude:'Claude',codex:'Codex',chatgpt:'ChatGPT'};
+const TB=['search','copy','down','share','max','book','clock','link','eye','more'];
+
+function crumbs(){
+  const c=['Garden','Orchard','Planting plan'];
+  return c.map((t,i)=>(i?`<span class="chev">${svg(I.chev,12)}</span>`:'')+`<button class="crumb${i===c.length-1?' cur':''}">${t}</button>`).join('');
+}
+function menu(v,kind){
+  const n=NAME[v];
+  const open = kind==='link'
+    ? `<button data-toast="Mockup: would open this thread in ${n}">${svg(I.up,13)}Open in ${n}</button>`
+    : `<button data-toast="Mockup: would bring ${n} to the front">${svg(I.up,13)}Switch to ${n}</button><button>${svg(I.link,13)}Link this chat…</button>`;
+  return `<div class="menu" role="menu">${open}<button>${svg(I.eye,13)}Details<span class="hint">right sidebar</span></button><hr><button>Clear link</button></div>`;
+}
+function chip(v,kind,pinned){
+  const n=NAME[v], mk=`<span class="mk">${svg(MK[v],11)}</span>`;
+  let segs;
+  if(kind==='link'){
+    segs=`<button class="seg main" data-toast="Mockup: would open this thread in ${n}" title="Open this chat in ${n}">${mk}<span class="t-full">Back to ${n} thread</span><span class="t-mid">${n} thread</span>${svg(I.up,12)}</button>`;
+  }else{
+    segs=`<button class="seg main" data-act="menu" title="Written by ${n}">${mk}<span class="t-prefix">Written by&nbsp;</span><b>${n}</b><span class="t-meta">&nbsp;· Dec 17, 2:14 pm</span></button>`+
+         `<button class="seg" data-toast="Mockup: would bring ${n} to the front" title="Switch to ${n}"><span class="t-act">Switch to ${n}</span>${svg(I.up,12)}</button>`;
+  }
+  segs+=`<button class="seg more" data-act="menu" aria-haspopup="menu" aria-label="Chat link options">${svg(I.chevd,12)}</button>`;
+  return `<div class="chipwrap v-${v}${pinned?' open pinned':''}"><div class="chip">${segs}</div>${menu(v,kind)}</div>`;
+}
+function toolbar(extra){
+  const ic=TB.map((k,i)=>`<button aria-label="${k}" class="${i>3?'opt':''} ${i>6?'opt2':''}">${svg(I[k])}</button>`).join('');
+  return `<div class="tb">${extra||''}${ic}</div>`;
+}
+function pane({v,kind,width,resizable,pinned,gap,banner,tbMark,none,id}){
+  const w = width?`style="width:${width}px"`:'';
+  const cls = 'pane'+(resizable?' resizable':'')+(v?' v-'+v:'');
+  const chipHtml = none?'':(banner||tbMark?'':chip(v,kind,pinned));
+  let mkbtn='';
+  if(tbMark){
+    const n=NAME[v];
+    mkbtn=`<div class="chipwrap v-${v} open pinned" style="margin-left:0"><button class="mkbtn" data-act="menu" aria-label="Chat details" title="Written by ${n}"><span class="mk" style="width:20px;height:20px">${svg(MK[v],13)}</span></button>
+      <div class="pop"><h4>Drafted by ${n}</h4><p>Dec 17, 2:14 pm · desktop app</p><div class="acts"><button class="btn pri" data-toast="Mockup: would bring ${n} to the front">${svg(I.up,13)}Switch to ${n}</button><button class="btn">Link this chat…</button></div><p style="margin:10px 0 0"><a href="#" onclick="return false" style="color:inherit">Details</a> · <a href="#" onclick="return false" style="color:inherit">Clear</a></p></div></div>`;
+  }
+  const bn = banner?`<div class="banner v-${v}"><span class="mk">${svg(MK[v],11)}</span><span><b>Drafted by ${NAME[v]}</b> in a chat · Dec 17, 2:14 pm</span><span class="sp"></span><button class="btn" data-toast="Mockup: would bring ${NAME[v]} to the front">Switch to ${NAME[v]} ${svg(I.up,12)}</button><button class="btn">Details</button></div>`:'';
+  const ghost = none?`<span class="ghostchip">not shown to anyone else</span>`:'';
+  return `<div class="${cls}" ${w} ${id?`id="${id}"`:''}><div class="hdr">
+    <div class="titlerow"><h1>Planting plan</h1>${toolbar(mkbtn)}</div>
+    <div class="crumbrow"><nav class="crumbs" aria-label="File path">${crumbs()}</nav>${chipHtml}${ghost?`<div class="chipwrap">${ghost}</div>`:''}</div>${bn}
+  </div><div class="bodyg ${gap?'gap':''}"><div class="g"></div><div class="g" style="width:92%"></div><div class="g" style="width:76%"></div><div class="g" style="width:84%"></div></div></div>`;
+}
+const put=(id,html)=>{const e=document.getElementById(id); if(e) e.innerHTML=html};
+put('a1',pane({v:'codex',kind:'link'}));
+put('a2',pane({v:'claude',kind:'stamp'}));
+put('a3',pane({v:'chatgpt',kind:'stamp'}));
+put('a4',pane({v:'codex',kind:'link',pinned:true,gap:true}));
+put('w0',pane({v:'claude',kind:'stamp',resizable:true}));
+[[640,'w1'],[520,'w2'],[400,'w3'],[320,'w4']].forEach(([w,id])=>put(id,pane({v:'claude',kind:'stamp',width:w})));
+put('b1',pane({v:'claude',kind:'stamp',banner:true}));
+put('c1',pane({v:'claude',kind:'stamp',tbMark:true,gap:true}));
+document.getElementById('n2').outerHTML=pane({v:'claude',kind:'stamp',none:true});
+
+// interactions
+const root=document.documentElement;
+const dark=matchMedia('(prefers-color-scheme: dark)').matches;
+root.dataset.theme=dark?'dark':'light';
+document.getElementById('theme').onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark'};
+const toast=document.getElementById('toast');let tt;
+function say(t){toast.textContent=t;toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),2200)}
+document.addEventListener('click',e=>{
+  const m=e.target.closest('[data-act=menu]');
+  document.querySelectorAll('.chipwrap.open:not(.pinned)').forEach(x=>{if(!m||!x.contains(m))x.classList.remove('open')});
+  if(m){const w=m.closest('.chipwrap');if(!w.classList.contains('pinned'))w.classList.toggle('open');return}
+  const t=e.target.closest('[data-toast]');if(t)say(t.dataset.toast);
+});
+const flag=document.getElementById('flag'),fs=document.getElementById('flagstate');
+flag.onclick=()=>{const on=flag.getAttribute('aria-checked')!=='true';flag.setAttribute('aria-checked',on);fs.textContent=on?'On — visible to you on AI-written notes':'Off — hidden everywhere';fs.style.color=on?'var(--fg)':''};
+</script>
+</body>
+</html>
