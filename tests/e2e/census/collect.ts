@@ -232,7 +232,6 @@ export function collectTextColors(): RawEntry[] {
 
   const entries: RawEntry[] = [];
   const handle: CensusPageHandle = { els: [], placeholder: [], textBox };
-  const seen = new Map<string, number>();
   const push = (el: Element, textValue: string, colorCss: string, extraFlags: string[]) => {
     const rect = el.getBoundingClientRect();
     if (rect.width <= 1 || rect.height <= 1) return; // sr-only and collapsed
@@ -253,8 +252,6 @@ export function collectTextColors(): RawEntry[] {
     if (isDisabled(el)) flags.add("disabled");
     const snippet = norm(textValue).slice(0, 48);
     const base = `${keyPath(el)}::${snippet}`;
-    const nth = (seen.get(base) ?? 0) + 1;
-    seen.set(base, nth);
     // Pixels can settle it only if every reason it's unmeasurable is one a
     // screenshot answers (a blend mode or text-fill trick is not).
     const unmeasurable = [...flags].filter((f) => f.startsWith("unmeasurable:"));
@@ -263,7 +260,10 @@ export function collectTextColors(): RawEntry[] {
     handle.els.push(el);
     handle.placeholder.push(extraFlags.includes("placeholder"));
     entries.push({
-      key: nth === 1 ? base : `${base}#${nth}`,
+      // Repeats share one key on purpose: a numbered suffix follows DOM order,
+      // which changes when panes mount in a different order. The spec keeps the
+      // worst instance per key instead (worseEntry).
+      key: base,
       text: textValue.replace(/\s+/g, " ").trim().slice(0, 60),
       fg,
       bg: bg.rgb,
