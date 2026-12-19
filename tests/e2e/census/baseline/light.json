@@ -3551,7 +3551,7 @@
    "axe": {
     "aria-allowed-attr": 1,
     "aria-prohibited-attr": 1,
-    "color-contrast": 8,
+    "color-contrast": 10,
     "label-content-name-mismatch": 2,
     "nested-interactive": 1,
     "target-size": 5
@@ -3780,9 +3780,9 @@
     "main>span::Not saved": {
      "text": "Not saved",
      "fg": "#99a1af",
-     "bg": "#ededed",
-     "ratio": 2.22,
-     "lc": 40.1,
+     "bg": "#ffffff",
+     "ratio": 2.6,
+     "lc": 50.8,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -5043,7 +5043,7 @@
   "ide": {
    "axe": {
     "aria-allowed-attr": 1,
-    "color-contrast": 7,
+    "color-contrast": 9,
     "label-content-name-mismatch": 2,
     "nested-interactive": 1,
     "target-size": 5
@@ -5204,9 +5204,9 @@
     "main>span::Not saved": {
      "text": "Not saved",
      "fg": "#99a1af",
-     "bg": "#ededed",
-     "ratio": 2.22,
-     "lc": 40.1,
+     "bg": "#ffffff",
+     "ratio": 2.6,
+     "lc": 50.8,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -5802,12 +5802,24 @@
    "axe": {
     "aria-allowed-attr": 1,
     "aria-prohibited-attr": 1,
-    "color-contrast": 7,
+    "color-contrast": 9,
     "label-content-name-mismatch": 2,
     "nested-interactive": 1,
     "target-size": 5
    },
    "entries": {
+    "main>[split-view-view]>[split-view-view]>a::AI settings → Feature Routing": {
+     "text": "AI settings → Feature Routing",
+     "fg": "#c86e2e",
+     "bg": "#fef4e5",
+     "ratio": 3.37,
+     "lc": 58,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
     "main>[split-view-view]>[split-view-view]>button::Generate context": {
      "text": "Generate context",
      "fg": "#c9a86c",
@@ -6212,9 +6224,9 @@
     "main>span::Not saved": {
      "text": "Not saved",
      "fg": "#99a1af",
-     "bg": "#ededed",
-     "ratio": 2.22,
-     "lc": 40.1,
+     "bg": "#ffffff",
+     "ratio": 2.6,
+     "lc": 50.8,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -6311,7 +6323,7 @@
   "ide-note": {
    "axe": {
     "aria-prohibited-attr": 1,
-    "color-contrast": 6,
+    "color-contrast": 7,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -6417,16 +6429,6 @@
      "lc": 104.7,
      "px": 30,
      "weight": 600,
-     "flags": []
-    },
-    "main>[split-view-view]>[split-view-view]>nav\"File path\">button::Census Fixture": {
-     "text": "Census Fixture",
-     "fg": "#717182",
-     "bg": "#ffffff",
-     "ratio": 4.79,
-     "lc": 73.2,
-     "px": 12,
-     "weight": 400,
      "flags": []
     },
     "main>[split-view-view]>[split-view-view]>nav\"File path\">button::Contrast Fixture": {
@@ -6814,9 +6816,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#99a1af",
-     "bg": "#e5e5e5",
-     "ratio": 2.07,
-     "lc": 35.5,
+     "bg": "#d4d4d4",
+     "ratio": 1.76,
+     "lc": 25.8,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -6926,7 +6928,7 @@
    "axe": {
     "aria-allowed-attr": 1,
     "aria-prohibited-attr": 1,
-    "color-contrast": 11,
+    "color-contrast": 13,
     "label-content-name-mismatch": 2,
     "nested-interactive": 1,
     "target-size": 5
@@ -7442,16 +7444,6 @@
      "weight": 600,
      "flags": []
     },
-    "main>[split-view-view]>[split-view-view]>nav\"File path\">button::Census Fixture": {
-     "text": "Census Fixture",
-     "fg": "#717182",
-     "bg": "#ffffff",
-     "ratio": 4.79,
-     "lc": 73.2,
-     "px": 12,
-     "weight": 400,
-     "flags": []
-    },
     "main>[split-view-view]>[split-view-view]>nav\"File path\">button::Contrast Fixture": {
      "text": "Contrast Fixture",
      "fg": "#717182",
@@ -7921,9 +7913,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#99a1af",
-     "bg": "#d4d4d4",
-     "ratio": 1.76,
-     "lc": 25.8,
+     "bg": "#e4e4e4",
+     "ratio": 2.05,
+     "lc": 34.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -7933,9 +7925,9 @@
     "main>span::Not saved": {
      "text": "Not saved",
      "fg": "#99a1af",
-     "bg": "#e1e1e1",
-     "ratio": 1.99,
-     "lc": 33.2,
+     "bg": "#ffffff",
+     "ratio": 2.6,
+     "lc": 50.8,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -8033,7 +8025,7 @@
    "axe": {
     "aria-allowed-attr": 1,
     "aria-prohibited-attr": 1,
-    "color-contrast": 9,
+    "color-contrast": 11,
     "label-content-name-mismatch": 2,
     "nested-interactive": 1,
     "target-size": 5
@@ -8141,16 +8133,6 @@
      "lc": 104.7,
      "px": 30,
      "weight": 600,
-     "flags": []
-    },
-    "main>[split-view-view]>[split-view-view]>nav\"File path\">button::Census Fixture": {
-     "text": "Census Fixture",
-     "fg": "#717182",
-     "bg": "#ffffff",
-     "ratio": 4.79,
-     "lc": 73.2,
-     "px": 12,
-     "weight": 400,
      "flags": []
     },
     "main>[split-view-view]>[split-view-view]>nav\"File path\">button::Contrast Fixture": {
@@ -8622,9 +8604,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#99a1af",
-     "bg": "#e5e5e5",
-     "ratio": 2.07,
-     "lc": 35.5,
+     "bg": "#d4d4d4",
+     "ratio": 1.76,
+     "lc": 25.8,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -8732,7 +8714,7 @@
   },
   "inbox": {
    "axe": {
-    "color-contrast": 4,
+    "color-contrast": 7,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -8974,9 +8956,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#99a1af",
-     "bg": "#d4d4d4",
-     "ratio": 1.76,
-     "lc": 25.8,
+     "bg": "#e4e4e4",
+     "ratio": 2.05,
+     "lc": 34.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -8986,9 +8968,9 @@
     "main>span::Not saved": {
      "text": "Not saved",
      "fg": "#99a1af",
-     "bg": "#e1e1e1",
-     "ratio": 1.99,
-     "lc": 33.2,
+     "bg": "#ffffff",
+     "ratio": 2.6,
+     "lc": 50.8,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -11653,13 +11635,13 @@
     "main>nav\"Settings\">span::Workplaces": {
      "text": "Workplaces",
      "fg": "#171717",
-     "bg": "#fcfcfc",
-     "ratio": 17.47,
-     "lc": 102.9,
+     "bg": "#ffffff",
+     "ratio": 17.93,
+     "lc": 104.7,
      "px": 14,
      "weight": 400,
      "flags": [
-      "sampled"
+      "unmeasurable:backdrop"
      ]
     },
     "main>nav>span::C": {
@@ -18638,9 +18620,9 @@
     "main>nav\"Settings\">span::Calendar": {
      "text": "Calendar",
      "fg": "#171717",
-     "bg": "#fdfdfd",
-     "ratio": 17.62,
-     "lc": 103.5,
+     "bg": "#333333",
+     "ratio": 1.42,
+     "lc": 0,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -18650,9 +18632,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#171717",
-     "bg": "#eaeaea",
-     "ratio": 14.9,
-     "lc": 92.3,
+     "bg": "#d4d4d4",
+     "ratio": 12.09,
+     "lc": 79.6,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -18902,9 +18884,9 @@
     "main>nav\"Settings\">span::Workplaces": {
      "text": "Workplaces",
      "fg": "#171717",
-     "bg": "#fcfcfc",
-     "ratio": 17.47,
-     "lc": 102.9,
+     "bg": "#333333",
+     "ratio": 1.42,
+     "lc": 0,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -22621,7 +22603,7 @@
   },
   "settings/extensions/calendar": {
    "axe": {
-    "button-name": 4,
+    "button-name": 3,
     "color-contrast": 6,
     "label-content-name-mismatch": 1
    },
@@ -22667,18 +22649,6 @@
      ]
     },
     "main>button::Remove": {
-     "text": "Remove",
-     "fg": "#c10007",
-     "bg": "#ffeeef",
-     "ratio": 5.73,
-     "lc": 71.2,
-     "px": 14,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>button::Remove#2": {
      "text": "Remove",
      "fg": "#c10007",
      "bg": "#ffeeef",
@@ -23321,18 +23291,6 @@
       "sampled"
      ]
     },
-    "main>p::Personal#2": {
-     "text": "Personal",
-     "fg": "#171717",
-     "bg": "#ffffff",
-     "ratio": 17.93,
-     "lc": 104.7,
-     "px": 16,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>p::Show Weekends": {
      "text": "Show Weekends",
      "fg": "#171717",
@@ -23369,31 +23327,7 @@
       "sampled"
      ]
     },
-    "main>p::Visible · Primary#2": {
-     "text": "Visible · Primary",
-     "fg": "#4a5565",
-     "bg": "#ffffff",
-     "ratio": 7.56,
-     "lc": 86.3,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>span::Visible": {
-     "text": "Visible",
-     "fg": "#4a5565",
-     "bg": "#ffffff",
-     "ratio": 7.56,
-     "lc": 86.3,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>span::Visible#2": {
      "text": "Visible",
      "fg": "#4a5565",
      "bg": "#ffffff",
@@ -34148,8 +34082,7 @@
   "settings/mcp": {
    "axe": {
     "color-contrast": 5,
-    "label-content-name-mismatch": 1,
-    "scrollable-region-focusable": 1
+    "label-content-name-mismatch": 1
    },
    "entries": {
     "main>button::Copy": {
