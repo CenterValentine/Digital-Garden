@@ -22,6 +22,11 @@ import {
   type WorkflowToolId as _WorkflowToolId,
 } from "./workflow-metadata";
 import {
+  WORKSPACE_TOOL_IDS as _WORKSPACE_TOOL_IDS,
+  WORKSPACE_TOOL_METADATA as _WORKSPACE_TOOL_METADATA,
+  type WorkspaceToolId as _WorkspaceToolId,
+} from "./workspace-metadata";
+import {
   DATA_TOOL_IDS as _DATA_TOOL_IDS,
   DATA_TOOL_METADATA as _DATA_TOOL_METADATA,
   type DataToolId as _DataToolId,
@@ -65,9 +70,6 @@ export const BASE_TOOL_IDS = [
   "generate_image",
   "generate_speech",
   "notify_user",
-  "list_workspaces",
-  "open_content",
-  "update_workspace_description",
 ] as const;
 
 export type BaseToolId = (typeof BASE_TOOL_IDS)[number];
@@ -190,21 +192,6 @@ export const BASE_TOOL_METADATA: Record<BaseToolId, BaseToolMeta> = {
     callsAi: true,
     requiredCapabilities: ["speech"],
   },
-  list_workspaces: {
-    name: "List Workspaces",
-    description:
-      "See which workspaces you have and what each is for, so related content is kept together (workspaces you hide from AI are not shown)",
-  },
-  open_content: {
-    name: "Open Content",
-    description:
-      "Offer to show you content in the right workspace. What it does is up to Settings → Links & Desktop → \"AI opening notes\"; when that is off, this tool is not available",
-  },
-  update_workspace_description: {
-    name: "Update Workspace Description",
-    description:
-      "Rewrite a workspace's description when you ask. You approve the new text first, and the old text is kept so you can restore it",
-  },
   notify_user: {
     name: "Notify User",
     description:
@@ -218,6 +205,10 @@ export const EDITOR_TOOL_METADATA = _EDITOR_TOOL_METADATA;
 export type EditorToolId = _EditorToolId;
 
 // Re-export flashcard tool metadata for unified access
+export const WORKSPACE_TOOL_IDS = _WORKSPACE_TOOL_IDS;
+export const WORKSPACE_TOOL_METADATA = _WORKSPACE_TOOL_METADATA;
+export type WorkspaceToolId = _WorkspaceToolId;
+
 export const FLASHCARD_TOOL_IDS = _FLASHCARD_TOOL_IDS;
 export const FLASHCARD_TOOL_METADATA = _FLASHCARD_TOOL_METADATA;
 export type FlashcardToolId = _FlashcardToolId;
@@ -238,6 +229,7 @@ export const ALL_TOOL_IDS = [
   ..._EDITOR_TOOL_IDS,
   ..._FLASHCARD_TOOL_IDS,
   ..._WORKFLOW_TOOL_IDS,
+  ..._WORKSPACE_TOOL_IDS,
   ..._DATA_TOOL_IDS,
 ] as const;
 
@@ -288,6 +280,7 @@ export const ALL_TOOL_METADATA: Record<
   ..._EDITOR_TOOL_METADATA,
   ..._FLASHCARD_TOOL_METADATA,
   ..._WORKFLOW_TOOL_METADATA,
+  ..._WORKSPACE_TOOL_METADATA,
   ..._DATA_TOOL_METADATA,
 };
 
@@ -320,6 +313,12 @@ export const TOOL_GROUPS: ReadonlyArray<{
     label: "Workflows",
     description: "Contributed by the Workflows extension.",
     ids: _WORKFLOW_TOOL_IDS,
+  },
+  {
+    label: "Workspaces",
+    description:
+      "Seeing your workspaces, showing you content in the right one, and keeping their descriptions current. Opening follows Settings → Links & Desktop.",
+    ids: _WORKSPACE_TOOL_IDS,
   },
   {
     label: "Databases",

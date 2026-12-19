@@ -16,6 +16,8 @@
  * Run: pnpm chat:workspaces:check  (CHAT_WORKSPACES_ROOT=<copy> to mutation-test)
  */
 import { readFileSync } from "node:fs";
+import { ALL_TOOL_IDS, BASE_TOOL_IDS, TOOL_GROUPS } from "@/lib/domain/ai/tools/metadata";
+import { WORKSPACE_TOOL_IDS } from "@/lib/domain/ai/tools/workspace-metadata";
 import { join } from "node:path";
 import {
   MAX_AI_DESCRIPTION_CHARS,
@@ -120,6 +122,16 @@ check(!/Four open as tabs/.test(page) && !/uses tabs for four/.test(page), "the 
 
 const selector = strip(read("extensions/workplaces/components/WorkspaceSelector.tsx"));
 check(/Restore previous/.test(selector) && /keepAiEdit/.test(selector), "Workspace settings offers the old text back, and a hand edit clears the mark");
+
+// ── 6. One family, one settings section (owner call 2026-12-19: workspaces is about presentation) ──
+const menu = strip(read("lib/domain/ai/tools/menu.ts"));
+for (const id of WORKSPACE_TOOL_IDS) {
+  check(new RegExp(`${id}: \\{ family: "workspaces"`).test(menu), `${id} is in the "workspaces" family`);
+  check(!(BASE_TOOL_IDS as readonly string[]).includes(id), `${id} is not in the Core settings group`);
+}
+check(WORKSPACE_TOOL_IDS.length === 3 && ALL_TOOL_IDS.filter((id) => (WORKSPACE_TOOL_IDS as readonly string[]).includes(id)).length === 3, "all three workspace tools are user-configurable exactly once");
+check(TOOL_GROUPS.some((g) => g.label === "Workspaces" && WORKSPACE_TOOL_IDS.every((id) => g.ids.includes(id))), "Settings → AI shows a Workspaces section holding them");
+check(/workspaces: "Workspaces/.test(menu) && /"workflows",\s*"workspaces"/.test(menu), "the family has a menu label and a place in the order");
 
 if (failures > 0) {
   console.error(`\nchat:workspaces:check — ${failures} failure(s)`);
