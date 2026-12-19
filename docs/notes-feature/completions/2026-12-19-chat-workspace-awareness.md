@@ -3,7 +3,7 @@ date: 2026-12-19
 branch: feat/chat-workspace-awareness
 ---
 
-**December 19, 2026** *(branch `feat/chat-workspace-awareness`, follows PR #371; no migration, no TipTap change; new gate `chat:workspaces:check`; `ai:drift:check` and `mcp:open:check` extended)* — the in-app chat now knows about workspaces the way the MCP tools already did, and is deliberately tame with that knowledge.
+**December 19, 2026** *(branch `feat/chat-workspace-awareness`, follows PR #371; no migration, no TipTap change; new gate `chat:workspaces:check`; `ai:drift:check`, `mcp:open:check` and `mcp:surface:check` extended; new MCP grant `garden:write-workspaces`)* — the in-app chat now knows about workspaces the way the MCP tools already did, and is deliberately tame with that knowledge.
 
 **Three chat tools.** `list_workspaces` (which workspaces exist, what each is for, the workbenches under them), `open_content` (show the user content in a workspace; several items that belong together become one arranged link, 5 to 13 spread over a quad) and `update_workspace_description`. Every read of a user's workspaces goes through the one function that drops workspaces hidden from AI, so "Hide from AI" holds here too, and a hidden or missing workspace named in a call quietly means Main, so nothing can be probed.
 
@@ -17,6 +17,12 @@ branch: feat/chat-workspace-awareness
 
 **The setting says what happens.** "Let AI open notes on its own" became "When an AI wants to show you a note": *Offer, and I click to open* (default), *Open it for me*, *Don't open anything*. The stored values (`ask`/`always`/`off`) are unchanged, so no migration; the same setting governs MCP and the chat. The arrangement option's copy was also corrected: since #371's last change, four items get a pane each, and the settings page still said four became tabs.
 
-**Not done, on purpose.** An "open it when I ask" tier would need a judgment of the user's last message; it is left out rather than guessed at. Grouped items (each group a pane) remain a schema change. The workspace list in an already-open tab does not refresh when the AI edits a description (the new text shows on reload).
+**MCP can edit a description too.** `garden_update_workspace`, behind its own grant `garden:write-workspaces` (relabelling how your work is presented is a different consent from writing notes; a token does not get it by default, and the grant screen says the old text can be restored). The same pure rules as the chat: the target must be a workspace this token may see (hidden, missing, out of reach and workbenches are one answer), the edit is judged against the FULL saved text, the old text is kept, and the result tells the AI to say exactly what changed. There is no approval card on MCP: the grant is the consent. The model-facing instructions also stopped saying four items become tabs.
 
-**Owner smoke (post-merge, local is fine):** ask the chat "where should my job-search notes live?" with two or more workspaces; accept an offer and confirm the Open button appears and nothing opens until clicked; switch the setting to *Open it for me* and confirm a single open lands in the named workspace; ask it to reword a workspace description, approve the card, then Restore previous in Workspace settings; set *Don't open anything* and confirm the chat no longer offers to open.
+**An edited description shows at once.** When the chat's description edit lands, the workspace list refetches once (it kept its own copy, which waited for the next poll).
+
+**Not done, on purpose.** An "open it when I ask" tier would need a judgment of the user's last message; it is left out rather than guessed at. Grouped items (each group a pane) remain a schema change. 
+
+**Owner smoke (MCP, after deploy):** mint a token with the new grant, ask the AI to reword a workspace description, check Workspace settings shows "Last edited by AI" and Restore previous works; with a read-only token the call is refused naming `garden:write-workspaces`.
+
+**Owner smoke (chat, local is fine):** ask the chat "where should my job-search notes live?" with two or more workspaces; accept an offer and confirm the Open button appears and nothing opens until clicked; switch the setting to *Open it for me* and confirm a single open lands in the named workspace; ask it to reword a workspace description, approve the card, then Restore previous in Workspace settings; set *Don't open anything* and confirm the chat no longer offers to open.

@@ -277,7 +277,7 @@ export const openInput = z.object({
     .enum(["side-by-side", "stacked", "tabs"])
     .optional()
     .describe(
-      "Only with `alongside`, and only when the user asked for a layout in the conversation (\"side by side\", \"one above the other\", \"in tabs\"). Leave it out otherwise: their saved preference decides, and by default two or three items open side by side, four as tabs in one pane, and five or more spread evenly over four panes as tabs (up to 13 items). You may pass `arrange` whenever the way the user put it suggests one."
+      "Only with `alongside`, and only when the user asked for a layout in the conversation (\"side by side\", \"one above the other\", \"in tabs\"). Leave it out otherwise: their saved preference decides, and by default two items open side by side, three or four get a pane each, and five or more spread evenly over four panes as tabs (up to 13 items). You may pass `arrange` whenever the way the user put it suggests one."
     ),
   workspaceId: z
     .string()
@@ -288,6 +288,11 @@ export const openInput = z.object({
 });
 
 export const workspacesInput = z.object({});
+
+export const updateWorkspaceInput = z.object({
+  workspaceId: z.string().describe("The workspace's id or exact name (from garden_workspaces), or \"main\". A workbench has no description of its own."),
+  description: z.string().describe("The full new description: a short label of what the workspace is for. It replaces the old one."),
+});
 
 export const recordPhaseInput = z.object({
   charter: z.string().describe("The charter's id, or its exact title (garden_search with types [\"charter\"] lists them)."),

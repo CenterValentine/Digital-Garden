@@ -17,6 +17,7 @@
  */
 import { readFileSync } from "node:fs";
 import { ALL_TOOL_IDS, BASE_TOOL_IDS, TOOL_GROUPS } from "@/lib/domain/ai/tools/metadata";
+import { DEFAULT_MCP_CAPABILITIES, MCP_CAPABILITIES } from "@/lib/domain/mcp/capabilities";
 import { WORKSPACE_TOOL_IDS } from "@/lib/domain/ai/tools/workspace-metadata";
 import { join } from "node:path";
 import {
@@ -132,6 +133,26 @@ for (const id of WORKSPACE_TOOL_IDS) {
 check(WORKSPACE_TOOL_IDS.length === 3 && ALL_TOOL_IDS.filter((id) => (WORKSPACE_TOOL_IDS as readonly string[]).includes(id)).length === 3, "all three workspace tools are user-configurable exactly once");
 check(TOOL_GROUPS.some((g) => g.label === "Workspaces" && WORKSPACE_TOOL_IDS.every((id) => g.ids.includes(id))), "Settings → AI shows a Workspaces section holding them");
 check(/workspaces: "Workspaces/.test(menu) && /"workflows",\s*"workspaces"/.test(menu), "the family has a menu label and a place in the order");
+
+// ── 7. The MCP description edit (garden_update_workspace) ───────────────────
+const server = strip(read("lib/domain/mcp/server.ts"));
+const reg = /"garden_update_workspace",[\s\S]*?withSession\([^\n]*\n/.exec(server)?.[0] ?? "";
+check(/requireCapability\(s, "garden:write-workspaces"[^)]*\) \?\? updateWorkspaceForAi/.test(reg), "the grant is checked BEFORE anything is read or written");
+check(/annotations: WRITE/.test(reg), "it is annotated as a write, not a read");
+check(MCP_CAPABILITIES.includes("garden:write-workspaces") && !DEFAULT_MCP_CAPABILITIES.includes("garden:write-workspaces" as never), "the grant exists and a new token does NOT get it by default");
+const mcpWs = strip(read("lib/domain/mcp/tools/workspaces.ts"));
+const upd = /export async function updateWorkspaceForAi[\s\S]*$/.exec(mcpWs)?.[0] ?? "";
+check(/loadReachableAiWorkspaces\(scope\)/.test(upd) && /findAiDescriptionTarget\(scope\.userId/.test(upd), "the target must be one this token may see (reach + hidden), then the full saved text is read");
+check(upd.indexOf("planDescriptionEdit") > -1 && upd.indexOf("planDescriptionEdit") < upd.indexOf("saveAiDescription"), "the edit is judged against the full saved text before it is saved");
+check(/saveAiDescription\(scope\.userId, target\.id, edit\.next, edit\.previous\)/.test(upd), "the old text is kept with the new");
+check(/describeDescriptionEdit\(/.test(upd), "the AI is told exactly what changed, to pass on");
+check(/write-workspaces/.test(read("components/settings/mcp/McpGrantFields.tsx")) && /restore/i.test(/"garden:write-workspaces":[^\n]*/.exec(read("components/settings/mcp/McpGrantFields.tsx"))?.[0] ?? ""), "the grant screen says what it allows, and that the old text can be restored");
+check(!/Four open as tabs|four as tabs/.test(server), "the instructions an MCP client reads no longer say four items become tabs");
+
+// ── 8. A description the AI edited shows at once ─────────────────────────────
+const chatMessage = strip(read("components/content/ai/ChatMessage.tsx"));
+check(/toolName !== "update_workspace_description" \|\| state !== "output-available"/.test(chatMessage) && /store\.loadWorkspaces\(store\.activeWorkspaceId\)/.test(chatMessage), "when the AI's description edit lands, the workspace list refetches (keeping the active workspace)");
+check(/refreshedWorkspacesRef\.current = true/.test(chatMessage), "the refetch runs once per tool call");
 
 if (failures > 0) {
   console.error(`\nchat:workspaces:check — ${failures} failure(s)`);

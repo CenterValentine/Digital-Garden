@@ -13,6 +13,7 @@
 
 import { ItemIcon } from "@/components/content/ItemIcon";
 import { memo, useState, useCallback, useEffect, useMemo, useRef } from "react";
+import { useWorkspaceStore } from "@/extensions/workplaces/state/workspace-store";
 import { createPortal } from "react-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -4252,6 +4253,17 @@ function ToolCallBubble({
   isRevertable?: boolean;
   onRevertEdit?: (toolCallId: string) => void;
 }) {
+  // An AI-edited workspace description: the workspace list keeps its own copy, which
+  // would show the old text until the next poll. One refetch when the edit lands
+  // (the same load the sync poll runs), once per tool call.
+  const refreshedWorkspacesRef = useRef(false);
+  useEffect(() => {
+    if (toolName !== "update_workspace_description" || state !== "output-available") return;
+    if (refreshedWorkspacesRef.current) return;
+    refreshedWorkspacesRef.current = true;
+    const store = useWorkspaceStore.getState();
+    void store.loadWorkspaces(store.activeWorkspaceId);
+  }, [toolName, state]);
   const isRunning = state === "input-streaming" || state === "input-available";
   const hasResult = state === "output-available";
   const hasError = state === "output-error";
