@@ -1,0 +1,117 @@
+---
+title: Themes — Classic kept, Thinketh palettes added, with zero contrast fix tickets
+status: in progress — Step 0 (color census) on feat/theme-color-census
+created: 2026-12-17
+worktree: .claude/worktrees/themes
+related: THINKETH-REBRAND-PLAN.md (marketing site), the never-merged tone-scale dark re-base
+sample: https://claude.ai/artifact/MxFhNq5nnvS4cu8Jgc5j8a (surface + ink roles, measured live)
+---
+
+# Themes plan
+
+## Goal
+
+Users choose a **palette** (Classic, Thinketh, and later Thinketh variants), and each palette has a light and a dark mode. Thinketh becomes the default. Classic stays as an option.
+
+**The bar is zero contrast fix tickets.** We assume the current system prevents none of the failures it has had before. So every step below is checked by a machine, and nothing depends on someone eyeballing a screen.
+
+## Why this needs structure first (the history)
+
+These are the failure classes that produced the past contrast fixes:
+
+| # | Failure class | Example | Why it happened |
+|---|---|---|---|
+| A | Light text on a light surface, or dark text on a dark surface | Folder titles and Kanban headers black on slate (2026-09-16) | Each element picked its own color per mode (`text-gray-900` + forgot `dark:`) |
+| B | A dark companion added for every light color | 866 historical fix edits that added a `dark:` class | Two colors per element, picked by hand, so there is no way to add a third palette |
+| C | Dim text that "looks fine" (3–4.5:1) | `--muted-foreground #7A9A9A` on slate, 2.22:1 | No measurement of token *pairs*; 99 of today's 151 failures are dim, not invisible |
+| D | One token used both as a fill and as text | Accent green as button fill and as link text | Fill and text need opposite lightness |
+| E | Translucent layers over unknown backgrounds | `bg-white/5`, glass panels, overlays | The final color depends on what's behind, so nobody can check it statically |
+| F | Gates that scan only part of the repo | `contrast:check` covers two folders; the themes audit covers one CSS prefix | Bugs lived outside the scanned area |
+| G | Fixes stranded on unmerged branches | The tone-scale re-base was believed shipped for five months | Nothing checked the values on `main` itself |
+
+## The structure (three rules)
+
+1. **Text gets its color from the surface it sits on, never from a per-mode pair.** A surface class (`surface-base`, `surface-raised`, `surface-sunken`, `surface-chrome`, `surface-overlay`, `surface-selected`, `surface-accent`, `surface-warning`, …) sets its background and re-points the role variables. Text uses roles: `text-ink`, `text-ink-muted`, `text-ink-accent`, `text-ink-heading`. Borders use `border-hairline` (decorative) or `border-edge` (a control's edge, ≥ 3:1). Fixes A, B and D.
+2. **A palette is data.** Each palette is a typed file of values per surface and mode. A generator turns it into CSS. Before any CSS is written, every surface × role pair in every palette and mode is measured, and the build fails if one is below the floor. Fixes C and G: a bad value can't be written, on any branch.
+3. **Anything that can't be measured is not allowed in migrated code.** Translucent fills over unknown backgrounds, `dark:` color utilities and raw grays/whites are banned there. Fixes E and B.
+
+Role utilities sit in a later CSS layer than component rules, so a role always wins. (While building the sample, a component's own `border: 1px solid` reset `border-color` and silently beat `border-hairline`.)
+
+## Contrast standard
+
+- **Hard gate: WCAG 2.2 AA.** 4.5:1 for all text, with **no large-text exemption**. 3:1 for control edges and meaningful icons.
+- **Hard gate: an APCA floor.** Lc 45 for content text and Lc 30 for fine print (placeholder, disabled, legal), via `apca-w3`. WCAG overrates dim text on near-black, which is Thinketh's ground, and APCA catches that.
+- **Advisory, not a gate:** an APCA "reading comfort" score (Lc 75 for long-form editor prose). It's reported so design can see it, but it never blocks. **Style comes first.** We don't sacrifice a signature look to hit an advisory number.
+- Disabled controls are recorded but exempt, as WCAG allows.
+
+## Regression process: the color census
+
+The census is a permanent check, run on **every PR that touches styling and nightly on `main`**.
+
+**In plain terms:** it records the exact text color, and the color behind it, of every piece of text on every screen we cover, in light and dark, with menus and dialogs open. That record is committed. Every PR records again and compares.
+
+| PR type | Label | What the census allows |
+|---|---|---|
+| **Infrastructure** (move code, add tokens, no visual intent) | `census:identical` | **No change at all.** Any difference fails. |
+| **Migration** (a region onto roles) | default | Changes are allowed, but every changed or new pair must pass the floor. The diff table is posted for review. |
+| **Value correction** (change a color on purpose) | `census:raise` | Only pairs using that value may change, and only toward higher contrast. |
+
+These never mix in one PR, so an infrastructure PR can be proven by an empty diff.
+
+**Ratchets:**
+- Known failures on `main` today become a named list in the baseline. They may stay, but they can't get worse, and new ones fail.
+- The axe violation count per screen only goes down.
+- A coverage gate makes every page route either covered by the census or listed as not yet covered, with a reason. That list only shrinks.
+
+**Why computed colors and not screenshots:** computed styles are the same on macOS and Linux, so there's no anti-aliasing tolerance and no "regenerate on CI" step. Exact equality is a fair test.
+
+## The `dark:` ban (in migrated regions only)
+
+The ban covers `dark:` combined with color utilities (`text-`, `bg-`, `border-`, `ring-`, `fill-`, `stroke-`, `from-`/`via-`/`to-`, `placeholder-`, `divide-`, `outline-`, `decoration-`, `shadow-`), plus raw grays and whites (`text-gray-*`, `text-white`, `bg-white/N`, …). `dark:` stays allowed for non-color uses (`dark:hidden`, layout tweaks). What replaces it is CSS variables: `text-ink-muted` is `color: var(--ink-muted)`, and the palette fills in that variable per mode.
+
+The ban starts in each region when that region's migration PR lands: a list of migrated paths that lint enforces. Main has 3,602 `dark:` color uses in 276 files. They're migrated region by region, not all at once.
+
+## Steps
+
+### Step 0: Census and baselines (this PR; changes nothing visible)
+
+- [x] Plan doc (this file)
+- [x] `@axe-core/playwright` and `apca-w3` as devDependencies (`culori` arrives with the palette generator in Step 1)
+- [x] `scripts/census-fixture.ts`: one fixture user per signed-in state per mode (the IDE stores tabs and layout server-side, so a shared user leaked state between parallel tests), all recreated on every run. It refuses any non-local database.
+- [x] `tests/e2e/census/`: in-page collector, state registry (routes × states), spec
+- [x] `scripts/census-diff.ts`: compares against the baseline, enforces the three PR types and the ratchets, and writes a markdown report
+- [x] `scripts/validate-census-coverage.ts`: every page route is covered or listed with a reason (in `build`)
+- [x] Baselines from `main`, committed
+- [x] Pixel sampling for glass, image and overlay backgrounds; off-screen text scrolled into view (measured coverage 22% → 99%)
+- [ ] Determinism: two back-to-back runs give identical output (not yet run against this baseline)
+- [x] `.github/workflows/color-census.yml`: Postgres service container, migrations, census on styling PRs and nightly
+
+### Step 1: The machinery (`census:identical`)
+
+- Palette type + generator + a pair gate that fails the build below the floor (`culori`, `apca-w3`).
+- Classic expressed as a palette that reproduces today's values exactly. This is proven by an identical census.
+- Surface classes + role utilities in a late layer. Nothing uses them yet.
+- `html[data-palette]` axis next to `.dark`. The pre-hydration script and settings store learn about palettes, with Classic as the default for now.
+
+### Step 2: Classic value corrections (`census:raise`)
+
+- One PR per token family (muted text first, since it's the top failure). Each removes named failures from the baseline.
+
+### Step 3: Region migrations (default census rules)
+
+- One region per PR, largest first (`components/content` has 1,277 `dark:` uses). Codemod the mechanical pairs; decide the ambiguous ones per site and show them in the diff. Turn on the lint ban for that region.
+
+### Step 4: Thinketh palettes
+
+- Thinketh light and dark as palette files. They pass the pair gate before any page sees them. The census adds a palette axis.
+- Settings → Appearance: a palette picker with live previews. Thinketh becomes the default for new users; existing users get a one-time "try the new look" prompt.
+
+### Later
+
+- User-edited variables (Tier C), checked in the browser at save time with the same pair gate.
+- Published site and the browser extension's own stylesheet, generated from the same palettes.
+
+## Open decisions
+
+- Whether existing users are flipped to Thinketh or prompted (current plan: prompt).
+- The exact number of Thinketh variants. That waits on the design system the owner is supplying.
