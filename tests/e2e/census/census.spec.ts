@@ -143,20 +143,25 @@ const LOADING_TEXT = /^\s*(loading|checking whether|collaboration bootstrap|conn
  * one, and a capture of a half-loaded page is worse than a failed capture
  * because a baseline would then record the shell as the truth.
  */
-async function stableSample(page: Page): Promise<RawEntry[]> {
+async function stableSample(
+  page: Page,
+  opts: { expectEmpty?: boolean; staysBusy?: boolean } = {},
+): Promise<RawEntry[]> {
   const deadline = Date.now() + 90_000;
   let agree = 0;
   let prev = "";
   let pending = "";
   while (Date.now() < deadline) {
-    const busy = await page.evaluate((src) => {
-      const re = new RegExp(src, "im");
-      const hit = document.body.innerText.match(re);
-      if (hit) return hit[0].trim().slice(0, 60);
-      return document.querySelector('[aria-busy="true"]') ? "[aria-busy]" : "";
-    }, LOADING_TEXT.source);
+    const busy = await page.evaluate(
+      ({ src, skipBusy }) => {
+        const hit = document.body.innerText.match(new RegExp(src, "im"));
+        if (hit) return hit[0].trim().slice(0, 60);
+        return !skipBusy && document.querySelector('[aria-busy="true"]') ? "[aria-busy]" : "";
+      },
+      { src: LOADING_TEXT.source, skipBusy: !!opts.staysBusy },
+    );
     const next = JSON.stringify(await page.evaluate(collectTextColors));
-    const empty = next === "[]";
+    const empty = next === "[]" && !opts.expectEmpty;
     if (busy || empty) {
       pending = busy || "no text on the page yet";
       agree = 0;
@@ -240,7 +245,7 @@ test.describe("color census", () => {
         const isDark = await page.evaluate(() => document.documentElement.classList.contains("dark"));
         expect(isDark, "theme seeding failed: html.dark does not match the project").toBe(mode === "dark");
 
-        const raws = await stableSample(page);
+        const raws = await stableSample(page, { expectEmpty: def.expectEmpty, staysBusy: !!def.staysBusy });
         await sampleBackgrounds(page, raws);
         for (const raw of raws) record.entries[raw.key] = measure(raw);
 
