@@ -97,9 +97,11 @@ function walk(dir: string, out: string[] = []): string[] {
   }
   return out;
 }
-const aiLayers = [...walk("lib/domain/mcp"), ...walk("lib/domain/ai")];
-const readers = aiLayers.filter((file) => /\bcontentWorkspace\b/.test(strip(read(file))));
-check("no AI or MCP file reads contentWorkspace directly", readers.length === 0, readers.join(", "));
+const aiLayers = [...walk("lib/domain/mcp"), ...walk("lib/domain/ai"), ...walk("lib/domain/organizing")];
+// `contentWorkspace` AND its siblings (`contentWorkspaceTab`, …): a tab read that skipped the
+// loader would list a hidden workspace's tabs, so the word boundary must not stop at the model name.
+const readers = aiLayers.filter((file) => /\bcontentWorkspace[A-Za-z]*\b/.test(strip(read(file))));
+check("no AI or MCP file reads contentWorkspace (or its Tab/… siblings) directly", readers.length === 0, readers.join(", "));
 const loader = strip(read("extensions/workplaces/server/ai-visibility.ts"));
 check("the loader judges rows with visibleToAi", /visibleToAi\(await loadRows\(userId\)\)/.test(loader));
 check("the loader leaves out archived, dormant and expired rows", /status: "active"/.test(loader) && /dormantAt: null/.test(loader) && /expiresAt/.test(loader));
