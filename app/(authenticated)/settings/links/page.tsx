@@ -98,7 +98,7 @@ const ARRANGEMENT_OPTIONS: RadioCardOption<ArrangementPreference>[] = [
   {
     value: "auto",
     title: "Fewer than 4 — split",
-    description: "Two or three related items each get their own pane, side by side. Four or more open as tabs in one pane.",
+    description: "Two or three related items each get their own pane, side by side. Four open as tabs in one pane. Five or more are spread evenly over four panes as tabs.",
     icon: <Sparkles className="h-4 w-4" />,
   },
   {
@@ -110,7 +110,7 @@ const ARRANGEMENT_OPTIONS: RadioCardOption<ArrangementPreference>[] = [
   {
     value: "split",
     title: "Always split",
-    description: "A pane for each item, up to four. Past four it falls back to tabs, since a screen can't show more.",
+    description: "A pane for each item, up to four. Past four, the items are spread evenly over four panes as tabs, so none are buried.",
     icon: <LayoutGrid className="h-4 w-4" />,
   },
 ];
@@ -191,7 +191,7 @@ export default function LinksSettingsPage() {
       >
         <SettingRow
           label="Arrange related items"
-          info="When an AI has two or more items that belong together (to compare them, or for one project), it can hand you ONE link that opens them arranged in your workspace instead of a link for each. “Fewer than 4” splits two or three items side by side and uses tabs for four or more. “Always tabs” never splits; “Always split” gives each item (up to four) its own pane. What you say in the chat, such as “put these side by side” or “stack them”, always wins over this. These links open in the browser workspace."
+          info="When an AI has two or more items that belong together (to compare them, or for one project), it can hand you ONE link that opens them arranged in your workspace instead of a link for each. “Fewer than 4” splits two or three items side by side and uses tabs for four; five or more are spread evenly over four panes as tabs. “Always tabs” never splits; “Always split” gives each item (up to four) its own pane and spreads any more over four panes. What you say in the chat, such as “put these side by side” or “stack them”, always wins over this. These links open in the browser workspace."
           layout="stack"
         >
           <RadioCardGroup

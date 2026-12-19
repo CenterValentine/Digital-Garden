@@ -72,6 +72,8 @@ import {
   layoutPath,
   layoutUrl,
   planLayout,
+  spreadAcross,
+  describeLayout,
   tabsParamFor,
   type LayoutMode,
 } from "@/lib/domain/content/workspace-layout-link";
@@ -385,15 +387,17 @@ check(auto(1).layout === "single" && !auto(1).tabs, "one item is one pane, whate
 check(auto(2).layout === "dual-vertical" && !auto(2).tabs, "auto: two items side by side");
 check(auto(3).layout === "quad" && !auto(3).tabs, "auto: three items get a pane each (a quad with one pane empty)");
 check(auto(4).layout === "single" && auto(4).tabs, 'auto: FOUR items become tabs — the "fewer than 4" rule');
-check(auto(9).layout === "single" && auto(9).tabs, "auto: many items are tabs");
+check(auto(9).layout === "quad" && !auto(9).tabs && auto(9).reason === "spread", "auto: five or more are spread over a quad as tabs");
+check(auto(4).tabs && auto(5).layout === "quad", "four stays the \"fewer than 4\" tab strip; five is the first spread");
 check(planLayout(2, "tabs").tabs && planLayout(3, "tabs").tabs, "tabs preference: never split");
 check(planLayout(2, "split").layout === "dual-vertical" && planLayout(4, "split").layout === "quad", "split preference: a pane each, up to four");
-check(planLayout(5, "split").tabs && planLayout(5, "split").reason === "too-many", "split preference: more than four items can only be tabs");
+check(planLayout(5, "split").layout === "quad" && !planLayout(5, "split").tabs && planLayout(5, "split").reason === "spread", "split preference: more than four items are spread over a quad, not piled into tabs");
 check(auto(2, "stacked").layout === "dual-horizontal", "asked for stacked: one above the other");
 check(planLayout(2, "tabs", "side-by-side").layout === "dual-vertical", "what the person asked for in the chat beats their saved preference");
 check(planLayout(3, "auto", "tabs").tabs, "asked for tabs: tabs, even for three");
 check(auto(4, "side-by-side").layout === "quad" && !auto(4, "side-by-side").tabs, "asked to see four side by side: they get a quad, not tabs");
-check(auto(6, "side-by-side").tabs, "no layout can show six panes: asked-for or not, it is tabs");
+check(auto(6, "side-by-side").layout === "dual-vertical" && auto(6, "stacked").layout === "dual-horizontal" && auto(6, "tabs").tabs, "six items: the geometry asked for, spread over its panes; \"tabs\" still one strip");
+check(planLayout(MAX_LAYOUT_ITEMS + 1, "auto").tabs && planLayout(MAX_LAYOUT_ITEMS + 1, "auto").reason === "too-many", "past what one link carries: the one layout that can hold them all");
 check(auto(0).layout === "single" && auto(-3).layout === "single" && auto(2.9).layout === "dual-vertical", "a nonsense count never throws");
 
 // The URL: parse it back the way the app does.
@@ -413,7 +417,24 @@ check(!layoutPath([ID, "nope", ID2], auto(3))!.includes("nope"), "a non-UUID is 
 const many = Array.from({ length: 30 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`);
 check(q(layoutPath(many, planLayout(30, "auto"))).get("tabs_top_left")!.split(",").length === MAX_LAYOUT_ITEMS, `one link carries at most ${MAX_LAYOUT_ITEMS} items`);
 const overflow = q(layoutPath(ids4, { layout: "dual-vertical", tabs: false, reason: "asked" }));
-check(overflow.get("tabs_top_right") === `${ID2},${ID3},${ID4}`, "a plan with too few panes keeps every item as tabs in the last pane, never drops one");
+check(overflow.get("tabs_top_left") === `${ID},${ID2}` && overflow.get("tabs_top_right") === `${ID3},${ID4}`, "a plan with too few panes spreads the items evenly as tabs, never drops one");
+// Even spread (owner, 2026-12-18): 12 over a quad is 3 each; the AI's order is kept; nothing is dropped.
+check(JSON.stringify(spreadAcross([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 4).map((g) => g.length)) === "[3,3,3,3]", "12 items over four panes: three each");
+check(JSON.stringify(spreadAcross(Array.from({ length: 13 }, (_, i) => i), 4).map((g) => g.length)) === "[4,3,3,3]", "13 items: the earlier panes take the extra (4 + 3 + 3 + 3)");
+check(JSON.stringify(spreadAcross([1, 2, 3, 4, 5], 4)) === "[[1,2],[3],[4],[5]]", "five items: consecutive runs, the first item heads the first pane");
+check(spreadAcross([1, 2, 3], 4).flat().join() === "1,2,3", "fewer items than panes: one each, the rest empty");
+const twelve = many.slice(0, 12);
+const spread12 = q(layoutPath(twelve, planLayout(12, "auto")));
+check(spread12.get("layout") === "quad" && spread12.get("content") === twelve[0] && spread12.get("tabs_top_left") === twelve.slice(0, 3).join(",") && spread12.get("tabs_bottom_right") === twelve.slice(9).join(","), "twelve items: a quad, three tabs a pane, the first in focus");
+const spread13 = q(layoutPath(many.slice(0, 13), planLayout(13, "auto")));
+check(spread13.get("tabs_top_left")!.split(",").length === 4 && spread13.get("tabs_bottom_right")!.split(",").length === 3, "thirteen is the most one link carries: 4 + 3 + 3 + 3");
+const sixSide = q(layoutPath(many.slice(0, 6), planLayout(6, "auto", "side-by-side")));
+check(sixSide.get("layout") === "dual-vertical" && sixSide.get("tabs_top_left")!.split(",").length === 3 && sixSide.get("tabs_top_right")!.split(",").length === 3 && sixSide.get("tabs_bottom_left") === null, "six side by side: two panes, three tabs each");
+check(/spread over 4 panes in a grid, as tabs \(3 \+ 3 \+ 3 \+ 3\)/.test(describeLayout(planLayout(12, "auto"), 12)), "the model is told how twelve items were spread");
+check(MAX_LAYOUT_ITEMS === 13, "one link carries at most thirteen items");
+// The tool's schema is the other half of that number: `id` plus `alongside` is what one link carries.
+const mcpSchemas = read("lib/domain/mcp/schemas.ts");
+check(new RegExp(`alongside: z\\s*\\.array\\(z\\.string\\(\\)\\)\\s*\\.max\\(${MAX_LAYOUT_ITEMS - 1}\\)`).test(mcpSchemas), "garden_open's `alongside` takes exactly one fewer than a link carries (the primary id is the other)");
 check(layoutUrl("https://thinketh.is/", [ID, ID2], auto(2))!.startsWith("https://thinketh.is/content?"), "the URL is absolute on the request's origin");
 check(layoutUrl("https://thinketh.is", ["x"], auto(1)) === null, "layoutUrl is null when no id is valid");
 check(tabsParamFor("top-left") === "tabs_top_left" && tabsParamFor("bottom-right") === "tabs_bottom_right", "pane names become the app's tabs_* parameters");
