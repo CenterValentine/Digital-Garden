@@ -21,8 +21,10 @@ branch: feat/chat-workspace-awareness
 
 **An edited description shows at once.** When the chat's description edit lands, the workspace list refetches once (it kept its own copy, which waited for the next poll).
 
-**Not done, on purpose.** An "open it when I ask" tier would need a judgment of the user's last message; it is left out rather than guessed at. Grouped items (each group a pane) remain a schema change. 
+**Not done, on purpose.** An "open it when I ask" tier was dropped (owner, 2026-12-19): it would need a judgment of the user's last message, and the open setting stays Off / Offer / Always. When the AI opens or offers is steered by the `open_content` tool description and the offer-first prompt hint, and bounded by the harness (tool absent when off, one open per turn). Grouped items (each group a pane) remain a schema change. 
 
 **Owner smoke (MCP, after deploy):** mint a token with the new grant, ask the AI to reword a workspace description, check Workspace settings shows "Last edited by AI" and Restore previous works; with a read-only token the call is refused naming `garden:write-workspaces`.
 
 **Owner smoke (chat, local is fine):** ask the chat "where should my job-search notes live?" with two or more workspaces; accept an offer and confirm the Open button appears and nothing opens until clicked; switch the setting to *Open it for me* and confirm a single open lands in the named workspace; ask it to reword a workspace description, approve the card, then Restore previous in Workspace settings; set *Don't open anything* and confirm the chat no longer offers to open.
+
+**A description edit does not move the revision stamp.** An AI's description write is a guarded `updateMany` that matches the `updatedAt` it read and writes the SAME value back (retrying up to 3 times, then a plain write rather than lose the edit). A plain `update` would bump the stamp, which would 409 the owner's next layout save and make every other window reconcile the active workspace's tabs. Verified against the local Postgres: the guarded write keeps the stamp, a stale guard writes nothing, a plain update bumps it. The chat then refetches the workspace list once (`refreshWorkspacesNow`, the sync poll's own loader), so the new description shows at once instead of on the next 15 s poll.

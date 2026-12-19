@@ -151,8 +151,18 @@ check(!/Four open as tabs|four as tabs/.test(server), "the instructions an MCP c
 
 // ── 8. A description the AI edited shows at once ─────────────────────────────
 const chatMessage = strip(read("components/content/ai/ChatMessage.tsx"));
-check(/toolName !== "update_workspace_description" \|\| state !== "output-available"/.test(chatMessage) && /store\.loadWorkspaces\(store\.activeWorkspaceId\)/.test(chatMessage), "when the AI's description edit lands, the workspace list refetches (keeping the active workspace)");
+check(/toolName !== "update_workspace_description" \|\| state !== "output-available"/.test(chatMessage) && /refreshWorkspacesNow\(\);/.test(chatMessage) && !/loadWorkspaces\(/.test(/refreshedWorkspacesRef[\s\S]*?\}, \[toolName, state\]\);/.exec(chatMessage)?.[0] ?? ""), "when the AI's description edit lands, the workspace list is refetched by the sync poll's own fetch (never the cold-load path)");
 check(/refreshedWorkspacesRef\.current = true/.test(chatMessage), "the refetch runs once per tool call");
+
+// ── 9. An AI's description write must not move the workspace's revision stamp ──
+const vis = strip(read("extensions/workplaces/server/ai-visibility.ts"));
+const saveFn = /export async function saveAiDescription[\s\S]*$/.exec(vis)?.[0] ?? "";
+check(/updateMany\(\{\s*where: \{ id, ownerId: userId, updatedAt: row\.updatedAt \}/.test(saveFn), "the write is guarded on the revision it read (a layout save in between is not clobbered)");
+check(/data: \{ settings, updatedAt: row\.updatedAt \}/.test(saveFn), "the write puts the SAME revision back, so the user's next layout save does not 409 and no window reconciles tabs");
+check(/written\.count === 1/.test(saveFn) && /attempt < 3/.test(saveFn), "a miss re-reads and retries, and gives up to a plain write rather than lose the edit");
+
+const syncSrc = strip(read("extensions/workplaces/state/workspace-sync.ts"));
+check(/export function refreshWorkspacesNow\(\): void \{\s*void fetchAndApply\(\);\s*\}/.test(syncSrc), "the chat's refresh is the sync poll's own loader, exported once (no second channel)");
 
 if (failures > 0) {
   console.error(`\nchat:workspaces:check — ${failures} failure(s)`);

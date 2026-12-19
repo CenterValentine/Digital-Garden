@@ -78,14 +78,43 @@ export async function findAiDescriptionTarget(userId: string, raw: string): Prom
  * the AI's, which is what lets Workspace settings show "edited by AI · restore".
  */
 export async function saveAiDescription(userId: string, id: string, next: string, previous: string | null): Promise<void> {
-  const row = await prisma.contentWorkspace.findFirst({ where: { id, ownerId: userId }, select: { settings: true } });
-  if (!row) return;
-  const current = row.settings && typeof row.settings === "object" && !Array.isArray(row.settings) ? (row.settings as Record<string, unknown>) : {};
-  const settings = {
-    ...current,
-    [WORKSPACE_DESCRIPTION_KEY]: next,
-    [DESCRIPTION_PREVIOUS_KEY]: previous ?? "",
-    [DESCRIPTION_EDITED_BY_AI_KEY]: true,
-  };
-  await prisma.contentWorkspace.update({ where: { id }, data: { settings: settings as unknown as Prisma.InputJsonValue } });
+  // A description is a LABEL, not part of the pane snapshot, so writing one must
+  // NOT move the workspace's `updatedAt`: that stamp is the revision every open
+  // window's next layout save is based on (`baseUpdatedAt`), and bumping it from
+  // here would 409 the user's own next tab open or close, and make other windows
+  // reconcile their layout for no reason (the same reason `moveWorkspaceTab`
+  // leaves the source row's stamp alone). So the write is guarded on the stamp
+  // we read and puts that same stamp back. If a layout save lands in between
+  // (the guard misses), re-read and try again; after a few misses, write
+  // normally rather than lose the edit: a one-off bump is only a brief 409.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const row = await prisma.contentWorkspace.findFirst({ where: { id, ownerId: userId }, select: { settings: true, updatedAt: true } });
+    if (!row) return;
+    const current = row.settings && typeof row.settings === "object" && !Array.isArray(row.settings) ? (row.settings as Record<string, unknown>) : {};
+    const settings = {
+      ...current,
+      [WORKSPACE_DESCRIPTION_KEY]: next,
+      [DESCRIPTION_PREVIOUS_KEY]: previous ?? "",
+      [DESCRIPTION_EDITED_BY_AI_KEY]: true,
+    } as unknown as Prisma.InputJsonValue;
+    const written = await prisma.contentWorkspace.updateMany({
+      where: { id, ownerId: userId, updatedAt: row.updatedAt },
+      data: { settings, updatedAt: row.updatedAt },
+    });
+    if (written.count === 1) return;
+  }
+  const last = await prisma.contentWorkspace.findFirst({ where: { id, ownerId: userId }, select: { settings: true } });
+  if (!last) return;
+  const base = last.settings && typeof last.settings === "object" && !Array.isArray(last.settings) ? (last.settings as Record<string, unknown>) : {};
+  await prisma.contentWorkspace.update({
+    where: { id },
+    data: {
+      settings: {
+        ...base,
+        [WORKSPACE_DESCRIPTION_KEY]: next,
+        [DESCRIPTION_PREVIOUS_KEY]: previous ?? "",
+        [DESCRIPTION_EDITED_BY_AI_KEY]: true,
+      } as unknown as Prisma.InputJsonValue,
+    },
+  });
 }
