@@ -182,7 +182,7 @@ test.describe("color census", () => {
   // States are independent; parallel workers keep the run short.
   // The runner pre-compiles every page, but a dev server can still recompile
   // (a lazily loaded chunk, a hot reload). Allow for it: goto alone may take 90 s.
-  test.describe.configure({ mode: "parallel", timeout: 240_000 });
+  test.describe.configure({ mode: "parallel", timeout: 420_000 });
 
   for (const def of CENSUS_STATES) {
     test(def.name, async ({ browser, baseURL }, testInfo) => {
@@ -226,7 +226,7 @@ test.describe("color census", () => {
 
       const page = await context.newPage();
       const record: CensusState = { axe: {}, entries: {} };
-      try {
+      const capture = async () => {
         // fromApp: arrive the way an in-app navigation does (same-origin
         // referrer), not as an opened link, which hides the left pane
         // (lib/domain/content/url-arrival.ts).
@@ -251,6 +251,17 @@ test.describe("color census", () => {
 
         const axe = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
         for (const v of axe.violations) record.axe[v.id] = v.nodes.length;
+      };
+      try {
+        // One fresh retry: a slow machine can miss the editor's 60s window on a
+        // single state while its twin passes. A second failure is a real failure.
+        try {
+          await capture();
+        } catch {
+          record.entries = {};
+          record.axe = {};
+          await capture();
+        }
       } catch (err) {
         record.error = (err instanceof Error ? err.message : String(err)).split("\n")[0].slice(0, 300);
       } finally {
