@@ -24,7 +24,8 @@ import ReactFlow, {
   BackgroundVariant,
 } from "reactflow";
 import "reactflow/dist/style.css";
-import { FileText, Folder, File as FileIcon, ExternalLink } from "lucide-react";
+import { ExternalLink, FileText } from "lucide-react";
+import { ItemIcon } from "@/components/content/ItemIcon";
 import { toast } from "sonner";
 import type { FolderViewProps } from "./FolderViewContainer";
 import { getDisplayExtension } from "@/lib/domain/content/file-extension-utils";
@@ -106,13 +107,7 @@ export function CanvasView({
           data: {
             label: (
               <div className="flex items-center gap-2 px-3 py-2">
-                {item.contentType === "folder" ? (
-                  <Folder className="h-4 w-4" />
-                ) : item.contentType === "file" ? (
-                  <FileIcon className="h-4 w-4" />
-                ) : (
-                  <FileText className="h-4 w-4" />
-                )}
+                <ItemIcon id={item.id} contentType={item.contentType} fileName={item.title} />
                 <span className="text-sm font-medium flex-1">
                   {item.title}
                   {displayExtension && (
@@ -260,10 +255,15 @@ export function CanvasView({
             const item = items.find((i) => i.id === node.id);
             if (!item) return "#e5e7eb";
             switch (item.contentType) {
+              // Swatches of the tree's tints (content-icon.tsx): yellow-500, brand gold, teal-600, lime-600.
               case "folder":
-                return "#fbbf24";
+                return "#eab308";
               case "note":
-                return "#60a5fa";
+                return "#c9a86c";
+              case "data":
+                return "#0d9488";
+              case "chat":
+                return "#65a30d";
               case "file":
                 return "#34d399";
               default:

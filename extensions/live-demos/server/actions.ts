@@ -28,6 +28,7 @@ import {
 } from "../lib/actions";
 import { DG_HOOKS_PREFIX, type ResolvedHook } from "../lib/outbound";
 import { VENDOR_PROFILES } from "../lib/vendors";
+import { assistantToolProblem } from "../lib/assistant";
 import { demoEnvSources, findSecretSource, type EnvSource } from "./env";
 import { resolveDemoSiteRoot, type DemoPlanWithContent, type DemoRecord } from "./service";
 
@@ -88,8 +89,13 @@ export function matchDatabase(ref: string, databases: DemoDatabase[]): { db?: De
   };
 }
 
+/** Notes under the demo node — where a demo assistant's charter lives (L5). */
+export async function listDemoNotes(demo: Pick<DemoRecord, "contentId" | "ownerId">): Promise<DemoDatabase[]> {
+  return listDemoItems(demo, "note");
+}
+
 /** Live items of one type under the demo node, owned by the demo's owner, with their folder path inside the demo. */
-async function listDemoItems(demo: Pick<DemoRecord, "contentId" | "ownerId">, contentType: "data" | "workflow"): Promise<DemoDatabase[]> {
+async function listDemoItems(demo: Pick<DemoRecord, "contentId" | "ownerId">, contentType: "data" | "workflow" | "note"): Promise<DemoDatabase[]> {
   const subtree = await collectSubtree(demo.contentId);
   const live = subtree.filter((row) => row.deletedAt === null && row.ownerId === demo.ownerId);
   const ids = live.map((row) => row.id);
@@ -125,6 +131,29 @@ export async function demoOwnsWorkflow(demo: Pick<DemoRecord, "contentId" | "own
   if (!node) return false;
   const enclosing = await findEnclosingDemo(workflowId);
   return enclosing?.id === demo.contentId;
+}
+
+/** The charter fence (L5), same shape again: the note must still be inside the demo when a visitor chats. */
+export async function demoOwnsNote(demo: Pick<DemoRecord, "contentId" | "ownerId">, noteId: string): Promise<boolean> {
+  if (!/^[0-9a-f-]{36}$/i.test(noteId)) return false;
+  const node = await prisma.contentNode.findFirst({
+    where: { id: noteId, deletedAt: null, contentType: "note", ownerId: demo.ownerId },
+    select: { id: true },
+  });
+  if (!node) return false;
+  const enclosing = await findEnclosingDemo(noteId);
+  return enclosing?.id === demo.contentId;
+}
+
+/** `matchDatabase`'s rule for a charter note. */
+export function matchNote(ref: string, notes: DemoDatabase[]): { db?: DemoDatabase; error?: string } {
+  const found = matchDatabase(ref, notes);
+  if (found.db) return found;
+  return {
+    error: notes.length
+      ? `no note called "${ref}" inside this demo. Notes here: ${notes.map((n) => n.path).join(", ")}.`
+      : `no note called "${ref}" inside this demo — create the charter note inside the demo first (+ New → Note), then write who the assistant is and what it knows.`,
+  };
 }
 
 /** `matchDatabase`'s rule for workflows (id, then path, then a unique title). */
@@ -197,10 +226,12 @@ export async function resolveDemoActions(demo: DemoRecord, site: DemoPlanWithCon
   const needsDatabases = parsed.actions.some((a) => isDatabaseKind(a.kind)) || parsed.hooks.some((h) => h.database);
   const needsWorkflows = parsed.actions.some((a) => a.kind === "workflow") || parsed.hooks.some((h) => h.workflow);
   const needsSecrets = parsed.actions.some((a) => a.kind === "vendor") || parsed.hooks.length > 0;
-  const [databases, workflows, sources] = await Promise.all([
+  const needsNotes = parsed.actions.some((a) => a.kind === "ai");
+  const [databases, workflows, sources, notes] = await Promise.all([
     needsDatabases ? listDemoDatabases(demo) : Promise.resolve([] as DemoDatabase[]),
     needsWorkflows ? listDemoWorkflows(demo) : Promise.resolve([] as DemoDatabase[]),
     needsSecrets ? demoEnvSources(demo) : Promise.resolve([] as EnvSource[]),
+    needsNotes ? listDemoNotes(demo) : Promise.resolve([] as DemoDatabase[]),
   ]);
   const tables = new Map<string, DataTable | null>();
   const tableFor = async (db: DemoDatabase): Promise<DataTable | null> => {
@@ -241,6 +272,19 @@ export async function resolveDemoActions(demo: DemoRecord, site: DemoPlanWithCon
     }
     if (action.kind === "vendor") {
       if (action.vendor && secretExists(where, action.vendor.secret)) actions.push({ ...outbound, vendor: action.vendor });
+      continue;
+    }
+    if (action.kind === "ai") {
+      const ai = action.ai;
+      if (!ai) continue;
+      const match = matchNote(ai.charter, notes);
+      if (!match.db) errors.push(`${where}: ${match.error}`);
+      // No tools into the garden (§7): only this file's read-only actions.
+      const toolProblems = ai.tools.map((t) => assistantToolProblem(t, parsed.actions)).filter((p): p is string => Boolean(p));
+      for (const p of toolProblems) errors.push(`${where}: tool ${p}`);
+      if (match.db && toolProblems.length === 0) {
+        actions.push({ ...outbound, ai: { charterId: match.db.id, charterTitle: match.db.title, tools: ai.tools, dailyBudgetUsd: ai.dailyBudgetUsd } });
+      }
       continue;
     }
     const match = matchDatabase(action.database, databases);
@@ -327,12 +371,20 @@ export async function summarizeDemoBackend(demo: DemoRecord, site: DemoPlanWithC
       alias: a.alias,
       kind: a.kind,
       // What the action touches: a database, a workflow, a vendor, or email.
-      databaseTitle: a.databaseTitle || a.workflowTitle || (a.vendor ? VENDOR_PROFILES[a.vendor.profile].label : a.kind === "email" ? "Email (Resend)" : ""),
-      fields: a.fields.length ? a.fields.map((f) => f.field) : (a.input ?? []).map((i) => i.field),
+      databaseTitle:
+        a.databaseTitle ||
+        a.workflowTitle ||
+        (a.vendor ? VENDOR_PROFILES[a.vendor.profile].label : a.kind === "email" ? "Email (Resend)" : a.ai ? `Assistant · charter "${a.ai.charterTitle}"` : ""),
+      // An assistant lists its tools where other actions list their fields.
+      fields: a.ai ? a.ai.tools : a.fields.length ? a.fields.map((f) => f.field) : (a.input ?? []).map((i) => i.field),
       enabled: !demo.settings.actionsDisabled.includes(a.alias),
       inRelease: released.includes(a.alias),
     })),
     releaseOnly: released.filter((alias) => !state.actions.some((a) => a.alias === alias)),
+    assistant: (() => {
+      const a = state.actions.find((x) => x.ai);
+      return a?.ai ? { alias: a.alias, charterTitle: a.ai.charterTitle, dailyBudgetUsd: a.ai.dailyBudgetUsd, tools: a.ai.tools } : null;
+    })(),
     databases: databases.map((d) => {
       const seed = demo.settings.seeds[d.id];
       return { id: d.id, path: d.path, seed: seed ? { rows: seed.rows, savedAt: seed.savedAt } : null };

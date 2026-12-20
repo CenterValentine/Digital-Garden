@@ -19,6 +19,7 @@ import { invalidateCachedContent } from "@/lib/domain/content/content-cache";
 import { softDeleteConversation } from "@/lib/features/conversations";
 import { TRASH_RETENTION_DAYS, trashDescendants } from "@/lib/features/trash";
 import { logger, withSpan } from "@/lib/core/logger";
+import { OWNER_CONVERSATION } from "@/lib/features/conversations/owner-scope";
 
 export interface TrashContentOutcome {
   error?: { code: "NOT_FOUND" | "FORBIDDEN"; message: string; status: 403 | 404 };
@@ -192,7 +193,7 @@ export async function trashContent(input: {
   // live.
   if (existing.contentType === "chat") {
     const backing = await prisma.conversation.findFirst({
-      where: {
+      where: { ...OWNER_CONVERSATION,
         archivedToContentNodeId: id,
         ownerId: userId,
         deletedAt: null,
@@ -281,7 +282,7 @@ async function cascadeOwnedDeletes(rootId: string, userId: string, now: Date): P
     const chatIds = fresh.filter((o) => o.contentType === "chat").map((o) => o.id);
     if (chatIds.length > 0) {
       const convs = await prisma.conversation.findMany({
-        where: {
+        where: { ...OWNER_CONVERSATION,
           archivedToContentNodeId: { in: chatIds },
           ownerId: userId,
           deletedAt: null,

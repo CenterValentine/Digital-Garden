@@ -1,6 +1,7 @@
 "use client";
 
-import { documentIconFor, supportsCustomIcon } from "@/lib/domain/content/document-icons";
+import { ContentIcon } from "@/lib/domain/content/content-icon";
+import { ItemIcon } from "@/components/content/ItemIcon";
 import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -8,22 +9,10 @@ import * as LucideIcons from "lucide-react";
 import {
   ChevronDown,
   ChevronRight,
-  File,
-  FileText,
-  Folder,
-  FolderOpen,
   Pencil,
   Plus,
   Search,
-  Upload,
-  User,
   Users,
-  Code,
-  FileCode,
-  ExternalLink,
-  MessageCircle,
-  Network,
-  BarChart3,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -1029,7 +1018,7 @@ export function PeoplePanel() {
           >
             <AddMenuButton
               disabled={!canCreateInSelectedGroup}
-              icon={<User className="h-4 w-4" />}
+              icon={<PeopleIcon kind="person" />}
               label="Contact"
               onClick={() => {
                 setCreateMode("person");
@@ -1038,7 +1027,7 @@ export function PeoplePanel() {
             />
             <AddMenuButton
               disabled={!canCreateInSelectedGroup}
-              icon={<Users className="h-4 w-4" />}
+              icon={<PeopleIcon kind="peopleGroup" />}
               label="Group"
               onClick={() => {
                 setCreateMode("group");
@@ -1047,7 +1036,7 @@ export function PeoplePanel() {
             />
             <NestedAddMenuButton
               disabled={!selection}
-              icon={<Folder className="h-4 w-4" />}
+              icon={<ContentIcon facts={{ contentType: "folder" }} />}
               label="Content"
               items={peopleContentMenuItems}
               onLeafAction={() => setShowAddMenu(false)}
@@ -1484,7 +1473,15 @@ function PeopleContentRow({
           expanded={isExpanded}
           onToggle={() => onToggleExpanded(content.id)}
         />
-        {renderPeopleContentIcon(content, isExpanded)}
+        <ItemIcon
+          id={content.contentId}
+          contentType={content.contentType}
+          fileName={content.title}
+          mimeType={content.fileMimeType}
+          customIcon={content.customIcon}
+          iconColor={content.iconColor}
+          isOpen={isExpanded}
+        />
         <div className="min-w-0 flex-1 leading-tight">
           <div className="truncate font-medium">{content.title}</div>
           <div className="truncate text-xs text-gray-500">{describePeopleContentType(content.contentType)}</div>
@@ -1645,7 +1642,7 @@ const PeopleContextMenu = forwardRef<HTMLDivElement, {
       </PeopleContextMenuButton>
       <NestedAddMenuButton
         disabled={false}
-        icon={<Folder className="h-4 w-4" />}
+        icon={<ContentIcon facts={{ contentType: "folder" }} />}
         label="Add Content"
         items={contentMenuItems}
         onLeafAction={onClose}
@@ -1920,12 +1917,9 @@ function getPeopleDragPayload(event: React.DragEvent): PeopleDragPayload | null 
   }
 }
 
+/** A group or a contact, drawn by the file tree's own rules (content-icon.tsx). */
 function PeopleIcon({ kind }: { kind: "peopleGroup" | "person" }) {
-  if (kind === "peopleGroup") {
-    return <Folder className="h-4 w-4 shrink-0 text-gold-primary" />;
-  }
-
-  return <User className="h-4 w-4 shrink-0 text-blue-500" />;
+  return <ContentIcon facts={{ contentType: "folder", treeNodeKind: kind }} />;
 }
 
 function MountBadge({ mounted }: { mounted: boolean }) {
@@ -1977,66 +1971,6 @@ function PeopleStateMessage({
       ) : null}
     </div>
   );
-}
-
-function renderPeopleContentIcon(content: PeopleTreeContentNode, isOpen = false) {
-  const iconSize = "h-4 w-4 shrink-0";
-  // Custom icons only where the user may set them (document-icons.ts, D3b).
-  const customizable = supportsCustomIcon(content);
-  const iconColor = (customizable && content.iconColor) || "text-gray-500";
-
-  if (customizable && content.customIcon) {
-    if (content.customIcon.startsWith("emoji:")) {
-      return <span className="shrink-0 text-base">{content.customIcon.replace("emoji:", "")}</span>;
-    }
-
-    if (content.customIcon.startsWith("lucide:")) {
-      const iconName = content.customIcon.replace("lucide:", "");
-      const LucideIcon = (
-        LucideIcons as unknown as Record<string, React.ComponentType<{ className?: string }>>
-      )[iconName];
-      if (LucideIcon) {
-        return <LucideIcon className={`${iconSize} ${iconColor}`} />;
-      }
-    }
-  }
-
-  if (content.contentType === "folder") {
-    return isOpen
-      ? <FolderOpen className={`${iconSize} ${iconColor}`} />
-      : <Folder className={`${iconSize} ${iconColor}`} />;
-  }
-
-  if (content.contentType === "file") {
-    // The same document table the file tree uses (document-icons.ts).
-    const doc = documentIconFor({ mimeType: content.fileMimeType });
-    const DocIcon =
-      (LucideIcons as unknown as Record<string, React.ComponentType<{ className?: string }> | undefined>)[doc.icon] ??
-      File;
-    return <DocIcon className={`${iconSize} ${doc.tone}`} />;
-  }
-
-  switch (content.contentType) {
-    case "note":
-      return <FileText className={`${iconSize} ${iconColor}`} />;
-    case "file":
-      return <File className={`${iconSize} ${iconColor}`} />;
-    case "html":
-    case "template":
-      return <FileCode className={`${iconSize} ${iconColor}`} />;
-    case "code":
-      return <Code className={`${iconSize} ${iconColor}`} />;
-    case "external":
-      return <ExternalLink className={`${iconSize} ${iconColor}`} />;
-    case "chat":
-      return <MessageCircle className={`${iconSize} ${iconColor}`} />;
-    case "visualization":
-      return <BarChart3 className={`${iconSize} ${iconColor}`} />;
-    case "workflow":
-      return <Network className={`${iconSize} ${iconColor}`} />;
-    default:
-      return <File className={`${iconSize} ${iconColor}`} />;
-  }
 }
 
 function describePeopleContentType(contentType: string) {

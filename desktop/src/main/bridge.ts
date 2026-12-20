@@ -10,6 +10,29 @@ import {
 } from "../shared/messages";
 
 /**
+ * Pages that said they can open content in place (`web:open-content-ready`).
+ * Cleared on every full navigation of the page, so a reload never inherits a
+ * stale "ready" from the document it replaced.
+ */
+const openContentReady = new WeakSet<WebContents>();
+
+/**
+ * The workspace each page says it is showing (`web:active-workspace`). Cleared on
+ * every full navigation, like the ready flag: a reload re-announces it.
+ */
+const activeWorkspaces = new WeakMap<WebContents, { id: string; isMain: boolean }>();
+
+/** The workspace this page is showing, or null when it has not said (still loading, signed out). */
+export function activeWorkspaceOf(contents: WebContents): { id: string; isMain: boolean } | null {
+  return contents.isDestroyed() ? null : (activeWorkspaces.get(contents) ?? null);
+}
+
+/** True when a deep link can be handed to this page instead of reloading it. */
+export function canOpenContentInPlace(contents: WebContents): boolean {
+  return !contents.isDestroyed() && openContentReady.has(contents) && isAppOrigin(contents.getURL());
+}
+
+/**
  * Main-process side of the bridge. The preload's origin gate is defense in
  * depth; THIS check is the authoritative one: every message's sender frame
  * must be the top frame of a page on the app origin.
@@ -38,6 +61,16 @@ export function registerBridge(): void {
         );
         return;
       }
+      case "web:open-content-ready": {
+        if (message.ready) openContentReady.add(event.sender);
+        else openContentReady.delete(event.sender);
+        return;
+      }
+      case "web:active-workspace": {
+        if (message.workspace) activeWorkspaces.set(event.sender, message.workspace);
+        else activeWorkspaces.delete(event.sender);
+        return;
+      }
       case "web:capture-close":
       case "web:capture-clip":
       case "web:capture-resize": {
@@ -59,6 +92,13 @@ export function sendToWeb(contents: WebContents, message: NativeToWebMessage): v
 
 /** Announce the shell after each app-origin page load (a full reload re-mounts listeners). */
 export function announceReadyOnLoad(contents: WebContents): void {
+  // A full navigation replaces the page, and with it the listener that said ready.
+  contents.on("did-start-navigation", (details) => {
+    if (details.isMainFrame && !details.isSameDocument) {
+      openContentReady.delete(contents);
+      activeWorkspaces.delete(contents);
+    }
+  });
   contents.on("did-finish-load", () => {
     if (!isAppOrigin(contents.getURL())) return;
     sendToWeb(contents, {

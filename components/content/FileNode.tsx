@@ -17,31 +17,10 @@
 import { useEffect, useRef, useState } from "react";
 import { type NodeRendererProps, type NodeApi } from "react-arborist";
 import * as LucideIcons from "lucide-react";
-import {
-  Folder,
-  FolderOpen,
-  FileText,
-  File,
-  FileCode,
-  Code,
-  ExternalLink,
-  ChevronRight,
-  ChevronDown,
-  Network,
-  Pencil,
-  GitBranch,
-  Target,
-  BarChart3,
-  Table,
-  MessageCircle,
-  User,
-  Users,
-  Ban,
-  Globe,
-  KeyRound,
-} from "lucide-react";
+import { ChevronRight, ChevronDown, Ban } from "lucide-react";
 import { format } from "date-fns";
 import { useLongPress } from "@/components/common/useLongPress";
+import { copyContentIds } from "@/components/content/toolbar/copy-content-id";
 import { useContextMenuStore } from "@/state/context-menu-store";
 import { useContentStore } from "@/state/content-store";
 import { useTreeStateStore } from "@/state/tree-state-store";
@@ -50,8 +29,7 @@ import { useTreeRevealStore } from "@/state/tree-reveal-store";
 import { referenceGroupKey } from "@/lib/features/content/reference-group";
 import { useFileTreeEditStore } from "@/state/file-tree-edit-store";
 import { toast } from "sonner";
-import type { TreeNode, ContentType } from "@/lib/domain/content/types";
-import { getContentTypeIcon } from "@/lib/domain/content/types";
+import type { TreeNode } from "@/lib/domain/content/types";
 import { getDisplayExtension, splitFilenameForDisplay } from "@/lib/domain/content/file-extension-utils";
 import { FileNameInput } from "@/components/common/FileNameInput";
 import { clientLogger } from "@/lib/core/logger/client";
@@ -74,7 +52,7 @@ import {
   type DropEdge,
 } from "@/lib/features/content/drop-rules";
 import { clearDropHover, noteDropEdge } from "@/lib/features/content/drop-edge";
-import { documentIconFor, supportsCustomIcon } from "@/lib/domain/content/document-icons";
+import { ContentIcon, iconFactsOf } from "@/lib/domain/content/content-icon";
 import { holdsContent } from "@/lib/domain/content/charter-container";
 import { useTreeStandInStore } from "@/state/tree-stand-in-store";
 
@@ -356,138 +334,9 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
     clearEditingDraft(data.id);
   };
 
-  // Get icon based on content type or custom icon
-  const getIcon = () => {
-    const iconSize = "h-4 w-4";
-    // A custom icon or colour applies only where the user may set one
-    // (document-icons.ts, owner D3b): a document always looks like itself,
-    // even if an icon was stored on it before the rule.
-    const customizable = supportsCustomIcon(data);
-    const iconColor =
-      (customizable && data.iconColor) || "text-gray-600 dark:text-gray-400";
-
-    // A shortcut has no content of its own, so it borrows the target's icon —
-    // the corner arrow is what marks it as a pointer. A generic icon would
-    // make every shortcut look alike and say nothing about what opening it
-    // will produce.
-    if (isShortcut && !shortcutBroken && shortcut.targetContentType) {
-      const TargetIcon = (
-        LucideIcons as unknown as Record<
-          string,
-          React.ComponentType<{ className?: string }> | undefined
-        >
-      )[getContentTypeIcon(shortcut.targetContentType as ContentType)];
-      if (TargetIcon) return <TargetIcon className={`${iconSize} ${iconColor}`} />;
-    }
-    if (shortcutBroken) {
-      return (
-        <LucideIcons.Unlink
-          className={`${iconSize} text-gray-400 dark:text-gray-600`}
-        />
-      );
-    }
-
-    // Render custom icon if set
-    if (customizable && data.customIcon) {
-      if (data.customIcon.startsWith("emoji:")) {
-        const emoji = data.customIcon.replace("emoji:", "");
-        return <span className="text-base">{emoji}</span>;
-      } else if (data.customIcon.startsWith("lucide:")) {
-        const iconName = data.customIcon.replace("lucide:", "");
-        // Dynamically import the Lucide icon
-        const LucideIcon = (LucideIcons as unknown as Record<string, React.ComponentType<{ className?: string }> | undefined>)[iconName];
-        if (LucideIcon) {
-          return <LucideIcon className={`${iconSize} ${iconColor}`} />;
-        }
-      }
-    }
-
-    // Charter (D6 "all distinct", P0a): a charter-marked note/folder gets a
-    // full icon swap — ScrollText, indigo accent — an explicit customIcon
-    // above still wins. Dual-key: new stamp `charter`, legacy `playbook`.
-    if (data.note?.charter || data.note?.playbook) {
-      return (
-        <LucideIcons.ScrollText
-          className={`${iconSize} text-indigo-500 dark:text-indigo-400`}
-        />
-      );
-    }
-
-    if (isFolder) {
-      if (data.treeNodeKind === "peopleGroup") {
-        return isOpen ? (
-          <FolderOpen className={`${iconSize} text-gold-primary`} />
-        ) : (
-          <Users className={`${iconSize} text-gold-primary`} />
-        );
-      }
-
-      if (data.treeNodeKind === "person") {
-        return <User className={`${iconSize} text-blue-500`} />;
-      }
-
-      // A folder's icon is its own (owner D3a, 2026-12-02): a custom icon
-      // (above) or the folder glyph — its VIEW no longer picks it. Folders
-      // that showed a view icon got it as a custom icon by backfill
-      // (scripts/backfill-folder-view-icons.ts).
-      return isOpen ? (
-        <FolderOpen className={`${iconSize} ${iconColor}`} />
-      ) : (
-        <Folder className={`${iconSize} ${iconColor}`} />
-      );
-    }
-
-    switch (data.contentType) {
-      case "note":
-        return <FileText className={`${iconSize} ${iconColor}`} />;
-      case "file": {
-        // Every document kind has its own glyph and tint (document-icons.ts).
-        const doc = documentIconFor({ mimeType: data.file?.mimeType, fileName: data.file?.fileName });
-        const DocIcon =
-          (LucideIcons as unknown as Record<string, React.ComponentType<{ className?: string }> | undefined>)[doc.icon] ??
-          File;
-        return <DocIcon className={`${iconSize} ${doc.tone}`} />;
-      }
-      case "html":
-      case "template":
-        return <FileCode className={`${iconSize} ${iconColor}`} />;
-      case "code":
-        return <Code className={`${iconSize} ${iconColor}`} />;
-      case "external":
-        return <ExternalLink className={`${iconSize} ${iconColor}`} />;
-      case "chat":
-        return <MessageCircle className={`${iconSize} ${iconColor}`} />;
-      case "data":
-        return <Table className={`${iconSize} ${iconColor}`} />;
-      // Workflows and goals had no case here at all, so every one of them
-      // rendered as a generic document — tree-wide, long before shortcuts.
-      // A folder-shortcut mirroring eight workflows is simply the first view
-      // that put enough of them side by side to notice.
-      case "workflow":
-        return <GitBranch className={`${iconSize} ${iconColor}`} />;
-      case "demo":
-        return <Globe className={`${iconSize} ${iconColor}`} />;
-      case "env":
-        return <KeyRound className={`${iconSize} ${iconColor}`} />;
-      case "hope":
-        return <Target className={`${iconSize} ${iconColor}`} />;
-      case "visualization":
-        // Show engine-specific icon
-        const engine = data.visualization?.engine;
-        switch (engine) {
-          case "diagrams-net":
-            return <Network className={`${iconSize} ${iconColor}`} />;
-          case "excalidraw":
-            return <Pencil className={`${iconSize} ${iconColor}`} />;
-          case "mermaid":
-            return <GitBranch className={`${iconSize} ${iconColor}`} />;
-          default:
-            return <BarChart3 className={`${iconSize} ${iconColor}`} />;
-        }
-      default:
-        return <File className={`${iconSize} ${iconColor}`} />;
-    }
-  };
+  // The icon and tint are the shared rules (content-icon.tsx), the same ones
+  // the tab strip uses, so a tab always looks like its row.
+  const getIcon = () => <ContentIcon facts={iconFactsOf(data)} isOpen={isOpen} />;
 
   // Get chevron for any node with children — folders, databases, and notes
   // whose references display as children (2026-07-16 model).
@@ -841,6 +690,12 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
         // no content ids to copy or move.
         onCopy: !isPeopleNode ? (ids: string[]) => {
           void copyTreeItems(clipboardItems(ids), "copy");
+        } : undefined,
+        // A mirror/window row's id is a projection; the id worth copying is the
+        // content's own — the same resolution the clipboard uses. Non-content
+        // ids (people nodes, virtual tabs) are dropped by copyContentIds.
+        onCopyId: !isPeopleNode ? (ids: string[]) => {
+          void copyContentIds(ids.map(contentIdOfRowId));
         } : undefined,
         onCut: !isPeopleNode ? (ids: string[]) => {
           void copyTreeItems(clipboardItems(ids), "cut");

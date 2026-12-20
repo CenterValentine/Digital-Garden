@@ -32,6 +32,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { cn } from "@/lib/core/utils";
+import { ContentIcon } from "@/lib/domain/content/content-icon";
 import { calculateMenuPosition } from "@/lib/core/menu-positioning";
 import {
   getOutputTargetLabel,
@@ -278,7 +279,7 @@ export function OutputTargetChip({
               expanded it becomes the folder search it always was. */}
           <Option
             active={value.mode === "folder"}
-            icon={<FolderOpen className="h-3.5 w-3.5 text-yellow-500/80" />}
+            icon={<ContentIcon facts={{ contentType: "folder" }} isOpen size="h-3.5 w-3.5" />}
             label="Somewhere else…"
             hint={
               value.mode === "folder"
@@ -326,7 +327,7 @@ export function OutputTargetChip({
                     )}
                     style={{ paddingLeft: `${12 + f.depth * 10}px` }}
                   >
-                    <FolderOpen className="h-3.5 w-3.5 shrink-0 text-yellow-500/80" />
+                    <ContentIcon facts={{ contentType: "folder" }} isOpen size="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">{f.title}</span>
                     {value.mode === "folder" && value.folderId === f.id && (
                       <Check className="ml-auto h-3 w-3 shrink-0" />

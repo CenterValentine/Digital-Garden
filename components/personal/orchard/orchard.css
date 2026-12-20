@@ -1,0 +1,490 @@
+/* Orchard page (/hobby, "My Garden").
+ *
+ * EVERY selector is scoped under `.personal-home`. The catch-all route attaches
+ * the CSS of every page it can render to every path it serves (field-notes.css
+ * leaked that way until it was scoped under :where(.fn-page)), so an unscoped
+ * rule here would land on /projects, /blog, etc. Colours come only from the personal-site tokens (--text,
+ * --text-soft, --rule, --accent, --accent-warm, --bg), so Day/Night just works.
+ */
+
+/* ── chapters ── */
+.personal-home .orc-chapter { padding-bottom: 48px; }
+.personal-home .orc-chapter > .sec { border-bottom: none; padding-bottom: 28px; }
+.personal-home .orc-chapter .sec p em { font-style: italic; }
+
+/* ── photo slots ── */
+.personal-home .orc-photo { margin: 0; }
+.personal-home .orc-photo-img {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--text) 5%, var(--bg));
+}
+.personal-home .orc-photo--wide .orc-photo-img { aspect-ratio: 16 / 9; }
+.personal-home .orc-photo--square .orc-photo-img { aspect-ratio: 1 / 1; }
+.personal-home .orc-photo--tall .orc-photo-img { aspect-ratio: 3 / 4; }
+.personal-home .orc-photo-img img { object-fit: cover; }
+.personal-home .orc-photo.is-empty .orc-photo-img {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px dashed color-mix(in srgb, var(--text-soft) 45%, transparent);
+  background:
+    repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--accent-warm) 9%, transparent) 0 1px,
+      transparent 1px 10px
+    ),
+    color-mix(in srgb, var(--text) 3%, var(--bg));
+}
+.personal-home .orc-photo-id,
+.personal-home .orc-photo-when {
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+.personal-home .orc-photo-id { color: var(--accent-warm); }
+.personal-home .orc-photo-brief {
+  font-family: var(--hand);
+  font-size: 19px;
+  line-height: 1.25;
+  color: var(--text);
+  max-width: 34ch;
+}
+.personal-home .orc-photo--square .orc-photo-brief { font-size: 16px; }
+.personal-home .orc-photo-cap {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+  margin-top: 8px;
+}
+.personal-home .orc-hero-photo { margin-top: 56px; }
+.personal-home .orc-after-map,
+.personal-home .orc-after-cal { margin-top: 36px; }
+.personal-home .orc-photo-pair {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+  align-items: end;
+  margin-top: 28px;
+}
+@media (max-width: 640px) {
+  .personal-home .orc-photo-pair { grid-template-columns: 1fr; }
+}
+
+/* ── half-moon diagram ── */
+.personal-home .orc-figure { margin: 8px 0 0; }
+.personal-home .orc-diagram {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  padding: 20px 0;
+  border-top: 1px solid var(--text);
+  border-bottom: 1px solid var(--rule);
+}
+.personal-home .orc-diagram svg { display: block; width: 100%; height: auto; overflow: visible; }
+.personal-home .orc-figure figcaption {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 15px;
+  color: var(--text-soft);
+  margin-top: 10px;
+}
+@media (max-width: 640px) {
+  .personal-home .orc-diagram { grid-template-columns: 1fr; }
+}
+.personal-home .orc-d-label {
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  fill: var(--text-soft);
+}
+.personal-home .orc-d-sub {
+  font-family: var(--hand);
+  font-size: 11px;
+  fill: var(--accent-warm);
+}
+.personal-home .orc-d-leader { fill: none; stroke: color-mix(in srgb, var(--text-soft) 50%, transparent); stroke-width: .7; }
+.personal-home .orc-d-arrow { fill: none; stroke: var(--accent); stroke-width: 1.3; stroke-linecap: round; }
+.personal-home .orc-d-arrowhead { fill: var(--accent); }
+.personal-home .orc-d-basin {
+  fill: color-mix(in srgb, var(--accent-warm) 8%, transparent);
+  stroke: color-mix(in srgb, var(--text-soft) 70%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.personal-home .orc-d-mulch-dot { fill: color-mix(in srgb, var(--accent-warm) 55%, transparent); }
+.personal-home .orc-d-drip { fill: none; stroke: var(--accent); stroke-width: .8; stroke-dasharray: 1.5 3; opacity: .8; }
+.personal-home .orc-d-guild { fill: color-mix(in srgb, var(--accent) 35%, var(--bg)); stroke: var(--accent); stroke-width: .8; }
+.personal-home .orc-d-canopy { fill: color-mix(in srgb, var(--accent-warm) 30%, var(--bg)); stroke: var(--accent-warm); stroke-width: 1.2; }
+.personal-home .orc-d-trunk { fill: var(--text); }
+.personal-home .orc-d-trunk-line { stroke: var(--text); stroke-width: 3; stroke-linecap: round; }
+.personal-home .orc-d-berm { fill: color-mix(in srgb, var(--text-soft) 22%, var(--bg)); stroke: var(--text-soft); stroke-width: 1; }
+/* Tawny, not the water colour, so blades never read as runoff arrows. */
+.personal-home .orc-d-tuft { fill: none; stroke: var(--accent-warm); stroke-width: 1.2; stroke-linecap: round; }
+.personal-home .orc-d-soil { fill: color-mix(in srgb, var(--text-soft) 14%, var(--bg)); }
+.personal-home .orc-d-ground { fill: none; stroke: var(--text-soft); stroke-width: 1.4; }
+.personal-home .orc-d-sun { fill: none; stroke: var(--accent-warm); stroke-width: 1.4; stroke-linecap: round; }
+.personal-home .orc-d-shade { fill: none; stroke: color-mix(in srgb, var(--accent-warm) 60%, transparent); stroke-width: .9; stroke-dasharray: 3 3; }
+.personal-home .orc-d-root { fill: none; stroke: color-mix(in srgb, var(--text-soft) 55%, transparent); stroke-width: .9; stroke-linecap: round; }
+.personal-home .orc-d-water { stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; }
+.personal-home .orc-d-water--soft { opacity: .45; }
+.personal-home .orc-d-mulch-band {
+  stroke: color-mix(in srgb, var(--accent-warm) 70%, transparent);
+  stroke-width: 4;
+  stroke-dasharray: 1.5 2.5;
+}
+
+/* ── guild roles ── */
+.personal-home .orc-roles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  border-top: 1px solid var(--text);
+}
+.personal-home .orc-role {
+  padding: 18px 18px 20px 0;
+  border-bottom: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.personal-home .orc-role-n {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 34px;
+  line-height: 1;
+  letter-spacing: -.03em;
+  color: var(--accent-warm);
+}
+.personal-home .orc-role-label {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.personal-home .orc-role p { font-family: var(--serif); font-size: 15px; line-height: 1.55; color: var(--text-soft); }
+.personal-home .orc-role-eg { font-family: var(--serif); font-style: italic; font-size: 14px; color: var(--accent-warm); }
+
+/* ── shared bits ── */
+.personal-home .orc-binomial { font-family: var(--serif); font-style: italic; font-size: 15px; color: var(--accent-warm); display: block; }
+.personal-home .orc-family {
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+  display: block;
+  margin-top: 3px;
+}
+.personal-home .orc-k {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .24em;
+  text-transform: uppercase;
+  color: var(--accent-warm);
+  display: block;
+  margin-top: 18px;
+  margin-bottom: 6px;
+}
+.personal-home .orc-chip {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+  border: 1px solid var(--rule);
+  padding: 1px 6px;
+  margin-left: 6px;
+  vertical-align: 2px;
+}
+
+/* ── the map ── */
+.personal-home .orc-map-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+  padding-top: 20px;
+  border-top: 1px solid var(--text);
+}
+@media (max-width: 760px) {
+  .personal-home .orc-map-wrap { grid-template-columns: 1fr; }
+}
+.personal-home .orc-map { display: grid; gap: 2px; }
+.personal-home .orc-map-colhead,
+.personal-home .orc-map-rowhead {
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: .1em;
+  color: var(--text-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.personal-home .orc-map-colhead { padding-bottom: 4px; }
+.personal-home .orc-cell {
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+}
+.personal-home button.orc-cell { cursor: pointer; transition: background .15s; }
+.personal-home button.orc-cell:hover { background: color-mix(in srgb, var(--accent-warm) 12%, transparent); }
+.personal-home button.orc-cell:focus-visible { outline: 2px solid var(--accent-warm); outline-offset: 1px; }
+.personal-home .orc-cell.is-on { background: color-mix(in srgb, var(--accent-warm) 18%, transparent); box-shadow: 0 0 0 1.5px var(--text); }
+.personal-home .orc-glyph {
+  width: 64%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.personal-home .orc-glyph::after { content: ""; border-radius: 50%; }
+.personal-home .orc-cell--fruit .orc-glyph { border: 1.5px solid var(--accent-warm); }
+.personal-home .orc-cell--fruit .orc-glyph::after { width: 50%; height: 50%; background: var(--accent-warm); }
+.personal-home .orc-cell--mesquite .orc-glyph { border: 1.5px solid color-mix(in srgb, var(--text-soft) 75%, transparent); }
+.personal-home .orc-cell--mesquite .orc-glyph::after { width: 34%; height: 34%; background: var(--text-soft); }
+.personal-home .orc-cell--lost .orc-glyph { border: 1.5px dashed color-mix(in srgb, var(--text-soft) 60%, transparent); }
+.personal-home .orc-cell--garden .orc-glyph { border-radius: 3px; border: 1.5px solid var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.personal-home .orc-cell--edge .orc-glyph { width: 40%; background: color-mix(in srgb, var(--text) 55%, transparent); }
+.personal-home .orc-cell--windbreak .orc-glyph {
+  width: 46%;
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  background: color-mix(in srgb, var(--text-soft) 50%, transparent);
+}
+.personal-home .orc-cell--empty .orc-glyph { width: 8%; background: var(--rule); }
+
+.personal-home .orc-legend {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.personal-home .orc-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+.personal-home .orc-legend-glyph { width: 18px; }
+.personal-home .orc-map-key {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 14px;
+  color: var(--text-soft);
+  margin-top: 10px;
+}
+
+.personal-home .orc-detail { border-top: 2px solid var(--text); padding-top: 14px; }
+.personal-home .orc-detail-where {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .24em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+  display: block;
+}
+.personal-home .orc-detail h3 {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: clamp(22px, 2.6vw, 30px);
+  letter-spacing: -.02em;
+  line-height: 1.05;
+  color: var(--text);
+  margin: 8px 0 4px;
+}
+.personal-home .orc-detail-kind {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent-warm);
+  border: 1px solid var(--accent-warm);
+  padding: 3px 8px;
+  margin-top: 10px;
+}
+.personal-home .orc-detail-note,
+.personal-home .orc-detail-berm {
+  font-family: var(--serif);
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: var(--text-soft);
+  margin-top: 12px;
+}
+.personal-home .orc-detail-berm { margin-top: 0; }
+.personal-home .orc-detail-list { list-style: none; margin: 0; padding: 0; }
+.personal-home .orc-detail-list li {
+  font-family: var(--serif);
+  font-size: 15.5px;
+  color: var(--text);
+  padding: 5px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--rule) 60%, transparent);
+}
+
+/* ── tree plates ── */
+.personal-home .orc-plates { border-top: 1px solid var(--text); }
+.personal-home .orc-plate {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 0 32px;
+  padding: 32px 0;
+  border-bottom: 1px solid var(--rule);
+  align-items: start;
+}
+.personal-home .orc-plate.is-flip { grid-template-columns: 1fr 260px; }
+.personal-home .orc-plate.is-flip > .orc-photo { order: 2; }
+@media (max-width: 640px) {
+  .personal-home .orc-plate,
+  .personal-home .orc-plate.is-flip { grid-template-columns: 1fr; gap: 16px; }
+  .personal-home .orc-plate.is-flip > .orc-photo { order: 0; }
+}
+.personal-home .orc-plate-no {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .28em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+  display: block;
+}
+.personal-home .orc-plate h3 {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: clamp(26px, 3vw, 36px);
+  letter-spacing: -.025em;
+  line-height: 1;
+  color: var(--text);
+  margin: 8px 0 6px;
+}
+.personal-home .orc-plate-where {
+  font-family: var(--serif);
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--text);
+  margin-top: 14px;
+  max-width: 48ch;
+}
+.personal-home .orc-plate-note {
+  font-family: var(--serif);
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--text-soft);
+  margin-top: 10px;
+  max-width: 48ch;
+}
+.personal-home .orc-plate-season {
+  display: inline-block;
+  font-family: var(--hand);
+  font-size: 18px;
+  color: var(--accent-warm);
+  margin-top: 12px;
+  transform: rotate(-1.2deg);
+}
+
+/* ── field guide ── */
+.personal-home .orc-guide-group + .orc-guide-group { margin-top: 36px; }
+.personal-home .orc-guide-intro {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 15.5px;
+  color: var(--text-soft);
+  margin-top: 10px;
+}
+.personal-home .orc-guide {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 28px 22px;
+}
+.personal-home .orc-specimen { display: flex; flex-direction: column; }
+.personal-home .orc-specimen h4 {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 19px;
+  letter-spacing: -.01em;
+  color: var(--text);
+  margin-top: 12px;
+}
+.personal-home .orc-specimen .orc-binomial { font-size: 14px; }
+.personal-home .orc-specimen p {
+  font-family: var(--serif);
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--text-soft);
+  margin-top: 8px;
+  flex: 1;
+}
+.personal-home .orc-specimen-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+.personal-home .orc-specimen-foot .orc-chip { margin-left: 0; vertical-align: 0; }
+
+/* ── harvest calendar ── */
+.personal-home .orc-cal { border-top: 1px solid var(--text); padding-top: 10px; }
+.personal-home .orc-cal-body { list-style: none; margin: 0; padding: 0; }
+.personal-home .orc-cal-row {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 4px 0;
+}
+@media (max-width: 520px) {
+  .personal-home .orc-cal-row { grid-template-columns: 96px 1fr; gap: 8px; }
+}
+.personal-home .orc-cal-crop {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+.personal-home .orc-cal-row.is-featured .orc-cal-crop { color: var(--text); }
+.personal-home .orc-cal-track { display: grid; grid-template-columns: repeat(24, 1fr); height: 12px; }
+.personal-home .orc-cal-head .orc-cal-track { grid-template-columns: repeat(12, 1fr); height: auto; }
+.personal-home .orc-cal-month {
+  font-family: var(--mono);
+  font-size: 8.5px;
+  color: var(--text-soft);
+  text-align: center;
+}
+.personal-home .orc-cal-track i { display: block; border-left: 1px solid transparent; }
+.personal-home .orc-cal-track i:nth-child(odd) { border-left-color: color-mix(in srgb, var(--rule) 70%, transparent); }
+.personal-home .orc-cal-track i.on { background: color-mix(in srgb, var(--text-soft) 40%, transparent); }
+.personal-home .orc-cal-row.is-featured .orc-cal-track i.on { background: var(--accent-warm); }

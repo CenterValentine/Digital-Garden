@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/database/client";
 import { filterCachedPresenceContentIds } from "@/lib/domain/collaboration/presence-access-cache";
 import { listCollaborationPresence } from "@/lib/domain/collaboration/presence-server";
+import { readAiPresence } from "@/lib/domain/mcp/ai-presence";
 import { getSession } from "@/lib/infrastructure/auth/session";
 import { logger } from "@/lib/core/logger";
 import { withRouteTrace } from "@/lib/core/logger/route-trace";
@@ -73,6 +74,13 @@ export async function GET(request: NextRequest) {
     const documentStampByContentId: Record<string, number> = {};
     for (const stamp of stamps) documentStampByContentId[stamp.contentId] = stamp.updatedAt.getTime();
 
+    // An AI working with a note over MCP (MCP-APPS-PLAN §10.1). Its OWN field, never mixed
+    // into `presenceByContentId`: that map is people, and tab sleep and collaboration count
+    // them. Read for the signed-in user only, so nobody sees another person's AI activity.
+    const aiPresenceByContentId = session
+      ? await readAiPresence(session.user.id, accessibleContentIds)
+      : {};
+
     const userIds = Array.from(new Set(records.map((record) => record.userId))).filter(isUuid);
     const users = await prisma.user.findMany({
       where: { id: { in: userIds } },
@@ -120,6 +128,8 @@ export async function GET(request: NextRequest) {
       success: true,
       data: {
         presenceByContentId,
+        // Its own field, and before the stamp: remote-write:wake:check expects the stamp to close the payload.
+        aiPresenceByContentId,
         documentStampByContentId,
       },
     });

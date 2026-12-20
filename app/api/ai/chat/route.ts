@@ -241,6 +241,11 @@ import { createEditorTools } from "@/lib/domain/ai/tools";
 import { createFlashcardTools } from "@/lib/domain/ai/tools";
 import { createWorkflowTools } from "@/lib/domain/ai/tools";
 import { createDataTools } from "@/lib/domain/ai/tools";
+import { createWorkspaceTools } from "@/lib/domain/ai/tools/workspace-tools";
+import { createOrganizingTools } from "@/lib/domain/ai/tools/organizing-tools";
+import { workspacePromptHint } from "@/lib/domain/ai/tools/workspace-tools-pure";
+import { loadAiWorkspaces } from "@/extensions/workplaces/server/ai-visibility";
+import { resolveAiOpen } from "@/lib/domain/content/open-link-preferences";
 import {
   readPageInBrowserTool,
   openTabAndReadTool,
@@ -345,6 +350,7 @@ import {
   extractCharterOutputDirectives,
   type CharterOutputDirective,
 } from "@/lib/domain/ai/charters/output-directives";
+import { OWNER_CONVERSATION } from "@/lib/features/conversations/owner-scope";
 
 const ROUTE_PATH = "/api/ai/chat";
 
@@ -599,6 +605,20 @@ export async function POST(request: Request) {
       // Load user's stored AI settings as defaults
       const userSettings = await getUserSettings(session.user.id);
       const aiSettings = userSettings.ai ?? {};
+      // Workspace awareness (owner brief 2026-12-19). The workspace the user is in
+      // rides the request; only a workspace an AI may see counts (a hidden one reads
+      // as "none"). It feeds three things: a one-line prompt hint (only when there are
+      // two or more workspaces to choose between), open_content's default workspace,
+      // and, when the chat has no other target, the folder new notes land in.
+      const rawActiveWorkspace = typeof body.activeWorkspaceId === "string" ? body.activeWorkspaceId.trim().toLowerCase() : "";
+      let aiWorkspaces: Awaited<ReturnType<typeof loadAiWorkspaces>> = [];
+      try {
+        aiWorkspaces = await loadAiWorkspaces(session.user.id);
+      } catch {
+        // Awareness is an extra; a failed read must never cost the user their chat.
+      }
+      const activeAiWorkspace = aiWorkspaces.find((w) => w.id === rawActiveWorkspace) ?? null;
+      const workspaceHint = workspacePromptHint(aiWorkspaces, activeAiWorkspace?.id ?? null);
       // Pinned bulk reads (AI-BULK-ROW-READING-PLAN §4.6) may hold twice
       // the user's approval threshold, newest first.
       const bulkReadPinnedAllowance =
@@ -1301,7 +1321,7 @@ export async function POST(request: Request) {
       let archivedChatNodeId: string | undefined;
       if (conversationIdForAssoc) {
         const conv = await prisma.conversation.findFirst({
-          where: {
+          where: { ...OWNER_CONVERSATION,
             id: conversationIdForAssoc,
             ownerId: session.user.id,
             deletedAt: null,
@@ -1322,6 +1342,9 @@ export async function POST(request: Request) {
       // Final fallback: the open content's folder (sidebar chats and
       // transient chats have no chat node to infer from).
       if (!targetFolderId) targetFolderId = openContentLocationId;
+      // Last, and only when nothing else named a place: a workspace scoped to a
+      // folder is where the user is working, so that is the unsurprising default.
+      if (!targetFolderId && activeAiWorkspace?.viewRootId) targetFolderId = activeAiWorkspace.viewRootId;
 
       // WS6 (robust materialization): a sidebar chat rooted in content must
       // exist as a referenced ContentNode under that content — both so it
@@ -1595,6 +1618,15 @@ export async function POST(request: Request) {
         // Databases (plan Phase 6): read paged + bounded, write append-only;
         // jurisdiction is the conversation's associations, checked in-tool.
         ...createDataTools(toolCtx),
+        // Workspaces: which exist, open content in one, keep descriptions current.
+        // open_content is absent when the user turned AI opening off.
+        ...createWorkspaceTools({
+          userId: session.user.id,
+          activeWorkspaceId: activeAiWorkspace?.id ?? null,
+          openMode: resolveAiOpen(userSettings.links?.aiOpen),
+        }),
+        // Organizing: finding clutter (read-only). Moving things joins it later, each behind approval.
+        ...createOrganizingTools({ userId: session.user.id }),
         ...(editableContentId ? createEditorTools(toolCtx) : {}),
         // Agentic Browsing Phase 0: a CLIENT-executed read tool (no server
         // `execute`) — registered only when the client reports the browser
@@ -3224,6 +3256,7 @@ export async function POST(request: Request) {
         hasDatabaseTools: isOffered("describe_database"),
         toolMenu: toolMenu ?? undefined,
         viewedContentHint,
+        workspaceHint,
         // Runtime identity (v3.1): what this turn is ACTUALLY served by,
         // from live routing — so the model self-identifies from ground
         // truth. Prefer the connection's preset template name (matches
@@ -3870,6 +3903,7 @@ export async function POST(request: Request) {
                     conversation: {
                       id: conversationIdForAssoc,
                       ownerId: session.user.id,
+                      ...OWNER_CONVERSATION,
                     },
                   },
                   data: {

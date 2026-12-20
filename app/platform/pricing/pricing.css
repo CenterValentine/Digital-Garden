@@ -1,0 +1,496 @@
+/* Billing toggle sits right under the header lede (34px below it in the design). */
+.thinketh .th-billing-wrap {
+  text-align: center;
+  margin-top: -6px;
+  padding: 0 20px;
+}
+.thinketh .th-billing {
+  display: inline-flex;
+  padding: 4px;
+  gap: 4px;
+  background: var(--th-raised-3);
+  border: 1px solid var(--th-rule);
+  border-radius: 999px;
+}
+.thinketh .th-billing button {
+  font-family: var(--th-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border: 0;
+  cursor: pointer;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--th-muted);
+}
+.thinketh .th-billing button[aria-pressed="true"] {
+  background: var(--th-cream);
+  color: var(--th-bg);
+}
+
+/* Tiers */
+.thinketh .th-tiers-section {
+  padding: 40px 40px 30px;
+  box-sizing: border-box;
+}
+.thinketh .th-tiers {
+  max-width: 1140px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  align-items: stretch;
+  border: 1px solid var(--th-rule-4);
+  border-radius: 12px;
+  background: var(--th-raised-1);
+}
+.thinketh .th-tier {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 34px 26px;
+}
+.thinketh .th-tier-featured {
+  margin: -12px 0;
+  background: var(--th-raised-4);
+  border: 1px solid var(--th-warm);
+  border-radius: 12px;
+  box-shadow: 0 40px 90px rgba(0, 0, 0, 0.55);
+}
+.thinketh .th-tier-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.thinketh .th-tier-name {
+  font-family: var(--th-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--th-red);
+}
+.thinketh .th-tier-badge {
+  font-family: var(--th-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--th-bg);
+  background: var(--th-coral);
+  padding: 5px 10px;
+  border-radius: 2px;
+}
+.thinketh .th-tier-desc {
+  font-size: 16.5px;
+  line-height: 1.5;
+  color: var(--th-body);
+  margin-top: 12px;
+  min-height: 50px;
+}
+.thinketh .th-tier-price {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 22px;
+}
+.thinketh .th-tier-amount {
+  font-weight: 300;
+  font-size: 56px;
+  line-height: 1;
+  color: var(--th-cream);
+}
+.thinketh .th-tier-period {
+  font-size: 17px;
+  color: var(--th-muted);
+}
+.thinketh .th-tier-note {
+  font-family: var(--th-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: var(--th-dim);
+  margin-top: 10px;
+  min-height: 16px;
+}
+.thinketh .th-tier-cta {
+  display: block;
+  text-align: center;
+  margin-top: 26px;
+  font-family: var(--th-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--th-strong);
+  border: 1px solid #3d3529;
+  padding: 14px 18px;
+  border-radius: 2px;
+}
+.thinketh .th-tier-cta:hover {
+  border-color: var(--th-muted);
+  color: var(--th-cream);
+}
+.thinketh .th-tier-cta-primary {
+  color: var(--th-bg);
+  background: var(--th-cream);
+  border: 0;
+  padding: 15px 18px;
+}
+.thinketh .th-tier-cta-primary:hover {
+  color: var(--th-bg);
+  background: var(--th-wordmark);
+}
+.thinketh .th-tier-includes {
+  font-family: var(--th-mono);
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--th-dim);
+  margin: 30px 0 16px;
+  padding-top: 24px;
+  border-top: 1px solid var(--th-rule-2);
+}
+.thinketh .th-tier-featured .th-tier-includes {
+  border-top-color: #2a2219;
+}
+.thinketh .th-tier-features {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.thinketh .th-tier-features li {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 8px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--th-strong);
+}
+.thinketh .th-tier-features span {
+  color: var(--th-green);
+}
+.thinketh .th-tier-featured .th-tier-features span {
+  color: var(--th-coral);
+}
+@media (max-width: 720px) {
+  .thinketh .th-tier-featured {
+    margin: 0;
+  }
+}
+
+/* Waitlist */
+.thinketh .th-enroll {
+  padding-bottom: 30px;
+  scroll-margin-top: 110px;
+}
+.thinketh .th-enroll-grid {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 56px;
+  align-items: start;
+}
+.thinketh .th-wait-card {
+  background: var(--th-raised-3);
+  border: 1px solid var(--th-rule-4);
+  border-radius: 12px;
+  padding: 34px 34px 32px;
+  box-shadow: 0 40px 90px rgba(0, 0, 0, 0.45);
+}
+.thinketh .th-wait-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin: 0;
+  position: relative;
+}
+.thinketh .th-wait-kicker {
+  font-family: var(--th-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--th-red);
+}
+.thinketh .th-wait-kicker-ok {
+  color: var(--th-green);
+}
+.thinketh .th-wait-form .th-input {
+  padding: 13px 14px;
+}
+.thinketh .th-wait-form .th-input:focus {
+  border-color: var(--th-warm);
+}
+.thinketh .th-wait-uses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.thinketh .th-wait-use {
+  letter-spacing: 0.12em;
+  padding: 10px 15px;
+  background: transparent;
+  color: var(--th-body);
+}
+.thinketh .th-wait-optional {
+  color: var(--th-fine);
+}
+.thinketh .th-wait-note {
+  resize: vertical;
+}
+.thinketh .th-wait-submit {
+  justify-content: center;
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+  padding: 15px 18px;
+  margin-top: 4px;
+}
+.thinketh .th-wait-submit:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.thinketh .th-wait-fine {
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--th-dim);
+}
+.thinketh .th-wait-sent {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 0 10px;
+}
+.thinketh .th-wait-sent-title {
+  font-weight: 300;
+  font-size: 40px;
+  line-height: 1.1;
+  color: var(--th-cream);
+}
+.thinketh .th-wait-sent-body {
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--th-body);
+}
+.thinketh .th-wait-sent-body span {
+  color: var(--th-strong);
+}
+.thinketh .th-enroll-how {
+  padding-top: 8px;
+}
+.thinketh .th-enroll-how-head {
+  margin-bottom: 15px;
+}
+.thinketh .th-enroll-steps {
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--th-rule);
+}
+.thinketh .th-enroll-step {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 16px;
+  padding: 20px 0;
+  border-top: 1px solid var(--th-rule);
+}
+.thinketh .th-enroll-n {
+  font-family: var(--th-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--th-coral);
+  padding-top: 5px;
+}
+.thinketh .th-enroll-title {
+  font-size: 21px;
+  color: var(--th-cream);
+  margin-bottom: 4px;
+}
+.thinketh .th-enroll-line {
+  font-size: 16.5px;
+  line-height: 1.6;
+  color: var(--th-body);
+}
+@media (max-width: 600px) {
+  .thinketh .th-wait-card {
+    padding: 26px 20px 24px;
+  }
+  .thinketh .th-tiers-section {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+}
+
+/* Run it yourself */
+.thinketh .th-selfhost-wrap {
+  padding: 0 40px;
+  box-sizing: border-box;
+}
+.thinketh .th-selfhost {
+  max-width: 1140px;
+  margin: 28px auto 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 30px;
+  border: 1px dashed var(--th-rule);
+  border-radius: 10px;
+  padding: 22px 28px;
+  box-sizing: border-box;
+}
+.thinketh .th-selfhost-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 18px;
+}
+.thinketh .th-selfhost-label {
+  font-family: var(--th-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--th-muted);
+}
+.thinketh .th-selfhost-line {
+  font-size: 18px;
+  color: var(--th-strong);
+}
+.thinketh .th-selfhost-link {
+  font-family: var(--th-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+@media (max-width: 600px) {
+  .thinketh .th-selfhost-wrap {
+    padding: 0 20px;
+  }
+}
+
+/* About AI costs */
+.thinketh .th-costs {
+  padding-top: 90px;
+  padding-bottom: 90px;
+}
+.thinketh .th-costs-grid {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 40px 64px;
+  align-items: start;
+}
+.thinketh .th-costs-head {
+  margin-bottom: 15px;
+}
+.thinketh .th-costs-title {
+  font-weight: 300;
+  font-size: clamp(30px, 3.6vw, 46px);
+  line-height: 1.1;
+  color: var(--th-cream);
+}
+.thinketh .th-costs-rows {
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--th-rule);
+}
+.thinketh .th-costs-row {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 20px;
+  padding: 18px 0;
+  border-top: 1px solid var(--th-rule);
+}
+.thinketh .th-costs-label {
+  font-family: var(--th-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--th-red);
+  padding-top: 4px;
+}
+.thinketh .th-costs-line {
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--th-body);
+}
+@media (max-width: 480px) {
+  .thinketh .th-costs-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
+
+/* Questions */
+.thinketh .th-faq {
+  padding-top: 30px;
+  padding-bottom: 110px;
+}
+.thinketh .th-faq-wrap {
+  max-width: 880px;
+  margin: 0 auto;
+}
+.thinketh .th-faq-head {
+  margin-bottom: 26px;
+}
+.thinketh .th-faq-item {
+  border-top: 1px solid var(--th-rule);
+}
+.thinketh .th-faq-q {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  background: none;
+  border: 0;
+  padding: 22px 0;
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--th-serif);
+  font-size: 21px;
+  color: var(--th-strong);
+}
+.thinketh .th-faq-q:hover {
+  color: var(--th-cream);
+}
+.thinketh .th-faq-sign {
+  font-family: var(--th-mono);
+  font-size: 16px;
+  color: var(--th-muted);
+}
+.thinketh .th-faq-a {
+  font-size: 17px;
+  line-height: 1.7;
+  color: var(--th-body);
+  margin: -6px 0 24px;
+  max-width: 700px;
+  text-wrap: pretty;
+}
+.thinketh .th-faq-foot {
+  border-top: 1px solid var(--th-rule);
+  padding-top: 30px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+}
+.thinketh .th-faq-foot span {
+  font-style: italic;
+  font-size: 18px;
+  color: var(--th-muted);
+}
+.thinketh .th-faq-foot a {
+  font-family: var(--th-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.thinketh .th-faq-preview {
+  font-family: var(--th-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--th-fine);
+  margin-top: 40px;
+}

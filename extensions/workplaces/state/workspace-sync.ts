@@ -28,6 +28,16 @@ async function fetchAndApply(): Promise<void> {
   }
 }
 
+/**
+ * Fetch the workspace list now and apply it, instead of waiting for the next
+ * poll. For a change made OUT OF BAND that moves no layout (an AI rewriting a
+ * description): the list refreshes, and because the workspace's `updatedAt` is
+ * untouched no window reconciles its tabs.
+ */
+export function refreshWorkspacesNow(): void {
+  void fetchAndApply();
+}
+
 export function triggerMenuOpenSync(): void {
   if (menuOpenTimer) clearTimeout(menuOpenTimer);
   menuOpenTimer = setTimeout(() => {

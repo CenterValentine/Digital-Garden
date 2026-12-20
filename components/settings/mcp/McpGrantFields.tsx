@@ -21,7 +21,9 @@ export const MCP_CAP_LABELS: Record<McpCapability, { label: string; hint: string
   "garden:rename-delete-columns": { label: "Rename & delete columns", hint: "Rename or delete columns when you ask, in databases you own. Deleted columns keep their values and restore from the database's side panel. Protected columns are never touched." },
   "garden:demos": { label: "Live Demos", hint: "Create Live Demos, edit their files, and publish, unpublish or extend them. Publishing makes the site public at its address until it expires." },
   "garden:demos-run": { label: "Run demo commands", hint: "Run commands like npm install and builds for Live Demos in a cloud workspace, when you have no desktop. Uses paid Vercel Sandbox time, capped at $5 a month; needs Live Demos too." },
+  "garden:write-workspaces": { label: "Edit workspace descriptions", hint: "Rewrite the line that says what a workspace is for, when you ask. The old text is kept and you can restore it in Workspace settings. Workspaces you hide from AI are never shown or editable." },
   "garden:report-issues": { label: "File issues", hint: "Report bugs and feature requests to the public repository." },
+  "garden:workflows": { label: "n8n Flows", hint: "Create your n8n Flows and change their nodes, wires and settings, using your own n8n account. An active flow's changes are live at once. Reading flows and their run errors needs only Read." },
   "garden:sync": { label: "Sync to Finder", hint: "Lets the Digital Garden Mac app list and download your garden in Finder. Read-only for now." },
 };
 

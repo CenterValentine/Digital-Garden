@@ -15,7 +15,7 @@ interface PlatformSettingSpec<T> {
   label: string;
   description: string;
   /** Admin panel section the setting appears in. */
-  section: "live-demos";
+  section: "live-demos" | "thinketh";
   schema: z.ZodType<T>;
   defaultValue: T;
 }
@@ -72,6 +72,33 @@ export const PLATFORM_SETTINGS = {
     section: "live-demos",
     schema: z.boolean(),
     defaultValue: true,
+  }),
+  // Live Demos L5 (§7). OFF by default like the other paid switches: a demo
+  // assistant spends the owner's own AI connection on strangers' messages.
+  "liveDemos.assistant": spec({
+    label: "Demo assistants may answer visitors (AI)",
+    description:
+      "Demo actions with \"kind\": \"ai\" answer through your Live Demo Assistant model (Settings → AI → Feature Routing). Each demo has its own daily budget; the global one below caps them all. Off = assistants answer that they're resting.",
+    section: "live-demos",
+    schema: z.boolean(),
+    defaultValue: false,
+  }),
+  "liveDemos.assistantDailyUsd": spec({
+    label: "Daily budget for all demo assistants (USD)",
+    description: "Every demo assistant together stops answering for the rest of the UTC day once this much is spent.",
+    section: "live-demos",
+    schema: z.number().min(0).max(50),
+    defaultValue: 2,
+  }),
+  // thinketh.is (THINKETH-REBRAND-PLAN.md D2): OFF = the early-access waitlist
+  // until Stripe billing ships; that phase turns it on.
+  "thinketh.livePricing": spec({
+    label: "Live pricing on thinketh.is",
+    description:
+      "On: the Pricing page shows the plans and the nav says Pricing / Sign up. Off: it collects early-access requests (listed below) and the nav says Early access / Request access.",
+    section: "thinketh",
+    schema: z.boolean(),
+    defaultValue: false,
   }),
 } as const;
 

@@ -43,6 +43,10 @@ it on a Mac where the Desktop app's agent runs.
 
 ## Build and install
 
+To rebuild the Desktop app with this embedded, run `pnpm desktop:rebuild` from the repo
+root. It runs the Release build below for you. The commands here are for the
+standalone dev host, or for building by hand.
+
 ```bash
 cd desktop/native/file-provider
 xcodegen

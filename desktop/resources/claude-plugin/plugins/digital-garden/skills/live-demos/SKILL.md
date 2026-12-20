@@ -20,9 +20,10 @@ You run on the user's desktop, so work in the demo's local folder: the Digital G
 ## Demos with a build step (toolchain mode)
 
 1. `garden status` — is the Digital Garden app linked on this Mac?
-2. `garden locate <demo-id>` — the demo's local folder (Finder keeps it downloaded)
+2. `garden locate <demo-id> --path` — the demo's local folder (Finder keeps it downloaded); `cd` into it
 3. in that folder: `npm install` once, then `npm run build`
 4. `garden publish-demo <demo-id> ./dist` — publishes the build as a new release
+5. all in one line: `dir="$(garden locate <demo-id> --path)" && cd "$dir" && npm install && npm run build && garden publish-demo <demo-id> ./dist`
 
 Build output (`dist/`, `build/`, `out/`) and `node_modules` stay on the Mac; only source syncs to the garden.
 
@@ -31,6 +32,10 @@ Build output (`dist/`, `build/`, `out/`) and `node_modules` stay on the Mac; onl
 A demo's pages can save and read data through the garden: put the data in a database INSIDE the demo (garden_demo_data op create), declare actions in garden.actions.json at the site root — {"actions": {"lead-form": {"kind": "db.insert", "database": "Leads", "fields": ["Name", "Email"]}, "quotes": {"kind": "db.read", "database": "Quotes", "view": "Approved", "fields": ["Quote", "Author"]}}} — and call them from the page: <script src="/_dg/sdk.js"></script> then await dg.call("lead-form", {Name, Email}) or const {rows} = await dg.call("quotes"); dg.track("event-name") records a custom event. garden_demo_data op list shows how the file resolves; a published release keeps the actions it was published with. Never call a third-party API with a secret from a page.
 
 More action kinds in garden.actions.json, each with typed "input" (text, longText, email, url, number, boolean, or a list of choices; "?" = optional): "email" sends to fixed recipients — {"kind": "email", "to": ["sales@acme.test"], "subject": "Lead: {name}", "input": {"name": "text", "email": "email"}, "replyTo": "email"} (a visitor-chosen "toInput" needs "allowDomains"); "workflow" runs a workflow item INSIDE the demo — {"kind": "workflow", "workflow": "Signup flow", "input": {...}}; "vendor" calls Stripe, HubSpot or Intercom in a TEST account — {"kind": "vendor", "profile": "stripe", "secret": "STRIPE_KEY", "method": "POST", "path": "/v1/customers", "input": {...}, "body": {...}, "response": ["id"]}. "secret" is the NAME of an entry in the demo's .env item (create one inside the demo; live keys are refused). Inbound webhooks: "hooks": {"payments": {"verifier": "stripe", "secret": "STRIPE_WEBHOOK_SECRET", "database": "Payments", "fields": {"Event": "type"}}} receives signed events at /_dg/hooks/payments on the demo's address.
+
+## A chat assistant
+
+A demo can have ONE chat assistant: {"kind": "ai", "charter": "Assistant", "tools": ["quotes"], "dailyBudgetUsd": 1} in garden.actions.json. "charter" names a NOTE inside the demo (create it, then write who the assistant is, what it knows and what it must not discuss); "tools" may list only this file's db.read actions or vendor actions with "method": "GET" — the assistant can read, never write or send. Visitors chat with it ON the demo page; there is no built-in chat window, so design the chat UI yourself to fit the demo (a panel, a bubble, a full page — your choice). The page talks to the assistant with dg.chat("assistant", text, { into: element }), which streams the reply into that element as formatted, safe HTML (markdown → lists, bold, code, tables, links; images and raw HTML are dropped); or pass { onText: (soFar) => … } to handle the raw text yourself, and dg.format(text) gives the same safe HTML for any text. Formatting is optional. dg.chat resolves with { reply, conversation, resting }; dg.chat.reset("assistant") starts over. A resting reply (budget used up, assistants switched off, no model chosen) is normal: show it like any reply. The owner picks the model (Settings → AI → Feature Routing → Live Demo Assistant), switches assistants on in Admin → Live Demos, and can read visitors' chats in the demo's Live Demo panel; nothing is added to the demo's files.
 
 ## Dependencies
 

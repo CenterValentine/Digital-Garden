@@ -14,12 +14,27 @@ import { createPortal } from "react-dom";
 import { useDrop } from "react-dnd";
 import { FolderOpen, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { useTabDragStore, type DraggingTab } from "@/state/tab-drag-store";
+import {
+  tabsInDrag,
+  useTabDragStore,
+  type DraggingTab,
+} from "@/state/tab-drag-store";
+import { resolveTabMenuCapabilities } from "@/lib/extensions/client-registry";
+import { dropWantsCopy } from "@/lib/domain/workspaces/drop-intent";
+import { ensureAltTracker, isAltHeld } from "@/lib/features/content/tree-clipboard";
 import {
   useTreeDragStore,
   type DraggingTreeNode,
 } from "@/state/tree-drag-store";
 import { useWorkspaceStore } from "@/extensions/workplaces/state/workspace-store";
+import { useContentStore } from "@/state/content-store";
+import {
+  MENU_HEADING_CLASS,
+  MENU_SURFACE_CLASS,
+  WorkspaceRowFace,
+  getWorkspaceTabCount,
+  workspaceRowToneClass,
+} from "@/extensions/workplaces/components/workspace-row-parts";
 import {
   usePrefetchTabMoveTargets,
   useTabMoveTargets,
@@ -95,7 +110,12 @@ function targetKeyFromEvent(event: DragEvent<HTMLElement>) {
 }
 
 function payloadLabel(payload: DragPayload) {
-  if (payload.kind === "tab") return `“${payload.tab.title || "Untitled"}”`;
+  if (payload.kind === "tab") {
+    const tabs = tabsInDrag(payload.tab);
+    return tabs.length === 1
+      ? `“${tabs[0].title || "Untitled"}”`
+      : `${tabs.length} tabs`;
+  }
   return payload.nodes.length === 1
     ? `“${payload.nodes[0].title || "Untitled"}”`
     : `${payload.nodes.length} items`;
@@ -201,13 +221,16 @@ function DropPanel({
   close: () => void;
 }) {
   const isTab = payload.kind === "tab";
+  const activeWorkspaceId = useWorkspaceStore((state) => state.activeWorkspaceId);
+  // The active workspace's count is the live tab count, like the click menu's.
+  const liveTabCount = useContentStore((state) => state.openContentIds.length);
   // Content can be SENT to where the user already is (it simply opens
   // there); a tab cannot be moved to where it already is.
   const { groups, hasAnyTarget } = useTabMoveTargets(true, {
     excludeActive: isTab,
   });
-  const moveTabToWorkspace = useWorkspaceStore(
-    (state) => state.moveTabToWorkspace,
+  const moveTabsToWorkspace = useWorkspaceStore(
+    (state) => state.moveTabsToWorkspace,
   );
   const sendContentToWorkspace = useWorkspaceStore(
     (state) => state.sendContentToWorkspace,
@@ -250,6 +273,12 @@ function DropPanel({
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [armedKey, setArmedKey] = useState<string | null>(null);
   const hoveredKeyRef = useRef<string | null>(null);
+  /** What the last dragover decided: duplicate (true) or move. */
+  const copyIntentRef = useRef(false);
+  // ⌥/Alt may be pressed before the drag starts; the tracker must already be live.
+  useEffect(() => {
+    if (isTab) ensureAltTracker();
+  }, [isTab]);
   const armedKeyRef = useRef<string | null>(null);
   const holdTimerRef = useRef<number | null>(null);
 
@@ -282,13 +311,25 @@ function DropPanel({
     const valid = key !== null && targets.has(key);
     if (valid) {
       event.preventDefault();
-      event.dataTransfer.dropEffect = "move";
+      // Alt/Option duplicates a tab into the workplace (the cursor shows the
+      // plus). Read the browser's own dropEffect BEFORE overwriting it, and
+      // remember the answer for the drop (dropWantsCopy: no single signal is
+      // reliable across browsers).
+      const copy =
+        isTab &&
+        dropWantsCopy({
+          altKey: event.altKey,
+          altHeld: isAltHeld(),
+          dropEffect: event.dataTransfer.dropEffect,
+        });
+      copyIntentRef.current = copy;
+      event.dataTransfer.dropEffect = copy ? "copy" : "move";
     }
     hover(valid ? key : null);
   };
 
   const performDrop = useCallback(
-    (key: string | null) => {
+    (key: string | null, duplicate = false) => {
       const target = key ? targets.get(key) : undefined;
       if (!target) return false;
       const openTarget = armedKeyRef.current === key;
@@ -315,15 +356,37 @@ function DropPanel({
                     )
                   ).id);
             if (payload.kind === "tab") {
-              await moveTabToWorkspace(
-                workspaceId,
-                {
-                  id: payload.tab.id,
-                  contentId: payload.tab.contentId,
-                  title: payload.tab.title,
-                },
-                { openTarget },
+              // An extension's virtual tab (the reader's Library, …) is not a
+              // ContentNode: it cannot leave this workplace as content.
+              const movable = tabsInDrag(payload.tab).filter(
+                (tab) => resolveTabMenuCapabilities(tab.contentId).move,
               );
+              if (movable.length === 0) {
+                toast.error(
+                  "Those tabs aren't files, so they can't move to another workplace",
+                );
+              } else if (duplicate) {
+                // A copy: the target gains the tabs, this workplace keeps them.
+                await sendContentToWorkspace(
+                  workspaceId,
+                  movable.map((tab) => ({
+                    id: tab.contentId,
+                    title: tab.title || "Untitled",
+                    contentType: tab.contentType ?? null,
+                  })),
+                  { openTarget },
+                );
+              } else {
+                await moveTabsToWorkspace(
+                  workspaceId,
+                  movable.map((tab) => ({
+                    id: tab.id,
+                    contentId: tab.contentId,
+                    title: tab.title,
+                  })),
+                  { openTarget },
+                );
+              }
             } else {
               await sendContentToWorkspace(workspaceId, payload.nodes, {
                 openTarget,
@@ -341,7 +404,7 @@ function DropPanel({
     [
       close,
       ensureWorkbench,
-      moveTabToWorkspace,
+      moveTabsToWorkspace,
       payload,
       sendContentToWorkspace,
       setDraggingNode,
@@ -358,7 +421,11 @@ function DropPanel({
     if (!targets.has(key ?? "")) return;
     event.preventDefault();
     event.stopPropagation();
-    performDrop(key);
+    const duplicate =
+      copyIntentRef.current ||
+      dropWantsCopy({ altKey: event.altKey, altHeld: isAltHeld(), dropEffect: event.dataTransfer.dropEffect });
+    copyIntentRef.current = false;
+    performDrop(key, duplicate);
   };
 
   const [, dropRef] = useDrop(
@@ -372,9 +439,11 @@ function DropPanel({
     [performDrop],
   );
 
-  const rowClass = (key: string) =>
+  // A row looks like the click menu's row (workspace-row-parts.tsx); only the
+  // drag states (hover, armed) are this panel's own.
+  const rowClass = (key: string, tone = "pl-1.5") =>
     [
-      "relative flex w-full items-center gap-2 overflow-hidden rounded px-2 py-1.5 text-left transition-colors",
+      `relative flex w-full items-center gap-1 overflow-hidden rounded-sm py-1 pr-1 text-left text-sm transition-colors ${tone}`,
       armedKey === key
         ? "bg-emerald-500/15 ring-1 ring-inset ring-emerald-500/60"
         : hoveredKey === key
@@ -409,8 +478,14 @@ function DropPanel({
     <div
       ref={dropRef as unknown as Ref<HTMLDivElement>}
       role="dialog"
-      aria-label={isTab ? "Move tab to a workplace" : "Send to a workplace"}
-      className="fixed z-[120] overflow-y-auto rounded-md border border-white/10 bg-white/95 p-1 text-sm text-gray-900 shadow-lg backdrop-blur-sm dark:bg-gray-900/95 dark:text-gray-100"
+      aria-label={
+        isTab
+          ? tabsInDrag(payload.tab).length > 1
+            ? "Move tabs to a workplace"
+            : "Move tab to a workplace"
+          : "Send to a workplace"
+      }
+      className={`fixed z-[120] overflow-y-auto rounded-md border p-1 text-sm ${MENU_SURFACE_CLASS}`}
       style={{
         left: placement.left,
         top: placement.top,
@@ -421,7 +496,7 @@ function DropPanel({
       onDragOver={handleDragOver}
       onDrop={handleDrop}
     >
-      <div className="px-2 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-gray-500">
+      <div className={MENU_HEADING_CLASS}>
         <span className="block truncate">
           {isTab ? "Move" : "Send"} {payloadLabel(payload)} to
         </span>
@@ -443,32 +518,38 @@ function DropPanel({
           }
           return (
             <div key={wsKey}>
-              {workspaceIsTarget ? (
-                <div {...{ [TARGET_ATTR]: wsKey }} className={rowClass(wsKey)}>
-                  <span className="truncate">{group.workspace.name}</span>
-                  {group.isCurrent ? (
-                    <span className="shrink-0 text-[10px] uppercase tracking-wide text-gray-400 dark:text-gray-500">
-                      current
-                    </span>
-                  ) : null}
-                  {renderArmedPill(wsKey)}
-                  {renderHoldBar(wsKey)}
-                </div>
-              ) : (
-                <div className="flex items-center gap-2 px-2 py-1.5 text-gray-400 dark:text-gray-500">
-                  <span className="truncate">{group.workspace.name}</span>
-                  <span className="shrink-0 text-[10px] uppercase tracking-wide">
-                    current
-                  </span>
-                </div>
-              )}
+              {(() => {
+                const tone = workspaceRowToneClass(group.workspace.isView, group.isCurrent);
+                const face = (
+                  <WorkspaceRowFace
+                    workspace={group.workspace}
+                    count={
+                      group.workspace.id === activeWorkspaceId
+                        ? liveTabCount
+                        : getWorkspaceTabCount(group.workspace)
+                    }
+                    isActive={group.isCurrent}
+                  />
+                );
+                // The tab's own workspace is shown (highlighted, like the click
+                // menu) but is not a destination; only its benches are.
+                return workspaceIsTarget ? (
+                  <div {...{ [TARGET_ATTR]: wsKey }} className={rowClass(wsKey, tone)}>
+                    {face}
+                    {renderArmedPill(wsKey)}
+                    {renderHoldBar(wsKey)}
+                  </div>
+                ) : (
+                  <div className={rowClass(wsKey, tone)}>{face}</div>
+                );
+              })()}
               {group.benches.map((bench) => {
                 const key = `bench:${group.workspace.id}:${bench.folderId}`;
                 return (
                   <div
                     key={key}
                     {...{ [TARGET_ATTR]: key }}
-                    className={`${rowClass(key)} pl-6`}
+                    className={rowClass(key, "pl-6")}
                   >
                     <FolderOpen
                       className="h-3.5 w-3.5 shrink-0 text-gray-400"
@@ -491,7 +572,7 @@ function DropPanel({
         })
       )}
       <div className="mt-1 border-t border-black/10 px-2 pb-0.5 pt-1.5 text-[10px] text-gray-500 dark:border-white/10">
-        {isTab ? "Drop moves · hold opens" : "Drop sends · hold opens"}
+        {isTab ? "Drop moves · ⌥ duplicates · hold opens" : "Drop sends · hold opens"}
       </div>
     </div>
   );

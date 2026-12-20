@@ -2,10 +2,17 @@ import type { ReactNode } from "react";
 
 import { Label } from "@/components/client/ui/label";
 import { cn } from "@/lib/core/utils";
+import { InfoTip } from "./InfoTip";
 
 interface SettingRowProps {
   label: string;
   description?: string;
+  /**
+   * Plain-words explanation shown behind an (i) beside the label (D21): what the
+   * setting does and what changes when it flips. Every settings page gets it;
+   * none forks it.
+   */
+  info?: string;
   /** id of the control this row labels — wires Label htmlFor for a11y. */
   htmlFor?: string;
   /** "row" puts the control to the right; "stack" puts it below (wide controls). */
@@ -21,6 +28,7 @@ interface SettingRowProps {
 export function SettingRow({
   label,
   description,
+  info,
   htmlFor,
   layout = "row",
   className,
@@ -36,9 +44,12 @@ export function SettingRow({
       )}
     >
       <div className={cn("space-y-0.5", layout === "row" && "min-w-0")}>
-        <Label htmlFor={htmlFor} className="text-sm font-medium">
-          {label}
-        </Label>
+        <div className="flex items-center gap-1.5">
+          <Label htmlFor={htmlFor} className="text-sm font-medium">
+            {label}
+          </Label>
+          {info && <InfoTip label={label}>{info}</InfoTip>}
+        </div>
         {description && (
           <p className="text-sm text-muted-foreground">{description}</p>
         )}

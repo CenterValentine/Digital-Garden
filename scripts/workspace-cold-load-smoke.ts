@@ -23,7 +23,8 @@
  * Run: pnpm workspace:cold-load:smoke
  */
 
-import { memoryStorage, setHref } from "./_workspace-window-shim";
+import { getHref, memoryStorage, setHref } from "./_workspace-window-shim";
+import type { WorkspaceLayoutMode } from "../state/content-store";
 import {
   useContentStore,
   clearPendingWorkspaceIntents,
@@ -72,9 +73,19 @@ const EMPTY = workspace("e-id", "E", false, {});
 const ALL = [MAIN, B, SPLIT, EMPTY];
 
 const calls: string[] = [];
+/** The body of every state PATCH, in order: what was actually WRITTEN, not just that a write happened. */
+const patchBodies: Array<{ url: string; layoutMode?: string; panes: Record<string, string[]> }> = [];
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = String(input);
   calls.push(`${init?.method ?? "GET"} ${url}`);
+  if (url.endsWith("/state") && init?.method === "PATCH" && typeof init.body === "string") {
+    const b = JSON.parse(init.body) as { layoutMode?: string; paneTabContentIds?: Record<string, { contentIds: string[] }> };
+    patchBodies.push({
+      url,
+      layoutMode: b.layoutMode,
+      panes: Object.fromEntries(Object.entries(b.paneTabContentIds ?? {}).map(([k, v]) => [k, v.contentIds])),
+    });
+  }
   if (url.endsWith("/api/content/workspaces")) {
     return new Response(JSON.stringify({ success: true, data: ALL }), { status: 200 });
   }
@@ -103,7 +114,7 @@ function freshPage(url: string, persistedWorkspace: string | null) {
   else storage.delete("workspace-active-id");
 }
 /** What MainPanelWorkspace's mount effect does with `tabs_*` / `content=` params. */
-function urlRestore(panes: Panes, activeContentId: string, layoutMode: "single" | "dual-vertical" = "single") {
+function urlRestore(panes: Panes, activeContentId: string, layoutMode: WorkspaceLayoutMode = "single") {
   useContentStore.getState().restoreWorkspace({
     activeContentId,
     paneTabContentIds: panes,
@@ -231,6 +242,192 @@ function urlRestore(panes: Panes, activeContentId: string, layoutMode: "single" 
       true,
     );
     check("…without asking the server for permission", calls.filter((c) => c.includes("/open-intent")), []);
+  }
+
+  console.log("\nan ARRANGED link (arrange=1) carries its layout over the saved workspace");
+  {
+    // What `garden_open` with `alongside` hands out: two items side by side.
+    freshPage(
+      "http://localhost/content?content=x1&arrange=1&layout=dual-vertical&tabs_top_left=x1&tabs_top_right=x2",
+      "b-id",
+    );
+    urlRestore({ "top-left": ["x1"], "top-right": ["x2"] }, "x1", "dual-vertical");
+    calls.length = 0;
+    patchBodies.length = 0;
+    await useWorkspaceStore.getState().loadWorkspaces(null);
+    await new Promise((r) => setTimeout(r, 10));
+    check("the link's layout survives the saved workspace's", useContentStore.getState().layoutMode, "dual-vertical");
+    check(
+      "…each item lands in the pane the link named, beside the saved tabs",
+      placement(),
+      { "top-left": ["b1", "b2", "x1"], "top-right": ["x2"] },
+    );
+    check("…the link's own item has focus", useContentStore.getState().selectedContentId, "x1");
+    const lastWrite = patchBodies.filter((w) => w.url.endsWith("/workspaces/b-id/state")).pop();
+    check(
+      "…and the WRITE to B carries the arrangement (layout and the pane each item is in), not just the one opened tab",
+      [lastWrite?.layoutMode, lastWrite?.panes["top-right"]],
+      ["dual-vertical", ["x2"]],
+    );
+    check("…without asking the server for permission", calls.filter((c) => c.includes("/open-intent")), []);
+
+    // Stacked: the second item goes in the BOTTOM-left pane, and the layout is dual-horizontal.
+    freshPage("http://localhost/content?content=x1&arrange=1&layout=dual-horizontal&tabs_top_left=x1&tabs_bottom_left=x2", "b-id");
+    urlRestore({ "top-left": ["x1"], "bottom-left": ["x2"] }, "x1", "dual-horizontal");
+    await useWorkspaceStore.getState().loadWorkspaces(null);
+    check(
+      "a stacked link arranges one pane above the other",
+      [useContentStore.getState().layoutMode, placement()],
+      ["dual-horizontal", { "top-left": ["b1", "b2", "x1"], "bottom-left": ["x2"] }],
+    );
+
+    // A layout the tabs don't fill: opening into a pane infers a layout, but nothing
+    // opens into the empty one, so only the explicit layout can show it.
+    freshPage("http://localhost/content?content=x1&arrange=1&layout=dual-vertical&tabs_top_left=x1", "b-id");
+    urlRestore({ "top-left": ["x1"] }, "x1", "dual-vertical");
+    await useWorkspaceStore.getState().loadWorkspaces(null);
+    check(
+      "a link that asks for two panes gets both, even when only one has an item",
+      [useContentStore.getState().layoutMode, placement()],
+      ["dual-vertical", { "top-left": ["b1", "b2", "x1"] }],
+    );
+
+    // Three items: a pane each (a quad with one pane left empty).
+    freshPage("http://localhost/content?content=x1&arrange=1&layout=quad&tabs_top_left=x1&tabs_top_right=x2&tabs_bottom_left=x3", "b-id");
+    urlRestore({ "top-left": ["x1"], "top-right": ["x2"], "bottom-left": ["x3"] }, "x1", "quad");
+    await useWorkspaceStore.getState().loadWorkspaces(null);
+    check(
+      "three items get a pane each",
+      [useContentStore.getState().layoutMode, placement()],
+      ["quad", { "top-left": ["b1", "b2", "x1"], "top-right": ["x2"], "bottom-left": ["x3"] }],
+    );
+
+    // Tabs-only arrangement (four items): one pane, every item a tab.
+    freshPage("http://localhost/content?content=x1&arrange=1&tabs_top_left=x1%2Cx2%2Cx3%2Cx4", "b-id");
+    urlRestore({ "top-left": ["x1", "x2", "x3", "x4"] }, "x1");
+    await useWorkspaceStore.getState().loadWorkspaces(null);
+    check(
+      "a tabs-only arranged link opens every item as a tab",
+      placement(),
+      { "top-left": ["b1", "b2", "x1", "x2", "x3", "x4"] },
+    );
+
+    // The same layout WITHOUT the marker is a stale address: still dropped.
+    freshPage("http://localhost/content?content=x1&layout=dual-vertical&tabs_top_left=x1&tabs_top_right=x2", "b-id");
+    urlRestore({ "top-left": ["x1"], "top-right": ["x2"] }, "x1", "dual-vertical");
+    await useWorkspaceStore.getState().loadWorkspaces(null);
+    check(
+      "the same URL WITHOUT arrange=1 is a stale address: only the selected item is carried",
+      [useContentStore.getState().layoutMode, placement()],
+      ["single", { "top-left": ["b1", "b2", "x1"] }],
+    );
+
+    // A LINK that names a workspace: the marker is what tells it from a restore.
+    // (These two used to pin the opposite, "the marker beside ?workspace= is the
+    // app's own address". The app never writes the marker, so beside a workspace it
+    // can only mean a link that NAMES where it opens; without the marker the same
+    // address is still a restore, pinned just below.)
+    freshPage("http://localhost/content?workspace=gone-id&content=x1&arrange=1&layout=dual-vertical&tabs_top_left=x1&tabs_top_right=x2", "b-id");
+    urlRestore({ "top-left": ["x1"], "top-right": ["x2"] }, "x1", "dual-vertical");
+    await useWorkspaceStore.getState().loadWorkspaces("gone-id");
+    check(
+      "a link naming a workspace that is gone opens in MAIN, arranged: an open is never refused or misplaced",
+      [active(), useContentStore.getState().layoutMode, placement()],
+      ["main-id", "dual-vertical", { "top-left": ["m1", "m2", "x1"], "top-right": ["x2"] }],
+    );
+
+    freshPage("http://localhost/content?workspace=b-id&content=x1&arrange=1&layout=dual-vertical&tabs_top_left=x1&tabs_top_right=x2", "main-id");
+    urlRestore({ "top-left": ["x1"], "top-right": ["x2"] }, "x1", "dual-vertical");
+    await useWorkspaceStore.getState().loadWorkspaces("b-id");
+    check(
+      "a link naming B opens in B (not the remembered Main), arranged, and B's own tabs stay",
+      [active(), useContentStore.getState().layoutMode, placement()],
+      ["b-id", "dual-vertical", { "top-left": ["b1", "b2", "x1"], "top-right": ["x2"] }],
+    );
+
+    freshPage("http://localhost/content?workspace=main&content=x1&arrange=1", "b-id");
+    urlRestore({ "top-left": ["x1"] }, "x1");
+    await useWorkspaceStore.getState().loadWorkspaces("main");
+    check(
+      "workspace=main means Main, whatever was remembered",
+      [active(), placement()],
+      ["main-id", { "top-left": ["m1", "m2", "x1"] }],
+    );
+
+    // A single item that names its workspace.
+    freshPage("http://localhost/content?workspace=s-id&content=x1&arrange=1", "b-id");
+    urlRestore({ "top-left": ["x1"] }, "x1");
+    await useWorkspaceStore.getState().loadWorkspaces("s-id");
+    check(
+      "one item named into S opens in S, beside what S already holds",
+      [active(), Object.values(placement()).flat().sort()],
+      ["s-id", ["s1", "s2", "x1"]],
+    );
+
+    // The item is already one of the workspace's tabs: it still comes to the front.
+    freshPage("http://localhost/content?workspace=b-id&content=b2&arrange=1", "b-id");
+    urlRestore({ "top-left": ["b2"] }, "b2");
+    await useWorkspaceStore.getState().loadWorkspaces("b-id");
+    check(
+      "a link to an item B already has open selects it (a restore would have left B's own active tab)",
+      [useContentStore.getState().selectedContentId, placement()],
+      ["b2", { "top-left": ["b1", "b2"] }],
+    );
+
+    // The marker is CONSUMED, or every reload would be the link arriving again.
+    freshPage("http://localhost/content?workspace=b-id&content=x1&arrange=1", "main-id");
+    urlRestore({ "top-left": ["x1"] }, "x1");
+    await useWorkspaceStore.getState().loadWorkspaces("b-id");
+    check(
+      "once applied, the marker is gone from the address (and the workspace stays)",
+      [getHref().includes("arrange="), getHref().includes("workspace=b-id")],
+      [false, true],
+    );
+
+    // …and so a reload of that address is a restore: the person's later closes stand.
+    const afterLink = getHref();
+    useContentStore.getState().closeContentTabs(["x1"]);
+    freshPage(afterLink, "b-id");
+    urlRestore({ "top-left": ["b1", "b2"] }, "b1");
+    await useWorkspaceStore.getState().loadWorkspaces("b-id");
+    check(
+      "reloading it does NOT re-apply the link: x1, closed since, stays closed",
+      Object.values(placement()).flat().includes("x1"),
+      false,
+    );
+
+    // A marker still in the address on a LATER load of the same page (it was not
+    // consumed, or a second call re-ran loadWorkspaces) is not the link arriving again.
+    freshPage("http://localhost/content?workspace=b-id&content=x1&arrange=1", "main-id");
+    urlRestore({ "top-left": ["x1"] }, "x1");
+    await useWorkspaceStore.getState().loadWorkspaces("b-id");
+    useContentStore.getState().closeContentTabs(["x1"]);
+    setHref("http://localhost/content?workspace=b-id&content=b1&arrange=1");
+    await useWorkspaceStore.getState().loadWorkspaces("b-id");
+    check(
+      "a second load with the marker still showing does not re-apply the link (only a COLD start is a link)",
+      Object.values(placement()).flat().includes("x1"),
+      false,
+    );
+
+    // The SAME address without the marker is a restore, whatever it names.
+    freshPage("http://localhost/content?workspace=gone-id&content=x1&layout=dual-vertical&tabs_top_left=x1&tabs_top_right=x2", "b-id");
+    urlRestore({ "top-left": ["x1"], "top-right": ["x2"] }, "x1", "dual-vertical");
+    await useWorkspaceStore.getState().loadWorkspaces("gone-id");
+    check(
+      "WITHOUT arrange=1, a ?workspace= that did not open is a stranger's address: nothing is carried over (owner bug 2)",
+      [useContentStore.getState().layoutMode, placement()],
+      ["single", { "top-left": ["b1", "b2"] }],
+    );
+
+    freshPage("http://localhost/content?workspace=b-id&content=x1&layout=dual-vertical&tabs_top_left=x1&tabs_top_right=x2", "b-id");
+    urlRestore({ "top-left": ["x1"], "top-right": ["x2"] }, "x1", "dual-vertical");
+    await useWorkspaceStore.getState().loadWorkspaces("b-id");
+    check(
+      "WITHOUT arrange=1, ?workspace= beside layout is the app's own address: its tabs stand as local state, exactly as before",
+      [useContentStore.getState().layoutMode, placement()],
+      ["dual-vertical", { "top-left": ["x1"], "top-right": ["x2"] }],
+    );
   }
 
   console.log("\na ?content= that is one of the workspace's open tabs wins the cold load");

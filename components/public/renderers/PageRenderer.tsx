@@ -20,7 +20,7 @@ export function PageRenderer({ item }: { item: PageItem }) {
       {/* Cover image */}
       {payload?.coverImageUrl && (
         <div
-          className="w-full h-56 mb-10 rounded-xl overflow-hidden bg-white/5"
+          className="w-full h-56 mb-10 rounded-xl overflow-hidden bg-black/5 dark:bg-white/5"
           style={{
             backgroundImage: `url(${payload.coverImageUrl})`,
             backgroundSize: "cover",
@@ -30,7 +30,7 @@ export function PageRenderer({ item }: { item: PageItem }) {
       )}
 
       <header className="mb-10">
-        <h1 className="text-4xl font-bold text-white leading-tight">{title}</h1>
+        <h1 className="text-4xl font-bold text-gray-900 dark:text-white leading-tight">{title}</h1>
       </header>
 
       {revision && (

@@ -128,3 +128,47 @@ export function workspaceView(state: DemoWorkspaceState): WorkspaceView {
     serving: Boolean(state.sessionId && state.serving),
   };
 }
+
+// ── Vercel's budget webhook (§14.6 layer 5) ───────────────────────────────
+
+/**
+ * Vercel sends `budget.reached` at 50%, 75% and 100% of a budget, then at
+ * every 100% step past it. Only 100% and up switches sandbox work off; the
+ * earlier alerts are Vercel's own notifications and DG's ledger emails.
+ */
+export const SPEND_WEBHOOK_TRIP_PERCENT = 100;
+
+export interface SpendAlert {
+  /** Switch sandbox work off. */
+  trip: boolean;
+  thresholdPercent: number | null;
+  currentSpend: number | null;
+  budgetAmount: number | null;
+  scopeName: string | null;
+}
+
+/**
+ * Reads a signed `budget.reached` body: `{type, payload: {thresholdPercent,
+ * currentSpend, budgetAmount, scopeName, …}}`. A body without a threshold
+ * (an older format, or one we can't read) trips: a tripwire that can't tell
+ * fails toward stopping the machines, never toward leaving them running.
+ */
+export function readSpendAlert(raw: string): SpendAlert {
+  let body: unknown = null;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    // unreadable → trips below
+  }
+  const root = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+  const inner = root.payload && typeof root.payload === "object" ? (root.payload as Record<string, unknown>) : root;
+  const num = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : null);
+  const thresholdPercent = num(inner.thresholdPercent);
+  return {
+    trip: thresholdPercent === null || thresholdPercent >= SPEND_WEBHOOK_TRIP_PERCENT,
+    thresholdPercent,
+    currentSpend: num(inner.currentSpend),
+    budgetAmount: num(inner.budgetAmount),
+    scopeName: typeof inner.scopeName === "string" ? inner.scopeName : null,
+  };
+}

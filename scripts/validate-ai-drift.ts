@@ -344,6 +344,8 @@ const FACTORY_FILES: Record<string, string> = {
   Flashcard: "lib/domain/ai/tools/flashcard-tools.ts",
   Workflow: "lib/domain/ai/tools/workflow-tools.ts",
   Data: "lib/domain/ai/tools/data-tools.ts",
+  Workspace: "lib/domain/ai/tools/workspace-tools.ts",
+  Organizing: "lib/domain/ai/tools/organizing-tools.ts",
 };
 
 const serverToolDefs = Object.values(FACTORY_FILES).flatMap((file) =>
@@ -489,6 +491,10 @@ const NON_TOOL_TOKENS = new Set<string>([
   "under_chat",
   "under_content",
   "beside_content",
+  // `find_clutter` argument VALUES (its `kind` vocabulary), named in its description
+  // and in MCP's; they are what the model passes, not tools it can call.
+  "stale_tabs",
+  "empty_folders",
 ]);
 
 // Build the full prompt with every capability flag on, in both playbook

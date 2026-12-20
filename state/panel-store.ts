@@ -13,8 +13,8 @@ export interface PanelState {
   // Version for migration
   version: number;
 
-  // Left sidebar
-  leftSidebarVisible: boolean;
+  // Left sidebar — width only. Whether it is open is NOT stored here: the one
+  // answer is useLeftPanelMode() (lib/domain/content/use-left-panel-mode.ts).
   leftSidebarWidth: number;
 
   // Right sidebar
@@ -25,7 +25,6 @@ export interface PanelState {
   statusBarVisible: boolean;
 
   // Actions
-  toggleLeftSidebar: () => void;
   toggleRightSidebar: () => void;
   setLeftSidebarWidth: (width: number) => void;
   setRightSidebarWidth: (width: number) => void;
@@ -35,11 +34,12 @@ export interface PanelState {
   resetLayout: () => void;
 }
 
-const CURRENT_VERSION = 3; // Incremented to force reset of incorrect 600px values
-
+// Incremented to force reset of incorrect 600px values. Do NOT bump to drop a
+// field: migrate() below resets every width on any mismatch. A stale persisted
+// key (e.g. the removed `leftSidebarVisible`) is inert — it is simply never read.
+const CURRENT_VERSION = 3;
 const DEFAULT_STATE = {
   version: CURRENT_VERSION,
-  leftSidebarVisible: true,
   leftSidebarWidth: 200, // Narrower default
   rightSidebarVisible: true,
   rightSidebarWidth: 300,
@@ -50,9 +50,6 @@ export const usePanelStore = create<PanelState>()(
   persist(
     (set) => ({
       ...DEFAULT_STATE,
-
-      toggleLeftSidebar: () =>
-        set((state) => ({ leftSidebarVisible: !state.leftSidebarVisible })),
 
       toggleRightSidebar: () =>
         set((state) => ({ rightSidebarVisible: !state.rightSidebarVisible })),

@@ -9,13 +9,9 @@ import { createSession } from '@/lib/infrastructure/auth/session'
 import { extractUsername } from '@/lib/infrastructure/auth/types'
 import { logger, withRouteTrace, withSpan } from '@/lib/core/logger'
 import { runSignInEffects } from '@/lib/domain/account-mail'
+import { safeRedirectPath } from '@/lib/infrastructure/auth/safe-redirect'
 
 const ROUTE_PATH = '/api/auth/google/callback'
-
-function safeRedirectPath(value: string | null | undefined): string {
-  if (!value || !value.startsWith('/') || value.startsWith('//')) return '/content'
-  return value
-}
 
 export async function GET(request: NextRequest) {
   return withRouteTrace(request, { route: ROUTE_PATH }, async () => {

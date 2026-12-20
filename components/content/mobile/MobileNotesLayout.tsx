@@ -2,7 +2,6 @@
 
 import { useEffect, type ReactNode } from "react";
 import { useMobileUiStore } from "@/state/mobile-ui-store";
-import { useLeftPanelCollapseStore } from "@/state/left-panel-collapse-store";
 import { useRightPanelCollapseStore } from "@/state/right-panel-collapse-store";
 import { MobileBottomNav } from "./MobileBottomNav";
 import { MobileDrawer } from "./MobileDrawer";
@@ -37,23 +36,14 @@ export function MobileNotesLayout({
   const openDrawer = useMobileUiStore((s) => s.openDrawer);
   const closeDrawer = useMobileUiStore((s) => s.closeDrawer);
   const focusMode = useMobileUiStore((s) => s.focusMode);
-  const collapseMode = useLeftPanelCollapseStore((s) => s.mode);
-  const setCollapseMode = useLeftPanelCollapseStore((s) => s.setMode);
   const rightCollapsed = useRightPanelCollapseStore((s) => s.isCollapsed);
   const setRightCollapsed = useRightPanelCollapseStore((s) => s.setCollapsed);
 
-  // The sidebars' collapse toggles mean "shrink to icon bar" (left) / "slide
-  // off-screen" (right) on desktop, but inside a slide-over drawer that just
-  // leaves a hollow shell. On mobile, treat collapsing as "dismiss": close the
-  // drawer and restore the expanded state so the next open shows real content.
-  // (MobileBottomNav also resets before opening, so these are belt-and-braces.)
-  useEffect(() => {
-    if (openDrawer === "left" && collapseMode === "hidden") {
-      closeDrawer();
-      setCollapseMode("full");
-    }
-  }, [openDrawer, collapseMode, closeDrawer, setCollapseMode]);
-
+  // Left drawer: no collapse handling here any more. useLeftPanelMode() projects
+  // "full" for the mobile layout and the header's toggle closes the drawer, so
+  // nothing needs to rewrite the persisted desktop preference (it used to).
+  // The right sidebar still has its own collapsed state; same dismissal rule:
+  // inside a slide-over, "collapsed" is a hollow shell.
   useEffect(() => {
     if (openDrawer === "right" && rightCollapsed) {
       closeDrawer();

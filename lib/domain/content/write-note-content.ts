@@ -68,6 +68,12 @@ export interface WriteNoteContentResult {
   /** Pre-write document, for the Undo chip. Never sent to the model. */
   snapshot: JSONContent | null;
   /**
+   * The `ContentHistory` version this write recorded (the pre-write document),
+   * or null when nothing was recorded (an empty "before" has nothing to recover,
+   * or the backup failed). The MCP edit card's Revert restores exactly this one.
+   */
+  historyVersion?: number | null;
+  /**
    * Set when the write landed in NotePayload while a collaborative copy exists —
    * i.e. it may be invisible in an open editor. Receipts must say so.
    */
@@ -194,7 +200,7 @@ export async function writeNoteContent(
         // Conversion backup (owner, 2026-10-12): the live document only yields
         // its pre-write state after the apply, so the snapshot lands after the
         // write here. It still precedes anything the user could do next.
-        await recordNoteHistory({
+        const recorded = await recordNoteHistory({
           contentId,
           changedBy: ownerId,
           snapshot: applied.before ?? null,
@@ -203,6 +209,7 @@ export async function writeNoteContent(
           route: "collaboration",
         });
         return {
+          historyVersion: recorded?.version ?? null,
           route: "collaboration",
           charsBefore: applied.charsBefore ?? 0,
           charsAfter: applied.charsAfter ?? 0,
@@ -369,7 +376,7 @@ async function writeNotePayload({
   // Conversion backup (owner, 2026-10-12): keep the document BEFORE the
   // upsert, so a bad round trip is recoverable even if the write itself
   // succeeds. Never throws; a failed backup does not block the edit.
-  await recordNoteHistory({
+  const recorded = await recordNoteHistory({
     contentId,
     changedBy: ownerId,
     snapshot: before,
@@ -440,5 +447,6 @@ async function writeNotePayload({
     blocksBefore: Array.isArray(before.content) ? before.content.length : 0,
     blocksAfter: Array.isArray(target.content) ? target.content.length : 0,
     snapshot: before,
+    historyVersion: recorded?.version ?? null,
   };
 }

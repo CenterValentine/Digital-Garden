@@ -105,6 +105,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Cloudflare Workers: their own strict tsconfig + deps (workers/<name>/).
+    "workers/*/node_modules/**",
+    "workers/*/.wrangler/**",
+    "workers/*/src/index.ts",
     // Bundled browser-extension output — lints its own source separately.
     "extensions/browser-bookmarks/browser-extension/dist/**",
     // Vendored vanilla garden engines for the davidvalentine.org home — design
@@ -113,6 +117,9 @@ const eslintConfig = defineConfig([
     // De-bundled Field Notes (/blog) engine — same vendored vanilla-JS garden
     // scripts, recovered from the former field-notes.html export.
     "public/blog-engine/**",
+    // Design handoffs copied in as reference (docs/design/<name>/): prototype
+    // HTML + their bundled runtime (support.js), never imported by the app.
+    "docs/design/**",
     // Tesseract worker + WASM cores, copied from node_modules at install/build
     // (scripts/copy-ocr-assets.mjs). Minified third-party code, gitignored.
     "public/ocr/**",

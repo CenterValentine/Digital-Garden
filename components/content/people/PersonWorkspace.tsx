@@ -710,6 +710,7 @@ export function PersonWorkspace({ personId, paneId }: PersonWorkspaceProps) {
                 fetchPeopleMentions={fetchPeopleMentions}
                 onPersonMentionClick={handlePersonMentionClick}
                 fetchTags={fetchTags}
+                resizable={false}
               />
             </div>
           </section>

@@ -15,13 +15,10 @@ import { createMcpHandler, withMcpAuth } from "mcp-handler";
 import { withRouteTrace } from "@/lib/core/logger";
 import { verifyMcpBearer } from "@/lib/domain/mcp/auth";
 import { PROTECTED_RESOURCE_METADATA_PATH } from "@/lib/domain/mcp/oauth/discovery";
-import { createGardenMcpServer, SERVER_INFO, SERVER_INSTRUCTIONS } from "@/lib/domain/mcp/server";
+import { createGardenMcpServer, GARDEN_HANDLER_OPTIONS } from "@/lib/domain/mcp/server";
 
-const handler = createMcpHandler(createGardenMcpServer, {
-  serverInfo: { ...SERVER_INFO },
-  instructions: SERVER_INSTRUCTIONS,
-  capabilities: { tools: {}, resources: {}, prompts: {} },
-});
+// The same options object `pnpm mcp:protocol:check` serves in-process.
+const handler = createMcpHandler(createGardenMcpServer, GARDEN_HANDLER_OPTIONS);
 
 // The challenge's `resource_metadata` URL is built from this constant, and the
 // route at app/.well-known/oauth-protected-resource serves it —

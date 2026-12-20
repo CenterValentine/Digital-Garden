@@ -16,6 +16,7 @@ import { prisma } from "@/lib/database/client";
 import { getUserStorageProvider } from "@/lib/infrastructure/storage";
 import { logger } from "@/lib/core/logger";
 import { hardDeleteSubtree, restoreDescendants, trashRoots } from "./subtree";
+import { OWNER_CONVERSATION } from "@/lib/features/conversations/owner-scope";
 
 /** Days a soft-deleted item is retained before the cron hard-deletes it. */
 export const TRASH_RETENTION_DAYS = 30;
@@ -45,7 +46,7 @@ function daysLeft(deletedAt: Date): number {
 export async function listTrash(userId: string): Promise<TrashItem[]> {
   const [chats, content] = await Promise.all([
     prisma.conversation.findMany({
-      where: { ownerId: userId, deletedAt: { not: null } },
+      where: { ...OWNER_CONVERSATION, ownerId: userId, deletedAt: { not: null } },
       select: { id: true, title: true, deletedAt: true },
       orderBy: { deletedAt: "desc" },
     }),
@@ -107,7 +108,7 @@ export async function restoreTrashItem(
 ): Promise<boolean> {
   if (kind === "chat") {
     const { count } = await prisma.conversation.updateMany({
-      where: { id, ownerId: userId, deletedAt: { not: null } },
+      where: { ...OWNER_CONVERSATION, id, ownerId: userId, deletedAt: { not: null } },
       data: { deletedAt: null },
     });
     return count > 0;
@@ -147,7 +148,7 @@ export async function purgeTrashItem(
 ): Promise<boolean> {
   if (kind === "chat") {
     const conv = await prisma.conversation.findFirst({
-      where: { id, ownerId: userId, deletedAt: { not: null } },
+      where: { ...OWNER_CONVERSATION, id, ownerId: userId, deletedAt: { not: null } },
       select: { id: true },
     });
     if (!conv) return false;
@@ -178,7 +179,7 @@ export async function purgeExpiredTrash(): Promise<{
   const cutoff = new Date(Date.now() - TRASH_RETENTION_DAYS * DAY_MS);
 
   const expiredChats = await prisma.conversation.findMany({
-    where: { deletedAt: { lt: cutoff } },
+    where: { ...OWNER_CONVERSATION, deletedAt: { lt: cutoff } },
     select: { id: true, ownerId: true },
   });
   for (const c of expiredChats) {

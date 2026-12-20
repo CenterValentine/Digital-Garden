@@ -21,6 +21,11 @@ export const MCP_CAPABILITIES = [
   // token that may add columns cannot rename or delete one.
   "garden:rename-delete-columns",
   "garden:report-issues",
+  // Rewriting a workspace's description (the line that says what it is for, which
+  // every AI reads to keep related content together). It changes how the user's
+  // work is presented and labelled, not their notes, so it is its own consent:
+  // a token that may write notes cannot relabel a workspace until this is granted.
+  "garden:write-workspaces",
   // Live Demos (LIVE-DEMOS-PLAN §14.3): create demos, write their files,
   // publish / unpublish / extend. Publishing makes a site public, so it is
   // its own consent, apart from writing notes and code elsewhere.
@@ -32,6 +37,10 @@ export const MCP_CAPABILITIES = [
   // The Mac app's Finder location (FILE-PROVIDER-SYNC-API.md D5). Read-only in Phase 1a;
   // verified from a Redis cache so Finder's polls never wake the database.
   "garden:sync",
+  // n8n Flows (N8N-FOR-USERS-PLAN §0 step 6): an n8n workflow runs code on the
+  // garden's home server and can call any service the user's n8n credentials
+  // reach, so editing one is its own consent, apart from writing notes.
+  "garden:workflows",
 ] as const;
 
 export type McpCapability = (typeof MCP_CAPABILITIES)[number];

@@ -13,6 +13,9 @@
  *   2. Every desktop message type has a parser case (`case "web:…"`).
  *   3. Every capability the web asks for (`nativeShellHas("…")` anywhere under
  *      app/, components/, lib/) is in DESKTOP_CAPABILITIES.
+ *   4. Every `native:*` message the web reads (its `NativeToWebMessage`) is one the
+ *      shell declares. The web copy may be a subset ("the parts the web reads");
+ *      a type the shell never sends would leave its handler dead forever.
  *
  * Run: pnpm native-shell:contract:check
  */
@@ -31,17 +34,21 @@ function check(ok: boolean, label: string): void {
   }
 }
 
-/** `type: "web:…"` literals inside the `WebToNativeMessage` union declaration. */
-function webMessageTypes(source: string, file: string): Set<string> {
-  const start = source.indexOf("export type WebToNativeMessage");
-  check(start >= 0, `${file}: declares WebToNativeMessage`);
+/** `type: "<prefix>:…"` literals inside the named union declaration. */
+function unionMessageTypes(source: string, file: string, unionName: string, prefix: "web" | "native"): Set<string> {
+  const start = source.indexOf(`export type ${unionName}`);
+  check(start >= 0, `${file}: declares ${unionName}`);
   // The union ends at the blank line after it. NOT at the first ";": members
   // contain semicolons ({ type: "web:open-external-url"; url: string }), and
   // stopping there silently compared only the first member.
   const blank = source.indexOf("\n\n", start);
   const union = source.slice(start, blank === -1 ? undefined : blank);
-  return new Set([...union.matchAll(/type:\s*"(web:[a-z-]+)"/g)].map((m) => m[1]!));
+  const pattern = new RegExp(`type:\\s*"(${prefix}:[a-z-]+)"`, "g");
+  return new Set([...union.matchAll(pattern)].map((m) => m[1]!));
 }
+
+const webMessageTypes = (source: string, file: string) =>
+  unionMessageTypes(source, file, "WebToNativeMessage", "web");
 
 const webFile = "lib/native-shell/client.ts";
 const desktopFile = "desktop/src/shared/messages.ts";
@@ -82,8 +89,16 @@ for (const file of ["app", "components", "lib"].flatMap((d) => walk(d))) {
   }
 }
 
+// 4. Every native:* message the web reads is one the shell declares.
+const webReads = unionMessageTypes(webSource, webFile, "NativeToWebMessage", "native");
+const shellSends = unionMessageTypes(desktopSource, desktopFile, "NativeToWebMessage", "native");
+for (const type of webReads) check(shellSends.has(type), `"${type}" is read by ${webFile} but ${desktopFile} never declares it`);
+check(webReads.size >= 4 && shellSends.size >= 4, `found the native:* message types (web ${webReads.size}, desktop ${shellSends.size})`);
+
 if (failures > 0) {
   console.error(`\nnative-shell:contract:check — ${failures} failure(s)`);
   process.exit(1);
 }
-console.log(`native-shell:contract:check — ${web.size} message types and ${advertised.size} capabilities agree`);
+console.log(
+  `native-shell:contract:check — ${web.size} web:* and ${webReads.size} native:* message types and ${advertised.size} capabilities agree`
+);

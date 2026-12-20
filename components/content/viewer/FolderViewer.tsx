@@ -123,8 +123,10 @@ export function FolderViewer({
     <div className={collapsed ? "flex flex-none flex-col" : "flex h-full flex-col"}>
       {/* Header */}
       <div
-        className={`flex items-center justify-between px-6 ${
-          section ? "border-t py-1" : "py-2"
+        className={`flex items-center justify-between ${
+          // The Contents bar is the Notes bar's sibling: same 12px inset, same
+          // height, so the two chevrons and titles line up down the page.
+          section ? "border-t px-3" : "px-6 py-2"
         } ${collapsed ? "" : "border-b"} border-border`}
       >
         {section ? (
@@ -132,7 +134,7 @@ export function FolderViewer({
             type="button"
             onClick={section.onToggle}
             aria-expanded={!collapsed}
-            className="-mx-2 flex flex-1 items-center gap-2 rounded px-2 py-1.5 text-left transition-colors duration-150 hover:bg-muted"
+            className="flex flex-1 items-center gap-2 rounded py-1.5 text-left"
           >
             <ChevronRight
               className={`h-3.5 w-3.5 flex-shrink-0 text-muted-foreground transition-transform duration-200 ${
