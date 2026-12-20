@@ -31,6 +31,16 @@ import { searchSavedPapers } from "@/lib/domain/research/server/passages";
 import { researchContext } from "@/lib/domain/research/server/context";
 import type { ToolExecuteContext } from "./types";
 
+/**
+ * What a "claim" is, for the model (RESEARCH-READER-PLAN §2.3). The app files one when the user
+ * presses Add to Claims on a highlight (lib/domain/reader/server/claims.ts); this lets the AI file
+ * the same row through the ordinary database tools when asked. It deliberately forbids inventing a
+ * differently shaped table: the app finds the table by its name and its Annotation column, so a
+ * lookalike would split the user's claims in two.
+ */
+const CLAIMS_NOTE =
+  " CLAIMS: when the user asks you to file, log or keep a finding as a claim, it is a row in the database named \"Claims\" in the SAME folder as the paper (look at it with describe_database first; never create a differently shaped table). Its columns: Claim (the user's wording, not yours), Status (an option label: To check, Supported, Disputed, Background), Source (the paper's content id, as an array), Quote (the exact passage as you read it here, verbatim), Where (the section or page), Annotation (the app's highlight id: leave it empty). Add it with insert_rows with Status \"To check\" unless they say otherwise; never mark a claim Supported or Disputed yourself. If that folder has no Claims table, tell the user to highlight the passage and press Add to Claims once, which creates it. You cannot create highlights.";
+
 const MAX_RESULTS = 15;
 const SECTION_CHARS = 14_000;
 
@@ -179,7 +189,7 @@ export function createPaperTools(ctx: ToolExecuteContext) {
 
     read_paper_text: tool({
       description:
-        "Read a paper's open full text, when one exists (open-access PubMed Central articles, arXiv papers with an HTML version, CFR sections, and court opinions when the user connected CourtListener). Without `section` it returns the outline and the opening sections; with `section` (a title or its number from the outline) it returns that section. Not every paper has readable full text — then say so and work from get_paper's abstract.",
+        "Read a paper's open full text, when one exists (open-access PubMed Central articles, arXiv papers with an HTML version, CFR sections, and court opinions when the user connected CourtListener). Without `section` it returns the outline and the opening sections; with `section` (a title or its number from the outline) it returns that section. Not every paper has readable full text — then say so and work from get_paper's abstract." + CLAIMS_NOTE,
       inputSchema: z.object({
         paper: z.string().describe("Identifier, key from search_papers, or saved content id"),
         section: z.string().optional().describe("Section title or outline number to read"),
@@ -259,7 +269,7 @@ export function createPaperTools(ctx: ToolExecuteContext) {
 
     search_saved_papers: tool({
       description:
-        "Search the full text of papers the USER has saved — one folder (and its subfolders) or their whole library — for the passages that answer a question. Use it when they ask about \"my papers\", \"this folder\", or what their reading says. Returns ranked passages with each paper's content id and section: answer from them, cite each claim as a wiki link to its paper, and say when the passages don't settle it. The first question over a folder reads its papers (later ones are faster).",
+        "Search the full text of papers the USER has saved — one folder (and its subfolders) or their whole library — for the passages that answer a question. Use it when they ask about \"my papers\", \"this folder\", or what their reading says. Returns ranked passages with each paper's content id and section: answer from them, cite each claim as a wiki link to its paper, and say when the passages don't settle it. The first question over a folder reads its papers (later ones are faster)." + CLAIMS_NOTE,
       inputSchema: z.object({
         question: z.string().describe("What to find, in plain words"),
         folderId: z.string().optional().describe("Folder content id; omit for the chat's target folder, or \"library\" for every saved paper"),
