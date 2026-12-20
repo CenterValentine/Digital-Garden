@@ -206,7 +206,13 @@ function detach() {
 
 /**
  * Current engagement. Cheap and synchronous — call it at tick time from anything
- * that already has a timer, rather than subscribing.
+ * that already has a timer.
+ *
+ * ⚠ It only knows about input while the listeners are attached, and they attach
+ * only while something is subscribed (`subscribeEngagement`). A bare puller on a
+ * page with no subscriber reads "idle" one minute after load and never recovers.
+ * The polling scheduler holds a subscription for as long as it has tasks; any
+ * OTHER puller must hold one too.
  */
 export function getEngagement(): Engagement {
   // Recompute rather than trusting `current`, which is only refreshed on input,

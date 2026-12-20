@@ -121,7 +121,15 @@ export function AskRuns() {
     if (!anyActive) return;
     // The shared scheduler: no ticks while the tab is hidden (the run keeps
     // going on the server), and a catch-up as soon as it's visible again.
-    const unregister = registerPollingTask({ id: "research-ask-runs", intervalMs: 2_500, run: poll });
+    // keepAliveWhile: someone watching a progress card without touching the
+    // mouse is at their most attentive, so idle must not freeze it (the same
+    // rule as Studio's runs panel). It goes quiet the moment the run ends.
+    const unregister = registerPollingTask({
+      id: "research-ask-runs",
+      intervalMs: 2_500,
+      keepAliveWhile: () => useAskRuns.getState().runs.some(active),
+      run: poll,
+    });
     const onVisible = () => {
       if (document.visibilityState === "visible") void poll();
     };
