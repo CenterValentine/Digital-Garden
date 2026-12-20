@@ -47,12 +47,12 @@ export function DescribeSearch() {
       }}
     >
       <div className="relative min-w-0 flex-1">
-        <Sparkles className="pointer-events-none absolute left-2 top-2 h-4 w-4 text-foreground/70" />
+        <Sparkles className="pointer-events-none absolute left-2 top-2 h-4 w-4 text-muted-foreground" />
         <input
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           placeholder="Describe it — “recent trials on statin side effects in older adults”"
-          className="h-8 w-full rounded-md border border-black/10 bg-[var(--surface-input)] pl-7 pr-2 text-xs dark:border-white/10"
+          className="h-8 w-full rounded-md border border-black/10 bg-[var(--surface-input)] pl-7 pr-2 text-xs placeholder:text-muted-foreground dark:border-white/10"
         />
       </div>
       <button

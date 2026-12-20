@@ -62,7 +62,7 @@ export function ImportReferences({ className = "" }: { className?: string }) {
         disabled={busy}
         onClick={() => inputRef.current?.click()}
         title="BibTeX, RIS or CSL-JSON — from Zotero, Mendeley, Paperpile, EndNote, JabRef…"
-        className={`inline-flex items-center gap-1 text-[11px] text-foreground/70 underline-offset-2 hover:text-foreground hover:underline disabled:opacity-60 ${className}`}
+        className={`inline-flex items-center gap-1 text-[11px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline disabled:opacity-60 ${className}`}
       >
         {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <FileUp className="h-3 w-3" />}
         {busy ? "Importing…" : "Import a reference file"}

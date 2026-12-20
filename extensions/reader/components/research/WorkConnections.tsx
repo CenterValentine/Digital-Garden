@@ -96,7 +96,7 @@ export function WorkConnections({ work }: { work: Work }) {
               className={`rounded-full border px-2.5 py-0.5 text-[11px] transition-colors ${
                 kind === tab.kind
                   ? "border-primary/50 bg-primary/10 text-primary"
-                  : "border-black/10 text-foreground/70 hover:text-foreground dark:border-white/10"
+                  : "border-black/10 text-muted-foreground hover:text-foreground dark:border-white/10"
               }`}
             >
               {tab.label}
@@ -109,7 +109,7 @@ export function WorkConnections({ work }: { work: Work }) {
         <div className="space-y-1">
           {state.error && <p className="text-[11px] text-amber-600 dark:text-amber-400">{state.error}</p>}
           {!state.loading && !state.error && state.works.length === 0 && (
-            <p className="text-[11px] text-foreground/70">Nothing listed by the sources.</p>
+            <p className="text-[11px] text-muted-foreground">Nothing listed by the sources.</p>
           )}
           <ul className="space-y-1">
             {state.works.map((item) => (
@@ -117,17 +117,17 @@ export function WorkConnections({ work }: { work: Work }) {
             ))}
           </ul>
           {state.loading && (
-            <p className="flex items-center gap-1.5 text-[11px] text-foreground/70">
+            <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
               <Loader2 className="h-3 w-3 animate-spin" /> Loading…
             </p>
           )}
           {!state.loading && state.next && (
-            <button type="button" onClick={() => void load(kind!, true)} className="w-full rounded border border-black/10 py-1 text-[11px] text-foreground/70 hover:text-foreground dark:border-white/10">
+            <button type="button" onClick={() => void load(kind!, true)} className="w-full rounded border border-black/10 py-1 text-[11px] text-muted-foreground hover:text-foreground dark:border-white/10">
               More
             </button>
           )}
           {state.source && (
-            <p className="text-[10px] text-foreground/65">From {researchSource(state.source)?.label ?? state.source}</p>
+            <p className="text-[10px] text-muted-foreground">From {researchSource(state.source)?.label ?? state.source}</p>
           )}
         </div>
       )}
@@ -142,13 +142,13 @@ function ConnectionRow({ work, refs }: { work: Work; refs: SavedWorkRef[] }) {
       <div className="flex items-start gap-1.5">
         <div className="min-w-0 flex-1">
           <p className="line-clamp-2 text-xs font-medium leading-snug">{work.title}</p>
-          <p className="truncate text-[10px] text-foreground/70">
+          <p className="truncate text-[10px] text-muted-foreground">
             {[typeLabel(work.type), work.year, authorLine(work, 2), work.venue].filter(Boolean).join(" · ")}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {link && (
-            <a href={link} target="_blank" rel="noreferrer" title="Open at the source" className="rounded p-1 text-foreground/70 hover:text-foreground">
+            <a href={link} target="_blank" rel="noreferrer" title="Open at the source" className="rounded p-1 text-muted-foreground hover:text-foreground">
               <ExternalLink className="h-3 w-3" />
             </a>
           )}
@@ -166,7 +166,7 @@ function ConnectionRow({ work, refs }: { work: Work; refs: SavedWorkRef[] }) {
             type="button"
             title={refs.length ? "Add another copy where the tree points" : "Add where the tree points"}
             onClick={() => void addWorkToFolder(work, { again: refs.length > 0 })}
-            className="rounded p-1 text-foreground/70 hover:bg-black/5 hover:text-foreground dark:hover:bg-white/10"
+            className="rounded p-1 text-muted-foreground hover:bg-black/5 hover:text-foreground dark:hover:bg-white/10"
           >
             <Plus className="h-3 w-3" />
           </button>

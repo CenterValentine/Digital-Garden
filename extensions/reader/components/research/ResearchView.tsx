@@ -55,7 +55,7 @@ import { accessBadge, ACTION, authorLine, BTN_2, RETRACTION_LABELS, TEXT_2, TEXT
 const control =
   "h-10 rounded-lg border border-foreground/20 bg-[var(--surface-input)] px-3 text-sm";
 const field =
-  "h-8 w-full rounded-md border border-black/10 bg-[var(--surface-input)] px-2 text-xs dark:border-white/10";
+  "h-8 w-full rounded-md border border-black/10 bg-[var(--surface-input)] px-2 text-xs placeholder:text-muted-foreground dark:border-white/10";
 const chip =
   "inline-flex h-6 items-center gap-1 rounded-full border border-black/10 px-2 text-[11px] dark:border-white/10";
 
@@ -262,13 +262,13 @@ export function ResearchView() {
           </select>
           <div className="flex min-w-[200px] flex-1 gap-1.5">
             <div className="relative min-w-0 flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground/70" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <input
                 value={text}
                 onChange={(event) => setText(event.target.value)}
                 placeholder="Words · a DOI or citation · author:… after:2015 oa:yes"
                 spellCheck={false}
-                className={`${control} w-full pl-9 pr-12 placeholder:text-foreground/55`}
+                className={`${control} w-full pl-9 pr-12 placeholder:text-muted-foreground`}
               />
               <button
                 type="submit"
@@ -289,7 +289,7 @@ export function ResearchView() {
               className={`relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border transition-colors ${
                 paneOpen
                   ? "border-primary/60 bg-primary/10 text-foreground"
-                  : "border-foreground/20 bg-[var(--surface-input)] text-foreground/80 hover:text-foreground"
+                  : "border-foreground/20 bg-[var(--surface-input)] text-muted-foreground hover:text-foreground"
               }`}
             >
               <SlidersHorizontal className="h-4 w-4" />
@@ -393,7 +393,7 @@ function QuickPane({ scopeSources, onClose }: { scopeSources: string[]; onClose:
       className="space-y-3 rounded-lg p-3"
     >
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-foreground/70">Filters</span>
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Filters</span>
         <div className="flex items-center gap-2">
           {activeFieldCount(fields) > 0 && (
             <button
@@ -411,12 +411,12 @@ function QuickPane({ scopeSources, onClose }: { scopeSources: string[]; onClose:
                   sort: undefined,
                 })
               }
-              className="text-[11px] text-foreground/70 underline-offset-2 hover:underline"
+              className="text-[11px] text-muted-foreground underline-offset-2 hover:underline"
             >
               Clear all
             </button>
           )}
-          <button type="button" aria-label="Close" onClick={onClose} className="text-foreground/70 hover:text-foreground">
+          <button type="button" aria-label="Close" onClick={onClose} className="text-muted-foreground hover:text-foreground">
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -434,7 +434,7 @@ function QuickPane({ scopeSources, onClose }: { scopeSources: string[]; onClose:
               onChange={(event) => setFields({ yearFrom: year(event.target.value) })}
               className={`${field} text-center tabular-nums`}
             />
-            <span className="text-foreground/70">–</span>
+            <span className="text-muted-foreground">–</span>
             <input
               inputMode="numeric"
               placeholder="to"
@@ -511,13 +511,13 @@ function QuickPane({ scopeSources, onClose }: { scopeSources: string[]; onClose:
           />
         </Labeled>
       </div>
-      <p className="text-[10px] text-foreground/70">
+      <p className="text-[10px] text-muted-foreground">
         Everything here is also a word in the box: <code>author:haenlein venue:&quot;small ruminant&quot; after:2015 cites&gt;=50 type:article oa:yes</code>. A
         source greys out a filter it can&apos;t honour.
       </p>
 
       <div className="space-y-1.5 border-t border-black/10 pt-2.5 dark:border-white/10">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-foreground/70">Sources</span>
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Sources</span>
         <SourceStrip scopeSources={scopeSources} />
       </div>
       <ScreenPanel />
@@ -532,7 +532,7 @@ function QuickPane({ scopeSources, onClose }: { scopeSources: string[]; onClose:
 function Labeled({ label, className = "", children }: { label: string; className?: string; children: React.ReactNode }) {
   return (
     <label className={`block space-y-1 ${className}`}>
-      <span className="block text-[10px] uppercase tracking-wide text-foreground/70">{label}</span>
+      <span className="block text-[10px] uppercase tracking-wide text-muted-foreground">{label}</span>
       {children}
     </label>
   );
@@ -542,7 +542,7 @@ const STATUS_ICON: Record<SourceReport["status"], React.ReactNode> = {
   ok: <BadgeCheck className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />,
   error: <AlertTriangle className="h-3 w-3 text-amber-500" />,
   timeout: <Clock className="h-3 w-3 text-amber-500" />,
-  skipped: <CircleSlash className="h-3 w-3 text-foreground/70" />,
+  skipped: <CircleSlash className="h-3 w-3 text-muted-foreground" />,
 };
 
 /** Which sources answered, failed, or are off — a source is provenance, but its health is visible. */
@@ -601,14 +601,14 @@ function SourceStrip({ scopeSources }: { scopeSources: string[] }) {
                   : report
                     ? "border-amber-500/40 bg-amber-500/[0.08]"
                     : "text-foreground"
-                : "border-dashed text-foreground/70 line-through"
+                : "border-dashed text-muted-foreground line-through"
             }`}
           >
             {report
               ? STATUS_ICON[report.status]
               : on && status === "searching" && <Loader2 className="h-3 w-3 animate-spin" />}
             {source.label}
-            {report?.status === "ok" && <span className="tabular-nums text-foreground/70">{report.count}</span>}
+            {report?.status === "ok" && <span className="tabular-nums text-muted-foreground">{report.count}</span>}
             {on && ignored.length > 0 && <span className="text-amber-600 dark:text-amber-400">·{ignored.length}</span>}
           </button>
         );
@@ -660,13 +660,13 @@ function ResultList({ works }: { works: Work[] }) {
           type="button"
           onClick={() => void runResearchSearch({ append: true })}
           style={{ background: glass1.background, border: glass1.border }}
-          className="w-full rounded-lg py-2 text-xs text-foreground/70 transition-colors hover:text-foreground"
+          className="w-full rounded-lg py-2 text-xs text-muted-foreground transition-colors hover:text-foreground"
         >
           More results
         </button>
       )}
       {status === "searching" && (
-        <p className="flex items-center justify-center gap-2 py-2 text-xs text-foreground/70">
+        <p className="flex items-center justify-center gap-2 py-2 text-xs text-muted-foreground">
           <Loader2 className="h-3 w-3 animate-spin" /> Still hearing from sources…
         </p>
       )}
@@ -683,7 +683,7 @@ const VERDICT_STYLE: Record<string, string> = {
 const BADGE_STYLE: Record<string, string> = {
   good: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200",
   ok: "bg-sky-500/15 text-sky-800 dark:text-sky-200",
-  muted: "bg-foreground/10 text-foreground/85",
+  muted: "bg-foreground/10 text-muted-foreground",
 };
 
 const CHIP = "inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-[11px] font-medium";
@@ -796,7 +796,7 @@ function LinkResult({ link }: { link: ResearchLinkResult }) {
       <Link2 className={`h-4 w-4 shrink-0 ${TEXT_2}`} />
       <div className="min-w-0 flex-1">
         <div className="font-serif text-[15px] font-semibold">{link.title}</div>
-        <div className="text-xs text-foreground/70">
+        <div className="text-xs text-muted-foreground">
           {typeLabel(link.type)} · opens at{" "}
           <a href={link.url} target="_blank" rel="noreferrer" className="underline">
             {new URL(link.url).hostname}

@@ -59,7 +59,7 @@ export function ResearchWorkViewer({ contentId }: { contentId: string }) {
 
   if (error) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-sm text-foreground/70">
+      <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-sm text-muted-foreground">
         <AlertTriangle className="h-6 w-6 text-amber-500" />
         {error}
       </div>
@@ -67,7 +67,7 @@ export function ResearchWorkViewer({ contentId }: { contentId: string }) {
   }
   if (!node) {
     return (
-      <div className="flex h-full items-center justify-center text-sm text-foreground/70">
+      <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
         <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Opening…
       </div>
     );
@@ -85,11 +85,11 @@ export function ResearchWorkViewer({ contentId }: { contentId: string }) {
       <header className="border-b border-black/10 px-6 py-4 dark:border-white/10">
         <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--work-tone)]">
           {work.retraction ? RETRACTION_LABELS[work.retraction.status] : typeLabel(work.type)}
-          {work.year !== null && <span className="ml-2 font-normal normal-case tracking-normal text-foreground/70">{work.year}</span>}
+          {work.year !== null && <span className="ml-2 font-normal normal-case tracking-normal text-muted-foreground">{work.year}</span>}
         </p>
         <h1 className="font-serif text-xl font-semibold leading-snug">{work.title}</h1>
         {(work.authors.length > 0 || work.venue) && (
-          <p className="mt-1 text-sm text-foreground/70">{[authorLine(work, 6), work.venue].filter(Boolean).join(" · ")}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{[authorLine(work, 6), work.venue].filter(Boolean).join(" · ")}</p>
         )}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {canReadHere && (
@@ -174,14 +174,14 @@ export function ResearchWorkViewer({ contentId }: { contentId: string }) {
           <div className="mx-auto max-w-3xl space-y-6 px-6 py-6">
             {work.abstract ? (
               <section>
-                <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground/70">Abstract</h2>
+                <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Abstract</h2>
                 <p className="whitespace-pre-line text-[15px] leading-relaxed">{work.abstract}</p>
               </section>
             ) : (
-              <p className="text-sm text-foreground/70">No abstract was available from the sources that described this work.</p>
+              <p className="text-sm text-muted-foreground">No abstract was available from the sources that described this work.</p>
             )}
             {!canReadHere && (
-              <p className="rounded-md border border-black/10 p-3 text-xs text-foreground/70 dark:border-white/10">
+              <p className="rounded-md border border-black/10 p-3 text-xs text-muted-foreground dark:border-white/10">
                 No free copy was found for this work, so it&apos;s saved as a link. Open it at the source, or through your
                 library&apos;s access.
               </p>

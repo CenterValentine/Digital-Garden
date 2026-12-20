@@ -94,7 +94,7 @@ export function MarkPopover({
             value={noteDraft}
             onChange={(event) => setNoteDraft(event.target.value)}
             placeholder="Your note…"
-            className="w-full resize-none rounded border border-black/10 bg-transparent p-1.5 text-xs dark:border-white/10"
+            className="w-full resize-none rounded border border-black/10 bg-transparent p-1.5 text-xs placeholder:text-muted-foreground dark:border-white/10"
           />
           <div className="flex justify-end gap-1">
             <button type="button" onClick={() => setNoteDraft(null)} className="h-7 rounded px-2 text-xs text-muted-foreground">

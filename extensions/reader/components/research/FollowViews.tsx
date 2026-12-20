@@ -62,10 +62,10 @@ function LiteRow({ work }: { work: FollowWorkLite }) {
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className="line-clamp-2 text-xs font-medium leading-snug">{work.title}</p>
-          <p className="truncate text-[11px] text-foreground/70">{[work.year, work.authors, work.venue].filter(Boolean).join(" · ")}</p>
+          <p className="truncate text-[11px] text-muted-foreground">{[work.year, work.authors, work.venue].filter(Boolean).join(" · ")}</p>
         </div>
         {work.landingUrl && (
-          <a href={work.landingUrl} target="_blank" rel="noreferrer" title="Open at the source" className="shrink-0 rounded p-1 text-foreground/70 hover:text-foreground">
+          <a href={work.landingUrl} target="_blank" rel="noreferrer" title="Open at the source" className="shrink-0 rounded p-1 text-muted-foreground hover:text-foreground">
             <ExternalLink className="h-3 w-3" />
           </a>
         )}
@@ -74,7 +74,7 @@ function LiteRow({ work }: { work: FollowWorkLite }) {
           disabled={added}
           title="Add where the tree points"
           onClick={async () => setAdded(Boolean(await addWorkToFolder({ key: work.key, title: work.title })))}
-          className="shrink-0 rounded p-1 text-foreground/70 hover:text-foreground disabled:text-emerald-600"
+          className="shrink-0 rounded p-1 text-muted-foreground hover:text-foreground disabled:text-emerald-600"
         >
           {added ? <Check className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
         </button>
@@ -86,7 +86,7 @@ function LiteRow({ work }: { work: FollowWorkLite }) {
 function NewList({ follow, onSeen }: { follow: FollowDto; onSeen: (next: FollowDto) => void }) {
   if (!follow.newCount) {
     return (
-      <p className="text-xs text-foreground/70">
+      <p className="text-xs text-muted-foreground">
         Nothing new{follow.lastCheckedAt ? ` since ${new Date(follow.lastCheckedAt).toLocaleString()}` : ""}.
       </p>
     );
@@ -98,7 +98,7 @@ function NewList({ follow, onSeen }: { follow: FollowDto; onSeen: (next: FollowD
         <button
           type="button"
           onClick={async () => onSeen((await researchApi.seenFollow(follow.contentId)).follow)}
-          className="text-[11px] text-foreground/70 underline-offset-2 hover:underline"
+          className="text-[11px] text-muted-foreground underline-offset-2 hover:underline"
         >
           Mark seen
         </button>
@@ -117,13 +117,13 @@ export function ResearchFollowViewer({ contentId }: { contentId: string }) {
   const { follow, setFollow, checking, check } = useFollow(contentId);
   if (follow === undefined) {
     return (
-      <div className="flex h-full items-center justify-center text-sm text-foreground/70">
+      <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" />
       </div>
     );
   }
   if (!follow) {
-    return <div className="flex h-full items-center justify-center p-6 text-sm text-foreground/70">This search isn&apos;t followed any more.</div>;
+    return <div className="flex h-full items-center justify-center p-6 text-sm text-muted-foreground">This search isn&apos;t followed any more.</div>;
   }
   const scope = researchScope(follow.scopeId ?? "scholarly");
   return (
@@ -131,7 +131,7 @@ export function ResearchFollowViewer({ contentId }: { contentId: string }) {
       <header className="space-y-1">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">Following a search</p>
         <h1 className="font-serif text-xl font-semibold">{follow.text}</h1>
-        <p className="text-xs text-foreground/70">
+        <p className="text-xs text-muted-foreground">
           In {scope?.label ?? follow.scopeId} · checked {follow.lastCheckedAt ? new Date(follow.lastCheckedAt).toLocaleString() : "never"} · daily, and whenever you open this
         </p>
         <div className="flex flex-wrap gap-2 pt-1">
@@ -157,7 +157,7 @@ export function ResearchFollowViewer({ contentId }: { contentId: string }) {
               setFollow(null);
               toast.success("Stopped following — delete this item to remove it");
             }}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs text-foreground/70 hover:text-foreground"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs text-muted-foreground hover:text-foreground"
           >
             <BellOff className="h-3.5 w-3.5" /> Stop following
           </button>
@@ -200,14 +200,14 @@ export function FollowCitations({ contentId }: { contentId: string }) {
       <div className="flex items-center gap-2 text-xs">
         <Bell className="h-3.5 w-3.5 text-primary" />
         <span className="font-semibold">Following new citations</span>
-        {checking && <Loader2 className="h-3 w-3 animate-spin text-foreground/70" />}
+        {checking && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
         <button
           type="button"
           onClick={async () => {
             await researchApi.unfollow(contentId);
             setFollow(null);
           }}
-          className="ml-auto text-[11px] text-foreground/70 hover:text-foreground"
+          className="ml-auto text-[11px] text-muted-foreground hover:text-foreground"
         >
           Stop
         </button>

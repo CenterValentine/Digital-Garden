@@ -15,7 +15,7 @@ import { researchApi } from "../../lib/research-api";
 const BookReader = dynamic(() => import("../BookReader").then((module) => module.BookReader), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full items-center justify-center text-sm text-foreground/70">
+    <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
       <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Opening the text…
     </div>
   ),
@@ -58,7 +58,7 @@ export function ReflowedPaper({
 
   if (error) {
     return (
-      <div className="mx-auto flex max-w-md flex-col items-center gap-2 py-16 text-center text-sm text-foreground/70">
+      <div className="mx-auto flex max-w-md flex-col items-center gap-2 py-16 text-center text-sm text-muted-foreground">
         <AlertTriangle className="h-6 w-6 text-amber-500" />
         <p>{error}</p>
         {onFallback && (
@@ -81,7 +81,7 @@ export function ReflowedPaper({
   }
   if (!book) {
     return (
-      <div className="flex h-full items-center justify-center text-sm text-foreground/70">
+      <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
         <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Fetching the full text…
       </div>
     );

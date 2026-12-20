@@ -164,7 +164,7 @@ export function ConnectionsPanel() {
                 onChange={(event) =>
                   setDrafts((current) => ({ ...current, [provider]: event.target.value }))
                 }
-                className="h-8 min-w-[220px] flex-1 rounded border border-black/10 bg-transparent px-2 text-xs dark:border-white/10"
+                className="h-8 min-w-[220px] flex-1 rounded border border-black/10 bg-transparent px-2 text-xs placeholder:text-muted-foreground dark:border-white/10"
               />
               <button
                 type="button"

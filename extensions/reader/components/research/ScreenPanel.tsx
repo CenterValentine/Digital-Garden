@@ -28,13 +28,13 @@ export function ScreenPanel() {
 
   return (
     <div className="space-y-1.5 border-t border-black/10 pt-2.5 dark:border-white/10">
-      <span className="text-[11px] font-semibold uppercase tracking-wide text-foreground/70">Screen results</span>
+      <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Screen results</span>
       <div className="flex gap-1.5">
         <input
           value={criteria}
           onChange={(event) => setCriteria(event.target.value)}
           placeholder="Criteria — “randomized trials in adults over 65, not animal studies”"
-          className="h-8 min-w-0 flex-1 rounded-md border border-black/10 bg-[var(--surface-input)] px-2 text-xs dark:border-white/10"
+          className="h-8 min-w-0 flex-1 rounded-md border border-black/10 bg-[var(--surface-input)] px-2 text-xs placeholder:text-muted-foreground dark:border-white/10"
         />
         <button
           type="button"
@@ -64,7 +64,7 @@ export function ScreenPanel() {
         </button>
       </div>
       {screened > 0 && (
-        <div className="flex flex-wrap items-center gap-2 text-[11px] text-foreground/70">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
           <span>
             {counts.include ?? 0} include · {counts.exclude ?? 0} exclude · {counts.maybe ?? 0} maybe — proposals from titles and abstracts; check them.
           </span>

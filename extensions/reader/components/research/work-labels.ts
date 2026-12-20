@@ -103,19 +103,21 @@ export function toneStyle(tone: WorkTone): CSSProperties {
 }
 
 /**
- * Text colours for the Research tab. The global `--muted-foreground` measures
- * ~2.3:1 on the dark glass surfaces, so secondary text here is the theme's own
- * foreground at reduced opacity (measured ≥ 4.5:1 in both themes by the
- * screenshot harness). Revisit if the tone re-base lands in the tokens.
+ * Text colours for the Research tab. Secondary text is the theme's SOLID
+ * `--muted-foreground`, never the foreground at reduced opacity: a translucent
+ * colour is a different colour on every surface it lands on, so no single
+ * contrast number covers it (foreground/70 measures 3.1:1 on Classic's dark
+ * page). `--muted-foreground` is checked on the page, card, popover and muted
+ * grounds in both modes by `pnpm palettes:check`.
  */
-export const TEXT_2 = "text-foreground/75";
-export const TEXT_3 = "text-foreground/70";
+export const TEXT_2 = "text-muted-foreground";
+export const TEXT_3 = "text-muted-foreground";
 /**
  * Text straight on the pane background (not on a glass card or the header band).
  * The dark pane is a mid slate where even full-strength foreground is only ~4.9:1,
- * so there is almost no room for transparency.
+ * so there is no room for transparency: full foreground, nothing less.
  */
-export const TEXT_PANE = "text-foreground/90";
+export const TEXT_PANE = "text-foreground";
 
 /** The one quiet button (Add, Follow, …): visible at rest, tinted on hover. */
 export const BTN_2 =

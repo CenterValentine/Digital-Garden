@@ -10,7 +10,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useSettingsStore } from "@/state/settings-store";
 
-const input = "h-8 w-full rounded border border-black/10 bg-transparent px-2 text-xs dark:border-white/10";
+const input = "h-8 w-full rounded border border-black/10 bg-transparent px-2 text-xs placeholder:text-muted-foreground dark:border-white/10";
 
 export function InstitutionSettings() {
   const institution = useSettingsStore((state) => state.research?.institution) ?? {};
@@ -38,7 +38,7 @@ export function InstitutionSettings() {
         onBlur={() => void save({})}
         className={input}
       />
-      <span className="block text-[11px] text-foreground/80">{help}</span>
+      <span className="block text-[11px] text-muted-foreground">{help}</span>
     </label>
   );
 
