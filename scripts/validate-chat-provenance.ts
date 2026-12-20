@@ -18,21 +18,45 @@
  *      (never the window, call or item ids, never anything a model said), that a
  *      new thread is a new key, and that an unrecognised request names no chat.
  *
- * Still to come in P4-3 (the canary through every egress seam: publish, share,
- * export, `.md`/`llms.txt`, MCP reads, search, logs). Until the chip reads the
- * table there is nothing to egress, which is why the skeleton comes first.
+ *   C. REACHABILITY (static import graph). From every egress seam (published
+ *      render, `.md` and `llms.txt`, share, every export and the Finder feed, AI
+ *      and MCP reads, WebMCP, search, the content API, the Y.Doc server, the
+ *      logger), no chain of imports may lead to the module or to the two files
+ *      that hold it. Isolation (A) says who may name the module; this says that
+ *      a seam cannot get there through a helper either. The seam list is the
+ *      contract: add a seam here when you add one.
+ *
+ *   D. MODULE RULES (static). Inside the module: only `contentChatLink` is
+ *      touched, no raw SQL, every query names `userId` (a collaborator opening
+ *      the same note reads nothing), nothing reads an error's message, and a
+ *      logger call may carry only the error's class name and code.
+ *
+ *   E. THE WRITER AGAINST A CANARY (behavior). `stampWith` runs against a
+ *      recording fake with a canary chat link. It must touch one table, key every
+ *      query by user, store the link only in the row that holds it, and return an
+ *      outcome with no trace of the link when the database throws an error whose
+ *      message contains it (a Prisma validation error does exactly that).
+ *
+ *   F. NO TABLE WALKERS. Nothing may enumerate every Prisma model or table
+ *      (backup, bulk export, schema introspection): it would sweep the link in.
+ *
+ * Why not a canary through each serializer: the link is not on a note, so a
+ * serializer is never handed it. The thing to test is that nothing can hand it
+ * over, which is what C, D and F pin, and that the one writer leaks nothing, E.
  *
  * Runs with no database. Usage: pnpm chat-provenance:check
  */
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { join, posix, relative, resolve } from "node:path";
 import {
   buildCodexThreadUrl,
   chatKeyOf,
   extractChatIdentity,
   vendorFromUserAgent,
+  type ChatIdentity,
 } from "../lib/domain/chat-provenance/identity-pure";
+import { MAX_CHATS_PER_ITEM, stampWith, type ChatLinkDb } from "../lib/domain/chat-provenance/stamp-pure";
 
 const ROOT = resolve(__dirname, "..");
 
@@ -56,7 +80,7 @@ const MODULE_IMPORTERS = new Set([
 const TABLE_USERS = new Set(["scripts/validate-chat-provenance.ts"]);
 
 const MODULE_DIR = "lib/domain/chat-provenance/";
-const SCAN_ROOTS = ["app", "components", "extensions", "lib", "scripts", "server", "state", "desktop", "mobile", "tests"];
+const SCAN_ROOTS = ["app", "components", "extensions", "lib", "prisma", "scripts", "server", "state", "desktop", "mobile", "tests"];
 const SKIP_DIRS = new Set(["node_modules", ".next", "generated", ".local", ".claude", "archive", "dist", "build", ".turbo"]);
 const CODE_FILE = /\.(ts|tsx|mts|cts|js|mjs)$/;
 
@@ -182,8 +206,273 @@ for (const meta of [null, undefined, "text", 42, [], {}, { threadId: null }]) {
 }
 check(chatKeyOf({ vendor: "claude", chatId: null, url: null }) === "", "no id means the empty key (one row per vendor per item)");
 
-if (failures > 0) {
-  console.error(`\nchat-provenance gate: ${failures} failure(s)`);
-  process.exit(1);
+// ── shared helpers for C, D and F ───────────────────────────────────────────
+
+const relOf = (full: string): string => relative(ROOT, full).split("\\").join("/");
+const stripComments = (text: string): string => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+const stripStrings = (text: string): string => text.replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g, '""');
+
+/** The text between the parentheses of the call whose "(" is at `open`. */
+function callArgs(text: string, open: number): string {
+  let depth = 0;
+  for (let i = open; i < text.length; i += 1) {
+    if (text[i] === "(") depth += 1;
+    else if (text[i] === ")") {
+      depth -= 1;
+      if (depth === 0) return text.slice(open + 1, i);
+    }
+  }
+  return text.slice(open + 1);
 }
-console.log(`chat-provenance gate: ok (${files.length} files scanned)`);
+
+// ── C. Reachability ─────────────────────────────────────────────────────────
+
+/**
+ * Every place a note, or something made from one, leaves the system. A seam is a
+ * directory (trailing "/") or one file. Each entry must match at least one file,
+ * so renaming a folder cannot quietly shrink what this gate covers.
+ */
+const EGRESS_SEAMS: Array<[string, string[]]> = [
+  ["published pages, .md, llms.txt, sitemap, embeds", ["app/(public)/", "components/public/", "lib/domain/publishing/", "app/api/public/", "app/llms.txt/", "app/sitemap.xml/", "app/embed/", "extensions/publishing/", "extensions/live-demos/"]],
+  ["share links", ["app/api/content/share-links/"]],
+  ["exports, downloads, the .dgnote and Finder feed", ["lib/domain/export/", "app/api/content/export/", "app/api/content/content/[id]/download/", "lib/domain/sync/"]],
+  ["AI chat, AI context, WebMCP, the browser extension", ["lib/domain/ai/", "lib/domain/ai-context/", "app/api/ai/", "lib/domain/webmcp/", "lib/domain/browser-extension/"]],
+  ["MCP reads (not server.ts, which holds the writer)", ["lib/domain/mcp/read.ts", "lib/domain/mcp/tools/", "lib/domain/mcp/cards/"]],
+  ["search, the content API and its caches", ["lib/domain/search/", "lib/domain/content/", "app/api/content/"]],
+  ["the Y.Doc server and the logger", ["lib/domain/collaboration/", "server/hocuspocus/", "lib/core/logger/"]],
+];
+
+/** The module, and the two files allowed to hold it. No seam may import its way to any of them. */
+const HOLDERS = new Set(["app/api/mcp/route.ts", "lib/domain/mcp/server.ts"]);
+const isTarget = (rel: string): boolean => rel.startsWith(MODULE_DIR) || HOLDERS.has(rel);
+
+const GRAPH_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".mjs"];
+const knownFiles = new Set(files.map(relOf));
+
+function resolveImport(fromRel: string, specifier: string): string | null {
+  let base: string;
+  if (specifier.startsWith("@/")) base = specifier.slice(2);
+  else if (specifier.startsWith(".")) base = posix.join(posix.dirname(fromRel), specifier);
+  else return null; // a package
+  const candidates = [base, ...GRAPH_EXTENSIONS.map((ext) => base + ext), ...GRAPH_EXTENSIONS.map((ext) => `${base}/index${ext}`)];
+  return candidates.find((candidate) => knownFiles.has(candidate)) ?? null;
+}
+
+// Line-anchored so a glob like "**/*.ts" in a string can never open a "comment" and eat real imports.
+// A type-only import carries no runtime reach, so it is not an edge. A computed dynamic import is
+// invisible here, which is the one blind spot of a static graph.
+const STATIC_IMPORT = /^[ \t]*(?:import|export)\s+(?!type\b)(?:[^"'`;]*?\s+from\s+)?["']([^"']+)["']/gm;
+const DYNAMIC_IMPORT = /\b(?:import|require)\s*\(\s*["']([^"']+)["']\s*\)/g;
+
+const edges = new Map<string, string[]>();
+for (const full of files) {
+  const rel = relOf(full);
+  const text = readFileSync(full, "utf8");
+  const out: string[] = [];
+  for (const pattern of [STATIC_IMPORT, DYNAMIC_IMPORT]) {
+    pattern.lastIndex = 0;
+    for (const match of text.matchAll(pattern)) {
+      const resolved = resolveImport(rel, match[1]);
+      if (resolved) out.push(resolved);
+    }
+  }
+  edges.set(rel, out);
+}
+
+/** The first chain of imports from a seed file to a target, or null. */
+function chainToTarget(seeds: string[]): string[] | null {
+  const parent = new Map<string, string | null>();
+  const queue: string[] = [];
+  for (const seed of seeds) {
+    if (!parent.has(seed)) {
+      parent.set(seed, null);
+      queue.push(seed);
+    }
+  }
+  for (let head = 0; head < queue.length; head += 1) {
+    const current = queue[head];
+    if (isTarget(current)) {
+      const chain: string[] = [];
+      for (let node: string | null = current; node; node = parent.get(node) ?? null) chain.unshift(node);
+      return chain;
+    }
+    for (const next of edges.get(current) ?? []) {
+      if (!parent.has(next)) {
+        parent.set(next, current);
+        queue.push(next);
+      }
+    }
+  }
+  return null;
+}
+
+for (const [label, entries] of EGRESS_SEAMS) {
+  for (const entry of entries) {
+    const seeds = [...knownFiles].filter((rel) => (entry.endsWith("/") ? rel.startsWith(entry) : rel === entry));
+    check(seeds.length > 0, `egress seam "${entry}" (${label}) matches no file`, "a folder was renamed or removed; update EGRESS_SEAMS so the gate still covers it");
+    const chain = chainToTarget(seeds);
+    check(chain === null, `egress seam "${entry}" (${label}) can reach the chat-link module through imports`, chain ? chain.join(" -> ") : undefined);
+  }
+}
+
+// ── D. Module rules ─────────────────────────────────────────────────────────
+
+const READ_RECEIVERS = /\b(prisma|db|tx|client)\.(\$?\w+)/g;
+const RAW_SQL = /\$queryRaw|\$executeRaw|\$queryRawUnsafe|\$executeRawUnsafe|\$transaction/;
+/** What a logger call inside the module may mention once its string literals are removed. */
+const LOGGER_IDENTIFIERS = new Set(["layer", "event", "summary", "attrs"]);
+
+for (const full of files) {
+  const rel = relOf(full);
+  if (!rel.startsWith(MODULE_DIR)) continue;
+  const text = stripStrings(stripComments(readFileSync(full, "utf8")));
+
+  for (const match of text.matchAll(READ_RECEIVERS)) {
+    check(match[2] === "contentChatLink", `${rel} touches ${match[1]}.${match[2]}`, "this module may touch the contentChatLink delegate and nothing else");
+  }
+  check(!RAW_SQL.test(text), `${rel} uses raw SQL or a transaction`, "raw SQL can reach another table or skip the user filter");
+  check(!/\.(message|stack|cause)\b/.test(text), `${rel} reads an error's message, stack or cause`, "a Prisma validation error's message embeds the failing call's arguments, chat link included");
+
+  for (const match of text.matchAll(/\.contentChatLink\.(\w+)\s*\(/g)) {
+    const args = callArgs(text, (match.index ?? 0) + match[0].length - 1);
+    check(/\buserId/.test(args), `${rel}: contentChatLink.${match[1]}(...) does not name userId`, "every query is keyed by the user so a collaborator on the same note reads and changes nothing");
+  }
+
+  for (const match of text.matchAll(/\blogger\.(?:trace|debug|info|warn|error)\s*\(/g)) {
+    const args = callArgs(text, (match.index ?? 0) + match[0].length - 1);
+    for (const identifier of new Set(args.match(/[A-Za-z_$][\w$]*/g) ?? [])) {
+      check(LOGGER_IDENTIFIERS.has(identifier), `${rel}: a logger call mentions "${identifier}"`, "the module may log only layer, event, summary and a prepared attrs of the error's class name and code");
+    }
+  }
+}
+
+// ── E. The writer against a canary ──────────────────────────────────────────
+
+const CANARY_ID = "canary-chat-id-7f3a";
+const CANARY_URL = "codex://threads/canary-url-7f3a";
+const USER = "00000000-0000-4000-8000-000000000001";
+const ITEM = "00000000-0000-4000-8000-000000000002";
+const CANARY_IDENTITY: ChatIdentity = { vendor: "codex", chatId: CANARY_ID, url: CANARY_URL };
+
+interface RecordedCall {
+  model: string;
+  op: string;
+  args: Record<string, unknown>;
+}
+
+/** A database that records every call, on any model, and lets a test make one operation throw. */
+function recorder(overrides: Record<string, (args: Record<string, unknown>) => unknown> = {}): { db: ChatLinkDb; calls: RecordedCall[] } {
+  const calls: RecordedCall[] = [];
+  const db = new Proxy(
+    {},
+    {
+      get: (_target, model) =>
+        new Proxy(
+          {},
+          {
+            get: (_t, op) => async (args: Record<string, unknown>) => {
+              calls.push({ model: String(model), op: String(op), args });
+              const override = overrides[String(op)];
+              if (override) return override(args);
+              return op === "findMany" ? [] : {};
+            },
+          },
+        ),
+    },
+  );
+  return { db: db as unknown as ChatLinkDb, calls };
+}
+
+const dump = (value: unknown): string => JSON.stringify(value) ?? "";
+const request = (identity: ChatIdentity = CANARY_IDENTITY, clientName = "Codex") => ({ userId: USER, contentId: ITEM, identity, clientName });
+
+async function writerAgainstCanary(): Promise<void> {
+  {
+    const { db, calls } = recorder();
+    const outcome = await stampWith(db, request());
+    check(outcome.status === "stamped", "stamp: a normal write is stamped");
+    check(calls.every((call) => call.model === "contentChatLink"), "stamp: touches only contentChatLink", [...new Set(calls.map((call) => call.model))].join(","));
+    check(calls.every((call) => ["upsert", "findMany", "deleteMany"].includes(call.op)), "stamp: uses only upsert, findMany and deleteMany", calls.map((call) => call.op).join(","));
+    const upsert = calls.find((call) => call.op === "upsert");
+    check((upsert?.args.create as { url?: string } | undefined)?.url === CANARY_URL, "stamp: the link is stored in the row's url");
+    check(!dump(calls).includes(CANARY_ID), "stamp: the raw chat id is never stored (only its hash and the link)");
+    check(calls.filter((call) => call.op !== "upsert").every((call) => !dump(call.args).includes("canary-url")), "stamp: the link appears in no query but the upsert");
+    const find = calls.find((call) => call.op === "findMany");
+    const where = find?.args.where as { userId?: string; contentId?: string } | undefined;
+    check(where?.userId === USER && where?.contentId === ITEM, "stamp: the prune looks only at this user's rows for this item");
+    check(find?.args.skip === MAX_CHATS_PER_ITEM, `stamp: keeps the latest ${MAX_CHATS_PER_ITEM} chats per item`);
+  }
+
+  {
+    const { db, calls } = recorder({ findMany: () => [{ id: "row-1" }, { id: "row-2" }] });
+    await stampWith(db, request());
+    const del = calls.filter((call) => call.op === "deleteMany");
+    const delWhere = del[0]?.args.where as { userId?: string; id?: { in?: string[] } } | undefined;
+    check(del.length === 1 && delWhere?.userId === USER && dump(delWhere?.id?.in) === dump(["row-1", "row-2"]), "prune: deletes exactly the stale rows, scoped to the user");
+    const none = recorder();
+    await stampWith(none.db, request());
+    check(none.calls.every((call) => call.op !== "deleteMany"), "prune: deletes nothing when nothing is stale");
+  }
+
+  // A database error whose message embeds the call's arguments (a Prisma validation error does).
+  {
+    const leaky = Object.assign(new Error(`Invalid prisma.contentChatLink.upsert() invocation: { create: { url: "${CANARY_URL}" } }`), { name: "PrismaClientValidationError" });
+    const outcome = await stampWith(recorder({ upsert: () => { throw leaky; } }).db, request());
+    check(outcome.status === "failed" && outcome.errorName === "PrismaClientValidationError", "error: a failed write is reported by class name");
+    check(!dump(outcome).includes("canary"), "error: the outcome carries no trace of the link when the error's message does", dump(outcome));
+  }
+  for (const code of ["P2021", "P2022"]) {
+    const outcome = await stampWith(recorder({ upsert: () => { throw Object.assign(new Error("missing"), { name: "PrismaClientKnownRequestError", code }); } }).db, request());
+    check(outcome.status === "table_missing" && outcome.errorCode === code, `error: ${code} means the migration has not run`);
+  }
+  for (const thrown of ["canary-url-7f3a", { name: "x canary-url-7f3a", code: "canary" }, null, undefined, 42]) {
+    const outcome = await stampWith(recorder({ upsert: () => { throw thrown; } }).db, request());
+    check(outcome.status === "failed" && !dump(outcome).includes("canary"), `error: a thrown ${dump(thrown)} is contained and leaks nothing`, dump(outcome));
+  }
+
+  {
+    const { db, calls } = recorder();
+    await stampWith(db, request({ vendor: "chatgpt", chatId: "v1/sess_Zk3u9QpL7mXa41", url: null }));
+    const upsert = calls.find((call) => call.op === "upsert");
+    check(!("url" in (upsert?.args.update as object)), "stamp: a write with no link does not clear a stored link");
+    const none = recorder();
+    await stampWith(none.db, request({ vendor: "claude", chatId: null, url: null }));
+    const key = (none.calls[0]?.args.where as { userId_contentId_vendor_chatKey?: { chatKey?: string } } | undefined)?.userId_contentId_vendor_chatKey;
+    check(key?.chatKey === "", "stamp: no chat id is the empty key, one row per vendor per item");
+    const longName = recorder();
+    await stampWith(longName.db, request(CANARY_IDENTITY, "x".repeat(300)));
+    check(((longName.calls[0]?.args.create as { clientName?: string })?.clientName ?? "").length === 80, "stamp: the client name is capped at 80 characters");
+  }
+}
+
+// ── F. No table walkers ─────────────────────────────────────────────────────
+
+/**
+ * Files allowed to enumerate every model or table. Adding one is a decision to review: say what it
+ * does with the list. Looking at ONE table's columns (`information_schema.columns`) is not walking.
+ */
+const TABLE_WALKERS = new Set<string>([
+  "scripts/validate-chat-provenance.ts", // this gate names the patterns
+  "prisma/scripts/check-db-tables.ts", // lists which table NAMES exist; reads no rows
+]);
+const WALKS_ALL_TABLES = /\b(?:getDMMF|datamodel\.models|Prisma\.dmmf|Prisma\.ModelName|information_schema\.tables|pg_dump|pg_tables)\b/;
+for (const full of files) {
+  const rel = relOf(full);
+  if (TABLE_WALKERS.has(rel)) continue;
+  if (WALKS_ALL_TABLES.test(stripComments(readFileSync(full, "utf8")))) {
+    check(false, `${rel} enumerates every Prisma model or table`, "a backup, bulk export or introspection that walks all tables would sweep in ContentChatLink; list the file in TABLE_WALKERS and exclude the table explicitly");
+  }
+}
+
+writerAgainstCanary()
+  .then(() => {
+    if (failures > 0) {
+      console.error(`\nchat-provenance gate: ${failures} failure(s)`);
+      process.exit(1);
+    }
+    console.log(`chat-provenance gate: ok (${files.length} files scanned, ${EGRESS_SEAMS.reduce((n, [, e]) => n + e.length, 0)} egress seams, writer run against a canary)`);
+  })
+  .catch((error: unknown) => {
+    console.error("chat-provenance gate: the writer check itself crashed:", error);
+    process.exit(1);
+  });
