@@ -20,9 +20,7 @@ import { getActiveTrace, logger, withSpan } from "@/lib/core/logger";
 import { prisma } from "@/lib/database/client";
 import { sanitizeSvg } from "@/lib/domain/content/svg-sanitizer";
 import { createSlugAssigner } from "@/lib/domain/content/heading-ids";
-import { stripPrivateContent } from "@/lib/domain/content/private-content";
-import { stripCommentMarks } from "@/lib/domain/content/comments";
-import { publicSafeNoteWindows } from "@/lib/domain/editor/extensions/blocks/note-window";
+import { publicSafeBody } from "@/lib/domain/content/public-safe-body";
 import type { JSONContent } from "@tiptap/core";
 
 interface TipTapContentProps {
@@ -363,7 +361,9 @@ export async function TipTapContent({ bodyJson, className }: TipTapContentProps)
   // symmetry, so the stripping has to happen here, at the seam).
   // Comment anchors are stripped too (text kept): the published page shows
   // the passage, never the discussion's handle.
-  const normalized = normalizeDoc(publicSafeNoteWindows(stripCommentMarks(stripPrivateContent(bodyJson))));
+  // One shared seam (lib/domain/content/public-safe-body.ts): the Markdown
+  // alternates call the same function.
+  const normalized = normalizeDoc(publicSafeBody(bodyJson));
   const visualizationSources = await fetchVisualizationSources(normalized);
   let html = "";
   try {

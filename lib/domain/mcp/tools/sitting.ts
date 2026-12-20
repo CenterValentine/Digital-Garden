@@ -38,6 +38,7 @@ import type { McpPrincipal } from "../auth";
 import { hasCapability } from "../auth";
 import type { McpScope } from "../jurisdiction";
 import { internalError, ok, refuse, type McpToolResult } from "../results";
+import { clearRun } from "../runs";
 import type { recordSittingInput } from "../schemas";
 
 type RecordSittingArgs = z.infer<typeof recordSittingInput>;
@@ -112,6 +113,9 @@ export async function recordSitting(scope: McpScope, principal: McpPrincipal, ar
       quest: { masterId: master.masterId, questRowId: quest.questRowId, questLedgerId: quest.questLedgerId, masterCols: master.masterCols, ledgerCols },
       totals: { items: Math.floor(args.items), tokens: args.tokens, costUsd: args.costUsd },
     });
+
+    // The run is closed: its progress record has done its job.
+    await clearRun(scope.userId, charter.id);
 
     // Read the master row back: the answer is what the ledger holds.
     const row = await prisma.dataRow.findFirst({ where: { id: quest.questRowId, tableId: master.masterId }, select: { data: true } });

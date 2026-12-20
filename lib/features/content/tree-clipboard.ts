@@ -47,6 +47,11 @@ let entry: TreeClipboardEntry | null = null;
 // (cmd-tab away) can't wedge the flag.
 let altHeld = false;
 let altTrackerInstalled = false;
+/** Is Alt/Option down right now? Only meaningful after `ensureAltTracker()`. */
+export function isAltHeld(): boolean {
+  return altHeld;
+}
+
 export function ensureAltTracker(): void {
   if (altTrackerInstalled || typeof window === "undefined") return;
   altTrackerInstalled = true;

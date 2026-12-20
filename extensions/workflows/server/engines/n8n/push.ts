@@ -21,6 +21,7 @@ import {
   setN8nWorkflowActive,
   updateN8nWorkflow,
 } from "./client";
+import { n8nAuthFor } from "../../n8n-access/client-for";
 
 export interface PushResult {
   workflowId: string;
@@ -73,6 +74,8 @@ export async function pushWorkflowToN8n(
   }
 
   const meta = readN8nMetadata(node.workflowPayload.metadata);
+  // The flow owner's own n8n key (owner → instance key; member → their space).
+  const auth = await n8nAuthFor(ownerId);
 
   // Ensure a callback credential (mint a service token on first push; n8n
   // stores it encrypted, DG keeps only its hash).
@@ -84,7 +87,8 @@ export async function pushWorkflowToN8n(
     });
     const cred = await createN8nHeaderAuthCredential(
       `DG Callback — ${node.title}`.slice(0, 120),
-      minted.token
+      minted.token,
+      auth
     );
     credentialId = cred.id;
     credentialName = cred.name;
@@ -101,16 +105,16 @@ export async function pushWorkflowToN8n(
 
   let workflowId = meta.workflowId;
   if (workflowId) {
-    await updateN8nWorkflow(workflowId, compiled);
+    await updateN8nWorkflow(workflowId, compiled, auth);
   } else {
-    const created = await createN8nWorkflow(compiled);
+    const created = await createN8nWorkflow(compiled, auth);
     workflowId = created.id;
   }
 
   // Activate so the production webhook (/webhook/<path>) is live. Best-effort:
   // the workflow is still visible/pushed even if activation fails.
   try {
-    await setN8nWorkflowActive(workflowId, true);
+    await setN8nWorkflowActive(workflowId, true, auth);
   } catch (error) {
     logger.warn({
       layer: "route",

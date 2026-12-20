@@ -346,6 +346,7 @@ import {
   extractCharterOutputDirectives,
   type CharterOutputDirective,
 } from "@/lib/domain/ai/charters/output-directives";
+import { OWNER_CONVERSATION } from "@/lib/features/conversations/owner-scope";
 
 const ROUTE_PATH = "/api/ai/chat";
 
@@ -1306,7 +1307,7 @@ export async function POST(request: Request) {
       let archivedChatNodeId: string | undefined;
       if (conversationIdForAssoc) {
         const conv = await prisma.conversation.findFirst({
-          where: {
+          where: { ...OWNER_CONVERSATION,
             id: conversationIdForAssoc,
             ownerId: session.user.id,
             deletedAt: null,
@@ -3894,6 +3895,7 @@ export async function POST(request: Request) {
                     conversation: {
                       id: conversationIdForAssoc,
                       ownerId: session.user.id,
+                      ...OWNER_CONVERSATION,
                     },
                   },
                   data: {

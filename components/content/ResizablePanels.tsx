@@ -19,6 +19,7 @@ import "allotment/dist/style.css";
 import { usePanelStore } from "@/state/panel-store";
 import { useSearchStore } from "@/state/search-store";
 import { useLeftPanelCollapseStore } from "@/state/left-panel-collapse-store";
+import { useLeftPanelMode } from "@/lib/domain/content/use-left-panel-mode";
 import { useRightPanelCollapseStore } from "@/state/right-panel-collapse-store";
 import { ContextMenu } from "./context-menu/ContextMenu";
 import { fileTreeActionProvider } from "./context-menu/file-tree-actions";
@@ -39,7 +40,6 @@ interface ResizablePanelsProps {
 
 export function ResizablePanels({ children }: ResizablePanelsProps) {
   const {
-    leftSidebarVisible,
     leftSidebarWidth,
     rightSidebarVisible,
     rightSidebarWidth,
@@ -48,7 +48,9 @@ export function ResizablePanels({ children }: ResizablePanelsProps) {
   } = usePanelStore();
 
   const toggleSearch = useSearchStore((state) => state.toggleSearch);
-  const { mode: panelMode, setMode: setPanelMode } = useLeftPanelCollapseStore();
+  // What is DRAWN (preference + URL arrival), not the stored preference.
+  const panelMode = useLeftPanelMode();
+  const setPanelMode = useLeftPanelCollapseStore((state) => state.setMode);
   const togglePanelCollapse = useLeftPanelCollapseStore((state) => state.toggleMode);
   const { isCollapsed: isRightPanelCollapsed, setCollapsed: setRightPanelCollapsed } = useRightPanelCollapseStore();
 
@@ -142,20 +144,18 @@ export function ResizablePanels({ children }: ResizablePanelsProps) {
       onDragEnd={(sizes) => {
         if (!isMounted) return;
         // Only save width changes when in full mode
-        if (leftSidebarVisible && panelMode === "full" && sizes[0] !== leftSidebarWidth) {
+        if (panelMode === "full" && sizes[0] !== leftSidebarWidth) {
           setLeftSidebarWidth(sizes[0]);
         }
       }}
     >
-      {leftSidebarVisible && (
-        <Allotment.Pane
-          minSize={leftPanelMinSize}
-          maxSize={leftPanelMaxSize}
-          preferredSize={effectiveLeftWidth}
-        >
-          {leftPanel}
-        </Allotment.Pane>
-      )}
+      <Allotment.Pane
+        minSize={leftPanelMinSize}
+        maxSize={leftPanelMaxSize}
+        preferredSize={effectiveLeftWidth}
+      >
+        {leftPanel}
+      </Allotment.Pane>
 
       <Allotment.Pane>
         <Allotment
@@ -163,8 +163,7 @@ export function ResizablePanels({ children }: ResizablePanelsProps) {
           onDragEnd={(sizes) => {
             if (!isMounted) return;
             if (rightSidebarVisible && !isRightPanelCollapsed) {
-              const rightIndex = leftSidebarVisible ? 1 : 0;
-              const newWidth = sizes[rightIndex];
+              const newWidth = sizes[1];
               if (newWidth !== rightSidebarWidth) {
                 setRightSidebarWidth(newWidth);
               }

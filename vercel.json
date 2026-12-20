@@ -9,6 +9,10 @@
       "schedule": "0 4 * * *"
     },
     {
+      "path": "/api/cron/demo-sweep",
+      "schedule": "30 4 * * *"
+    },
+    {
       "path": "/api/cron/notifications-maintenance",
       "schedule": "0 5 * * *"
     },

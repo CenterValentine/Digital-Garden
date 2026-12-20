@@ -35,7 +35,8 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { ChevronRight, Ellipsis, Folder } from "lucide-react";
+import { ChevronRight, Ellipsis } from "lucide-react";
+import { ContentIcon } from "@/lib/domain/content/content-icon";
 import { cn } from "@/lib/core/utils";
 import { useAnchoredMenu } from "@/lib/core/use-anchored-menu";
 import { useContentStore, type WorkspacePaneId } from "@/state/content-store";
@@ -344,7 +345,7 @@ export function ContentPathBreadcrumb({
                         className="flex w-full items-center gap-2 py-1.5 pr-3 text-left text-gray-600 transition-colors hover:bg-black/[0.04] focus-visible:bg-black/[0.04] focus-visible:outline-none dark:text-gray-300 dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
                         style={{ paddingLeft: `${12 + offset * 10}px` }}
                       >
-                        <Folder className="h-3.5 w-3.5 shrink-0 text-yellow-500/80" />
+                        <ContentIcon facts={{ contentType: "folder" }} size="h-3.5 w-3.5 shrink-0" />
                         <span className="truncate">{crumb.title}</span>
                       </button>
                     );

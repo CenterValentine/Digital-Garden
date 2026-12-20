@@ -1,5 +1,9 @@
 import React from "react";
+import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { getCurrentTenant, normalizeHost } from "@/lib/domain/tenancy";
+import { showsThinkethColophon, tenantSiteMetadata } from "@/lib/domain/platform/site-brand";
+import { ThinkethColophon } from "@/components/public/ThinkethColophon";
 import { MermaidHydrate } from "@/components/public/MermaidHydrate";
 import { PublicThemeToggle } from "@/components/public/PublicThemeToggle";
 
@@ -169,6 +173,12 @@ const PUBLIC_SCRIPT = `
 // This layout wraps all public-facing pages.
 // It is nested under app/layout.tsx (root) which provides html/body.
 // We suppress the default app nav via CSS (same pattern as the notes route).
+/** A published site is titled for itself, never for the platform (D1). */
+export async function generateMetadata(): Promise<Metadata> {
+  const ctx = await getCurrentTenant();
+  return ctx ? tenantSiteMetadata(ctx.tenant.displayName) : {};
+}
+
 export default async function PublicLayout({
   children,
 }: {
@@ -176,7 +186,13 @@ export default async function PublicLayout({
 }) {
   // Per-request nonce from the proxy. See app/layout.tsx for context on
   // why we apply this now while CSP enforcement (M-2) is still pending.
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  const headerList = await headers();
+  const nonce = headerList.get("x-nonce") ?? undefined;
+  const colophon = showsThinkethColophon({
+    host: normalizeHost(headerList.get("host")),
+    viaSubpath: false,
+    platformDomain: process.env.PLATFORM_DOMAIN?.trim().toLowerCase(),
+  });
   return (
     // public-route class is used in globals.css to suppress the app nav
     // and remove the default pt-20 padding applied by the root layout.
@@ -185,6 +201,7 @@ export default async function PublicLayout({
     // pre-hydration theme script which sets .dark on <html>.
     <div className="public-route min-h-screen bg-white text-gray-900 dark:bg-[#0a0a0a] dark:text-white">
       {children}
+      {colophon ? <ThinkethColophon /> : null}
       <PublicThemeToggle />
       <MermaidHydrate />
       <script nonce={nonce} dangerouslySetInnerHTML={{ __html: PUBLIC_SCRIPT }} />

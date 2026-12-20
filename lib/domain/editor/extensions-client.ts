@@ -39,6 +39,7 @@ import { Callout } from "./extensions/callout";
 import { WikiLink, type WikiLinkClickTarget } from "./extensions/wiki-link";
 import { createWikiLinkSuggestion } from "./extensions/wiki-link-suggestion";
 import { createWikiLinkHoverPlugin } from "./extensions/wiki-link-hover";
+import { ExternalLinkHover } from "./extensions/external-link-hover";
 import { Tag } from "./extensions/tag";
 import { PersonMention } from "./extensions/person-mention";
 import { InlineTimestamp } from "./extensions/inline-timestamp";
@@ -265,13 +266,16 @@ export function getEditorExtensions(options?: EditorExtensionsOptions): Extensio
     // Note: Link mark is inclusive: false by default in TipTap —
     // cursor adjacent to a link does not inherit link formatting.
     Link.configure({
-      openOnClick: false, // Don't open links while editing
+      // TipTap's own handler is off: it would open links with the caret
+      // still in them. ExternalLinkHover owns click-to-open + hover Copy.
+      openOnClick: false,
       HTMLAttributes: {
         class: "external-link",
         target: "_blank",
         rel: "noopener noreferrer",
       },
     }),
+    ExternalLinkHover, // Click opens a link; hover shows its address with Copy / Open
 
     // Tables — rebuilt from TipTap docs (Sprint 36)
     Table.configure({

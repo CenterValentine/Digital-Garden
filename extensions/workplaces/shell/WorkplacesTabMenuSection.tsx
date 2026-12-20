@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronRight, Copy } from "lucide-react";
 import { toast } from "sonner";
 import type { ExtensionShellTabMenuSectionProps } from "@/lib/extensions/types";
@@ -17,31 +17,41 @@ const ROW_CLASS =
   "flex w-full items-center gap-2 rounded px-2 py-1.5 text-left transition-colors hover:bg-black/5 dark:hover:bg-white/10";
 
 /**
- * How long the pointer rests on "Move tab to" / "Duplicate tab to" before its
- * destinations open beside the menu (owner ask, 2026-10-08: the menu itself
- * should not open as a wall of workplaces). A click opens it at once.
+ * Moving a tab to a workplace is a DRAG: drop it on the workplaces control in
+ * the nav (extensions/workplaces/shell/WorkspaceDropTarget.tsx; hold to follow
+ * it there, Alt to duplicate instead). This menu keeps one "Move to workspace"
+ * row for the pointers that cannot drag an HTML5 tab: touch. Mouse users get
+ * a one-line hint under the Copy-link header (owner ask, 2026-12-17: drop the
+ * duplicated "Move to" / "Duplicate to" flyouts).
  */
-export const TAB_MENU_FLYOUT_DELAY_MS = 500;
-
-type FlyoutKind = "move" | "duplicate";
+function useTouchPointer() {
+  const [touch, setTouch] = useState(false);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia("(pointer: coarse)");
+    const sync = () => setTouch(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+  return touch;
+}
 
 export function WorkplacesTabMenuSection({
   tab,
   closeMenu,
 }: ExtensionShellTabMenuSectionProps) {
   const activeWorkspaceId = useWorkspaceStore((state) => state.activeWorkspaceId);
-  const moveTabToWorkspace = useWorkspaceStore(
-    (state) => state.moveTabToWorkspace
-  );
-  const sendContentToWorkspace = useWorkspaceStore(
-    (state) => state.sendContentToWorkspace
+  const moveTabsToWorkspace = useWorkspaceStore(
+    (state) => state.moveTabsToWorkspace
   );
   const ensureWorkbench = useWorkspaceStore((state) => state.ensureWorkbench);
   // What this tab's content allows — an extension's virtual tab (the reader's
   // Library, Research, a scripture collection) is not a ContentNode, so a
-  // copied link, a move or a duplicate would be a no-op; its owner says what
-  // still applies (lib/extensions/types.ts: TabMenuCapabilities).
+  // copied link or a move would be a no-op; its owner says what still applies
+  // (lib/extensions/types.ts: TabMenuCapabilities).
   const can = resolveTabMenuCapabilities(tab.contentId);
+  const touch = useTouchPointer();
 
   // Alt at Copy-click = strictly the URL — the tracker must be live while
   // the menu is open, before any click lands.
@@ -53,24 +63,7 @@ export function WorkplacesTabMenuSection({
   // always on.
   const { groups } = useTabMoveTargets(true);
 
-  const [flyout, setFlyout] = useState<{ kind: FlyoutKind; anchor: HTMLElement } | null>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const clearTimer = () => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = null;
-  };
-  useEffect(() => clearTimer, []);
-
-  const armFlyout = (kind: FlyoutKind, anchor: HTMLElement) => {
-    clearTimer();
-    if (flyout?.kind === kind) return;
-    timerRef.current = setTimeout(() => setFlyout({ kind, anchor }), TAB_MENU_FLYOUT_DELAY_MS);
-  };
-  // Resting on any other row closes an open flyout, as menus do.
-  const leaveFlyoutRows = () => {
-    clearTimer();
-    setFlyout(null);
-  };
+  const [flyoutAnchor, setFlyoutAnchor] = useState<HTMLElement | null>(null);
 
   const resolveTarget = async (target: WorkplaceTarget) =>
     target.kind === "workspace"
@@ -78,55 +71,21 @@ export function WorkplacesTabMenuSection({
       : (target.bench.workbenchId ??
         (await ensureWorkbench(target.parentWorkspaceId, target.bench.folderId)).id);
 
-  const pick = async (kind: FlyoutKind, target: WorkplaceTarget) => {
+  const pick = async (target: WorkplaceTarget) => {
     closeMenu();
     try {
       const workspaceId = await resolveTarget(target);
-      if (kind === "move") {
-        // A transfer: the tab leaves this workplace.
-        await moveTabToWorkspace(workspaceId, {
-          id: tab.id,
-          contentId: tab.contentId,
-          title: tab.title,
-        });
-      } else {
-        // A copy: the target gains the tab, this workplace keeps it.
-        await sendContentToWorkspace(workspaceId, [
-          { id: tab.contentId, title: tab.title || "Untitled", contentType: tab.contentType ?? null },
-        ]);
-      }
+      await moveTabsToWorkspace(workspaceId, [
+        { id: tab.id, contentId: tab.contentId, title: tab.title },
+      ]);
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : kind === "move"
-            ? "Failed to move tab"
-            : "Failed to duplicate tab"
-      );
+      toast.error(error instanceof Error ? error.message : "Failed to move tab");
     }
   };
 
-  const flyoutRow = (kind: FlyoutKind, label: string) => (
-    <button
-      type="button"
-      className={`${ROW_CLASS} ${flyout?.kind === kind ? "bg-black/5 dark:bg-white/10" : ""}`}
-      aria-haspopup="menu"
-      aria-expanded={flyout?.kind === kind}
-      onPointerEnter={(event) => armFlyout(kind, event.currentTarget)}
-      onPointerLeave={clearTimer}
-      onClick={(event) => {
-        clearTimer();
-        setFlyout({ kind, anchor: event.currentTarget });
-      }}
-    >
-      <span className="flex-1 truncate">{label}</span>
-      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-gray-400" aria-hidden="true" />
-    </button>
-  );
-
   return (
     <>
-      <div className="flex items-center gap-2 px-2 py-1" onPointerEnter={leaveFlyoutRows}>
+      <div className="flex items-center gap-2 px-2 py-1">
         <span className="min-w-0 flex-1 truncate text-xs text-gray-500">
           {tab.title || "Untitled"}
         </span>
@@ -157,26 +116,39 @@ export function WorkplacesTabMenuSection({
         </button>
         )}
       </div>
-      {can.move || can.duplicate ? (
+      {!touch && can.move ? (
+        <p className="px-2 pb-1.5 pt-0.5 text-[11px] leading-snug text-gray-500">
+          Drag to a workspace to move · ⌥/Alt-drag duplicates · ⌘/Ctrl-click selects several
+        </p>
+      ) : null}
+      {touch && can.move ? (
         <>
           <div className="my-1 h-px bg-black/10 dark:bg-white/10" />
-          {can.move && flyoutRow("move", "Move tab to")}
-          {can.duplicate && flyoutRow("duplicate", "Duplicate tab to")}
+          <button
+            type="button"
+            className={`${ROW_CLASS} ${flyoutAnchor ? "bg-black/5 dark:bg-white/10" : ""}`}
+            aria-haspopup="menu"
+            aria-expanded={flyoutAnchor !== null}
+            onClick={(event) => setFlyoutAnchor(event.currentTarget)}
+          >
+            <span className="flex-1 truncate">Move to workspace</span>
+            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-gray-400" aria-hidden="true" />
+          </button>
         </>
-      ) : (
+      ) : null}
+      {!can.move && !can.copyLink ? (
         <p className="px-2 pb-1.5 pt-1 text-[11px] leading-snug text-gray-500">
-          This tab isn&apos;t a file: it can&apos;t be linked, moved or duplicated as content.
+          This tab isn&apos;t a file: it can&apos;t be linked or moved as content.
         </p>
-      )}
-      {flyout ? (
+      ) : null}
+      {flyoutAnchor ? (
         <WorkplaceTargetFlyout
-          key={flyout.kind}
-          anchor={flyout.anchor}
-          label={flyout.kind === "move" ? "Move tab to" : "Duplicate tab to"}
+          anchor={flyoutAnchor}
+          label="Move to workspace"
           groups={groups}
           activeWorkspaceId={activeWorkspaceId}
-          onPointerEnter={clearTimer}
-          onPick={(target) => void pick(flyout.kind, target)}
+          onPointerEnter={() => undefined}
+          onPick={(target) => void pick(target)}
         />
       ) : null}
     </>

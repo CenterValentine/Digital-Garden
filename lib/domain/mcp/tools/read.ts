@@ -26,6 +26,8 @@ import { assembleFolderCapsule } from "@/lib/domain/ai-context/capsule";
 import { findBlocksInDoc } from "@/lib/domain/ai/tools/editor-tools";
 import { contentUpdatedAt } from "@/lib/domain/content/content-updated-at";
 import { listNoteImages } from "@/lib/domain/content/note-images";
+import { readRun } from "../runs";
+import { describeRun } from "../runs-pure";
 import { listConversationsByContent } from "@/lib/features/conversations";
 import { imageBlock, imageBlocks, presignFile, rewriteDownloadLinks, type ImageBlock } from "../media";
 import type { McpPrincipal } from "../auth";
@@ -178,6 +180,15 @@ export async function read(
       if (!wantsSource && (parts.has("body") || parts.has("charter"))) {
         compiled = await compileCharterForMcp(scope, node.id);
       }
+      // A run another chat left half done (MCP-APPS-PLAN §5.2): say where to continue.
+      if (!wantsSource) {
+        const run = await readRun(scope.userId, node.id);
+        const line = describeRun(run, new Date());
+        if (run && line) {
+          sections.splice(1, 0, line);
+          structured.run = { quest: run.quest, phase: run.phase, phaseTotal: run.phaseTotal, status: run.status, expiresAt: run.expiresAt };
+        }
+      }
     }
 
     if (parts.has("tags")) {
@@ -283,6 +294,9 @@ export async function read(
         }
         case "shortcut":
           body = "This is a shortcut; read its target instead.";
+          break;
+        case "workflow":
+          body = "A workflow. If it's an n8n Flow, read its nodes and wires with garden_n8n_read (and its recent runs with garden_n8n_runs); edit it with garden_n8n_edit.";
           break;
         case "demo": {
           // A Live Demo: point at its tools rather than dumping files here.

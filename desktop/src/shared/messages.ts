@@ -25,7 +25,8 @@ export type NativeCapability =
   | "window-title"
   | "browser-sign-in"
   | "quick-capture"
-  | "screen-clip";
+  | "screen-clip"
+  | "open-content";
 
 export const DESKTOP_CAPABILITIES: readonly NativeCapability[] = [
   "open-external-url",
@@ -36,6 +37,8 @@ export const DESKTOP_CAPABILITIES: readonly NativeCapability[] = [
   "quick-capture",
   // macOS region screenshot into the capture window (main/capture.ts clipScreen).
   "screen-clip",
+  // Deep links open in the page without a reload (main/deep-links.ts, MCP-APPS-PLAN §1.2).
+  "open-content",
 ];
 
 // Keep in sync with lib/native-shell/client.ts (WebToNativeMessage).
@@ -45,7 +48,19 @@ export type WebToNativeMessage =
   | { type: "web:start-browser-sign-in" }
   | { type: "web:capture-close"; result: "saved" | "cancelled" }
   | { type: "web:capture-clip" }
-  | { type: "web:capture-resize"; height: number };
+  | { type: "web:capture-resize"; height: number }
+  /**
+   * The workspace page is (or stops being) ready to open content in place. Until
+   * a page says ready, a deep link reloads the window instead (the listener may
+   * not have mounted yet, and a message sent before it would be lost).
+   */
+  | { type: "web:open-content-ready"; ready: boolean }
+  /**
+   * Which workspace (or workbench) this window is showing, so a deep link for a
+   * workspace some window already shows opens there instead of in another window
+   * (main/deep-links.ts routeOpen). `null` when the page stops listening.
+   */
+  | { type: "web:active-workspace"; workspace: { id: string; isMain: boolean } | null };
 
 export type NativeToWebMessage =
   | {
@@ -58,7 +73,14 @@ export type NativeToWebMessage =
   /** The capture window was shown again (it's kept warm between uses). */
   | { type: "native:capture-shown" }
   /** A screen clip for the capture (image data URL, already size-capped). */
-  | { type: "native:capture-clip"; dataUrl: string };
+  | { type: "native:capture-clip"; dataUrl: string }
+  /**
+   * Open this item in the workspace; the page applies the user's placement
+   * preference. `workspace` (`main` or an id) is the workspace the link named: a
+   * window routed here already shows it, and a page that has since moved sends the
+   * item to it instead of dropping it into the wrong one.
+   */
+  | { type: "native:open-content"; contentId: string; workspace?: string };
 
 /**
  * Validate an IPC payload from the renderer. The page is remote content, so
@@ -91,6 +113,17 @@ export function parseWebToNativeMessage(data: unknown): WebToNativeMessage | nul
       return typeof record.height === "number" && Number.isFinite(record.height)
         ? { type: "web:capture-resize", height: record.height }
         : null;
+    case "web:open-content-ready":
+      return typeof record.ready === "boolean"
+        ? { type: "web:open-content-ready", ready: record.ready }
+        : null;
+    case "web:active-workspace": {
+      if (record.workspace === null) return { type: "web:active-workspace", workspace: null };
+      const w = record.workspace as Record<string, unknown> | undefined;
+      return w && typeof w === "object" && typeof w.id === "string" && w.id.length > 0 && w.id.length <= 64 && typeof w.isMain === "boolean"
+        ? { type: "web:active-workspace", workspace: { id: w.id, isMain: w.isMain } }
+        : null;
+    }
     default:
       return null;
   }

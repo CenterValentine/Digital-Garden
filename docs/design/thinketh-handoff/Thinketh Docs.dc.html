@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;padding:0;background:#0A0908}
+  body{font-family:'Newsreader',Georgia,serif;-webkit-font-smoothing:antialiased}
+  ::selection{background:#c9402f;color:#fff}
+  a{color:#E0A08F;text-decoration:none}
+  a:hover{color:#F2EDDE}
+</style>
+</helmet>
+
+<div style="background:#0A0908;color:#E9E3D2;min-height:100vh;overflow-x:hidden;display:flex;flex-direction:column;">
+
+  <dc-import name="ThinkethNav" base="Thinketh%20Landing%20-%20Cinematic%20v3.dc.html" home-href="Thinketh%20Landing%20-%20Cinematic%20v3.dc.html" hint-size="100%,96px" style="position:fixed;top:0;left:0;right:0;z-index:50;height:96px;"></dc-import>
+
+  <section data-screen-label="01 — Docs" style="padding:170px 40px 40px;box-sizing:border-box;text-align:center;background:radial-gradient(ellipse 70% 55% at 50% 0%, #14120E 0%, #0A0908 72%);">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:11.5px;letter-spacing:.34em;text-transform:uppercase;color:#8a8270;margin-bottom:18px;">Docs &amp; guides</div>
+    <h1 style="font-family:'Newsreader',serif;font-weight:300;font-size:clamp(40px,5.4vw,68px);line-height:1.05;letter-spacing:-.02em;color:#F2EDDE;margin:0 auto;max-width:820px;text-wrap:balance;">The documentation lives <span style="font-style:italic;color:#E0A08F;">with the code.</span></h1>
+    <p style="font-family:'Newsreader',serif;font-size:19px;line-height:1.7;color:#9A927F;max-width:600px;margin:22px auto 0;text-wrap:pretty;">Thinketh is open source. Until the guides have a home here, everything is on GitHub.</p>
+  </section>
+
+  <section data-screen-label="02 — Links" style="padding:20px 40px 100px;box-sizing:border-box;flex:1;">
+    <div style="max-width:820px;margin:0 auto;display:flex;flex-direction:column;border-bottom:1px solid #2a271f;">
+      <a href="https://github.com/CenterValentine/Digital-Garden/blob/main/docs/notes-feature/00-START-HERE.md" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 24px;align-items:baseline;padding:20px 4px;border-top:1px solid #2a271f;" style-hover="background:#100E0B;">
+        <span style="display:flex;flex-direction:column;gap:4px;"><span style="font-family:'Newsreader',serif;font-size:21px;color:#F2EDDE;">Start here</span><span style="font-family:'Newsreader',serif;font-size:16.5px;line-height:1.5;color:#8a8270;">The guide to every other document.</span></span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#E0A08F;">→</span>
+      </a>
+      <a href="https://github.com/CenterValentine/Digital-Garden/blob/main/docs/FEATURES.md" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 24px;align-items:baseline;padding:20px 4px;border-top:1px solid #2a271f;" style-hover="background:#100E0B;">
+        <span style="display:flex;flex-direction:column;gap:4px;"><span style="font-family:'Newsreader',serif;font-size:21px;color:#F2EDDE;">Feature inventory</span><span style="font-family:'Newsreader',serif;font-size:16.5px;line-height:1.5;color:#8a8270;">Everything Thinketh does, listed in one place.</span></span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#E0A08F;">→</span>
+      </a>
+      <a href="https://github.com/CenterValentine/Digital-Garden/blob/main/docs/DEPLOYMENT.md" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 24px;align-items:baseline;padding:20px 4px;border-top:1px solid #2a271f;" style-hover="background:#100E0B;">
+        <span style="display:flex;flex-direction:column;gap:4px;"><span style="font-family:'Newsreader',serif;font-size:21px;color:#F2EDDE;">Self-hosting</span><span style="font-family:'Newsreader',serif;font-size:16.5px;line-height:1.5;color:#8a8270;">Run Thinketh on your own server, database and storage.</span></span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#E0A08F;">→</span>
+      </a>
+      <a href="https://github.com/CenterValentine/Digital-Garden/issues" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 24px;align-items:baseline;padding:20px 4px;border-top:1px solid #2a271f;" style-hover="background:#100E0B;">
+        <span style="display:flex;flex-direction:column;gap:4px;"><span style="font-family:'Newsreader',serif;font-size:21px;color:#F2EDDE;">Report an issue</span><span style="font-family:'Newsreader',serif;font-size:16.5px;line-height:1.5;color:#8a8270;">Found a bug or have a request? Open an issue.</span></span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#E0A08F;">→</span>
+      </a>
+    </div>
+    <div style="max-width:820px;margin:34px auto 0;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;">
+      <a href="https://github.com/CenterValentine/Digital-Garden" style="display:flex;align-items:center;gap:12px;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#0A0908;background:#F5EFDC;padding:13px 22px;border-radius:2px;"><img src="https://api.iconify.design/simple-icons/github.svg?color=%230A0908" alt="" aria-hidden="true" width="15" height="15" style="display:block;">View on GitHub</a>
+      <a href="Thinketh%20Contact.dc.html" style="font-family:'Newsreader',serif;font-style:italic;font-size:18px;color:#9A927F;" style-hover="color:#E9E3D2;">Can't find something? Write to us →</a>
+    </div>
+  </section>
+
+  <dc-import name="ThinkethFooter" base="Thinketh%20Landing%20-%20Cinematic%20v3.dc.html" home-href="Thinketh%20Landing%20-%20Cinematic%20v3.dc.html" current="docs" hint-size="100%,360px"></dc-import>
+</div>
+</x-dc>
+</body>
+</html>

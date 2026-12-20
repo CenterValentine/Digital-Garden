@@ -17,6 +17,7 @@ import {
   Trash2,
   Unlink,
   Copy,
+  Hash,
   Scissors,
   Star,
   Palette,
@@ -128,6 +129,8 @@ export interface FileTreeContext {
   onDelete?: (ids: string[]) => Promise<void>;
   onDuplicate?: (ids: string[]) => Promise<void>;
   onCopy?: (ids: string[]) => void;
+  /** Copy the selection's content ids (one per line) — see copy-content-id.ts. */
+  onCopyId?: (ids: string[]) => void;
   onCut?: (ids: string[]) => void;
   onPaste?: (parentId: string) => Promise<void>;
   onToggleStar?: (ids: string[]) => Promise<void>;
@@ -190,6 +193,7 @@ export const fileTreeActionProvider: ContextMenuActionProvider = (ctx) => {
     onDelete,
     onDuplicate,
     onCopy,
+    onCopyId,
     onCut,
     onPaste,
     onToggleStar,
@@ -859,6 +863,13 @@ export const fileTreeActionProvider: ContextMenuActionProvider = (ctx) => {
           onClick: () => onPaste?.(clickedId || ""),
           disabled: (!onPaste || !hasClipboard) || isMirrorRow,
           divider: true,
+        },
+        {
+          id: "copy-id",
+          label: isMultiSelection ? `Copy ${selectedIds.length} IDs` : "Copy ID",
+          icon: <Hash className="h-4 w-4" />,
+          onClick: () => onCopyId?.(selectedIds),
+          disabled: !onCopyId,
         },
       ],
     });

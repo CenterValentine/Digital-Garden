@@ -1,6 +1,7 @@
 export { SettingsPage } from "./SettingsPage";
 export { SettingSection } from "./SettingSection";
 export { SettingRow } from "./SettingRow";
+export { InfoTip } from "./InfoTip";
 export { RadioCardGroup, type RadioCardOption } from "./RadioCardGroup";
 export { SavedIndicator } from "./SavedIndicator";
 export { DirtySaveBar } from "./DirtySaveBar";

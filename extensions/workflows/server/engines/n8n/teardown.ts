@@ -8,6 +8,7 @@ import {
   isN8nConfigured,
   setN8nWorkflowActive,
 } from "./client";
+import { n8nAuthFor } from "../../n8n-access/client-for";
 
 /**
  * Engine-side lifecycle for n8n Flows, keyed off the DG content lifecycle:
@@ -29,6 +30,19 @@ interface N8nFlowMeta {
 }
 
 /** Read `metadata.n8n` off the flow's WorkflowPayload (null for non-n8n flows). */
+/**
+ * Clean-up acts with the flow owner's key when they still hold one, else the
+ * instance owner key (a demoted member's flows must still stop and be deleted).
+ */
+async function cleanupAuth(contentId: string, ownerId?: string) {
+  const owner =
+    ownerId ??
+    (await prisma.contentNode.findUnique({ where: { id: contentId }, select: { ownerId: true } }))
+      ?.ownerId;
+  if (!owner) return undefined;
+  return n8nAuthFor(owner, { fallbackToInstance: true }).catch(() => undefined);
+}
+
 async function loadN8nMeta(contentId: string): Promise<N8nFlowMeta | null> {
   const payload = await prisma.workflowPayload.findUnique({
     where: { contentId },
@@ -59,7 +73,7 @@ export async function deactivateN8nFlowForContent(contentId: string): Promise<vo
   const meta = await loadN8nMeta(contentId);
   if (!meta?.workflowId) return;
   try {
-    await setN8nWorkflowActive(meta.workflowId, false);
+    await setN8nWorkflowActive(meta.workflowId, false, await cleanupAuth(contentId));
   } catch (error) {
     warn("trash_deactivate_failed", contentId, error);
   }
@@ -71,7 +85,7 @@ export async function reactivateN8nFlowForContent(contentId: string): Promise<vo
   const meta = await loadN8nMeta(contentId);
   if (!meta?.workflowId) return;
   try {
-    await setN8nWorkflowActive(meta.workflowId, true);
+    await setN8nWorkflowActive(meta.workflowId, true, await cleanupAuth(contentId));
   } catch (error) {
     warn("restore_reactivate_failed", contentId, error);
   }
@@ -88,16 +102,17 @@ export async function teardownN8nFlowForContent(
   const meta = await loadN8nMeta(contentId);
 
   if (meta && isN8nConfigured()) {
+    const auth = await cleanupAuth(contentId, ownerId);
     if (meta.workflowId) {
       try {
-        await deleteN8nWorkflow(meta.workflowId);
+        await deleteN8nWorkflow(meta.workflowId, auth);
       } catch (error) {
         warn("purge_workflow_delete_failed", contentId, error);
       }
     }
     if (meta.credentialId) {
       try {
-        await deleteN8nCredential(meta.credentialId);
+        await deleteN8nCredential(meta.credentialId, auth);
       } catch (error) {
         warn("purge_credential_delete_failed", contentId, error);
       }

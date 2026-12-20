@@ -27,6 +27,7 @@ import { isReservedDemoPath } from "../lib/actions";
 import { serveGatewayRequest } from "./gateway";
 import { areDemosDisabled, getDemoOrigin } from "./config";
 import { planDemoSite, type DemoRecord } from "./service";
+import { toolchainPublishCommand } from "../lib/ai-guidance";
 import { keepAliveFromDraft } from "./workspace";
 
 
@@ -180,11 +181,36 @@ const DROPPED_UPSTREAM = new Set(["connection", "keep-alive", "transfer-encoding
 
 const PAUSED_BAR = `<div id="dg-paused-bar" style="position:fixed;inset:auto 0 0 0;z-index:2147483647;padding:6px 12px;font:12px/1.4 system-ui,-apple-system,sans-serif;background:#1f1d1a;color:#ece9e4;text-align:center">Cloud session paused — this is the latest build. Start the dev server from the Live Demo tab to see unbuilt changes.</div>`;
 
+/** Text for HTML: the build command and output folder are the owner's own settings. */
+function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
+}
+
+/**
+ * A toolchain draft with no build and no running dev server. Only the creator
+ * reaches it (a draft token is theirs alone, D4), so it may name the demo's id
+ * and give the exact command — the same line the AI's steps use.
+ */
 function noBuildPage(demo: DemoRecord): Response {
   const headers = baseHeaders(true, demo.settings.thirdPartyInDrafts);
   headers.set("Content-Type", "text/html; charset=utf-8");
   headers.set("Cache-Control", "no-store");
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>No build yet</title><style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.5 system-ui,-apple-system,sans-serif}main{max-width:30rem;padding:2rem 1.25rem;text-align:center}p{opacity:.7}</style></head><body><main><h1>No build yet</h1><p>This demo has a build step. Build it on your Mac and publish with <code>garden publish-demo</code>, ask an AI to build it in the cloud workspace, or start the dev server from the Live Demo tab.</p></main></body></html>`;
+  const input = { demoId: demo.contentId, buildCommand: demo.settings.buildCommand, outputDir: demo.settings.outputDir };
+  const command = escapeHtml(toolchainPublishCommand(input));
+  const style =
+    ":root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.5 system-ui,-apple-system,sans-serif}" +
+    "main{max-width:40rem;padding:2rem 1.25rem}h1{text-align:center;margin:0 0 .5rem}h2{font-size:1rem;margin:1.5rem 0 .4rem}.muted{opacity:.7}" +
+    "pre{margin:0;padding:.75rem .9rem;border-radius:8px;background:rgba(127,127,127,.15);white-space:pre-wrap;word-break:break-all;user-select:all;cursor:text;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}" +
+    "code{font:.9em ui-monospace,SFMono-Regular,Menlo,monospace}ul{padding-left:1.2rem;margin:.3rem 0}";
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>No build yet</title><style>${style}</style></head><body><main>
+<h1>No build yet</h1>
+<p class="muted" style="text-align:center">This demo has a build step (<code>${escapeHtml(input.buildCommand)}</code> → <code>${escapeHtml(input.outputDir)}/</code>) and nothing has been built and published yet.</p>
+<h2>On your Mac — paste into Terminal</h2>
+<pre>${command}</pre>
+<p class="muted">It finds the demo's folder (Finder keeps it in your garden), installs, builds and publishes. It needs the <code>garden</code> command from the Digital Garden app (menu: Connect Claude Code…); <code>garden status</code> checks it.</p>
+<h2>Or</h2>
+<ul class="muted"><li>Ask an AI working on this demo to build and publish it.</li><li>Start the dev server from the Live Demo tab to preview without building.</li></ul>
+</main></body></html>`;
   return new Response(html, { status: 200, headers });
 }
 

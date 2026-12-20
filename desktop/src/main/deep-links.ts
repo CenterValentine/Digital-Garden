@@ -8,13 +8,35 @@
  *                                      helper: `garden-fp --resolve <path>`
  *
  * Both events can fire BEFORE `ready` (macOS delivers the URL or file that launched
- * the app), so requests are queued until a window exists. Every route ends at
- * `/content?content=<id>` in the main window.
+ * the app), so requests are queued until a window exists.
+ *
+ * WHICH WINDOW. A link may name a workspace (`digitalgarden://open/<id>/<workspace>`;
+ * none means Main). Content for a workspace a window already shows opens in THAT
+ * window; content for a workspace no window shows opens a NEW window on it. Two
+ * windows on one workspace stay possible (you open the second yourself); only the
+ * automatic choice avoids them (shared/deep-link-routing.ts, `routeOpen`).
+ *
+ * HOW. Every route ends in a workspace page:
+ *   - in place, when that page said it is listening
+ *     (`web:open-content-ready`): `native:open-content` → the page's open router
+ *     (`requestOpenContent`), no reload (MCP-APPS-PLAN §1.2);
+ *   - otherwise by loading `/content?content=<id>&workspace=<ref>&arrange=1` (cold
+ *     launch, another page, signed out).
+ * A Finder file names no workspace and goes wherever the person already is.
  */
 
 import { BrowserWindow, app, dialog } from "electron";
 import { noteUrl } from "../shared/config";
+import {
+  parseOpenLink,
+  routeOpen,
+  type OpenTarget,
+  type WindowWorkspace,
+} from "../shared/deep-link-routing";
+import { activeWorkspaceOf, canOpenContentInPlace, sendToWeb } from "./bridge";
+import { isCaptureWindow } from "./capture";
 import { runHelper } from "./finder";
+import { createMainWindow } from "./windows";
 
 export const URL_SCHEME = "digitalgarden";
 
@@ -63,27 +85,38 @@ function enqueue(request: OpenRequest): void {
 }
 
 /**
- * `digitalgarden://open/<uuid>` → the content id, or null. Exported for the
- * desktop check script; anything else (other verbs, non-UUIDs, other schemes) is
- * refused rather than guessed at.
+ * `digitalgarden://open/<uuid>[/<workspace>]` → the content id, or null. Exported
+ * for the desktop check script; anything else (other verbs, non-UUIDs, other
+ * schemes) is refused rather than guessed at.
  */
 export function contentIdFromDeepLink(raw: string): string | null {
-  let url: URL;
-  try {
-    url = new URL(raw);
-  } catch {
-    return null;
+  return parseOpenLink(raw)?.contentId ?? null;
+}
+
+/** The windows a link may open in: app windows that have said which workspace they show. */
+function reportedWindows(): WindowWorkspace[] {
+  const focused = BrowserWindow.getFocusedWindow();
+  const out: WindowWorkspace[] = [];
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (win.isDestroyed() || isCaptureWindow(win) || !canOpenContentInPlace(win.webContents)) continue;
+    const workspace = activeWorkspaceOf(win.webContents);
+    if (workspace) out.push({ windowId: win.id, workspaceId: workspace.id, isMain: workspace.isMain, focused: win.id === focused?.id });
   }
-  if (url.protocol !== `${URL_SCHEME}:`) return null;
-  // digitalgarden://open/<id> parses as host "open", pathname "/<id>".
-  const id = url.pathname.replace(/^\/+/, "");
-  return url.hostname === "open" && UUID.test(id) ? id.toLowerCase() : null;
+  return out;
+}
+
+function reveal(win: BrowserWindow): void {
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
 }
 
 async function route(request: OpenRequest): Promise<void> {
-  const contentId =
-    request.kind === "url" ? contentIdFromDeepLink(request.url) : await resolveFile(request.path);
-  if (!contentId) {
+  const target: OpenTarget | null =
+    request.kind === "url"
+      ? parseOpenLink(request.url)
+      : await resolveFile(request.path).then((id) => (id ? { contentId: id, workspace: undefined } : null));
+  if (!target) {
     if (request.kind === "file") {
       void dialog.showMessageBox({
         type: "info",
@@ -95,13 +128,30 @@ async function route(request: OpenRequest): Promise<void> {
     }
     return;
   }
+  const { contentId, workspace } = target;
+
+  const decision = routeOpen(target, reportedWindows());
+  if (decision.kind === "in-place") {
+    const win = BrowserWindow.fromId(decision.windowId);
+    if (win && canOpenContentInPlace(win.webContents)) {
+      console.info(`[deep-links] open ${contentId} in place (${request.kind}, window ${win.id})`);
+      sendToWeb(win.webContents, { type: "native:open-content", contentId, ...(workspace ? { workspace } : {}) });
+      reveal(win);
+      return;
+    }
+  }
+  if (decision.kind === "new-window") {
+    // Every window shows some other workspace: this one gets its own.
+    console.info(`[deep-links] open ${contentId} in a new window (${request.kind}, workspace ${workspace})`);
+    reveal(createMainWindow({ url: noteUrl(contentId, workspace), rememberState: false }));
+    return;
+  }
+  // Nothing has reported yet (cold launch, another page, signed out): load the link into the window we have.
   const win = getWindow();
   if (!win) return;
-  console.info(`[deep-links] open ${contentId} (${request.kind})`);
-  void win.loadURL(noteUrl(contentId));
-  if (win.isMinimized()) win.restore();
-  win.show();
-  win.focus();
+  console.info(`[deep-links] open ${contentId} by loading (${request.kind})`);
+  void win.loadURL(noteUrl(contentId, workspace));
+  reveal(win);
 }
 
 /** `garden-fp --resolve <path>` → contentId, via the helper's one-line JSON contract. */

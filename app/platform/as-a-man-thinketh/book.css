@@ -1,0 +1,72 @@
+.thinketh .th-book-header {
+  padding-top: 180px;
+  padding-bottom: 70px;
+}
+.thinketh .th-book-kicker {
+  font-family: var(--th-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--th-dim);
+  margin-bottom: 30px;
+}
+.thinketh .th-book-title {
+  font-style: italic;
+  font-size: clamp(40px, 5.4vw, 76px);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  max-width: 900px;
+}
+.thinketh .th-book-red {
+  color: var(--th-red);
+}
+.thinketh .th-book-lede {
+  max-width: 600px;
+  margin-top: 30px;
+}
+.thinketh .th-book-rule {
+  width: 60px;
+  height: 1px;
+  background: var(--th-rule-strong);
+  margin: 56px auto 0;
+}
+.thinketh .th-book-chapters {
+  padding-top: 10px;
+  padding-bottom: 60px;
+}
+.thinketh .th-book-wrap {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+.thinketh .th-book-chapter {
+  gap: 20px 36px;
+  padding: 54px 0;
+  border-top: 1px solid var(--th-rule);
+}
+.thinketh .th-book-chapter .th-row-label {
+  line-height: 1.8;
+}
+.thinketh .th-book-body {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.thinketh .th-book-quotes {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-left: 22px;
+  border-left: 1px solid var(--th-rule-strong);
+}
+.thinketh .th-book-quote {
+  font-style: italic;
+  font-weight: 300;
+  font-size: clamp(21px, 2vw, 25px);
+  line-height: 1.45;
+  color: var(--th-strong);
+  max-width: 640px;
+  text-wrap: pretty;
+}
+.thinketh .th-book-end {
+  border-top: 1px solid var(--th-rule);
+}

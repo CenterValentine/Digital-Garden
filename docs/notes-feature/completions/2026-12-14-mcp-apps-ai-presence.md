@@ -1,0 +1,6 @@
+---
+date: 2026-12-14
+branch: feat/mcp-apps
+---
+
+**December 14, 2026** *(branch `feat/mcp-apps`; new gate `mcp:presence:check` (61 mutants, all caught); MCP-APPS-PLAN §10.1)* — **You can see when an AI is working on a note.** With a note open in a tab, a small violet **AI** chip now appears on that tab while ChatGPT or Claude is working with the note through your garden's MCP connection. Hover it: "ChatGPT is reading" for the first half minute, then "Claude edited this 20 s ago", and it fades two minutes after the last call. It is a square chip, not a round avatar, so an AI never looks like a person, and only you see it: it is not shown to people you share a note with. It only counts a call that worked (a write that was refused does not show as "editing"), the label uses the name you gave the connection in Settings → MCP, and it is kept in short-lived Redis state, so there is no migration and no database read; without Redis nothing shows and nothing else changes. It rides the poll your tabs already make, so there is no new request, and it travels in its own field so tab sleep and collaboration, which count people, can never count an AI. Not built yet: which block is being edited, the charter phase, and "Back to chat". Not seen in a browser (the chip's look and tooltip are owner smoke on production).

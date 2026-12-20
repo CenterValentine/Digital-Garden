@@ -2,7 +2,7 @@
  * Platform-host gate.
  *
  * Phase 13: restrict surfaces that should ONLY work on PLATFORM_DOMAIN
- * (e.g. notetrellis.com), not on custom-host tenants like davidvalentine.org.
+ * (thinketh.is), not on custom-host tenants like davidvalentine.org.
  *
  * The classic case: `/u/<slug>` routes resolve the tenant from the URL slug
  * regardless of the request host. Without this gate, `davidvalentine.org/u/anyone`

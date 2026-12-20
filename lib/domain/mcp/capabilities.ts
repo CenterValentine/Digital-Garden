@@ -32,6 +32,10 @@ export const MCP_CAPABILITIES = [
   // The Mac app's Finder location (FILE-PROVIDER-SYNC-API.md D5). Read-only in Phase 1a;
   // verified from a Redis cache so Finder's polls never wake the database.
   "garden:sync",
+  // n8n Flows (N8N-FOR-USERS-PLAN §0 step 6): an n8n workflow runs code on the
+  // garden's home server and can call any service the user's n8n credentials
+  // reach, so editing one is its own consent, apart from writing notes.
+  "garden:workflows",
 ] as const;
 
 export type McpCapability = (typeof MCP_CAPABILITIES)[number];

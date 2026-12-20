@@ -67,17 +67,44 @@ npm run build        # → out/main, out/preload
 > undefined). The npm scripts clear it with `env -u`. If you invoke `electron`
 > directly, do the same.
 
-## Package (signed .app)
+## Rebuild and install (one command)
+
+From the repo root:
 
 ```bash
-npm run package      # → dist/mac-arm64/Digital Garden.app  (no DMG)
-npm run dist         # → also a DMG
+pnpm desktop:rebuild                # build everything, check it, install to /Applications, open
+pnpm desktop:rebuild --no-install   # build and check only
+pnpm desktop:rebuild --no-finder    # skip the Swift side (no Finder integration)
+pnpm desktop:rebuild --dmg          # also make a DMG
+```
 
+[`scripts/rebuild.mjs`](scripts/rebuild.mjs) runs `xcodegen` (cached), the
+Release `xcodebuild` of `native/file-provider`, `npm ci` when the lockfile
+changed, and `npm run package` with `DG_FP_PRODUCTS` set. It then checks the
+result: the signature verifies, the bundle ID, the extension and `garden-fp` are
+embedded, and the extension is still sandboxed. **If a check fails, nothing is
+installed.** Otherwise it quits the running app, swaps the bundle (the old one is
+kept until the copy succeeds), re-registers it with LaunchServices, restarts the
+poller, opens the app and prints `garden-fp --status`, including the System
+Settings switch if My Garden is off.
+
+A pinned Dock tile from `npm run dev` points at `node_modules`' Electron.app,
+not the installed app. Pin the installed one instead.
+
+## Package by hand (signed .app)
+
+```bash
 # With the Finder (File Provider) extension embedded: point at a RELEASE build
 # of desktop/native/file-provider (a Debug build is refused: its executable is
 # split into a stub + *.debug.dylib).
-DG_FP_PRODUCTS=<…>/build/Build/Products/Release npm run package
+DG_FP_PRODUCTS=<…>/build/Build/Products/Release npm run package   # → dist/mac-arm64/Digital Garden.app
+DG_FP_PRODUCTS=<…>/build/Build/Products/Release npm run dist      # → also a DMG
+
+DG_FP=off npm run package   # without Finder integration, on purpose
 ```
+
+Packaging **fails** when `DG_FP_PRODUCTS` is unset and `DG_FP=off` isn't given.
+It used to build without Finder silently, and installing that build hid My Garden.
 
 - **Signing (D6):** Apple Development, team `NL5KNKV4FU`, no provisioning
   profile, hardened runtime, not notarized. App Group

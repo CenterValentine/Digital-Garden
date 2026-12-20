@@ -4,7 +4,9 @@
 # prints one JSON object and exits 0 on success, 1 on failure.
 #
 #   garden status                           is this Mac linked? is the Finder location on?
+#   garden open <content-id>                open the item in the Digital Garden app
 #   garden locate <content-id>              the item's folder/file path in Finder
+#   garden locate <content-id> --path       just the path, for: dir="$(garden locate <id> --path)" && cd "$dir"
 #   garden publish-demo <demo-id> <dir>     publish a Live Demo's build (e.g. ./dist)
 #
 # It finds the app by bundle id, not by name, so it survives the app being renamed.
@@ -34,13 +36,30 @@ find_helper() {
 }
 
 usage() {
-  sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 command="${1:-help}"
 case "${command}" in
   help|-h|--help)
     usage
+    exit 0
+    ;;
+  open|--open)
+    # Needs only the app, not the Finder helper: the app's deep-link router opens it
+    # in place when the workspace is showing (MCP-APPS-PLAN §1.2, §1.4).
+    [ $# -ge 2 ] || { printf '{"ok":false,"error":"usage: garden open <content-id>"}\n'; exit 1; }
+    id="$(printf '%s' "$2" | tr '[:upper:]' '[:lower:]')"
+    if ! [[ "${id}" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]; then
+      printf '{"ok":false,"error":"not a content id: %s"}\n' "$2"
+      exit 1
+    fi
+    # By bundle id, so the link reaches this app even if another one claims the scheme.
+    if ! open -b "${BUNDLE_ID}" "digitalgarden://open/${id}" 2>/dev/null; then
+      printf '{"ok":false,"error":"The Digital Garden app is not installed on this Mac."}\n'
+      exit 1
+    fi
+    printf '{"ok":true,"contentId":"%s"}\n' "${id}"
     exit 0
     ;;
 esac
@@ -55,7 +74,15 @@ case "${command}" in
     exec "${helper}" --status
     ;;
   locate|--locate)
-    [ $# -ge 2 ] || { printf '{"ok":false,"error":"usage: garden locate <content-id>"}\n'; exit 1; }
+    [ $# -ge 2 ] || { printf '{"ok":false,"error":"usage: garden locate <content-id> [--path]"}\n'; exit 1; }
+    if [ "${3:-}" = "--path" ]; then
+      # The bare path on stdout (the JSON goes to stderr on failure, and the exit is 1).
+      # plutil decodes the JSON properly: escaped slashes, quotes and non-ASCII names.
+      out="$("${helper}" --locate "$2")" || { printf '%s\n' "${out}" >&2; exit 1; }
+      path="$(printf '%s' "${out}" | /usr/bin/plutil -extract path raw -o - - 2>/dev/null)" || { printf '%s\n' "${out}" >&2; exit 1; }
+      printf '%s\n' "${path}"
+      exit 0
+    fi
     exec "${helper}" --locate "$2"
     ;;
   publish-demo|--publish-demo)

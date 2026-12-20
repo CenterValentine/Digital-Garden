@@ -1,0 +1,86 @@
+.thinketh .th-about-header {
+  padding-bottom: 30px;
+}
+.thinketh .th-about-cycle {
+  display: block;
+}
+.thinketh .th-about-ways {
+  margin-top: 36px;
+  border-bottom: 1px solid var(--th-rule);
+}
+.thinketh .th-about-slash {
+  color: var(--th-muted);
+  letter-spacing: 0.12em;
+}
+.thinketh .th-about-t {
+  color: var(--th-muted);
+}
+.thinketh .th-about-way-title {
+  margin-bottom: 14px;
+}
+.thinketh .th-about-way-body {
+  max-width: 580px;
+}
+.thinketh .th-about-way-body + .th-about-way-body {
+  margin-top: 18px;
+}
+.thinketh .th-about-why {
+  padding-top: 80px;
+  padding-bottom: 20px;
+}
+.thinketh .th-about-why .th-h2 {
+  line-height: 1.15;
+}
+.thinketh .th-about-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.thinketh .th-about-principles {
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--th-rule);
+  margin-top: 10px;
+  max-width: 640px;
+}
+.thinketh .th-about-principle {
+  display: grid;
+  grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+  gap: 8px 28px;
+  align-items: baseline;
+  padding: 14px 0;
+  border-top: 1px solid var(--th-rule);
+}
+.thinketh .th-about-principle-name {
+  font-size: 19px;
+  color: var(--th-strong);
+}
+.thinketh .th-about-principle-line {
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--th-muted);
+}
+.thinketh .th-about-credit {
+  font-family: var(--th-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--th-dim);
+  margin-top: 6px;
+}
+.thinketh .th-about-name {
+  padding-top: 90px;
+}
+.thinketh .th-about-quote {
+  font-style: italic;
+  font-weight: 300;
+  font-size: clamp(26px, 2.8vw, 36px);
+  line-height: 1.3;
+  color: var(--th-strong);
+  margin-bottom: 18px;
+}
+@media (max-width: 520px) {
+  .thinketh .th-about-principle {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -14,6 +14,7 @@ import { DeferredStoreHydrator } from "@/lib/features/stores/deferred-store-hydr
 import { ReadAloudMiniPlayer } from "@/components/content/tts/ReadAloudMiniPlayer";
 import { PdfTextReader } from "@/components/content/tts/PdfTextReader";
 import { EmailVerificationBanner } from "@/components/content/EmailVerificationBanner";
+import { WebMcpOriginTrial } from "@/components/content/WebMcpOriginTrial";
 
 export default function NotesLayout({
   children,
@@ -35,6 +36,9 @@ export default function NotesLayout({
       <div className="notes-layout-page">
         {/* Mark body element to trigger CSS for hiding default navbar */}
         <NotesLayoutMarker />
+
+        {/* Chrome's WebMCP origin-trial tags (only when a token is configured) */}
+        <WebMcpOriginTrial />
 
         {/* Observability — page lifecycle markers and Core Web Vitals */}
         <PageLifecycle route="/content" />

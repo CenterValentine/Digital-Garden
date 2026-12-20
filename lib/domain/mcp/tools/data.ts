@@ -51,6 +51,8 @@ import { estimateTokens } from "@/lib/domain/ai-context/tokens";
 import type { McpPrincipal } from "../auth";
 import { openTable, type McpScope } from "../jurisdiction";
 import { internalError, ok, refuse, type McpToolResult } from "../results";
+import { askForApproval } from "../approvals";
+import { approvalLink, describePending, MAX_LINES } from "../approvals-pure";
 import type { queryRowsInput, insertRowsInput, updateRowsInput, deleteRowsInput } from "../schemas";
 
 /** Default per-call cap when the token sets none (plan §2.5: 12k, a paging control). */
@@ -349,6 +351,11 @@ export async function deleteRows(
     let held: string[] = [];
     let ownRowsOnly = false;
     let userConfirmed = false;
+    // A pending approval for the user's own rows (MCP-APPS-PLAN §3): the link
+    // the user must open on this client's behalf, when it cannot ask itself.
+    let approvalUrl: string | null = null;
+    let approvalExpiresAt: string | null = null;
+    let approvedInGarden = false;
 
     if (policy === "confirm") {
       const split = await splitRowsByAuthorship(databaseId, ids);
@@ -366,15 +373,48 @@ export async function deleteRows(
             inputRequests: { confirm: inputRequired.elicit({ message, requestedSchema: confirmSchema }) },
           });
         } else {
-          // No way to ask on this connection: do what needs no asking, hold
-          // the rest, and say exactly which is which.
-          toDelete = split.aiDrafted;
-          held = split.userWritten;
-          if (toDelete.length === 0) {
-            return refuse(
-              `Nothing deleted. "${table.title}" asks the user before an assistant deletes rows, this client cannot show that confirmation, and none of these rows were inserted by an assistant: ${handles}. Ask the user to delete them in the app, or to set "AI deletes rows" to Allowed on the database's schema rail.`,
-              { deleted: 0, held: held.map((id) => rowHandle(id)), policy }
-            );
+          // No way to ask on this connection. Ask on the garden's own page
+          // instead (§3.2): the user opens a link, decides there, and the
+          // agent's retry spends the approval. Meanwhile do what needs no
+          // asking and hold the rest.
+          const live = table.columns.filter((c) => !c.deletedAt);
+          const approval = await askForApproval({
+            userId: scope.userId,
+            tokenId: principal.token.id,
+            kind: "delete-rows",
+            subject: [databaseId, ...split.userWritten],
+            summary: `Delete ${split.userWritten.length} row${split.userWritten.length === 1 ? "" : "s"} from "${table.title}"`,
+            lines: await heldRowLines(databaseId, split.userWritten, live, scope.userId),
+            reason: input.reason,
+            client: principal.token.name,
+            openId: databaseId,
+          });
+          if (approval.state === "approved") {
+            userConfirmed = true;
+            approvedInGarden = true;
+          } else if (approval.state === "declined") {
+            return refuse("The user declined this deletion in their garden. Nothing changed.", { confirmed: false });
+          } else {
+            toDelete = split.aiDrafted;
+            held = split.userWritten;
+            if (approval.state === "pending" && approval.record) {
+              approvalUrl = approvalLink(principal.origin, approval.record.id);
+              approvalExpiresAt = approval.record.expiresAt;
+            }
+            if (toDelete.length === 0) {
+              if (approvalUrl && approval.record) {
+                return ok(`Nothing deleted yet. ${describePending(approval.record, approvalUrl)}`, {
+                  deleted: 0,
+                  held: held.map((id) => rowHandle(id)),
+                  policy,
+                  approval: { state: "pending", url: approvalUrl, expiresAt: approvalExpiresAt },
+                });
+              }
+              return refuse(
+                `Nothing deleted. "${table.title}" asks the user before an assistant deletes rows, this client cannot show that confirmation, and none of these rows were inserted by an assistant: ${handles}. Ask the user to delete them in the app, or to set "AI deletes rows" to Allowed on the database's schema rail.`,
+                { deleted: 0, held: held.map((id) => rowHandle(id)), policy }
+              );
+            }
           }
         }
       }
@@ -409,9 +449,13 @@ export async function deleteRows(
       policy === "allow"
         ? "Policy: allow (the user was notified)."
         : userConfirmed
-          ? "Policy: confirm (the user confirmed)."
+          ? approvedInGarden
+            ? "Policy: confirm (the user approved it in their garden)."
+            : "Policy: confirm (the user confirmed)."
           : "Policy: confirm — these were rows an assistant had inserted, so no confirmation was needed (the user was notified).";
-    const heldLine = held.length > 0
+    const heldLine = held.length > 0 && approvalUrl
+      ? ` Held ${held.length} user-written row${held.length === 1 ? "" : "s"}: ${handleList(held)} — the user must approve deleting ${held.length === 1 ? "it" : "them"} first. Give the user this link and ask them to approve (they must be signed in to their garden; it works once and lapses in 15 minutes): ${approvalUrl} — then, when they say they have, call garden_delete_rows again with exactly these held rows: ${handleList(held)}.`
+      : held.length > 0
       ? ` Held ${held.length} user-written row${held.length === 1 ? "" : "s"}: ${handleList(held)} — this client cannot ask the user to confirm, so tell the user: they can delete those in the app, or set "AI deletes rows" to Allowed on the database's schema rail.`
       : "";
     return ok(`Deleted ${deleted} of ${toDelete.length} row${toDelete.length === 1 ? "" : "s"} from "${table.title}": ${deletedHandles}. ${consent} The user can restore them from the grid's Undo.${heldLine}`, {
@@ -420,10 +464,37 @@ export async function deleteRows(
       policy,
       rows: toDelete.map((id) => rowHandle(id)),
       held: held.map((id) => rowHandle(id)),
+      ...(approvalUrl ? { approval: { state: "pending", url: approvalUrl, expiresAt: approvalExpiresAt } } : {}),
     });
   } catch (error) {
     logger.warn({ layer: "ai", event: "mcp:delete_rows_caught", summary: "garden_delete_rows failed", error });
     return internalError("garden_delete_rows", error, Object.keys(input));
+  }
+}
+
+/**
+ * What the approval page shows for each held row: its title, read by the
+ * garden, never taken from the assistant's words. Falls back to the row's
+ * handle if the read fails — the approval is still worth asking for.
+ */
+async function heldRowLines(databaseId: string, rowIds: string[], live: DataColumn[], viewerId: string): Promise<string[]> {
+  // The record keeps at most MAX_LINES lines, so a long list shows one fewer
+  // row to leave room for the "and N more" line.
+  const shown = rowIds.slice(0, rowIds.length > MAX_LINES ? MAX_LINES - 1 : MAX_LINES);
+  const handle = (id: string) => `[${rowHandle(id)}]`;
+  try {
+    const rows = await loadRowsByIds(databaseId, shown, live, viewerId);
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    const lines = shown.map((id) => {
+      const row = byId.get(id);
+      const title = row ? deriveRowTitle(live, row.data) : "";
+      return title ? `${title} ${handle(id)}` : handle(id);
+    });
+    if (rowIds.length > shown.length) lines.push(`…and ${rowIds.length - shown.length} more`);
+    return lines;
+  } catch (error) {
+    logger.warn({ layer: "ai", event: "mcp:approval_titles_failed", summary: "row titles for an approval could not be read", error });
+    return shown.map(handle);
   }
 }
 

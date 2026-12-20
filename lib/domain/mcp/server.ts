@@ -23,7 +23,8 @@ import {
 import { z } from "zod";
 import { hasCapability, principalFrom, type McpPrincipal } from "./auth";
 import { McpScope } from "./jurisdiction";
-import { needsCapability, ok, refuse, type McpToolResult } from "./results";
+import { openInFor } from "./open-in";
+import { linkedItemId, needsCapability, ok, refuse, withOpenUrl, withOpenUrlTemplate, type McpToolResult } from "./results";
 import {
   changeColumnsInput,
   chatReadInput,
@@ -42,6 +43,11 @@ import {
   demoRunInput,
   dependencyRequestInput,
   dependencyStatusInput,
+  itemStatusInput,
+  revertEditInput,
+  recordPhaseInput,
+  openInput,
+  workspacesInput,
   demoDataInput,
   demoSearchInput,
   demoWriteInput,
@@ -62,6 +68,10 @@ import {
   uploadFileInput,
   writeCodeInput,
   writeNoteInput,
+  n8nCreateInput,
+  n8nEditInput,
+  n8nReadInput,
+  n8nRunsInput,
   CELL_VALUE_LEGEND,
 } from "./schemas";
 import { read, search, tree } from "./tools/read";
@@ -73,6 +83,16 @@ import { recordSitting } from "./tools/sitting";
 import { deleteColumns, renameColumns } from "./tools/restructure";
 import { chatInScope, readChat, searchChats } from "./tools/chats";
 import { reportIssue } from "./tools/issues";
+import { cardFacts, itemStatus } from "./tools/card";
+import { revertEdit } from "./tools/revert";
+import { recordPhase } from "./tools/phase";
+import { openForUser } from "./tools/open";
+import { listWorkspacesForAi } from "./tools/workspaces";
+import { markAiActive } from "./open-inbox";
+import { recordAiPresence } from "./ai-presence";
+import type { AiPresenceAction } from "./ai-presence-pure";
+import { APP_ONLY_TOOL_META, CARD_MIME, CARD_TOOL_META, NOTE_CARD_HTML, NOTE_CARD_RESOURCE_META, NOTE_CARD_URI, withCardMeta } from "./cards/note-card";
+import { n8nCreate, n8nEdit, n8nRead, n8nRuns } from "./tools/n8n";
 import { demoCheck, demoCreate, demoData, demoDelete, demoEdit, demoFiles, demoPublish, demoRead, demoRender, demoRun, demoSearch, demoWrite, dependencyRequest, dependencyStatusTool } from "./tools/demos";
 import { DEMO_SERVER_INSTRUCTIONS } from "@/extensions/live-demos/lib/ai-guidance";
 import { REPORT_ISSUE_PROMPT, listCharterPrompts, renderCharter } from "./prompts";
@@ -89,12 +109,29 @@ export const SERVER_INFO = { name: "digital-garden", version: "1.0.0" } as const
 
 export const SERVER_INSTRUCTIONS = `This is a user's Digital Garden: notes, folders, databases (tables with typed columns and rows), files, chats and Live Demos (websites — see the end).
 Find before you guess: garden_search (empty query + types lists what exists), garden_list_tree, then garden_read for one item. Databases: garden_read gives the schema and a preview; garden_query_rows pages rows — start from the index tier, narrow with columns/filters/view, follow nextCursor until it is null before claiming completeness. Rows are addressed by [8-hex handles].
-Writes need the token's capability and are named for their consent model: garden_insert_rows (partial on bad cells), garden_update_rows (all-or-nothing, expect is required), garden_delete_rows (the table's own policy decides; rows you inserted go without asking, the user's rows may need their confirmation — the result names any held rows), garden_write_note (append by default; replace requires expectUpdatedAt and never approves a destructive rewrite), garden_write_code, garden_upload_file, garden_create_folder, garden_insert_block / garden_update_block (typed blocks by catalog), garden_update_ai_context (when a read says the context is stale), garden_change_columns (add / describe / options / move a database's columns — only when the user asks; plan first, then apply with the schema fingerprint), garden_rename_columns and garden_delete_columns (separate on purpose: only on the user's explicit request to rename or delete those columns), garden_record_sitting (once at the end of a charter run).
+Writes need the token's capability and are named for their consent model: garden_insert_rows (partial on bad cells), garden_update_rows (all-or-nothing, expect is required), garden_delete_rows (the table's own policy decides; rows you inserted go without asking, the user's rows may need their confirmation — the result names any held rows and, when this client can't ask, gives an approval link to hand the user), garden_write_note (append by default; replace requires expectUpdatedAt and never approves a destructive rewrite), garden_write_code, garden_upload_file, garden_create_folder, garden_insert_block / garden_update_block (typed blocks by catalog), garden_update_ai_context (when a read says the context is stale), garden_change_columns (add / describe / options / move a database's columns — only when the user asks; plan first, then apply with the schema fingerprint), garden_rename_columns and garden_delete_columns (separate on purpose: only on the user's explicit request to rename or delete those columns), garden_open (only when the user asked to be shown something), garden_record_phase (after each phase of a charter run, so an interrupted run can be continued) and garden_record_sitting (once at the end of a charter run).
 Two writable text slots on every item: its NOTES (a note's body, or the notes panel of a database, folder, file or chat — garden_write_note with the item's id) and its AI CONTEXT (garden_update_ai_context). Notes are what the user reads; context is what agents read. A summary or write-up the user asks for goes in the notes unless they say "context" or "AI context"; then say in your reply that the context can be updated too. If the request names both, or you cannot tell which reader is meant, ask before writing.
 Leave any \`\`\`dg-block fences exactly as read. Never create at the garden root. Chats are a separate tool pair (garden_chats_search, garden_chat_read) and read-only.
 Items marked CHARTER are the user's operating procedures for recurring tasks. When one is involved, read it with garden_read (its default read is the compiled procedure) and follow it — standing rules always, phases in order — rather than summarising it or improvising.
+Results that name an item end with "Open in the garden: <link>" (structuredContent.openUrl; lists give one openUrlTemplate). The first link is the way the user chose to open garden links (their desktop app, their browser, or a page that asks); the line names the other ways beside it (structuredContent.openUrls). Offer the first link by default. Present another when it serves the user better: they ask for the browser or the app, they are on a phone or have no desktop app, or a link did not open. After you create or change something, offer that link so the user can open it.
+Several items that belong together (to compare them, or the few content types of one project): don't hand over a link each. Call garden_open with id plus alongside and you get ONE link that opens them arranged in the user's workspace. The user's saved preference picks the arrangement (by default two or three items side by side, four as tabs, and five to thirteen spread evenly over four panes as tabs, nothing past thirteen: open the folder instead). Pass arrange only when they asked for a layout in the conversation: "side-by-side", "stacked" (one above the other) or "tabs". The link is the workspace's own address: /content?content=<id>&arrange=1&layout=dual-vertical (panes side by side) | dual-horizontal (stacked) | quad, with &tabs_top_left=<id,id> and tabs_top_right / tabs_bottom_left / tabs_bottom_right naming each pane's tabs; no layout means one pane of tabs. arrange=1 is what makes the workspace apply it over the user's saved layout (their other tabs stay), so a hand-written link without it will not arrange anything. Let garden_open build it. These links open in the browser workspace, not the desktop app, and arranging is the user's browser doing it: say it "should" open arranged, never that it did.
+Workspaces keep a user's work together: garden_workspaces lists their workspaces (and each one's description, which says what it is for) and the workbenches under them. When you show the user items, open related ones in the SAME workspace by passing workspaceId to garden_open (an id or exact name; "main" or nothing is Main). Pick by what each workspace is for, not by habit; if none fits, leave it out. A workspace you can't name opens in Main and the result says so; a workspace the user hid from AI is simply not listed.
+n8n Flows (workflows the user authors in n8n's editor; find them with garden_search types ["workflow"]): garden_n8n_read gives the workflow JSON and its version; garden_n8n_edit changes it by ops with expectVersion (all or nothing; refused with the current copy if the user saved meanwhile) — read before you edit, change only what was asked, and keep the garden's Webhook trigger and DG callback steps; garden_n8n_runs shows recent runs' status and errors; garden_n8n_create starts a new flow in a folder. An active flow's edits are live at once — say so.
 If a tool fails twice with the same internal error, or a result contradicts what you just read, file it with garden_report_issue (never paste note content), then continue on a safer path.
 ${DEMO_SERVER_INSTRUCTIONS}`;
+
+/**
+ * What the route hands `createMcpHandler`: ONE definition, so the route and
+ * `pnpm mcp:protocol:check` can't drift. The capabilities are exactly what this
+ * server serves: no `tasks` (the SDK has no runtime for it, MCP-APPS-PLAN §5.4),
+ * no `elicitation` or `sampling` (those are the CLIENT's capabilities), no
+ * `logging`. Advertise a capability only when something serves it.
+ */
+export const GARDEN_HANDLER_OPTIONS = {
+  serverInfo: { ...SERVER_INFO },
+  instructions: SERVER_INSTRUCTIONS,
+  capabilities: { tools: {}, resources: {}, prompts: {} },
+};
 
 /**
  * Schema changes are the USER's decision (owner directive 2026-10-16, the
@@ -106,6 +143,8 @@ export const USER_INITIATED_SCHEMA_RULE =
 
 const READ = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } as const;
+/** Shows the user something in their garden: no content changes, and asking twice is harmless. */
+const OPEN = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const DESTRUCTIVE = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false } as const;
 
 type Session = { principal: McpPrincipal; scope: McpScope };
@@ -145,8 +184,70 @@ function withSession<A>(
   return async (args, ctx) => {
     const s = sessionFrom(ctx);
     if (!s) return UNAUTHENTICATED as CallToolResult;
+    // An AI is working with this garden: open windows check for requests quickly
+    // for the next few minutes (§1.5). Not awaited, never fails the call.
+    void markAiActive(s.principal.userId);
     return fn(s, args, ctx);
   };
+}
+
+/**
+ * MCP-APPS-PLAN §10.1: tell the owner's open tabs that an AI is working with this
+ * item ("ChatGPT is reading"). Only a call that succeeded counts (a refused write
+ * is not "editing"), it is not awaited, and it can never fail the call. The
+ * action is the tool's own: each registration passes "reading" or "editing", and
+ * `mcp:presence:check` ties it to the tool's read-only annotation.
+ */
+function notePresence(s: Session, itemId: string | null, action: AiPresenceAction, result: ToolReturn): void {
+  if (!itemId || !("content" in result) || result.isError === true) return;
+  void recordAiPresence({ userId: s.principal.userId, contentId: itemId, client: s.principal.token.name, action });
+}
+
+/**
+ * MCP-APPS-PLAN §1.3: a tool whose result names ONE item ends with that item's
+ * `/open/<id>` link (text + structuredContent.openUrl), so any client can print
+ * a working link — cards or not. The list is explicit: open-link:check pins it.
+ */
+function withLinkedSession<A>(
+  action: AiPresenceAction,
+  fn: (s: Session, args: A, ctx: ServerContext) => Promise<ToolReturn>
+): (args: A, ctx: ServerContext) => Promise<ToolReturn> {
+  return withSession(async (s, args, ctx) => {
+    const result = await fn(s, args, ctx);
+    notePresence(s, linkedItemId(args, result), action, result);
+    const itemId = linkedItemId(args, result);
+    return withOpenUrl(result, s.principal.origin, itemId, itemId ? await openInFor(s.principal.userId) : "ask");
+  });
+}
+
+/**
+ * MCP-APPS-PLAN §2: `withLinkedSession` plus the note card's facts. The link
+ * (text + `structuredContent.openUrl`) is added first and stays whatever the
+ * host supports; the card's title, trail and edit time ride in `_meta` only
+ * (`withCardMeta` touches nothing else), so the model reads none of them.
+ * The list of card tools is explicit: `pnpm mcp:apps:check` pins it.
+ */
+function withCardSession<A>(
+  action: AiPresenceAction,
+  fn: (s: Session, args: A, ctx: ServerContext) => Promise<ToolReturn>
+): (args: A, ctx: ServerContext) => Promise<ToolReturn> {
+  return withSession(async (s, args, ctx) => {
+    const result = await fn(s, args, ctx);
+    const itemId = linkedItemId(args, result);
+    notePresence(s, itemId, action, result);
+    const linked = withOpenUrl(result, s.principal.origin, itemId, itemId ? await openInFor(s.principal.userId) : "ask");
+    return withCardMeta(linked, itemId ? await cardFacts(s.scope, itemId) : null);
+  });
+}
+
+/** Lists carry ONE `/open/{id}` template, not a link per entry (principle 3). */
+function withListedSession<A>(
+  fn: (s: Session, args: A, ctx: ServerContext) => Promise<ToolReturn>
+): (args: A, ctx: ServerContext) => Promise<ToolReturn> {
+  return withSession(async (s, args, ctx) => {
+    const result = await fn(s, args, ctx);
+    return withOpenUrlTemplate(result, s.principal.origin, await openInFor(s.principal.userId));
+  });
 }
 
 function requireCapability(s: Session, cap: Parameters<typeof hasCapability>[1], action: string): McpToolResult | null {
@@ -164,7 +265,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: searchInput,
       annotations: READ,
     },
-    withSession(async (s, args) => search(s.scope, args))
+    withListedSession(async (s, args) => search(s.scope, args))
   );
 
   server.registerTool(
@@ -175,7 +276,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: listTreeInput,
       annotations: READ,
     },
-    withSession(async (s, args) => tree(s.scope, args))
+    withListedSession(async (s, args) => tree(s.scope, args))
   );
 
   server.registerTool(
@@ -186,8 +287,38 @@ export function createGardenMcpServer(server: McpServer): void {
         'Read one item by id. Notes come back as markdown (the same text garden_write_note accepts) with any file links rewritten to 15-minute download URLs; databases as their schema plus a 25-row preview (add parts: ["profile"] for value distributions); folders as their AI context and contents; files as their extracted text plus a download URL, and an image file is attached as an image you can see. parts may add "images" (a note\'s images attached as images, up to 6), "backlinks" (what links here; chats only when backlinkTypes includes "conversation"), "outline" (headings and typed blocks with ids), and may omit "body". Every read includes the item\'s AI context and whether it is stale.',
       inputSchema: readInput,
       annotations: READ,
+      _meta: CARD_TOOL_META,
     },
-    withSession(async (s, args) => read(s.scope, s.principal, args))
+    withCardSession("reading", async (s, args) => read(s.scope, s.principal, args))
+  );
+
+  // The note card's own check — "is this still where the card says?". App-only:
+  // `visibility: ["app"]` keeps it off the model's tool list (MCP-APPS-PLAN §2).
+  server.registerTool(
+    "garden_item_status",
+    {
+      title: "Check an item for the card",
+      description: "Used by the garden's note card to show whether an item is still in the garden, in the trash or gone, with its current title and folder. Not for the model.",
+      inputSchema: itemStatusInput,
+      annotations: READ,
+      _meta: APP_ONLY_TOOL_META,
+    },
+    withSession(async (s, args) => itemStatus(s.scope, args))
+  );
+
+  // The edit review card's Revert (MCP-APPS-PLAN §2.3): app-only, and it restores the
+  // earlier copy only while the note still reads exactly as the AI left it.
+  server.registerTool(
+    "garden_revert_edit",
+    {
+      title: "Revert an AI edit from its card",
+      description:
+        "Used by the garden's edit review card to restore a note to the version before an AI edit, only if the note has not been changed since and the earlier version is still kept (one day). Not for the model.",
+      inputSchema: revertEditInput,
+      annotations: WRITE,
+      _meta: APP_ONLY_TOOL_META,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:write-files", "revert edits") ?? revertEdit(s.scope, args))
   );
 
   // ── databases ─────────────────────────────────────────────────────────
@@ -200,7 +331,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: queryRowsInput,
       annotations: READ,
     },
-    withSession(async (s, args) => queryRows(s.scope, s.principal, args))
+    withLinkedSession("reading", async (s, args) => queryRows(s.scope, s.principal, args))
   );
 
   server.registerTool(
@@ -211,7 +342,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: insertRowsInput,
       annotations: WRITE,
     },
-    withSession(async (s, args) => requireCapability(s, "garden:write-rows", "insert rows") ?? insertRows(s.scope, s.principal, args))
+    withLinkedSession("editing", async (s, args) => requireCapability(s, "garden:write-rows", "insert rows") ?? insertRows(s.scope, s.principal, args))
   );
 
   server.registerTool(
@@ -222,7 +353,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: updateRowsInput,
       annotations: WRITE,
     },
-    withSession(async (s, args) => requireCapability(s, "garden:write-rows", "update rows") ?? updateRows(s.scope, args))
+    withLinkedSession("editing", async (s, args) => requireCapability(s, "garden:write-rows", "update rows") ?? updateRows(s.scope, args))
   );
 
   server.registerTool(
@@ -230,11 +361,11 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Delete database rows",
       description:
-        "Soft-delete up to 25 rows (the user can restore them from the grid's Undo). The database's owner sets its AI deletion policy: Ask me (default) — rows an assistant inserted (garden_insert_rows, or the in-app assistant) are deleted at once and the user is notified; the user's own rows need the user's confirmation, which is requested when this client can show one and otherwise held — the result names the held rows so you can tell the user; Allowed — deleted at once and the user is notified; Never — refused. Give the reason in the user's words. Only delete rows the user named or clearly described.",
+        "Soft-delete up to 25 rows (the user can restore them from the grid's Undo). The database's owner sets its AI deletion policy: Ask me (default) — rows an assistant inserted (garden_insert_rows, or the in-app assistant) are deleted at once and the user is notified; the user's own rows need the user's confirmation, which is requested when this client can show one and otherwise by a link: the result names the held rows and gives you an approval link to hand the user (they approve in their own garden; it works once and lapses in 15 minutes), and when they tell you they have, call this tool again with exactly those held rows; Allowed — deleted at once and the user is notified; Never — refused. Give the reason in the user's words. Only delete rows the user named or clearly described.",
       inputSchema: deleteRowsInput,
       annotations: DESTRUCTIVE,
     },
-    withSession(async (s, args, ctx) =>
+    withLinkedSession("editing", async (s, args, ctx) =>
       requireCapability(s, "garden:delete-rows", "delete rows")
         ?? deleteRows(s.scope, s.principal, args, ctx, { canElicit: clientCanElicit(server, ctx) })
     )
@@ -248,7 +379,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: changeColumnsInput,
       annotations: WRITE,
     },
-    withSession(async (s, args) => requireCapability(s, "garden:write-schema", "change columns") ?? changeColumns(s.scope, s.principal, args))
+    withLinkedSession("editing", async (s, args) => requireCapability(s, "garden:write-schema", "change columns") ?? changeColumns(s.scope, s.principal, args))
   );
 
   // Renames and deletes are ISOLATED (owner directive 2026-12-01): separate
@@ -261,7 +392,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: renameColumnsInput,
       annotations: WRITE,
     },
-    withSession(async (s, args) => requireCapability(s, "garden:rename-delete-columns", "rename columns") ?? renameColumns(s.scope, s.principal, args))
+    withLinkedSession("editing", async (s, args) => requireCapability(s, "garden:rename-delete-columns", "rename columns") ?? renameColumns(s.scope, s.principal, args))
   );
 
   server.registerTool(
@@ -272,7 +403,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: deleteColumnsInput,
       annotations: DESTRUCTIVE,
     },
-    withSession(async (s, args) => requireCapability(s, "garden:rename-delete-columns", "delete columns") ?? deleteColumns(s.scope, s.principal, args))
+    withLinkedSession("editing", async (s, args) => requireCapability(s, "garden:rename-delete-columns", "delete columns") ?? deleteColumns(s.scope, s.principal, args))
   );
 
   server.registerTool(
@@ -285,6 +416,42 @@ export function createGardenMcpServer(server: McpServer): void {
       annotations: WRITE,
     },
     withSession(async (s, args) => requireCapability(s, "garden:write-rows", "record charter sittings") ?? recordSitting(s.scope, s.principal, args))
+  );
+
+  server.registerTool(
+    "garden_record_phase",
+    {
+      title: "Report a charter phase",
+      description:
+        "While you run a charter, call this as you reach and finish each phase (quest = the label garden_record_sitting will use; phase = its position starting at 1). It stores nothing but progress: if this chat stops, the next agent's read of the charter says where the run got to, so it can continue instead of starting over. An unfinished record lapses on its own. Still close the run with garden_record_sitting.",
+      inputSchema: recordPhaseInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:write-rows", "record charter progress") ?? recordPhase(s.scope, s.principal, args))
+  );
+
+  server.registerTool(
+    "garden_open",
+    {
+      title: "Show the user an item in their garden",
+      description:
+        "Ask the user's garden to open an item for them (id from garden_search, garden_list_tree or a result). The user decides how it behaves in Settings → Links & Desktop: Off (you are told to give them the link instead), Ask (their garden asks first) or Always. It only reaches a garden window that is open and in use; otherwise you are told, and should give the user the link. The result says what was sent, never that the item opened — you cannot see that. Don't use it for every answer: only when the user asked to be shown something. With alongside (other item ids that belong with this one, e.g. to compare them or for one project), it instead returns ONE link that opens them all arranged in the workspace, laid out by the user's saved preference (Settings → Links & Desktop → Arrange related items); nothing is sent to their open window.",
+      inputSchema: openInput,
+      annotations: OPEN,
+    },
+    withLinkedSession("reading", async (s, args) => openForUser(s.scope, s.principal, args))
+  );
+
+  server.registerTool(
+    "garden_workspaces",
+    {
+      title: "List the user's workspaces",
+      description:
+        "List the user's workspaces and workbenches with what each is for (its description), so you can open related items in the same workspace: pass an id or exact name from here as workspaceId to garden_open. Main is addressed as \"main\". A workspace the user hid from AI is not listed. A workbench is a folder's own lightweight workspace. This only reads; it opens nothing.",
+      inputSchema: workspacesInput,
+      annotations: READ,
+    },
+    withSession(async (s) => listWorkspacesForAi(s.scope))
   );
 
   // ── Live Demos (LIVE-DEMOS-PLAN §14.3) ───────────────────────────────
@@ -453,6 +620,55 @@ export function createGardenMcpServer(server: McpServer): void {
     withSession(async (s, args) => dependencyStatusTool(s.scope, args))
   );
 
+  // ── n8n Flows (N8N-FOR-USERS-PLAN §0 step 6) ──────────────────────────
+  // Every call acts with the flow owner's OWN n8n key (n8nAuthFor).
+  server.registerTool(
+    "garden_n8n_read",
+    {
+      title: "Read an n8n Flow",
+      description:
+        "Read an n8n Flow's workflow: an outline (nodes and wires), the full n8n JSON (or just the nodes you name), whether it's active, and its version — which garden_n8n_edit needs. Large flows return the outline; then ask for nodes by name.",
+      inputSchema: n8nReadInput,
+      annotations: READ,
+    },
+    withSession(async (s, args) => n8nRead(s.scope, args))
+  );
+
+  server.registerTool(
+    "garden_n8n_edit",
+    {
+      title: "Edit an n8n Flow",
+      description:
+        "Change an n8n Flow authored in n8n: add, update, rename or remove nodes, wire or unwire them, rename the workflow or set its settings — or replace it whole. Ops apply in order to one copy and save once, all or nothing, only if the flow still has expectVersion; otherwise nothing is saved and the current outline comes back. Make only the changes the user asked for. The garden's Webhook trigger must stay (Run starts the flow through it) and a DG callback step should finish the run. An active flow's changes are live at once. Credentials are referenced by id ({type: {id, name}}); this tool can't create or read credential secrets — the user adds those in n8n.",
+      inputSchema: n8nEditInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:workflows", "edit n8n Flows") ?? n8nEdit(s.scope, args))
+  );
+
+  server.registerTool(
+    "garden_n8n_create",
+    {
+      title: "Create an n8n Flow",
+      description:
+        "Create a new n8n Flow in a folder: an n8n workflow in the user's own n8n account, starting with the garden's starter nodes (a Webhook the garden's Run calls, and steps that report back), plus its item in the file tree. Then build it with garden_n8n_edit. Only when the user asks for a new flow.",
+      inputSchema: n8nCreateInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:workflows", "create n8n Flows") ?? n8nCreate(s.scope, args))
+  );
+
+  server.registerTool(
+    "garden_n8n_runs",
+    {
+      title: "See an n8n Flow's recent runs",
+      description: "Recent runs of an n8n Flow, newest first: status, start time, the last node reached, and error messages by node. Node output data isn't returned. Use it to check a change worked, or to find why a run failed.",
+      inputSchema: n8nRunsInput,
+      annotations: READ,
+    },
+    withSession(async (s, args) => n8nRuns(s.scope, args))
+  );
+
   // ── files ─────────────────────────────────────────────────────────────
   server.registerTool(
     "garden_write_note",
@@ -462,8 +678,9 @@ export function createGardenMcpServer(server: McpServer): void {
         "Create a note (omit id; give title and parentId — never the garden root, use garden_list_tree to choose) or write to an existing item. With a note's id this writes the note; with a database, folder, file or chat id it writes that item's notes panel (\"Add notes\" in the app) — the place a summary the USER asked for belongs, where they will read it. AI context is a different slot (garden_update_ai_context). mode append (default) adds markdown at the end and can never lose content. mode replace rewrites the whole document, requires expectUpdatedAt from your last read, and is refused if it would destroy most of it. Leave any ```dg-block fences you read exactly as they were.",
       inputSchema: writeNoteInput,
       annotations: WRITE,
+      _meta: CARD_TOOL_META,
     },
-    withSession(async (s, args) => requireCapability(s, "garden:write-files", "write notes") ?? writeNote(s.scope, args))
+    withCardSession("editing", async (s, args) => requireCapability(s, "garden:write-files", "write notes") ?? writeNote(s.scope, args))
   );
 
   server.registerTool(
@@ -474,7 +691,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: writeCodeInput,
       annotations: WRITE,
     },
-    withSession(async (s, args) => requireCapability(s, "garden:write-files", "write code") ?? writeCode(s.scope, args))
+    withLinkedSession("editing", async (s, args) => requireCapability(s, "garden:write-files", "write code") ?? writeCode(s.scope, args))
   );
 
   server.registerTool(
@@ -485,8 +702,9 @@ export function createGardenMcpServer(server: McpServer): void {
         "Store a file in a folder: base64 for bytes you generated (max 2 MB decoded), or sourceUrl for anything already hosted (the server fetches it, max 25 MB). overwriteContentId replaces an existing file's bytes in place. Text is extracted for search where the format allows. Images and fonts for a Live Demo go here (parentId = a folder inside the demo); a web page you wrote does not — that's a Live Demo (garden_demo_create, garden_demo_write).",
       inputSchema: uploadFileInput,
       annotations: WRITE,
+      _meta: CARD_TOOL_META,
     },
-    withSession(async (s, args) => requireCapability(s, "garden:write-files", "upload files") ?? uploadFile(s.scope, args))
+    withCardSession("editing", async (s, args) => requireCapability(s, "garden:write-files", "upload files") ?? uploadFile(s.scope, args))
   );
 
   server.registerTool(
@@ -496,8 +714,9 @@ export function createGardenMcpServer(server: McpServer): void {
       description: "Create a folder under a parent, or return the existing one with that title.",
       inputSchema: createFolderInput,
       annotations: WRITE,
+      _meta: CARD_TOOL_META,
     },
-    withSession(async (s, args) => requireCapability(s, "garden:write-files", "create folders") ?? createFolder(s.scope, args))
+    withCardSession("editing", async (s, args) => requireCapability(s, "garden:write-files", "create folders") ?? createFolder(s.scope, args))
   );
 
   server.registerTool(
@@ -508,7 +727,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: insertBlockInput,
       annotations: WRITE,
     },
-    withSession(async (s, args) => requireCapability(s, "garden:write-files", "insert blocks") ?? insertBlock(s.scope, args))
+    withLinkedSession("editing", async (s, args) => requireCapability(s, "garden:write-files", "insert blocks") ?? insertBlock(s.scope, args))
   );
 
   server.registerTool(
@@ -519,7 +738,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: updateBlockInput,
       annotations: WRITE,
     },
-    withSession(async (s, args) => requireCapability(s, "garden:write-files", "update blocks") ?? updateBlock(s.scope, args))
+    withLinkedSession("editing", async (s, args) => requireCapability(s, "garden:write-files", "update blocks") ?? updateBlock(s.scope, args))
   );
 
   // ── AI context ────────────────────────────────────────────────────────
@@ -532,7 +751,7 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: updateAiContextInput,
       annotations: WRITE,
     },
-    withSession(async (s, args) => {
+    withLinkedSession("editing", async (s, args) => {
       const gate = requireCapability(s, "garden:write-files", "update AI context");
       if (gate) return gate;
       if (!(await s.scope.nodeInScope(args.id))) return refuse("That item is not reachable with this token.");
@@ -718,6 +937,15 @@ export function createGardenMcpServer(server: McpServer): void {
       const text = s ? await rowResource(s.scope, String(vars.tableId), String(vars.rowId)) : null;
       return text === null ? notFound(uri) : { contents: [{ uri: uri.href, mimeType: "text/markdown", text }] };
     }
+  );
+
+  // The note card's View (MCP-APPS-PLAN §2). Static, versioned, with an explicit
+  // empty CSP: it connects nowhere and loads nothing from outside.
+  server.registerResource(
+    "note-card",
+    NOTE_CARD_URI,
+    { title: "Garden item card", description: "The card a chat shows when a tool names one garden item", mimeType: CARD_MIME, _meta: NOTE_CARD_RESOURCE_META },
+    async (uri) => ({ contents: [{ uri: uri.href, mimeType: CARD_MIME, text: NOTE_CARD_HTML, _meta: NOTE_CARD_RESOURCE_META }] })
   );
 
   // ── prompts ───────────────────────────────────────────────────────────

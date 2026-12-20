@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- thinketh small mark (THINKETH-REBRAND-PLAN.md D5): the tree reduced to a
+       trunk, three branches and coral nodes, for 16–48px where the drawn tree
+       blurs. Larger icons use logo-tree-night-cut.png. -->
+  <rect width="32" height="32" rx="7" fill="#0a0908"/>
+  <g fill="none" stroke="#f5efdc" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16 26.5V9.5"/>
+    <path d="M16 20.5 9.5 14"/>
+    <path d="M16 17.5 22.5 11"/>
+    <path d="M11.5 26.5h9"/>
+  </g>
+  <g fill="#e0a08f">
+    <circle cx="16" cy="8" r="2.6"/>
+    <circle cx="8.6" cy="13.1" r="2.4"/>
+    <circle cx="23.4" cy="10.1" r="2.4"/>
+  </g>
+</svg>

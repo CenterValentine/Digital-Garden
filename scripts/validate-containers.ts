@@ -151,11 +151,19 @@ check("every document kind has its own look, and none borrows the note glyph", (
   }
 });
 check("the tree and People panel honour the rule; the server enforces it", () => {
+  // The tree's icon rules live in ONE module (content-icon.tsx) that the tree
+  // and the tab strip both draw through; FileNode only hands it the node.
   const node = read("components/content/FileNode.tsx");
-  assert.ok(node.includes("customizable && data.customIcon"));
-  assert.ok(node.includes("documentIconFor("));
+  const icon = read("lib/domain/content/content-icon.tsx");
+  assert.ok(icon.includes("customizable && facts.customIcon"));
+  assert.ok(icon.includes("documentIconFor("));
+  assert.ok(node.includes("<ContentIcon facts={iconFactsOf(data)}"));
   assert.equal(node.includes("data.folder?.viewMode"), false, "a folder's view must not pick its icon");
-  assert.ok(read("components/content/people/PeoplePanel.tsx").includes("customizable && content.customIcon"));
+  assert.equal(icon.includes("folder?.viewMode"), false, "a folder's view must not pick its icon");
+  // The people panel no longer keeps its own copy of the rule: it hands the node's icon facts to the shared module.
+  const people = read("components/content/people/PeoplePanel.tsx");
+  assert.ok(people.includes("customIcon={content.customIcon}") && people.includes("<ItemIcon"));
+  assert.equal(people.includes("customizable && content.customIcon"), false, "the people panel must not keep its own custom-icon rule");
   assert.ok(read("app/api/content/content/[id]/route.ts").includes("!supportsCustomIcon(existing)"));
 });
 

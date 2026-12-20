@@ -17,6 +17,8 @@
  */
 
 /** Types we recurse into when flattening (containers of more content). */
+import { iconFactsOf, type ContentIconFacts } from "./content-icon-facts";
+
 const RECURSE_TYPES = new Set(["folder", "note"]);
 
 /** Folders are the browse structure; they appear whether or not they can be picked. */
@@ -28,6 +30,13 @@ export interface TreeNodeLite {
   contentType: string;
   treeNodeKind?: string;
   note?: unknown;
+  // What an item's icon is chosen from (content-icon-facts.ts). The tree API
+  // sends these on every node; a picker row looks like the file tree's row.
+  customIcon?: string | null;
+  iconColor?: string | null;
+  file?: { fileName?: string | null; mimeType?: string | null } | null;
+  visualization?: { engine?: string | null } | null;
+  shortcut?: { targetId: string | null; targetDeleted: boolean; targetContentType: string | null } | null;
   /** ISO string over the wire — read to derive "where you last created". */
   createdAt?: string | Date;
   children?: TreeNodeLite[];
@@ -43,6 +52,8 @@ export interface FlatRow {
   id: string;
   title: string;
   contentType: string;
+  /** What the row's icon is drawn from (the same rules as the file tree). */
+  icon?: ContentIconFacts;
   depth: number;
   hasNote: boolean;
   /**
@@ -91,6 +102,7 @@ export function flattenEligible(
         id: node.id,
         title: node.title,
         contentType: node.contentType,
+        icon: iconFactsOf(node),
         depth,
         hasNote: Boolean(node.note),
         pickable,

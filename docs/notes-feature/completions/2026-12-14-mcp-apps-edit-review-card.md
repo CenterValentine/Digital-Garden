@@ -1,0 +1,6 @@
+---
+date: 2026-12-14
+branch: feat/mcp-apps
+---
+
+**December 14, 2026** *(branch `feat/mcp-apps`; `mcp:apps:check` extended (29 more mutants, 28 caught and one equivalent), `mcp-apps:smoke` extended; MCP-APPS-PLAN §2.3, P2b)* — **The edit review card.** After an AI edits one of your notes, the card now says what it did (appended or replaced, and how many blocks), shows the text it added, and offers **Keep** or **Revert**. Revert puts the note back to its earlier text, but only while the earlier copy is still kept (one day) and only while the note still reads exactly as the AI left it, so it can never wipe something you typed afterwards; a revert that would cut most of the note is refused and points you to the app's history. It is the same card as the note card (a tool can link to only one view), driven by facts in the result's `_meta` that the model never reads, and an app-only `garden_revert_edit` tool. The "did the user edit since" test compares the note's text rather than its content stamp, because a note open in an editor is re-stamped seconds after the AI writes and a stamp compare would have refused nearly every revert. Not verified against a live collaborative document. Owner smoke on production owed (BACKLOG).

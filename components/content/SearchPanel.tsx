@@ -18,15 +18,15 @@
 
 "use client";
 
-import { useEffect, useState, useCallback, useRef, type ComponentType } from "react";
-import * as LucideIcons from "lucide-react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useSearchStore } from "@/state/search-store";
 import { useContentStore } from "@/state/content-store";
 import { useTreeStateStore } from "@/state/tree-state-store";
 import { parseSearchResults } from "@/lib/domain/search/filters";
 import type { SearchResult } from "@/lib/domain/search/filters";
-import { getContentTypeIcon, type ContentType } from "@/lib/domain/content/types";
+import type { ContentType } from "@/lib/domain/content/types";
 import { clientLogger } from "@/lib/core/logger/client";
+import { ItemIcon } from "@/components/content/ItemIcon";
 
 /**
  * Leading icon for a result row — the same vocabulary as the file tree:
@@ -34,23 +34,7 @@ import { clientLogger } from "@/lib/core/logger/client";
  * (D6 "all distinct"), folders keeping their gold accent.
  */
 function ResultIcon({ result }: { result: SearchResult }) {
-  if (result.charter) {
-    return (
-      <LucideIcons.ScrollText className="h-4 w-4 shrink-0 text-indigo-500 dark:text-indigo-400" />
-    );
-  }
-  const Icon =
-    (
-      LucideIcons as unknown as Record<
-        string,
-        ComponentType<{ className?: string }> | undefined
-      >
-    )[getContentTypeIcon(result.type)] ?? LucideIcons.File;
-  const color =
-    result.type === "folder"
-      ? "text-gold-primary"
-      : "text-gray-500 dark:text-gray-400";
-  return <Icon className={`h-4 w-4 shrink-0 ${color}`} />;
+  return <ItemIcon id={result.id} contentType={result.type} charter={result.charter} />;
 }
 
 export function SearchPanel() {

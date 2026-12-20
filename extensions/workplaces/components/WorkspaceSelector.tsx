@@ -1,19 +1,16 @@
 "use client";
 
 import {
-  createElement,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
-import * as LucideIcons from "lucide-react";
+import { createPortal } from "react-dom";
 import {
-  Briefcase,
   ChevronDown,
   ChevronRight,
   Copy,
-  Eye,
   Folder,
   Loader2,
   Plus,
@@ -21,6 +18,20 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  MENU_HEADING_CLASS,
+  MENU_SURFACE_CLASS,
+  TAB_COUNT_CHIP_CLASS,
+  TabCountChip,
+  ViewEye,
+  getWorkspaceDisplayName,
+  getWorkspaceIconValue,
+  getWorkspaceTabCount,
+  isWorkspaceNamePending,
+  renderWorkspaceIcon,
+  renderWorkspaceName,
+  workspaceRowToneClass,
+} from "./workspace-row-parts";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,6 +45,10 @@ import {
   normalizeWorkbenchSettings,
   resolveFolderOrder,
 } from "@/extensions/workplaces/server/types";
+import {
+  HIDDEN_FROM_AI_KEY,
+  isHiddenFromAi,
+} from "@/extensions/workplaces/server/ai-visibility-pure";
 import { useContentStore } from "@/state/content-store";
 import { formatRelativeTime } from "@/lib/core/format-relative-time";
 import {
@@ -184,24 +199,6 @@ function markExpirationWarningSeen(workspaceId: string, expiresAt: string) {
   );
 }
 
-/**
- * How many distinct tabs a workspace holds.
- *
- * Unions the legacy pane snapshot with membership (R1 truth): surfaces that
- * don't write the blob — the extension panel — land only in membership, while
- * a workspace last saved by an older client may have only the blob. Counting
- * either alone under-reports depending on which surface touched it last.
- *
- * De-duped by id, since a tab open in two panes is one piece of content.
- */
-function getWorkspaceTabCount(workspace: ContentWorkspaceResponse): number {
-  const ids = new Set<string>();
-  for (const pane of Object.values(workspace.paneState.paneTabContentIds)) {
-    for (const id of pane?.contentIds ?? []) ids.add(id);
-  }
-  for (const id of workspace.membershipContentIds ?? []) ids.add(id);
-  return ids.size;
-}
 
 /**
  * Best available "last opened" signal, absent a dedicated column.
@@ -221,8 +218,6 @@ function getLastActiveAt(workspace: ContentWorkspaceResponse): number {
   return newest;
 }
 
-const TAB_COUNT_CHIP_CLASS =
-  "shrink-0 rounded-full px-1 text-[9px] leading-[1.4] tabular-nums";
 
 /** Which edge of the hovered row the dragged item would land on. */
 type DropEdge = "before" | "after";
@@ -331,8 +326,6 @@ const PANEL_DEPTH_CLASS = [
   "bg-[#F6F1E7]/95 dark:bg-[#2A2724]/95",
 ];
 
-const MENU_HEADING_CLASS =
-  "px-1.5 pb-0.5 pt-1 text-[9px] font-semibold uppercase leading-none tracking-[0.18em] text-gray-500";
 
 function clampDormantDays(value: string): number {
   const parsed = Number.parseInt(value, 10);
@@ -362,19 +355,6 @@ function collectFolderOptions(nodes: TreeNode[], parentPath = "") {
   return folders;
 }
 
-function getWorkspaceDisplayName(workspace: ContentWorkspaceResponse | null) {
-  return workspace?.name?.trim() || "";
-}
-
-function isWorkspaceNamePending(workspace: ContentWorkspaceResponse | null) {
-  const name = workspace?.name?.trim() ?? "";
-  return name.length === 0 || name === "Untitled Workspace";
-}
-
-function getWorkspaceIconValue(workspace: ContentWorkspaceResponse | null) {
-  const icon = workspace?.settings.workspaceIcon;
-  return typeof icon === "string" && icon.trim() ? icon.trim() : null;
-}
 
 function getWorkspaceDescription(workspace: ContentWorkspaceResponse | null) {
   const description = workspace?.settings.workspaceDescription;
@@ -383,25 +363,6 @@ function getWorkspaceDescription(workspace: ContentWorkspaceResponse | null) {
     : "";
 }
 
-function renderWorkspaceIcon(iconValue: string | null, className = "h-4 w-4") {
-  if (iconValue?.startsWith("emoji:")) {
-    return (
-      <span className={`inline-flex items-center justify-center ${className}`}>
-        {iconValue.replace("emoji:", "")}
-      </span>
-    );
-  }
-
-  if (iconValue?.startsWith("lucide:")) {
-    const iconName = iconValue.replace("lucide:", "");
-    const Icon = (LucideIcons as unknown as Record<string, unknown>)[iconName];
-    if (Icon) {
-      return createElement(Icon as never, { className });
-    }
-  }
-
-  return createElement(Briefcase, { className, "aria-hidden": true });
-}
 
 export function WorkspaceSelector() {
   const workspaces = useWorkspaceStore((state) => state.workspaces);
@@ -497,6 +458,7 @@ export function WorkspaceSelector() {
   const [draftWorkbenchesEnabled, setDraftWorkbenchesEnabled] = useState(true);
   const [draftDormantClearoutDays, setDraftDormantClearoutDays] = useState("30");
   const [draftWorkbenchDepth, setDraftWorkbenchDepth] = useState("1");
+  const [draftHiddenFromAi, setDraftHiddenFromAi] = useState(false);
   const [folderOptions, setFolderOptions] = useState<FolderOption[]>([]);
   const [draggedWorkspaceId, setDraggedWorkspaceId] = useState<string | null>(
     null,
@@ -648,6 +610,7 @@ export function WorkspaceSelector() {
     setDraftWorkbenchesEnabled(workbenchSettings.enabled);
     setDraftDormantClearoutDays(String(workbenchSettings.dormantClearoutDays));
     setDraftWorkbenchDepth(String(workbenchSettings.maxDepth));
+    setDraftHiddenFromAi(isHiddenFromAi(settingsWorkspace.settings));
   }, [settingsOpen, settingsWorkspace]);
 
   useEffect(() => {
@@ -1032,22 +995,6 @@ export function WorkspaceSelector() {
     return lines.join("\n");
   };
 
-  const renderWorkspaceName = (
-    workspace: ContentWorkspaceResponse | null,
-    className: string,
-  ) => {
-    if (!workspace || isWorkspaceNamePending(workspace)) {
-      return (
-        <span
-          className={`inline-block h-[0.9em] rounded-full bg-black/10 animate-pulse dark:bg-white/10 ${className}`}
-        />
-      );
-    }
-
-    return (
-      <span className={className}>{getWorkspaceDisplayName(workspace)}</span>
-    );
-  };
 
   const openWorkspaceIconPicker = (target: HTMLElement) => {
     const rect = target.getBoundingClientRect();
@@ -1253,12 +1200,17 @@ export function WorkspaceSelector() {
     }
     setIsSavingSettings(true);
     try {
+      // Visible is the default: the key is written only while it is hidden, so a
+      // workspace that was never hidden (or was un-hidden) stores nothing.
+      const { [HIDDEN_FROM_AI_KEY]: _previouslyHidden, ...otherSettings } =
+        settingsWorkspace.settings;
       await updateWorkspace(settingsWorkspace.id, {
         name: draftName,
         expiresAt: fromDatetimeLocalValue(draftExpiresAt),
         viewRootContentId: draftIsView ? draftViewRootContentId : null,
         settings: {
-          ...settingsWorkspace.settings,
+          ...otherSettings,
+          ...(draftHiddenFromAi ? { [HIDDEN_FROM_AI_KEY]: true } : {}),
           workspaceDescription: draftDescription.trim() || null,
           workspaceIcon: draftWorkspaceIcon,
           workbenches: {
@@ -1411,7 +1363,7 @@ export function WorkspaceSelector() {
               setQuickIconTarget(null);
             }
           }}
-          className="min-w-72 border-white/10 bg-white/95 text-gray-900 shadow-lg backdrop-blur-sm dark:bg-gray-900/95 dark:text-gray-100"
+          className={`min-w-72 ${MENU_SURFACE_CLASS}`}
         >
           {/* Half-step toward the WORKBENCHES header's compaction, not all
               the way: py-1.5 -> py-1 and leading-tight rather than
@@ -1430,6 +1382,10 @@ export function WorkspaceSelector() {
             const isEditing = workspace.id === editingWorkspaceId;
             const isDragged = workspace.id === draggedWorkspaceId;
             const isDropTarget = workspace.id === dropTargetWorkspaceId;
+            const tabCount =
+              workspace.id === activeWorkspace?.id
+                ? liveTabCount
+                : getWorkspaceTabCount(workspace);
 
             return (
               <DropdownMenuItem
@@ -1571,13 +1527,9 @@ export function WorkspaceSelector() {
                 }}
                 className={`group gap-1 pr-1 ${density.row} ${density.text} ${
                   workspace.isMain ? "" : "cursor-grab active:cursor-grabbing"
-                } ${
-                  workspace.isView
-                    ? `border-l-2 pl-1 ${isActive ? "border-gold-dark" : "border-gold-primary/35"}`
-                    : "pl-1.5"
-                } ${
+                } ${workspaceRowToneClass(workspace.isView, isActive)} ${
                   isActive
-                    ? "bg-gold-dark/50 text-gray-900 shadow-[inset_0_0_0_1px_rgba(184,150,90,0.55)] focus:bg-gold-dark/60 focus:text-gray-900 dark:text-white dark:focus:text-white"
+                    ? "focus:bg-gold-dark/60 focus:text-gray-900 dark:focus:text-white"
                     : "focus:bg-gold-primary/15 focus:text-gray-900 dark:focus:text-white"
                 } ${isDragged ? "opacity-40" : ""} ${
                   isDropTarget && !isDragged
@@ -1623,41 +1575,17 @@ export function WorkspaceSelector() {
                     </span>
 
                     {renderWorkspaceName(workspace, "min-w-0 flex-1 truncate")}
-                    {(() => {
-                      const count =
-                        workspace.id === activeWorkspace?.id
-                          ? liveTabCount
-                          : getWorkspaceTabCount(workspace);
-                      // A workspace with nothing open shows nothing: "0" is
-                      // noise on a freshly created or reset workspace.
-                      if (count === 0) return null;
-                      return (
-                        <span
-                          title={[
-                            `${count} open ${count === 1 ? "tab" : "tabs"}`,
-                            lastOpenedLine(workspace),
-                          ]
-                            .filter(Boolean)
-                            .join("\n")}
-                          className={`${TAB_COUNT_CHIP_CLASS} ${
-                            isActive
-                              ? "bg-black/10 text-gray-800 dark:bg-white/20 dark:text-white"
-                              : "bg-black/[0.06] text-gray-500 dark:bg-white/10 dark:text-gray-400"
-                          }`}
-                        >
-                          {count}
-                        </span>
-                      );
-                    })()}
-                    {workspace.isView ? (
-                      <Eye
-                        className={`h-3 w-3 shrink-0 ${
-                          isActive
-                            ? "text-gray-800 dark:text-white"
-                            : "text-gold-primary/70"
-                        }`}
-                      />
-                    ) : null}
+                    <TabCountChip
+                      count={tabCount}
+                      isActive={isActive}
+                      title={[
+                        `${tabCount} open ${tabCount === 1 ? "tab" : "tabs"}`,
+                        lastOpenedLine(workspace),
+                      ]
+                        .filter(Boolean)
+                        .join("\n")}
+                    />
+                    {workspace.isView ? <ViewEye isActive={isActive} /> : null}
                     <button
                       type="button"
                       data-workspace-settings="true"
@@ -1799,7 +1727,14 @@ export function WorkspaceSelector() {
         />
       ) : null}
 
-      {workspaceContextMenu ? (
+      {/* Both floating menus below are PORTALED to <body>. They are `fixed`, but
+          a fixed element's z-index only counts inside its nearest stacking
+          context — and the right sidebar (a transformed, sliding panel) forms
+          one that paints over this selector's, so a flyout opened near the right
+          edge was cut off by the sidebar however high its z-index was. The root
+          dropdown escapes the same way through Radix's own portal. */}
+      {workspaceContextMenu && typeof document !== "undefined"
+        ? createPortal(
         <div
           data-workspace-context="true"
           className="fixed z-[70] min-w-52 overflow-hidden rounded-xl border border-white/10 bg-white/95 p-1 text-sm text-gray-900 shadow-2xl backdrop-blur-sm dark:bg-gray-950/95 dark:text-white"
@@ -1821,11 +1756,13 @@ export function WorkspaceSelector() {
             <Copy className="h-4 w-4" />
             <span>Duplicate this workspace</span>
           </button>
-        </div>
-      ) : null}
+        </div>,
+        document.body
+      )
+        : null}
 
-      {workbenchMenu
-        ? (() => {
+      {workbenchMenu && typeof document !== "undefined"
+        ? createPortal((() => {
             const parentWorkspace =
               workspaces.find(
                 (candidate) => candidate.id === workbenchMenu.workspaceId,
@@ -2135,7 +2072,7 @@ export function WorkspaceSelector() {
                 </div>
               );
             });
-          })()
+          })(), document.body)
         : null}
 
       <Dialog
@@ -2252,7 +2189,7 @@ export function WorkspaceSelector() {
                         setDraftDescription(event.target.value)
                       }
                       rows={3}
-                      placeholder="Optional workspace description shown on hover."
+                      placeholder="Optional. Shown on hover, and readable by AI so it can keep related items in the right workspace."
                       className="mt-1 w-full rounded-md border border-black/10 bg-white/70 px-3 py-2 text-sm outline-none focus:border-gold-primary dark:border-white/10 dark:bg-white/5"
                     />
                   </label>
@@ -2448,6 +2385,26 @@ export function WorkspaceSelector() {
                       )}
                     </div>
                   )}
+
+                  <div className="flex items-start justify-between gap-4 rounded-md border border-black/10 p-3 text-sm dark:border-white/10">
+                    <div>
+                      <div className="font-medium">Hide from AI</div>
+                      <div className="text-xs text-gray-500">
+                        Leaves this workspace, its description
+                        {!settingsWorkspace.isMain ? " and its workbenches" : ""}{" "}
+                        out of what connected AI assistants can see, so they
+                        won&apos;t choose it to open things in. Its notes are
+                        not hidden; mark a note private for that.
+                      </div>
+                    </div>
+                    <Switch
+                      checked={draftHiddenFromAi}
+                      disabled={isSavingSettings}
+                      onCheckedChange={(checked) =>
+                        setDraftHiddenFromAi(Boolean(checked))
+                      }
+                    />
+                  </div>
                 </div>
               )}
               </div>

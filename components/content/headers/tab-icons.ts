@@ -20,9 +20,10 @@ import type { LucideIcon } from "lucide-react";
 /**
  * Canonical content-type → icon mapping for workspace tabs.
  *
- * This is the single source of truth: the tab strip and the workspace
- * tab-filter affordances both render from it, so changing an icon here
- * changes it everywhere at once.
+ * The workspace tab-filter affordances render from it, and it is the
+ * fallback for a tab whose item the file tree has not loaded. What a tab
+ * normally shows is the item's own icon, the same as the tree
+ * (TabIcon.tsx, lib/domain/content/content-icon.tsx).
  */
 export function getTabIcon(contentType: string | null): LucideIcon {
   switch (contentType) {

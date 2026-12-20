@@ -15,6 +15,7 @@ import { Button } from "@/components/client/ui/button";
 import { Check, ChevronDown, ChevronRight, Pencil, Star, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { HostManagement } from "@/components/settings/sites/HostManagement";
+import { SiteCrawlerSettings } from "@/components/settings/sites/SiteCrawlerSettings";
 
 type SiteRow = {
   id: string;
@@ -50,6 +51,7 @@ export default function SitesSettingsPage() {
 
   // Expanded host-management section per tenant
   const [hostsExpandedId, setHostsExpandedId] = useState<string | null>(null);
+  const [crawlersExpandedId, setCrawlersExpandedId] = useState<string | null>(null);
 
   const loadSites = useCallback(async () => {
     setIsLoading(true);
@@ -355,6 +357,22 @@ export default function SitesSettingsPage() {
                         )}
                         Hosts
                       </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCrawlersExpandedId(
+                            crawlersExpandedId === site.id ? null : site.id,
+                          )
+                        }
+                        className="text-xs text-black/60 dark:text-white/60 hover:text-black/90 dark:hover:text-white/90 px-2 py-1 rounded hover:bg-black/5 dark:hover:bg-white/5 flex items-center gap-1"
+                      >
+                        {crawlersExpandedId === site.id ? (
+                          <ChevronDown className="h-3 w-3" />
+                        ) : (
+                          <ChevronRight className="h-3 w-3" />
+                        )}
+                        Search &amp; AI
+                      </button>
                       {!isPrimary && (
                         <button
                           type="button"
@@ -391,6 +409,11 @@ export default function SitesSettingsPage() {
                   {hostsExpandedId === site.id && (
                     <div className="basis-full">
                       <HostManagement tenantId={site.id} tenantSlug={site.slug} />
+                    </div>
+                  )}
+                  {crawlersExpandedId === site.id && (
+                    <div className="basis-full">
+                      <SiteCrawlerSettings tenantId={site.id} />
                     </div>
                   )}
                 </li>

@@ -14,8 +14,7 @@ import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { NavigationHistoryItem } from "@/state/navigation-history-store";
 import { calculateMenuPosition } from "@/lib/core/menu-positioning";
-import { getContentTypeIcon, type ContentType } from "@/lib/domain/content/types";
-import * as LucideIcons from "lucide-react";
+import { ItemIcon } from "@/components/content/ItemIcon";
 
 interface PreviewSnippet {
   id: string;
@@ -110,12 +109,6 @@ export function NavigationHistoryDropdown({
     ? { visibility: "hidden" as const, position: "fixed" as const, left: 0, top: 0 }
     : { position: "fixed" as const, left: `${menuPosition.x}px`, top: `${menuPosition.y}px`, zIndex: 9999 };
 
-  const getIcon = (contentType?: string) => {
-    if (!contentType) return <div className="h-4 w-4" />;
-    const iconName = getContentTypeIcon(contentType as ContentType);
-    const LucideIcon = (LucideIcons as unknown as Record<string, React.ComponentType<{ className?: string }> | undefined>)[iconName];
-    return LucideIcon ? <LucideIcon className="h-4 w-4 text-gray-600 dark:text-gray-400" /> : <div className="h-4 w-4" />;
-  };
 
   const menuContent = (
     <div
@@ -155,7 +148,11 @@ export function NavigationHistoryDropdown({
                   className="w-full px-3 py-2 flex items-start gap-2 hover:bg-black/[0.03] dark:bg-white/5 transition-colors text-left"
                 >
                   <div className="flex-shrink-0 mt-0.5">
-                    {getIcon(item.contentType)}
+                    {item.contentType ? (
+                      <ItemIcon id={item.contentId} contentType={item.contentType} />
+                    ) : (
+                      <div className="h-4 w-4" />
+                    )}
                   </div>
 
                   <div className="flex-1 min-w-0">

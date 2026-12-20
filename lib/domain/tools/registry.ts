@@ -40,9 +40,12 @@ const TOOL_REGISTRY: ToolDefinition[] = [
     iconOnly: true,
   },
   {
+    // Renders as the Copy menu (CopyMenuButton): click = link / ID options,
+    // press and hold = copy the link. The id stays — the handler map in
+    // MainPanelContent keys off it.
     id: "copy-link",
-    label: "Copy Link",
-    iconName: "Link2",
+    label: "Copy",
+    iconName: "Copy",
     surfaces: ["toolbar"],
     contentTypes: "all",
     order: 30,

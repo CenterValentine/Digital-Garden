@@ -23,6 +23,16 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  // One worker for "Collecting page data" (and static generation) instead of
+  // the default cpus-1. Each worker loads the whole server module graph, so
+  // on Vercel's 8 GB builder three of them plus the main process ran out of
+  // memory: #360's preview (2026-12-14) and its production build of 2e8d1f90
+  // (2026-12-15: NEXT_NO_ROUTES_MANIFEST after 16m, with an OOM event) both
+  // stalled silently at that step. One worker trades a little build time for
+  // a bounded peak; applied everywhere so local builds still predict Vercel.
+  experimental: {
+    cpus: 1,
+  },
   // Exclude native modules from server component bundling (Next.js 16+)
   serverExternalPackages: [
     // FFmpeg packages (video processing)
@@ -61,6 +71,16 @@ const nextConfig: NextConfig = {
       ];
     }
     return config;
+  },
+  // `/<path>/<slug>.md` is the Markdown alternate of a published page for AI
+  // readers (MCP-APPS-PLAN §8). The route 404s on any host that serves no
+  // published site, and for anything that isn't a published item.
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: "/:path+.md", destination: "/api/public/markdown/:path+" },
+      ],
+    };
   },
   // Security headers for visualization iframes
   async headers() {
