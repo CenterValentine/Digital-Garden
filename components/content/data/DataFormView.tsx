@@ -255,7 +255,7 @@ export function DataFormView({
           type="button"
           onClick={submit}
           disabled={busy}
-          className="rounded bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-40"
+          className="rounded bg-primary-fill px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-40"
         >
           {busy ? "Adding…" : "Add row"}
         </button>

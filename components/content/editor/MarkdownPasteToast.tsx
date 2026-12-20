@@ -44,7 +44,7 @@ export function MarkdownPasteToast({
         <button
           type="button"
           onClick={onConvert}
-          className="rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
+          className="rounded-md bg-primary-fill px-2.5 py-1 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
         >
           Paste as Markdown
         </button>

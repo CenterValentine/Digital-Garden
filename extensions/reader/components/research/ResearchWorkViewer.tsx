@@ -87,7 +87,7 @@ export function ResearchWorkViewer({ contentId }: { contentId: string }) {
             <button
               type="button"
               onClick={() => setReading((value) => !value)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary-fill px-3 text-xs font-medium text-primary-foreground"
             >
               <BookOpen className="h-3.5 w-3.5" />
               {reading ? "Hide the copy" : "Read here"}

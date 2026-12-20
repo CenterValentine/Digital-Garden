@@ -240,7 +240,7 @@ export function DataFilterBar({ view, columns, canWrite, onSave, onSaveSorts, ha
               type="button"
               disabled={!canWrite || locked || draft === null}
               onClick={() => void save()}
-              className="rounded bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground disabled:opacity-40"
+              className="rounded bg-primary-fill px-2.5 py-1 text-xs font-medium text-primary-foreground disabled:opacity-40"
             >
               Apply
             </button>
@@ -572,7 +572,7 @@ function SortButton({ view, columns, canWrite, onSave }: SortButtonProps) {
               type="button"
               disabled={!canWrite || locked || draft === null}
               onClick={() => void apply()}
-              className="rounded bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground disabled:opacity-40"
+              className="rounded bg-primary-fill px-2.5 py-1 text-xs font-medium text-primary-foreground disabled:opacity-40"
             >
               Apply
             </button>

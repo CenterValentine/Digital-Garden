@@ -478,7 +478,7 @@ function ViewMenu({
           type="button"
           disabled={!name.trim() || name.trim() === view.name || locked}
           onClick={() => void run(() => onUpdate(view.id, { name: name.trim() }))}
-          className="flex items-center gap-1 rounded bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground disabled:opacity-40"
+          className="flex items-center gap-1 rounded bg-primary-fill px-2.5 py-1 text-xs font-medium text-primary-foreground disabled:opacity-40"
         >
           <Check className="h-3 w-3" />
           Save

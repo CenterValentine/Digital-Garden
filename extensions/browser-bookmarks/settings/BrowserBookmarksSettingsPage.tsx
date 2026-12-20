@@ -1012,7 +1012,7 @@ export default function BrowserBookmarksSettingsPage() {
               {loading ? null : !currentTrustedInstall ? (
                 <button
                   onClick={handleTrustCurrentInstall}
-                  className="rounded-lg bg-primary px-4 py-2 text-primary-foreground"
+                  className="rounded-lg bg-primary-fill px-4 py-2 text-primary-foreground"
                 >
                   Trust This Browser Extension
                 </button>
@@ -1407,7 +1407,7 @@ export default function BrowserBookmarksSettingsPage() {
           <button
             onClick={handleCreateConnection}
             disabled={!canCreateConnection}
-            className="rounded-lg bg-primary px-4 py-2 text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg bg-primary-fill px-4 py-2 text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
           >
             Create Connection
           </button>

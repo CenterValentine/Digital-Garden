@@ -576,7 +576,7 @@ export function AddColumnPanel({
               (isDerived && !throughRelationId) ||
               (needsTargetColumn && !targetColumnId)
             }
-            className="rounded bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground disabled:opacity-40"
+            className="rounded bg-primary-fill px-2.5 py-1 text-xs font-medium text-primary-foreground disabled:opacity-40"
           >
             Add
           </button>
@@ -1443,7 +1443,7 @@ export function ColumnEditForm({
                   type="button"
                   onClick={addBulk}
                   disabled={!bulkText.trim()}
-                  className="rounded bg-primary px-2 py-1 text-[11px] font-medium text-primary-foreground disabled:opacity-40"
+                  className="rounded bg-primary-fill px-2 py-1 text-[11px] font-medium text-primary-foreground disabled:opacity-40"
                 >
                   Add all
                 </button>
@@ -1568,7 +1568,7 @@ export function ColumnEditForm({
           type="button"
           onClick={save}
           disabled={!name.trim() || busy}
-          className="flex items-center gap-1 rounded bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground disabled:opacity-40"
+          className="flex items-center gap-1 rounded bg-primary-fill px-2.5 py-1 text-xs font-medium text-primary-foreground disabled:opacity-40"
         >
           <Check className="h-3 w-3" />
           Save

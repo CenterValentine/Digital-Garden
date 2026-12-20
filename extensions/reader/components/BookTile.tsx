@@ -100,7 +100,7 @@ export function BookTile({
               setAdding(false);
             }
           }}
-          className={`absolute right-1.5 top-1.5 rounded-full bg-primary p-1.5 text-primary-foreground shadow transition-opacity ${
+          className={`absolute right-1.5 top-1.5 rounded-full bg-primary-fill p-1.5 text-primary-foreground shadow transition-opacity ${
             adding ? "opacity-100" : "opacity-0 focus:opacity-100 group-hover:opacity-100"
           }`}
         >

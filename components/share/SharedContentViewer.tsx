@@ -382,7 +382,7 @@ export function SharedContentViewer({ content }: SharedContentViewerProps) {
               {content.canEdit || !content.isSignedIn ? (
                 <Link
                   href={content.canEdit ? editHref : signInHref}
-                  className="inline-flex h-10 shrink-0 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90"
+                  className="inline-flex h-10 shrink-0 items-center justify-center rounded-md bg-primary-fill px-4 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary-fill/90"
                 >
                   {content.canEdit ? "Open in editor" : "Sign in to edit"}
                 </Link>

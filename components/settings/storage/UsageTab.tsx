@@ -99,7 +99,7 @@ export function StorageUsageTab() {
                 </p>
                 <button
                   onClick={handleUpgrade}
-                  className="mt-2 px-4 py-2 text-sm rounded-lg bg-primary hover:bg-primary/90 transition-colors font-medium"
+                  className="mt-2 px-4 py-2 text-sm rounded-lg bg-primary-fill hover:bg-primary-fill/90 transition-colors font-medium"
                 >
                   Upgrade to Pro
                 </button>
@@ -122,7 +122,7 @@ export function StorageUsageTab() {
         <div className="space-y-3">
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-3">
-              <div className="w-2 h-2 rounded-full bg-primary" />
+              <div className="w-2 h-2 rounded-full bg-primary-fill" />
               <span className="text-sm">Cloudflare R2</span>
             </div>
             <span className="text-sm font-mono text-muted-foreground">

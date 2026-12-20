@@ -323,7 +323,7 @@ export function PageTemplateEditorDialog({
               <button
                 onClick={() => void handleSave()}
                 disabled={isSaving || isLoading || !title.trim()}
-                className="flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs text-white transition-colors hover:bg-primary/90 disabled:opacity-50"
+                className="flex items-center gap-1.5 rounded-md bg-primary-fill px-3 py-1.5 text-xs text-white transition-colors hover:bg-primary-fill/90 disabled:opacity-50"
               >
                 <Save className="h-3.5 w-3.5" />
                 {isSaving ? "Saving..." : "Save (⌘S)"}

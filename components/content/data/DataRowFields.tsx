@@ -339,7 +339,7 @@ export function FieldInput({
               type="button"
               onClick={() => void submitNewOption((id) => onCommit(id))}
               disabled={!newOptionLabel.trim()}
-              className="shrink-0 rounded bg-primary px-2 py-1 text-[11px] font-medium text-primary-foreground disabled:opacity-40"
+              className="shrink-0 rounded bg-primary-fill px-2 py-1 text-[11px] font-medium text-primary-foreground disabled:opacity-40"
             >
               Add
             </button>
@@ -434,7 +434,7 @@ export function FieldInput({
                     )
                   }
                   disabled={!newOptionLabel.trim()}
-                  className="shrink-0 rounded bg-primary px-2 py-1 text-[11px] font-medium text-primary-foreground disabled:opacity-40"
+                  className="shrink-0 rounded bg-primary-fill px-2 py-1 text-[11px] font-medium text-primary-foreground disabled:opacity-40"
                 >
                   Add
                 </button>

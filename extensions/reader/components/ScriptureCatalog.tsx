@@ -144,7 +144,7 @@ export function ScriptureCatalog() {
                             `${item.title} added to your menu`
                           )
                         }
-                        className={`${action} bg-primary text-primary-foreground`}
+                        className={`${action} bg-primary-fill text-primary-foreground`}
                       >
                         {busy === item.id ? (item.installed ? "Adding…" : "Loading text…") : "Add"}
                       </button>

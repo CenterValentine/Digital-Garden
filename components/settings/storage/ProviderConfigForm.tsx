@@ -313,7 +313,7 @@ export function ProviderConfigForm({ provider, onSuccess, onCancel }: ProviderCo
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 px-4 py-2 text-sm rounded-lg bg-primary hover:bg-primary/90 transition-colors font-medium disabled:opacity-50"
+            className="flex-1 px-4 py-2 text-sm rounded-lg bg-primary-fill hover:bg-primary-fill/90 transition-colors font-medium disabled:opacity-50"
           >
             {loading ? "Saving..." : "Save Configuration"}
           </button>

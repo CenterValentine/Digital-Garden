@@ -86,7 +86,7 @@ export function ResearchWorkPanel({ node }: { node?: ResearchWorkNodeDto } = {})
             type="button"
             onClick={() => void addWorkToFolder(work, { open: true, again: isSaved })}
             className={`inline-flex h-8 items-center gap-1.5 rounded px-3 text-xs font-medium ${
-              isSaved ? "border border-black/10 dark:border-white/15" : "bg-primary text-primary-foreground"
+              isSaved ? "border border-black/10 dark:border-white/15" : "bg-primary-fill text-primary-foreground"
             }`}
           >
             <Plus className="h-3.5 w-3.5" /> {isSaved ? "Add another" : "Add and open"}
@@ -95,7 +95,7 @@ export function ResearchWorkPanel({ node }: { node?: ResearchWorkNodeDto } = {})
             <button
               type="button"
               onClick={() => openSavedRef(savedRefs[0], work.title)}
-              className="inline-flex h-8 items-center gap-1.5 rounded bg-primary px-3 text-xs font-medium text-primary-foreground"
+              className="inline-flex h-8 items-center gap-1.5 rounded bg-primary-fill px-3 text-xs font-medium text-primary-foreground"
               title={`Already in ${savedWhere(savedRefs)}`}
             >
               Open

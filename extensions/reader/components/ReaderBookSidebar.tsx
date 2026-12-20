@@ -64,7 +64,7 @@ export function ReaderBookSidebar({
           >
             <Icon className="h-4 w-4" />
             {id === "notes" && book.annotations.length > 0 && (
-              <span className="absolute right-[calc(50%-18px)] top-1 rounded-full bg-primary px-1 text-[9px] leading-tight text-primary-foreground">
+              <span className="absolute right-[calc(50%-18px)] top-1 rounded-full bg-primary-fill px-1 text-[9px] leading-tight text-primary-foreground">
                 {book.annotations.length}
               </span>
             )}
