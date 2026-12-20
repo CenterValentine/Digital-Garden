@@ -30,8 +30,24 @@ const nextConfig: NextConfig = {
   // (2026-12-15: NEXT_NO_ROUTES_MANIFEST after 16m, with an OOM event) both
   // stalled silently at that step. One worker trades a little build time for
   // a bounded peak; applied everywhere so local builds still predict Vercel.
+  //
+  // Source maps are OFF for the build by default. Turbopack builds them for
+  // every server chunk (a measured production build wrote 339 MB of `.map`
+  // files for ~104 MB of source) and Next's own memory guide lists source maps
+  // as a build-memory lever. The cost: server stack traces in Vercel logs point
+  // into minified chunks. To diagnose a production error, set
+  // TURBOPACK_SOURCE_MAPS=1 on that build (Vercel project env var for a preview
+  // deploy, or on the command line locally), then turn it back off.
+  //
+  // If Vercel builds still OOM after this, the next lever is the heap cap in
+  // package.json `vercel-build` (--max-old-space-size=5120 -> 4096): the flag
+  // does not enlarge the 8 GB container, it only lets V8 hold more before it
+  // collects, and Turbopack's native memory sits outside that heap. A guarded
+  // local build at 4096 peaked at 4.81 GB total. Untested on Vercel; try it
+  // only if the build OOMs again. Not a substitute for upgrading Next.
   experimental: {
     cpus: 1,
+    turbopackSourceMaps: process.env.TURBOPACK_SOURCE_MAPS === "1",
   },
   // Exclude native modules from server component bundling (Next.js 16+)
   serverExternalPackages: [
