@@ -27,12 +27,15 @@ export function ReflowedPaper({
   authors,
   fallbackLabel,
   onFallback,
+  sourceUrl,
 }: {
   contentId: string;
   title: string;
   authors: string[];
   fallbackLabel?: string;
   onFallback?: () => void;
+  /** The paper's own page: when neither text nor the PDF can be read here, the browser still can. */
+  sourceUrl?: string | null;
 }) {
   const [book, setBook] = useState<FoliateBook | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -62,6 +65,16 @@ export function ReflowedPaper({
           <button type="button" onClick={onFallback} className="rounded-md border border-black/10 px-3 py-1.5 text-xs hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10">
             {fallbackLabel ?? "Read the PDF instead"}
           </button>
+        )}
+        {sourceUrl && (
+          <a
+            href={sourceUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="text-xs underline underline-offset-2 hover:text-foreground"
+          >
+            Or open it at the source
+          </a>
         )}
       </div>
     );

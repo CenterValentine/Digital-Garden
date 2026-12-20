@@ -161,6 +161,7 @@ export function ResearchWorkViewer({ contentId }: { contentId: string }) {
             title={work.title}
             authors={authorNames}
             onFallback={hasPdf ? () => setReading("pdf") : undefined}
+            sourceUrl={node.url}
           />
         ) : reading === "pdf" && node.copyUrl ? (
           <PdfReader

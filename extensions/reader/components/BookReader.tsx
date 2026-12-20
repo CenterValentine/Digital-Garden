@@ -277,7 +277,9 @@ export function BookReader({ contentId, source }: { contentId: string; source?: 
               const range = selected.getRangeAt(0);
               const rect = range.getBoundingClientRect();
               const frame = doc.defaultView?.frameElement?.getBoundingClientRect();
-              const host = container.getBoundingClientRect();
+              // The popover is positioned inside the page area (container's offsetParent,
+              // which carries the page-turn gutters), not inside the view itself.
+              const host = (container.offsetParent ?? container).getBoundingClientRect();
               const startText = range.startContainer.textContent ?? "";
               const endText = range.endContainer.textContent ?? "";
               setSelection({
@@ -789,7 +791,10 @@ export function BookReader({ contentId, source }: { contentId: string; source?: 
             <ContentsView book={openBook} onNavigate={() => setTocOpen(false)} />
           </aside>
         )}
-        <div className="relative min-w-0 flex-1">
+        {/* px-10 = the page-turn strips' width: the strips live in real gutters beside
+            the text, so nothing under them is text (they used to overlay the first and
+            last few characters of every line, which could not be selected). */}
+        <div className="relative min-w-0 flex-1 px-10">
           <button
             type="button"
             aria-label="Previous page"

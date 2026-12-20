@@ -5,8 +5,9 @@
  * read — instead of a fixed-layout PDF.
  *
  * Sources, best first:
- * - Europe PMC full-text XML (JATS) for open-access PubMed Central articles
- *   (`/{PMCID}/fullTextXML`), converted here;
+ * - NCBI PubMed Central (efetch JATS), then Europe PMC full-text XML (the same
+ *   JATS, `/{PMCID}/fullTextXML`), for open-access PubMed Central articles,
+ *   converted here;
  * - arXiv's HTML rendering (LaTeXML, `arxiv.org/html/{id}`), split by section.
  *
  * Why a converter of our own: the maintained JS JATS packages (`jats-xml`,
@@ -45,10 +46,18 @@ export async function loadFullText(identifiers: WorkIdentifiers, options: { cour
   if (opinion) return loadOpinions(opinion, options.courtListenerKey ?? null);
   const pmcid = identifiers.pmcid?.[0];
   if (pmcid) {
+    // NCBI first: it is the source, and answers in under a second. Europe PMC
+    // (the same JATS) is the fallback — it can hang for its whole timeout, and
+    // nobody should wait that long for the Text tab.
+    try {
+      return await loadNcbiPmcJats(pmcid);
+    } catch {
+      // No open-access body at NCBI, or it is unreachable.
+    }
     try {
       return await loadEuropePmcJats(pmcid);
     } catch {
-      // Not in the OA subset — try the next source.
+      // Not in Europe PMC's open-access subset either — try the next source.
     }
   }
   const arxiv = identifiers.arxiv?.[0];
@@ -66,8 +75,34 @@ export async function loadFullText(identifiers: WorkIdentifiers, options: { cour
 
 export async function loadEuropePmcJats(pmcid: string): Promise<FullTextDto> {
   const url = `https://www.ebi.ac.uk/europepmc/webservices/rest/${encodeURIComponent(pmcid)}/fullTextXML`;
-  const result = await readerFetch(url, { accept: "application/xml", maxBytes: MAX_FULLTEXT_BYTES, timeoutMs: 20_000 });
+  const result = await readerFetch(url, { accept: "application/xml", maxBytes: MAX_FULLTEXT_BYTES, timeoutMs: 12_000 });
   return { ...jatsToSections(result.body.toString("utf8"), pmcid), sourceUrl: `https://europepmc.org/article/PMC/${pmcid}`, host: "Europe PMC" };
+}
+
+// ── NCBI PubMed Central (JATS) ───────────────────────────────────────────
+
+/** Section titles that are not the paper's body (a non-open-access article comes back with only these). */
+const NOT_BODY = /^(abstract|references?|acknowledg|funding|conflicts?|data availability|author contributions?|supporting information)/i;
+
+/**
+ * PMC's own efetch: the same JATS as Europe PMC, from the source. A second path
+ * for when Europe PMC is slow or unreachable. For an article outside the
+ * open-access subset NCBI returns the front matter only, which must read as
+ * "unavailable", not as an empty paper.
+ */
+export async function loadNcbiPmcJats(pmcid: string): Promise<FullTextDto> {
+  const params = new URLSearchParams({ db: "pmc", id: pmcid, retmode: "xml", tool: "digital-garden" });
+  if (process.env.RESEARCH_CONTACT_EMAIL) params.set("email", process.env.RESEARCH_CONTACT_EMAIL);
+  if (process.env.NCBI_API_KEY) params.set("api_key", process.env.NCBI_API_KEY);
+  const result = await readerFetch(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?${params}`, {
+    accept: "application/xml",
+    maxBytes: MAX_FULLTEXT_BYTES,
+    timeoutMs: 25_000,
+  });
+  const converted = jatsToSections(result.body.toString("utf8"), pmcid);
+  const bodyLength = converted.sections.filter((section) => !NOT_BODY.test(section.title)).reduce((sum, section) => sum + section.html.length, 0);
+  if (bodyLength < 1500) throw new FullTextUnavailable("PubMed Central has no open-access full text for this paper");
+  return { ...converted, sourceUrl: `https://pmc.ncbi.nlm.nih.gov/articles/${pmcid}/`, host: "PubMed Central" };
 }
 
 // ── arXiv HTML (LaTeXML) ─────────────────────────────────────────────────
