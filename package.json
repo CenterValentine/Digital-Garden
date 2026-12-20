@@ -158,6 +158,7 @@
     "workspace:pane-placement:smoke": "tsx scripts/workspace-pane-placement-smoke.ts",
     "workspace:cold-load:smoke": "tsx scripts/workspace-cold-load-smoke.ts",
     "workspace:ensure-main:smoke": "tsx --env-file=.env.local scripts/workspace-ensure-main-smoke.ts",
+    "calendar:ensure-default:smoke": "tsx --env-file=.env.local scripts/calendar-ensure-default-smoke.ts",
     "data:summary-hash:check": "tsx scripts/validate-database-summary-hash.ts",
     "trash:subtree:smoke": "tsx --import ./scripts/lib/stub-server-only.mjs scripts/trash-subtree-smoke.ts",
     "containers:check": "tsx scripts/validate-containers.ts",
