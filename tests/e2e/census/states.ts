@@ -1,0 +1,145 @@
+/**
+ * What the census visits: routes × interaction states.
+ *
+ * `route` is the app directory of the page (relative to `app/`). The coverage
+ * gate (scripts/validate-census-coverage.ts) requires every page route to be
+ * either listed here or in `uncovered.ts` with a reason, so a new page can't
+ * ship unmeasured.
+ *
+ * Adding a state changes the baseline: run `pnpm census:update` and commit.
+ */
+import type { Page } from "@playwright/test";
+import { EXTENSION_IDS } from "@/lib/extensions/manifests";
+import type { CensusSession } from "./shared";
+
+export interface CensusStateDef {
+  /** Unique, stable name; the baseline is keyed by it. */
+  name: string;
+  /** Page directory under app/, for the coverage gate. */
+  route: string;
+  path: (s: CensusSession) => string;
+  /** Visit signed out. */
+  anon?: boolean;
+  /**
+   * Arrive as an in-app navigation (same-origin referrer). Without it a
+   * `?content=` URL counts as an opened link and the left pane starts hidden.
+   */
+  fromApp?: boolean;
+  /** Wait for this before measuring. */
+  ready?: string;
+  /**
+   * Something that arrives after the page looks finished (a list after its
+   * fetch, a banner after a status request). The capture waits up to 45s for it
+   * and FAILS without it, so a slow machine can't record the page a moment early.
+   */
+  settle?: string;
+  /** The page is meant to have no text (the loading wait would otherwise never end). */
+  expectEmpty?: boolean;
+  /**
+   * A loading skeleton (aria-busy) stays on screen for good in this state, so
+   * it is measured as it is. Record WHY at the use site; a skeleton that never
+   * finishes can be a real bug.
+   */
+  staysBusy?: string;
+  /** Put the page into the state to measure (open a menu, hover…). */
+  act?: (page: Page) => Promise<void>;
+}
+
+const TREE_ROW = "[data-tree-node-id]";
+const EDITOR = ".ProseMirror";
+// the calendar list renders after /api/calendar/sources resolves (CalendarSettingsPage.tsx)
+const CALENDAR_LOADED = "text=/^Visible$/";
+
+const rowNamed = (page: Page, title: string) =>
+  page.locator(TREE_ROW).filter({ hasText: title }).first();
+
+const SETTINGS_PAGES = [
+  "account",
+  "ai",
+  "ai/connections",
+  "ai/feature-routing",
+  "api",
+  "appearance",
+  "browser-bookmarks",
+  "calendar",
+  "export",
+  "extensions",
+  "files",
+  "general",
+  "links",
+  "mcp",
+  "preferences",
+  "site-pages",
+  "sites",
+  "storage",
+  "templates",
+  "trash",
+];
+
+export const CENSUS_STATES: CensusStateDef[] = [
+  // ── Signed out ──────────────────────────────────────────────────────────
+  { name: "sign-in", route: "(auth)/sign-in", path: () => "/sign-in", anon: true, ready: "form" },
+  { name: "sign-up", route: "(auth)/sign-up", path: () => "/sign-up", anon: true, ready: "form" },
+  { name: "forgot-password", route: "(auth)/forgot-password", path: () => "/forgot-password", anon: true, ready: "form" },
+  { name: "reset-password", route: "(auth)/reset-password", path: () => "/reset-password", anon: true },
+  { name: "design-system", route: "design-system", path: () => "/design-system", anon: true },
+
+  // ── The IDE ─────────────────────────────────────────────────────────────
+  { name: "ide", route: "(authenticated)/content", path: () => "/content", ready: TREE_ROW },
+  { name: "ide-note", route: "(authenticated)/content", path: (s) => `/content?content=${s.noteId}`, ready: EDITOR },
+  { name: "ide-folder", route: "(authenticated)/content", path: (s) => `/content?content=${s.folderId}`, fromApp: true, ready: TREE_ROW },
+  {
+    name: "ide-note:tree-hover",
+    route: "(authenticated)/content",
+    path: (s) => `/content?content=${s.noteId}`,
+    fromApp: true,
+    ready: EDITOR,
+    act: async (page) => {
+      await rowNamed(page, "Second note").hover();
+    },
+  },
+  {
+    name: "ide-note:tree-context-menu",
+    route: "(authenticated)/content",
+    path: (s) => `/content?content=${s.noteId}`,
+    fromApp: true,
+    ready: EDITOR,
+    act: async (page) => {
+      await rowNamed(page, "Second note").click({ button: "right" });
+      // ContextMenu.tsx marks its portal with data-context-menu (it has no role="menu" yet).
+      await page.locator("[data-context-menu]").first().waitFor({ timeout: 5000 });
+    },
+  },
+  { name: "ide-focus", route: "(authenticated)/content/focus/[id]", path: (s) => `/content/focus/${s.noteId}`, ready: EDITOR,
+    staysBusy: "the right-panel loader (RightSidebar.tsx) never resolves on this route; not yet established whether that is the harness or the app" },
+  { name: "inbox", route: "(authenticated)/inbox", path: () => "/inbox", // /inbox redirects to /content with the inbox view open (app/(authenticated)/inbox/page.tsx)
+    ready: "text=Your notifications open in the main panel" },
+  { name: "help-image-generation", route: "(authenticated)/help/image-generation", path: () => "/help/image-generation" },
+
+  // ── Settings ────────────────────────────────────────────────────────────
+  { name: "settings", route: "(authenticated)/settings", path: () => "/settings" },
+  ...SETTINGS_PAGES.map<CensusStateDef>((p) => ({
+    name: `settings/${p}`,
+    route: `(authenticated)/settings/${p}`,
+    path: () => `/settings/${p}`,
+    ...(p === "calendar" ? { settle: CALENDAR_LOADED } : {}),
+  })),
+  ...EXTENSION_IDS.map<CensusStateDef>((id) => ({
+    name: `settings/extensions/${id}`,
+    route: "(authenticated)/settings/extensions/[id]",
+    path: () => `/settings/extensions/${id}`,
+    ...(id === "calendar" ? { settle: CALENDAR_LOADED } : {}),
+  })),
+
+  // ── Embedded and companion surfaces (browser extension, desktop, mobile) ──
+  { name: "embed-tree", route: "embed/tree", path: () => "/embed/tree" },
+  { name: "embed-panel", route: "embed/panel", path: () => "/embed/panel" },
+  { name: "embed-blank", route: "embed/blank", path: () => "/embed/blank", expectEmpty: true },
+  { name: "embed-content", route: "embed/content/[id]", path: (s) => `/embed/content/${s.noteId}`, ready: EDITOR },
+  { name: "overlay-note", route: "extension-overlay/note/[id]", path: (s) => `/extension-overlay/note/${s.noteId}` },
+  { name: "mobile", route: "mobile", path: () => "/mobile" },
+  { name: "mobile-note", route: "mobile/note/[id]", path: (s) => `/mobile/note/${s.noteId}` },
+  { name: "desktop-capture", route: "desktop/capture", path: () => "/desktop/capture" },
+  { name: "desktop-link", route: "desktop/link", path: () => "/desktop/link" },
+  { name: "desktop-today", route: "desktop/today", path: () => "/desktop/today", ready: EDITOR },
+];

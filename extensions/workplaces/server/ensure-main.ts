@@ -27,6 +27,9 @@ const REQUIRED = {
   archivedAt: null,
 };
 
+const isUniqueViolation = (error: unknown) =>
+  typeof error === "object" && error !== null && (error as { code?: unknown }).code === "P2002";
+
 export async function ensureMainWorkspaceRow(
   ownerId: string,
   defaults: { layoutMode: string; activePaneId: string }
@@ -35,18 +38,28 @@ export async function ensureMainWorkspaceRow(
   const existing = await prisma.contentWorkspace.findUnique({ where });
 
   if (!existing) {
-    return prisma.contentWorkspace.create({
-      data: {
-        ownerId,
-        name: MAIN_WORKSPACE_NAME,
-        slug: MAIN_WORKSPACE_SLUG,
-        ...REQUIRED,
-        layoutMode: defaults.layoutMode,
-        activePaneId: defaults.activePaneId,
-        paneState: {},
-        settings: {},
-      },
-    });
+    try {
+      return await prisma.contentWorkspace.create({
+        data: {
+          ownerId,
+          name: MAIN_WORKSPACE_NAME,
+          slug: MAIN_WORKSPACE_SLUG,
+          ...REQUIRED,
+          layoutMode: defaults.layoutMode,
+          activePaneId: defaults.activePaneId,
+          paneState: {},
+          settings: {},
+        },
+      });
+    } catch (error) {
+      // A new user's first requests arrive together (two tabs, or the list
+      // plus a poll): both found no row, one insert won, this one hit the
+      // unique (ownerId, slug). The winner's row is the answer, not a 500.
+      if (!isUniqueViolation(error)) throw error;
+      const winner = await prisma.contentWorkspace.findUnique({ where });
+      if (!winner) throw error;
+      return winner;
+    }
   }
 
   const offState =

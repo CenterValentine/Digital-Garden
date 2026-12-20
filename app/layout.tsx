@@ -3,6 +3,9 @@ import React from "react";
 import { headers } from "next/headers";
 import localFont from "next/font/local";
 import "./globals.css";
+// After globals.css on purpose: unlayered and later, so a role utility beats a
+// component's own rule at equal specificity. See scripts/generate-palettes.ts.
+import "./roles.generated.css";
 
 import Head from "./layout/head";
 import NavBar from "@/components/client/nav/NavBar";
