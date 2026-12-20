@@ -109,7 +109,6 @@ export const WikiLinkList = forwardRef<WikiLinkListRef, WikiLinkListProps>((prop
     selectItem(selectedIndex);
   };
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- audited, see BACKLOG.md
   useEffect(() => setSelectedIndex(0), [props.items]);
 
   useImperativeHandle(ref, () => ({
