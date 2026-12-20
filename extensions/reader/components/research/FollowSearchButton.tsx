@@ -10,6 +10,7 @@ import { useContentStore } from "@/state/content-store";
 import { researchApi } from "../../lib/research-api";
 import { currentAddTarget } from "../../lib/use-research";
 import { useResearchStore } from "../../state/research-store";
+import { BTN_2 } from "./work-labels";
 
 export function FollowSearchButton() {
   const scope = useResearchStore((state) => state.scope);
@@ -36,9 +37,9 @@ export function FollowSearchButton() {
           setBusy(false);
         }
       }}
-      className="inline-flex items-center gap-1 rounded-full border border-black/10 px-2 py-0.5 text-[11px] text-muted-foreground hover:text-foreground disabled:opacity-50 dark:border-white/10"
+      className={BTN_2}
     >
-      {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <BellPlus className="h-3 w-3" />}
+      {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <BellPlus className="h-3.5 w-3.5" />}
       Follow
     </button>
   );

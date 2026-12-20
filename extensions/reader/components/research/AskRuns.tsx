@@ -9,7 +9,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CircleStop, FileText, Loader2, MessageCircleQuestion, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleStop, FileText, Loader2, MessageCircleQuestion, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { getSurfaceStyles } from "@/lib/design/system";
 import { registerPollingTask } from "@/lib/core/polling/scheduler";
@@ -19,6 +19,7 @@ import { create } from "zustand";
 import { researchApi, type ResearchRunDto } from "../../lib/research-api";
 import { currentAddTarget } from "../../lib/use-research";
 import { useResearchStore } from "../../state/research-store";
+import { ACTION, TEXT_2 } from "./work-labels";
 
 const glass1 = getSurfaceStyles("glass-1");
 
@@ -47,9 +48,15 @@ export function AskPrompt({ question }: { question: string }) {
   const upsert = useAskRuns((state) => state.upsert);
   const [busy, setBusy] = useState(false);
   return (
-    <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-      <MessageCircleQuestion className="h-3.5 w-3.5 text-primary" />
-      Looks like a question.
+    <div
+      style={{ background: glass1.background, border: glass1.border }}
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-3 py-2"
+    >
+      <MessageCircleQuestion className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
+      <p className={`min-w-0 flex-1 basis-52 text-xs leading-snug ${TEXT_2}`}>
+        <span className="font-medium text-foreground">Looks like a question.</span> Search, read the best sources and write a short
+        cited brief — a few minutes.
+      </p>
       <button
         type="button"
         disabled={busy}
@@ -63,13 +70,12 @@ export function AskPrompt({ question }: { question: string }) {
             setBusy(false);
           }
         }}
-        className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 font-medium text-primary hover:bg-primary/15 disabled:opacity-60"
+        className={`${ACTION} inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-medium disabled:opacity-60`}
       >
-        {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
+        {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
         Ask
       </button>
-      — search, read the best sources and write a short cited brief (a few minutes).
-    </p>
+    </div>
   );
 }
 
@@ -148,43 +154,48 @@ export function AskRuns() {
     <div className="mb-3 space-y-2">
       {shown.map((run) => {
         const last = run.progress[run.progress.length - 1];
+        const line =
+          run.status === "done"
+            ? `Brief written — ${run.result?.cited?.length ?? 0} sources cited`
+            : run.status === "failed"
+              ? run.error ?? "Failed"
+              : run.status === "cancelled"
+                ? "Stopped"
+                : `${last?.label ?? "Starting"}${last?.detail ? ` — ${last.detail}` : ""}`;
+        const iconBtn = `inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${TEXT_2} transition-colors hover:bg-foreground/10 hover:text-foreground`;
         return (
-          <div key={run.id} style={{ background: glass1.background, border: glass1.border }} className="rounded-lg px-3 py-2 text-xs">
-            <div className="flex items-start gap-2">
-              {active(run) ? <Loader2 className="mt-0.5 h-3.5 w-3.5 shrink-0 animate-spin text-primary" /> : <MessageCircleQuestion className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
+          <div key={run.id} style={{ background: glass1.background, border: glass1.border }} className="rounded-xl px-3.5 py-2.5 text-xs">
+            {/* One centred row: status icon · question and status · actions. */}
+            <div className="flex items-center gap-3">
+              {active(run) ? (
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin text-emerald-700 dark:text-emerald-300" />
+              ) : run.status === "done" ? (
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
+              ) : run.status === "failed" ? (
+                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" />
+              ) : (
+                <CircleStop className={`h-4 w-4 shrink-0 ${TEXT_2}`} />
+              )}
               <div className="min-w-0 flex-1">
-                <p className="line-clamp-2 font-medium">{run.question}</p>
-                <p className="truncate text-[11px] text-muted-foreground">
-                  {run.status === "done"
-                    ? `Brief written — ${run.result?.cited?.length ?? 0} sources cited`
-                    : run.status === "failed"
-                      ? run.error ?? "Failed"
-                      : run.status === "cancelled"
-                        ? "Stopped"
-                        : `${last?.label ?? "Starting"}${last?.detail ? ` — ${last.detail}` : ""}`}
-                </p>
+                <p className="line-clamp-2 text-[13px] font-medium leading-snug text-foreground">{run.question}</p>
+                <p className={`mt-0.5 truncate text-xs ${TEXT_2}`}>{line}</p>
               </div>
               {run.status === "done" && run.result?.noteContentId && (
                 <button
                   type="button"
                   onClick={() => useContentStore.getState().setSelectedContentId(run.result!.noteContentId!, { contentType: "note", pin: true })}
-                  className="inline-flex shrink-0 items-center gap-1 rounded bg-primary px-2 py-1 text-[11px] font-medium text-primary-foreground"
+                  className={`${ACTION} inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium`}
                 >
-                  <FileText className="h-3 w-3" /> Open brief
+                  <FileText className="h-3.5 w-3.5" /> Open brief
                 </button>
               )}
               {active(run) ? (
-                <button
-                  type="button"
-                  title="Stop"
-                  onClick={async () => upsert(await researchApi.cancelRun(run.id))}
-                  className="shrink-0 rounded p-1 text-muted-foreground hover:text-foreground"
-                >
-                  <CircleStop className="h-3.5 w-3.5" />
+                <button type="button" title="Stop" aria-label="Stop" onClick={async () => upsert(await researchApi.cancelRun(run.id))} className={iconBtn}>
+                  <CircleStop className="h-4 w-4" />
                 </button>
               ) : (
-                <button type="button" title="Dismiss" onClick={() => hide(run.id)} className="shrink-0 rounded p-1 text-muted-foreground hover:text-foreground">
-                  <X className="h-3.5 w-3.5" />
+                <button type="button" title="Dismiss" aria-label="Dismiss" onClick={() => hide(run.id)} className={iconBtn}>
+                  <X className="h-4 w-4" />
                 </button>
               )}
             </div>

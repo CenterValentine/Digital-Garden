@@ -55,7 +55,7 @@ export function ResearchWorkPanel({ node }: { node?: ResearchWorkNodeDto } = {})
 
   if (!work) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-sm text-muted-foreground">
+      <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-sm text-foreground/70">
         <FlaskConical className="h-8 w-8" />
         Select a result to see its details.
       </div>
@@ -70,12 +70,12 @@ export function ResearchWorkPanel({ node }: { node?: ResearchWorkNodeDto } = {})
   return (
     <div className="h-full space-y-4 overflow-auto p-4 text-sm">
       <div className="space-y-1">
-        <div className="text-[11px] uppercase tracking-wide text-muted-foreground">{typeLabel(work.type)}</div>
+        <div className="text-[11px] uppercase tracking-wide text-foreground/70">{typeLabel(work.type)}</div>
         <h2 className="font-serif text-base font-semibold leading-snug">{work.title}</h2>
         {work.authors.length > 0 && (
-          <p className="text-xs text-muted-foreground">{work.authors.map((author) => author.name).join(", ")}</p>
+          <p className="text-xs text-foreground/70">{work.authors.map((author) => author.name).join(", ")}</p>
         )}
-        <p className="text-xs text-muted-foreground">{[work.venue, work.year].filter(Boolean).join(" · ")}</p>
+        <p className="text-xs text-foreground/70">{[work.venue, work.year].filter(Boolean).join(" · ")}</p>
       </div>
 
       {work.retraction && (
@@ -121,7 +121,7 @@ export function ResearchWorkPanel({ node }: { node?: ResearchWorkNodeDto } = {})
         <section className="space-y-1">
           <h3 className="text-xs font-semibold">In one sentence</h3>
           <p className="text-xs">{work.tldr}</p>
-          <p className="text-[10px] text-muted-foreground">TLDR from Semantic Scholar</p>
+          <p className="text-[10px] text-foreground/70">TLDR from Semantic Scholar</p>
         </section>
       )}
       {work.abstract && (
@@ -133,7 +133,7 @@ export function ResearchWorkPanel({ node }: { node?: ResearchWorkNodeDto } = {})
 
       <section className="space-y-1.5">
         <h3 className="text-xs font-semibold">Where to read it</h3>
-        <p className="text-[11px] text-muted-foreground">{badge.title}</p>
+        <p className="text-[11px] text-foreground/70">{badge.title}</p>
         <ul className="space-y-1">
           {work.copies.map((copy) => (
             <li key={copy.url} className="flex items-center gap-2 text-xs">
@@ -146,7 +146,7 @@ export function ResearchWorkPanel({ node }: { node?: ResearchWorkNodeDto } = {})
                 // A copy only the reader can open (a PDF in the user's Zotero storage).
                 <span className="truncate">{copy.host}</span>
               )}
-              <span className="shrink-0 text-[10px] text-muted-foreground">
+              <span className="shrink-0 text-[10px] text-foreground/70">
                 {[copy.version, copy.license ?? "licence unknown", copy.storable ? "can be kept" : "read on demand"]
                   .filter(Boolean)
                   .join(" · ")}
@@ -176,7 +176,7 @@ export function ResearchWorkPanel({ node }: { node?: ResearchWorkNodeDto } = {})
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
             {identifiers.map(([scheme, values]) => (
               <div key={scheme} className="contents">
-                <dt className="text-muted-foreground">{IDENTIFIER_LABELS[scheme] ?? scheme}</dt>
+                <dt className="text-foreground/70">{IDENTIFIER_LABELS[scheme] ?? scheme}</dt>
                 <dd className="truncate">
                   {IDENTIFIER_LINKS[scheme] ? (
                     <a href={IDENTIFIER_LINKS[scheme](values![0])} target="_blank" rel="noreferrer" className="underline">
@@ -201,7 +201,7 @@ export function ResearchWorkPanel({ node }: { node?: ResearchWorkNodeDto } = {})
 
       <WorkConnections work={work} />
 
-      <p className="text-[10px] text-muted-foreground">
+      <p className="text-[10px] text-foreground/70">
         Described by {work.provenance.join(", ")}
         {work.citedByCount !== null ? ` · cited ${work.citedByCount.toLocaleString()} times` : ""}
       </p>

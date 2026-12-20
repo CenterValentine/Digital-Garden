@@ -47,7 +47,7 @@ export function DescribeSearch() {
       }}
     >
       <div className="relative min-w-0 flex-1">
-        <Sparkles className="pointer-events-none absolute left-2 top-2 h-4 w-4 text-muted-foreground" />
+        <Sparkles className="pointer-events-none absolute left-2 top-2 h-4 w-4 text-foreground/70" />
         <input
           value={draft}
           onChange={(event) => setDraft(event.target.value)}

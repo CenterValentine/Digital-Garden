@@ -50,10 +50,10 @@ import { ScreenPanel } from "./ScreenPanel";
 import { ImportReferences } from "./ImportReferences";
 import { addWorkToFolder, hasMoreResults, openSavedRef, runResearchSearch, savedWhere } from "../../lib/use-research";
 import { useResearchStore, type ResearchLinkResult } from "../../state/research-store";
-import { accessBadge, authorLine, RETRACTION_LABELS, toneStyle, typeLabel, typeTone } from "./work-labels";
+import { accessBadge, ACTION, authorLine, BTN_2, RETRACTION_LABELS, TEXT_2, TEXT_3, TEXT_PANE, toneStyle, typeLabel, typeTone } from "./work-labels";
 
 const control =
-  "h-9 rounded-md border border-black/10 bg-[var(--surface-input)] px-2 text-sm dark:border-white/10";
+  "h-10 rounded-lg border border-foreground/20 bg-[var(--surface-input)] px-3 text-sm";
 const field =
   "h-8 w-full rounded-md border border-black/10 bg-[var(--surface-input)] px-2 text-xs dark:border-white/10";
 const chip =
@@ -135,9 +135,9 @@ function AddControl({
             event.stopPropagation();
             openSavedRef(savedRefs[0], work.title);
           }}
-          className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 text-[11px] font-medium text-emerald-700 transition-colors hover:bg-emerald-500/20 dark:text-emerald-300"
+          className="inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 text-xs font-medium text-emerald-800 transition-colors hover:bg-emerald-500/20 dark:text-emerald-200"
         >
-          <Check className="h-3 w-3" />
+          <Check className="h-3.5 w-3.5" />
           Open{savedRefs.length > 1 ? ` (${savedRefs.length})` : ""}
         </button>
       )}
@@ -175,9 +175,9 @@ function AddControl({
           }
           void addWorkToFolder(work, { again: Boolean(savedId) });
         }}
-        className="inline-flex h-6 shrink-0 select-none items-center gap-1 rounded-full border border-black/10 px-2 text-[11px] font-medium text-foreground transition-colors hover:border-[var(--work-tone)] hover:bg-[color-mix(in_srgb,var(--work-tone)_12%,transparent)] dark:border-white/15"
+        className={`${BTN_2} hover:border-[var(--work-tone)]`}
       >
-        <Plus className="h-3 w-3" />
+        <Plus className="h-3.5 w-3.5" />
         {addLabel}
       </button>
       {pickerAnchor && (
@@ -230,9 +230,9 @@ export function ResearchView() {
 
   return (
     <div className="@container flex h-full flex-col">
-      <div className="space-y-2 border-b border-black/10 px-3 pb-2.5 pt-3 dark:border-white/10">
+      <div className="space-y-2.5 border-b border-foreground/15 bg-foreground/[0.03] px-3 pb-3 pt-3 dark:bg-black/20">
         <form
-          className="flex flex-wrap gap-2"
+          className="flex flex-wrap items-center gap-2"
           onSubmit={(event) => {
             event.preventDefault();
             void runResearchSearch();
@@ -262,20 +262,20 @@ export function ResearchView() {
           </select>
           <div className="flex min-w-[200px] flex-1 gap-1.5">
             <div className="relative min-w-0 flex-1">
-              <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground/70" />
               <input
                 value={text}
                 onChange={(event) => setText(event.target.value)}
                 placeholder="Words · a DOI or citation · author:… after:2015 oa:yes"
                 spellCheck={false}
-                className={`${control} w-full pl-8 pr-10`}
+                className={`${control} w-full pl-9 pr-12 placeholder:text-foreground/55`}
               />
               <button
                 type="submit"
                 aria-label={identifier ? "Look up" : "Search"}
                 title={identifier ? "Look up this identifier" : "Search"}
                 disabled={searching || !text.trim() || comingSoon}
-                className="absolute right-1 top-1 inline-flex h-7 w-7 items-center justify-center rounded bg-primary text-primary-foreground transition-opacity disabled:opacity-40"
+                className={`${ACTION} absolute inset-y-1 right-1 inline-flex w-8 items-center justify-center rounded-md disabled:opacity-40`}
               >
                 {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
               </button>
@@ -286,10 +286,10 @@ export function ResearchView() {
               aria-expanded={paneOpen}
               title="Filters and sources"
               onClick={() => setPaneOpen(!paneOpen)}
-              className={`relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border transition-colors ${
+              className={`relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border transition-colors ${
                 paneOpen
-                  ? "border-primary/50 bg-primary/10 text-primary"
-                  : "border-black/10 text-muted-foreground hover:text-foreground dark:border-white/10"
+                  ? "border-primary/60 bg-primary/10 text-foreground"
+                  : "border-foreground/20 bg-[var(--surface-input)] text-foreground/80 hover:text-foreground"
               }`}
             >
               <SlidersHorizontal className="h-4 w-4" />
@@ -305,9 +305,16 @@ export function ResearchView() {
           </div>
         </form>
         {identifier && (
-          <p className="text-[11px] text-muted-foreground">
-            Looks like {IDENTIFIER_NAMES[identifier[0].scheme] ?? "an identifier"} — goes straight to that work.
-          </p>
+          <div
+            style={{ background: glass1.background, border: glass1.border }}
+            className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs ${TEXT_2}`}
+          >
+            <ArrowRight className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
+            <span>
+              <span className="font-medium text-foreground">Looks like {IDENTIFIER_NAMES[identifier[0].scheme] ?? "an identifier"}</span> — goes
+              straight to that work.
+            </span>
+          </div>
         )}
         {!identifier && !comingSoon && looksLikeQuestion(text) && <AskPrompt question={text} />}
         {paneOpen && <QuickPane scopeSources={scope.sources} onClose={() => setPaneOpen(false)} />}
@@ -344,8 +351,8 @@ export function ResearchView() {
 
 function Empty({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="mx-auto flex max-w-md flex-col items-center gap-2 py-12 text-center text-sm text-muted-foreground">
-      {icon}
+    <div className={`mx-auto flex min-h-[45%] max-w-md flex-col items-center justify-center gap-3 px-2 py-14 text-center text-sm leading-relaxed ${TEXT_PANE}`}>
+      <span className="grid h-12 w-12 place-items-center rounded-full bg-foreground/[0.06]">{icon}</span>
       <p>{children}</p>
     </div>
   );
@@ -386,7 +393,7 @@ function QuickPane({ scopeSources, onClose }: { scopeSources: string[]; onClose:
       className="space-y-3 rounded-lg p-3"
     >
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Filters</span>
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-foreground/70">Filters</span>
         <div className="flex items-center gap-2">
           {activeFieldCount(fields) > 0 && (
             <button
@@ -404,12 +411,12 @@ function QuickPane({ scopeSources, onClose }: { scopeSources: string[]; onClose:
                   sort: undefined,
                 })
               }
-              className="text-[11px] text-muted-foreground underline-offset-2 hover:underline"
+              className="text-[11px] text-foreground/70 underline-offset-2 hover:underline"
             >
               Clear all
             </button>
           )}
-          <button type="button" aria-label="Close" onClick={onClose} className="text-muted-foreground hover:text-foreground">
+          <button type="button" aria-label="Close" onClick={onClose} className="text-foreground/70 hover:text-foreground">
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -427,7 +434,7 @@ function QuickPane({ scopeSources, onClose }: { scopeSources: string[]; onClose:
               onChange={(event) => setFields({ yearFrom: year(event.target.value) })}
               className={`${field} text-center tabular-nums`}
             />
-            <span className="text-muted-foreground">–</span>
+            <span className="text-foreground/70">–</span>
             <input
               inputMode="numeric"
               placeholder="to"
@@ -504,13 +511,13 @@ function QuickPane({ scopeSources, onClose }: { scopeSources: string[]; onClose:
           />
         </Labeled>
       </div>
-      <p className="text-[10px] text-muted-foreground">
+      <p className="text-[10px] text-foreground/70">
         Everything here is also a word in the box: <code>author:haenlein venue:&quot;small ruminant&quot; after:2015 cites&gt;=50 type:article oa:yes</code>. A
         source greys out a filter it can&apos;t honour.
       </p>
 
       <div className="space-y-1.5 border-t border-black/10 pt-2.5 dark:border-white/10">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Sources</span>
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-foreground/70">Sources</span>
         <SourceStrip scopeSources={scopeSources} />
       </div>
       <ScreenPanel />
@@ -525,7 +532,7 @@ function QuickPane({ scopeSources, onClose }: { scopeSources: string[]; onClose:
 function Labeled({ label, className = "", children }: { label: string; className?: string; children: React.ReactNode }) {
   return (
     <label className={`block space-y-1 ${className}`}>
-      <span className="block text-[10px] uppercase tracking-wide text-muted-foreground">{label}</span>
+      <span className="block text-[10px] uppercase tracking-wide text-foreground/70">{label}</span>
       {children}
     </label>
   );
@@ -535,7 +542,7 @@ const STATUS_ICON: Record<SourceReport["status"], React.ReactNode> = {
   ok: <BadgeCheck className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />,
   error: <AlertTriangle className="h-3 w-3 text-amber-500" />,
   timeout: <Clock className="h-3 w-3 text-amber-500" />,
-  skipped: <CircleSlash className="h-3 w-3 text-muted-foreground" />,
+  skipped: <CircleSlash className="h-3 w-3 text-foreground/70" />,
 };
 
 /** Which sources answered, failed, or are off — a source is provenance, but its health is visible. */
@@ -594,14 +601,14 @@ function SourceStrip({ scopeSources }: { scopeSources: string[] }) {
                   : report
                     ? "border-amber-500/40 bg-amber-500/[0.08]"
                     : "text-foreground"
-                : "border-dashed text-muted-foreground line-through"
+                : "border-dashed text-foreground/70 line-through"
             }`}
           >
             {report
               ? STATUS_ICON[report.status]
               : on && status === "searching" && <Loader2 className="h-3 w-3 animate-spin" />}
             {source.label}
-            {report?.status === "ok" && <span className="tabular-nums text-muted-foreground">{report.count}</span>}
+            {report?.status === "ok" && <span className="tabular-nums text-foreground/70">{report.count}</span>}
             {on && ignored.length > 0 && <span className="text-amber-600 dark:text-amber-400">·{ignored.length}</span>}
           </button>
         );
@@ -626,7 +633,7 @@ function ResultList({ works }: { works: Work[] }) {
 
   return (
     <div className="space-y-2.5">
-      <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+      <div className="flex items-center justify-between gap-2 px-0.5 text-xs text-foreground">
         <span className="tabular-nums">
           {works.length} result{works.length === 1 ? "" : "s"}
           {shown.length < works.length ? ` · ${works.length - shown.length} excluded hidden` : ""}
@@ -653,13 +660,13 @@ function ResultList({ works }: { works: Work[] }) {
           type="button"
           onClick={() => void runResearchSearch({ append: true })}
           style={{ background: glass1.background, border: glass1.border }}
-          className="w-full rounded-lg py-2 text-xs text-muted-foreground transition-colors hover:text-foreground"
+          className="w-full rounded-lg py-2 text-xs text-foreground/70 transition-colors hover:text-foreground"
         >
           More results
         </button>
       )}
       {status === "searching" && (
-        <p className="flex items-center justify-center gap-2 py-2 text-xs text-muted-foreground">
+        <p className="flex items-center justify-center gap-2 py-2 text-xs text-foreground/70">
           <Loader2 className="h-3 w-3 animate-spin" /> Still hearing from sources…
         </p>
       )}
@@ -668,10 +675,23 @@ function ResultList({ works }: { works: Work[] }) {
 }
 
 const VERDICT_STYLE: Record<string, string> = {
-  include: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  exclude: "bg-red-500/15 text-red-700 dark:text-red-300",
-  maybe: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+  include: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200",
+  exclude: "bg-red-500/15 text-red-800 dark:text-red-200",
+  maybe: "bg-amber-500/15 text-amber-900 dark:text-amber-200",
 };
+
+const BADGE_STYLE: Record<string, string> = {
+  good: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200",
+  ok: "bg-sky-500/15 text-sky-800 dark:text-sky-200",
+  muted: "bg-foreground/10 text-foreground/85",
+};
+
+const CHIP = "inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-[11px] font-medium";
+
+/** The dot between dateline parts: decoration, so it is not text. */
+function Dot() {
+  return <span aria-hidden className="h-[3px] w-[3px] shrink-0 rounded-full bg-foreground/40" />;
+}
 
 function WorkCard({
   work,
@@ -711,59 +731,53 @@ function WorkCard({
           border: glass1.border,
           boxShadow: selected ? glass2.boxShadow : glass1.boxShadow,
         }}
-        className={`group relative overflow-hidden rounded-lg py-3 pl-4 pr-3 outline-none transition-[box-shadow,transform] hover:-translate-y-px focus-visible:ring-2 focus-visible:ring-[var(--work-tone)] ${
+        className={`group relative overflow-hidden rounded-xl py-3.5 pl-5 pr-3.5 outline-none transition-[box-shadow,transform] hover:-translate-y-px focus-visible:ring-2 focus-visible:ring-[var(--work-tone)] ${
           selected ? "ring-1 ring-[var(--work-tone)]" : ""
         }`}
       >
-        {/* Type-toned rail */}
-        <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-[var(--work-tone)]" />
+        {/* Type-toned rail: inset, so it clears the rounded corners instead of fighting them. */}
+        <span aria-hidden className="absolute bottom-3.5 left-2 top-3.5 w-[3px] rounded-full bg-[var(--work-tone)] opacity-80" />
 
-        {/* Header: the title leads; the type, year and venue read as one dateline under it. */}
-        <h3 className="font-serif text-[15px] font-semibold leading-snug [overflow-wrap:anywhere] line-clamp-3">{work.title}</h3>
-        <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[11px] leading-tight">
-          <span className="font-semibold uppercase tracking-wide text-[var(--work-tone)]">{kind}</span>
+        {/* The title leads; type · year · venue read as one dateline under it. */}
+        <h3 className="font-serif text-[15px] font-semibold leading-snug text-foreground [overflow-wrap:anywhere] line-clamp-3">{work.title}</h3>
+        <p className="mt-1.5 flex items-center gap-2 text-[11px] leading-tight">
+          <span className="shrink-0 font-semibold uppercase tracking-wide text-[var(--work-tone-text)]">{kind}</span>
           {work.year !== null && (
             <>
-              <span className="text-muted-foreground/60">·</span>
-              <span className="tabular-nums text-muted-foreground">{work.year}</span>
+              <Dot />
+              <span className={`shrink-0 tabular-nums ${TEXT_2}`}>{work.year}</span>
             </>
           )}
           {work.venue && (
             <>
-              <span className="text-muted-foreground/60">·</span>
-              <span className="min-w-0 truncate text-muted-foreground">{work.venue}</span>
+              <Dot />
+              <span title={work.venue} className={`min-w-0 flex-1 truncate ${TEXT_2}`}>{work.venue}</span>
             </>
           )}
         </p>
-        {work.authors.length > 0 && <p className="mt-0.5 truncate text-xs text-muted-foreground">{authorLine(work)}</p>}
+        {work.authors.length > 0 && <p className={`mt-1 truncate text-xs ${TEXT_2}`}>{authorLine(work)}</p>}
 
-        {summary && <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{summary}</p>}
+        {summary && <p className={`mt-2 line-clamp-2 text-xs leading-relaxed ${TEXT_2}`}>{summary}</p>}
 
-        <div className="mt-2 flex items-center gap-x-2 text-[10px]">
-          <span
-            title={badge.title}
-            className={`rounded px-1.5 py-0.5 font-medium ${
-              badge.tone === "good"
-                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                : badge.tone === "ok"
-                  ? "bg-sky-500/15 text-sky-700 dark:text-sky-300"
-                  : "bg-black/5 text-muted-foreground dark:bg-white/10"
-            }`}
-          >
-            {badge.label}
-          </span>
-          {verdict && (
-            <span title={verdict.reason || "Screening proposal"} className={`rounded px-1.5 py-0.5 font-medium capitalize ${VERDICT_STYLE[verdict.verdict] ?? ""}`}>
-              {verdict.verdict}
+        {/* Footer: one centred row — what it is and how to read it on the left, Add on the right. */}
+        <div className="mt-3 flex items-center gap-2 border-t border-foreground/10 pt-2.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <span title={badge.title} className={`${CHIP} ${BADGE_STYLE[badge.tone] ?? BADGE_STYLE.muted}`}>
+              {badge.label}
             </span>
-          )}
-          {work.citedByCount !== null && work.citedByCount > 0 && (
-            <span className="inline-flex items-center gap-1 tabular-nums text-muted-foreground" title="Times cited">
-              <Quote className="h-2.5 w-2.5" />
-              {work.citedByCount.toLocaleString()}
-            </span>
-          )}
-          <span className="min-w-0 flex-1 truncate text-muted-foreground/80">{sourceLabels(work.provenance)}</span>
+            {verdict && (
+              <span title={verdict.reason || "Screening proposal"} className={`${CHIP} capitalize ${VERDICT_STYLE[verdict.verdict] ?? ""}`}>
+                {verdict.verdict}
+              </span>
+            )}
+            {work.citedByCount !== null && work.citedByCount > 0 && (
+              <span className={`inline-flex h-6 shrink-0 items-center gap-1 text-[11px] tabular-nums ${TEXT_2}`} title="Times cited">
+                <Quote className="h-3 w-3" />
+                {work.citedByCount.toLocaleString()}
+              </span>
+            )}
+            <span className={`min-w-0 truncate text-[11px] ${TEXT_3}`}>{sourceLabels(work.provenance)}</span>
+          </div>
           <AddControl work={work} savedRefs={savedRefs} tone="card" />
         </div>
       </div>
@@ -776,13 +790,13 @@ function LinkResult({ link }: { link: ResearchLinkResult }) {
   return (
     <div
       style={{ ...toneStyle("accent"), background: glass1.background, border: glass1.border, boxShadow: glass1.boxShadow }}
-      className="relative flex items-start gap-3 overflow-hidden rounded-lg py-3 pl-4 pr-3"
+      className="relative flex items-center gap-3 overflow-hidden rounded-xl py-3.5 pl-5 pr-3.5"
     >
-      <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-[var(--work-tone)]" />
-      <Link2 className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+      <span aria-hidden className="absolute bottom-3.5 left-2 top-3.5 w-[3px] rounded-full bg-[var(--work-tone)] opacity-80" />
+      <Link2 className={`h-4 w-4 shrink-0 ${TEXT_2}`} />
       <div className="min-w-0 flex-1">
         <div className="font-serif text-[15px] font-semibold">{link.title}</div>
-        <div className="text-xs text-muted-foreground">
+        <div className="text-xs text-foreground/70">
           {typeLabel(link.type)} · opens at{" "}
           <a href={link.url} target="_blank" rel="noreferrer" className="underline">
             {new URL(link.url).hostname}

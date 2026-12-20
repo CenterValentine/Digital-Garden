@@ -35,7 +35,7 @@ export function SaveToZotero({ contentId, alreadyInZotero }: { contentId: string
 
   if (alreadyInZotero || savedUrl) {
     return (
-      <p className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+      <p className="inline-flex items-center gap-1 text-[11px] text-foreground/70">
         <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" /> In your Zotero library
         {savedUrl && (
           <a href={savedUrl} target="_blank" rel="noreferrer" className="underline">
@@ -103,7 +103,7 @@ export function SaveToZotero({ contentId, alreadyInZotero }: { contentId: string
       >
         {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : null} Save
       </button>
-      <button type="button" onClick={() => setCollections(null)} className="text-[11px] text-muted-foreground hover:text-foreground">
+      <button type="button" onClick={() => setCollections(null)} className="text-[11px] text-foreground/70 hover:text-foreground">
         Cancel
       </button>
     </div>

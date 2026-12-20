@@ -94,8 +94,39 @@ export function typeTone(type: string): WorkTone {
 
 /** Inline style for the tone: `--work-tone` drives the rail, chip and ring. */
 export function toneStyle(tone: WorkTone): CSSProperties {
-  return { "--work-tone": `var(--intent-${tone})` } as CSSProperties;
+  return {
+    "--work-tone": `var(--intent-${tone})`,
+    // The tone as TEXT: pulled toward the theme's foreground so it stays readable
+    // on the glass in both themes (the raw intent colours measure ~2–3:1).
+    "--work-tone-text": `color-mix(in srgb, var(--intent-${tone}) 50%, var(--foreground))`,
+  } as CSSProperties;
 }
+
+/**
+ * Text colours for the Research tab. The global `--muted-foreground` measures
+ * ~2.3:1 on the dark glass surfaces, so secondary text here is the theme's own
+ * foreground at reduced opacity (measured ≥ 4.5:1 in both themes by the
+ * screenshot harness). Revisit if the tone re-base lands in the tokens.
+ */
+export const TEXT_2 = "text-foreground/75";
+export const TEXT_3 = "text-foreground/70";
+/**
+ * Text straight on the pane background (not on a glass card or the header band).
+ * The dark pane is a mid slate where even full-strength foreground is only ~4.9:1,
+ * so there is almost no room for transparency.
+ */
+export const TEXT_PANE = "text-foreground/90";
+
+/** The one quiet button (Add, Follow, …): visible at rest, tinted on hover. */
+export const BTN_2 =
+  "inline-flex h-7 shrink-0 select-none items-center justify-center gap-1.5 rounded-full border border-foreground/25 bg-foreground/[0.06] px-3 text-xs font-medium text-foreground transition-colors hover:bg-foreground/[0.12] disabled:opacity-50 dark:bg-black/25 dark:hover:bg-black/40";
+
+/**
+ * Action fill (Ask, Open brief, submit): the app's primary, darkened in dark
+ * mode where primary is a mid green that gives white text only ~3:1.
+ */
+export const ACTION =
+  "bg-primary text-primary-foreground transition-[filter] hover:brightness-110 dark:bg-[color-mix(in_srgb,var(--primary)_66%,black)] dark:text-white";
 
 export const RETRACTION_LABELS: Record<string, string> = {
   retracted: "Retracted",

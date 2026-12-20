@@ -28,7 +28,7 @@ export function ScreenPanel() {
 
   return (
     <div className="space-y-1.5 border-t border-black/10 pt-2.5 dark:border-white/10">
-      <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Screen results</span>
+      <span className="text-[11px] font-semibold uppercase tracking-wide text-foreground/70">Screen results</span>
       <div className="flex gap-1.5">
         <input
           value={criteria}
@@ -64,7 +64,7 @@ export function ScreenPanel() {
         </button>
       </div>
       {screened > 0 && (
-        <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] text-foreground/70">
           <span>
             {counts.include ?? 0} include · {counts.exclude ?? 0} exclude · {counts.maybe ?? 0} maybe — proposals from titles and abstracts; check them.
           </span>
