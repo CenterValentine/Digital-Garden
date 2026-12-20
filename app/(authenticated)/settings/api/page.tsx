@@ -147,7 +147,7 @@ export default function APIKeysSettingsPage() {
 
         <button
           onClick={() => setShowGenerateDialog(true)}
-          className="mt-4 px-4 py-2 text-sm rounded-lg bg-primary hover:bg-primary/90 transition-colors font-medium"
+          className="mt-4 px-4 py-2 text-sm rounded-lg bg-primary-fill hover:bg-primary-fill/90 transition-colors font-medium"
         >
           + Generate New API Key
         </button>
@@ -224,7 +224,7 @@ export default function APIKeysSettingsPage() {
                   <button
                     onClick={handleGenerateKey}
                     disabled={!keyName}
-                    className="flex-1 px-4 py-2 text-sm rounded-lg bg-primary hover:bg-primary/90 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex-1 px-4 py-2 text-sm rounded-lg bg-primary-fill hover:bg-primary-fill/90 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Generate Key
                   </button>
@@ -277,7 +277,7 @@ export default function APIKeysSettingsPage() {
 
                     <button
                       onClick={() => handleCopyToClipboard(generatedKey)}
-                      className="mt-3 w-full px-4 py-2 text-sm rounded-lg bg-primary hover:bg-primary/90 transition-colors font-medium flex items-center justify-center gap-2"
+                      className="mt-3 w-full px-4 py-2 text-sm rounded-lg bg-primary-fill hover:bg-primary-fill/90 transition-colors font-medium flex items-center justify-center gap-2"
                     >
                       <svg
                         xmlns="http://www.w3.org/2000/svg"

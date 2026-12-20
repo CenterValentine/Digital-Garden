@@ -168,7 +168,7 @@ export function DataQueryBar({ query, total, canEdit, onSave }: DataQueryBarProp
             type="button"
             disabled={!canEdit || !dirty || busy || types.length === 0}
             onClick={() => void apply()}
-            className="rounded bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground disabled:opacity-40"
+            className="rounded bg-primary-fill px-2.5 py-1 text-xs font-medium text-primary-foreground disabled:opacity-40"
           >
             Apply
           </button>

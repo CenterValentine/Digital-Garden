@@ -309,7 +309,7 @@ function NewLiveDemoForm({ parentId, closeDialog }: { parentId: string | null; c
           </button>
           <button
             type="button"
-            className="h-9 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
+            className="h-9 rounded-md bg-primary-fill px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
             disabled={!canCreate}
             onClick={handleCreate}
           >

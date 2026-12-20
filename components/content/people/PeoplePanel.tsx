@@ -1781,7 +1781,7 @@ function NestedAddMenuButton({
         type="button"
         disabled={disabled}
         onClick={() => { if (!disabled) setOpen((c) => { if (!c) openSubmenu(); return !c; }); }}
-        className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-gray-700 transition-colors hover:bg-primary/8 hover:text-primary disabled:cursor-not-allowed disabled:text-gray-300 dark:text-gray-300 dark:hover:text-primary"
+        className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-gray-700 transition-colors hover:bg-primary-fill/8 hover:text-primary disabled:cursor-not-allowed disabled:text-gray-300 dark:text-gray-300 dark:hover:text-primary"
       >
         <span className="shrink-0 text-gray-400 dark:text-gray-500">{icon}</span>
         <span className="flex-1">{label}</span>

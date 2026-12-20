@@ -269,7 +269,7 @@ export function ResearchView() {
                 aria-label={identifier ? "Look up" : "Search"}
                 title={identifier ? "Look up this identifier" : "Search"}
                 disabled={searching || !text.trim() || comingSoon}
-                className="absolute right-1 top-1 inline-flex h-7 w-7 items-center justify-center rounded bg-primary text-primary-foreground transition-opacity disabled:opacity-40"
+                className="absolute right-1 top-1 inline-flex h-7 w-7 items-center justify-center rounded bg-primary-fill text-primary-foreground transition-opacity disabled:opacity-40"
               >
                 {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
               </button>
@@ -288,7 +288,7 @@ export function ResearchView() {
             >
               <SlidersHorizontal className="h-4 w-4" />
               {activeCount > 0 && (
-                <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-4 text-primary-foreground">
+                <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-primary-fill px-1 text-center text-[10px] font-semibold leading-4 text-primary-foreground">
                   {activeCount}
                 </span>
               )}

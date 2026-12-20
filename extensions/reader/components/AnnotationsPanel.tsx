@@ -161,7 +161,7 @@ export function AnnotationsPanel({
                 <textarea autoFocus rows={3} value={draft} onChange={(event) => setDraft(event.target.value)} className="w-full resize-none rounded border border-black/10 bg-transparent p-1 dark:border-white/10" />
                 <div className="flex justify-end gap-1">
                   <button type="button" onClick={() => setEditing(null)} className="px-1 text-muted-foreground">Cancel</button>
-                  <button type="submit" className="rounded bg-primary px-2 text-primary-foreground">Save</button>
+                  <button type="submit" className="rounded bg-primary-fill px-2 text-primary-foreground">Save</button>
                 </div>
               </form>
             ) : (

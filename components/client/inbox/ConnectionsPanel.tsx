@@ -237,7 +237,7 @@ export function ConnectionsPanel({
               type="button"
               disabled={identifier.trim().length < 3 || isSubmitting}
               onClick={() => void submitInvite()}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary-fill px-3 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
             >
               <UserPlus className="h-4 w-4" />
               Invite
@@ -282,7 +282,7 @@ export function ConnectionsPanel({
                   <button
                     type="button"
                     onClick={() => void respond(invite.id, "accept")}
-                    className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:opacity-90"
+                    className="inline-flex items-center gap-1 rounded-md bg-primary-fill px-2.5 py-1 text-xs font-medium text-primary-foreground hover:opacity-90"
                   >
                     <Check className="h-3 w-3" />
                     Accept

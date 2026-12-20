@@ -1790,7 +1790,7 @@ function SelectOptionsPanel({
               type="button"
               onClick={() => void submitNew()}
               disabled={!label.trim()}
-              className="shrink-0 rounded bg-primary px-2 py-1 text-[11px] font-medium text-primary-foreground disabled:opacity-40"
+              className="shrink-0 rounded bg-primary-fill px-2 py-1 text-[11px] font-medium text-primary-foreground disabled:opacity-40"
             >
               Add
             </button>

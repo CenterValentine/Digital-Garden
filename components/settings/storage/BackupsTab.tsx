@@ -70,7 +70,7 @@ export function StorageBackupsTab() {
             onClick={() => handleToggleGlobalBackup(!backupsEnabled)}
             className={`
               relative w-12 h-6 rounded-full transition-colors
-              ${backupsEnabled ? "bg-primary" : "bg-gray-600"}
+              ${backupsEnabled ? "bg-primary-fill" : "bg-gray-600"}
             `}
           >
             <span
@@ -125,7 +125,7 @@ export function StorageBackupsTab() {
                     onClick={() => handleToggleFolderBackup(folder.id, !folder.backupEnabled)}
                     className={`
                       relative w-10 h-5 rounded-full transition-colors
-                      ${folder.backupEnabled ? "bg-primary" : "bg-gray-600"}
+                      ${folder.backupEnabled ? "bg-primary-fill" : "bg-gray-600"}
                     `}
                   >
                     <span

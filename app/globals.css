@@ -266,6 +266,10 @@ body:has(.embed-layout-page) [data-sonner-toaster][data-y-position="top"] {
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  /* Solid fills (buttons, badges). A fill and the text color of the same brand hue
+     need opposite lightness on a dark ground, so they are separate tokens. */
+  --color-primary-fill: var(--primary-fill);
+  --color-destructive-fill: var(--destructive-fill);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);

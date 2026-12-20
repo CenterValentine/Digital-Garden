@@ -373,7 +373,7 @@ export default function DesignSystemPage() {
             </h3>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <div className="flex flex-col items-center gap-2">
-                <div className="w-12 h-12 rounded-lg bg-primary" />
+                <div className="w-12 h-12 rounded-lg bg-primary-fill" />
                 <p className="text-gold-light text-xs">primary</p>
               </div>
               <div className="flex flex-col items-center gap-2">
@@ -385,7 +385,7 @@ export default function DesignSystemPage() {
                 <p className="text-gold-light text-xs">accent</p>
               </div>
               <div className="flex flex-col items-center gap-2">
-                <div className="w-12 h-12 rounded-lg bg-destructive" />
+                <div className="w-12 h-12 rounded-lg bg-destructive-fill" />
                 <p className="text-gold-light text-xs">destructive</p>
               </div>
               <div className="flex flex-col items-center gap-2">

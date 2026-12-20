@@ -731,7 +731,7 @@ export function BookReader({ contentId }: { contentId: string }) {
         >
           <NotebookPen className="h-4 w-4" />
           {annotations.length > 0 && (
-            <span className="absolute -right-0.5 -top-0.5 rounded-full bg-primary px-1 text-[9px] leading-tight text-primary-foreground">
+            <span className="absolute -right-0.5 -top-0.5 rounded-full bg-primary-fill px-1 text-[9px] leading-tight text-primary-foreground">
               {annotations.length}
             </span>
           )}

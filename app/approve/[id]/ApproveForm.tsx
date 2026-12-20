@@ -56,7 +56,7 @@ export function ApproveForm({ id }: { id: string }) {
           type="button"
           disabled={busy}
           onClick={() => decide("approve")}
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
+          className="rounded-md bg-primary-fill px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
         >
           Approve
         </button>

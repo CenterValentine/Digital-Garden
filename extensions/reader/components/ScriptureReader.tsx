@@ -1103,7 +1103,7 @@ export function ScriptureReader({
           >
             <NotebookPen className="h-4 w-4" />
             {annotations.length > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 rounded-full bg-primary px-1 text-[9px] leading-tight text-primary-foreground">
+              <span className="absolute -right-0.5 -top-0.5 rounded-full bg-primary-fill px-1 text-[9px] leading-tight text-primary-foreground">
                 {annotations.length}
               </span>
             )}
@@ -1231,7 +1231,7 @@ export function ScriptureReader({
                                   className={`rounded py-1 text-center tabular-nums hover:bg-black/5 dark:hover:bg-white/10 ${
                                     entry.slug === book?.slug &&
                                     number === chapter?.chapter
-                                      ? "bg-primary text-primary-foreground"
+                                      ? "bg-primary-fill text-primary-foreground"
                                       : ""
                                   }`}
                                 >

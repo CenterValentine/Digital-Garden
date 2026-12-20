@@ -152,7 +152,7 @@ export function BookDetailsPanel({
 
         <div className="flex flex-wrap items-center gap-2">
           {onRead && (
-            <button type="button" onClick={onRead} className="inline-flex h-8 items-center gap-1 rounded bg-primary px-3 text-xs font-medium text-primary-foreground">
+            <button type="button" onClick={onRead} className="inline-flex h-8 items-center gap-1 rounded bg-primary-fill px-3 text-xs font-medium text-primary-foreground">
               <BookOpen className="h-3.5 w-3.5" /> Read
             </button>
           )}
@@ -170,7 +170,7 @@ export function BookDetailsPanel({
                   setBusy(false);
                 }
               }}
-              className="inline-flex h-8 items-center gap-1 rounded bg-primary px-3 text-xs font-medium text-primary-foreground disabled:opacity-60"
+              className="inline-flex h-8 items-center gap-1 rounded bg-primary-fill px-3 text-xs font-medium text-primary-foreground disabled:opacity-60"
             >
               {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
               Add to library ({formatLabel(readable[0].acquisition.type)})
@@ -189,7 +189,7 @@ export function BookDetailsPanel({
                   setBusy(false);
                 }
               }}
-              className="inline-flex h-8 items-center gap-1 rounded bg-primary px-3 text-xs font-medium text-primary-foreground disabled:opacity-60"
+              className="inline-flex h-8 items-center gap-1 rounded bg-primary-fill px-3 text-xs font-medium text-primary-foreground disabled:opacity-60"
             >
               {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Link2 className="h-3.5 w-3.5" />}
               Add to library as link
