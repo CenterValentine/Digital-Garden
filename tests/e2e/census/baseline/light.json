@@ -11595,6 +11595,16 @@
      "weight": 500,
      "flags": []
     },
+    "main>tablist>button::Workspaces": {
+     "text": "Workspaces",
+     "fg": "#717182",
+     "bg": "#ececf0",
+     "ratio": 4.06,
+     "lc": 62.1,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
     "main>tabpanel>code::create_docx": {
      "text": "create_docx",
      "fg": "#717182",
@@ -13483,6 +13493,16 @@
      "weight": 500,
      "flags": []
     },
+    "main>tablist>button::Workspaces": {
+     "text": "Workspaces",
+     "fg": "#717182",
+     "bg": "#ececf0",
+     "ratio": 4.06,
+     "lc": 62.1,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
     "main>tabpanel>code::create_docx": {
      "text": "create_docx",
      "fg": "#717182",
@@ -15363,6 +15383,16 @@
     },
     "main>tablist>button::Workflows": {
      "text": "Workflows",
+     "fg": "#717182",
+     "bg": "#ececf0",
+     "ratio": 4.06,
+     "lc": 62.1,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>tablist>button::Workspaces": {
+     "text": "Workspaces",
      "fg": "#717182",
      "bg": "#ececf0",
      "ratio": 4.06,
@@ -31547,8 +31577,8 @@
       "sampled"
      ]
     },
-    "main>label::Let AI open notes on its own": {
-     "text": "Let AI open notes on its own",
+    "main>label::Open garden links in": {
+     "text": "Open garden links in",
      "fg": "#171717",
      "bg": "#ffffff",
      "ratio": 17.93,
@@ -31559,8 +31589,8 @@
       "sampled"
      ]
     },
-    "main>label::Open garden links in": {
-     "text": "Open garden links in",
+    "main>label::When an AI wants to show you a note": {
+     "text": "When an AI wants to show you a note",
      "fg": "#171717",
      "bg": "#ffffff",
      "ratio": 17.93,
@@ -32027,8 +32057,20 @@
       "sampled"
      ]
     },
-    "main>radiogroup\"Arrange related items\">span::A pane for each item, up to four. Past four it f": {
-     "text": "A pane for each item, up to four. Past four it falls back to",
+    "main>radiogroup\"Arrange related items\">span::A pane each — split": {
+     "text": "A pane each — split",
+     "fg": "#171717",
+     "bg": "#f6f7f8",
+     "ratio": 16.71,
+     "lc": 99.8,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>radiogroup\"Arrange related items\">span::A pane for each item, up to four. Past four, the": {
+     "text": "A pane for each item, up to four. Past four, the items are s",
      "fg": "#717182",
      "bg": "#ffffff",
      "ratio": 4.79,
@@ -32063,18 +32105,6 @@
       "sampled"
      ]
     },
-    "main>radiogroup\"Arrange related items\">span::Fewer than # — split": {
-     "text": "Fewer than 4 — split",
-     "fg": "#171717",
-     "bg": "#f6f7f8",
-     "ratio": 16.71,
-     "lc": 99.8,
-     "px": 14,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>radiogroup\"Arrange related items\">span::Related items open as tabs in one pane, however ": {
      "text": "Related items open as tabs in one pane, however few. Nothing",
      "fg": "#717182",
@@ -32087,84 +32117,12 @@
       "sampled"
      ]
     },
-    "main>radiogroup\"Arrange related items\">span::Two or three related items each get their own pa": {
-     "text": "Two or three related items each get their own pane, side by ",
+    "main>radiogroup\"Arrange related items\">span::Two related items open side by side; three or fo": {
+     "text": "Two related items open side by side; three or four each get ",
      "fg": "#717182",
      "bg": "#f6f7f8",
      "ratio": 4.46,
      "lc": 68.4,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>radiogroup\"Let AI open notes on its own\">span::A prompt appears in your garden first, and you c": {
-     "text": "A prompt appears in your garden first, and you choose whethe",
-     "fg": "#717182",
-     "bg": "#f6f7f8",
-     "ratio": 4.46,
-     "lc": 68.4,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>radiogroup\"Let AI open notes on its own\">span::Always": {
-     "text": "Always",
-     "fg": "#171717",
-     "bg": "#ffffff",
-     "ratio": 17.93,
-     "lc": 104.7,
-     "px": 14,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>radiogroup\"Let AI open notes on its own\">span::Ask me": {
-     "text": "Ask me",
-     "fg": "#171717",
-     "bg": "#f6f7f8",
-     "ratio": 16.71,
-     "lc": 99.8,
-     "px": 14,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>radiogroup\"Let AI open notes on its own\">span::Off": {
-     "text": "Off",
-     "fg": "#171717",
-     "bg": "#ffffff",
-     "ratio": 17.93,
-     "lc": 104.7,
-     "px": 14,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>radiogroup\"Let AI open notes on its own\">span::The AI gives you a link to click instead. Nothin": {
-     "text": "The AI gives you a link to click instead. Nothing opens on i",
-     "fg": "#717182",
-     "bg": "#ffffff",
-     "ratio": 4.79,
-     "lc": 73.2,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>radiogroup\"Let AI open notes on its own\">span::The note opens straight away in the garden windo": {
-     "text": "The note opens straight away in the garden window you have o",
-     "fg": "#717182",
-     "bg": "#ffffff",
-     "ratio": 4.79,
-     "lc": 73.2,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -32237,6 +32195,78 @@
      "bg": "#f6f7f8",
      "ratio": 4.46,
      "lc": 68.4,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>radiogroup\"When an AI wants to show you a n\">span::Don't open anything": {
+     "text": "Don't open anything",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.93,
+     "lc": 104.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>radiogroup\"When an AI wants to show you a n\">span::Offer, and I click to open": {
+     "text": "Offer, and I click to open",
+     "fg": "#171717",
+     "bg": "#f6f7f8",
+     "ratio": 16.71,
+     "lc": 99.8,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>radiogroup\"When an AI wants to show you a n\">span::Open it for me": {
+     "text": "Open it for me",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.93,
+     "lc": 104.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>radiogroup\"When an AI wants to show you a n\">span::The AI gives you a link to click instead, and th": {
+     "text": "The AI gives you a link to click instead, and the in-app cha",
+     "fg": "#717182",
+     "bg": "#ffffff",
+     "ratio": 4.79,
+     "lc": 73.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>radiogroup\"When an AI wants to show you a n\">span::The AI offers, and an Open button appears in you": {
+     "text": "The AI offers, and an Open button appears in your garden. No",
+     "fg": "#717182",
+     "bg": "#f6f7f8",
+     "ratio": 4.46,
+     "lc": 68.4,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>radiogroup\"When an AI wants to show you a n\">span::When the AI decides showing you a note helps, it": {
+     "text": "When the AI decides showing you a note helps, it opens strai",
+     "fg": "#717182",
+     "bg": "#ffffff",
+     "ratio": 4.79,
+     "lc": 73.2,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -33087,6 +33117,18 @@
       "sampled"
      ]
     },
+    "main>span::Edit workspace descriptions": {
+     "text": "Edit workspace descriptions",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.93,
+     "lc": 104.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>span::File issues": {
      "text": "File issues",
      "fg": "#171717",
@@ -33255,6 +33297,18 @@
     },
     "main>span::Report bugs and feature requests to the public r": {
      "text": "Report bugs and feature requests to the public repository.",
+     "fg": "#717182",
+     "bg": "#ffffff",
+     "ratio": 4.79,
+     "lc": 73.2,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::Rewrite the line that says what a workspace is f": {
+     "text": "Rewrite the line that says what a workspace is for, when you",
      "fg": "#717182",
      "bg": "#ffffff",
      "ratio": 4.79,
