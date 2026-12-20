@@ -9,38 +9,59 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, CheckCircle2, CircleStop, FileText, Loader2, MessageCircleQuestion, RotateCcw, Sparkles, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, CircleStop, FileText, History, Loader2, MessageCircleQuestion, RotateCcw, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { getSurfaceStyles } from "@/lib/design/system";
 import { registerPollingTask } from "@/lib/core/polling/scheduler";
 import { syncTreeQuietly } from "@/lib/features/content/tree-optimistic";
 import { useContentStore } from "@/state/content-store";
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 import { researchApi, type ResearchRunDto } from "../../lib/research-api";
 import { currentAddTarget } from "../../lib/use-research";
 import { useResearchStore } from "../../state/research-store";
-import { ASK_STAGES, askStage, formatRunDuration, type AskStage } from "@/lib/domain/research/ask-core";
+import {
+  ASK_HISTORY_DAYS,
+  ASK_HISTORY_LIMIT,
+  ASK_HISTORY_PAGE,
+  ASK_STAGES,
+  askStage,
+  earlierRunsLabel,
+  formatRunDuration,
+  splitAskRuns,
+  type AskStage,
+} from "@/lib/domain/research/ask-core";
 import { ACTION, BTN_2, TEXT_2, TEXT_3 } from "./work-labels";
 
 const glass1 = getSurfaceStyles("glass-1");
 
 interface AskState {
   runs: ResearchRunDto[];
+  /** Dismissed run ids — kept across reloads (capped) so history doesn't come back. */
   hidden: string[];
   loaded: boolean;
   setRuns: (runs: ResearchRunDto[]) => void;
   upsert: (run: ResearchRunDto) => void;
   hide: (id: string) => void;
+  hideMany: (ids: string[]) => void;
 }
 
-const useAskRuns = create<AskState>()((set) => ({
-  runs: [],
-  hidden: [],
-  loaded: false,
-  setRuns: (runs) => set({ runs, loaded: true }),
-  upsert: (run) => set((state) => ({ runs: [run, ...state.runs.filter((other) => other.id !== run.id)] })),
-  hide: (id) => set((state) => ({ hidden: [...state.hidden, id] })),
-}));
+const HIDDEN_KEPT = 200;
+
+const useAskRuns = create<AskState>()(
+  persist(
+    (set) => ({
+      runs: [],
+      hidden: [],
+      loaded: false,
+      setRuns: (runs) => set({ runs, loaded: true }),
+      upsert: (run) => set((state) => ({ runs: [run, ...state.runs.filter((other) => other.id !== run.id)] })),
+      hide: (id) => set((state) => ({ hidden: [...state.hidden, id].slice(-HIDDEN_KEPT) })),
+      hideMany: (ids) => set((state) => ({ hidden: [...new Set([...state.hidden, ...ids])].slice(-HIDDEN_KEPT) })),
+    }),
+    { name: "reader:research-ask-dismissed", version: 1, partialize: (state) => ({ hidden: state.hidden }) }
+  )
+);
 
 const active = (run: ResearchRunDto) => run.status === "queued" || run.status === "running";
 
@@ -166,16 +187,235 @@ export function AskPrompt({ question }: { question: string }) {
   );
 }
 
+/** "Dec 19, 9:36 PM" — pure formatting of the run's own timestamp (no "now" in render). */
+function runWhen(run: ResearchRunDto): string {
+  return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(
+    new Date(run.finishedAt ?? run.createdAt)
+  );
+}
+
+function citedLine(run: ResearchRunDto): string {
+  const cited = run.result?.cited?.length ?? 0;
+  return `${cited} source${cited === 1 ? "" : "s"} cited`;
+}
+
+function RunIcon({ run }: { run: ResearchRunDto }) {
+  if (active(run)) return <Loader2 className="h-4 w-4 shrink-0 animate-spin text-emerald-700 dark:text-emerald-300" />;
+  if (run.status === "done") return <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" />;
+  if (run.status === "failed") return <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" />;
+  return <CircleStop className={`h-4 w-4 shrink-0 ${TEXT_2}`} />;
+}
+
+/** Try again: start the same question again, then retire the failed run. */
+function useRetryRun() {
+  const scope = useResearchStore((state) => state.scope);
+  const upsert = useAskRuns((state) => state.upsert);
+  const hide = useAskRuns((state) => state.hide);
+  const [retrying, setRetrying] = useState<string | null>(null);
+  const retry = useCallback(
+    async (run: ResearchRunDto) => {
+      setRetrying(run.id);
+      try {
+        upsert(await researchApi.ask(run.question, run.scopeId ?? scope, currentAddTarget().parentId));
+        hide(run.id);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Couldn't start");
+      } finally {
+        setRetrying(null);
+      }
+    },
+    [scope, upsert, hide]
+  );
+  return { retrying, retry };
+}
+
+type RetryProps = { retrying: string | null; retry: (run: ResearchRunDto) => Promise<void> };
+
+/** The full card: a run in flight, or the newest result. */
+function RunCard({ run, retrying, retry }: { run: ResearchRunDto } & RetryProps) {
+  const upsert = useAskRuns((state) => state.upsert);
+  const hide = useAskRuns((state) => state.hide);
+  const stage = askStage(run.progress);
+  const took = run.finishedAt && run.createdAt ? formatRunDuration(new Date(run.finishedAt).getTime() - new Date(run.createdAt).getTime()) : null;
+  const line =
+    run.status === "done"
+      ? `Brief written — ${citedLine(run)}${took ? ` · ${took}` : ""}`
+      : run.status === "failed"
+        ? run.error ?? "Failed"
+        : run.status === "cancelled"
+          ? "Stopped"
+          : stage.caption;
+  const iconBtn = `inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${TEXT_2} transition-colors hover:bg-foreground/10 hover:text-foreground`;
+  return (
+    <div style={{ background: glass1.background, border: glass1.border }} className="rounded-xl px-3.5 py-2.5 text-xs">
+      {/* One centred row: status icon · question and status · actions. */}
+      <div className="flex items-center gap-3">
+        <RunIcon run={run} />
+        <div className="min-w-0 flex-1">
+          <p className="line-clamp-2 text-[13px] font-medium leading-snug text-foreground">{run.question}</p>
+          <p className={`mt-0.5 truncate text-xs ${TEXT_2}`} title={line}>
+            {line}
+          </p>
+        </div>
+        {run.status === "done" && run.result?.noteContentId && (
+          <button
+            type="button"
+            onClick={() => openBrief(run.result!.noteContentId!)}
+            className={`${ACTION} inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium`}
+          >
+            <FileText className="h-3.5 w-3.5" /> Open brief
+          </button>
+        )}
+        {(run.status === "failed" || run.status === "cancelled") && (
+          <button type="button" disabled={retrying === run.id} onClick={() => void retry(run)} className={BTN_2}>
+            {retrying === run.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5" />}
+            Try again
+          </button>
+        )}
+        {active(run) ? (
+          <button type="button" title="Stop" aria-label="Stop" onClick={async () => upsert(await researchApi.cancelRun(run.id))} className={iconBtn}>
+            <CircleStop className="h-4 w-4" />
+          </button>
+        ) : (
+          <button type="button" title="Dismiss" aria-label="Dismiss" onClick={() => hide(run.id)} className={iconBtn}>
+            <X className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+      {/* Progress sits under the text, aligned with it (icon 16 px + gap 12 px). */}
+      {active(run) && (
+        <div className="mt-2.5 pl-7">
+          <StageBar stage={stage} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** One line of history: the same facts as the card, in less space. */
+function CompactRun({ run, retrying, retry }: { run: ResearchRunDto } & RetryProps) {
+  const hide = useAskRuns((state) => state.hide);
+  const meta =
+    run.status === "done" ? `${citedLine(run)} · ${runWhen(run)}` : run.status === "failed" ? `Failed · ${runWhen(run)}` : `Stopped · ${runWhen(run)}`;
+  return (
+    <li className="flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-foreground/[0.05]">
+      <RunIcon run={run} />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-xs font-medium text-foreground" title={run.question}>
+          {run.question}
+        </p>
+        <p className={`truncate text-[11px] ${TEXT_2}`} title={run.status === "failed" ? run.error ?? undefined : undefined}>
+          {meta}
+        </p>
+      </div>
+      {run.status === "done" && run.result?.noteContentId && (
+        <button
+          type="button"
+          onClick={() => openBrief(run.result!.noteContentId!)}
+          className={`${ACTION} inline-flex h-6 shrink-0 items-center justify-center gap-1 rounded-full px-2.5 text-[11px] font-medium`}
+        >
+          <FileText className="h-3 w-3" /> Open
+        </button>
+      )}
+      {(run.status === "failed" || run.status === "cancelled") && (
+        <button
+          type="button"
+          disabled={retrying === run.id}
+          onClick={() => void retry(run)}
+          className={`${BTN_2} !h-6 !gap-1 !px-2.5 !text-[11px]`}
+        >
+          {retrying === run.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <RotateCcw className="h-3 w-3" />}
+          Try again
+        </button>
+      )}
+      <button
+        type="button"
+        title="Dismiss"
+        aria-label="Dismiss"
+        onClick={() => hide(run.id)}
+        className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${TEXT_2} transition-colors hover:bg-foreground/10 hover:text-foreground`}
+      >
+        <X className="h-3.5 w-3.5" />
+      </button>
+    </li>
+  );
+}
+
+/**
+ * Everything finished before the newest result, folded into one row: how many,
+ * the latest of them, and a Clear. Opening it lists them ASK_HISTORY_PAGE at a
+ * time. The server keeps ASK_HISTORY_DAYS days / ASK_HISTORY_LIMIT runs; past that
+ * the briefs are still in the tree, in the folders they were filed in.
+ */
+function EarlierRuns({ runs, capped, retrying, retry }: { runs: ResearchRunDto[]; capped: boolean } & RetryProps) {
+  const hideMany = useAskRuns((state) => state.hideMany);
+  const [open, setOpen] = useState(false);
+  const [visible, setVisible] = useState(ASK_HISTORY_PAGE);
+  if (!runs.length) return null;
+  const newest = runs[0];
+  const left = runs.length - visible;
+  return (
+    <div style={{ background: glass1.background, border: glass1.border }} className="rounded-xl text-xs">
+      <div className="flex items-center gap-1 p-1.5">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-foreground/[0.06]"
+        >
+          <History className={`h-4 w-4 shrink-0 ${TEXT_2}`} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[13px] font-medium leading-snug text-foreground">{earlierRunsLabel(runs)}</span>
+            <span className={`block truncate text-[11px] ${TEXT_2}`}>
+              Latest: {newest.question} · {runWhen(newest)}
+            </span>
+          </span>
+          <ChevronDown className={`h-4 w-4 shrink-0 ${TEXT_2} transition-transform ${open ? "rotate-180" : ""}`} />
+        </button>
+        <button
+          type="button"
+          title="Dismiss all of these"
+          onClick={() => hideMany(runs.map((run) => run.id))}
+          className={`inline-flex h-7 shrink-0 items-center rounded-full px-3 text-xs font-medium ${TEXT_2} transition-colors hover:bg-foreground/10 hover:text-foreground`}
+        >
+          Clear
+        </button>
+      </div>
+      {open && (
+        <div className="border-t border-foreground/10 p-1.5">
+          <ul className="space-y-0.5">
+            {runs.slice(0, visible).map((run) => (
+              <CompactRun key={run.id} run={run} retrying={retrying} retry={retry} />
+            ))}
+          </ul>
+          {left > 0 && (
+            <button
+              type="button"
+              onClick={() => setVisible((count) => count + ASK_HISTORY_PAGE)}
+              className={`mt-1 flex h-8 w-full items-center justify-center rounded-lg text-xs font-medium ${TEXT_2} transition-colors hover:bg-foreground/[0.06] hover:text-foreground`}
+            >
+              Show {Math.min(ASK_HISTORY_PAGE, left)} more · {left} left
+            </button>
+          )}
+          {capped && left <= 0 && (
+            <p className={`px-2 pb-1 pt-2 text-center text-[11px] leading-snug ${TEXT_3}`}>
+              Showing your {ASK_HISTORY_LIMIT} most recent from the last {ASK_HISTORY_DAYS} days. Older briefs are in the folders they were filed in.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function AskRuns() {
   const runs = useAskRuns((state) => state.runs);
   const hidden = useAskRuns((state) => state.hidden);
   const loaded = useAskRuns((state) => state.loaded);
   const setRuns = useAskRuns((state) => state.setRuns);
   const upsert = useAskRuns((state) => state.upsert);
-  const hide = useAskRuns((state) => state.hide);
   const finishedRef = useRef(new Set<string>());
-  const scope = useResearchStore((state) => state.scope);
-  const [retrying, setRetrying] = useState<string | null>(null);
+  const { retrying, retry } = useRetryRun();
 
   useEffect(() => {
     if (loaded) return;
@@ -232,94 +472,17 @@ export function AskRuns() {
     };
   }, [anyActive, poll]);
 
-  // The server lists what's working and what finished in the last day.
-  const shown = runs.filter((run) => !hidden.includes(run.id)).slice(0, 4);
-  if (!shown.length) return null;
+  // Runs in flight and the newest result get full cards; everything older folds into one row.
+  const { active: working, latest, earlier } = splitAskRuns(runs, hidden);
+  if (!working.length && !latest) return null;
 
   return (
     <div className="mb-3 space-y-2">
-      {shown.map((run) => {
-        const stage = askStage(run.progress);
-        const took =
-          run.finishedAt && run.createdAt ? formatRunDuration(new Date(run.finishedAt).getTime() - new Date(run.createdAt).getTime()) : null;
-        const cited = run.result?.cited?.length ?? 0;
-        const line =
-          run.status === "done"
-            ? `Brief written — ${cited} source${cited === 1 ? "" : "s"} cited${took ? ` · ${took}` : ""}`
-            : run.status === "failed"
-              ? run.error ?? "Failed"
-              : run.status === "cancelled"
-                ? "Stopped"
-                : stage.caption;
-        const iconBtn = `inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${TEXT_2} transition-colors hover:bg-foreground/10 hover:text-foreground`;
-        return (
-          <div key={run.id} style={{ background: glass1.background, border: glass1.border }} className="rounded-xl px-3.5 py-2.5 text-xs">
-            {/* One centred row: status icon · question and status · actions. */}
-            <div className="flex items-center gap-3">
-              {active(run) ? (
-                <Loader2 className="h-4 w-4 shrink-0 animate-spin text-emerald-700 dark:text-emerald-300" />
-              ) : run.status === "done" ? (
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
-              ) : run.status === "failed" ? (
-                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" />
-              ) : (
-                <CircleStop className={`h-4 w-4 shrink-0 ${TEXT_2}`} />
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="line-clamp-2 text-[13px] font-medium leading-snug text-foreground">{run.question}</p>
-                <p className={`mt-0.5 truncate text-xs ${TEXT_2}`} title={line}>
-                  {line}
-                </p>
-              </div>
-              {run.status === "done" && run.result?.noteContentId && (
-                <button
-                  type="button"
-                  onClick={() => openBrief(run.result!.noteContentId!)}
-                  className={`${ACTION} inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium`}
-                >
-                  <FileText className="h-3.5 w-3.5" /> Open brief
-                </button>
-              )}
-              {(run.status === "failed" || run.status === "cancelled") && (
-                <button
-                  type="button"
-                  disabled={retrying === run.id}
-                  onClick={async () => {
-                    setRetrying(run.id);
-                    try {
-                      upsert(await researchApi.ask(run.question, run.scopeId ?? scope, currentAddTarget().parentId));
-                      hide(run.id);
-                    } catch (error) {
-                      toast.error(error instanceof Error ? error.message : "Couldn't start");
-                    } finally {
-                      setRetrying(null);
-                    }
-                  }}
-                  className={BTN_2}
-                >
-                  {retrying === run.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5" />}
-                  Try again
-                </button>
-              )}
-              {active(run) ? (
-                <button type="button" title="Stop" aria-label="Stop" onClick={async () => upsert(await researchApi.cancelRun(run.id))} className={iconBtn}>
-                  <CircleStop className="h-4 w-4" />
-                </button>
-              ) : (
-                <button type="button" title="Dismiss" aria-label="Dismiss" onClick={() => hide(run.id)} className={iconBtn}>
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
-            {/* Progress sits under the text, aligned with it (icon 16 px + gap 12 px). */}
-            {active(run) && (
-              <div className="mt-2.5 pl-7">
-                <StageBar stage={stage} />
-              </div>
-            )}
-          </div>
-        );
-      })}
+      {working.map((run) => (
+        <RunCard key={run.id} run={run} retrying={retrying} retry={retry} />
+      ))}
+      {latest && <RunCard run={latest} retrying={retrying} retry={retry} />}
+      <EarlierRuns runs={earlier} capped={runs.length >= ASK_HISTORY_LIMIT} retrying={retrying} retry={retry} />
     </div>
   );
 }

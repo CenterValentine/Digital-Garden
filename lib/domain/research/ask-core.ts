@@ -135,3 +135,32 @@ export function formatRunDuration(ms: number): string {
   const rest = seconds % 60;
   return rest ? `${minutes} min ${rest} s` : `${minutes} min`;
 }
+
+/** How much Ask history the card list keeps: bounded so the list can't grow forever. */
+export const ASK_HISTORY_LIMIT = 30;
+export const ASK_HISTORY_DAYS = 7;
+/** Earlier runs are revealed this many at a time. */
+export const ASK_HISTORY_PAGE = 5;
+
+const isActiveStatus = (status: string) => status === "queued" || status === "running";
+
+/**
+ * How the card list groups runs (newest first in, as the server sends them):
+ * runs in flight always get a full card; the newest FINISHED run gets one too;
+ * every older finished run collapses into one summary row. Dismissed ids are
+ * left out.
+ */
+export function splitAskRuns<T extends { id: string; status: string }>(
+  runs: readonly T[],
+  hidden: readonly string[]
+): { active: T[]; latest: T | null; earlier: T[] } {
+  const shown = runs.filter((run) => !hidden.includes(run.id));
+  const finished = shown.filter((run) => !isActiveStatus(run.status));
+  return { active: shown.filter((run) => isActiveStatus(run.status)), latest: finished[0] ?? null, earlier: finished.slice(1) };
+}
+
+/** "1 earlier brief", "3 earlier briefs", or "2 earlier runs" when some didn't produce one. */
+export function earlierRunsLabel(runs: ReadonlyArray<{ status: string }>): string {
+  const noun = runs.every((run) => run.status === "done") ? "brief" : "run";
+  return `${runs.length} earlier ${noun}${runs.length === 1 ? "" : "s"}`;
+}

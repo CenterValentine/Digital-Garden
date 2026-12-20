@@ -65,7 +65,7 @@ import { RESEARCH_FIELDS } from "../lib/domain/research/fields";
 import { activeFieldCount, applyFields, parseFieldedQuery, toResearchQuery } from "../lib/domain/research/query-syntax";
 import { RESEARCH_SCOPES } from "../lib/domain/research/scopes";
 import { judgePlainQueryAnswer, PLAIN_QUERY_SYSTEM_PROMPT } from "../lib/domain/research/plain-query";
-import { askStage, finalizeAskReport, formatRunDuration, looksLikeQuestion, parseAskPlan } from "../lib/domain/research/ask-core";
+import { askStage, earlierRunsLabel, finalizeAskReport, formatRunDuration, looksLikeQuestion, parseAskPlan, splitAskRuns } from "../lib/domain/research/ask-core";
 import { judgeScreenAnswer } from "../lib/domain/research/screen-core";
 import { chunkSections, rankPassages } from "../lib/domain/research/passages-core";
 import { libraryLinks, openUrlQuery, proxiedUrl } from "../lib/domain/research/institution";
@@ -1169,6 +1169,25 @@ async function main() {
     assert.equal(formatRunDuration(34_400), "34 s");
     assert.equal(formatRunDuration(125_000), "2 min 5 s");
     assert.equal(formatRunDuration(120_000), "2 min");
+  });
+
+  await check("Ask history: running and the newest finished run get cards; older finished runs collapse", () => {
+    const run = (id: string, status: string) => ({ id, status });
+    const list = [run("r1", "running"), run("d1", "done"), run("f1", "failed"), run("d2", "done"), run("c1", "cancelled")];
+    const split = splitAskRuns(list, []);
+    assert.deepEqual(split.active.map((r) => r.id), ["r1"]);
+    assert.equal(split.latest?.id, "d1");
+    assert.deepEqual(split.earlier.map((r) => r.id), ["f1", "d2", "c1"]);
+    // Dismissing the newest promotes the next one; dismissing a running run is ignored by the rule only if not listed.
+    const after = splitAskRuns(list, ["d1", "f1"]);
+    assert.equal(after.latest?.id, "d2");
+    assert.deepEqual(after.earlier.map((r) => r.id), ["c1"]);
+    // One finished run → no summary row at all.
+    assert.deepEqual(splitAskRuns([run("d1", "done")], []).earlier, []);
+    assert.deepEqual(splitAskRuns([], []), { active: [], latest: null, earlier: [] });
+    assert.equal(earlierRunsLabel([run("a", "done")]), "1 earlier brief");
+    assert.equal(earlierRunsLabel([run("a", "done"), run("b", "done"), run("c", "done")]), "3 earlier briefs");
+    assert.equal(earlierRunsLabel([run("a", "done"), run("b", "failed")]), "2 earlier runs");
   });
 
   await check("catalog: one adapter per source; scopes name only known sources", () => {

@@ -20,7 +20,7 @@ import { prisma } from "@/lib/database/client";
 import { createNoteFromMarkdown } from "@/lib/domain/content/create-note";
 import { resolveFeatureRoute } from "@/lib/domain/ai/features";
 import { resolveFolderTarget } from "@/lib/domain/reader/server/library";
-import { ASK_PLAN_PROMPT, ASK_WRITE_PROMPT, finalizeAskReport, parseAskPlan, type AskSource } from "../ask-core";
+import { ASK_PLAN_PROMPT, ASK_WRITE_PROMPT, finalizeAskReport, parseAskPlan, type AskSource, ASK_HISTORY_DAYS, ASK_HISTORY_LIMIT } from "../ask-core";
 import { toResearchQuery } from "../query-syntax";
 import { researchScope } from "../scopes";
 import type { Work } from "../types";
@@ -206,11 +206,16 @@ export async function getRun(ownerId: string, runId: string): Promise<ResearchRu
 }
 
 export async function listRuns(ownerId: string, kind = "ask"): Promise<ResearchRunDto[]> {
-  // What's working, and what finished in the last day.
+  // What's working, plus the last ASK_HISTORY_DAYS days of finished runs (at most
+  // ASK_HISTORY_LIMIT): the card list is recent history, older briefs live in the tree.
   const runs = await prisma.researchRun.findMany({
-    where: { ownerId, kind, OR: [{ status: { in: ["queued", "running"] } }, { createdAt: { gt: new Date(Date.now() - 24 * 3_600_000) } }] },
+    where: {
+      ownerId,
+      kind,
+      OR: [{ status: { in: ["queued", "running"] } }, { createdAt: { gt: new Date(Date.now() - ASK_HISTORY_DAYS * 24 * 3_600_000) } }],
+    },
     orderBy: { createdAt: "desc" },
-    take: 8,
+    take: ASK_HISTORY_LIMIT,
   });
   return runs.map(toRunDto);
 }
