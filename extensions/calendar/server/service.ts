@@ -7,6 +7,8 @@ import {
 } from "@/lib/infrastructure/auth";
 import type { Prisma } from "@/lib/database/generated/prisma";
 import { GOOGLE_CALENDAR_SCOPE } from "./types";
+import { DEFAULT_LOCAL_SOURCE_COLOR, ensureDefaultLocalCalendar } from "./ensure-default";
+
 import type {
   CalendarConnectionDTO,
   CalendarEventAttendeeDTO,
@@ -18,7 +20,9 @@ import type {
   CalendarWorkspaceResponse,
 } from "./types";
 
-const DEFAULT_LOCAL_SOURCE_COLOR = "#2563EB";
+// Re-exported: callers import it from here; it lives in its own module so a smoke can load it.
+export { ensureDefaultLocalCalendar };
+
 const GOOGLE_API_BASE = "https://www.googleapis.com/calendar/v3";
 
 type CalendarConnectionModel = Prisma.CalendarConnectionGetPayload<Record<string, never>>;
@@ -132,55 +136,6 @@ export function serializeEvent(event: CalendarEventWithRelations): CalendarEvent
       responseStatus: attendee.responseStatus as CalendarEventAttendeeDTO["responseStatus"],
     })),
   };
-}
-
-async function getOrCreateLocalConnection(userId: string) {
-  let connection = await prisma.calendarConnection.findFirst({
-    where: {
-      userId,
-      provider: "local",
-    },
-  });
-
-  if (!connection) {
-    connection = await prisma.calendarConnection.create({
-      data: {
-        userId,
-        provider: "local",
-        displayName: "Local calendars",
-      },
-    });
-  }
-
-  return connection;
-}
-
-export async function ensureDefaultLocalCalendar(userId: string) {
-  const connection = await getOrCreateLocalConnection(userId);
-  let source = await prisma.calendarSource.findFirst({
-    where: {
-      userId,
-      connectionId: connection.id,
-      syncMode: "local",
-    },
-  });
-
-  if (!source) {
-    source = await prisma.calendarSource.create({
-      data: {
-        userId,
-        connectionId: connection.id,
-        title: "Personal",
-        color: DEFAULT_LOCAL_SOURCE_COLOR,
-        visible: true,
-        isReadOnly: false,
-        isPrimary: true,
-        syncMode: "local",
-      },
-    });
-  }
-
-  return { connection, source };
 }
 
 async function ensureGoogleCalendarConnection(userId: string) {
