@@ -15,6 +15,8 @@ that the bug is *not* resolved — never treat it as an oversight.
 
 You close issues. You do not touch code, and you do not open a PR.
 
+The issues may be bugs (`/bug-fix`) or minor modifications (`/enhancement-weekly`). The marker and the rules are identical for both.
+
 ## The contract this depends on
 
 Bug-fixing PRs declare, in their **Pre-merge checklist**, one line per bug:
