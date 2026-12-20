@@ -100,7 +100,7 @@ export function MarkPopover({
             <button type="button" onClick={() => setNoteDraft(null)} className="h-7 rounded px-2 text-xs text-muted-foreground">
               Cancel
             </button>
-            <button type="submit" className="inline-flex h-7 items-center gap-1 rounded bg-primary px-2 text-xs text-primary-foreground">
+            <button type="submit" className="inline-flex h-7 items-center gap-1 rounded bg-primary-fill px-2 text-xs text-primary-foreground">
               <NotebookPen className="h-3.5 w-3.5" /> Save note
             </button>
           </div>

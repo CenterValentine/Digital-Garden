@@ -182,7 +182,7 @@ export function ConnectionsPanel() {
                     setBusy(null);
                   }
                 }}
-                className="h-8 rounded bg-primary px-3 text-xs font-medium text-primary-foreground disabled:opacity-50"
+                className="h-8 rounded bg-primary-fill px-3 text-xs font-medium text-primary-foreground disabled:opacity-50"
               >
                 {busy === provider ? "Checking…" : connection?.connected ? "Replace" : "Connect"}
               </button>
@@ -257,7 +257,7 @@ export function ImportPanel() {
           type="button"
           disabled={busy !== null}
           onClick={() => fileInput.current?.click()}
-          className="mt-2 inline-flex h-8 items-center gap-1 rounded bg-primary px-3 text-xs font-medium text-primary-foreground disabled:opacity-50"
+          className="mt-2 inline-flex h-8 items-center gap-1 rounded bg-primary-fill px-3 text-xs font-medium text-primary-foreground disabled:opacity-50"
         >
           {busy === "kindle" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
           Choose file
@@ -286,7 +286,7 @@ export function ImportPanel() {
               setBusy(null);
             }
           }}
-          className="mt-2 inline-flex h-8 items-center gap-1 rounded bg-primary px-3 text-xs font-medium text-primary-foreground disabled:opacity-50"
+          className="mt-2 inline-flex h-8 items-center gap-1 rounded bg-primary-fill px-3 text-xs font-medium text-primary-foreground disabled:opacity-50"
         >
           {busy === "readwise" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
           Sync now
@@ -340,7 +340,7 @@ export function ImportPanel() {
               setZoteroProgress(null);
             }
           }}
-          className="mt-2 inline-flex h-8 items-center gap-1 rounded bg-primary px-3 text-xs font-medium text-primary-foreground disabled:opacity-50"
+          className="mt-2 inline-flex h-8 items-center gap-1 rounded bg-primary-fill px-3 text-xs font-medium text-primary-foreground disabled:opacity-50"
         >
           {busy === "zotero" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
           {busy === "zotero" && zoteroProgress ? zoteroProgress : "Sync now"}
@@ -375,7 +375,7 @@ export function ImportPanel() {
               setBusy(null);
             }
           }}
-          className="mt-2 inline-flex h-8 items-center gap-1 rounded bg-primary px-3 text-xs font-medium text-primary-foreground disabled:opacity-50"
+          className="mt-2 inline-flex h-8 items-center gap-1 rounded bg-primary-fill px-3 text-xs font-medium text-primary-foreground disabled:opacity-50"
         >
           {busy === "hypothesis" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
           Import now

@@ -198,7 +198,7 @@ export function DataColumnHeader({
         <span
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute inset-y-0 w-0.5 bg-primary",
+            "pointer-events-none absolute inset-y-0 w-0.5 bg-primary-fill",
             dropIndicator === "left" ? "left-0" : "right-0"
           )}
         />
@@ -348,7 +348,7 @@ export function DataColumnHeader({
           onDoubleClick={(e) => e.stopPropagation()}
           className={cn(
             "absolute inset-y-0 -right-[3px] z-10 w-1.5 cursor-col-resize",
-            "hover:bg-primary/50 active:bg-primary"
+            "hover:bg-primary/50 active:bg-primary-fill"
           )}
         />
       )}

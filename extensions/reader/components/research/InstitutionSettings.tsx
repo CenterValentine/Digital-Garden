@@ -38,7 +38,7 @@ export function InstitutionSettings() {
         onBlur={() => void save({})}
         className={input}
       />
-      <span className="block text-[11px] text-foreground/70">{help}</span>
+      <span className="block text-[11px] text-foreground/80">{help}</span>
     </label>
   );
 

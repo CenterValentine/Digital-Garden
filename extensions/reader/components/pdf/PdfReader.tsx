@@ -662,7 +662,7 @@ export function PdfReader({
         <button type="button" title="Highlights & notes" onClick={() => revealReaderSidebar(contentId, "notes")} className={`relative ${iconButton}`}>
           <NotebookPen className="h-4 w-4" />
           {highlightCount > 0 && (
-            <span className="absolute -right-0.5 -top-0.5 rounded-full bg-primary px-1 text-[9px] leading-tight text-primary-foreground">
+            <span className="absolute -right-0.5 -top-0.5 rounded-full bg-primary-fill px-1 text-[9px] leading-tight text-primary-foreground">
               {highlightCount}
             </span>
           )}

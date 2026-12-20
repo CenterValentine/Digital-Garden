@@ -99,7 +99,7 @@ export function SaveToZotero({ contentId, alreadyInZotero }: { contentId: string
             setBusy(false);
           }
         }}
-        className="inline-flex h-7 items-center gap-1 rounded bg-primary px-2.5 text-[11px] font-medium text-primary-foreground disabled:opacity-60"
+        className="inline-flex h-7 items-center gap-1 rounded bg-primary-fill px-2.5 text-[11px] font-medium text-primary-foreground disabled:opacity-60"
       >
         {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : null} Save
       </button>

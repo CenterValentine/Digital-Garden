@@ -28,7 +28,10 @@ import {
   isDispatchFailure,
 } from "@/extensions/workflows/server/dispatch";
 import { pushWorkflowToN8n } from "@/extensions/workflows/server/engines/n8n/push";
-import { N8N_PAYLOAD_ENGINE } from "@/extensions/workflows/server/engines/n8n/meta";
+import {
+  isNativeN8nFlow,
+  N8N_PAYLOAD_ENGINE,
+} from "@/extensions/workflows/server/engines/n8n/meta";
 import { getContentWriteReceiptEnvelope } from "@/lib/domain/ai/content-write-receipts.server";
 import type { ToolExecuteContext } from "./types";
 import { resolveToolOutputPlacement } from "./output-placement";
@@ -60,6 +63,22 @@ function engineLabel(engine: string): "n8n" | "Trellis" {
 }
 
 /**
+ * Model-facing refusal for a native n8n Flow. Its steps live in n8n and the
+ * stored graph is a blank placeholder, so reading that graph misleads and
+ * writing/pushing it would overwrite the user's flow in n8n.
+ */
+function nativeFlowRefusal(
+  workflow: { id: string; title: string },
+  attempted: "read" | "update" | "push",
+): string {
+  const what =
+    attempted === "read"
+      ? "There is no graph to read here — the stored one is an empty placeholder."
+      : "NOTHING was changed: writing a graph here or pushing it would overwrite the flow in n8n.";
+  return `NATIVE_N8N_FLOW — "${workflow.title}" (id: ${workflow.id}) is an n8n Flow, built in n8n's own editor, so its steps live in n8n, not in this app. ${what} Tell the user plainly that this flow is edited in n8n (the Pop out button on the flow opens n8n's editor). You can still start it with run_workflow.`;
+}
+
+/**
  * Resolve which workflow a tool call refers to. Priority: explicit id >
  * title match > the workflow the user has OPEN (ctx.contentId is the open
  * content node for any non-chat type — set by the chat route). Returns an
@@ -76,6 +95,8 @@ async function resolveWorkflowNode(
       enabled: boolean;
       engine: string;
       definition: unknown;
+      /** A native n8n Flow: steps live in n8n, the stored graph is a placeholder. */
+      native: boolean;
     }
   | string
 > {
@@ -90,7 +111,7 @@ async function resolveWorkflowNode(
       select: {
         id: true,
         title: true,
-        workflowPayload: { select: { enabled: true, engine: true, definition: true } },
+        workflowPayload: { select: { enabled: true, engine: true, definition: true, metadata: true } },
       },
     });
     if (!node?.workflowPayload) {
@@ -102,6 +123,7 @@ async function resolveWorkflowNode(
       enabled: node.workflowPayload.enabled,
       engine: node.workflowPayload.engine,
       definition: node.workflowPayload.definition,
+      native: isNativeN8nFlow(node.workflowPayload.metadata),
     };
   }
   if (name) {
@@ -117,7 +139,7 @@ async function resolveWorkflowNode(
       select: {
         id: true,
         title: true,
-        workflowPayload: { select: { enabled: true, engine: true, definition: true } },
+        workflowPayload: { select: { enabled: true, engine: true, definition: true, metadata: true } },
       },
     });
     if (matches.length === 0) {
@@ -139,6 +161,7 @@ async function resolveWorkflowNode(
       enabled: only.workflowPayload.enabled,
       engine: only.workflowPayload.engine,
       definition: only.workflowPayload.definition,
+      native: isNativeN8nFlow(only.workflowPayload.metadata),
     };
   }
   // Neither id nor name: fall back to the workflow the user has open.
@@ -153,7 +176,7 @@ async function resolveWorkflowNode(
       select: {
         id: true,
         title: true,
-        workflowPayload: { select: { enabled: true, engine: true, definition: true } },
+        workflowPayload: { select: { enabled: true, engine: true, definition: true, metadata: true } },
       },
     });
     if (open?.workflowPayload) {
@@ -163,6 +186,7 @@ async function resolveWorkflowNode(
         enabled: open.workflowPayload.enabled,
         engine: open.workflowPayload.engine,
         definition: open.workflowPayload.definition,
+        native: isNativeN8nFlow(open.workflowPayload.metadata),
       };
     }
   }
@@ -206,7 +230,7 @@ export function createWorkflowTools(ctx: ToolExecuteContext) {
             id: true,
             title: true,
             updatedAt: true,
-            workflowPayload: { select: { enabled: true, engine: true, definition: true } },
+            workflowPayload: { select: { enabled: true, engine: true, definition: true, metadata: true } },
           },
         });
         if (rows.length === 0) {
@@ -225,6 +249,9 @@ export function createWorkflowTools(ctx: ToolExecuteContext) {
                 )?.type ?? "none")
               : "unreadable-graph";
             const nodeCount = parsed.success ? parsed.data.nodes.length : 0;
+            if (isNativeN8nFlow(row.workflowPayload?.metadata)) {
+              return `- "${row.title}" (id: ${row.id}) — n8n Flow, built in n8n's own editor (steps live in n8n; not editable from here), ${row.workflowPayload?.enabled ? "enabled" : "disabled"}, updated ${row.updatedAt.toISOString().slice(0, 10)}`;
+            }
             return `- "${row.title}" (id: ${row.id}) — engine: ${engineLabel(row.workflowPayload?.engine ?? "")}, ${row.workflowPayload?.enabled ? "enabled" : "disabled"}, trigger: ${trigger}, ${nodeCount} node(s), updated ${row.updatedAt.toISOString().slice(0, 10)}`;
           })
           .join("\n");
@@ -252,6 +279,7 @@ export function createWorkflowTools(ctx: ToolExecuteContext) {
       execute: async ({ workflowNodeId, name }) => {
         const resolved = await resolveWorkflowNode(ctx, workflowNodeId, name);
         if (typeof resolved === "string") return resolved;
+        if (resolved.native) return nativeFlowRefusal(resolved, "read");
         const parsed = workflowGraphSchema.safeParse(resolved.definition);
         if (!parsed.success) {
           return `Workflow "${resolved.title}" (id: ${resolved.id}) has an unreadable graph: ${parsed.error.issues[0]?.message ?? "schema error"}. Author a full replacement via update_workflow.`;
@@ -302,6 +330,9 @@ export function createWorkflowTools(ctx: ToolExecuteContext) {
       execute: async ({ workflowNodeId, name, graph, newName }) => {
         const resolved = await resolveWorkflowNode(ctx, workflowNodeId, name);
         if (typeof resolved === "string") return resolved;
+        // Before ANY write: the placeholder graph must not be replaced or
+        // pushed over the flow the user built in n8n.
+        if (resolved.native) return nativeFlowRefusal(resolved, "update");
         const parsed = workflowGraphSchema.safeParse(graph);
         if (!parsed.success) {
           return formatGraphIssues(
@@ -541,6 +572,7 @@ export function createWorkflowTools(ctx: ToolExecuteContext) {
       execute: async ({ workflowNodeId, name }) => {
         const resolved = await resolveWorkflowNode(ctx, workflowNodeId, name);
         if (typeof resolved === "string") return resolved;
+        if (resolved.native) return nativeFlowRefusal(resolved, "push");
         try {
           const result = await pushWorkflowToN8n(ctx.userId, resolved.id);
           if (ctx.conversationId) {

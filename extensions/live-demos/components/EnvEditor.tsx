@@ -193,7 +193,7 @@ export function EnvEditor({ selectedContentId }: ExtensionContentViewerProps) {
               onChange={(e) => setEditing({ ...editing, value: e.target.value })}
             />
             <div className="flex gap-2">
-              <button type="submit" disabled={busy} className="h-8 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground disabled:opacity-50">
+              <button type="submit" disabled={busy} className="h-8 rounded-md bg-primary-fill px-3 text-xs font-medium text-primary-foreground disabled:opacity-50">
                 {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Save"}
               </button>
               <button type="button" className="h-8 rounded-md border border-border px-3 text-xs" onClick={() => setEditing(null)}>

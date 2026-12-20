@@ -210,7 +210,7 @@ function MyBooks({ onFind }: { onFind: () => void }) {
         <button
           type="button"
           onClick={onFind}
-          className="mt-3 h-8 rounded bg-primary px-3 text-xs font-medium text-primary-foreground"
+          className="mt-3 h-8 rounded bg-primary-fill px-3 text-xs font-medium text-primary-foreground"
         >
           Find books
         </button>
@@ -336,7 +336,7 @@ function FindBooks({ sources }: { sources: BookSourceInfo[] }) {
         <button
           type="submit"
           disabled={loading || !query.trim()}
-          className="h-9 rounded bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
+          className="h-9 rounded bg-primary-fill px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
         >
           {loading ? "Searching…" : "Search"}
         </button>
@@ -574,7 +574,7 @@ function Catalogs({
             <button
               type="submit"
               disabled={signingIn || !login.username.trim()}
-              className="h-8 rounded bg-primary px-3 text-xs font-medium text-primary-foreground disabled:opacity-50"
+              className="h-8 rounded bg-primary-fill px-3 text-xs font-medium text-primary-foreground disabled:opacity-50"
             >
               {signingIn ? "Checking…" : "Sign in"}
             </button>
@@ -654,7 +654,7 @@ function Catalogs({
         <button
           type="submit"
           disabled={adding || !form.url}
-          className="h-8 rounded bg-primary px-3 text-xs font-medium text-primary-foreground disabled:opacity-50"
+          className="h-8 rounded bg-primary-fill px-3 text-xs font-medium text-primary-foreground disabled:opacity-50"
         >
           {adding ? "Checking feed…" : "Add catalog"}
         </button>
@@ -712,7 +712,7 @@ export function LibraryView() {
               onClick={() => setTab(item.id)}
               className={`rounded-md px-3 py-1.5 text-xs font-medium ${
                 tab === item.id
-                  ? "bg-primary text-primary-foreground"
+                  ? "bg-primary-fill text-primary-foreground"
                   : "text-muted-foreground hover:bg-black/5 dark:hover:bg-white/5"
               }`}
             >

@@ -20,12 +20,18 @@
  *      `data-palette` for saved, absent, unknown and corrupt preferences. It runs
  *      before React on every page, so it is executed here against a fake DOM.
  *
+ *   6. No solid fill uses the text token. `bg-primary` / `bg-destructive` (and their
+ *      hover/data variants) must be `bg-primary-fill` / `bg-destructive-fill`: a
+ *      fill and the text color of the same hue need opposite lightness on a dark
+ *      ground, and sharing one token is how 196 text uses went unreadable.
+ *      Translucent tints (`bg-primary/10`) are exempt: they sit behind the text.
+ *
  * Run: pnpm palettes:check          (CI + build)
  *      pnpm palettes:check --write-known   rewrite Classic's knownFailures
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import vm from "node:vm";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { DEFAULT_PALETTE_ID, PALETTES } from "../lib/design/palettes";
 import type { Palette } from "../lib/design/palettes";
 import { over, parseColor, scorePair, wcagRatio } from "../lib/design/palettes/contrast";
@@ -214,6 +220,29 @@ for (const [name, stored, prefersDark, wantPalette, wantDark] of scriptCases) {
   const got = runThemeScript(stored, prefersDark);
   if (got.palette !== wantPalette || got.dark !== wantDark) {
     errors.push(`pre-hydration script, ${name}: got palette=${got.palette} dark=${got.dark}, want palette=${wantPalette} dark=${wantDark}`);
+  }
+}
+
+// 6. Solid fills use the fill tokens.
+const FILL_SCAN = ["app", "components", "extensions", "lib"];
+const SOLID_FILL = /(?<![\w-])((?:[\w[\]=\"'&>*.,()-]+:)*)bg-(primary|destructive)(?![\w-])(?!\/(?:5|10|15|20|25|30|40|50|60|70|80)\b)/g;
+function walkSources(dir: string, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir)) {
+    if (entry === "node_modules" || entry.startsWith(".")) continue;
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) walkSources(full, out);
+    else if (/\.(tsx|ts)$/.test(full)) out.push(full);
+  }
+  return out;
+}
+for (const root of FILL_SCAN) {
+  for (const file of walkSources(resolve(process.cwd(), root))) {
+    const lines = readFileSync(file, "utf8").split("\n");
+    lines.forEach((line, i) => {
+      for (const m of line.matchAll(SOLID_FILL)) {
+        errors.push(`${file.replace(process.cwd() + "/", "")}:${i + 1} ${m[0]} is a solid fill on the text token; use bg-${m[2]}-fill`);
+      }
+    });
   }
 }
 

@@ -126,7 +126,7 @@ export const BTN_2 =
  * mode where primary is a mid green that gives white text only ~3:1.
  */
 export const ACTION =
-  "bg-primary text-primary-foreground transition-[filter] hover:brightness-110 dark:bg-[color-mix(in_srgb,var(--primary)_66%,black)] dark:text-white";
+  "bg-primary-fill text-primary-foreground transition-[filter] hover:brightness-110 dark:bg-[color-mix(in_srgb,var(--primary)_66%,black)] dark:text-white";
 
 export const RETRACTION_LABELS: Record<string, string> = {
   retracted: "Retracted",

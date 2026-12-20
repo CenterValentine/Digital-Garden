@@ -277,7 +277,7 @@ export function StorageProvidersTab() {
 
           <button
             onClick={handleAddProvider}
-            className="px-4 py-2 text-sm rounded-lg bg-primary hover:bg-primary/90 transition-colors font-medium"
+            className="px-4 py-2 text-sm rounded-lg bg-primary-fill hover:bg-primary-fill/90 transition-colors font-medium"
           >
             + Add Provider
           </button>
@@ -447,7 +447,7 @@ export function StorageProvidersTab() {
                   </button>
                   <button
                     onClick={handleConfirmSwitch}
-                    className="flex-1 px-4 py-2 text-sm rounded-lg bg-primary hover:bg-primary/90 transition-colors font-medium"
+                    className="flex-1 px-4 py-2 text-sm rounded-lg bg-primary-fill hover:bg-primary-fill/90 transition-colors font-medium"
                   >
                     I Understand, Continue
                   </button>

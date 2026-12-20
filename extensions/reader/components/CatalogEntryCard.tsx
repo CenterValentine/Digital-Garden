@@ -120,7 +120,7 @@ export function CatalogEntryCard({ entry, onAdd, onOpen, selected }: CatalogEntr
                     setBusy(false);
                   }
                 }}
-                className="inline-flex h-7 items-center gap-1 rounded bg-primary px-2 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+                className="inline-flex h-7 items-center gap-1 rounded bg-primary-fill px-2 text-xs font-medium text-primary-foreground hover:bg-primary-fill/90 disabled:opacity-60"
               >
                 {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
                 Add to library

@@ -211,7 +211,7 @@ export function SendToTabButton({ contentId, contentKind = "note" }: Props) {
                 <div
                   className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
                     selected.has(tab.tabId)
-                      ? "border-primary bg-primary"
+                      ? "border-primary bg-primary-fill"
                       : "border-border bg-transparent"
                   }`}
                 >
@@ -245,7 +245,7 @@ export function SendToTabButton({ contentId, contentKind = "note" }: Props) {
                 type="button"
                 disabled={selected.size === 0 || sending}
                 onClick={handleSend}
-                className="w-full rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+                className="w-full rounded-lg bg-primary-fill px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {sending
                   ? "Launching…"

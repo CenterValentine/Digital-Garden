@@ -58,6 +58,7 @@
   --popover: #ffffff;
   --popover-foreground: #171717;
   --primary: #465E73;
+  --primary-fill: #465E73;
   --primary-foreground: #E5D4B0;
   --secondary: #5A7288;
   --secondary-foreground: #E5D4B0;
@@ -66,6 +67,7 @@
   --accent: #C9A86C;
   --accent-foreground: #3D5A5B;
   --destructive: #E57373;
+  --destructive-fill: #E57373;
   --destructive-foreground: #ffffff;
   --border: rgba(70, 94, 115, 0.2);
   --input: transparent;
@@ -137,6 +139,7 @@
   --popover: #2D4A4B;
   --popover-foreground: #E5D4B0;
   --primary: #49A657;
+  --primary-fill: #49A657;
   --primary-foreground: #ffffff;
   --secondary: #C9A86C;
   --secondary-foreground: #3D5A5B;
@@ -145,6 +148,7 @@
   --accent: #C9A86C;
   --accent-foreground: #3D5A5B;
   --destructive: #E57373;
+  --destructive-fill: #E57373;
   --destructive-foreground: #ffffff;
   --border: rgba(229, 212, 176, 0.28);
   --input: transparent;
@@ -282,6 +286,7 @@ html[data-palette="classic"] {
   --popover: #ffffff;
   --popover-foreground: #171717;
   --primary: #465E73;
+  --primary-fill: #465E73;
   --primary-foreground: #E5D4B0;
   --secondary: #5A7288;
   --secondary-foreground: #E5D4B0;
@@ -290,6 +295,7 @@ html[data-palette="classic"] {
   --accent: #C9A86C;
   --accent-foreground: #3D5A5B;
   --destructive: #E57373;
+  --destructive-fill: #E57373;
   --destructive-foreground: #ffffff;
   --border: rgba(70, 94, 115, 0.2);
   --input: transparent;
@@ -361,6 +367,7 @@ html[data-palette="classic"].dark {
   --popover: #2D4A4B;
   --popover-foreground: #E5D4B0;
   --primary: #49A657;
+  --primary-fill: #49A657;
   --primary-foreground: #ffffff;
   --secondary: #C9A86C;
   --secondary-foreground: #3D5A5B;
@@ -369,6 +376,7 @@ html[data-palette="classic"].dark {
   --accent: #C9A86C;
   --accent-foreground: #3D5A5B;
   --destructive: #E57373;
+  --destructive-fill: #E57373;
   --destructive-foreground: #ffffff;
   --border: rgba(229, 212, 176, 0.28);
   --input: transparent;

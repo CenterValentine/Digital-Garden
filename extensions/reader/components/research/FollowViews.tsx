@@ -135,7 +135,7 @@ export function ResearchFollowViewer({ contentId }: { contentId: string }) {
           In {scope?.label ?? follow.scopeId} · checked {follow.lastCheckedAt ? new Date(follow.lastCheckedAt).toLocaleString() : "never"} · daily, and whenever you open this
         </p>
         <div className="flex flex-wrap gap-2 pt-1">
-          <button type="button" disabled={checking} onClick={() => void check()} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground disabled:opacity-60">
+          <button type="button" disabled={checking} onClick={() => void check()} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary-fill px-3 text-xs font-medium text-primary-foreground disabled:opacity-60">
             {checking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} Check now
           </button>
           <button

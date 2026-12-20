@@ -115,7 +115,7 @@ function ConnectionInviteActions({
         type="button"
         disabled={responding}
         onClick={() => void respond("accept")}
-        className="inline-flex items-center gap-1 rounded-md bg-primary px-2 py-1 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+        className="inline-flex items-center gap-1 rounded-md bg-primary-fill px-2 py-1 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
       >
         <Check className="h-3 w-3" />
         Accept

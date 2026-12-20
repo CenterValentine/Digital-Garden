@@ -237,7 +237,7 @@ export function LiveDemoViewer({ selectedContentId }: ExtensionContentViewerProp
           )}
           <button
             type="button"
-            className="inline-flex h-7 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground disabled:opacity-50"
+            className="inline-flex h-7 items-center gap-1.5 rounded-md bg-primary-fill px-3 text-xs font-medium text-primary-foreground disabled:opacity-50"
             disabled={publishing || !summary.originConfigured}
             onClick={() => void publish()}
           >

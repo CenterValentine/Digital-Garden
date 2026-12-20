@@ -999,7 +999,7 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
       {dropBesideEdge && (
         <span
           aria-hidden
-          className={`pointer-events-none absolute inset-x-1 h-0.5 rounded-full bg-primary ${
+          className={`pointer-events-none absolute inset-x-1 h-0.5 rounded-full bg-primary-fill ${
             dropBesideEdge === "above" ? "top-0" : "bottom-0"
           }`}
         />

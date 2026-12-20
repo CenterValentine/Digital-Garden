@@ -5,9 +5,10 @@ allowed-tools: Bash, Read, Write, Edit, Glob, Grep
 
 # Bug triage → weekly plan doc
 
-Produce a **plan document** for the open bugs that have not been planned yet, then
-open a **draft PR** carrying only that document. A human takes the plan from there
-and does the fixing in an interactive session.
+Produce a **plan document** for the open bugs that have not been planned yet, and add it
+to the **standing bug-squash PR**: the one open PR labelled `bug-squash`. Open a new PR
+only when none is open. `/bug-fix` adds its fixes to the same PR, so one round of bug
+squashing is one PR the owner reviews and merges.
 
 You are writing a plan, not a fix. **Do not modify any file outside
 `docs/notes-feature/work-tracking/bug-squash/`.**
@@ -16,7 +17,22 @@ On the issue tracker, **reading is the entire interaction** — except for actio
 repository owner has expressly authorized in the issue's own comment thread. Step 3 is
 the whole of that exception.
 
-## Step 1 — Establish the week and the already-planned set
+## Step 1 — Find the standing PR, then the week and the already-planned set
+
+```bash
+gh pr list --state open --label bug-squash \
+  --json number,title,headRefName,isDraft,createdAt --jq 'sort_by(.createdAt)'
+```
+
+- **One open PR:** check out its head branch (`git fetch origin <headRefName>` then
+  `git checkout -B <headRefName> origin/<headRefName>`) and work there for the rest of
+  this run.
+- **None open:** work on a new branch off `main`,
+  `git checkout -b fix/bug-squash-<week> origin/main`.
+- **More than one:** use the oldest, and list the others by number under "Notes for the
+  human" so the owner can fold them in. Never open another.
+
+Then, **on that branch**:
 
 ```bash
 date +%G-W%V
@@ -27,6 +43,13 @@ grep -ho '^## #[0-9]\+' docs/notes-feature/work-tracking/bug-squash/*.md 2>/dev/
 That last command is the ledger. Every issue heading in every prior plan doc uses the
 exact anchor `## #<number> — <title>`, so grepping the anchors *is* the record of what
 has already been planned. There is no separate ledger file to drift out of sync.
+
+Read the ledger on the standing PR's branch, not on `main`. Plans in an open PR have not
+reached `main` yet, and a ledger read on `main` cannot see them. That is how #319 came to
+be planned three times, in W47, W48 and W50.
+
+If this week's doc already exists on the branch (a second run in the same week), add new
+sections to it rather than writing a second file.
 
 ## Step 2 — Fetch the scope
 
@@ -63,7 +86,7 @@ an unlabeled issue that is plainly a bug, mention it in one line under "Notes fo
 human" — do not plan it and do not label it.
 
 Subtract the already-planned set from Step 1. If nothing remains, write no document —
-report "no new bugs this week" and stop without creating a branch or PR.
+report "no new bugs this week" and stop without committing, pushing or opening a PR.
 
 ## Step 3 — Owner-authorized actions (the one write exception)
 
@@ -288,26 +311,65 @@ bugs, or two issues that appear to share a root cause.
 Two sections earn their place: **At a glance** so the owner can pick a target in ten
 seconds, and **Blocked on** so a weak plan is visibly weak instead of quietly wrong.
 
-## Step 7 — Branch, commit, draft PR
+## Step 7 — Commit, push, and add to the standing PR
+
+Commit the doc on the branch from Step 1 with the message
+`chore(triage): bug squash plan <week>`, then check the diff **of your own commit only**:
 
 ```bash
-git checkout -b chore/bug-triage-<week>
-git add docs/notes-feature/work-tracking/bug-squash/
-git commit
-git push -u origin chore/bug-triage-<week>
-gh pr create --draft --base main
+git diff --stat HEAD~1 HEAD
 ```
 
-The commit message and PR body follow this repo's conventions in `CLAUDE.md`. The PR
-body is short — this is a plan doc, not a sprint of work:
+It must list only files under `docs/notes-feature/work-tracking/bug-squash/`. If it lists
+anything else, stop and report rather than pushing. Do not diff against `main`: the
+standing branch also carries `/bug-fix`'s source changes, and those are not yours.
 
-- Title: `chore(triage): bug squash plan <week>`
-- Body: the At-a-glance table, then a line stating that no source files were touched.
-- Mark it **draft**. The owner converts it, or closes it, after reading.
+**If a standing PR is open**, push to its branch (`git push origin HEAD:<headRefName>`)
+and edit that PR. Never open a second PR. Edit the **live** body: fetch it with
+`gh pr view <n> --json body`, change only what is listed below, and write it back with
+`gh pr edit <n> --body-file`. Never rebuild the body from scratch. The owner ticks smoke
+boxes in it, and a rewrite can erase a tick.
 
-Verify the diff contains only files under
-`docs/notes-feature/work-tracking/bug-squash/` before pushing. If it contains anything
-else, stop and report rather than pushing.
+- Under `## Plans`, add `### <week>` above the earlier weeks, holding this week's
+  At-a-glance table and one line on anything the owner must read first.
+- Change the title to cover the full span of weeks:
+  `fix: bug squash <first week>–<this week>`.
+- Do not touch `## Fixes`, `## Pre-merge checklist` or the draft state.
+
+**If none is open**, push the new branch and open the PR:
+
+```bash
+git push -u origin fix/bug-squash-<week>
+gh pr create --draft --base main --label bug-squash \
+  --title "fix: bug squash <week>" --body-file <body>
+```
+
+with this body:
+
+```markdown
+One standing PR for bug squashing. Each week's `/bug-triage` plan and each `/bug-fix`
+attempt is added here until this PR merges. The first round after the merge opens the next one.
+
+## Plans
+
+### <week>
+
+<At-a-glance table>
+
+## Fixes
+
+None yet.
+
+## Pre-merge checklist
+
+- [ ] `pnpm build` green locally
+```
+
+Plans add no smoke lines. `/bug-fix` adds a bug's smoke line when it commits that bug's
+fix, so an unticked line always means "fixed but not yet verified", never "only planned".
+
+If the push to an existing PR's branch is refused, stop and report it. Do not open a new
+PR to get around the refusal.
 
 ## Ranking policy
 

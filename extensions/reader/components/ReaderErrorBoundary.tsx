@@ -56,7 +56,7 @@ export class ReaderErrorBoundary extends Component<ReaderErrorBoundaryProps, Rea
           <button
             type="button"
             onClick={() => this.setState({ error: null })}
-            className="inline-flex h-8 items-center gap-1 rounded bg-primary px-3 text-xs font-medium text-primary-foreground"
+            className="inline-flex h-8 items-center gap-1 rounded bg-primary-fill px-3 text-xs font-medium text-primary-foreground"
           >
             <RotateCcw className="h-3.5 w-3.5" /> Try again
           </button>
