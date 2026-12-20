@@ -90,3 +90,48 @@ export function looksLikeQuestion(text: string): boolean {
   if (value.length < 12 || /:\S/.test(value)) return false;
   return value.endsWith("?") || (QUESTION_START.test(value) && value.split(/\s+/).length >= 4);
 }
+
+/** The four stages an Ask run moves through, for the progress bar. */
+export const ASK_STAGES = ["Plan", "Search", "Read", "Write"] as const;
+
+export interface AskStage {
+  /** The stage in flight: -1 not started, 0–3 a stage in ASK_STAGES, 4 finished. */
+  index: number;
+  /** How far through that stage (0..1) when the server says; null = working, no measure. */
+  fraction: number | null;
+  /** One line for the card: "Searching 2 of 4 — the query". */
+  caption: string;
+}
+
+/**
+ * Where a run is, read from the labels the server writes as it goes
+ * ("Planning searches", "Searching (2/4)", "Reading 8 sources", "Writing the
+ * brief", "Saving the brief and its sources", "Done"). Only the LAST entry
+ * matters; unknown labels read as "not started" with the label as caption, so a
+ * renamed server step degrades to text instead of breaking the bar.
+ */
+export function askStage(progress: ReadonlyArray<{ label: string; detail?: string }>): AskStage {
+  const last = progress[progress.length - 1];
+  if (!last) return { index: -1, fraction: null, caption: "Starting" };
+  const tail = last.detail ? ` — ${last.detail}` : "";
+  const search = last.label.match(/^Searching \((\d+)\/(\d+)\)/i);
+  if (search) {
+    const done = Number(search[1]);
+    const total = Math.max(Number(search[2]), 1);
+    return { index: 1, fraction: Math.min(done / total, 1), caption: `Searching ${done} of ${total}${tail}` };
+  }
+  if (/^planning/i.test(last.label)) return { index: 0, fraction: null, caption: "Planning the searches" };
+  if (/^reading/i.test(last.label)) return { index: 2, fraction: null, caption: `${last.label}${tail}` };
+  if (/^(writing|saving)/i.test(last.label)) return { index: 3, fraction: null, caption: last.label };
+  if (/^done/i.test(last.label)) return { index: 4, fraction: 1, caption: "Done" };
+  return { index: -1, fraction: null, caption: `${last.label}${tail}` };
+}
+
+/** "34 s", "2 min 5 s" — how long a run took. */
+export function formatRunDuration(ms: number): string {
+  const seconds = Math.max(Math.round(ms / 1000), 0);
+  if (seconds < 60) return `${seconds} s`;
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  return rest ? `${minutes} min ${rest} s` : `${minutes} min`;
+}

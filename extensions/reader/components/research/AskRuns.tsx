@@ -9,7 +9,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, CheckCircle2, CircleStop, FileText, Loader2, MessageCircleQuestion, Sparkles, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleStop, FileText, Loader2, MessageCircleQuestion, RotateCcw, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { getSurfaceStyles } from "@/lib/design/system";
 import { registerPollingTask } from "@/lib/core/polling/scheduler";
@@ -19,7 +19,8 @@ import { create } from "zustand";
 import { researchApi, type ResearchRunDto } from "../../lib/research-api";
 import { currentAddTarget } from "../../lib/use-research";
 import { useResearchStore } from "../../state/research-store";
-import { ACTION, TEXT_2 } from "./work-labels";
+import { ASK_STAGES, askStage, formatRunDuration, type AskStage } from "@/lib/domain/research/ask-core";
+import { ACTION, BTN_2, TEXT_2, TEXT_3 } from "./work-labels";
 
 const glass1 = getSurfaceStyles("glass-1");
 
@@ -42,6 +43,92 @@ const useAskRuns = create<AskState>()((set) => ({
 }));
 
 const active = (run: ResearchRunDto) => run.status === "queued" || run.status === "running";
+
+function openBrief(noteId: string) {
+  useContentStore.getState().setSelectedContentId(noteId, { contentType: "note", pin: true });
+}
+
+/**
+ * The result of a long job: it stays 30 s (the app's default 5 s is for "Saved"
+ * toasts — you may have looked away for a few minutes) and speaks the run
+ * card's language: solid surface, check disc, the question, the count, one
+ * filled action.
+ */
+function notifyBriefReady(run: ResearchRunDto, noteId: string) {
+  const cited = run.result?.cited?.length ?? 0;
+  toast.custom(
+    (id) => (
+      <div
+        role="status"
+        className="flex w-[min(92vw,360px)] items-start gap-3 rounded-xl border border-foreground/20 bg-background px-3.5 py-3 text-foreground shadow-lg dark:bg-[color-mix(in_srgb,var(--background)_50%,black)]"
+      >
+        <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-emerald-500/15">
+          <CheckCircle2 className="h-5 w-5 text-emerald-700 dark:text-emerald-300" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[13px] font-semibold leading-tight">Your brief is ready</p>
+            <button
+              type="button"
+              aria-label="Dismiss"
+              onClick={() => toast.dismiss(id)}
+              className={`-mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${TEXT_2} transition-colors hover:bg-foreground/10 hover:text-foreground`}
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <p className={`mt-1 line-clamp-2 text-xs leading-snug ${TEXT_2}`}>{run.question}</p>
+          <div className="mt-2.5 flex items-center justify-between gap-3">
+            <span className={`text-[11px] ${TEXT_3}`}>
+              {cited} source{cited === 1 ? "" : "s"} cited
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                openBrief(noteId);
+                toast.dismiss(id);
+              }}
+              className={`${ACTION} inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium`}
+            >
+              <FileText className="h-3.5 w-3.5" /> Open brief
+            </button>
+          </div>
+        </div>
+      </div>
+    ),
+    { duration: 30_000 }
+  );
+}
+
+/** Four segments, one per stage; the one in flight fills as far as the server says, or breathes. */
+function StageBar({ stage }: { stage: AskStage }) {
+  return (
+    <div
+      role="progressbar"
+      aria-label="Research progress"
+      aria-valuemin={0}
+      aria-valuemax={ASK_STAGES.length}
+      aria-valuenow={Math.max(stage.index, 0)}
+      className="flex items-center gap-1.5"
+    >
+      {ASK_STAGES.map((name, index) => {
+        const finished = stage.index > index;
+        const current = stage.index === index;
+        const width = finished ? 100 : current ? Math.round((stage.fraction ?? 0.5) * 100) : 0;
+        return (
+          <span key={name} title={name} className="h-1.5 flex-1 overflow-hidden rounded-full bg-foreground/15">
+            <span
+              className={`block h-full rounded-full bg-emerald-600 transition-[width] duration-500 dark:bg-emerald-400 ${
+                current && stage.fraction === null ? "motion-safe:animate-pulse" : ""
+              }`}
+              style={{ width: `${width}%` }}
+            />
+          </span>
+        );
+      })}
+    </div>
+  );
+}
 
 export function AskPrompt({ question }: { question: string }) {
   const scope = useResearchStore((state) => state.scope);
@@ -87,6 +174,8 @@ export function AskRuns() {
   const upsert = useAskRuns((state) => state.upsert);
   const hide = useAskRuns((state) => state.hide);
   const finishedRef = useRef(new Set<string>());
+  const scope = useResearchStore((state) => state.scope);
+  const [retrying, setRetrying] = useState<string | null>(null);
 
   useEffect(() => {
     if (loaded) return;
@@ -110,10 +199,7 @@ export function AskRuns() {
           if (next.status === "done" && next.result?.noteContentId) {
             syncTreeQuietly();
             const noteId = next.result.noteContentId;
-            toast.success("Your brief is ready", {
-              description: next.question,
-              action: { label: "Open", onClick: () => useContentStore.getState().setSelectedContentId(noteId, { contentType: "note", pin: true }) },
-            });
+            notifyBriefReady(next, noteId);
           }
         }
       } catch {
@@ -153,15 +239,18 @@ export function AskRuns() {
   return (
     <div className="mb-3 space-y-2">
       {shown.map((run) => {
-        const last = run.progress[run.progress.length - 1];
+        const stage = askStage(run.progress);
+        const took =
+          run.finishedAt && run.createdAt ? formatRunDuration(new Date(run.finishedAt).getTime() - new Date(run.createdAt).getTime()) : null;
+        const cited = run.result?.cited?.length ?? 0;
         const line =
           run.status === "done"
-            ? `Brief written — ${run.result?.cited?.length ?? 0} sources cited`
+            ? `Brief written — ${cited} source${cited === 1 ? "" : "s"} cited${took ? ` · ${took}` : ""}`
             : run.status === "failed"
               ? run.error ?? "Failed"
               : run.status === "cancelled"
                 ? "Stopped"
-                : `${last?.label ?? "Starting"}${last?.detail ? ` — ${last.detail}` : ""}`;
+                : stage.caption;
         const iconBtn = `inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${TEXT_2} transition-colors hover:bg-foreground/10 hover:text-foreground`;
         return (
           <div key={run.id} style={{ background: glass1.background, border: glass1.border }} className="rounded-xl px-3.5 py-2.5 text-xs">
@@ -178,15 +267,38 @@ export function AskRuns() {
               )}
               <div className="min-w-0 flex-1">
                 <p className="line-clamp-2 text-[13px] font-medium leading-snug text-foreground">{run.question}</p>
-                <p className={`mt-0.5 truncate text-xs ${TEXT_2}`}>{line}</p>
+                <p className={`mt-0.5 truncate text-xs ${TEXT_2}`} title={line}>
+                  {line}
+                </p>
               </div>
               {run.status === "done" && run.result?.noteContentId && (
                 <button
                   type="button"
-                  onClick={() => useContentStore.getState().setSelectedContentId(run.result!.noteContentId!, { contentType: "note", pin: true })}
+                  onClick={() => openBrief(run.result!.noteContentId!)}
                   className={`${ACTION} inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium`}
                 >
                   <FileText className="h-3.5 w-3.5" /> Open brief
+                </button>
+              )}
+              {(run.status === "failed" || run.status === "cancelled") && (
+                <button
+                  type="button"
+                  disabled={retrying === run.id}
+                  onClick={async () => {
+                    setRetrying(run.id);
+                    try {
+                      upsert(await researchApi.ask(run.question, run.scopeId ?? scope, currentAddTarget().parentId));
+                      hide(run.id);
+                    } catch (error) {
+                      toast.error(error instanceof Error ? error.message : "Couldn't start");
+                    } finally {
+                      setRetrying(null);
+                    }
+                  }}
+                  className={BTN_2}
+                >
+                  {retrying === run.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5" />}
+                  Try again
                 </button>
               )}
               {active(run) ? (
@@ -199,6 +311,12 @@ export function AskRuns() {
                 </button>
               )}
             </div>
+            {/* Progress sits under the text, aligned with it (icon 16 px + gap 12 px). */}
+            {active(run) && (
+              <div className="mt-2.5 pl-7">
+                <StageBar stage={stage} />
+              </div>
+            )}
           </div>
         );
       })}

@@ -65,7 +65,7 @@ import { RESEARCH_FIELDS } from "../lib/domain/research/fields";
 import { activeFieldCount, applyFields, parseFieldedQuery, toResearchQuery } from "../lib/domain/research/query-syntax";
 import { RESEARCH_SCOPES } from "../lib/domain/research/scopes";
 import { judgePlainQueryAnswer, PLAIN_QUERY_SYSTEM_PROMPT } from "../lib/domain/research/plain-query";
-import { finalizeAskReport, looksLikeQuestion, parseAskPlan } from "../lib/domain/research/ask-core";
+import { askStage, finalizeAskReport, formatRunDuration, looksLikeQuestion, parseAskPlan } from "../lib/domain/research/ask-core";
 import { judgeScreenAnswer } from "../lib/domain/research/screen-core";
 import { chunkSections, rankPassages } from "../lib/domain/research/passages-core";
 import { libraryLinks, openUrlQuery, proxiedUrl } from "../lib/domain/research/institution";
@@ -1154,6 +1154,23 @@ async function main() {
   });
 
   // ── catalog consistency ──
+  await check("Ask progress: the last server step decides the stage and the caption", () => {
+    const at = (label: string, detail?: string) => askStage([{ label: "Queued" }, { label, detail }]);
+    assert.deepEqual(askStage([]), { index: -1, fraction: null, caption: "Starting" });
+    assert.equal(at("Planning searches").index, 0);
+    const search = at("Searching (2/4)", "statin myopathy");
+    assert.deepEqual([search.index, search.fraction, search.caption], [1, 0.5, "Searching 2 of 4 — statin myopathy"]);
+    assert.equal(at("Reading 8 sources", "A · B").index, 2);
+    assert.equal(at("Writing the brief").index, 3);
+    assert.equal(at("Saving the brief and its sources").index, 3);
+    assert.equal(at("Done").index, 4);
+    // A step the UI has never heard of must not break the bar.
+    assert.deepEqual(at("Reticulating splines"), { index: -1, fraction: null, caption: "Reticulating splines" });
+    assert.equal(formatRunDuration(34_400), "34 s");
+    assert.equal(formatRunDuration(125_000), "2 min 5 s");
+    assert.equal(formatRunDuration(120_000), "2 min");
+  });
+
   await check("catalog: one adapter per source; scopes name only known sources", () => {
     assert.deepEqual(
       RESEARCH_ADAPTERS.map((adapter) => adapter.info.id).sort(),
