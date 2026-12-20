@@ -265,6 +265,6 @@ Order eligible issues by, in turn:
 - **More per week:** raise `max_issues_per_run` (and `max_new_prs_per_run`). Same-week
   issues that share a stack track then land together; the backpressure limits still hold.
 - **A new stack track:** one row in the track table, one `stack:<track>` label.
-- **Monday feature prep** (planned): reuse Steps 2–3 on `enhancement`-labelled feature
+- **Feature prep** (planned, runs all week): reuse Steps 2–3 on `enhancement`-labelled feature
   requests that are on the calendar, produce a plan doc and questions only, and build
   nothing. The ledger, the owner-authored gate and the question format carry over.
