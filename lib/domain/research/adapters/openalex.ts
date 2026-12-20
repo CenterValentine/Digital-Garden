@@ -167,7 +167,7 @@ export function candidateFromOpenAlex(work: OpenAlexWork, rank?: number): WorkCa
         ...(author.orcid ? { orcid: author.orcid.replace(/^https?:\/\/orcid\.org\//, "") } : {}),
       })),
     year: work.publication_year ?? null,
-    venue: primary?.source?.display_name ?? null,
+    venue: plainText(primary?.source?.display_name),
     abstract: abstractFromInvertedIndex(work.abstract_inverted_index),
     copies,
     license: normalizeLicense(primary?.license),

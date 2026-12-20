@@ -374,6 +374,11 @@ async function main() {
       ])?.status,
       "retracted"
     );
+    // Crossref returns container titles HTML-escaped; they must read as text.
+    assert.equal(
+      candidateFromCrossref({ ...crossrefWork, "container-title": ["Medicine &amp; Science in Sports &amp; Exercise"] }).venue,
+      "Medicine & Science in Sports & Exercise"
+    );
     // Paywalled publisher PDFs are not copies.
     const closed = candidateFromCrossref({ ...crossrefWork, license: [{ URL: "https://www.elsevier.com/tdm/userlicense/1.0/", "content-version": "tdm" }] });
     assert.equal(closed.copies?.length, 0);
