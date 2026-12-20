@@ -105,6 +105,6 @@ End the run with a plain-text summary as your final message: issues closed with 
 that closed each, issues held back with the PR and the unchecked line, and PRs skipped
 for having no markers. If nothing qualified, say exactly that — do not invent activity.
 
-Because the window overlaps, a held-back bug reappears in next week's summary until it
+Because the window overlaps, a held-back bug reappears in the next run's summary until it
 is either ticked or closed by hand. That repetition is intentional: it is the only thing
 stopping a verified-but-unticked fix from going quiet forever.

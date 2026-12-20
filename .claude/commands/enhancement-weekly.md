@@ -9,7 +9,7 @@ Take the open issues labelled `minor-modification` (the "[Modification]" issue t
 *Existing feature / Requested modification / Acceptance criteria / Out of scope*), choose
 what to build this week, and build it. One run does the whole job: select, decide, build,
 open or extend the PR. You never merge, never tick a smoke box, and never touch the issue
-tracker. The owner smokes the PR; `/pr-closeout` closes each ticked issue after the merge.
+tracker. The owner smokes the PR; `/pr-closeout` closes each ticked issue after the merge (Tuesday evening, the second business day after this run).
 
 An enhancement is less defined than a bug, so the owner sometimes has to decide something.
 **You cannot wait for an answer** (a cloud run is non-interactive), so a decision is handled
