@@ -5,7 +5,7 @@ import "server-only";
  *
  * The server cannot reach a Mac, so a request is queued for a garden page that
  * is open and in use to pick up. What the user allowed (Settings → Links &
- * Desktop → "Let AI open notes on its own") decides what happens:
+ * Desktop → "When an AI wants to show you a note") decides what happens:
  *
  *   Off              nothing is queued; the AI is told to hand over the link
  *   Ask / Always     queued with the user's setting as it was NOW, so the

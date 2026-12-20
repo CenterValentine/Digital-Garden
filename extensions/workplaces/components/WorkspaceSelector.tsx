@@ -46,8 +46,11 @@ import {
   resolveFolderOrder,
 } from "@/extensions/workplaces/server/types";
 import {
+  DESCRIPTION_EDITED_BY_AI_KEY,
+  DESCRIPTION_PREVIOUS_KEY,
   HIDDEN_FROM_AI_KEY,
   isHiddenFromAi,
+  readAiDescriptionEdit,
 } from "@/extensions/workplaces/server/ai-visibility-pure";
 import { useContentStore } from "@/state/content-store";
 import { formatRelativeTime } from "@/lib/core/format-relative-time";
@@ -1202,8 +1205,17 @@ export function WorkspaceSelector() {
     try {
       // Visible is the default: the key is written only while it is hidden, so a
       // workspace that was never hidden (or was un-hidden) stores nothing.
-      const { [HIDDEN_FROM_AI_KEY]: _previouslyHidden, ...otherSettings } =
-        settingsWorkspace.settings;
+      const {
+        [HIDDEN_FROM_AI_KEY]: _previouslyHidden,
+        [DESCRIPTION_PREVIOUS_KEY]: _aiPrevious,
+        [DESCRIPTION_EDITED_BY_AI_KEY]: _aiEdited,
+        ...otherSettings
+      } = settingsWorkspace.settings;
+      // The "edited by AI" mark and the text it replaced stay only while the
+      // description is untouched: once the user saves a different one, it is theirs.
+      const keepAiEdit =
+        readAiDescriptionEdit(settingsWorkspace.settings) !== null &&
+        draftDescription.trim() === getWorkspaceDescription(settingsWorkspace).trim();
       await updateWorkspace(settingsWorkspace.id, {
         name: draftName,
         expiresAt: fromDatetimeLocalValue(draftExpiresAt),
@@ -1211,6 +1223,12 @@ export function WorkspaceSelector() {
         settings: {
           ...otherSettings,
           ...(draftHiddenFromAi ? { [HIDDEN_FROM_AI_KEY]: true } : {}),
+          ...(keepAiEdit
+            ? {
+                [DESCRIPTION_EDITED_BY_AI_KEY]: true,
+                [DESCRIPTION_PREVIOUS_KEY]: _aiPrevious,
+              }
+            : {}),
           workspaceDescription: draftDescription.trim() || null,
           workspaceIcon: draftWorkspaceIcon,
           workbenches: {
@@ -2193,6 +2211,27 @@ export function WorkspaceSelector() {
                       className="mt-1 w-full rounded-md border border-black/10 bg-white/70 px-3 py-2 text-sm outline-none focus:border-gold-primary dark:border-white/10 dark:bg-white/5"
                     />
                   </label>
+
+                  {readAiDescriptionEdit(settingsWorkspace.settings) &&
+                    draftDescription.trim() ===
+                      getWorkspaceDescription(settingsWorkspace).trim() && (
+                      <div className="-mt-2 flex items-center justify-between gap-3 rounded-md bg-gold-primary/10 px-3 py-2 text-xs text-gray-600 dark:text-gray-300">
+                        <span>Last edited by AI, and you approved it.</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDraftDescription(
+                              readAiDescriptionEdit(
+                                settingsWorkspace.settings,
+                              )?.previous ?? "",
+                            )
+                          }
+                          className="shrink-0 font-medium text-gold-primary hover:underline"
+                        >
+                          Restore previous
+                        </button>
+                      </div>
+                    )}
 
                   <label className="block text-sm font-medium">
                     Expiration (optional)

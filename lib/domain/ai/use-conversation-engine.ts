@@ -108,6 +108,7 @@ import {
 } from "@/state/panel-page-context-store";
 import { getActiveTabInfo, getActiveViewedContentHint } from "@/state/content-store";
 import { resolveExtensionAiContext } from "@/lib/extensions/client-registry";
+import { getActiveWorkspaceIdHint } from "./active-workspace-hint";
 import {
   DEFAULT_OUTPUT_TARGET,
   createOutputTargetMessagePart,
@@ -3112,6 +3113,7 @@ export function useConversationEngine({
       // currentPage). Null in the embed panel and when nothing readable is focused.
       viewedContent: getActiveViewedContentHint(),
       viewedReader: activeExtensionAiContext(),
+      activeWorkspaceId: getActiveWorkspaceIdHint(),
       // Attached playbook (AI v3.2 T3) — read at request time so approval
       // resumes / internal sends carry the same binding as the turn that
       // started them.
@@ -3645,7 +3647,8 @@ export function useConversationEngine({
           // chat resolve "this note/doc" without the user naming it (internal twin
           // of currentPage). Null in the embed panel / when nothing readable.
           viewedContent: getActiveViewedContentHint(),
-      viewedReader: activeExtensionAiContext(),
+          viewedReader: activeExtensionAiContext(),
+          activeWorkspaceId: getActiveWorkspaceIdHint(),
           // Attached playbook (AI v3.2 T3).
           charterId: effectiveCharterId,
           charterDetached,
@@ -3710,6 +3713,7 @@ export function useConversationEngine({
       // currentPage). Null in the embed panel and when nothing readable is focused.
       viewedContent: getActiveViewedContentHint(),
       viewedReader: activeExtensionAiContext(),
+      activeWorkspaceId: getActiveWorkspaceIdHint(),
       // Attached playbook (AI v3.2 T3) rides re-runs too, for continuity.
       charterId: effectiveCharterId,
       charterDetached,

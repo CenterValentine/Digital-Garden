@@ -7,8 +7,18 @@ import "server-only";
  * `pnpm workspace:ai:check` fails if another file lists workspaces for an AI.
  */
 
+import type { Prisma } from "@/lib/database/generated/prisma";
 import { prisma } from "@/lib/database/client";
-import { visibleToAi, type AiWorkspace, type WorkspaceRow } from "./ai-visibility-pure";
+import {
+  DESCRIPTION_EDITED_BY_AI_KEY,
+  DESCRIPTION_PREVIOUS_KEY,
+  WORKSPACE_DESCRIPTION_KEY,
+  chooseWorkspace,
+  readWorkspaceDescription,
+  visibleToAi,
+  type AiWorkspace,
+  type WorkspaceRow,
+} from "./ai-visibility-pure";
 
 /** The user's active, unexpired workspaces and (materialized, not dormant) workbenches. */
 async function loadRows(userId: string): Promise<WorkspaceRow[]> {
@@ -35,4 +45,76 @@ async function loadRows(userId: string): Promise<WorkspaceRow[]> {
 /** What an AI may see of the user's workspaces: hidden ones (and their benches) are not here. */
 export async function loadAiWorkspaces(userId: string): Promise<AiWorkspace[]> {
   return visibleToAi(await loadRows(userId));
+}
+
+export interface AiDescriptionTarget {
+  id: string;
+  name: string;
+  /** The FULL saved text (the listing's copy is capped; an edit must judge the whole). */
+  saved: string | null;
+}
+
+/**
+ * The workspace an AI may edit the description of, or null. Visible top-level
+ * workspaces only: a hidden one, a missing one and a workbench (which has no
+ * description of its own) are all the same answer, so nothing can be probed.
+ */
+export async function findAiDescriptionTarget(userId: string, raw: string): Promise<AiDescriptionTarget | null> {
+  const visible = await loadAiWorkspaces(userId);
+  const choice = chooseWorkspace(visible, raw);
+  const id = choice.kind === "found" ? choice.id : choice.kind === "main" ? visible.find((w) => w.main)?.id : null;
+  if (!id || !visible.some((w) => w.id === id)) return null;
+  const row = await prisma.contentWorkspace.findFirst({
+    where: { id, ownerId: userId },
+    select: { id: true, name: true, settings: true },
+  });
+  if (!row) return null;
+  const settings = row.settings && typeof row.settings === "object" && !Array.isArray(row.settings) ? (row.settings as Record<string, unknown>) : {};
+  return { id: row.id, name: row.name, saved: readWorkspaceDescription(settings) };
+}
+
+/**
+ * Writes an AI's description, keeping what it replaced and marking the edit as
+ * the AI's, which is what lets Workspace settings show "edited by AI · restore".
+ */
+export async function saveAiDescription(userId: string, id: string, next: string, previous: string | null): Promise<void> {
+  // A description is a LABEL, not part of the pane snapshot, so writing one must
+  // NOT move the workspace's `updatedAt`: that stamp is the revision every open
+  // window's next layout save is based on (`baseUpdatedAt`), and bumping it from
+  // here would 409 the user's own next tab open or close, and make other windows
+  // reconcile their layout for no reason (the same reason `moveWorkspaceTab`
+  // leaves the source row's stamp alone). So the write is guarded on the stamp
+  // we read and puts that same stamp back. If a layout save lands in between
+  // (the guard misses), re-read and try again; after a few misses, write
+  // normally rather than lose the edit: a one-off bump is only a brief 409.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const row = await prisma.contentWorkspace.findFirst({ where: { id, ownerId: userId }, select: { settings: true, updatedAt: true } });
+    if (!row) return;
+    const current = row.settings && typeof row.settings === "object" && !Array.isArray(row.settings) ? (row.settings as Record<string, unknown>) : {};
+    const settings = {
+      ...current,
+      [WORKSPACE_DESCRIPTION_KEY]: next,
+      [DESCRIPTION_PREVIOUS_KEY]: previous ?? "",
+      [DESCRIPTION_EDITED_BY_AI_KEY]: true,
+    } as unknown as Prisma.InputJsonValue;
+    const written = await prisma.contentWorkspace.updateMany({
+      where: { id, ownerId: userId, updatedAt: row.updatedAt },
+      data: { settings, updatedAt: row.updatedAt },
+    });
+    if (written.count === 1) return;
+  }
+  const last = await prisma.contentWorkspace.findFirst({ where: { id, ownerId: userId }, select: { settings: true } });
+  if (!last) return;
+  const base = last.settings && typeof last.settings === "object" && !Array.isArray(last.settings) ? (last.settings as Record<string, unknown>) : {};
+  await prisma.contentWorkspace.update({
+    where: { id },
+    data: {
+      settings: {
+        ...base,
+        [WORKSPACE_DESCRIPTION_KEY]: next,
+        [DESCRIPTION_PREVIOUS_KEY]: previous ?? "",
+        [DESCRIPTION_EDITED_BY_AI_KEY]: true,
+      } as unknown as Prisma.InputJsonValue,
+    },
+  });
 }

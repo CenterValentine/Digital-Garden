@@ -5,7 +5,7 @@
  *
  * While the workspace is open and in use, ask the garden whether an AI left a
  * request, and act on it the way the person chose in Settings → Links &
- * Desktop → "Let AI open notes on its own" (carried with the request, because
+ * Desktop → "When an AI wants to show you a note" (carried with the request, because
  * the answer must not need the database):
  *
  *   always   open it now, through the same router as a file-tree click

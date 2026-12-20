@@ -21,6 +21,11 @@ export const MCP_CAPABILITIES = [
   // token that may add columns cannot rename or delete one.
   "garden:rename-delete-columns",
   "garden:report-issues",
+  // Rewriting a workspace's description (the line that says what it is for, which
+  // every AI reads to keep related content together). It changes how the user's
+  // work is presented and labelled, not their notes, so it is its own consent:
+  // a token that may write notes cannot relabel a workspace until this is granted.
+  "garden:write-workspaces",
   // Live Demos (LIVE-DEMOS-PLAN §14.3): create demos, write their files,
   // publish / unpublish / extend. Publishing makes a site public, so it is
   // its own consent, apart from writing notes and code elsewhere.

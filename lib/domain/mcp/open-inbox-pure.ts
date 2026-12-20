@@ -3,8 +3,8 @@
  * The server cannot reach a Mac, so the request waits in a short-lived inbox
  * and a garden page that is open and in use picks it up.
  *
- * What the user decided (Settings → Links & Desktop → "Let AI open notes on
- * its own") is read ONCE, when the AI asks, and travels with the request:
+ * What the user decided (Settings → Links & Desktop → "When an AI wants to show you a note")
+ * is read ONCE, when the AI asks, and travels with the request:
  * picking a request up then needs no database read, which is why a garden
  * window can check often without keeping the database awake.
  *
@@ -136,7 +136,7 @@ export function describeOpenOutcome(input: { outcome: OpenOutcome; mode?: Queued
   }
   switch (input.reason) {
     case "off":
-      return `The user has turned off "Let AI open notes on its own", so nothing was opened. Give them the link below instead.`;
+      return `The user has chosen "Don't open anything" for AI opening notes, so nothing was opened. Give them the link below instead.`;
     case "no-window":
       return `No garden window is open and in use right now, so nothing was opened. Give the user the link below.`;
     case "full":

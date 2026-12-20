@@ -16,10 +16,13 @@ import "server-only";
 
 import { prisma } from "@/lib/database/client";
 import { logger } from "@/lib/core/logger";
-import { loadAiWorkspaces } from "@/extensions/workplaces/server/ai-visibility";
-import { chooseWorkspace, type AiWorkspace } from "@/extensions/workplaces/server/ai-visibility-pure";
+import { findAiDescriptionTarget, loadAiWorkspaces, saveAiDescription } from "@/extensions/workplaces/server/ai-visibility";
+import { AI_DESCRIPTION_MAX_CHARS, chooseWorkspace, type AiWorkspace } from "@/extensions/workplaces/server/ai-visibility-pure";
+import { describeDescriptionEdit, planDescriptionEdit } from "@/lib/domain/ai/tools/workspace-tools-pure";
+import type { z } from "zod";
+import type { updateWorkspaceInput } from "../schemas";
 import type { McpScope } from "../jurisdiction";
-import { internalError, ok, type McpToolResult } from "../results";
+import { internalError, ok, refuse, type McpToolResult } from "../results";
 
 /** The AI-visible workspaces this token can reach (hidden ones and out-of-reach views are gone). */
 export async function loadReachableAiWorkspaces(scope: McpScope): Promise<AiWorkspace[]> {
@@ -100,5 +103,46 @@ export async function listWorkspacesForAi(scope: McpScope): Promise<McpToolResul
   } catch (error) {
     logger.warn({ layer: "ai", event: "mcp:workspaces_caught", summary: "garden_workspaces failed", error });
     return internalError("garden_workspaces", error, []);
+  }
+}
+
+/**
+ * `garden_update_workspace`: rewrite one workspace's description. Needs the
+ * `garden:write-workspaces` grant (checked by the caller, first).
+ *
+ * The same rules as the chat's tool, in the same pure functions: the target is
+ * found ONLY among workspaces this token may see (hidden, missing, out-of-reach
+ * and workbenches all give one answer, so nothing can be probed); the edit is
+ * judged against the FULL saved text, so one longer than an AI is shown is left
+ * to the user instead of being cut; the old text is kept, and Workspace settings
+ * shows "Last edited by AI · Restore previous". There is no approval card on
+ * MCP: the grant the user gave this token IS the consent, and the result tells
+ * the AI to say exactly what changed.
+ */
+export async function updateWorkspaceForAi(scope: McpScope, args: z.infer<typeof updateWorkspaceInput>): Promise<McpToolResult> {
+  try {
+    const reachable = await loadReachableAiWorkspaces(scope);
+    const choice = chooseWorkspace(reachable, args.workspaceId);
+    const id = choice.kind === "found" ? choice.id : choice.kind === "main" ? reachable.find((w) => w.main)?.id : null;
+    const target = id ? await findAiDescriptionTarget(scope.userId, id) : null;
+    if (!target) return refuse("I can't edit that one (it isn't a workspace you can name). Check garden_workspaces.");
+
+    const edit = planDescriptionEdit(target.saved, args.description, AI_DESCRIPTION_MAX_CHARS);
+    if (edit.kind === "unchanged") return ok(`"${target.name}" already says that. Nothing changed.`, { workspaceId: target.id, outcome: "unchanged" });
+    if (edit.kind === "too-long-to-edit") {
+      return refuse(`"${target.name}" has a longer description (${edit.savedChars} characters) than you are shown, so an edit could cut off what the user wrote. Ask them to edit it in Workspace settings.`);
+    }
+    if (edit.kind === "too-long") return refuse(`Keep it under ${edit.max} characters: a short label of what the workspace is for.`);
+
+    await saveAiDescription(scope.userId, target.id, edit.next, edit.previous);
+    return ok(describeDescriptionEdit(target.name, edit.previous, edit.next), {
+      workspaceId: target.id,
+      outcome: "updated",
+      previous: edit.previous,
+      description: edit.next,
+    });
+  } catch (error) {
+    logger.warn({ layer: "ai", event: "mcp:workspace_update_caught", summary: "garden_update_workspace failed", error });
+    return internalError("garden_update_workspace", error, Object.keys(args));
   }
 }
