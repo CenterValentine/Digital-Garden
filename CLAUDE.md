@@ -38,6 +38,7 @@ pnpm db:target        # Print which DB the env points at; fails if LOCAL_POSTGRE
 pnpm db:seed          # Seed database with test ContentNode data
 pnpm trace:view       # Render the latest dev-logger trace (.local/debug-payloads) to HTML; --list, <trace_id>, --open
 pnpm collab:schema:check  # CI gate: validate collaboration schema covers all editor extensions
+pnpm organizing:check # CI gate: the AI's hygiene reads (find_clutter / garden_find_clutter) — levers not caps, read-only, hidden workspaces and MCP reach applied, no note body; plan: docs/notes-feature/work-tracking/ORGANIZING-TOOLS-PLAN.md
 pnpm ai:drift:check   # CI gate: AI parallel-table drift (provider catalog ↔ connection templates ↔ type unions ↔ settings enum; tool inventory ↔ settings metadata; prompt tool references; adapter branches; run-loop schemas describe-only)
 pnpm context:diet:check  # CI gate: the model-facing transcript folds (distillation/turn), dedupe, write-input supersession, header retention — fixture transcripts, mutation-tested
 pnpm proposal:shape:check  # CI gate: the propose_item_iteration payloads that died in prod parse and resolve by meaning (lib/domain/ai/tools/iteration-proposal.ts — "schemas describe shape; execute judges")

@@ -34,6 +34,7 @@ export type ToolFamily =
   | "workflows"
   | "papers"
   | "workspaces"
+  | "organizing"
   | "media"
   | "dialog";
 
@@ -139,6 +140,7 @@ export const TOOL_MENU: Readonly<Record<string, ToolMenuEntry>> = {
   list_workspaces: { family: "workspaces", selectWhen: "See which workspaces the user has and what each is for, before offering to show them something" },
   open_content: { family: "workspaces", selectWhen: "Offer to show the user content in the workspace where it belongs — offer first, open when they say yes" },
   update_workspace_description: { family: "workspaces", selectWhen: "Rewrite a workspace's description — only when the user asked or agreed" },
+  find_clutter: { family: "organizing", selectWhen: "Find what has drifted out of the user's folders (stale tabs, orphan notes, duplicates, empty folders) — it only looks; offer, never claim a fix" },
 
   list_workflows: { family: "workflows", selectWhen: "See what automation workflows exist" },
   get_workflow: { family: "workflows", selectWhen: "Read one workflow's definition" },
@@ -229,6 +231,7 @@ const FAMILY_ORDER: readonly ToolFamily[] = [
   "flashcards",
   "workflows",
   "workspaces",
+  "organizing",
   "dialog",
 ];
 
@@ -244,6 +247,7 @@ const FAMILY_LABELS: Readonly<Record<ToolFamily, string>> = {
   papers: "Scholarly papers",
   workflows: "Workflows",
   workspaces: "Workspaces and how your work is presented",
+  organizing: "Keeping the user's folders tidy (finding clutter)",
   media: "Media",
   dialog: "Talking to the user",
 };

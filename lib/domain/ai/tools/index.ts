@@ -20,9 +20,11 @@ export { FLASHCARD_TOOL_IDS, FLASHCARD_TOOL_METADATA } from "./flashcard-metadat
 export { WORKFLOW_TOOL_IDS, WORKFLOW_TOOL_METADATA } from "./workflow-metadata";
 export { PAPER_TOOL_IDS, PAPER_TOOL_METADATA } from "./paper-metadata";
 export { WORKSPACE_TOOL_IDS, WORKSPACE_TOOL_METADATA } from "./workspace-metadata";
+export { ORGANIZING_TOOL_IDS, ORGANIZING_TOOL_METADATA } from "./organizing-metadata";
 export type { BaseToolId } from "./metadata";
 export type { EditorToolId } from "./editor-metadata";
 export type { FlashcardToolId } from "./flashcard-metadata";
 export type { WorkflowToolId } from "./workflow-metadata";
 export type { WorkspaceToolId } from "./workspace-metadata";
+export type { OrganizingToolId } from "./organizing-metadata";
 export type { ToolExecuteContext } from "./types";

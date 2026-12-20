@@ -294,6 +294,15 @@ export const updateWorkspaceInput = z.object({
   description: z.string().describe("The full new description: a short label of what the workspace is for. It replaces the old one."),
 });
 
+export const findClutterInput = z.object({
+  kind: z.string().optional().describe('What to look for: "overview" (default: counts for all four, with a few names each), "stale_tabs", "orphans", "duplicates" or "empty_folders".'),
+  days: z.number().optional().describe("How old something must be to count (stale_tabs 14, orphans 7, empty_folders 7 by default)."),
+  folder: z.string().optional().describe("Only inside this folder: its id (garden_list_tree) or exact name. Does not apply to orphans, which have no folder."),
+  workspace: z.string().optional().describe('Only for stale_tabs: one workspace\'s id or exact name (garden_workspaces), or "main".'),
+  limit: z.number().optional().describe("How many to show (default 15, at most 100 per call)."),
+  offset: z.number().optional().describe("Skip this many, to read the next page."),
+});
+
 export const recordPhaseInput = z.object({
   charter: z.string().describe("The charter's id, or its exact title (garden_search with types [\"charter\"] lists them)."),
   quest: z.string().describe("The quest's label — the same one garden_record_sitting will use at the end of this run."),

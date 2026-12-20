@@ -47,6 +47,89 @@ export async function loadAiWorkspaces(userId: string): Promise<AiWorkspace[]> {
   return visibleToAi(await loadRows(userId));
 }
 
+export interface AiStaleTabRow {
+  workspaceId: string;
+  workspaceName: string;
+  contentId: string;
+  title: string;
+  type: string;
+  parent: string | null;
+  /** When the item joined the workspace. */
+  addedAt: Date;
+  /** When the item itself was last edited. */
+  updatedAt: Date;
+}
+
+export interface AiStaleTabs {
+  rows: AiStaleTabRow[];
+  /** The caller named a workspace it may not use (gone, hidden, out of reach: ONE answer). All visible ones were read instead. */
+  workspaceUnavailable: boolean;
+}
+
+/**
+ * Tabs that have sat in a workspace the user lets an AI see, with the item
+ * unedited since `cutoff` (garden hygiene, `find_clutter`). The ONLY read of
+ * workspace tabs on an AI's behalf, so the hidden-workspace rule applies here
+ * exactly as it does to the listing: a workspace the user hid, and its
+ * workbenches, contribute no rows — not to the list, not to a count.
+ *
+ * `allowedWorkspaceIds` narrows further (an MCP token's reach); `workspace`
+ * narrows to one named workspace (id or exact name), and a name that cannot be
+ * used reads every visible one instead of saying why.
+ */
+export async function loadAiStaleTabs(
+  userId: string,
+  opts: { cutoff: Date; workspace?: string | null; allowedWorkspaceIds?: ReadonlySet<string> | null }
+): Promise<AiStaleTabs> {
+  const visible = await loadAiWorkspaces(userId);
+  const names = new Map<string, string>();
+  for (const w of visible) {
+    names.set(w.id, w.name);
+    for (const b of w.benches) names.set(b.id, `${b.name} (workbench of ${w.name})`);
+  }
+  let ids = [...names.keys()].filter((id) => !opts.allowedWorkspaceIds || opts.allowedWorkspaceIds.has(id));
+
+  let workspaceUnavailable = false;
+  if (opts.workspace?.trim()) {
+    const choice = chooseWorkspace(visible, opts.workspace);
+    const target = choice.kind === "found" ? choice.id : choice.kind === "main" ? visible.find((w) => w.main)?.id : null;
+    if (target && ids.includes(target)) {
+      const own = visible.find((w) => w.id === target);
+      const family = new Set([target, ...(own?.benches.map((b) => b.id) ?? [])]);
+      ids = ids.filter((id) => family.has(id));
+    } else {
+      workspaceUnavailable = true;
+    }
+  }
+  if (ids.length === 0) return { rows: [], workspaceUnavailable };
+
+  const tabs = await prisma.contentWorkspaceTab.findMany({
+    where: {
+      workspaceId: { in: ids },
+      addedAt: { lt: opts.cutoff },
+      content: { ownerId: userId, deletedAt: null, updatedAt: { lt: opts.cutoff } },
+    },
+    select: {
+      workspaceId: true,
+      addedAt: true,
+      content: { select: { id: true, title: true, contentType: true, updatedAt: true, parent: { select: { title: true } } } },
+    },
+  });
+  return {
+    workspaceUnavailable,
+    rows: tabs.map((tab) => ({
+      workspaceId: tab.workspaceId,
+      workspaceName: names.get(tab.workspaceId) ?? "a workspace",
+      contentId: tab.content.id,
+      title: tab.content.title,
+      type: tab.content.contentType,
+      parent: tab.content.parent?.title ?? null,
+      addedAt: tab.addedAt,
+      updatedAt: tab.content.updatedAt,
+    })),
+  };
+}
+
 export interface AiDescriptionTarget {
   id: string;
   name: string;
