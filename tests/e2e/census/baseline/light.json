@@ -5,7 +5,7 @@
  "states": {
   "design-system": {
    "axe": {
-    "color-contrast": 42,
+    "color-contrast": 41,
     "label-content-name-mismatch": 1,
     "link-name": 1
    },
@@ -43,9 +43,9 @@
     "main>button::Destructive": {
      "text": "Destructive",
      "fg": "#ffffff",
-     "bg": "#e57373",
-     "ratio": 2.99,
-     "lc": -61.4,
+     "bg": "#c15355",
+     "ratio": 4.53,
+     "lc": -76.3,
      "px": 14,
      "weight": 500,
      "flags": []
