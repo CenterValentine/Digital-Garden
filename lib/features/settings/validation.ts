@@ -5,6 +5,7 @@
  * All fields are optional to support partial updates.
  */
 
+import { DEFAULT_PALETTE_ID } from "@/lib/design/palettes";
 import { z } from "zod";
 import {
   AI_OPEN_VALUES,
@@ -21,6 +22,13 @@ import {
 const uiSettingsSchema = z
   .object({
     theme: z.enum(["light", "dark", "system"]).optional(),
+    /**
+     * Which palette (look) is applied: `html[data-palette]`, generated from
+     * lib/design/palettes/. Light/dark is `theme`; this is the axis beside it.
+     * Any id that is not registered falls back to the default palette, so a
+     * palette removed in a later release never strands a saved preference.
+     */
+    palette: z.string().max(40).optional(),
     fontSize: z.number().min(10).max(24).optional(),
     /**
      * Where content opened from the file tree lands when the workspace is
@@ -533,6 +541,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   version: 1,
   ui: {
     theme: "system",
+    palette: DEFAULT_PALETTE_ID,
     fontSize: 14,
     openDestination: "fill",
     panelLayout: {

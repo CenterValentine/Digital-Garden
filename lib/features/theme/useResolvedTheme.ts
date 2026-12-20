@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { getPalette } from "@/lib/design/palettes";
 import { useSettingsStore } from "@/state/settings-store";
 
 export type ThemePreference = "light" | "dark" | "system";
@@ -52,4 +53,12 @@ export function useResolvedTheme(): ResolvedTheme {
   }, []);
 
   return preference === "system" ? systemTheme : preference;
+}
+
+/**
+ * The palette id in effect: the saved preference, or the default when it is
+ * absent or names a palette that is no longer registered.
+ */
+export function usePalettePreference(): string {
+  return useSettingsStore((s) => getPalette(s.ui?.palette as string | undefined).id);
 }

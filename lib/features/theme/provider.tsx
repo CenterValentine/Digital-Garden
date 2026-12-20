@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { useResolvedTheme, useThemePreference } from "./useResolvedTheme";
+import { DEFAULT_PALETTE_ID } from "@/lib/design/palettes";
+import { usePalettePreference, useResolvedTheme, useThemePreference } from "./useResolvedTheme";
 
 /**
  * ThemeProvider — applies the resolved theme to <html> on every change.
@@ -12,11 +13,14 @@ import { useResolvedTheme, useThemePreference } from "./useResolvedTheme";
  *   - the backend `SettingsInitializer` fetches a different preference,
  *   - the OS color-scheme flips (only relevant when preference === "system").
  *
+ * It also applies `data-palette` (the look), independent of light/dark.
+ *
  * Does not render its own element — children pass through untouched.
  */
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const resolved = useResolvedTheme();
   const preference = useThemePreference();
+  const palette = usePalettePreference();
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -26,6 +30,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     root.setAttribute("data-theme", resolved);
     root.setAttribute("data-theme-pref", preference);
   }, [resolved, preference]);
+
+  // The palette is its own axis beside light/dark. The default is "no
+  // attribute", matching what the pre-hydration script leaves behind.
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const root = document.documentElement;
+    if (palette === DEFAULT_PALETTE_ID) root.removeAttribute("data-palette");
+    else root.setAttribute("data-palette", palette);
+  }, [palette]);
 
   return <>{children}</>;
 }
