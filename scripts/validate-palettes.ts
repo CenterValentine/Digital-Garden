@@ -1,0 +1,240 @@
+/**
+ * Palette gate. A palette cannot ship unless every text/background pair it
+ * defines clears the contrast floor, in both modes.
+ *
+ * Checks, in order:
+ *   1. app/palettes.generated.css is exactly what the palette files produce.
+ *   2. Palette ids are unique kebab-case, and the default exists.
+ *   3. Every variable named in lib/design/palettes/pairs.ts exists, and (for
+ *      every palette except Classic) light and dark define identical keys, so a
+ *      dark surface can never inherit a light-theme value by omission.
+ *   4. Every token pair clears WCAG 4.5:1 and APCA 45 (content) / 30 (fine print).
+ *      Pairs a palette lists in `knownFailures` are tolerated; one that starts
+ *      passing must be removed from the list, so the list only shrinks.
+ *   4b. Every surface, in both modes: an opaque bg; ink, muted, accent and
+ *      heading each clear the content floor on it; edge is at least 3:1.
+ *      There is NO known-failures list for surfaces, Classic included: nothing
+ *      uses them yet, so they can simply be right.
+ *
+ *   5. The pre-hydration script (lib/features/theme/script.ts) picks the right
+ *      `data-palette` for saved, absent, unknown and corrupt preferences. It runs
+ *      before React on every page, so it is executed here against a fake DOM.
+ *
+ * Run: pnpm palettes:check          (CI + build)
+ *      pnpm palettes:check --write-known   rewrite Classic's knownFailures
+ */
+import { readFileSync, writeFileSync } from "node:fs";
+import vm from "node:vm";
+import { resolve } from "node:path";
+import { DEFAULT_PALETTE_ID, PALETTES } from "../lib/design/palettes";
+import type { Palette } from "../lib/design/palettes";
+import { over, parseColor, scorePair, wcagRatio } from "../lib/design/palettes/contrast";
+import type { Rgb } from "../lib/design/palettes/contrast";
+import { TEXT_PAIRS } from "../lib/design/palettes/pairs";
+import { SURFACES } from "../lib/design/palettes/types";
+import { THEME_SCRIPT } from "../lib/features/theme/script";
+import {
+  PALETTES_CSS,
+  ROLES_CSS,
+  readPalettesCss,
+  readRolesCss,
+  renderPalettesCss,
+  renderRolesCss,
+} from "./generate-palettes";
+
+const MODES = ["light", "dark"] as const;
+const WRITE_KNOWN = process.argv.includes("--write-known");
+const errors: string[] = [];
+
+/** The value a mode resolves to: dark inherits light for keys it omits. */
+function resolveVar(p: Palette, mode: "light" | "dark", name: string): string | undefined {
+  return (mode === "dark" ? p.dark[name] : undefined) ?? p.light[name];
+}
+
+function resolveRgb(p: Palette, mode: "light" | "dark", name: string, page: Rgb | null): Rgb {
+  const raw = resolveVar(p, mode, name);
+  if (raw === undefined) throw new Error(`${p.id} ${mode}: --${name} is not defined`);
+  const c = parseColor(raw);
+  if (c.alpha >= 1) return c.rgb;
+  if (!page) throw new Error(`${p.id} ${mode}: --${name} is translucent but has no opaque page to sit on`);
+  return over(c, page);
+}
+
+// 1. Generated CSS is current.
+// A palette with a surface or field missing makes the generator throw; report
+// that as a gate error (the per-surface check below names exactly what is missing).
+try {
+  if (readPalettesCss() !== renderPalettesCss()) {
+    errors.push(`${PALETTES_CSS} is stale. Run: pnpm palettes:build`);
+  }
+  if (readRolesCss() !== renderRolesCss()) {
+    errors.push(`${ROLES_CSS} is stale. Run: pnpm palettes:build`);
+  }
+} catch (e) {
+  errors.push(`cannot generate palette CSS (${(e as Error).message}); see the surface errors below`);
+}
+
+// 2. Ids.
+const ids = new Set<string>();
+for (const p of PALETTES) {
+  if (!/^[a-z][a-z0-9-]*$/.test(p.id)) errors.push(`palette id "${p.id}" must be lowercase kebab-case`);
+  if (ids.has(p.id)) errors.push(`duplicate palette id "${p.id}"`);
+  ids.add(p.id);
+}
+if (!ids.has(DEFAULT_PALETTE_ID)) errors.push(`default palette "${DEFAULT_PALETTE_ID}" is not registered`);
+
+const classicFailures: string[] = [];
+let pairCount = 0;
+
+for (const p of PALETTES) {
+  // 3. Completeness.
+  if (!p.partialDark) {
+    const l = new Set(Object.keys(p.light));
+    const d = new Set(Object.keys(p.dark));
+    for (const k of l) if (!d.has(k)) errors.push(`${p.id}: dark omits --${k} (it would inherit the light value)`);
+    for (const k of d) if (!l.has(k)) errors.push(`${p.id}: light omits --${k}`);
+  } else if (p.id !== "classic") {
+    errors.push(`${p.id}: only Classic may set partialDark`);
+  }
+  if (p.id !== "classic" && p.knownFailures.length) {
+    errors.push(`${p.id}: knownFailures is only for Classic; a new palette must pass outright`);
+  }
+
+  // 4. Pairs.
+  const failing: string[] = [];
+  for (const mode of MODES) {
+    let page: Rgb | null = null;
+    try {
+      const raw = resolveVar(p, mode, "background");
+      if (raw === undefined) throw new Error(`${p.id} ${mode}: --background is not defined`);
+      const c = parseColor(raw);
+      if (c.alpha < 1) throw new Error(`${p.id} ${mode}: --background must be opaque`);
+      page = c.rgb;
+    } catch (e) {
+      errors.push((e as Error).message);
+      continue;
+    }
+    for (const pair of TEXT_PAIRS) {
+      pairCount++;
+      try {
+        const bg = resolveRgb(p, mode, pair.bg, page);
+        const fgRaw = resolveVar(p, mode, pair.fg);
+        if (fgRaw === undefined) throw new Error(`${p.id} ${mode}: --${pair.fg} is not defined`);
+        const fg = over(parseColor(fgRaw), bg);
+        const s = scorePair(fg, bg, pair.tier);
+        const key = `${mode}:${pair.fg}/${pair.bg}`;
+        if (!s.passes) failing.push(key);
+        const known = p.knownFailures.includes(key);
+        if (!s.passes && !known) {
+          errors.push(`${p.id} ${key} fails: ${s.ratio}:1, Lc ${s.lc} (${pair.tier === "fine" ? "fine print" : "content"})`);
+        }
+        if (s.passes && known) {
+          errors.push(`${p.id} ${key} now passes (${s.ratio}:1, Lc ${s.lc}); remove it from knownFailures`);
+        }
+      } catch (e) {
+        errors.push((e as Error).message);
+      }
+    }
+  }
+  // 4b. Surfaces.
+  const SURFACE_INKS = ["ink", "muted", "accent", "heading"] as const;
+  for (const mode of MODES) {
+    for (const name of SURFACES) {
+      const spec = p.surfaces?.[mode]?.[name];
+      if (!spec) {
+        errors.push(`${p.id} ${mode}: surface "${name}" is missing`);
+        continue;
+      }
+      try {
+        const bg = parseColor(spec.bg);
+        if (bg.alpha < 1) {
+          errors.push(`${p.id} ${mode} surface-${name}: bg must be opaque (a translucent fill depends on what is behind it)`);
+          continue;
+        }
+        pairCount += SURFACE_INKS.length + 1;
+        for (const role of SURFACE_INKS) {
+          const fg = over(parseColor(spec[role]), bg.rgb);
+          const s2 = scorePair(fg, bg.rgb, "content");
+          if (!s2.passes) errors.push(`${p.id} ${mode} surface-${name}: ${role} ${spec[role]} on ${spec.bg} fails: ${s2.ratio}:1, Lc ${s2.lc}`);
+        }
+        const edge = over(parseColor(spec.edge), bg.rgb);
+        const er = Math.round(wcagRatio(edge, bg.rgb) * 100) / 100;
+        if (er < 3) errors.push(`${p.id} ${mode} surface-${name}: edge ${spec.edge} on ${spec.bg} is ${er}:1, needs 3:1`);
+        parseColor(spec.hairline);
+      } catch (e) {
+        errors.push(`${p.id} ${mode} surface-${name}: ${(e as Error).message}`);
+      }
+    }
+  }
+
+  if (p.id === "classic") classicFailures.push(...failing);
+  for (const k of p.knownFailures) {
+    const [mode, rest] = k.split(":");
+    const [fg, bg] = (rest ?? "").split("/");
+    if (!TEXT_PAIRS.some((t) => t.fg === fg && t.bg === bg) || !MODES.includes(mode as "light")) {
+      errors.push(`${p.id}: knownFailures entry "${k}" is not a pair in pairs.ts`);
+    }
+  }
+}
+
+// 5. The pre-hydration script.
+function runThemeScript(stored: string | null, prefersDark = false) {
+  const attrs = new Map<string, string>();
+  const classes = new Set<string>();
+  const root = {
+    classList: { add: (c: string) => classes.add(c), remove: (c: string) => classes.delete(c) },
+    setAttribute: (k: string, v: string) => attrs.set(k, v),
+    removeAttribute: (k: string) => attrs.delete(k),
+  };
+  vm.runInNewContext(THEME_SCRIPT, {
+    window: {
+      localStorage: { getItem: () => stored },
+      matchMedia: () => ({ matches: prefersDark }),
+    },
+    document: { documentElement: root },
+  });
+  return { palette: attrs.get("data-palette") ?? null, dark: classes.has("dark"), theme: attrs.get("data-theme") };
+}
+const cache = (ui: unknown) => JSON.stringify({ state: { ui }, version: 1 });
+const otherId = PALETTES.find((p) => p.id !== DEFAULT_PALETTE_ID)?.id;
+const scriptCases: Array<[string, string | null, boolean, string | null, boolean]> = [
+  ["no cache", null, false, null, false],
+  ["corrupt cache", "{not json", false, null, false],
+  ["default id sets no attribute", cache({ palette: DEFAULT_PALETTE_ID }), false, null, false],
+  ["unknown id falls back to default", cache({ palette: "does-not-exist" }), false, null, false],
+  ["non-string id falls back to default", cache({ palette: 7 }), false, null, false],
+  ["dark theme is independent of palette", cache({ theme: "dark" }), false, null, true],
+  ["system theme follows the OS", cache({ theme: "system" }), true, null, true],
+];
+if (otherId) {
+  scriptCases.push(["a registered palette is applied", cache({ palette: otherId }), false, otherId, false]);
+  scriptCases.push(["palette and dark together", cache({ palette: otherId, theme: "dark" }), false, otherId, true]);
+}
+for (const [name, stored, prefersDark, wantPalette, wantDark] of scriptCases) {
+  const got = runThemeScript(stored, prefersDark);
+  if (got.palette !== wantPalette || got.dark !== wantDark) {
+    errors.push(`pre-hydration script, ${name}: got palette=${got.palette} dark=${got.dark}, want palette=${wantPalette} dark=${wantDark}`);
+  }
+}
+
+if (WRITE_KNOWN) {
+  const file = resolve(process.cwd(), "lib/design/palettes/classic.ts");
+  const src = readFileSync(file, "utf8");
+  const body = classicFailures.length
+    ? "[\n" + classicFailures.map((k) => `    ${JSON.stringify(k)},`).join("\n") + "\n  ]"
+    : "[]";
+  const next = src.replace(/knownFailures: \[[\s\S]*?\],\n\};/, `knownFailures: ${body},\n};`);
+  writeFileSync(file, next);
+  console.log(`✓ palettes: wrote ${classicFailures.length} known Classic failures to ${file}`);
+  process.exit(0);
+}
+
+if (errors.length) {
+  console.error(`✗ palettes: ${errors.length} problem(s)\n`);
+  for (const e of errors) console.error(`  - ${e}`);
+  process.exit(1);
+}
+const known = PALETTES.reduce((n, p) => n + p.knownFailures.length, 0);
+console.log(
+  `✓ palettes: ${PALETTES.length} palette(s), ${pairCount} pair checks, ${known} known Classic failure(s) on the ratchet`,
+);
