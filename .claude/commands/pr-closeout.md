@@ -27,6 +27,10 @@ Bug-fixing PRs declare, in their **Pre-merge checklist**, one line per bug:
 One bug per line. The owner ticks a line when that bug's smoke passes. Checked means
 verified; unchecked means not verified. There is no third state and nothing to infer.
 
+Most of these lines arrive in one PR: the standing bug-squash PR (label `bug-squash`),
+which collects every fix of a round until it merges. Expect many markers in that one
+PR, and treat each line on its own.
+
 Match the marker case-insensitively, tolerating `*` emphasis and extra spacing:
 
 ```bash

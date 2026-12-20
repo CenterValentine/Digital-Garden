@@ -7,6 +7,7 @@ import { workflowGraphSchema } from "@/extensions/workflows/graph/schema";
 import { validateGraph } from "@/extensions/workflows/graph/validate";
 import { n8nBaseUrl } from "@/extensions/workflows/server/engines/n8n/client";
 import {
+  isNativeN8nFlow,
   N8N_PAYLOAD_ENGINE,
   readN8nMetadata,
 } from "@/extensions/workflows/server/engines/n8n/meta";
@@ -118,8 +119,7 @@ export async function PUT(
       // from the placeholder graph (that would clobber the user's n8n edits).
       // Best-effort: a push failure surfaces in the response but doesn't fail
       // the save itself.
-      const isNativeN8n =
-        readN8nMetadata(node.workflowPayload.metadata).mode === "native";
+      const isNativeN8n = isNativeN8nFlow(node.workflowPayload.metadata);
       let n8n: { pushed: boolean; error?: string } = { pushed: false };
       if (node.workflowPayload.engine === N8N_PAYLOAD_ENGINE && !isNativeN8n) {
         try {

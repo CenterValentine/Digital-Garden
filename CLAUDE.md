@@ -72,6 +72,8 @@ npx prisma studio     # Database GUI (http://localhost:5555)
 
 **Vercel build** skips the `tsc --noEmit` and `lint` steps (`vercel-build` script). Those gates are enforced locally and in CI; Vercel stays minimal for fast deploys. Migrations are run manually via `npx prisma migrate deploy`.
 
+**Vercel build memory (8 GB container):** a guarded local `next build --turbopack` peaks at ~4.8 GB, so the build fits; the three preview OOM kills on 2026-12-20 (the same code built at other times) point at the build environment, not one heavy module. Build **source maps are off by default** (`experimental.turbopackSourceMaps` in `next.config.ts`, 339 MB of server `.map` files otherwise); set `TURBOPACK_SOURCE_MAPS=1` on a build to get readable server stack traces while diagnosing, then turn it back off. If builds OOM again, the next levers are (1) lower `--max-old-space-size` in `vercel-build` from 5120 to 4096 (the flag does not enlarge the container; untested on Vercel) and (2) upgrading Next (the project was on 16.0.10 when this was written; 16.3+ persists the Turbopack cache for `next build`). Enhanced Builds were ruled out on cost.
+
 **Bundler is Turbopack** for both `build` and `vercel-build` (and dev). Switched off `next build --webpack` after the webpack production build began timing out on Vercel's 2-core/8 GB builder — the growing module graph sent V8's GC into a thrash spiral under the 5120 MB heap cap (45-min timeout, no error). Turbopack builds the same tree in ~40s at the same cap. Keep local `build` and `vercel-build` on the **same** bundler so local green faithfully predicts the deploy.
 
 **Heap size for local `pnpm build`** — Node's default V8 heap (~4 GB) is no longer enough on this codebase; full builds can abort with `Abort trap: 6` during the type-emit or compilation phase. Local builds need `NODE_OPTIONS='--max-old-space-size=8192'`:
@@ -543,7 +545,9 @@ Ticking a line is a **per-bug verdict**: checked means smoke-verified, unchecked
 
 The Friday `/pr-closeout` routine closes exactly the issues whose lines are ticked — citing the PR, its merge commit SHA and date, and the smoke line verbatim — and reports the rest as held back. It never infers a fix from a bare `#N` reference, because PR bodies cite sprint numbers and sibling PRs identically; the marker is what removes that ambiguity. Write a concrete action and its expected result, never "verify it works": a vague line makes a bug uncloseable.
 
-`/bug-triage` emits these lines ready to paste in each bug's **Gates** section of the weekly plan doc, and `/bug-fix` copies the line verbatim into every PR it opens. The three commands form one loop: Thursday 8am plans, Thursday noon attempts the high-confidence subset, Friday 6pm closes what you smoke-tested and ticked.
+**One standing bug-squash PR, never one per week or per bug (owner rule, 2026-12-12).** The open PR labelled `bug-squash` collects a whole round. `/bug-triage` adds each week's plan doc to it, and `/bug-fix` adds each fix to it as a `fix(<area>): …` commit, with that bug's smoke line appended to the checklist. A bug fixed by hand in an interactive session goes there too. A new PR (`fix/bug-squash-<week>`, titled `fix: bug squash <weeks>`) is opened only when none is open, which in practice means after the last one merged. Read the plan ledger on that PR's branch: plans in an open PR have not reached `main`.
+
+`/bug-triage` emits these lines ready to paste in each bug's **Gates** section of the weekly plan doc, and `/bug-fix` copies the line verbatim into the standing PR when it commits the fix. The three commands form one loop: Thursday 8am plans, Thursday noon attempts the high-confidence subset, Friday 6pm closes what you smoke-tested and ticked once the PR has merged.
 
 ## Documentation
 
