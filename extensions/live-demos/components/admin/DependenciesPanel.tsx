@@ -130,6 +130,7 @@ export function DependenciesPanel({ cardStyle }: { cardStyle: React.CSSPropertie
       {!state.freshSignIn && (
         <p className="flex flex-wrap items-center gap-2 rounded-md border border-border p-2 text-sm">
           Changes need a sign-in from the last 30 minutes.
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- an API route that starts the Google sign-in redirect, not a page: <Link> would client-navigate it */}
           <a href={SIGN_IN_AGAIN} className="rounded-md border border-border px-2 py-0.5 hover:bg-muted">
             Sign in again
           </a>

@@ -210,7 +210,6 @@ export function ContentPathBreadcrumb({
     const nav = navRef.current;
     if (!nav) return;
     if (nav.scrollWidth > nav.clientWidth + 1 && hidden < maxHidden) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- layout measurement: fold one more crumb and re-measure; bounded by maxHidden, converges before paint
       setCollapse({ key: trailKey, hidden: hidden + 1 });
     }
   }, [collapse, hidden, maxHidden, trailKey]);

@@ -48,7 +48,17 @@ const nextConfig: NextConfig = {
   experimental: {
     cpus: 1,
     turbopackSourceMaps: process.env.TURBOPACK_SOURCE_MAPS === "1",
+    // Next 16.4+ defaults this to "security": every `next build` (Vercel
+    // included) loads the upgrade tooling and queries security advisories over
+    // the network, and `next dev` appends a managed block to AGENTS.md (see
+    // `agentRules` below). Off, ordinary builds skip the tooling entirely.
+    agentUpgrade: false,
   },
+  // Next 16.3+ makes `next dev` write managed instruction blocks into AGENTS.md.
+  // Here AGENTS.md is a symlink to CLAUDE.md (the owner's instructions), so the
+  // write would land in CLAUDE.md on every `pnpm dev`. `false` also removes an
+  // existing block. `experimental.agentFeedback` is off by default; leave it so.
+  agentRules: false,
   // Exclude native modules from server component bundling (Next.js 16+)
   serverExternalPackages: [
     // FFmpeg packages (video processing)

@@ -2,9 +2,42 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+// The react-hooks plugin instance eslint-config-next already registered. A flat
+// config object that sets "react-hooks/*" rules must declare the plugin itself,
+// and importing eslint-plugin-react-hooks by name would depend on a package that
+// is only a transitive dependency here. Reusing the same instance is allowed.
+const reactHooksPlugin = nextVitals.find((c) => c.plugins?.["react-hooks"])
+  ?.plugins["react-hooks"];
+if (!reactHooksPlugin) {
+  throw new Error(
+    "eslint.config.mjs: eslint-config-next no longer registers the react-hooks plugin; update the temporary rule downgrades below.",
+  );
+}
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  // TEMPORARY exception (Next 16.0.10 -> 16.5.3 upgrade). eslint-config-next
+  // 16.5.3 pulls eslint-plugin-react-hooks 7.0.1 -> 7.1.1, whose React Compiler
+  // analysis reports 159 findings the old version did not (set-state-in-effect
+  // 106, immutability 22, refs 20, preserve-manual-memoization 4, use-memo 3,
+  // purity 3, static-components 1). Verified by pinning 7.0.1: errors drop to 0.
+  // They are real compiler findings, not style noise, so they stay visible as
+  // warnings under the --max-warnings ratchet in package.json. Triage them in
+  // their own PRs, then restore "error" one rule at a time. Only rules that
+  // actually fired are listed; rules-of-hooks and exhaustive-deps are untouched.
+  {
+    plugins: { "react-hooks": reactHooksPlugin },
+    rules: {
+      "react-hooks/set-state-in-effect": "warn",
+      "react-hooks/immutability": "warn",
+      "react-hooks/refs": "warn",
+      "react-hooks/preserve-manual-memoization": "warn",
+      "react-hooks/use-memo": "warn",
+      "react-hooks/purity": "warn",
+      "react-hooks/static-components": "warn",
+    },
+  },
   // Allow underscore-prefixed identifiers to be intentionally unused
   // (caught errors, kept-for-signature params, etc.). Standard convention.
   {
