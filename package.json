@@ -154,6 +154,7 @@
     "palettes:check": "tsx scripts/validate-palettes.ts",
     "census": "tsx scripts/census.ts",
     "census:update": "tsx scripts/census.ts --update",
+    "census:judge": "tsx scripts/census-diff.ts",
     "census:coverage:check": "tsx scripts/validate-census-coverage.ts",
     "conflict-diff:smoke": "tsx scripts/conflict-diff-smoke.ts",
     "workspace:tab-move:smoke": "tsx --env-file=.env.local scripts/workspace-tab-move-smoke.ts",

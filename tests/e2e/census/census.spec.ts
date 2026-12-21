@@ -15,7 +15,7 @@ import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
 import { collectTextColors, PIXEL_RESOLVABLE, type RawEntry } from "./collect";
-import { CENSUS_STATES } from "./states";
+import { shardedStates } from "./states";
 import {
   CENSUS_OUTPUT_DIR,
   CENSUS_SESSION_FILE,
@@ -242,7 +242,7 @@ test.describe("color census", () => {
   // (a lazily loaded chunk, a hot reload). Allow for it: goto alone may take 90 s.
   test.describe.configure({ mode: "parallel", timeout: 420_000 });
 
-  for (const def of CENSUS_STATES) {
+  for (const def of shardedStates()) {
     test(def.name, async ({ browser, baseURL }, testInfo) => {
       const mode = testInfo.project.name === "dark" ? "dark" : "light";
       const context = await browser.newContext({
