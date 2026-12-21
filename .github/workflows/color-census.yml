@@ -97,7 +97,15 @@ jobs:
         run: pnpm prisma generate
 
       - name: Install Playwright browsers
-        run: pnpm exec playwright install --with-deps chromium
+        # apt mirrors fail now and then (exit 100: it sank shard 1 of the first
+        # sharded run). Four shards mean four chances, so retry before failing.
+        run: |
+          for attempt in 1 2 3; do
+            pnpm exec playwright install --with-deps chromium && exit 0
+            echo "::warning::playwright install failed (attempt $attempt of 3)"
+            sleep $((attempt * 15))
+          done
+          exit 1
 
       - name: Measure this shard
         env:
