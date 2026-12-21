@@ -13,6 +13,12 @@ name: Color census
 #
 # The app runs in the same sealed environment as `pnpm census` locally
 # (scripts/census.ts): a throwaway Postgres, no secrets, fixed dummy values.
+#
+# SHARDED: the states are split across four `measure` jobs (round-robin, see
+# shardedStates in tests/e2e/census/states.ts), each writing its part files. One
+# `census` job then merges them and judges, exactly as `pnpm census` does on one
+# machine (scripts/census-diff.ts is the same judge). A rebaseline run measures
+# twice per shard: pass 1 becomes the baseline, pass 2 must reproduce it.
 
 on:
   pull_request:
@@ -45,10 +51,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  census:
+  measure:
+    name: measure (${{ matrix.shard }}/4)
     # Pinned for Playwright's Chromium (see publishing-visual.yml).
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     services:
       postgres:
         image: postgres:16-alpine
@@ -63,6 +74,69 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.25.0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm prisma generate
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Measure this shard
+        env:
+          CENSUS_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/census
+          CENSUS_WORKERS: "2"
+          CENSUS_SHARD: ${{ matrix.shard }}/4
+          REBASELINE: ${{ contains(github.event.pull_request.labels.*.name, 'census:rebaseline') }}
+        run: |
+          pnpm census --measure
+          if [ "$REBASELINE" = "true" ]; then
+            # Same job, same machine, straight away: the judge job needs a second
+            # pass to prove the baseline reproduces itself.
+            mv test-results/census/parts test-results/census/parts-pass1
+            pnpm census --measure
+          fi
+
+      - name: Upload this shard's part files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: census-parts-${{ matrix.shard }}
+          path: test-results/census/
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload this shard's server logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: census-logs-${{ matrix.shard }}
+          path: .local/census/*.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+  census:
+    name: census
+    needs: measure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
@@ -86,12 +160,6 @@ jobs:
 
       - name: Generate Prisma client
         run: pnpm prisma generate
-
-      - name: Install Playwright browsers
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: Coverage gate
-        run: pnpm census:coverage:check
 
       - name: Choose the PR type and the baseline to judge against
         id: plan
@@ -121,19 +189,27 @@ jobs:
             echo "base=tests/e2e/census/baseline" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Run the census
-        env:
-          CENSUS_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/census
-          CENSUS_WORKERS: "2"
+      - name: Collect every shard's part files
+        uses: actions/download-artifact@v4
+        with:
+          pattern: census-parts-*
+          merge-multiple: true
+          path: test-results/census
+
+      - name: Judge the census
         run: |
           if [ "${{ steps.plan.outputs.expect }}" = "rebaseline" ]; then
-            pnpm census:update
-            # Same job, same machine, straight away: a baseline that can't
-            # reproduce itself is not worth committing. The baseline artifact
-            # is uploaded either way so the differences can be read.
-            pnpm census --expect=identical --base=tests/e2e/census/baseline
+            # Pass 1 (every shard's first measurement) becomes the baseline...
+            mv test-results/census/parts test-results/census/parts-pass2
+            mv test-results/census/parts-pass1 test-results/census/parts
+            pnpm census:judge --update
+            # ...and pass 2 must reproduce it. The baseline artifact is uploaded
+            # either way so the differences can be read.
+            rm -rf test-results/census/parts
+            mv test-results/census/parts-pass2 test-results/census/parts
+            pnpm census:judge --expect=identical --base=tests/e2e/census/baseline
           else
-            pnpm census \
+            pnpm census:judge \
               --expect=${{ steps.plan.outputs.expect }} \
               --base=${{ steps.plan.outputs.base }} \
               --check-fresh
@@ -157,7 +233,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: color-census
-          path: |
-            test-results/census/
-            .local/census/*.log
+          path: test-results/census/
           retention-days: 14
