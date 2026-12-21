@@ -109,6 +109,13 @@ export function PdfReader({
   const highlightColor = useReaderPreferences((state) => state.highlightColor);
   const setHighlightColor = useReaderPreferences((state) => state.setHighlightColor);
 
+  // Declared before the effects that call it: the React Compiler skips a
+  // component that reads a memoized callback above its declaration.
+  const scrollToPage = useCallback((index: number, smooth = true) => {
+    const element = pageRefs.current[index];
+    element?.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+  }, []);
+
   useEffect(() => {
     annotationsRef.current = annotations;
   }, [annotations]);
@@ -268,11 +275,6 @@ export function PdfReader({
   }, [phase, renderPage, pages.length]);
 
   // ── Scroll position → current page + saved progress ────────────────────
-  const scrollToPage = useCallback((index: number, smooth = true) => {
-    const element = pageRefs.current[index];
-    element?.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
-  }, []);
-
   const onScroll = useCallback(() => {
     const root = scrollRef.current;
     if (!root || !pages.length) return;
