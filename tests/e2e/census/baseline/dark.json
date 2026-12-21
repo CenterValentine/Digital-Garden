@@ -6819,9 +6819,9 @@
     ">span::Rename": {
      "text": "Rename",
      "fg": "#f3f4f6",
-     "bg": "#1e2f35",
-     "ratio": 12.61,
-     "lc": -96.2,
+     "bg": "#14252c",
+     "ratio": 14.34,
+     "lc": -98,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -6933,9 +6933,9 @@
     ">span::⌥R": {
      "text": "⌥R",
      "fg": "#6a7282",
-     "bg": "#1e3036",
-     "ratio": 2.84,
-     "lc": -23.6,
+     "bg": "#14262d",
+     "ratio": 3.23,
+     "lc": -25.4,
      "px": 11,
      "weight": 400,
      "flags": [
@@ -9345,7 +9345,7 @@
   },
   "settings": {
    "axe": {
-    "color-contrast": 5,
+    "color-contrast": 4,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -9624,9 +9624,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -9878,9 +9878,9 @@
     "main>radiogroup\"Split pane placement\">span::Beside your work": {
      "text": "Beside your work",
      "fg": "#e5d4b0",
-     "bg": "#3a5357",
-     "ratio": 5.63,
-     "lc": -66.5,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -9903,9 +9903,9 @@
     "main>radiogroup\"Split pane placement\">span::Opens in the opposite pane, filling any empty pa": {
      "text": "Opens in the opposite pane, filling any empty pane before re",
      "fg": "#b9dbdb",
-     "bg": "#3a5357",
-     "ratio": 5.57,
-     "lc": -65.9,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -9976,9 +9976,9 @@
     "main>radiogroup\"Theme\">span::Match your operating system's color scheme autom": {
      "text": "Match your operating system's color scheme automatically.",
      "fg": "#b9dbdb",
-     "bg": "#3a5357",
-     "ratio": 5.57,
-     "lc": -65.9,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -9988,9 +9988,9 @@
     "main>radiogroup\"Theme\">span::System": {
      "text": "System",
      "fg": "#e5d4b0",
-     "bg": "#3a5357",
-     "ratio": 5.63,
-     "lc": -66.5,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -10001,7 +10001,7 @@
   },
   "settings/account": {
    "axe": {
-    "color-contrast": 5,
+    "color-contrast": 4,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -10292,9 +10292,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -10510,7 +10510,7 @@
   "settings/ai": {
    "axe": {
     "aria-input-field-name": 1,
-    "color-contrast": 5,
+    "color-contrast": 4,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -11104,9 +11104,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -12418,7 +12418,7 @@
   "settings/ai/connections": {
    "axe": {
     "aria-input-field-name": 1,
-    "color-contrast": 5,
+    "color-contrast": 4,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -13012,9 +13012,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -14326,7 +14326,7 @@
   "settings/ai/feature-routing": {
    "axe": {
     "aria-input-field-name": 1,
-    "color-contrast": 5,
+    "color-contrast": 4,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -14920,9 +14920,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -16233,7 +16233,7 @@
   },
   "settings/api": {
    "axe": {
-    "color-contrast": 11,
+    "color-contrast": 10,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -16584,9 +16584,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -16787,7 +16787,7 @@
   },
   "settings/appearance": {
    "axe": {
-    "color-contrast": 5,
+    "color-contrast": 4,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -17066,9 +17066,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -17320,9 +17320,9 @@
     "main>radiogroup\"Split pane placement\">span::Beside your work": {
      "text": "Beside your work",
      "fg": "#e5d4b0",
-     "bg": "#3a5357",
-     "ratio": 5.63,
-     "lc": -66.5,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -17345,9 +17345,9 @@
     "main>radiogroup\"Split pane placement\">span::Opens in the opposite pane, filling any empty pa": {
      "text": "Opens in the opposite pane, filling any empty pane before re",
      "fg": "#b9dbdb",
-     "bg": "#3a5357",
-     "ratio": 5.57,
-     "lc": -65.9,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -17418,9 +17418,9 @@
     "main>radiogroup\"Theme\">span::Match your operating system's color scheme autom": {
      "text": "Match your operating system's color scheme automatically.",
      "fg": "#b9dbdb",
-     "bg": "#3a5357",
-     "ratio": 5.57,
-     "lc": -65.9,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -17430,9 +17430,9 @@
     "main>radiogroup\"Theme\">span::System": {
      "text": "System",
      "fg": "#e5d4b0",
-     "bg": "#3a5357",
-     "ratio": 5.63,
-     "lc": -66.5,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -17443,7 +17443,7 @@
   },
   "settings/browser-bookmarks": {
    "axe": {
-    "color-contrast": 14,
+    "color-contrast": 13,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -18196,9 +18196,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -18474,7 +18474,7 @@
   "settings/calendar": {
    "axe": {
     "button-name": 3,
-    "color-contrast": 13,
+    "color-contrast": 12,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -18890,9 +18890,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -19201,7 +19201,7 @@
   },
   "settings/export": {
    "axe": {
-    "color-contrast": 10,
+    "color-contrast": 8,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -19572,9 +19572,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -19953,9 +19953,9 @@
     "main>radiogroup\"Export format\">span::Markdown": {
      "text": "Markdown",
      "fg": "#e5d4b0",
-     "bg": "#3a5357",
-     "ratio": 5.63,
-     "lc": -66.5,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -19978,9 +19978,9 @@
     "main>radiogroup\"Export format\">span::Obsidian-compatible.": {
      "text": "Obsidian-compatible.",
      "fg": "#b9dbdb",
-     "bg": "#3a5357",
-     "ratio": 5.57,
-     "lc": -65.9,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -20039,9 +20039,9 @@
     "main>span::Soon": {
      "text": "Soon",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -20052,7 +20052,7 @@
   },
   "settings/extensions": {
    "axe": {
-    "color-contrast": 5,
+    "color-contrast": 4,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -20451,9 +20451,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -20800,7 +20800,7 @@
   },
   "settings/extensions/browser-bookmarks": {
    "axe": {
-    "color-contrast": 14,
+    "color-contrast": 13,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -21553,9 +21553,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -21831,7 +21831,7 @@
   "settings/extensions/calendar": {
    "axe": {
     "button-name": 3,
-    "color-contrast": 13,
+    "color-contrast": 12,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -22247,9 +22247,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -22558,7 +22558,7 @@
   },
   "settings/extensions/daily-notes": {
    "axe": {
-    "color-contrast": 11,
+    "color-contrast": 10,
     "label-content-name-mismatch": 1,
     "link-in-text-block": 1
    },
@@ -22824,9 +22824,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -23294,7 +23294,7 @@
   },
   "settings/extensions/flashcards": {
    "axe": {
-    "color-contrast": 9,
+    "color-contrast": 8,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -23619,9 +23619,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -23820,7 +23820,7 @@
   },
   "settings/extensions/live-demos": {
    "axe": {
-    "color-contrast": 5,
+    "color-contrast": 4,
     "label-content-name-mismatch": 1,
     "select-name": 1
    },
@@ -24184,9 +24184,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -24497,7 +24497,7 @@
   },
   "settings/extensions/people": {
    "axe": {
-    "color-contrast": 15,
+    "color-contrast": 14,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -24812,9 +24812,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -25073,7 +25073,7 @@
   },
   "settings/extensions/publishing": {
    "axe": {
-    "color-contrast": 6,
+    "color-contrast": 5,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -25348,9 +25348,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -25549,7 +25549,7 @@
   },
   "settings/extensions/reader": {
    "axe": {
-    "color-contrast": 7,
+    "color-contrast": 6,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -26102,9 +26102,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -26509,7 +26509,7 @@
   },
   "settings/extensions/speed-reader": {
    "axe": {
-    "color-contrast": 17,
+    "color-contrast": 16,
     "label": 1,
     "label-content-name-mismatch": 1
    },
@@ -27105,9 +27105,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -27436,7 +27436,7 @@
   },
   "settings/extensions/studio": {
    "axe": {
-    "color-contrast": 16,
+    "color-contrast": 15,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -27771,9 +27771,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -28112,7 +28112,7 @@
   },
   "settings/extensions/workflows": {
    "axe": {
-    "color-contrast": 9,
+    "color-contrast": 8,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -28426,9 +28426,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -28686,9 +28686,9 @@
     "main>span::Trellis Flows": {
      "text": "Trellis Flows",
      "fg": "#8ce996",
-     "bg": "#3e5b5a",
-     "ratio": 4.99,
-     "lc": -63.4,
+     "bg": "#2f4c4d",
+     "ratio": 6.28,
+     "lc": -68.7,
      "px": 12,
      "weight": 500,
      "flags": [
@@ -28735,7 +28735,7 @@
   },
   "settings/extensions/workplaces": {
    "axe": {
-    "color-contrast": 11,
+    "color-contrast": 10,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -29040,9 +29040,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -29301,7 +29301,7 @@
   },
   "settings/files": {
    "axe": {
-    "color-contrast": 15,
+    "color-contrast": 14,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -29843,9 +29843,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -30287,9 +30287,9 @@
     "main>radiogroup\"Default folder view\">span::List": {
      "text": "List",
      "fg": "#e5d4b0",
-     "bg": "#3a5357",
-     "ratio": 5.63,
-     "lc": -66.5,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -30311,9 +30311,9 @@
     "main>radiogroup\"Default folder view\">span::Traditional file tree layout.": {
      "text": "Traditional file tree layout.",
      "fg": "#b9dbdb",
-     "bg": "#3a5357",
-     "ratio": 5.57,
-     "lc": -65.9,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -30371,9 +30371,9 @@
     "main>radiogroup\"Default sort order\">span::Drag and drop to reorder.": {
      "text": "Drag and drop to reorder.",
      "fg": "#b9dbdb",
-     "bg": "#3a5357",
-     "ratio": 5.57,
-     "lc": -65.9,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -30383,9 +30383,9 @@
     "main>radiogroup\"Default sort order\">span::Manual": {
      "text": "Manual",
      "fg": "#e5d4b0",
-     "bg": "#3a5357",
-     "ratio": 5.63,
-     "lc": -66.5,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -30431,9 +30431,9 @@
     "main>radiogroup\"Office document viewing mode\">span::Google Docs, Sheets & Slides": {
      "text": "Google Docs, Sheets & Slides",
      "fg": "#e5d4b0",
-     "bg": "#3a5357",
-     "ratio": 5.63,
-     "lc": -66.5,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -30479,9 +30479,9 @@
     "main>radiogroup\"Office document viewing mode\">span::View-only mode. Sign in with Google for editing.": {
      "text": "View-only mode. Sign in with Google for editing.",
      "fg": "#b9dbdb",
-     "bg": "#3a5357",
-     "ratio": 5.57,
-     "lc": -65.9,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -30503,9 +30503,9 @@
     "main>radiogroup\"Upload confirmation\">span::Files upload as soon as you select or drop them.": {
      "text": "Files upload as soon as you select or drop them.",
      "fg": "#b9dbdb",
-     "bg": "#3a5357",
-     "ratio": 5.57,
-     "lc": -65.9,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -30527,9 +30527,9 @@
     "main>radiogroup\"Upload confirmation\">span::Upload immediately": {
      "text": "Upload immediately",
      "fg": "#e5d4b0",
-     "bg": "#3a5357",
-     "ratio": 5.63,
-     "lc": -66.5,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -31068,7 +31068,7 @@
   },
   "settings/general": {
    "axe": {
-    "color-contrast": 5,
+    "color-contrast": 4,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -31325,9 +31325,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -31528,7 +31528,7 @@
   },
   "settings/links": {
    "axe": {
-    "color-contrast": 5,
+    "color-contrast": 4,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -31867,9 +31867,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -32083,9 +32083,9 @@
     "main>radiogroup\"Arrange related items\">span::A pane each — split": {
      "text": "A pane each — split",
      "fg": "#e5d4b0",
-     "bg": "#3a5357",
-     "ratio": 5.63,
-     "lc": -66.5,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -32143,9 +32143,9 @@
     "main>radiogroup\"Arrange related items\">span::Two related items open side by side; three or fo": {
      "text": "Two related items open side by side; three or four each get ",
      "fg": "#b9dbdb",
-     "bg": "#3a5357",
-     "ratio": 5.57,
-     "lc": -65.9,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -32191,9 +32191,9 @@
     "main>radiogroup\"Open garden links in\">span::Desktop app": {
      "text": "Desktop app",
      "fg": "#e5d4b0",
-     "bg": "#3a5357",
-     "ratio": 5.63,
-     "lc": -66.5,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -32215,9 +32215,9 @@
     "main>radiogroup\"Open garden links in\">span::Tries the Digital Garden app first, and opens in": {
      "text": "Tries the Digital Garden app first, and opens in this browse",
      "fg": "#b9dbdb",
-     "bg": "#3a5357",
-     "ratio": 5.57,
-     "lc": -65.9,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -32239,9 +32239,9 @@
     "main>radiogroup\"When an AI wants to show you a n\">span::Offer, and I click to open": {
      "text": "Offer, and I click to open",
      "fg": "#e5d4b0",
-     "bg": "#3a5357",
-     "ratio": 5.63,
-     "lc": -66.5,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -32275,9 +32275,9 @@
     "main>radiogroup\"When an AI wants to show you a n\">span::The AI offers, and an Open button appears in you": {
      "text": "The AI offers, and an Open button appears in your garden. No",
      "fg": "#b9dbdb",
-     "bg": "#3a5357",
-     "ratio": 5.57,
-     "lc": -65.9,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -32299,9 +32299,9 @@
     "main>radiogroup\"Where in the app\">span::A new tab in the pane you are working in. What y": {
      "text": "A new tab in the pane you are working in. What you are readi",
      "fg": "#b9dbdb",
-     "bg": "#3a5357",
-     "ratio": 5.57,
-     "lc": -65.9,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -32323,9 +32323,9 @@
     "main>radiogroup\"Where in the app\">span::New tab": {
      "text": "New tab",
      "fg": "#e5d4b0",
-     "bg": "#3a5357",
-     "ratio": 5.63,
-     "lc": -66.5,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -32725,9 +32725,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -33466,7 +33466,7 @@
   },
   "settings/preferences": {
    "axe": {
-    "color-contrast": 5,
+    "color-contrast": 4,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -33745,9 +33745,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -33999,9 +33999,9 @@
     "main>radiogroup\"Split pane placement\">span::Beside your work": {
      "text": "Beside your work",
      "fg": "#e5d4b0",
-     "bg": "#3a5357",
-     "ratio": 5.63,
-     "lc": -66.5,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -34024,9 +34024,9 @@
     "main>radiogroup\"Split pane placement\">span::Opens in the opposite pane, filling any empty pa": {
      "text": "Opens in the opposite pane, filling any empty pane before re",
      "fg": "#b9dbdb",
-     "bg": "#3a5357",
-     "ratio": 5.57,
-     "lc": -65.9,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -34097,9 +34097,9 @@
     "main>radiogroup\"Theme\">span::Match your operating system's color scheme autom": {
      "text": "Match your operating system's color scheme automatically.",
      "fg": "#b9dbdb",
-     "bg": "#3a5357",
-     "ratio": 5.57,
-     "lc": -65.9,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -34109,9 +34109,9 @@
     "main>radiogroup\"Theme\">span::System": {
      "text": "System",
      "fg": "#e5d4b0",
-     "bg": "#3a5357",
-     "ratio": 5.63,
-     "lc": -66.5,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -34122,7 +34122,7 @@
   },
   "settings/site-pages": {
    "axe": {
-    "color-contrast": 7,
+    "color-contrast": 6,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -34379,9 +34379,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -34580,7 +34580,7 @@
   },
   "settings/sites": {
    "axe": {
-    "color-contrast": 5,
+    "color-contrast": 4,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -34956,9 +34956,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -35169,7 +35169,7 @@
   },
   "settings/storage": {
    "axe": {
-    "color-contrast": 10,
+    "color-contrast": 9,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -35424,9 +35424,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -35717,16 +35717,16 @@
   },
   "settings/templates": {
    "axe": {
-    "color-contrast": 14,
+    "color-contrast": 13,
     "label-content-name-mismatch": 1
    },
    "entries": {
     "main>button::Add": {
      "text": "Add",
-     "fg": "#5a8c70",
-     "bg": "#384e56",
-     "ratio": 2.27,
-     "lc": -22.1,
+     "fg": "#55876b",
+     "bg": "#30464e",
+     "ratio": 2.4,
+     "lc": -22.5,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -35737,10 +35737,10 @@
     },
     "main>button::Add Category": {
      "text": "Add Category",
-     "fg": "#5a8c70",
-     "bg": "#384e56",
-     "ratio": 2.27,
-     "lc": -22.1,
+     "fg": "#55876b",
+     "bg": "#30464e",
+     "ratio": 2.4,
+     "lc": -22.5,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -36063,9 +36063,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -36350,7 +36350,7 @@
   },
   "settings/trash": {
    "axe": {
-    "color-contrast": 5,
+    "color-contrast": 4,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -36605,9 +36605,9 @@
     "main>nav\"Settings\">span::New": {
      "text": "New",
      "fg": "#8ce996",
-     "bg": "#43635e",
-     "ratio": 4.46,
-     "lc": -60.6,
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
