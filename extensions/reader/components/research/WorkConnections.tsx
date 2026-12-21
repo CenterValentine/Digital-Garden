@@ -95,7 +95,7 @@ export function WorkConnections({ work }: { work: Work }) {
               onClick={() => open(tab.kind)}
               className={`rounded-full border px-2.5 py-0.5 text-[11px] transition-colors ${
                 kind === tab.kind
-                  ? "border-primary/50 bg-primary/10 text-primary"
+                  ? "border-primary/50 bg-primary-fill/10 text-primary"
                   : "border-black/10 text-muted-foreground hover:text-foreground dark:border-white/10"
               }`}
             >

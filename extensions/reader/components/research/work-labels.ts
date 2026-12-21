@@ -124,11 +124,14 @@ export const BTN_2 =
   "inline-flex h-7 shrink-0 select-none items-center justify-center gap-1.5 rounded-full border border-foreground/25 bg-foreground/[0.06] px-3 text-xs font-medium text-foreground transition-colors hover:bg-foreground/[0.12] disabled:opacity-50 dark:bg-black/25 dark:hover:bg-black/40";
 
 /**
- * Action fill (Ask, Open brief, submit): the app's primary, darkened in dark
- * mode where primary is a mid green that gives white text only ~3:1.
+ * Action fill (Ask, Open brief, submit). `primary-fill` is the fill token: it is
+ * already dark enough for its white label in both themes, which the palette gate
+ * checks. Do NOT derive a fill from `--primary` (the text token): when the dark
+ * text color was lightened for reading, a 66% mix of it stopped being a usable
+ * fill (6.15:1 -> 3.36:1). Hover darkens, so contrast can only rise.
  */
 export const ACTION =
-  "bg-primary-fill text-primary-foreground transition-[filter] hover:brightness-110 dark:bg-[color-mix(in_srgb,var(--primary)_66%,black)] dark:text-white";
+  "bg-primary-fill text-primary-foreground transition-[filter] hover:brightness-90";
 
 export const RETRACTION_LABELS: Record<string, string> = {
   retracted: "Retracted",
