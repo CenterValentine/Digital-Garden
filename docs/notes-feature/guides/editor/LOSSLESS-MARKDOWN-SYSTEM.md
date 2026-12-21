@@ -315,8 +315,8 @@ pnpm markdown:blocks:check   # 5 layers: construct battery, escaping battery,
                              # attr sweep, registry enumeration, blockId de-dupe
 ```
 
-It runs in `pnpm build` and in CI (`.github/workflows/quality.yml`,
-`markdown-safety` job). A new block auto-appears in the registry enumeration, so
+It runs in `pnpm build` and in CI (`.github/workflows/quality.yml`, the `gates`
+job, which runs the whole `build` chain). A new block auto-appears in the registry enumeration, so
 it can't regress silently. If you add a codec, add a one-line assertion that the
 block serializes to your syntax (not a fence) — see the callout and accordion
 examples in the gate.

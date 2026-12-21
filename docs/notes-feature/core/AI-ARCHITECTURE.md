@@ -34,8 +34,7 @@ When something here contradicts the code, the code wins — then fix this doc.
 **CI gates over this domain:** `ai:drift:check` (parallel tables, §4/§5),
 `ai:matrix:check` (generated matrix freshness), `model-routing:check` (directive
 parsing + role specs), `prompt-cache:check` (cache-key identity), `playbooks:check`,
-`output-targets:check`. All in the `build` chain; the first two also run in
-`.github/workflows/ai-drift.yml` on AI-touching PRs.
+`output-targets:check`. All in the `build` chain, so `pnpm ci:gates` runs them on every PR.
 
 ---
 

@@ -217,8 +217,8 @@ The part that doesn't screenshot well but matters most:
 - **Quality gates, in order:** `pnpm typecheck` → `pnpm lint` (warning-count ratchet — new
   warnings fail CI) → `pnpm build` → browser smoke test.
 - **CI on every PR** ([workflows](.github/workflows/)): lint + typecheck (`quality.yml`),
-  collaboration schema coverage (`collaboration-hardening.yml`), and publishing schema +
-  per-block visual regression (`publishing-visual.yml`).
+  every validation gate in the `build` chain (`pnpm ci:gates`), and publishing per-block
+  visual regression (`publishing-visual.yml`).
 - **Static drift detectors** as CI gates: collab-schema coverage, publishing `Server*` variants,
   Zod-default vs. render-fallback drift, dark-mode CSS coverage audits.
 - **React Compiler lint rules enforced** — compiler diagnostics are treated as bug reports, and

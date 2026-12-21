@@ -21,40 +21,6 @@ on:
       - main
 
 jobs:
-  schema:
-    name: Schema + defaults + typecheck
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10.25.0
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Generate Prisma client
-        run: pnpm prisma generate
-
-      - name: Typecheck
-        run: pnpm typecheck
-
-      - name: Validate publishing schema
-        run: pnpm publishing:schema:check
-
-      - name: Audit publishing defaults drift
-        run: pnpm publishing:audit:defaults
-
   visual:
     name: Per-block Playwright snapshots
     # Pinned, not `ubuntu-latest`: on 2026-10-21 the latest image became
@@ -92,6 +58,11 @@ jobs:
 
       - name: Install Playwright browsers
         run: pnpm exec playwright install --with-deps chromium
+
+      # Informational: prints Zod defaults that disagree with renderHTML fallbacks.
+      # (The schema gate itself, publishing:schema:check, runs in `pnpm ci:gates`.)
+      - name: Audit publishing defaults drift
+        run: pnpm publishing:audit:defaults
 
       - name: Run publishing per-block snapshot suite
         env:
