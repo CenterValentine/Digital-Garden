@@ -97,7 +97,7 @@ export const classic: Palette = {
     "popover": "#2D4A4B",
     "popover-foreground": "#E5D4B0",
     "primary": "#8ce996",
-    "primary-fill": "#27883a",
+    "primary-fill": "#268539",
     "primary-foreground": "#ffffff",
     "secondary": "#C9A86C",
     "secondary-foreground": "#2a4647",
