@@ -17,7 +17,7 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 /**
@@ -83,6 +83,9 @@ for (const name of gates) {
     console.error(
       `\n✗ ${name} FAILED (exit ${run.status ?? `signal ${run.signal}`}) — stopping, as \`build\` would.\n`
     );
+    // One job runs every gate, so name the failing one where the PR shows it:
+    // a red check with this annotation says which area broke without a log dive.
+    console.log(`::error title=Gate failed: ${name}::pnpm ${name} failed. Run it locally to iterate.`);
     break;
   }
 }
@@ -90,6 +93,16 @@ for (const name of gates) {
 console.log("\n─── summary ───");
 for (const r of results) {
   console.log(`  ${r.ok ? "PASS" : "FAIL"}  ${r.name.padEnd(26)} ${r.seconds}s`);
+}
+
+// The job summary (the Checks tab) gets the same table as a markdown list.
+if (process.env.GITHUB_STEP_SUMMARY) {
+  const rows = results.map((r) => `| ${r.ok ? "✅" : "❌"} | \`${r.name}\` | ${r.seconds}s |`);
+  const notRunNames = gates.slice(results.length).map((name) => `| ⏭ | \`${name}\` | not run |`);
+  appendFileSync(
+    process.env.GITHUB_STEP_SUMMARY,
+    ["## Validation gates", "", "| | gate | time |", "|---|---|---|", ...rows, ...notRunNames, ""].join("\n"),
+  );
 }
 
 const failed = results.filter((r) => !r.ok);

@@ -1,6 +1,6 @@
 <!-- GENERATED FILE — DO NOT EDIT BY HAND.
      Regenerate: pnpm ai:matrix
-     CI guard:   pnpm ai:matrix:check (ai-drift.yml)
+     CI guard:   pnpm ai:matrix:check (in the build chain)
      Source:     scripts/generate-ai-capability-matrix.ts -->
 
 # AI Capability Matrix
