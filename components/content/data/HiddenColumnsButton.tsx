@@ -50,7 +50,7 @@ export function HiddenColumnsButton({ hidden, viewName, onShow }: HiddenColumnsB
                   onShow([column.id]);
                   if (hidden.length === 1) setOpen(false);
                 }}
-                className="shrink-0 rounded px-1.5 py-0.5 text-[11px] text-primary hover:bg-primary/10"
+                className="shrink-0 rounded px-1.5 py-0.5 text-[11px] text-primary hover:bg-primary-fill/10"
               >
                 Show
               </button>

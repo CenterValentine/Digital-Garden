@@ -20,11 +20,15 @@
  *      `data-palette` for saved, absent, unknown and corrupt preferences. It runs
  *      before React on every page, so it is executed here against a fake DOM.
  *
- *   6. No solid fill uses the text token. `bg-primary` / `bg-destructive` (and their
- *      hover/data variants) must be `bg-primary-fill` / `bg-destructive-fill`: a
- *      fill and the text color of the same hue need opposite lightness on a dark
- *      ground, and sharing one token is how 196 text uses went unreadable.
- *      Translucent tints (`bg-primary/10`) are exempt: they sit behind the text.
+ *   6. No background uses the text token, solid OR translucent. `bg-primary` /
+ *      `bg-destructive` (any opacity, any hover/data variant, gradient stops, and
+ *      `color-mix` with `var(--primary)`) must use `-fill`: a fill and the text
+ *      color of the same hue need opposite lightness on a dark ground, and sharing
+ *      one token is how 196 text uses went unreadable. Tints were once exempt
+ *      ("they sit behind the text"), which is exactly how retuning the dark text
+ *      token for text-on-dark lightened every `bg-primary/10` card behind its own
+ *      text and failed the census (PR #380). The tint source is the fill token, so
+ *      tuning text can never move a surface.
  *
  * Run: pnpm palettes:check          (CI + build)
  *      pnpm palettes:check --write-known   rewrite Classic's knownFailures
@@ -225,7 +229,8 @@ for (const [name, stored, prefersDark, wantPalette, wantDark] of scriptCases) {
 
 // 6. Solid fills use the fill tokens.
 const FILL_SCAN = ["app", "components", "extensions", "lib"];
-const SOLID_FILL = /(?<![\w-])((?:[\w[\]=\"'&>*.,()-]+:)*)bg-(primary|destructive)(?![\w-])(?!\/(?:5|10|15|20|25|30|40|50|60|70|80)\b)/g;
+const TEXT_TOKEN_BG = /(?<![\w-])((?:[\w[\]=\"'&>*.,()-]+:)*)(bg|from|via|to)-(primary|destructive)(?![\w-])/g;
+const TEXT_TOKEN_MIX = /color-mix\((?:[^()]|\([^()]*\))*?var\(--(primary|destructive)\)/g;
 function walkSources(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
     if (entry === "node_modules" || entry.startsWith(".")) continue;
@@ -239,8 +244,11 @@ for (const root of FILL_SCAN) {
   for (const file of walkSources(resolve(process.cwd(), root))) {
     const lines = readFileSync(file, "utf8").split("\n");
     lines.forEach((line, i) => {
-      for (const m of line.matchAll(SOLID_FILL)) {
-        errors.push(`${file.replace(process.cwd() + "/", "")}:${i + 1} ${m[0]} is a solid fill on the text token; use bg-${m[2]}-fill`);
+      for (const m of line.matchAll(TEXT_TOKEN_BG)) {
+        errors.push(`${file.replace(process.cwd() + "/", "")}:${i + 1} ${m[0]} paints a background with the text token; use ${m[2]}-${m[3]}-fill`);
+      }
+      for (const m of line.matchAll(TEXT_TOKEN_MIX)) {
+        errors.push(`${file.replace(process.cwd() + "/", "")}:${i + 1} color-mix with var(--${m[1]}) paints a background with the text token; use var(--${m[1]}-fill)`);
       }
     });
   }

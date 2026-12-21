@@ -348,7 +348,7 @@ export function DataColumnHeader({
           onDoubleClick={(e) => e.stopPropagation()}
           className={cn(
             "absolute inset-y-0 -right-[3px] z-10 w-1.5 cursor-col-resize",
-            "hover:bg-primary/50 active:bg-primary-fill"
+            "hover:bg-primary-fill/50 active:bg-primary-fill"
           )}
         />
       )}

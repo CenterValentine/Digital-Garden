@@ -1695,7 +1695,7 @@ function PeopleContextMenuButton({
       className={`flex w-full items-center gap-2 px-2.5 py-1 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
         destructive
           ? "text-gray-900 hover:bg-red-500/10 hover:text-red-600 dark:text-gray-100 dark:hover:text-red-400"
-          : "text-gray-900 hover:bg-primary/10 hover:text-primary dark:text-gray-100"
+          : "text-gray-900 hover:bg-primary-fill/10 hover:text-primary dark:text-gray-100"
       }`}
     >
       {icon && (
@@ -1724,7 +1724,7 @@ function AddMenuButton({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="flex w-full items-center gap-2 px-2.5 py-1 text-left text-sm text-gray-900 transition-colors hover:bg-primary/10 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-100"
+      className="flex w-full items-center gap-2 px-2.5 py-1 text-left text-sm text-gray-900 transition-colors hover:bg-primary-fill/10 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-100"
     >
       <span className="shrink-0 text-gray-400 dark:text-gray-500">{icon}</span>
       <span>{label}</span>

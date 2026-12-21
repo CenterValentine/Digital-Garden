@@ -874,10 +874,10 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
   // Three-state visual styling
   const getBackgroundStyle = () => {
     if (takesDropInside) {
-      return "bg-primary/30 ring-1 ring-primary/50"; // Drop target
+      return "bg-primary-fill/30 ring-1 ring-primary/50"; // Drop target
     }
     if (isExternalDropTarget) {
-      return "bg-primary/30 ring-1 ring-primary/50"; // External file drop target
+      return "bg-primary-fill/30 ring-1 ring-primary/50"; // External file drop target
     }
     // Gold = "open in the main panel", in two depths (owner, 2026-10-02):
     // deep gold with a gold rail for the content ACTIVE in the pane (the
@@ -992,7 +992,7 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
         <span
           aria-hidden
           key={hoverSince ?? 0}
-          className="dg-nest-arming pointer-events-none absolute inset-0 origin-left rounded-md bg-primary/15"
+          className="dg-nest-arming pointer-events-none absolute inset-0 origin-left rounded-md bg-primary-fill/15"
           style={{ animationDuration: `${NEST_DWELL_MS}ms` }}
         />
       )}

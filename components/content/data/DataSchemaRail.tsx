@@ -286,7 +286,7 @@ export function DataSchemaRail({ contentId }: DataSchemaRailProps) {
       </div>
 
       {notice && (
-        <p className="border-b border-border/60 bg-destructive/10 px-4 py-2 text-[11px] text-destructive">
+        <p className="border-b border-border/60 bg-destructive-fill/10 px-4 py-2 text-[11px] text-destructive">
           {notice}
         </p>
       )}

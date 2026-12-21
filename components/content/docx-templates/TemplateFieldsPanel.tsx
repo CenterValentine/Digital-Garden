@@ -340,7 +340,7 @@ export function TemplateFieldsPanel({ contentId }: { contentId: string }) {
             type="button"
             disabled={busy || !dirty}
             onClick={rerender}
-            className="shrink-0 min-w-[7.25rem] whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium bg-primary/20 hover:bg-primary/30 border border-primary/30 text-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="shrink-0 min-w-[7.25rem] whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium bg-primary-fill/20 hover:bg-primary-fill/30 border border-primary/30 text-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
             {busy ? "Re-rendering…" : "Re-render"}
           </button>

@@ -307,7 +307,7 @@ function SearchView({ contentId, book }: { contentId: string; book: ReaderOpenBo
             type="button"
             onClick={() => search.go(hit)}
             className={`mb-1 block w-full rounded px-2 py-1 text-left hover:bg-black/5 dark:hover:bg-white/5 ${
-              hit.kind === "jump" || hit.kind === "place" ? "border border-primary/30 bg-primary/5" : ""
+              hit.kind === "jump" || hit.kind === "place" ? "border border-primary/30 bg-primary-fill/5" : ""
             }`}
           >
             <span className="font-medium">{hit.label}</span>

@@ -121,7 +121,7 @@ export function PeriodicNotesGlideController() {
   const buttonBase =
     "flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition-colors";
   const enabled =
-    "text-gray-900 hover:bg-primary/10 hover:text-primary dark:text-gray-200 dark:hover:bg-white/10 dark:hover:text-white";
+    "text-gray-900 hover:bg-primary-fill/10 hover:text-primary dark:text-gray-200 dark:hover:bg-white/10 dark:hover:text-white";
   const disabled = "cursor-default text-gray-400 dark:text-gray-600";
 
   return (

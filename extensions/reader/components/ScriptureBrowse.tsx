@@ -479,7 +479,7 @@ function MarkBadge({ count }: { count: number }) {
   return (
     <span
       title={`${count} highlight${count === 1 ? "" : "s"} or note${count === 1 ? "" : "s"}`}
-      className="inline-flex items-center gap-0.5 rounded-full bg-primary/15 px-1.5 text-[10px] font-normal text-primary"
+      className="inline-flex items-center gap-0.5 rounded-full bg-primary-fill/15 px-1.5 text-[10px] font-normal text-primary"
     >
       <NotebookPen className="h-2.5 w-2.5" /> {count}
     </span>

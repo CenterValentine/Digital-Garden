@@ -673,7 +673,7 @@ function RelationField({
               "flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]",
               l.restricted
                 ? "bg-muted italic text-muted-foreground"
-                : "bg-primary/10 text-primary"
+                : "bg-primary-fill/10 text-primary"
             )}
           >
             {l.restricted ? "Restricted" : l.title}
@@ -682,7 +682,7 @@ function RelationField({
                 type="button"
                 onClick={() => void unlink(l.linkId)}
                 aria-label={`Unlink ${l.title}`}
-                className="rounded-full hover:bg-primary/20"
+                className="rounded-full hover:bg-primary-fill/20"
               >
                 <X className="h-2.5 w-2.5" />
               </button>
@@ -929,7 +929,7 @@ function ContentLinkField({
       ref={fieldRef}
       className={cn(
         "border-b border-border/40 py-2.5 last:border-b-0",
-        dragActive && "rounded-md bg-primary/5 ring-2 ring-inset ring-primary/50"
+        dragActive && "rounded-md bg-primary-fill/5 ring-2 ring-inset ring-primary/50"
       )}
       // File fields are drop targets — OS-file drags only (dragHasFiles),
       // so the app's own row/column drags never trigger the affordance.
@@ -1020,7 +1020,7 @@ function ContentLinkField({
               "flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]",
               ref.restricted
                 ? "bg-muted italic text-muted-foreground"
-                : "bg-primary/10 text-primary"
+                : "bg-primary-fill/10 text-primary"
             )}
           >
             {ref.restricted ? (
@@ -1044,7 +1044,7 @@ function ContentLinkField({
                 }}
                 title="Replace file (updates it everywhere it's referenced)"
                 aria-label={`Replace ${ref.title}`}
-                className="rounded-full hover:bg-primary/20"
+                className="rounded-full hover:bg-primary-fill/20"
               >
                 <RefreshCw className="h-2.5 w-2.5" />
               </button>
@@ -1054,7 +1054,7 @@ function ContentLinkField({
                 type="button"
                 onClick={() => remove(ref.id)}
                 aria-label={`Remove ${ref.title}`}
-                className="rounded-full hover:bg-primary/20"
+                className="rounded-full hover:bg-primary-fill/20"
               >
                 <X className="h-2.5 w-2.5" />
               </button>

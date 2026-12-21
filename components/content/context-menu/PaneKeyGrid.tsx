@@ -104,7 +104,7 @@ export function PaneKeyGrid({ position, onPick, onClose, onMouseEnter }: PaneKey
                   await onPick(cellDef.target);
                   onClose();
                 }}
-                className="flex flex-col items-center gap-px rounded px-0.5 py-1 text-gray-700 transition-colors hover:bg-primary/10 hover:text-primary dark:text-gray-200"
+                className="flex flex-col items-center gap-px rounded px-0.5 py-1 text-gray-700 transition-colors hover:bg-primary-fill/10 hover:text-primary dark:text-gray-200"
               >
                 <span className="text-[13px] font-medium leading-none">{cellDef.letter}</span>
                 <span className="opacity-70">

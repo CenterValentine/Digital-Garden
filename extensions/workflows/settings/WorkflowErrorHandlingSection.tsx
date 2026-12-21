@@ -102,7 +102,7 @@ export function WorkflowErrorHandlingSection() {
 
       {/* Trellis Flows */}
       <div className="space-y-1.5 rounded-lg border border-black/10 p-4 dark:border-white/10">
-        <span className="inline-block rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary">
+        <span className="inline-block rounded-full bg-primary-fill/15 px-2 py-0.5 text-xs font-medium text-primary">
           Trellis Flows
         </span>
         <p className="text-sm text-muted-foreground">
