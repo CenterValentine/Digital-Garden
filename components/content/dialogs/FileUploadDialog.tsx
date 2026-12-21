@@ -618,7 +618,7 @@ export function FileUploadDialog({
               }}
               className={`relative border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
                 isDraggingOver
-                  ? 'border-primary bg-primary/10'
+                  ? 'border-primary bg-primary-fill/10'
                   : 'border-white/20 hover:border-primary/50'
               }`}
             >
@@ -934,7 +934,7 @@ export function FileUploadDialog({
                 title="Cloudflare R2"
                 className={`w-8 h-8 rounded-lg border transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
                   selectedProvider === "r2"
-                    ? "border-primary bg-primary/20 text-white"
+                    ? "border-primary bg-primary-fill/20 text-white"
                     : "border-white/10 text-gray-400 hover:bg-white/5 hover:border-white/20"
                 }`}
               >
@@ -955,7 +955,7 @@ export function FileUploadDialog({
                 title="AWS S3"
                 className={`w-8 h-8 rounded-lg border transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
                   selectedProvider === "s3"
-                    ? "border-primary bg-primary/20 text-white"
+                    ? "border-primary bg-primary-fill/20 text-white"
                     : "border-white/10 text-gray-400 hover:bg-white/5 hover:border-white/20"
                 }`}
               >
@@ -976,7 +976,7 @@ export function FileUploadDialog({
                 title="Vercel Blob"
                 className={`w-8 h-8 rounded-lg border transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
                   selectedProvider === "vercel"
-                    ? "border-primary bg-primary/20 text-white"
+                    ? "border-primary bg-primary-fill/20 text-white"
                     : "border-white/10 text-gray-400 hover:bg-white/5 hover:border-white/20"
                 }`}
               >

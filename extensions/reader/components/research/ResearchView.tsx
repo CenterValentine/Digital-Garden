@@ -282,7 +282,7 @@ export function ResearchView() {
               onClick={() => setPaneOpen(!paneOpen)}
               className={`relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border transition-colors ${
                 paneOpen
-                  ? "border-primary/50 bg-primary/10 text-primary"
+                  ? "border-primary/50 bg-primary-fill/10 text-primary"
                   : "border-black/10 text-muted-foreground hover:text-foreground dark:border-white/10"
               }`}
             >

@@ -2790,7 +2790,7 @@ export function DataTableViewer({ contentId, title }: DataTableViewerProps) {
             <button
               type="button"
               onClick={deleteSelected}
-              className="flex items-center gap-1.5 rounded px-2 py-1 text-xs text-destructive hover:bg-destructive/10"
+              className="flex items-center gap-1.5 rounded px-2 py-1 text-xs text-destructive hover:bg-destructive-fill/10"
             >
               <Trash2 className="h-3.5 w-3.5" />
               Delete {selectedRows.size}

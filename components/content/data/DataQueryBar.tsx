@@ -81,7 +81,7 @@ export function DataQueryBar({ query, total, canEdit, onSave }: DataQueryBarProp
         onClick={() => setOpen((o) => !o)}
         className={cn(
           "flex items-center gap-1.5 rounded px-2 py-1 text-xs",
-          "bg-primary/10 font-medium text-primary"
+          "bg-primary-fill/10 font-medium text-primary"
         )}
       >
         <Search className="h-3.5 w-3.5" />

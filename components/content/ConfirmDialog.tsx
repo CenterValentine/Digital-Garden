@@ -88,7 +88,7 @@ export function ConfirmDialog({
       ? "bg-red-500/20 text-red-300 hover:bg-red-500/30 border-red-500/30"
       : confirmVariant === "warning"
       ? "bg-yellow-500/20 text-yellow-300 hover:bg-yellow-500/30 border-yellow-500/30"
-      : "bg-primary/20 text-primary hover:bg-primary/30 border-primary/30";
+      : "bg-primary-fill/20 text-primary hover:bg-primary-fill/30 border-primary/30";
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>

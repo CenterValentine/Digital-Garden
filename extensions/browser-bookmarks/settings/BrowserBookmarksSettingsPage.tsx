@@ -853,7 +853,7 @@ export default function BrowserBookmarksSettingsPage() {
           <div
             className={`grid grid-cols-[minmax(0,1fr)_140px] items-center gap-3 rounded-lg px-2 py-2 text-sm ${
               isSelected
-                ? "bg-primary/15 text-foreground ring-1 ring-primary/30"
+                ? "bg-primary-fill/15 text-foreground ring-1 ring-primary/30"
                 : "hover:bg-black/5"
             }`}
           >
@@ -1329,7 +1329,7 @@ export default function BrowserBookmarksSettingsPage() {
                     key={install.id}
                     className={`flex items-start gap-3 rounded-lg border px-3 py-3 text-sm ${
                       isChecked
-                        ? "border-primary/40 bg-primary/10"
+                        ? "border-primary/40 bg-primary-fill/10"
                         : "border-white/10 bg-black/5"
                     }`}
                   >

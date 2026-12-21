@@ -83,7 +83,7 @@ function Strip({
             onClick={() => onPick(kind)}
             className={`rounded p-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
               on
-                ? "bg-primary/20 text-primary"
+                ? "bg-primary-fill/20 text-primary"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground"
             }`}
             title={reason ?? `${label} view`}

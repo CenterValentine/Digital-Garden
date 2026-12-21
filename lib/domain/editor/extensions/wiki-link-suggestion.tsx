@@ -203,7 +203,7 @@ export const WikiLinkList = forwardRef<WikiLinkListRef, WikiLinkListProps>((prop
             onClick={() => selectItem(index)}
             className={`w-full rounded px-3 py-2 text-left text-sm transition-colors ${
               index === selectedIndex
-                ? "bg-primary/20 text-primary"
+                ? "bg-primary-fill/20 text-primary"
                 : "text-gray-300 hover:bg-white/5"
             }`}
           >

@@ -15,7 +15,7 @@ const cardVariants = cva(
         // known solid ground under the text, so the pair is the same everywhere.
         highlight: "border-leaf-primary bg-[color-mix(in_srgb,var(--card)_95%,var(--leaf-primary))]",
         warning: "border-gold-dark bg-[color-mix(in_srgb,var(--card)_90%,var(--gold-dark))]",
-        error: "border-destructive bg-[color-mix(in_srgb,var(--card)_95%,var(--destructive))]",
+        error: "border-destructive bg-[color-mix(in_srgb,var(--card)_95%,var(--destructive-fill))]",
         shale: "border-shale-mid bg-shale-dark/50 text-gold-light",
         gold: "border-gold-primary bg-gold-dark/20 text-gold-light",
       },

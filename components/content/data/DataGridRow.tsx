@@ -332,7 +332,7 @@ function DataGridRowImpl({
       data-row-id={row.id}
       className={cn(
         "group flex border-b border-border/40",
-        selected ? "bg-primary/5" : "hover:bg-muted/40"
+        selected ? "bg-primary-fill/5" : "hover:bg-muted/40"
       )}
       style={{ height }}
     >
@@ -585,7 +585,7 @@ function DataCell({
         className={cn(
           "flex shrink-0 items-center border-r border-border/40 px-3",
           cellSelected && "ring-1 ring-inset ring-primary",
-          inRange && "bg-primary/10"
+          inRange && "bg-primary-fill/10"
         )}
         style={{ width }}
         {...selectHandlers}
@@ -665,7 +665,7 @@ function DataCell({
         className={cn(
           "flex shrink-0 items-center gap-1 overflow-hidden border-r border-border/40 px-2 text-xs",
           cellSelected && "ring-1 ring-inset ring-primary",
-          inRange && "bg-primary/10",
+          inRange && "bg-primary-fill/10",
           editable && "cursor-pointer"
         )}
         style={{ width }}
@@ -689,7 +689,7 @@ function DataCell({
                     CHIP_CLASS,
                     link.restricted
                       ? "bg-muted italic text-muted-foreground"
-                      : "bg-primary/10 text-primary"
+                      : "bg-primary-fill/10 text-primary"
                   )}
                   title={link.restricted ? "Restricted" : link.title}
                 >
@@ -745,8 +745,8 @@ function DataCell({
         className={cn(
           "flex shrink-0 items-center gap-1 overflow-hidden border-r border-border/40 px-2 text-xs",
           cellSelected && "ring-1 ring-inset ring-primary",
-          inRange && "bg-primary/10",
-          fileDragOver && "bg-primary/10 ring-2 ring-inset ring-primary/60"
+          inRange && "bg-primary-fill/10",
+          fileDragOver && "bg-primary-fill/10 ring-2 ring-inset ring-primary/60"
         )}
         style={{ width }}
         {...selectHandlers}
@@ -847,7 +847,7 @@ function DataCell({
                     }}
                     className={cn(
                       CHIP_CLASS,
-                      "bg-primary/10 text-primary hover:bg-primary/20"
+                      "bg-primary-fill/10 text-primary hover:bg-primary-fill/20"
                     )}
                     title={`Open "${ref.title}"`}
                   >
@@ -907,7 +907,7 @@ function DataCell({
         className={cn(
           "flex shrink-0 items-center overflow-hidden border-r border-border/40 px-2 text-xs",
           cellSelected && "ring-1 ring-inset ring-primary",
-          inRange && "bg-primary/10"
+          inRange && "bg-primary-fill/10"
         )}
         style={{ width }}
         {...selectHandlers}
@@ -954,7 +954,7 @@ function DataCell({
           "flex shrink-0 items-center overflow-hidden border-r border-border/40 px-3 text-xs text-muted-foreground",
           column.type === "rollup" && "justify-end font-mono tabular-nums",
           cellSelected && "ring-1 ring-inset ring-primary",
-          inRange && "bg-primary/10"
+          inRange && "bg-primary-fill/10"
         )}
         style={{ width }}
         {...selectHandlers}
@@ -986,7 +986,7 @@ function DataCell({
           "flex shrink-0 items-center gap-1 overflow-hidden border-r border-border/40 px-2 text-xs",
           editable && "cursor-pointer",
           cellSelected && "ring-1 ring-inset ring-primary",
-          inRange && "bg-primary/10"
+          inRange && "bg-primary-fill/10"
         )}
         style={{ width }}
         {...selectHandlers}
@@ -1239,7 +1239,7 @@ function DataCell({
         canInlineEdit && "cursor-text",
         column.type === "number" && "justify-end font-mono tabular-nums",
         cellSelected && "ring-1 ring-inset ring-primary",
-          inRange && "bg-primary/10"
+          inRange && "bg-primary-fill/10"
       )}
       style={{ width }}
       {...selectHandlers}

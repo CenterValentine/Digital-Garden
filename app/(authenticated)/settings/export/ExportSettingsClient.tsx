@@ -182,7 +182,7 @@ export function ExportSettingsClient({ initialSettings }: Props) {
         title="Automated Backup"
         description="Scheduled backups to cloud storage."
         action={
-          <span className="rounded-full bg-primary/20 px-2 py-0.5 text-xs text-primary">
+          <span className="rounded-full bg-primary-fill/20 px-2 py-0.5 text-xs text-primary">
             Soon
           </span>
         }

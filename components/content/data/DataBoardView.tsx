@@ -233,7 +233,7 @@ export function DataBoardView({
           key={group.id}
           className={cn(
             "flex w-56 shrink-0 flex-col rounded-lg",
-            dropGroup === group.id && "bg-primary/5 ring-1 ring-primary/40"
+            dropGroup === group.id && "bg-primary-fill/5 ring-1 ring-primary/40"
           )}
           onDragOver={(e) => {
             if (!dragRowId) return;

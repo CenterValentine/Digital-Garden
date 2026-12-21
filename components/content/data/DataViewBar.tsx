@@ -468,7 +468,7 @@ function ViewMenu({
             disabled={isOnly || locked}
             title={isOnly ? "A database keeps at least one view" : undefined}
             onClick={() => void run(() => onDelete(view.id))}
-            className="flex items-center gap-1 rounded px-1.5 py-1 text-[11px] text-destructive hover:bg-destructive/10 disabled:opacity-40"
+            className="flex items-center gap-1 rounded px-1.5 py-1 text-[11px] text-destructive hover:bg-destructive-fill/10 disabled:opacity-40"
           >
             <Trash2 className="h-3 w-3" />
             Delete

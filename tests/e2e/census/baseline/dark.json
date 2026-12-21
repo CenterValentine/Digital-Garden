@@ -5,7 +5,7 @@
  "states": {
   "design-system": {
    "axe": {
-    "color-contrast": 47,
+    "color-contrast": 46,
     "label-content-name-mismatch": 1,
     "link-name": 1
    },
@@ -13,9 +13,9 @@
     "main>button::Action": {
      "text": "Action",
      "fg": "#ffffff",
-     "bg": "#49a657",
-     "ratio": 3.05,
-     "lc": -62.5,
+     "bg": "#27883a",
+     "ratio": 4.5,
+     "lc": -76.3,
      "px": 14,
      "weight": 500,
      "flags": []
@@ -33,9 +33,9 @@
     "main>button::Default": {
      "text": "Default",
      "fg": "#ffffff",
-     "bg": "#49a657",
-     "ratio": 3.05,
-     "lc": -62.5,
+     "bg": "#27883a",
+     "ratio": 4.5,
+     "lc": -76.3,
      "px": 14,
      "weight": 500,
      "flags": []
@@ -43,9 +43,9 @@
     "main>button::Destructive": {
      "text": "Destructive",
      "fg": "#ffffff",
-     "bg": "#e57373",
-     "ratio": 2.99,
-     "lc": -61.4,
+     "bg": "#c15355",
+     "ratio": 4.53,
+     "lc": -76.3,
      "px": 14,
      "weight": 500,
      "flags": []
@@ -97,9 +97,9 @@
     "main>button::Large": {
      "text": "Large",
      "fg": "#ffffff",
-     "bg": "#49a657",
-     "ratio": 3.05,
-     "lc": -62.5,
+     "bg": "#27883a",
+     "ratio": 4.5,
+     "lc": -76.3,
      "px": 14,
      "weight": 500,
      "flags": []
@@ -138,10 +138,10 @@
     },
     "main>button::Link": {
      "text": "Link",
-     "fg": "#49a657",
+     "fg": "#8ce996",
      "bg": "#50687e",
-     "ratio": 1.9,
-     "lc": -21,
+     "ratio": 3.92,
+     "lc": -57.2,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -205,9 +205,9 @@
     "main>button::Small": {
      "text": "Small",
      "fg": "#ffffff",
-     "bg": "#49a657",
-     "ratio": 3.05,
-     "lc": -62.5,
+     "bg": "#27883a",
+     "ratio": 4.5,
+     "lc": -76.3,
      "px": 14,
      "weight": 500,
      "flags": []
@@ -215,9 +215,9 @@
     "main>button::🌱": {
      "text": "🌱",
      "fg": "#ffffff",
-     "bg": "#49a657",
-     "ratio": 3.05,
-     "lc": -62.5,
+     "bg": "#27883a",
+     "ratio": 4.5,
+     "lc": -76.3,
      "px": 14,
      "weight": 500,
      "flags": []
@@ -6819,9 +6819,9 @@
     ">span::Rename": {
      "text": "Rename",
      "fg": "#f3f4f6",
-     "bg": "#17292f",
-     "ratio": 13.68,
-     "lc": -97.4,
+     "bg": "#14252c",
+     "ratio": 14.34,
+     "lc": -98,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -6933,9 +6933,9 @@
     ">span::⌥R": {
      "text": "⌥R",
      "fg": "#6a7282",
-     "bg": "#172930",
-     "ratio": 3.11,
-     "lc": -24.9,
+     "bg": "#14262d",
+     "ratio": 3.23,
+     "lc": -25.4,
      "px": 11,
      "weight": 400,
      "flags": [
@@ -9345,7 +9345,7 @@
   },
   "settings": {
    "axe": {
-    "color-contrast": 5,
+    "color-contrast": 4,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -9623,10 +9623,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -9878,9 +9878,9 @@
     "main>radiogroup\"Split pane placement\">span::Beside your work": {
      "text": "Beside your work",
      "fg": "#e5d4b0",
-     "bg": "#334c51",
-     "ratio": 6.27,
-     "lc": -68.9,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -9903,9 +9903,9 @@
     "main>radiogroup\"Split pane placement\">span::Opens in the opposite pane, filling any empty pa": {
      "text": "Opens in the opposite pane, filling any empty pane before re",
      "fg": "#b9dbdb",
-     "bg": "#334c51",
-     "ratio": 6.2,
-     "lc": -68.3,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -9976,9 +9976,9 @@
     "main>radiogroup\"Theme\">span::Match your operating system's color scheme autom": {
      "text": "Match your operating system's color scheme automatically.",
      "fg": "#b9dbdb",
-     "bg": "#334c51",
-     "ratio": 6.2,
-     "lc": -68.3,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -9988,9 +9988,9 @@
     "main>radiogroup\"Theme\">span::System": {
      "text": "System",
      "fg": "#e5d4b0",
-     "bg": "#334c51",
-     "ratio": 6.27,
-     "lc": -68.9,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -10001,7 +10001,7 @@
   },
   "settings/account": {
    "axe": {
-    "color-contrast": 5,
+    "color-contrast": 4,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -10291,10 +10291,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -10510,7 +10510,7 @@
   "settings/ai": {
    "axe": {
     "aria-input-field-name": 1,
-    "color-contrast": 5,
+    "color-contrast": 4,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -11103,10 +11103,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -12418,7 +12418,7 @@
   "settings/ai/connections": {
    "axe": {
     "aria-input-field-name": 1,
-    "color-contrast": 5,
+    "color-contrast": 4,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -13011,10 +13011,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -14326,7 +14326,7 @@
   "settings/ai/feature-routing": {
    "axe": {
     "aria-input-field-name": 1,
-    "color-contrast": 5,
+    "color-contrast": 4,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -14919,10 +14919,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -16233,17 +16233,16 @@
   },
   "settings/api": {
    "axe": {
-    "color-contrast": 11,
-    "label-content-name-mismatch": 1,
-    "link-in-text-block": 1
+    "color-contrast": 10,
+    "label-content-name-mismatch": 1
    },
    "entries": {
     "main>a::API Documentation": {
      "text": "API Documentation",
-     "fg": "#49a657",
-     "bg": "#456180",
-     "ratio": 2.1,
-     "lc": -23.7,
+     "fg": "#8ce996",
+     "bg": "#446180",
+     "ratio": 4.35,
+     "lc": -59.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -16253,9 +16252,9 @@
     "main>button::+ Generate New API Key": {
      "text": "+ Generate New API Key",
      "fg": "#e5d4b0",
-     "bg": "#49a657",
-     "ratio": 2.09,
-     "lc": -36,
+     "bg": "#27883a",
+     "ratio": 3.08,
+     "lc": -49.8,
      "px": 14,
      "weight": 500,
      "flags": []
@@ -16584,10 +16583,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -16788,7 +16787,7 @@
   },
   "settings/appearance": {
    "axe": {
-    "color-contrast": 5,
+    "color-contrast": 4,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -17066,10 +17065,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -17321,9 +17320,9 @@
     "main>radiogroup\"Split pane placement\">span::Beside your work": {
      "text": "Beside your work",
      "fg": "#e5d4b0",
-     "bg": "#334c51",
-     "ratio": 6.27,
-     "lc": -68.9,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -17346,9 +17345,9 @@
     "main>radiogroup\"Split pane placement\">span::Opens in the opposite pane, filling any empty pa": {
      "text": "Opens in the opposite pane, filling any empty pane before re",
      "fg": "#b9dbdb",
-     "bg": "#334c51",
-     "ratio": 6.2,
-     "lc": -68.3,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -17419,9 +17418,9 @@
     "main>radiogroup\"Theme\">span::Match your operating system's color scheme autom": {
      "text": "Match your operating system's color scheme automatically.",
      "fg": "#b9dbdb",
-     "bg": "#334c51",
-     "ratio": 6.2,
-     "lc": -68.3,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -17431,9 +17430,9 @@
     "main>radiogroup\"Theme\">span::System": {
      "text": "System",
      "fg": "#e5d4b0",
-     "bg": "#334c51",
-     "ratio": 6.27,
-     "lc": -68.9,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -17444,7 +17443,7 @@
   },
   "settings/browser-bookmarks": {
    "axe": {
-    "color-contrast": 14,
+    "color-contrast": 13,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -17475,10 +17474,10 @@
     },
     "main>button::Create Connection": {
      "text": "Create Connection",
-     "fg": "#7bbe85",
-     "bg": "#49a657",
-     "ratio": 1.39,
-     "lc": -13.6,
+     "fg": "#62a970",
+     "bg": "#27883a",
+     "ratio": 1.59,
+     "lc": -16.1,
      "px": 16,
      "weight": 400,
      "flags": [
@@ -18196,10 +18195,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -18475,7 +18474,7 @@
   "settings/calendar": {
    "axe": {
     "button-name": 3,
-    "color-contrast": 13,
+    "color-contrast": 12,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -18890,10 +18889,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -19202,16 +19201,16 @@
   },
   "settings/export": {
    "axe": {
-    "color-contrast": 10,
+    "color-contrast": 8,
     "label-content-name-mismatch": 1
    },
    "entries": {
     "main>button::Export vault": {
      "text": "Export vault",
      "fg": "#ffffff",
-     "bg": "#49a657",
-     "ratio": 3.05,
-     "lc": -62.5,
+     "bg": "#27883a",
+     "ratio": 4.5,
+     "lc": -76.3,
      "px": 14,
      "weight": 500,
      "flags": []
@@ -19572,10 +19571,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -19954,9 +19953,9 @@
     "main>radiogroup\"Export format\">span::Markdown": {
      "text": "Markdown",
      "fg": "#e5d4b0",
-     "bg": "#334c51",
-     "ratio": 6.27,
-     "lc": -68.9,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -19979,9 +19978,9 @@
     "main>radiogroup\"Export format\">span::Obsidian-compatible.": {
      "text": "Obsidian-compatible.",
      "fg": "#b9dbdb",
-     "bg": "#334c51",
-     "ratio": 6.2,
-     "lc": -68.3,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -20039,10 +20038,10 @@
     },
     "main>span::Soon": {
      "text": "Soon",
-     "fg": "#49a657",
-     "bg": "#365651",
-     "ratio": 2.64,
-     "lc": -29.3,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -20053,7 +20052,7 @@
   },
   "settings/extensions": {
    "axe": {
-    "color-contrast": 5,
+    "color-contrast": 4,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -20451,10 +20450,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -20801,7 +20800,7 @@
   },
   "settings/extensions/browser-bookmarks": {
    "axe": {
-    "color-contrast": 14,
+    "color-contrast": 13,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -20832,10 +20831,10 @@
     },
     "main>button::Create Connection": {
      "text": "Create Connection",
-     "fg": "#7bbe85",
-     "bg": "#49a657",
-     "ratio": 1.39,
-     "lc": -13.6,
+     "fg": "#62a970",
+     "bg": "#27883a",
+     "ratio": 1.59,
+     "lc": -16.1,
      "px": 16,
      "weight": 400,
      "flags": [
@@ -21553,10 +21552,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -21832,7 +21831,7 @@
   "settings/extensions/calendar": {
    "axe": {
     "button-name": 3,
-    "color-contrast": 13,
+    "color-contrast": 12,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -22247,10 +22246,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -22559,7 +22558,7 @@
   },
   "settings/extensions/daily-notes": {
    "axe": {
-    "color-contrast": 11,
+    "color-contrast": 10,
     "label-content-name-mismatch": 1,
     "link-in-text-block": 1
    },
@@ -22824,10 +22823,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -23295,7 +23294,7 @@
   },
   "settings/extensions/flashcards": {
    "axe": {
-    "color-contrast": 9,
+    "color-contrast": 8,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -23619,10 +23618,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -23821,7 +23820,7 @@
   },
   "settings/extensions/live-demos": {
    "axe": {
-    "color-contrast": 5,
+    "color-contrast": 4,
     "label-content-name-mismatch": 1,
     "select-name": 1
    },
@@ -24184,10 +24183,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -24498,7 +24497,7 @@
   },
   "settings/extensions/people": {
    "axe": {
-    "color-contrast": 15,
+    "color-contrast": 14,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -24812,10 +24811,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -25074,7 +25073,7 @@
   },
   "settings/extensions/publishing": {
    "axe": {
-    "color-contrast": 6,
+    "color-contrast": 5,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -25348,10 +25347,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -25550,16 +25549,16 @@
   },
   "settings/extensions/reader": {
    "axe": {
-    "color-contrast": 10,
+    "color-contrast": 6,
     "label-content-name-mismatch": 1
    },
    "entries": {
     "main>a::Get a token": {
      "text": "Get a token",
-     "fg": "#49a657",
-     "bg": "#314250",
-     "ratio": 3.39,
-     "lc": -34.8,
+     "fg": "#8ce996",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.3,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -25569,19 +25568,19 @@
     "main>button::Choose file": {
      "text": "Choose file",
      "fg": "#ffffff",
-     "bg": "#49a657",
-     "ratio": 3.05,
-     "lc": -62.5,
+     "bg": "#27883a",
+     "ratio": 4.5,
+     "lc": -76.3,
      "px": 12,
      "weight": 500,
      "flags": []
     },
     "main>button::Connect": {
      "text": "Connect",
-     "fg": "#a4d3ab",
-     "bg": "#49a657",
-     "ratio": 1.82,
-     "lc": -27.6,
+     "fg": "#93c49d",
+     "bg": "#27883a",
+     "ratio": 2.28,
+     "lc": -32.7,
      "px": 12,
      "weight": 500,
      "flags": [
@@ -25592,9 +25591,9 @@
     "main>button::Sync now": {
      "text": "Sync now",
      "fg": "#ffffff",
-     "bg": "#49a657",
-     "ratio": 3.05,
-     "lc": -62.5,
+     "bg": "#27883a",
+     "ratio": 4.5,
+     "lc": -76.3,
      "px": 12,
      "weight": 500,
      "flags": []
@@ -26102,10 +26101,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -26463,9 +26462,9 @@
     "main>ul>button::Add": {
      "text": "Add",
      "fg": "#ffffff",
-     "bg": "#49a657",
-     "ratio": 3.05,
-     "lc": -62.5,
+     "bg": "#27883a",
+     "ratio": 4.5,
+     "lc": -76.3,
      "px": 12,
      "weight": 400,
      "flags": []
@@ -26510,7 +26509,7 @@
   },
   "settings/extensions/speed-reader": {
    "axe": {
-    "color-contrast": 17,
+    "color-contrast": 16,
     "label": 1,
     "label-content-name-mismatch": 1
    },
@@ -27105,10 +27104,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -27437,7 +27436,7 @@
   },
   "settings/extensions/studio": {
    "axe": {
-    "color-contrast": 16,
+    "color-contrast": 15,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -27771,10 +27770,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -28113,7 +28112,7 @@
   },
   "settings/extensions/workflows": {
    "axe": {
-    "color-contrast": 10,
+    "color-contrast": 8,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -28426,10 +28425,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -28667,9 +28666,9 @@
     "main>span::Generate token": {
      "text": "Generate token",
      "fg": "#ffffff",
-     "bg": "#49a657",
-     "ratio": 3.05,
-     "lc": -62.5,
+     "bg": "#27883a",
+     "ratio": 4.5,
+     "lc": -76.3,
      "px": 14,
      "weight": 500,
      "flags": []
@@ -28677,19 +28676,19 @@
     "main>span::Set up error handler": {
      "text": "Set up error handler",
      "fg": "#ffffff",
-     "bg": "#49a657",
-     "ratio": 3.05,
-     "lc": -62.5,
+     "bg": "#27883a",
+     "ratio": 4.5,
+     "lc": -76.3,
      "px": 12,
      "weight": 500,
      "flags": []
     },
     "main>span::Trellis Flows": {
      "text": "Trellis Flows",
-     "fg": "#49a657",
-     "bg": "#355152",
-     "ratio": 2.81,
-     "lc": -30.7,
+     "fg": "#8ce996",
+     "bg": "#2f4c4d",
+     "ratio": 6.28,
+     "lc": -68.7,
      "px": 12,
      "weight": 500,
      "flags": [
@@ -28736,7 +28735,7 @@
   },
   "settings/extensions/workplaces": {
    "axe": {
-    "color-contrast": 11,
+    "color-contrast": 10,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -29040,10 +29039,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -29302,16 +29301,16 @@
   },
   "settings/files": {
    "axe": {
-    "color-contrast": 15,
+    "color-contrast": 14,
     "label-content-name-mismatch": 1
    },
    "entries": {
     "main>a::Choose model": {
      "text": "Choose model",
-     "fg": "#49a657",
-     "bg": "#314250",
-     "ratio": 3.39,
-     "lc": -34.8,
+     "fg": "#8ce996",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.3,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -29843,10 +29842,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -30288,9 +30287,9 @@
     "main>radiogroup\"Default folder view\">span::List": {
      "text": "List",
      "fg": "#e5d4b0",
-     "bg": "#334c51",
-     "ratio": 6.27,
-     "lc": -68.9,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -30312,9 +30311,9 @@
     "main>radiogroup\"Default folder view\">span::Traditional file tree layout.": {
      "text": "Traditional file tree layout.",
      "fg": "#b9dbdb",
-     "bg": "#334c51",
-     "ratio": 6.2,
-     "lc": -68.3,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -30372,9 +30371,9 @@
     "main>radiogroup\"Default sort order\">span::Drag and drop to reorder.": {
      "text": "Drag and drop to reorder.",
      "fg": "#b9dbdb",
-     "bg": "#334c51",
-     "ratio": 6.2,
-     "lc": -68.3,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -30384,9 +30383,9 @@
     "main>radiogroup\"Default sort order\">span::Manual": {
      "text": "Manual",
      "fg": "#e5d4b0",
-     "bg": "#334c51",
-     "ratio": 6.27,
-     "lc": -68.9,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -30432,9 +30431,9 @@
     "main>radiogroup\"Office document viewing mode\">span::Google Docs, Sheets & Slides": {
      "text": "Google Docs, Sheets & Slides",
      "fg": "#e5d4b0",
-     "bg": "#334c51",
-     "ratio": 6.27,
-     "lc": -68.9,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -30480,9 +30479,9 @@
     "main>radiogroup\"Office document viewing mode\">span::View-only mode. Sign in with Google for editing.": {
      "text": "View-only mode. Sign in with Google for editing.",
      "fg": "#b9dbdb",
-     "bg": "#334c51",
-     "ratio": 6.2,
-     "lc": -68.3,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -30504,9 +30503,9 @@
     "main>radiogroup\"Upload confirmation\">span::Files upload as soon as you select or drop them.": {
      "text": "Files upload as soon as you select or drop them.",
      "fg": "#b9dbdb",
-     "bg": "#334c51",
-     "ratio": 6.2,
-     "lc": -68.3,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -30528,9 +30527,9 @@
     "main>radiogroup\"Upload confirmation\">span::Upload immediately": {
      "text": "Upload immediately",
      "fg": "#e5d4b0",
-     "bg": "#334c51",
-     "ratio": 6.27,
-     "lc": -68.9,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -31069,7 +31068,7 @@
   },
   "settings/general": {
    "axe": {
-    "color-contrast": 5,
+    "color-contrast": 4,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -31325,10 +31324,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -31529,7 +31528,7 @@
   },
   "settings/links": {
    "axe": {
-    "color-contrast": 5,
+    "color-contrast": 4,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -31867,10 +31866,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -32084,9 +32083,9 @@
     "main>radiogroup\"Arrange related items\">span::A pane each — split": {
      "text": "A pane each — split",
      "fg": "#e5d4b0",
-     "bg": "#334c51",
-     "ratio": 6.27,
-     "lc": -68.9,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -32144,9 +32143,9 @@
     "main>radiogroup\"Arrange related items\">span::Two related items open side by side; three or fo": {
      "text": "Two related items open side by side; three or four each get ",
      "fg": "#b9dbdb",
-     "bg": "#334c51",
-     "ratio": 6.2,
-     "lc": -68.3,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -32192,9 +32191,9 @@
     "main>radiogroup\"Open garden links in\">span::Desktop app": {
      "text": "Desktop app",
      "fg": "#e5d4b0",
-     "bg": "#334c51",
-     "ratio": 6.27,
-     "lc": -68.9,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -32216,9 +32215,9 @@
     "main>radiogroup\"Open garden links in\">span::Tries the Digital Garden app first, and opens in": {
      "text": "Tries the Digital Garden app first, and opens in this browse",
      "fg": "#b9dbdb",
-     "bg": "#334c51",
-     "ratio": 6.2,
-     "lc": -68.3,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -32240,9 +32239,9 @@
     "main>radiogroup\"When an AI wants to show you a n\">span::Offer, and I click to open": {
      "text": "Offer, and I click to open",
      "fg": "#e5d4b0",
-     "bg": "#334c51",
-     "ratio": 6.27,
-     "lc": -68.9,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -32276,9 +32275,9 @@
     "main>radiogroup\"When an AI wants to show you a n\">span::The AI offers, and an Open button appears in you": {
      "text": "The AI offers, and an Open button appears in your garden. No",
      "fg": "#b9dbdb",
-     "bg": "#334c51",
-     "ratio": 6.2,
-     "lc": -68.3,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -32300,9 +32299,9 @@
     "main>radiogroup\"Where in the app\">span::A new tab in the pane you are working in. What y": {
      "text": "A new tab in the pane you are working in. What you are readi",
      "fg": "#b9dbdb",
-     "bg": "#334c51",
-     "ratio": 6.2,
-     "lc": -68.3,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -32324,9 +32323,9 @@
     "main>radiogroup\"Where in the app\">span::New tab": {
      "text": "New tab",
      "fg": "#e5d4b0",
-     "bg": "#334c51",
-     "ratio": 6.27,
-     "lc": -68.9,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -32373,7 +32372,7 @@
   },
   "settings/mcp": {
    "axe": {
-    "color-contrast": 6,
+    "color-contrast": 5,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -32725,10 +32724,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -33192,9 +33191,9 @@
     "main>span::Generate token": {
      "text": "Generate token",
      "fg": "#ffffff",
-     "bg": "#49a657",
-     "ratio": 3.05,
-     "lc": -62.5,
+     "bg": "#27883a",
+     "ratio": 4.5,
+     "lc": -76.3,
      "px": 14,
      "weight": 500,
      "flags": []
@@ -33467,7 +33466,7 @@
   },
   "settings/preferences": {
    "axe": {
-    "color-contrast": 5,
+    "color-contrast": 4,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -33745,10 +33744,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -34000,9 +33999,9 @@
     "main>radiogroup\"Split pane placement\">span::Beside your work": {
      "text": "Beside your work",
      "fg": "#e5d4b0",
-     "bg": "#334c51",
-     "ratio": 6.27,
-     "lc": -68.9,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -34025,9 +34024,9 @@
     "main>radiogroup\"Split pane placement\">span::Opens in the opposite pane, filling any empty pa": {
      "text": "Opens in the opposite pane, filling any empty pane before re",
      "fg": "#b9dbdb",
-     "bg": "#334c51",
-     "ratio": 6.2,
-     "lc": -68.3,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -34098,9 +34097,9 @@
     "main>radiogroup\"Theme\">span::Match your operating system's color scheme autom": {
      "text": "Match your operating system's color scheme automatically.",
      "fg": "#b9dbdb",
-     "bg": "#334c51",
-     "ratio": 6.2,
-     "lc": -68.3,
+     "bg": "#30494e",
+     "ratio": 6.5,
+     "lc": -69.3,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -34110,9 +34109,9 @@
     "main>radiogroup\"Theme\">span::System": {
      "text": "System",
      "fg": "#e5d4b0",
-     "bg": "#334c51",
-     "ratio": 6.27,
-     "lc": -68.9,
+     "bg": "#30494e",
+     "ratio": 6.57,
+     "lc": -70,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -34123,7 +34122,7 @@
   },
   "settings/site-pages": {
    "axe": {
-    "color-contrast": 7,
+    "color-contrast": 6,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -34379,10 +34378,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -34581,7 +34580,7 @@
   },
   "settings/sites": {
    "axe": {
-    "color-contrast": 5,
+    "color-contrast": 4,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -34607,10 +34606,10 @@
     },
     "main>form>button::Create site": {
      "text": "Create site",
-     "fg": "#a4d3ab",
-     "bg": "#49a657",
-     "ratio": 1.82,
-     "lc": -27.6,
+     "fg": "#93c49d",
+     "bg": "#27883a",
+     "ratio": 2.28,
+     "lc": -32.7,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -34956,10 +34955,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -35170,7 +35169,7 @@
   },
   "settings/storage": {
    "axe": {
-    "color-contrast": 10,
+    "color-contrast": 9,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -35424,10 +35423,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -35635,9 +35634,9 @@
     "main>tabpanel>button::+ Add Provider": {
      "text": "+ Add Provider",
      "fg": "#e5d4b0",
-     "bg": "#49a657",
-     "ratio": 2.09,
-     "lc": -36,
+     "bg": "#27883a",
+     "ratio": 3.08,
+     "lc": -49.8,
      "px": 14,
      "weight": 500,
      "flags": []
@@ -35718,16 +35717,16 @@
   },
   "settings/templates": {
    "axe": {
-    "color-contrast": 14,
+    "color-contrast": 13,
     "label-content-name-mismatch": 1
    },
    "entries": {
     "main>button::Add": {
      "text": "Add",
-     "fg": "#3c6e53",
-     "bg": "#334950",
-     "ratio": 1.61,
-     "lc": -10.7,
+     "fg": "#55876b",
+     "bg": "#30464e",
+     "ratio": 2.4,
+     "lc": -22.5,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -35738,10 +35737,10 @@
     },
     "main>button::Add Category": {
      "text": "Add Category",
-     "fg": "#3c6e53",
-     "bg": "#334950",
-     "ratio": 1.61,
-     "lc": -10.7,
+     "fg": "#55876b",
+     "bg": "#30464e",
+     "ratio": 2.4,
+     "lc": -22.5,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -36063,10 +36062,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -36351,7 +36350,7 @@
   },
   "settings/trash": {
    "axe": {
-    "color-contrast": 5,
+    "color-contrast": 4,
     "label-content-name-mismatch": 1
    },
    "entries": {
@@ -36605,10 +36604,10 @@
     },
     "main>nav\"Settings\">span::New": {
      "text": "New",
-     "fg": "#49a657",
-     "bg": "#365551",
-     "ratio": 2.67,
-     "lc": -29.6,
+     "fg": "#8ce996",
+     "bg": "#2f4f4c",
+     "ratio": 6.06,
+     "lc": -67.9,
      "px": 12,
      "weight": 400,
      "flags": [
