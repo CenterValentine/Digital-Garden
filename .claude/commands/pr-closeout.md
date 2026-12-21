@@ -15,6 +15,8 @@ that the bug is *not* resolved — never treat it as an oversight.
 
 You close issues. You do not touch code, and you do not open a PR.
 
+The issues may be bugs (`/bug-fix`) or minor modifications (`/enhancement-weekly`). The marker and the rules are identical for both.
+
 ## The contract this depends on
 
 Bug-fixing PRs declare, in their **Pre-merge checklist**, one line per bug:
@@ -103,6 +105,6 @@ End the run with a plain-text summary as your final message: issues closed with 
 that closed each, issues held back with the PR and the unchecked line, and PRs skipped
 for having no markers. If nothing qualified, say exactly that — do not invent activity.
 
-Because the window overlaps, a held-back bug reappears in next week's summary until it
+Because the window overlaps, a held-back bug reappears in the next run's summary until it
 is either ticked or closed by hand. That repetition is intentional: it is the only thing
 stopping a verified-but-unticked fix from going quiet forever.

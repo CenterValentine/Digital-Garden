@@ -83,21 +83,21 @@ export function PublishItemMenu({ item, onRefresh }: PublishItemMenuProps) {
         >
           <DropdownMenuItem
             onSelect={() => handleCopyUrl(item)}
-            className="flex items-center gap-2 px-2.5 py-1 text-sm rounded-sm text-gray-900 dark:text-gray-100 hover:bg-primary/10 hover:text-primary focus:bg-primary/10 focus:text-primary cursor-pointer"
+            className="flex items-center gap-2 px-2.5 py-1 text-sm rounded-sm text-gray-900 dark:text-gray-100 hover:bg-primary-fill/10 hover:text-primary focus:bg-primary-fill/10 focus:text-primary cursor-pointer"
           >
             <LinkIcon className="h-4 w-4 shrink-0 opacity-70" />
             <span className="truncate">Copy public URL</span>
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => setDialog("edit")}
-            className="flex items-center gap-2 px-2.5 py-1 text-sm rounded-sm text-gray-900 dark:text-gray-100 hover:bg-primary/10 hover:text-primary focus:bg-primary/10 focus:text-primary cursor-pointer"
+            className="flex items-center gap-2 px-2.5 py-1 text-sm rounded-sm text-gray-900 dark:text-gray-100 hover:bg-primary-fill/10 hover:text-primary focus:bg-primary-fill/10 focus:text-primary cursor-pointer"
           >
             <Pencil className="h-4 w-4 shrink-0 opacity-70" />
             <span className="truncate">Edit title &amp; slug</span>
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => setDialog("move")}
-            className="flex items-center gap-2 px-2.5 py-1 text-sm rounded-sm text-gray-900 dark:text-gray-100 hover:bg-primary/10 hover:text-primary focus:bg-primary/10 focus:text-primary cursor-pointer"
+            className="flex items-center gap-2 px-2.5 py-1 text-sm rounded-sm text-gray-900 dark:text-gray-100 hover:bg-primary-fill/10 hover:text-primary focus:bg-primary-fill/10 focus:text-primary cursor-pointer"
           >
             <FolderInput className="h-4 w-4 shrink-0 opacity-70" />
             <span className="truncate">Move to another path</span>
@@ -105,7 +105,7 @@ export function PublishItemMenu({ item, onRefresh }: PublishItemMenuProps) {
           <DropdownMenuSeparator className="my-1 mx-1 h-px bg-gray-200 dark:bg-gray-700" />
           <DropdownMenuItem
             onSelect={() => setDialog("archive")}
-            className="flex items-center gap-2 px-2.5 py-1 text-sm rounded-sm text-gray-900 dark:text-gray-100 hover:bg-primary/10 hover:text-primary focus:bg-primary/10 focus:text-primary cursor-pointer"
+            className="flex items-center gap-2 px-2.5 py-1 text-sm rounded-sm text-gray-900 dark:text-gray-100 hover:bg-primary-fill/10 hover:text-primary focus:bg-primary-fill/10 focus:text-primary cursor-pointer"
           >
             <Archive className="h-4 w-4 shrink-0 opacity-70" />
             <span className="truncate">Archive</span>

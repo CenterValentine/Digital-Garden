@@ -225,7 +225,7 @@ export function ExternalLinkDialog({
             <button
               onClick={handleSubmit}
               disabled={!canSave}
-              className="px-4 py-2 bg-primary/20 hover:bg-primary/30 border border-primary/30 rounded-lg text-sm font-medium text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-4 py-2 bg-primary-fill/20 hover:bg-primary-fill/30 border border-primary/30 rounded-lg text-sm font-medium text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {mode === "create" ? "Create" : "Save Changes"}
             </button>

@@ -89,7 +89,10 @@ export const CENSUS_STATES: CensusStateDef[] = [
   // ── The IDE ─────────────────────────────────────────────────────────────
   { name: "ide", route: "(authenticated)/content", path: () => "/content", ready: TREE_ROW },
   { name: "ide-note", route: "(authenticated)/content", path: (s) => `/content?content=${s.noteId}`, ready: EDITOR },
-  { name: "ide-folder", route: "(authenticated)/content", path: (s) => `/content?content=${s.folderId}`, fromApp: true, ready: TREE_ROW },
+  { name: "ide-folder", route: "(authenticated)/content", path: (s) => `/content?content=${s.folderId}`, fromApp: true,
+    // The folder view's notes header ("Add notes") mounts after its sidecar loads, a beat after
+    // the tree. Waiting only for a tree row let one run capture it and another miss it.
+    ready: "text=Add notes" },
   {
     name: "ide-note:tree-hover",
     route: "(authenticated)/content",

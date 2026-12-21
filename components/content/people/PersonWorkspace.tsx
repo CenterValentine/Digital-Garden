@@ -639,7 +639,7 @@ export function PersonWorkspace({ personId, paneId }: PersonWorkspaceProps) {
               onClick={() => setViewMode("profile")}
               className={`rounded p-1.5 transition-colors ${
                 viewMode === "profile"
-                  ? "bg-primary/20 text-primary"
+                  ? "bg-primary-fill/20 text-primary"
                   : "text-gray-600 dark:text-gray-400 hover:bg-black/[0.05] dark:hover:bg-white/10 hover:text-gray-900 dark:text-gray-100 dark:hover:text-white"
               }`}
               title="Profile"
@@ -653,7 +653,7 @@ export function PersonWorkspace({ personId, paneId }: PersonWorkspaceProps) {
                 onClick={() => handleOpenContentView(mode)}
                 className={`rounded p-1.5 transition-colors ${
                   viewMode === mode
-                    ? "bg-primary/20 text-primary"
+                    ? "bg-primary-fill/20 text-primary"
                     : "text-gray-600 dark:text-gray-400 hover:bg-black/[0.05] dark:hover:bg-white/10 hover:text-gray-900 dark:text-gray-100 dark:hover:text-white"
                 }`}
                 title={`${mode.charAt(0).toUpperCase() + mode.slice(1)} view`}

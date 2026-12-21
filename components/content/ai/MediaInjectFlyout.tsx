@@ -219,13 +219,13 @@ export function MediaInjectFlyout({
             disabled={injectingId !== null}
             onClick={() => void handleInject(item)}
             className={cn(
-              "flex w-full items-start gap-2 px-2.5 py-1.5 text-left transition-colors hover:bg-primary/5 disabled:opacity-50",
+              "flex w-full items-start gap-2 px-2.5 py-1.5 text-left transition-colors hover:bg-primary-fill/5 disabled:opacity-50",
             )}
           >
             {injectingId === item.id ? (
               <Loader2 className="mt-0.5 h-4 w-4 flex-shrink-0 animate-spin text-primary" />
             ) : (
-              <span className="mt-0.5 h-4 w-4 flex-shrink-0 rounded bg-primary/10 text-center text-[9px] leading-4 uppercase text-primary">
+              <span className="mt-0.5 h-4 w-4 flex-shrink-0 rounded bg-primary-fill/10 text-center text-[9px] leading-4 uppercase text-primary">
                 {item.contentType.slice(0, 1)}
               </span>
             )}

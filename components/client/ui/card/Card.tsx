@@ -8,9 +8,14 @@ const cardVariants = cva(
     variants: {
       intent: {
         default: "border-border",
-        highlight: "border-leaf-primary bg-leaf-primary/5",
-        warning: "border-gold-dark bg-gold-dark/10",
-        error: "border-destructive bg-destructive/5",
+        // The tint is mixed INTO the card color, never laid over whatever is behind
+        // the card. A translucent bg-<color>/5 replaces bg-card, so the card has no
+        // ground of its own and its text is measured against the page: on the
+        // design-system page that was muted grey on slate, 1.1:1. Mixing keeps a
+        // known solid ground under the text, so the pair is the same everywhere.
+        highlight: "border-leaf-primary bg-[color-mix(in_srgb,var(--card)_95%,var(--leaf-primary))]",
+        warning: "border-gold-dark bg-[color-mix(in_srgb,var(--card)_90%,var(--gold-dark))]",
+        error: "border-destructive bg-[color-mix(in_srgb,var(--card)_95%,var(--destructive-fill))]",
         shale: "border-shale-mid bg-shale-dark/50 text-gold-light",
         gold: "border-gold-primary bg-gold-dark/20 text-gold-light",
       },

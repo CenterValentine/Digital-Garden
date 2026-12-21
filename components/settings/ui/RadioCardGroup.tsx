@@ -65,7 +65,7 @@ export function RadioCardGroup<T extends string>({
             className={cn(
               "flex cursor-pointer items-start gap-3 rounded-lg border p-3 font-normal transition-colors",
               "border-black/10 hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5",
-              isSelected && "border-primary/50 bg-primary/5 dark:bg-primary/10",
+              isSelected && "border-primary/50 bg-primary-fill/5 dark:bg-primary-fill/10",
               option.disabled && "cursor-not-allowed opacity-50"
             )}
           >

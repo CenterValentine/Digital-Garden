@@ -59,7 +59,7 @@ export function StorageUsageTab() {
         {/* Progress Bar */}
         <div className="relative w-full h-4 bg-gray-800 rounded-full overflow-hidden">
           <div
-            className="absolute top-0 left-0 h-full bg-gradient-to-r from-primary to-primary/80 transition-all duration-500"
+            className="absolute top-0 left-0 h-full bg-gradient-to-r from-primary-fill to-primary-fill/80 transition-all duration-500"
             style={{ width: `${Math.min(percentUsed, 100)}%` }}
           />
         </div>
@@ -271,7 +271,7 @@ export function StorageUsageTab() {
                 p-4 rounded-lg border transition-colors
                 ${
                   tier.current
-                    ? "border-primary bg-primary/10"
+                    ? "border-primary bg-primary-fill/10"
                     : "border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5"
                 }
               `}
@@ -281,7 +281,7 @@ export function StorageUsageTab() {
                   <div className="flex items-center gap-2">
                     <span className="font-semibold">{tier.name}</span>
                     {tier.current && (
-                      <span className="px-2 py-0.5 text-xs rounded-full bg-primary/20 text-primary">
+                      <span className="px-2 py-0.5 text-xs rounded-full bg-primary-fill/20 text-primary">
                         Current
                       </span>
                     )}

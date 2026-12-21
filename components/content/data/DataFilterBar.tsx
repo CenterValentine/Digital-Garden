@@ -180,7 +180,7 @@ export function DataFilterBar({ view, columns, canWrite, onSave, onSaveSorts, ha
         className={cn(
           "flex items-center gap-1.5 rounded px-2 py-1 text-xs",
           active.length > 0
-            ? "bg-primary/10 font-medium text-primary"
+            ? "bg-primary-fill/10 font-medium text-primary"
             : "text-muted-foreground hover:bg-muted"
         )}
       >
@@ -325,7 +325,7 @@ function ConditionRow({ condition, columns, disabled, onChange, onRemove }: Cond
           disabled={disabled}
           onClick={onRemove}
           aria-label="Remove filter"
-          className="shrink-0 rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-40"
+          className="shrink-0 rounded p-1 text-muted-foreground hover:bg-destructive-fill/10 hover:text-destructive disabled:opacity-40"
         >
           <Trash2 className="h-3 w-3" />
         </button>
@@ -489,7 +489,7 @@ function SortButton({ view, columns, canWrite, onSave }: SortButtonProps) {
         className={cn(
           "flex items-center gap-1.5 rounded px-2 py-1 text-xs",
           active.length > 0
-            ? "bg-primary/10 font-medium text-primary"
+            ? "bg-primary-fill/10 font-medium text-primary"
             : "text-muted-foreground hover:bg-muted"
         )}
       >
@@ -546,7 +546,7 @@ function SortButton({ view, columns, canWrite, onSave }: SortButtonProps) {
                 disabled={!canWrite || locked}
                 onClick={() => setDraft(sorts.filter((_, j) => j !== i))}
                 aria-label="Remove sort"
-                className="shrink-0 rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-40"
+                className="shrink-0 rounded p-1 text-muted-foreground hover:bg-destructive-fill/10 hover:text-destructive disabled:opacity-40"
               >
                 <Trash2 className="h-3 w-3" />
               </button>

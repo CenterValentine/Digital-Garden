@@ -196,7 +196,7 @@ function MenuItem({
       className={`w-full flex items-center gap-2 px-2.5 py-1 text-left text-sm rounded-sm transition-colors ${
         destructive
           ? "text-gray-900 hover:bg-red-500/10 hover:text-red-600 dark:text-gray-100 dark:hover:text-red-400"
-          : "text-gray-900 hover:bg-primary/10 hover:text-primary dark:text-gray-100"
+          : "text-gray-900 hover:bg-primary-fill/10 hover:text-primary dark:text-gray-100"
       }`}
     >
       <span className="shrink-0 text-current opacity-70">{icon}</span>

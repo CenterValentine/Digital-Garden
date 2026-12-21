@@ -43,7 +43,6 @@ export const PersonMentionList = forwardRef<PersonMentionListRef, PersonMentionL
       }
     };
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- audited, see BACKLOG.md
     useEffect(() => setSelectedIndex(0), [props.items]);
 
     useImperativeHandle(ref, () => ({
@@ -98,7 +97,7 @@ export const PersonMentionList = forwardRef<PersonMentionListRef, PersonMentionL
                   onClick={() => selectItem(index)}
                   className={`flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm transition-colors ${
                     index === selectedIndex
-                      ? "bg-primary/20 text-primary"
+                      ? "bg-primary-fill/20 text-primary"
                       : "text-gray-300 hover:bg-white/5"
                   }`}
                 >

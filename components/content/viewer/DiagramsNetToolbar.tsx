@@ -63,7 +63,7 @@ export function DiagramsNetToolbar({
               <DropdownMenuItem
                 key={t}
                 onClick={() => onThemeChange(t)}
-                className={theme === t ? "bg-primary/10" : ""}
+                className={theme === t ? "bg-primary-fill/10" : ""}
               >
                 {THEME_LABELS[t]}
               </DropdownMenuItem>

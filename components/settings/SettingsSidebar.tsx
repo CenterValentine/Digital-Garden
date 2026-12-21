@@ -235,7 +235,7 @@ export function SettingsSidebar() {
                     <span className="flex-shrink-0">{item.icon}</span>
                     <span className="min-w-0 flex-1 truncate">{item.label}</span>
                     {item.badge && (
-                      <span className="rounded-full bg-primary/20 px-2 py-0.5 text-xs text-primary">
+                      <span className="rounded-full bg-primary-fill/20 px-2 py-0.5 text-xs text-primary">
                         {item.badge}
                       </span>
                     )}

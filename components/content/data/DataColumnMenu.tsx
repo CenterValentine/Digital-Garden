@@ -1478,7 +1478,7 @@ export function ColumnEditForm({
                         className={cn(
                           "flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px]",
                           on
-                            ? "border-primary/60 bg-primary/15 text-foreground"
+                            ? "border-primary/60 bg-primary-fill/15 text-foreground"
                             : "border-border text-muted-foreground hover:bg-muted hover:text-foreground"
                         )}
                       >
@@ -1558,7 +1558,7 @@ export function ColumnEditForm({
           <button
             type="button"
             onClick={onDelete}
-            className="flex items-center gap-1 rounded px-1.5 py-1 text-[11px] text-destructive hover:bg-destructive/10"
+            className="flex items-center gap-1 rounded px-1.5 py-1 text-[11px] text-destructive hover:bg-destructive-fill/10"
           >
             <Trash2 className="h-3 w-3" />
             Delete

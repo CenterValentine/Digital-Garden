@@ -224,7 +224,7 @@ function CategoryManager({ scope, title, description }: {
             <button
               onClick={handleCreate}
               disabled={!newName.trim()}
-              className="flex items-center gap-1.5 px-3 py-2 bg-primary/20 hover:bg-primary/30 border border-primary/30 rounded-lg text-sm font-medium text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className="flex items-center gap-1.5 px-3 py-2 bg-primary-fill/20 hover:bg-primary-fill/30 border border-primary/30 rounded-lg text-sm font-medium text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Plus className="h-3.5 w-3.5" />
               Add
@@ -638,7 +638,7 @@ function PageTemplateManager() {
             <button
               onClick={handleCreateCategory}
               disabled={!newCategoryName.trim()}
-              className="flex items-center gap-1.5 px-3 py-2 bg-primary/20 hover:bg-primary/30 border border-primary/30 rounded-lg text-sm font-medium text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className="flex items-center gap-1.5 px-3 py-2 bg-primary-fill/20 hover:bg-primary-fill/30 border border-primary/30 rounded-lg text-sm font-medium text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Plus className="h-3.5 w-3.5" />
               Add Category

@@ -1328,7 +1328,7 @@ export function ScriptureReader({
                       <p
                         key={verse.verse}
                         data-verse={verse.verse}
-                        className={`mb-3 rounded transition-colors duration-700 ${focused ? "bg-primary/15" : ""}`}
+                        className={`mb-3 rounded transition-colors duration-700 ${focused ? "bg-primary-fill/15" : ""}`}
                       >
                         <button
                           type="button"
@@ -1486,7 +1486,7 @@ export function ScriptureReader({
           </button>
           <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
             <div
-              className="h-full bg-primary/60"
+              className="h-full bg-primary-fill/60"
               style={{
                 width: `${Math.round((chapter?.fraction ?? 0) * 100)}%`,
               }}

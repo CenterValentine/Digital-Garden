@@ -218,7 +218,7 @@ export function FolderSearchFlyout({
               useFolderAssistantStore.getState().openDialog(selectedRef.current);
               onClose();
             }}
-            className="flex w-full items-center gap-2 border-b border-gray-200/60 px-2.5 py-2 text-left text-sm text-gray-900 transition-colors hover:bg-primary/5 dark:border-gray-700/60 dark:text-gray-100"
+            className="flex w-full items-center gap-2 border-b border-gray-200/60 px-2.5 py-2 text-left text-sm text-gray-900 transition-colors hover:bg-primary-fill/5 dark:border-gray-700/60 dark:text-gray-100"
           >
             <Sparkles className="h-4 w-4 flex-shrink-0 text-primary" />
             Folder assistant
@@ -273,8 +273,8 @@ export function FolderSearchFlyout({
               className={cn(
                 "flex w-full items-start gap-2 px-2.5 py-1.5 text-left transition-colors disabled:opacity-50",
                 index === activeIndex
-                  ? "bg-primary/10"
-                  : "hover:bg-primary/5",
+                  ? "bg-primary-fill/10"
+                  : "hover:bg-primary-fill/5",
               )}
             >
               {movingId === folder.id ? (

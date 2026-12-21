@@ -203,7 +203,7 @@ function MenuAction({
               ? "cursor-not-allowed opacity-40"
               : action.destructive
                 ? "text-gray-900 hover:bg-red-500/10 hover:text-red-600 dark:text-gray-100 dark:hover:text-red-400"
-                : "text-gray-900 hover:bg-primary/10 hover:text-primary dark:text-gray-100"
+                : "text-gray-900 hover:bg-primary-fill/10 hover:text-primary dark:text-gray-100"
             }
           `}
         >

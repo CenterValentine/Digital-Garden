@@ -301,9 +301,9 @@ export function PeriodicNotesHeaderAction({
                           key={seg.offset}
                           type="button"
                           role="menuitem"
-                          className={`rounded px-1 py-1 text-center text-[11px] leading-tight transition-colors hover:bg-primary/10 hover:text-primary dark:hover:bg-white/10 dark:hover:text-gray-100 ${
+                          className={`rounded px-1 py-1 text-center text-[11px] leading-tight transition-colors hover:bg-primary-fill/10 hover:text-primary dark:hover:bg-white/10 dark:hover:text-gray-100 ${
                             seg.offset === 0
-                              ? "bg-primary/5 font-semibold dark:bg-white/[0.06]"
+                              ? "bg-primary-fill/5 font-semibold dark:bg-white/[0.06]"
                               : "text-gray-600 dark:text-gray-400"
                           }`}
                           onClick={() => void openPeriodicNote(nav.kind, seg.offset)}
@@ -321,7 +321,7 @@ export function PeriodicNotesHeaderAction({
               <button
                 type="button"
                 role="menuitem"
-                className="flex w-full items-center rounded px-2 py-1.5 text-left transition-colors hover:bg-primary/10 hover:text-primary dark:hover:bg-white/10 dark:hover:text-gray-100"
+                className="flex w-full items-center rounded px-2 py-1.5 text-left transition-colors hover:bg-primary-fill/10 hover:text-primary dark:hover:bg-white/10 dark:hover:text-gray-100"
                 onClick={openSettings}
               >
                 Settings
