@@ -20,6 +20,11 @@
  * Env: CENSUS_DATABASE_URL (CI sets it; locally it is derived from
  * .env.local's DATABASE_URL with the database renamed to `census`, and must
  * be local), CENSUS_WORKERS (default 3).
+ *
+ * Sharding (CI): `CENSUS_SHARD=2/4 pnpm census --measure` runs steps 1-4 for a
+ * quarter of the states and stops; every shard's test-results/census/parts is
+ * then merged and judged by `pnpm census:judge` (step 5 on its own, no servers).
+ * `CENSUS_GREP=<regex>` measures only the matching states (debugging).
  */
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, openSync, readFileSync, rmSync } from "node:fs";
@@ -27,13 +32,16 @@ import { join } from "node:path";
 import { chromium } from "@playwright/test";
 import { Client } from "pg";
 import { CENSUS_OUTPUT_DIR, CENSUS_SESSION_FILE, type CensusFixture } from "../tests/e2e/census/shared";
-import { CENSUS_STATES } from "../tests/e2e/census/states";
+import { shardedStates } from "../tests/e2e/census/states";
 
 const APP_PORT = 3026;
 const COLLAB_PORT = 1236;
 const BASE_URL = `http://localhost:${APP_PORT}`;
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
-const passthrough = process.argv.slice(2);
+// `--measure` stops after the captures (no judging): the CI shards use it, then
+// one `census:judge` job merges every shard's part files and judges them.
+const measureOnly = process.argv.includes("--measure");
+const passthrough = process.argv.slice(2).filter((a) => a !== "--measure");
 
 function readLocalEnv(): Map<string, string> {
   const out = new Map<string, string>();
@@ -136,7 +144,7 @@ process.on("SIGINT", () => {
  */
 async function warmRoutes() {
   const session = (JSON.parse(readFileSync(CENSUS_SESSION_FILE, "utf8")) as CensusFixture).users["warm-up"];
-  const paths = [...new Set(CENSUS_STATES.map((s) => s.path(session).split("#")[0]))];
+  const paths = [...new Set(shardedStates().map((s) => s.path(session).split("#")[0]))];
   const started = Date.now();
   const browser = await chromium.launch();
   try {
@@ -191,9 +199,16 @@ async function main(): Promise<number> {
   // Playwright exit code is informational.
   run(
     "npx",
-    ["playwright", "test", "tests/e2e/census", `--workers=${process.env.CENSUS_WORKERS ?? "3"}`, "--reporter=line"],
+    [
+      "playwright",
+      "test",
+      "tests/e2e/census",
+      `--workers=${process.env.CENSUS_WORKERS ?? "3"}`,
+      "--reporter=line",
+    ],
     { CENSUS: "1" },
   );
+  if (measureOnly) return 0;
   return run("npx", ["tsx", "scripts/census-diff.ts", ...passthrough]);
 }
 

@@ -98,7 +98,7 @@ const out = (s = "") => lines.push(s);
 
 out("<!-- GENERATED FILE — DO NOT EDIT BY HAND.");
 out("     Regenerate: pnpm ai:matrix");
-out("     CI guard:   pnpm ai:matrix:check (ai-drift.yml)");
+out("     CI guard:   pnpm ai:matrix:check (in the build chain)");
 out("     Source:     scripts/generate-ai-capability-matrix.ts -->");
 out();
 out("# AI Capability Matrix");

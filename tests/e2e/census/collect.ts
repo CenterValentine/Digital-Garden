@@ -209,9 +209,20 @@ export function collectTextColors(): RawEntry[] {
       const cs = getComputedStyle(el);
       l = box.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft);
       r = box.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
-      t = box.top + parseFloat(cs.borderTopWidth) + parseFloat(cs.paddingTop);
+      const contentTop = box.top + parseFloat(cs.borderTopWidth) + parseFloat(cs.paddingTop);
+      const contentBottom = box.bottom - parseFloat(cs.borderBottomWidth) - parseFloat(cs.paddingBottom);
       const lineHeight = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2; // "normal" → NaN
-      b = Math.min(box.bottom - parseFloat(cs.borderBottomWidth) - parseFloat(cs.paddingBottom), t + lineHeight);
+      if (el instanceof HTMLInputElement && contentBottom - contentTop > lineHeight) {
+        // A single-line input centers its text in the content box. Starting the box
+        // at the top of the content area put the border's row inside it whenever
+        // the input sat at a fractional pixel offset (h-8 + no vertical padding),
+        // and the worst-pixel sampler then took the border for the ground.
+        t = contentTop + (contentBottom - contentTop - lineHeight) / 2;
+        b = t + lineHeight;
+      } else {
+        t = contentTop;
+        b = Math.min(contentBottom, t + lineHeight);
+      }
     } else {
       const range = document.createRange();
       for (const n of el.childNodes) {
