@@ -337,8 +337,20 @@ test.describe("color census", () => {
           record.entries[raw.key] = prev ? worseEntry(prev, m) : m;
         }
 
-        const axe = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+        // The entries already skip [data-dev-chrome] (collect.ts): the dev worktree
+        // banner and PR-checklist pill exist only under `next dev`, never ship, and
+        // come and go with `gh`/network state, so axe must not count them either.
+        const axe = await new AxeBuilder({ page }).withTags(AXE_TAGS).exclude("[data-dev-chrome]").analyze();
         for (const v of axe.violations) record.axe[v.id] = v.nodes.length;
+        if (process.env.CENSUS_AXE_DEBUG) {
+          // Debugging aid: which nodes axe flagged (a count that wobbles between runs has a borderline node).
+          for (const v of axe.violations.filter((x) => x.id === "color-contrast")) {
+            for (const n of v.nodes) {
+              const d = (n.any[0]?.data ?? {}) as { fgColor?: string; bgColor?: string; contrastRatio?: number; expectedContrastRatio?: string };
+              process.stdout.write(`AXE ${mode} ${def.name} ${n.target.join(" ")} ${d.fgColor} on ${d.bgColor} ${d.contrastRatio} (needs ${d.expectedContrastRatio})\n`);
+            }
+          }
+        }
       };
       try {
         // One fresh retry: a slow machine can miss the editor's 60s window on a
