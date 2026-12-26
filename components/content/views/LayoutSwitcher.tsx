@@ -83,8 +83,8 @@ function Strip({
             onClick={() => onPick(kind)}
             className={`rounded p-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
               on
-                ? "bg-primary-fill/20 text-primary"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                ? "bg-primary-fill/20 text-ink-accent"
+                : "text-ink-muted hover:bg-muted hover:text-ink"
             }`}
             title={reason ?? `${label} view`}
           >
@@ -135,8 +135,8 @@ export function LayoutSwitcher({
         onClick={() => setOpen((v) => !v)}
         className={`flex items-center gap-0.5 rounded p-1.5 transition-colors ${
           open
-            ? "bg-muted text-foreground"
-            : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            ? "bg-muted text-ink"
+            : "text-ink-muted hover:bg-muted hover:text-ink"
         }`}
       >
         <ActiveIcon className="h-4 w-4" />

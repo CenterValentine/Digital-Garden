@@ -621,7 +621,7 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
   // targets too.
   const promotedRowBanner = promotedFromRow ? (
     <>
-      <div className="flex items-center gap-2 border-b border-border/60 bg-muted/30 px-4 py-1.5 text-xs text-muted-foreground">
+      <div className="flex items-center gap-2 border-b border-border/60 bg-muted/30 px-4 py-1.5 text-xs text-ink-muted">
         <span>Row of</span>
         <button
           type="button"
@@ -631,7 +631,7 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
               title: promotedFromRow.tableTitle,
             })
           }
-          className="font-medium text-foreground hover:underline"
+          className="font-medium text-ink hover:underline"
         >
           {promotedFromRow.tableTitle}
         </button>
@@ -2900,8 +2900,8 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
     contentElement = (
       <div className="flex-1 flex items-center justify-center">
         <div className="text-center">
-          <div className="text-sm text-red-400 mb-2">Failed to load content</div>
-          <div className="text-xs text-muted-foreground">{error}</div>
+          <div className="text-sm text-ink-danger mb-2">Failed to load content</div>
+          <div className="text-xs text-ink-muted">{error}</div>
           {isTempContentId(selectedContentId) && (
             <button
               type="button"
@@ -3034,7 +3034,7 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
         enclosingDemo={contentData.enclosingDemo ?? null}
       />
     ) : (
-      <div className="flex h-full items-center justify-center text-sm text-gray-500 dark:text-gray-400">
+      <div className="flex h-full items-center justify-center text-sm text-ink-muted">
         This file has no content to show.
       </div>
     );
@@ -3101,7 +3101,7 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
                   if (e.key === "Enter") { e.preventDefault(); handleTitleCommit(); }
                   if (e.key === "Escape") { e.preventDefault(); setIsTitleEditing(false); }
                 }}
-                className="min-w-0 flex-1 text-3xl font-semibold text-foreground bg-transparent border-b border-primary/40 focus:border-primary focus:outline-none mb-0 mr-4"
+                className="min-w-0 flex-1 text-3xl font-semibold text-ink bg-transparent border-b border-primary/40 focus:border-primary focus:outline-none mb-0 mr-4"
               />
             ) : null}
             {isTitleEditing ? inlineToolbar : (
@@ -3110,7 +3110,7 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
                 {/* One line, never wrapped (owner, 2026-10-08): a long title
                     ends in "…" and shows whole in its tooltip. */}
                 <h1
-                  className={`doc-title-text min-w-0 truncate text-3xl font-semibold text-foreground mb-0 transition-opacity ${
+                  className={`doc-title-text min-w-0 truncate text-3xl font-semibold text-ink mb-0 transition-opacity ${
                     isReadOnlyPageTemplate
                       ? "cursor-default"
                       : "cursor-text hover:opacity-80"
@@ -3129,7 +3129,7 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
                 {(contentData?.metadata as { markdownDegraded?: boolean } | undefined)
                   ?.markdownDegraded && (
                   <span
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-300/80 bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-300/80 surface-warning px-2 py-1 text-xs font-medium"
                     title="Some markdown couldn't be converted to rich text — content is preserved as plain paragraphs. Run `pnpm notes:regen` to restore formatting."
                   >
                     <AlertTriangle className="h-3.5 w-3.5" />
@@ -3140,7 +3140,7 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
                   <TooltipProvider delayDuration={150}>
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-300/80 bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800">
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-300/80 surface-warning px-2 py-1 text-xs font-medium">
                           <AlertTriangle className="h-3.5 w-3.5" />
                           Template
                         </span>
@@ -3174,7 +3174,7 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
         )}
 
         {contentType === "page-template" && templateWarningText ? (
-          <div className="mx-6 mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <div className="mx-6 mb-4 rounded-xl border border-amber-200 surface-warning px-4 py-3 text-sm">
             {isReadOnlyPageTemplate
               ? "Viewing a system page template. It can be used to create notes, but it is read-only here."
               : "Editing a page template. Changes here affect future notes created from this template."}
@@ -3445,7 +3445,7 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="text-sm font-medium">Public share link</p>
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="mt-1 text-xs text-ink-muted">
                     Anyone with this link can view this content at `/share`.
                   </p>
                 </div>
@@ -3475,12 +3475,12 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
                 {shareEmails.map((email) => (
                   <span
                     key={email}
-                    className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground"
+                    className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-1 text-xs text-ink-muted"
                   >
                     {email}
                     <button
                       type="button"
-                      className="rounded-full px-1 text-muted-foreground hover:bg-background hover:text-foreground"
+                      className="rounded-full px-1 text-ink-muted hover:bg-background hover:text-ink"
                       onClick={() => removeShareEmailEntry(email)}
                       aria-label={`Remove ${email}`}
                     >
@@ -3511,10 +3511,10 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
                     }
                   }}
                   placeholder={shareEmails.length === 0 ? "person@example.com" : "Add another"}
-                  className="min-w-[14rem] flex-1 bg-transparent px-1 py-1 text-sm outline-none placeholder:text-muted-foreground"
+                  className="min-w-[14rem] flex-1 bg-transparent px-1 py-1 text-sm outline-none placeholder:text-ink-muted"
                 />
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-ink-muted">
                 Press comma, tab, enter, or click away to add each address.
               </p>
             </div>
@@ -3538,7 +3538,7 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
               <div className="flex items-center justify-between border-b border-border px-3 py-2">
                 <div>
                   <p className="text-sm font-medium">Signed-in collaborators</p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-ink-muted">
                     View grants can open `/share`; edit grants can use `/content`.
                   </p>
                 </div>
@@ -3554,11 +3554,11 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
               </div>
               <div className="max-h-48 overflow-y-auto">
                 {isShareGrantsLoading ? (
-                  <p className="px-3 py-4 text-sm text-muted-foreground">
+                  <p className="px-3 py-4 text-sm text-ink-muted">
                     Loading collaborators...
                   </p>
                 ) : shareGrants.length === 0 ? (
-                  <p className="px-3 py-4 text-sm text-muted-foreground">
+                  <p className="px-3 py-4 text-sm text-ink-muted">
                     No signed-in collaborators have been added.
                   </p>
                 ) : (
@@ -3575,10 +3575,10 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
                         >
                           <div className="min-w-0">
                             <p className="truncate text-sm font-medium">{displayName}</p>
-                            <p className="truncate text-xs text-muted-foreground">
+                            <p className="truncate text-xs text-ink-muted">
                               {grant.user.email}
                             </p>
-                            <p className="text-xs text-muted-foreground">
+                            <p className="text-xs text-ink-muted">
                               {grant.accessLevel === "edit" ? "Can edit" : "View only"} · Added{" "}
                               {grantedAt}
                             </p>
@@ -3599,7 +3599,7 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
                 )}
               </div>
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-ink-muted">
               Signed-in users with edit access should use `/content` for live
               collaboration. Public `/share` access is view-only.
             </p>

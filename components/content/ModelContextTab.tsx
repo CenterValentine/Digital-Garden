@@ -16,7 +16,7 @@ export function ModelContextTab({ contentId }: { contentId: string | null }) {
   );
   if (!publication) {
     return (
-      <div className="px-3 py-4 text-[12px] text-gray-500 dark:text-gray-400">
+      <div className="px-3 py-4 text-[12px] text-ink-muted">
         Open a chat in the main pane to see what the model carries into its next request.
       </div>
     );

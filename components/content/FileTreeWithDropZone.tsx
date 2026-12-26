@@ -198,14 +198,14 @@ function FileTreeDropZoneInner({ onFileDrop, rootDropTarget, ...treeProps }: Fil
       {isDragActive && (
         <div className="absolute inset-x-2 bottom-2 z-50 pointer-events-none">
           <div
-            className="flex items-center gap-2 rounded-md px-3 py-2 shadow-lg ring-1 ring-primary/40"
+            className="flex items-center gap-2 rounded-md px-3 py-2 shadow-lg ring-1 ring-primary/40 surface-overlay"
             style={{
-              background: "rgba(16, 24, 39, 0.92)",
+              background: "color-mix(in srgb, var(--surface-overlay-bg) 92%, transparent)",
               backdropFilter: "blur(8px)",
             }}
           >
             <svg
-              className="h-5 w-5 shrink-0 text-blue-400"
+              className="h-5 w-5 shrink-0 text-ink-accent"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -219,10 +219,10 @@ function FileTreeDropZoneInner({ onFileDrop, rootDropTarget, ...treeProps }: Fil
               />
             </svg>
             <div className="min-w-0">
-              <div className="truncate text-sm font-medium text-white">
-                Drop into <span className="text-blue-300">{dropTarget.label}</span>
+              <div className="truncate text-sm font-medium text-ink">
+                Drop into <span className="text-ink-accent">{dropTarget.label}</span>
               </div>
-              <div className="truncate text-[11px] text-gray-400">
+              <div className="truncate text-[11px] text-ink-muted">
                 Max 100MB per file, 500MB total
               </div>
             </div>

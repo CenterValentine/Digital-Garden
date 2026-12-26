@@ -50,14 +50,14 @@ function relativeTime(iso: string | null): string | null {
 function Fact({ label, value, tone }: { label: string; value: string; tone?: "add" | "remove" }) {
   const toneClass =
     tone === "add"
-      ? "text-emerald-600 dark:text-emerald-400"
+      ? "text-ink-accent"
       : tone === "remove"
-        ? "text-red-600 dark:text-red-400"
-        : "text-neutral-800 dark:text-neutral-100";
+        ? "text-ink-danger"
+        : "text-ink";
   return (
     <div className="min-w-0">
       <div className={`text-sm font-semibold tabular-nums ${toneClass}`}>{value}</div>
-      <div className="text-[11px] uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+      <div className="text-[11px] uppercase tracking-wide text-ink-muted">
         {label}
       </div>
     </div>
@@ -97,6 +97,7 @@ export function SaveConflictDiff({
   // app's other modals. Same pattern the context menu already uses.
   const dialog = (
     <div
+      // theme-exempt: a modal scrim dims whatever is behind it and carries no text
       className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
@@ -104,25 +105,25 @@ export function SaveConflictDiff({
       onClick={onClose}
     >
       <div
-        className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-2xl dark:border-white/10 dark:bg-neutral-900"
+        className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-black/10 surface-overlay shadow-2xl dark:border-white/10"
         onClick={(e) => e.stopPropagation()}
       >
         {/* ── Header ─────────────────────────────────────────────────────── */}
         <div className="shrink-0 border-b border-black/5 px-5 py-4 dark:border-white/10">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-amber-600 dark:text-amber-400">
+              <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-ink-brand">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 Saving is paused
               </p>
-              <p className="mt-0.5 text-sm font-semibold text-neutral-800 dark:text-neutral-100">
+              <p className="mt-0.5 text-sm font-semibold text-ink">
                 Compare the two versions
               </p>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg p-1.5 text-neutral-500 transition-colors hover:bg-black/5 hover:text-neutral-800 dark:hover:bg-white/10 dark:hover:text-neutral-100"
+              className="rounded-lg p-1.5 text-ink-muted transition-colors hover:bg-wash-1 hover:text-ink"
               aria-label="Close comparison"
             >
               <X className="h-4 w-4" />
@@ -145,7 +146,7 @@ export function SaveConflictDiff({
               </div>
 
               {comparison.changedSections.length > 0 && (
-                <p className="mt-3 text-xs text-neutral-600 dark:text-neutral-300">
+                <p className="mt-3 text-xs text-ink-muted">
                   <span className="font-medium">Differences in:</span>{" "}
                   {comparison.changedSections.slice(0, 6).join(" · ")}
                   {comparison.changedSections.length > 6 &&
@@ -158,12 +159,12 @@ export function SaveConflictDiff({
                   disagree, saying "identical" over a live block is the app
                   contradicting itself — so the middle case is named instead. */}
               {comparison.textIdentical && comparison.structurallyIdentical && (
-                <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300">
+                <p className="mt-3 rounded-lg bg-primary-fill/10 px-3 py-2 text-xs text-ink-accent">
                   The two versions are identical. Either button resolves this safely.
                 </p>
               )}
               {comparison.textIdentical && !comparison.structurallyIdentical && (
-                <p className="mt-3 rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900 dark:bg-sky-500/10 dark:text-sky-200">
+                <p className="mt-3 rounded-lg bg-wash-2 px-3 py-2 text-xs text-ink">
                   <span className="font-medium">The text is identical.</span> The
                   difference is structural — formatting, alignment, or block
                   metadata — which this comparison doesn&apos;t show. Not a word of
@@ -177,14 +178,14 @@ export function SaveConflictDiff({
         </div>
 
         {/* ── Diff ───────────────────────────────────────────────────────── */}
-        <div className="min-h-0 flex-1 overflow-auto bg-neutral-50 px-5 py-4 dark:bg-neutral-950/40">
+        <div className="min-h-0 flex-1 overflow-auto bg-wash-1 px-5 py-4">
           {loading && (
-            <p className="text-sm text-neutral-500 dark:text-neutral-400">
+            <p className="text-sm text-ink-muted">
               Loading the server version…
             </p>
           )}
           {error && (
-            <p className="text-sm text-red-600 dark:text-red-400">
+            <p className="text-sm text-ink-danger">
               Couldn&apos;t load the server version: {error}
             </p>
           )}
@@ -195,7 +196,7 @@ export function SaveConflictDiff({
                   return (
                     <div
                       key={i}
-                      className="whitespace-pre-wrap px-2 text-neutral-500 dark:text-neutral-500"
+                      className="whitespace-pre-wrap px-2 text-ink-muted"
                     >
                       <span className="select-none pr-2 opacity-40"> </span>
                       {row.text || " "}
@@ -208,8 +209,8 @@ export function SaveConflictDiff({
                     key={i}
                     className={`whitespace-pre-wrap rounded px-2 ${
                       isAdd
-                        ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200"
-                        : "bg-red-50 text-red-900 dark:bg-red-500/10 dark:text-red-200"
+                        ? "bg-primary-fill/10 text-ink-accent"
+                        : "bg-destructive-fill/10 text-ink-danger"
                     }`}
                   >
                     <span className="select-none pr-2 opacity-60">{isAdd ? "+" : "−"}</span>
@@ -220,8 +221,8 @@ export function SaveConflictDiff({
                             className={
                               w.changed
                                 ? isAdd
-                                  ? "rounded bg-emerald-200/70 dark:bg-emerald-400/25"
-                                  : "rounded bg-red-200/70 dark:bg-red-400/25"
+                                  ? "rounded bg-primary-fill/25 text-ink"
+                                  : "rounded bg-destructive-fill/25 text-ink"
                                 : ""
                             }
                           >
@@ -238,22 +239,22 @@ export function SaveConflictDiff({
 
         {/* ── Resolve ────────────────────────────────────────────────────── */}
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-black/5 px-5 py-3 dark:border-white/10">
-          <p className="text-xs text-neutral-500 dark:text-neutral-400">
-            <span className="text-emerald-600 dark:text-emerald-400">Green</span> is yours ·{" "}
-            <span className="text-red-600 dark:text-red-400">red</span> is theirs
+          <p className="text-xs text-ink-muted">
+            <span className="text-ink-accent">Green</span> is yours ·{" "}
+            <span className="text-ink-danger">red</span> is theirs
           </p>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={onTakeTheirs}
-              className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-100 dark:border-neutral-600 dark:text-neutral-200 dark:hover:bg-white/10"
+              className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-wash-1 dark:border-neutral-600"
             >
               Take theirs
             </button>
             <button
               type="button"
               onClick={onKeepMine}
-              className="rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-amber-700 dark:bg-amber-500 dark:text-amber-950 dark:hover:bg-amber-400"
+              className="rounded-lg bg-primary-fill px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-fill/90"
             >
               Keep mine
             </button>

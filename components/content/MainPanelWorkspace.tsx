@@ -84,7 +84,7 @@ function WorkspacePane({
     <div
       className={`relative flex h-full min-h-0 flex-col overflow-hidden ${
         getVisiblePaneIds(layoutMode).length > 1 && activePaneId === paneId
-          ? "bg-black/[0.015] shadow-[inset_0_0_0_1px_rgba(201,168,108,0.25)]"
+          ? "bg-wash-1 shadow-[inset_0_0_0_1px_rgba(201,168,108,0.25)]"
           : ""
       }`}
       // view_screen captures the focused pane by this (AI-VIEW-SCREEN-PLAN D4).
@@ -175,7 +175,8 @@ function WorkspaceReshapeTargets({
   return (
     <div className="pointer-events-none absolute inset-0 z-30">
       <div
-        className={`pointer-events-auto absolute w-[232px] rounded-[20px] border border-white/30 dark:border-white/15 bg-white/80 dark:bg-black/60 p-2 shadow-[0_12px_34px_rgba(15,23,42,0.12)] backdrop-blur-md ${overlayClass}`}
+        style={{ background: "color-mix(in srgb, var(--surface-overlay-bg) 80%, transparent)" }}
+        className={`pointer-events-auto absolute w-[232px] rounded-[20px] border border-white/30 dark:border-white/15 surface-overlay p-2 shadow-[0_12px_34px_rgba(15,23,42,0.12)] backdrop-blur-md ${overlayClass}`}
         onDragLeave={(event) => {
           // Leaving the card (not moving between its cells) clears the hover.
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
@@ -183,7 +184,7 @@ function WorkspaceReshapeTargets({
           }
         }}
       >
-        <div className="mb-1.5 text-center text-[10px] font-medium uppercase tracking-[0.18em] text-gold-primary/75">
+        <div className="mb-1.5 text-center text-[10px] font-medium uppercase tracking-[0.18em] text-ink-brand">
           Drop to place
         </div>
         <div className="grid grid-cols-3 gap-1">
@@ -196,8 +197,8 @@ function WorkspaceReshapeTargets({
                 title={cellDef.description}
                 className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed px-1 py-1 transition-colors ${
                   hovered
-                    ? "border-gold-primary/55 bg-gold-primary/[0.09] text-gold-primary shadow-[inset_0_0_0_1px_rgba(201,168,108,0.18)]"
-                    : "border-gold-primary/24 bg-gold-primary/[0.025] text-gold-primary/75"
+                    ? "border-gold-primary/55 bg-gold-primary/[0.09] text-ink-brand shadow-[inset_0_0_0_1px_rgba(201,168,108,0.18)]"
+                    : "border-gold-primary/24 bg-gold-primary/[0.025] text-ink-brand"
                 }`}
                 onDragOver={(event) => {
                   event.preventDefault();

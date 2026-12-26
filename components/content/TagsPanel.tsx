@@ -112,14 +112,14 @@ export function TagsPanel({ contentId }: TagsPanelProps) {
   if (!mounted) {
     return (
       <div className="flex items-center justify-center h-full">
-        <div className="text-sm text-gray-500">Loading...</div>
+        <div className="text-sm text-ink-muted">Loading...</div>
       </div>
     );
   }
 
   if (!contentId) {
     return (
-      <div className="flex items-center justify-center h-full text-sm text-gray-500">
+      <div className="flex items-center justify-center h-full text-sm text-ink-muted">
         No content selected
       </div>
     );
@@ -128,7 +128,7 @@ export function TagsPanel({ contentId }: TagsPanelProps) {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-full">
-        <div className="text-sm text-gray-500">Loading tags...</div>
+        <div className="text-sm text-ink-muted">Loading tags...</div>
       </div>
     );
   }
@@ -136,17 +136,17 @@ export function TagsPanel({ contentId }: TagsPanelProps) {
   if (error) {
     return (
       <div className="flex items-center justify-center h-full">
-        <div className="text-sm text-red-500">{error}</div>
+        <div className="text-sm text-ink-danger">{error}</div>
       </div>
     );
   }
 
   if (tags.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center h-full text-sm text-gray-500 px-4">
+      <div className="flex flex-col items-center justify-center h-full text-sm text-ink-muted px-4">
         <div className="mb-2">No tags found</div>
-        <div className="text-xs text-gray-600 text-center">
-          Add tags by typing <code className="text-primary">#tag</code> in the editor
+        <div className="text-xs text-ink-muted text-center">
+          Add tags by typing <code className="text-ink-accent">#tag</code> in the editor
         </div>
       </div>
     );
@@ -154,7 +154,7 @@ export function TagsPanel({ contentId }: TagsPanelProps) {
 
   return (
     <div className="p-4 space-y-4">
-      <div className="text-xs font-medium text-gray-400 uppercase tracking-wide">
+      <div className="text-xs font-medium text-ink-muted uppercase tracking-wide">
         Tags ({tags.length})
       </div>
 
@@ -169,7 +169,7 @@ export function TagsPanel({ contentId }: TagsPanelProps) {
         {tags.map((tag) =>
           tag.positions.length > 1 ? (
             <div key={tag.id} className="space-y-1">
-              <div className="text-xs text-gray-400">
+              <div className="text-xs text-ink-muted">
                 #{tag.name} ({tag.positions.length} occurrences)
               </div>
               <div className="space-y-1 pl-2">
@@ -177,7 +177,7 @@ export function TagsPanel({ contentId }: TagsPanelProps) {
                   <button
                     key={index}
                     onClick={() => handleJumpToPosition(position.offset)}
-                    className="w-full text-left text-xs text-gray-500 hover:text-primary transition-colors truncate"
+                    className="w-full text-left text-xs text-ink-muted hover:text-ink-accent transition-colors truncate"
                     title={position.context}
                   >
                     {index + 1}. {position.context}

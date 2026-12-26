@@ -77,7 +77,7 @@ const NavigationButtons = memo(function NavigationButtons({
         onMouseUp={onBackMouseUp}
         onMouseLeave={onBackMouseLeave}
         disabled={!canGoBack}
-        className="rounded p-1 hover:bg-black/10 active:bg-black/5 focus:outline-none disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-white/10 dark:active:bg-white/5"
+        className="rounded p-1 hover:bg-wash-1 active:bg-wash-1 focus:outline-none disabled:cursor-not-allowed disabled:opacity-30"
         title="Go back • Hold for history"
       >
         <ChevronLeft className="h-4 w-4" />
@@ -85,7 +85,7 @@ const NavigationButtons = memo(function NavigationButtons({
       <button
         onClick={onForwardClick}
         disabled={!canGoForward}
-        className="rounded p-1 hover:bg-black/10 active:bg-black/5 focus:outline-none disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-white/10 dark:active:bg-white/5"
+        className="rounded p-1 hover:bg-wash-1 active:bg-wash-1 focus:outline-none disabled:cursor-not-allowed disabled:opacity-30"
         title="Go forward"
       >
         <ChevronRight className="h-4 w-4" />
@@ -289,7 +289,7 @@ export function MainPanelNavigation({ paneId }: MainPanelNavigationProps) {
               ref={layoutButtonRef}
               type="button"
               onClick={() => setIsLayoutMenuOpen((value) => !value)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-white/10 px-2.5 py-1 text-xs font-medium text-gray-600 transition-colors hover:bg-black/5 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-md border border-white/10 px-2.5 py-1 text-xs font-medium text-ink-muted transition-colors hover:bg-wash-1 hover:text-ink"
               title="Choose workspace layout"
             >
               <CurrentLayoutIcon className="h-3.5 w-3.5" />
@@ -304,7 +304,7 @@ export function MainPanelNavigation({ paneId }: MainPanelNavigationProps) {
             {isLayoutMenuOpen && (
               <div
                 ref={layoutMenuRef}
-                className="absolute left-0 top-full z-50 mt-2 min-w-48 rounded-md border border-white/10 bg-white/95 p-1 shadow-lg backdrop-blur-sm dark:bg-gray-900/95"
+                className="absolute left-0 top-full z-50 mt-2 min-w-48 rounded-md border border-white/10 surface-overlay p-1 shadow-lg backdrop-blur-sm"
               >
                 {LAYOUT_OPTIONS.map((option) => {
                   const Icon = option.icon;
@@ -320,8 +320,8 @@ export function MainPanelNavigation({ paneId }: MainPanelNavigationProps) {
                       }}
                       className={`flex w-full items-center gap-2 rounded px-2.5 py-2 text-left text-sm transition-colors ${
                         isActive
-                          ? "bg-gold-primary/10 text-gold-primary"
-                          : "text-gray-700 hover:bg-black/5 hover:text-gray-900 dark:text-gray-200 dark:hover:bg-white/5 dark:hover:text-white"
+                          ? "bg-gold-primary/10 text-ink-brand"
+                          : "text-ink hover:bg-wash-1 hover:text-ink"
                       }`}
                     >
                       <Icon className="h-4 w-4 shrink-0" />

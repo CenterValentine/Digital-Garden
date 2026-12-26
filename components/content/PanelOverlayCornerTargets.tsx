@@ -71,11 +71,12 @@ function CornerQuadrant({
   return (
     <div
       ref={dropRef as unknown as React.Ref<HTMLDivElement>}
+      style={active ? undefined : { background: "color-mix(in srgb, var(--surface-overlay-bg) 70%, transparent)" }}
       // Each quadrant is a live drop target; the grid mirrors the page.
       className={`pointer-events-auto flex items-center justify-center rounded-lg border-2 border-dashed text-[11px] transition-colors ${
         active
-          ? "border-gold-primary bg-gold-primary/15 text-gold-primary"
-          : "border-black/15 bg-white/70 text-gray-500 dark:border-white/20 dark:bg-black/40 dark:text-gray-400"
+          ? "border-gold-primary bg-gold-primary/15 text-ink-brand"
+          : "border-black/15 surface-overlay text-ink-muted dark:border-white/20"
       }`}
       onDragOver={(event) => {
         event.preventDefault();
@@ -116,7 +117,7 @@ export function PanelOverlayCornerTargets({
 
   return (
     <div className="pointer-events-none absolute inset-0 z-40 p-2">
-      <div className="pointer-events-none absolute inset-x-0 top-1 text-center text-[10px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+      <div className="pointer-events-none absolute inset-x-0 top-1 text-center text-[10px] font-medium uppercase tracking-wide text-ink-muted">
         Drop to place on page
       </div>
       <div className="grid h-full w-full grid-cols-2 grid-rows-2 gap-2 pt-5">

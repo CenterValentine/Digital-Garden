@@ -119,10 +119,10 @@ export function WorkspaceTabFilters() {
             title={title}
             className={`rounded p-1 transition-colors ${
               mode === "only"
-                ? "bg-gold-primary/15 text-gold-primary"
+                ? "bg-gold-primary/15 text-ink-brand"
                 : mode === "hidden"
-                  ? "bg-black/5 text-gray-400 dark:bg-white/5 dark:text-gray-500"
-                  : "text-gray-500 hover:bg-black/5 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-white"
+                  ? "bg-wash-1 text-ink-muted"
+                  : "text-ink-muted hover:bg-wash-1 hover:text-ink"
             }`}
           >
             <span className="relative flex items-center justify-center">
@@ -133,7 +133,7 @@ export function WorkspaceTabFilters() {
               {mode === "hidden" ? (
                 <span
                   aria-hidden="true"
-                  className="absolute h-[1.5px] w-4 -rotate-45 rounded-full bg-red-500/80 dark:bg-red-400/80"
+                  className="absolute h-[1.5px] w-4 -rotate-45 rounded-full bg-destructive-fill/80"
                 />
               ) : null}
             </span>

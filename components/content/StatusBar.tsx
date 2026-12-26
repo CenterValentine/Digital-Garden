@@ -64,7 +64,7 @@ export function StatusBar() {
   };
 
   return (
-    <div className="flex items-center justify-between text-gray-400">
+    <div className="flex items-center justify-between text-ink-muted">
       <div className="flex items-center gap-4">
         <div className="flex items-center gap-1">
           <FileText className="h-3 w-3" />
@@ -72,7 +72,7 @@ export function StatusBar() {
         </div>
         <div
           className={`flex items-center gap-1 ${
-            hasConflict ? "font-medium text-red-500 dark:text-red-400" : ""
+            hasConflict ? "font-medium text-ink-danger" : ""
           }`}
         >
           {hasConflict ? (
@@ -89,22 +89,22 @@ export function StatusBar() {
           {fileType === "json" ? (
             <>
               <span>Ln {lineCount}</span>
-              <span className="text-gray-600">•</span>
+              <span className="text-ink-muted">•</span>
               <span>{characterCount.toLocaleString()} characters</span>
-              <span className="text-gray-600">•</span>
+              <span className="text-ink-muted">•</span>
               <span>{objectCount} {objectCount === 1 ? "object" : "objects"}</span>
             </>
           ) : (
             <>
               <span>{wordCount} words</span>
-              <span className="text-gray-600">•</span>
+              <span className="text-ink-muted">•</span>
               <span>{characterCount} characters</span>
             </>
           )}
         </div>
         <div
           className={`flex items-center gap-1 ${
-            hasConflict ? "font-medium text-red-500 dark:text-red-400" : ""
+            hasConflict ? "font-medium text-ink-danger" : ""
           }`}
         >
           {hasConflict ? (

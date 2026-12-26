@@ -114,11 +114,11 @@ export function NavigationHistoryDropdown({
     <div
       ref={menuRef}
       style={menuStyle}
-      className="w-80 bg-gray-900 border border-black/10 dark:border-white/10 rounded-lg shadow-lg overflow-hidden"
+      className="w-80 surface-overlay border border-black/10 dark:border-white/10 rounded-lg shadow-lg overflow-hidden"
     >
       {/* Header */}
-      <div className="px-3 py-2 border-b border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/5">
-        <div className="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide">
+      <div className="px-3 py-2 border-b border-black/10 dark:border-white/10 bg-wash-1">
+        <div className="text-xs font-medium text-ink-muted uppercase tracking-wide">
           Back History
         </div>
       </div>
@@ -126,7 +126,7 @@ export function NavigationHistoryDropdown({
       {/* Items */}
       <div className="max-h-96 overflow-y-auto">
         {historyItems.length === 0 ? (
-          <div className="px-3 py-4 text-center text-sm text-gray-500 dark:text-gray-400">
+          <div className="px-3 py-4 text-center text-sm text-ink-muted">
             No history available
           </div>
         ) : (
@@ -145,7 +145,7 @@ export function NavigationHistoryDropdown({
                     onSelectItem(item);
                     onClose();
                   }}
-                  className="w-full px-3 py-2 flex items-start gap-2 hover:bg-black/[0.03] dark:bg-white/5 transition-colors text-left"
+                  className="w-full px-3 py-2 flex items-start gap-2 hover:bg-wash-1 transition-colors text-left"
                 >
                   <div className="flex-shrink-0 mt-0.5">
                     {item.contentType ? (
@@ -156,13 +156,13 @@ export function NavigationHistoryDropdown({
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium text-gray-200 truncate">
+                    <div className="text-sm font-medium text-ink-muted truncate">
                       {title ?? (
-                        <span className="text-gray-500 dark:text-gray-400 italic">No title</span>
+                        <span className="text-ink-muted italic">No title</span>
                       )}
                     </div>
                     {snippet && (
-                      <div className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
+                      <div className="text-xs text-ink-muted truncate mt-0.5">
                         {snippet}
                       </div>
                     )}
