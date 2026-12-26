@@ -12,6 +12,7 @@ import { z } from "zod";
 import { readerRoute } from "@/lib/domain/reader/server/route";
 import { isLegalScheme } from "@/lib/domain/research/legal";
 import { saveLegalLink, saveWork } from "@/lib/domain/research/server/save";
+import { ResearchError } from "@/lib/domain/research/server/service";
 import type { Work } from "@/lib/domain/research/types";
 
 const identifier = z.object({ scheme: z.string().min(1).max(40), value: z.string().min(1).max(500) });
@@ -46,7 +47,14 @@ export const POST = readerRoute("/api/reader/research/save", async ({ ownerId, r
   const index = input.key.indexOf(":");
   const scheme = input.key.slice(0, index);
   if (isLegalScheme(scheme)) {
-    return saveLegalLink({ ownerId, identifier: { scheme, value: input.key.slice(index + 1) }, parentId: input.parentId, placement: input.place, again: input.again });
+    // The Law pack resolves cases (CourtListener) and CFR sections (eCFR);
+    // anything it can't describe is saved as the stub's typed link.
+    try {
+      return await saveWork({ ownerId, key: input.key, identifiers: input.identifiers, parentId: input.parentId, placement: input.place, again: input.again, sourceAdapter: "law" });
+    } catch (error) {
+      if (!(error instanceof ResearchError) || error.status !== 404) throw error;
+      return saveLegalLink({ ownerId, identifier: { scheme, value: input.key.slice(index + 1) }, parentId: input.parentId, placement: input.place, again: input.again });
+    }
   }
   const given = input.fallback;
   const fallback: Work | undefined = given

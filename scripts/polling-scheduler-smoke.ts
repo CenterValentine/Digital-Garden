@@ -183,6 +183,21 @@ async function main() {
     check("idle → paused by default", wouldRun("default"), false);
   });
 
+  // The scheduler pulls engagement, and engagement only hears input while
+  // something is subscribed. With NO other subscriber, a click must still wake
+  // a paused task (this was the Research "Writing the brief" freeze).
+  reset();
+  registerPollingTask({ id: "attentive", intervalMs: 1_000, run: () => {} });
+  const press = (type: string) => listeners.get(type)?.forEach((fn) => fn());
+  withClockOffset(IDLE_AFTER_MS + 1_000, () => {
+    check("idle with no subscriber → paused", wouldRun("attentive"), false);
+    press("pointerdown");
+    check("a click wakes it, with no other subscriber", wouldRun("attentive"), true);
+  });
+  check("the scheduler's own subscription attached the listeners", (listeners.get("pointerdown")?.size ?? 0) > 0, true);
+  __resetSchedulerForTests();
+  check("no tasks → listeners detached (a page with no pollers pays nothing)", (listeners.get("pointerdown")?.size ?? 0) === 0, true);
+
   reset();
   registerPollingTask({
     id: "watched",

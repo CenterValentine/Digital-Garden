@@ -97,7 +97,11 @@ export function RightSidebar({
 
   const availableTabs = useMemo(() => {
     if (isVirtualContent) {
-      return (claimedPanel ? ["extension"] : []) as RightSidebarTab[];
+      // No ContentNode behind it, so no context/tags/links tabs — but chat
+      // works (unbound; the extension reports what's open via `aiContext`).
+      const tabs: RightSidebarTab[] = claimedPanel ? ["extension"] : [];
+      if (!excludeTabs?.includes("chat" as RightSidebarTab)) tabs.push("chat" as RightSidebarTab);
+      return tabs;
     }
     const tabs = queryTools({
       surface: "sidebar-tab",

@@ -257,7 +257,7 @@ function SearchView({ contentId, book }: { contentId: string; book: ReaderOpenBo
             onChange={(event) => setQuery(event.target.value)}
             placeholder={search.placeholder}
             aria-label="Search"
-            className="h-8 w-full rounded border border-black/10 bg-transparent pl-7 pr-7 text-sm dark:border-white/10"
+            className="h-8 w-full rounded border border-black/10 bg-transparent pl-7 pr-7 text-sm placeholder:text-muted-foreground dark:border-white/10"
           />
           {running && (
             <Loader2 className="absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-muted-foreground" />

@@ -106,7 +106,8 @@ import {
   getAttachedPageContext,
   getCurrentPageHint,
 } from "@/state/panel-page-context-store";
-import { getActiveViewedContentHint } from "@/state/content-store";
+import { getActiveTabInfo, getActiveViewedContentHint } from "@/state/content-store";
+import { resolveExtensionAiContext } from "@/lib/extensions/client-registry";
 import { getActiveWorkspaceIdHint } from "./active-workspace-hint";
 import {
   DEFAULT_OUTPUT_TARGET,
@@ -126,6 +127,13 @@ import { stopPendingToolCalls } from "@/lib/domain/ai/repair-dangling-tools";
 import { normalizeItemUrl } from "@/lib/domain/ai/tools/iteration-proposal";
 import { getContentWriteRefreshTargets } from "@/lib/domain/ai/content-write-receipts";
 import { MENTION_RE } from "@/lib/domain/ai/mention-markup";
+
+
+/** What an extension viewer in the focused tab says is open (the reader), for the chat's context. */
+function activeExtensionAiContext() {
+  const tab = getActiveTabInfo();
+  return tab ? resolveExtensionAiContext(tab.contentId) : null;
+}
 
 export type { OutputTarget } from "@/lib/domain/ai/output-target";
 
@@ -3104,7 +3112,8 @@ export function useConversationEngine({
       // resolve "this note/doc" without the user naming it (internal twin of
       // currentPage). Null in the embed panel and when nothing readable is focused.
       viewedContent: getActiveViewedContentHint(),
-          activeWorkspaceId: getActiveWorkspaceIdHint(),
+      viewedReader: activeExtensionAiContext(),
+      activeWorkspaceId: getActiveWorkspaceIdHint(),
       // Attached playbook (AI v3.2 T3) — read at request time so approval
       // resumes / internal sends carry the same binding as the turn that
       // started them.
@@ -3638,6 +3647,7 @@ export function useConversationEngine({
           // chat resolve "this note/doc" without the user naming it (internal twin
           // of currentPage). Null in the embed panel / when nothing readable.
           viewedContent: getActiveViewedContentHint(),
+          viewedReader: activeExtensionAiContext(),
           activeWorkspaceId: getActiveWorkspaceIdHint(),
           // Attached playbook (AI v3.2 T3).
           charterId: effectiveCharterId,
@@ -3702,7 +3712,8 @@ export function useConversationEngine({
       // resolve "this note/doc" without the user naming it (internal twin of
       // currentPage). Null in the embed panel and when nothing readable is focused.
       viewedContent: getActiveViewedContentHint(),
-          activeWorkspaceId: getActiveWorkspaceIdHint(),
+      viewedReader: activeExtensionAiContext(),
+      activeWorkspaceId: getActiveWorkspaceIdHint(),
       // Attached playbook (AI v3.2 T3) rides re-runs too, for continuity.
       charterId: effectiveCharterId,
       charterDetached,

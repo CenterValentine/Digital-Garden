@@ -1,5 +1,5 @@
 ---
-status: building — R0, R1, R2 and the R4 imports/integrations built 2026-09-29 on `claude/inspiring-franklin-2g7h8l` (see §11). Owner must apply the staged reader migration. R3 (Scriptures — LDS standard works) built 2026-09-30, see SCRIPTURES-INTEGRATION-PLAN.md §11 (its schema is staged separately). Research is a menu stub.
+status: built — R0–R2 and R4 imports (2026-09-29), R3 Scriptures merged (PR #274), Research V1.0 slice 1 merged (PR #307, 2026-10-20), Research V1.0 + V1.1 built 2026-10-21 (RESEARCH-READER-PLAN.md §10). Open: flashcards from highlights, speed-reader EPUB, CSP for /content.
 created: 2026-09-29
 supersedes_in_part: SCRIPTURES-INTEGRATION-PLAN.md §4.4 and §5.1 (the scripture reader and its highlight store move here; the corpus, references and citation index stay there)
 ---

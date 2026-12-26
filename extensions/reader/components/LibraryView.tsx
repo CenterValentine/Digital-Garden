@@ -330,7 +330,7 @@ function FindBooks({ sources }: { sources: BookSourceInfo[] }) {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Title, author or subject"
-            className="h-9 w-full rounded border border-black/10 bg-transparent pl-8 pr-2 text-sm dark:border-white/10"
+            className="h-9 w-full rounded border border-black/10 bg-transparent pl-8 pr-2 text-sm placeholder:text-muted-foreground dark:border-white/10"
           />
         </div>
         <button
@@ -559,7 +559,7 @@ function Catalogs({
               placeholder={loginFor.requiresLogin.usernameLabel}
               value={login.username}
               onChange={(event) => setLogin({ ...login, username: event.target.value })}
-              className="h-8 rounded border border-black/10 bg-transparent px-2 text-xs dark:border-white/10"
+              className="h-8 rounded border border-black/10 bg-transparent px-2 text-xs placeholder:text-muted-foreground dark:border-white/10"
             />
             <input
               type="password"
@@ -567,7 +567,7 @@ function Catalogs({
               placeholder={loginFor.requiresLogin.passwordLabel ?? "Password"}
               value={login.password}
               onChange={(event) => setLogin({ ...login, password: event.target.value })}
-              className="h-8 rounded border border-black/10 bg-transparent px-2 text-xs dark:border-white/10"
+              className="h-8 rounded border border-black/10 bg-transparent px-2 text-xs placeholder:text-muted-foreground dark:border-white/10"
             />
           </div>
           <div className="flex gap-2">
@@ -627,20 +627,20 @@ function Catalogs({
             placeholder="Catalog URL"
             value={form.url}
             onChange={(event) => setForm({ ...form, url: event.target.value })}
-            className="h-8 rounded border border-black/10 bg-transparent px-2 text-xs dark:border-white/10 sm:col-span-2"
+            className="h-8 rounded border border-black/10 bg-transparent px-2 text-xs placeholder:text-muted-foreground dark:border-white/10 sm:col-span-2"
           />
           <input
             placeholder="Name (optional)"
             value={form.name}
             onChange={(event) => setForm({ ...form, name: event.target.value })}
-            className="h-8 rounded border border-black/10 bg-transparent px-2 text-xs dark:border-white/10 sm:col-span-2"
+            className="h-8 rounded border border-black/10 bg-transparent px-2 text-xs placeholder:text-muted-foreground dark:border-white/10 sm:col-span-2"
           />
           <input
             placeholder="Username (optional)"
             autoComplete="off"
             value={form.username}
             onChange={(event) => setForm({ ...form, username: event.target.value })}
-            className="h-8 rounded border border-black/10 bg-transparent px-2 text-xs dark:border-white/10"
+            className="h-8 rounded border border-black/10 bg-transparent px-2 text-xs placeholder:text-muted-foreground dark:border-white/10"
           />
           <input
             type="password"
@@ -648,7 +648,7 @@ function Catalogs({
             autoComplete="new-password"
             value={form.password}
             onChange={(event) => setForm({ ...form, password: event.target.value })}
-            className="h-8 rounded border border-black/10 bg-transparent px-2 text-xs dark:border-white/10"
+            className="h-8 rounded border border-black/10 bg-transparent px-2 text-xs placeholder:text-muted-foreground dark:border-white/10"
           />
         </div>
         <button

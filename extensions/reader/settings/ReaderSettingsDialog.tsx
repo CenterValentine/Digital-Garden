@@ -3,6 +3,7 @@
 import { SettingSection } from "@/components/settings/ui";
 import { ConnectionsPanel, ImportPanel } from "../components/IntegrationsPanel";
 import { ScriptureCatalog } from "../components/ScriptureCatalog";
+import { InstitutionSettings } from "../components/research/InstitutionSettings";
 import { useReaderPreferences, type ReaderFlow, type ReaderTheme } from "../state/reader-store";
 
 const THEMES: ReaderTheme[] = ["system", "light", "sepia", "dark"];
@@ -68,6 +69,13 @@ export default function ReaderSettingsDialog() {
         description="Bring-your-own tokens, stored encrypted. Kindle, Apple Books and Google Play books are copy-protected and have no reading API — their highlights come in through Readwise or the Kindle clippings file."
       >
         <ConnectionsPanel />
+      </SettingSection>
+
+      <SettingSection
+        title="Your library"
+        description="Your institution's link resolver and proxy, for papers you can't read free: Research offers “Find it at your library” beside them. Links only — your library login stays in your browser."
+      >
+        <InstitutionSettings />
       </SettingSection>
 
       <SettingSection title="Import highlights">

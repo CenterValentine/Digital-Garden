@@ -1,5 +1,5 @@
 /**
- * PATCH  /api/reader/annotations/[id] { color?, body? }
+ * PATCH  /api/reader/annotations/[id] { color?, body?, locator? }
  * DELETE /api/reader/annotations/[id]
  */
 

@@ -82,6 +82,18 @@ export function normalizeS2(raw: string): string | null {
   return /^[0-9a-f]{40}$/.test(value) ? value : null;
 }
 
+/** OpenReview forum / note id ("qpMTsfu7Cx"); case-sensitive, so kept as-is. */
+export function normalizeOpenReview(raw: string): string | null {
+  const value = raw.trim().replace(/^openreview:\s*/i, "");
+  return /^[A-Za-z0-9_-]{8,16}$/.test(value) ? value : null;
+}
+
+/** CORE work id (digits). */
+export function normalizeCore(raw: string): string | null {
+  const value = raw.trim().replace(/^core:\s*/i, "");
+  return /^\d{1,12}$/.test(value) ? String(Number(value)) : null;
+}
+
 /** ISBN → ISBN-13 digits, checksum-validated (ISBN-10 is converted). */
 export function normalizeIsbn(raw: string): string | null {
   const value = raw.trim().replace(/^isbn(-1[03])?:?\s*/i, "").replace(/[\s-]/g, "").toUpperCase();
@@ -194,6 +206,8 @@ const NORMALIZERS: Partial<Record<IdentifierScheme, (raw: string) => string | nu
   patent: normalizePatent,
   openalex: normalizeOpenAlex,
   s2: normalizeS2,
+  openreview: normalizeOpenReview,
+  core: normalizeCore,
   url: normalizeUrl,
 };
 
@@ -239,9 +253,19 @@ export function identifiersFromUrl(raw: string): WorkIdentifier[] {
   else if (host === "openalex.org" || host === "api.openalex.org") add("openalex", normalizeOpenAlex(path.split("/").pop() ?? ""));
   else if (host === "semanticscholar.org" || host === "api.semanticscholar.org") {
     add("s2", normalizeS2(path.split("/").pop() ?? ""));
+  } else if (host === "openreview.net") {
+    // /forum?id=…, /pdf?id=… — the id is in the query, not the path.
+    add("openreview", normalizeOpenReview(parsed.searchParams.get("id") ?? ""));
+  } else if (host === "core.ac.uk") {
+    // Only work pages: /download/… and /outputs/… carry OUTPUT ids, a different number.
+    const work = path.match(/^\/works\/(\d+)/);
+    if (work) add("core", normalizeCore(work[1]));
   } else if (host === "courtlistener.com") {
     const opinion = path.match(/\/opinion\/(\d+)\//);
     if (opinion) add("courtlistener", `opinion/${opinion[1]}`);
+  } else if (host === "federalregister.gov") {
+    const document = path.match(/^\/(?:documents\/\d{4}\/\d{2}\/\d{2}|d)\/(\d{4}-\d{4,6})/);
+    if (document) add("fr", document[1]);
   } else if (host === "ecfr.gov") {
     const title = path.match(/title-(\d+)/);
     const section = path.match(/section-(\d+(?:\.\d+[a-z]?)?)/i);
@@ -252,6 +276,16 @@ export function identifiersFromUrl(raw: string): WorkIdentifier[] {
   if (!found.some((id) => id.scheme === "doi")) {
     const embedded = path.match(/(10\.\d{4,9}\/[^\s?#]+)/);
     if (embedded) add("doi", normalizeDoi(embedded[1].replace(/\/(full|abstract|pdf|epdf)$/i, "")));
+  }
+  // …or in the query (PLOS `?id=10.1371/…`, many journal platforms `?doi=…`).
+  if (!found.some((id) => id.scheme === "doi")) {
+    for (const value of parsed.searchParams.values()) {
+      const embedded = value.match(/^(?:doi:)?(10\.\d{4,9}\/\S+)$/i);
+      if (embedded) {
+        add("doi", normalizeDoi(embedded[1]));
+        break;
+      }
+    }
   }
 
   found.push({ scheme: "url", value: url });

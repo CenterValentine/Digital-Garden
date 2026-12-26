@@ -118,6 +118,37 @@ export async function suggestLinkAnchors(
   }
 }
 
+/**
+ * Link targets that don't exist yet, offered from what's typed after `[[`
+ * (a pasted DOI → "Add paper: …"). `create` runs only when the item is
+ * picked, and returns the node to link to (or null when it couldn't be made;
+ * the menu then inserts the title as plain text).
+ */
+export interface LinkTargetCreation {
+  key: string;
+  title: string;
+  /** Second line: what picking it does ("Add paper → Spices", "In your library"). */
+  detail?: string;
+  create: () => Promise<{ id: string; title: string } | null>;
+}
+
+export type LinkTargetCreator = (query: string) => Promise<LinkTargetCreation[] | null>;
+
+let activeCreator: LinkTargetCreator | null = null;
+
+export function setLinkTargetCreator(creator: LinkTargetCreator | null): void {
+  activeCreator = creator;
+}
+
+export async function suggestLinkTargets(query: string): Promise<LinkTargetCreation[]> {
+  if (!activeCreator) return [];
+  try {
+    return (await activeCreator(query)) ?? [];
+  } catch {
+    return [];
+  }
+}
+
 /** Clip a label for storage on the link (it's a label, not the source of truth). */
 export function clipAnchorLabel(text: string, max = 80): string {
   const clean = text.replace(/\s+/g, " ").trim();

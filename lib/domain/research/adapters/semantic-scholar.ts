@@ -101,7 +101,7 @@ export function candidateFromS2(paper: S2Paper, rank?: number): WorkCandidate {
       .filter((name): name is string => Boolean(name))
       .map((name) => ({ name })),
     year: paper.year ?? null,
-    venue: paper.journal?.name || paper.venue || null,
+    venue: plainText(paper.journal?.name || paper.venue),
     abstract: plainText(paper.abstract),
     tldr: plainText(paper.tldr?.text),
     copies: pdf

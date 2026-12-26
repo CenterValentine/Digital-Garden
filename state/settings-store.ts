@@ -49,6 +49,7 @@ interface SettingsStore extends UserSettings {
   setFlashcardSettings: (flashcards: Partial<NonNullable<UserSettings["flashcards"]>>) => Promise<void>;
   setNotificationsSettings: (notifications: Partial<NonNullable<UserSettings["notifications"]>>) => Promise<void>;
   setStudioSettings: (studio: Partial<NonNullable<UserSettings["studio"]>>) => Promise<void>;
+  setResearchSettings: (research: Partial<NonNullable<UserSettings["research"]>>) => Promise<void>;
   setLinksSettings: (links: Partial<NonNullable<UserSettings["links"]>>) => Promise<void>;
   setAgentAccessSettings: (agentAccess: NonNullable<UserSettings["agentAccess"]>) => Promise<void>;
 }
@@ -124,6 +125,7 @@ export const useSettingsStore = create<SettingsStore>()(
               flashcards: current.flashcards,
               notifications: current.notifications,
               studio: current.studio,
+              research: current.research,
               links: current.links,
               agentAccess: current.agentAccess,
             };
@@ -318,6 +320,19 @@ export const useSettingsStore = create<SettingsStore>()(
           hasPendingChanges: true,
         }));
         await get().saveToBackend();
+      },
+
+      setResearchSettings: async (research) => {
+        set((state) => ({
+          research: {
+            ...state.research,
+            ...research,
+          },
+          hasPendingChanges: true,
+        }));
+        // Scoped, like links and ai: send ONLY the delta so a stale tab's
+        // whole-snapshot save can't resurrect an older institution.
+        await get().saveToBackend({ research } as Partial<UserSettings>);
       },
 
       setLinksSettings: async (links) => {

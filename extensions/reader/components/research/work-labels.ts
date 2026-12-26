@@ -94,8 +94,44 @@ export function typeTone(type: string): WorkTone {
 
 /** Inline style for the tone: `--work-tone` drives the rail, chip and ring. */
 export function toneStyle(tone: WorkTone): CSSProperties {
-  return { "--work-tone": `var(--intent-${tone})` } as CSSProperties;
+  return {
+    "--work-tone": `var(--intent-${tone})`,
+    // The tone as TEXT: pulled toward the theme's foreground so it stays readable
+    // on the glass in both themes (the raw intent colours measure ~2–3:1).
+    "--work-tone-text": `color-mix(in srgb, var(--intent-${tone}) 50%, var(--foreground))`,
+  } as CSSProperties;
 }
+
+/**
+ * Text colours for the Research tab. Secondary text is the theme's SOLID
+ * `--muted-foreground`, never the foreground at reduced opacity: a translucent
+ * colour is a different colour on every surface it lands on, so no single
+ * contrast number covers it (foreground/70 measures 3.1:1 on Classic's dark
+ * page). `--muted-foreground` is checked on the page, card, popover and muted
+ * grounds in both modes by `pnpm palettes:check`.
+ */
+export const TEXT_2 = "text-muted-foreground";
+export const TEXT_3 = "text-muted-foreground";
+/**
+ * Text straight on the pane background (not on a glass card or the header band).
+ * The dark pane is a mid slate where even full-strength foreground is only ~4.9:1,
+ * so there is no room for transparency: full foreground, nothing less.
+ */
+export const TEXT_PANE = "text-foreground";
+
+/** The one quiet button (Add, Follow, …): visible at rest, tinted on hover. */
+export const BTN_2 =
+  "inline-flex h-7 shrink-0 select-none items-center justify-center gap-1.5 rounded-full border border-foreground/25 bg-foreground/[0.06] px-3 text-xs font-medium text-foreground transition-colors hover:bg-foreground/[0.12] disabled:opacity-50 dark:bg-black/25 dark:hover:bg-black/40";
+
+/**
+ * Action fill (Ask, Open brief, submit). `primary-fill` is the fill token: it is
+ * already dark enough for its white label in both themes, which the palette gate
+ * checks. Do NOT derive a fill from `--primary` (the text token): when the dark
+ * text color was lightened for reading, a 66% mix of it stopped being a usable
+ * fill (6.15:1 -> 3.36:1). Hover darkens, so contrast can only rise.
+ */
+export const ACTION =
+  "bg-primary-fill text-primary-foreground transition-[filter] hover:brightness-90";
 
 export const RETRACTION_LABELS: Record<string, string> = {
   retracted: "Retracted",

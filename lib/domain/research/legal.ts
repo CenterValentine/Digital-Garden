@@ -1,9 +1,10 @@
 /**
- * Legal citations in V1.0 (RESEARCH-READER-PLAN.md §7.1 — the Law stub).
+ * Legal citation links (RESEARCH-READER-PLAN.md §7.1).
  *
- * Until the Law pack (V1.1) resolves them through CourtListener / eCFR, a
- * pasted case citation, CFR or USC section becomes a link node to where it
- * can be read, typed so the Law pack can upgrade it in place later.
+ * The Law pack (V1.1) resolves cases through CourtListener and CFR sections
+ * through eCFR; this is the fallback for what no source describes — a US
+ * Code section (no section API), or a reporter CourtListener lacks — which
+ * becomes a typed link node to where it can be read.
  */
 
 import { formatCaseCitation } from "./identifiers";

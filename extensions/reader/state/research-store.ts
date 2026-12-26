@@ -57,6 +57,12 @@ interface ResearchState {
   targetParentId: string | null;
   /** Research nodes open in the reader, by content id — the sidebar's Work view reads these. */
   openWorks: Record<string, ResearchWorkNodeDto>;
+  /** Screening proposals for the current results, by Work key (never persisted). */
+  verdicts: Record<string, { verdict: "include" | "exclude" | "maybe"; reason: string }>;
+  screenCriteria: string;
+  hideExcluded: boolean;
+  setVerdicts: (criteria: string, verdicts: ResearchState["verdicts"]) => void;
+  setHideExcluded: (hide: boolean) => void;
 
   setScope: (scope: string) => void;
   toggleSource: (source: string, on: boolean, defaultOn: boolean) => void;
@@ -95,6 +101,11 @@ export const useResearchStore = create<ResearchState>()(
       saved: {},
       targetParentId: null,
       openWorks: {},
+      verdicts: {},
+      screenCriteria: "",
+      hideExcluded: false,
+      setVerdicts: (screenCriteria, verdicts) => set((state) => ({ screenCriteria, verdicts: { ...state.verdicts, ...verdicts } })),
+      setHideExcluded: (hideExcluded) => set({ hideExcluded }),
 
       setScope: (scope) => set({ scope }),
       toggleSource: (source, on, defaultOn) =>
@@ -116,7 +127,8 @@ export const useResearchStore = create<ResearchState>()(
           link: null,
           reports: {},
           // "More results" keeps the Works and cursors already shown.
-          ...(append ? {} : { works: [], cursors: {}, selectedKey: null }),
+          // A new search starts unscreened.
+          ...(append ? {} : { works: [], cursors: {}, selectedKey: null, verdicts: {}, hideExcluded: false }),
         }),
       receiveWorks: (works, append, previous) =>
         set(() => {

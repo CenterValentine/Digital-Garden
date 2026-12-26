@@ -36,6 +36,11 @@ import {
   DATA_TOOL_METADATA as _DATA_TOOL_METADATA,
   type DataToolId as _DataToolId,
 } from "./data-metadata";
+import {
+  PAPER_TOOL_IDS as _PAPER_TOOL_IDS,
+  PAPER_TOOL_METADATA as _PAPER_TOOL_METADATA,
+  type PaperToolId as _PaperToolId,
+} from "./paper-metadata";
 
 /**
  * Tool IDs for the base tools.
@@ -232,6 +237,11 @@ export const DATA_TOOL_IDS = _DATA_TOOL_IDS;
 export const DATA_TOOL_METADATA = _DATA_TOOL_METADATA;
 export type DataToolId = _DataToolId;
 
+// Re-export research paper tool metadata (RESEARCH-READER-PLAN §8)
+export const PAPER_TOOL_IDS = _PAPER_TOOL_IDS;
+export const PAPER_TOOL_METADATA = _PAPER_TOOL_METADATA;
+export type PaperToolId = _PaperToolId;
+
 /** All tool IDs (base + editor + flashcards + workflows) for settings UI */
 export const ALL_TOOL_IDS = [
   ...BASE_TOOL_IDS,
@@ -241,6 +251,7 @@ export const ALL_TOOL_IDS = [
   ..._WORKSPACE_TOOL_IDS,
   ..._ORGANIZING_TOOL_IDS,
   ..._DATA_TOOL_IDS,
+  ..._PAPER_TOOL_IDS,
 ] as const;
 
 /**
@@ -293,6 +304,7 @@ export const ALL_TOOL_METADATA: Record<
   ..._WORKSPACE_TOOL_METADATA,
   ..._ORGANIZING_TOOL_METADATA,
   ..._DATA_TOOL_METADATA,
+  ..._PAPER_TOOL_METADATA,
 };
 
 /**
@@ -342,5 +354,11 @@ export const TOOL_GROUPS: ReadonlyArray<{
     description:
       "Reading and appending rows in databases mentioned in the chat. Reads are sized in tokens and ask for approval above your threshold; writes are append-only.",
     ids: _DATA_TOOL_IDS,
+  },
+  {
+    label: "Papers",
+    description:
+      "Searching scholarly sources, reading open full texts, following citations, and adding papers to your tree — the Research tab's reach, for the AI.",
+    ids: _PAPER_TOOL_IDS,
   },
 ];

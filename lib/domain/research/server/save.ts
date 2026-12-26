@@ -268,24 +268,7 @@ export async function saveWork(input: SaveWorkInput): Promise<SaveWorkResult> {
 
   // Upsert: a checksum-deduped file node (the same PDF uploaded by hand) may
   // already carry metadata.
-  const meta = {
-      workKey: work.key,
-      identifierKeys: identifierKeys(work.identifiers).filter((key) => !key.startsWith("url:")),
-      type: work.type,
-      title: work.title.slice(0, 1000),
-      authors: work.authors.map((author) => author.name).slice(0, 200),
-      year: work.year,
-      venue: work.venue?.slice(0, 500) ?? null,
-      abstract: work.abstract,
-      identifiers: work.identifiers as unknown as Prisma.InputJsonValue,
-      face: work.face as unknown as Prisma.InputJsonValue,
-      license: work.license?.slice(0, 60) ?? null,
-      copyPolicy,
-      copyUrl,
-      retraction: (work.retraction ?? undefined) as unknown as Prisma.InputJsonValue | undefined,
-      sourceAdapter: (input.sourceAdapter ?? "search").slice(0, 80),
-      provenance: work.provenance,
-  };
+  const meta = workMetaFields(work, copyPolicy, copyUrl, input.sourceAdapter ?? "search");
   await prisma.workMeta.upsert({
     where: { contentId },
     create: { contentId, ownerId, ...meta },
@@ -294,6 +277,88 @@ export async function saveWork(input: SaveWorkInput): Promise<SaveWorkResult> {
   await placeExistingRow({ ownerId, rowId: contentId, parentId, placement: input.placement ?? "top" });
 
   return { contentId, openId: contentId, title: work.title, parentId, duplicate: false, copyPolicy, kind: "node", folderTitle: await folderTitleOf(ownerId, parentId) };
+}
+
+/** The WorkMeta columns for a Work (shared by every save path). */
+function workMetaFields(work: Work, copyPolicy: CopyPolicy, copyUrl: string | null, sourceAdapter: string) {
+  return {
+    workKey: work.key,
+    identifierKeys: identifierKeys(work.identifiers).filter((key) => !key.startsWith("url:")),
+    type: work.type,
+    title: work.title.slice(0, 1000),
+    authors: work.authors.map((author) => author.name).slice(0, 200),
+    year: work.year,
+    venue: work.venue?.slice(0, 500) ?? null,
+    abstract: work.abstract,
+    identifiers: work.identifiers as unknown as Prisma.InputJsonValue,
+    face: work.face as unknown as Prisma.InputJsonValue,
+    license: work.license?.slice(0, 60) ?? null,
+    copyPolicy,
+    copyUrl,
+    retraction: (work.retraction ?? undefined) as unknown as Prisma.InputJsonValue | undefined,
+    sourceAdapter: sourceAdapter.slice(0, 80),
+    provenance: work.provenance,
+  };
+}
+
+export interface SaveDescribedResult {
+  contentId: string | null;
+  /** "created", "duplicate" (already saved — new identifiers were added to it), or "skipped". */
+  outcome: "created" | "duplicate" | "skipped";
+  reason?: string;
+}
+
+/**
+ * Save a Work exactly as an import describes it — a citation file, a Zotero
+ * item — without asking the sources (a 500-entry library must not cost 2,000
+ * source calls). It lands as a link node; opening it later resolves the
+ * identifiers once and upgrades it to an on-demand copy when one exists
+ * (`work.ts`). An already-saved Work isn't duplicated: the import's
+ * identifiers (a Zotero key) are added to it, so the next sync recognises it.
+ */
+export async function saveDescribedWork(input: {
+  ownerId: string;
+  work: Work;
+  /** An already-resolved folder id (null = top level). */
+  folderId: string | null;
+  sourceAdapter: string;
+  /** An on-demand copy the import knows about (a Zotero attachment). */
+  copyUrl?: string | null;
+}): Promise<SaveDescribedResult> {
+  const { ownerId, work } = input;
+  const existing = await findSavedWorks(ownerId, work);
+  if (existing.length) {
+    await addIdentifiersTo(ownerId, existing[0].contentId, work);
+    return { contentId: existing[0].contentId, outcome: "duplicate" };
+  }
+  const url = linkUrlOf(work, null);
+  if (!url) return { contentId: null, outcome: "skipped", reason: "no DOI or link" };
+  const contentId = await createLinkNode(ownerId, input.folderId, work, url);
+  const copyPolicy: CopyPolicy = input.copyUrl ? "on-demand" : "link";
+  await prisma.workMeta.create({
+    data: { contentId, ownerId, ...workMetaFields(work, copyPolicy, input.copyUrl ?? null, input.sourceAdapter) },
+  });
+  await placeExistingRow({ ownerId, rowId: contentId, parentId: input.folderId, placement: "bottom" });
+  return { contentId, outcome: "created" };
+}
+
+/** Fold a Work's identifiers into an existing WorkMeta (keys + the identifiers map). */
+export async function addIdentifiersTo(ownerId: string, contentId: string, work: Pick<Work, "identifiers">): Promise<void> {
+  const meta = await prisma.workMeta.findFirst({ where: { contentId, ownerId }, select: { identifierKeys: true, identifiers: true } });
+  if (!meta) return;
+  const keys = identifierKeys(work.identifiers).filter((key) => !key.startsWith("url:"));
+  const missing = keys.filter((key) => !meta.identifierKeys.includes(key));
+  if (!missing.length) return;
+  const identifiers = { ...((meta.identifiers ?? {}) as Record<string, string[]>) };
+  for (const key of missing) {
+    const parsed = parseIdentifierKey(key);
+    if (!parsed) continue;
+    identifiers[parsed.scheme] = [...new Set([...(identifiers[parsed.scheme] ?? []), parsed.value])];
+  }
+  await prisma.workMeta.update({
+    where: { contentId },
+    data: { identifierKeys: [...meta.identifierKeys, ...missing], identifiers: identifiers as unknown as Prisma.InputJsonValue },
+  });
 }
 
 /**

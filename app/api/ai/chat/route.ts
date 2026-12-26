@@ -241,6 +241,7 @@ import { createEditorTools } from "@/lib/domain/ai/tools";
 import { createFlashcardTools } from "@/lib/domain/ai/tools";
 import { createWorkflowTools } from "@/lib/domain/ai/tools";
 import { createDataTools } from "@/lib/domain/ai/tools";
+import { createPaperTools } from "@/lib/domain/ai/tools";
 import { createWorkspaceTools } from "@/lib/domain/ai/tools/workspace-tools";
 import { createOrganizingTools } from "@/lib/domain/ai/tools/organizing-tools";
 import { workspacePromptHint } from "@/lib/domain/ai/tools/workspace-tools-pure";
@@ -322,7 +323,7 @@ import type {
 import { renderCharterSection } from "@/lib/domain/ai/charters/render";
 import { CHARTER_SCHEMA_PREFLIGHT } from "@/lib/domain/ai/charters/schema-preflight";
 import { collectColumnLinkIds, parseColumnAnchor } from "@/lib/domain/data/column-anchor";
-import { onlyUuids } from "@/lib/domain/content/uuid";
+import { isUuid, onlyUuids } from "@/lib/domain/content/uuid";
 import { describeLinkedColumns } from "@/lib/domain/data/server/column-links";
 import { describeHeldContent } from "@/lib/domain/ai-context/holds-index";
 import { resolveCharterLinks } from "@/lib/domain/ai/charters/references";
@@ -579,7 +580,11 @@ export async function POST(request: Request) {
       const messages: UIMessage[] = warmOnly
         ? trimToLastStepStart(body.messages ?? [])
         : (body.messages ?? []);
-      const contentId: string | undefined = body.contentId;
+      // Only a real node binds the chat. Extension tabs ("reader:library",
+      // "reader:scripture/<corpus>") have no ContentNode — their context
+      // arrives as `viewedReader` instead — and every uuid filter downstream
+      // (charters, mentions, associations, output placement) would throw on them.
+      const contentId: string | undefined = isUuid(body.contentId) ? body.contentId : undefined;
 
       if (!Array.isArray(messages) || messages.length === 0) {
         return Response.json(
@@ -1618,6 +1623,9 @@ export async function POST(request: Request) {
         // Databases (plan Phase 6): read paged + bounded, write append-only;
         // jurisdiction is the conversation's associations, checked in-tool.
         ...createDataTools(toolCtx),
+        // Scholarly papers (research reader): the Research tab's search,
+        // full text, connections and save, through the same service.
+        ...createPaperTools(toolCtx),
         // Workspaces: which exist, open content in one, keep descriptions current.
         // open_content is absent when the user turned AI opening off.
         ...createWorkspaceTools({
@@ -2315,7 +2323,9 @@ export async function POST(request: Request) {
                 .filter(
                   (node) =>
                     (node.contentType === "file" &&
-                      isBookMimeType(node.filePayload?.mimeType)) ||
+                      (isBookMimeType(node.filePayload?.mimeType) ||
+                        // A saved paper stored as a PDF: its research capsule.
+                        node.filePayload?.mimeType === "application/pdf")) ||
                     // Library books kept as links (no free download);
                     // the capsule returns null for ordinary links.
                     node.contentType === "external",
@@ -3015,6 +3025,19 @@ export async function POST(request: Request) {
             }
           : null;
 
+      // What an extension viewer says is open beside the chat (the reader:
+      // book + chapter, scripture chapter, a paper, the Research search). The
+      // user's own app state, but it may quote third-party text — fenced as data.
+      const rawViewedReader = body.viewedReader;
+      const viewedReaderHint =
+        rawViewedReader &&
+        typeof rawViewedReader === "object" &&
+        typeof rawViewedReader.title === "string" &&
+        typeof rawViewedReader.summary === "string" &&
+        rawViewedReader.summary.trim()
+          ? { title: rawViewedReader.title.slice(0, 300), summary: rawViewedReader.summary.slice(0, 6_000) }
+          : null;
+
       const toolsActive = advertised.size > 0;
       const validatedPlaybookId = attachedCharterResolved
         ? explicitPlaybookId
@@ -3256,6 +3279,7 @@ export async function POST(request: Request) {
         hasDatabaseTools: isOffered("describe_database"),
         toolMenu: toolMenu ?? undefined,
         viewedContentHint,
+        viewedReaderHint,
         workspaceHint,
         // Runtime identity (v3.1): what this turn is ACTUALLY served by,
         // from live routing — so the model self-identifies from ground

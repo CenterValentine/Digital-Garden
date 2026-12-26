@@ -1,6 +1,6 @@
 "use client";
 
-import type { LinkAnchorLister, LinkAnchorSuggester } from "@/lib/domain/content/link-anchor";
+import type { LinkAnchorLister, LinkAnchorSuggester, LinkTargetCreator } from "@/lib/domain/content/link-anchor";
 import { createElement, useMemo } from "react";
 import type { ComponentType, ReactNode } from "react";
 import type { Extensions } from "@tiptap/core";
@@ -16,6 +16,7 @@ import { useExtensionActivationStore } from "@/state/extension-activation-store"
 import { useContentSidebarClaims } from "./content-sidebar";
 import type {
   ExtensionActionNavItem,
+  ExtensionAiContext,
   ExtensionContentSidebarPanel,
   ExtensionContentViewerMatch,
   ExtensionCreateMenuItem,
@@ -214,6 +215,16 @@ export const suggestExtensionLinkAnchors: LinkAnchorSuggester = async (query) =>
   return results.flatMap((items) => items ?? []);
 };
 
+/** Link targets every enabled extension can create from the typed text (`[[10.1371/…`). */
+export const suggestExtensionLinkTargets: LinkTargetCreator = async (query) => {
+  const results = await Promise.all(
+    getClientEnabledExtensionRuntimes().map((runtime) =>
+      runtime.linkTargetCreators?.(query).catch(() => null) ?? Promise.resolve(null)
+    )
+  );
+  return results.flatMap((items) => items ?? []);
+};
+
 /**
  * Resolve a synthetic content id (e.g. `reader:library`) to the content type
  * its owning enabled extension declared. Null for ordinary ContentNode ids.
@@ -226,6 +237,28 @@ export function resolveExtensionVirtualContentType(
       contentId.startsWith(entry.prefix)
     );
     if (match) return match.contentType;
+  }
+  return null;
+}
+
+/** What the owning enabled extension says the AI should know is open for `contentId`. */
+export function resolveExtensionAiContext(contentId: string): ExtensionAiContext | null {
+  for (const runtime of getClientEnabledExtensionRuntimes()) {
+    try {
+      const answer = runtime.aiContext?.(contentId);
+      if (answer?.summary.trim()) return answer;
+    } catch {
+      // A context hint is a nicety: never let it break a send.
+    }
+  }
+  return null;
+}
+
+/** A virtual tab's title from the extension that owns its prefix (null = not virtual / no answer). */
+export function resolveExtensionVirtualTitle(contentId: string): string | null {
+  for (const runtime of getClientEnabledExtensionRuntimes()) {
+    const match = runtime.virtualContent?.find((entry) => contentId.startsWith(entry.prefix));
+    if (match) return match.title?.(contentId) ?? null;
   }
   return null;
 }

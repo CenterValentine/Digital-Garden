@@ -127,10 +127,16 @@ export const readerApi = {
     color?: string | null;
     body?: string | null;
   }) => call<{ annotation: ReaderAnnotationDto }>("/api/reader/annotations", json("POST", input)),
-  updateAnnotation: (id: string, input: { color?: string | null; body?: string | null }) =>
+  updateAnnotation: (id: string, input: { color?: string | null; body?: string | null; locator?: ReaderLocator }) =>
     call<{ annotation: ReaderAnnotationDto }>(`/api/reader/annotations/${id}`, json("PATCH", input)),
   deleteAnnotation: (id: string) =>
     call<{ deleted: true }>(`/api/reader/annotations/${id}`, { method: "DELETE" }),
+  /** The highlight as a row in the Claims database beside its book or paper. */
+  sendToClaims: (id: string) =>
+    call<{ tableId: string; rowId: string; status: "created" | "updated"; tableCreated: boolean; folderTitle: string | null }>(
+      `/api/reader/annotations/${id}/claim`,
+      { method: "POST" }
+    ),
   sendToNote: (id: string) =>
     call<{ noteContentId: string; created: boolean }>(
       `/api/reader/annotations/${id}/send-to-note`,

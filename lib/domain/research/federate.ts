@@ -97,7 +97,7 @@ export async function federatedSearch(input: FederatedSearchInput): Promise<{ wo
         const page = await withTimeout(adapter.search!(input.query, input.ctx, input.cursors?.[source]), timeoutMs);
         candidates.push(...page.candidates);
         report({ status: "ok", count: page.candidates.length, total: page.total, next: page.next });
-        emit({ type: "works", works: mergeCandidates(candidates) });
+        emit({ type: "works", works: mergeCandidates(candidates, { query: input.query.text }) });
       } catch (error) {
         report({
           status: error instanceof SourceTimeout ? "timeout" : "error",
@@ -110,7 +110,7 @@ export async function federatedSearch(input: FederatedSearchInput): Promise<{ wo
     })
   );
 
-  return { works: mergeCandidates(candidates), reports };
+  return { works: mergeCandidates(candidates, { query: input.query.text }), reports };
 }
 
 export interface ResolveInput {

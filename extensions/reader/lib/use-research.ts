@@ -217,4 +217,4 @@ export async function addWorkToFolder(
   }
 }
 
-export const PAID_SOURCES = RESEARCH_SOURCES.filter((source) => !source.defaultOn);
+export const PAID_SOURCES = RESEARCH_SOURCES.filter((source) => source.access === "paid");

@@ -713,6 +713,18 @@ export interface ContentQuery {
   tags: string[];
   /** Content types to include (ANY of). Empty = notes only. */
   contentTypes: string[];
+  /** Only items in this folder (null/absent = anywhere). */
+  folderId?: string | null;
+  /** With `folderId`: its subfolders too. */
+  subtree?: boolean;
+  /**
+   * Only saved research Works, projected with their metadata (authors, year,
+   * venue, reading status, access) — the reader's "Papers" table
+   * (RESEARCH-READER-PLAN.md §2.3). Read from the WorkMeta side row.
+   */
+  works?: boolean;
+  /** Display only, filled on load: the scoped folder's title. */
+  folderTitle?: string | null;
 }
 
 export const DEFAULT_CONTENT_QUERY: ContentQuery = {

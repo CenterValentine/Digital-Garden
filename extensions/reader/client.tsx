@@ -2,6 +2,7 @@ import { toast } from "sonner";
 import type { ExtensionCreateMenuItem, ExtensionRuntime } from "@/lib/extensions/types";
 import {
   READER_DEFAULT_VIEWER_MIME_TYPES,
+  READER_MIME_TYPES,
   type BookMetaDto,
 } from "@/lib/domain/reader/types";
 import { useContentStore } from "@/state/content-store";
@@ -14,8 +15,11 @@ import { corpusIdFromTabId, SCRIPTURE_RESOURCE_TYPE, VERSE_ANCHOR_KIND, type Scr
 import { staticScriptureTable } from "@/lib/domain/scripture/tables";
 import { useContentAnchorStore } from "@/state/content-anchor-store";
 import { scriptureApi } from "./lib/api";
+import { researchApi } from "./lib/research-api";
 import { READER_SIDEBAR_SVG_PATH } from "./lib/sidebar";
+import { readerAiContext } from "./lib/ai-context";
 import { readerLinkAnchors } from "./lib/link-anchors";
+import { paperLinkTargets } from "./lib/paper-links";
 import { scriptureLinkSuggestions } from "./lib/scripture-links";
 import { placeShortcut } from "./lib/use-acquire";
 import {
@@ -30,7 +34,7 @@ import ReaderSettingsDialog from "./settings/ReaderSettingsDialog";
 import { useReaderBookshelf } from "./state/bookshelf-store";
 import { useReaderSession } from "./state/reader-store";
 import { useResearchStore } from "./state/research-store";
-import { RESEARCH_RESOURCE_TYPE } from "@/lib/domain/research/types";
+import { RESEARCH_QUERY_RESOURCE_TYPE, RESEARCH_RESOURCE_TYPE } from "@/lib/domain/research/types";
 
 /** Books listed directly in the "+" menu; the rest are one click away in the Library. */
 const SHELF_MENU_LIMIT = 12;
@@ -287,9 +291,39 @@ function readerMenu(): ExtensionCreateMenuItem[] {
           title: "Find papers, preprints and trials; paste a DOI, arXiv id or citation",
           onSelect: ({ parentId }) => openResearch(parentId),
         },
+        {
+          id: "new-reader-papers-table",
+          label: "Papers table",
+          iconName: "Table",
+          title: "A table of the papers saved in this folder and its subfolders — authors, year, venue, status",
+          onSelect: ({ parentId }) => void createPapersTable(parentId),
+        },
       ],
     },
   ];
+}
+
+async function createPapersTable(parentId: string | null) {
+  try {
+    const created = await withOptimisticTreeRow(
+      { title: "Papers", contentType: "data", parentId, place: "top" },
+      () => researchApi.papersTable(parentId),
+      (result) => result.contentId
+    );
+    useContentStore.getState().setSelectedContentId(created.contentId, { title: created.title, contentType: "data" });
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : "Couldn't create the table");
+  }
+}
+
+/** Names for the reader's virtual tabs when they open from a link (no node to read a title from). */
+function readerVirtualTitle(contentId: string): string | null {
+  if (contentId === READER_LIBRARY_CONTENT_ID) return "Library";
+  if (contentId === READER_RESEARCH_CONTENT_ID) return "Research";
+  const corpus = corpusIdFromTabId(contentId);
+  if (corpus) return useReaderBookshelf.getState().scriptures?.find((entry: ScriptureCorpusInfo) => entry.id === corpus)?.title ?? "Scriptures";
+  if (contentId.startsWith(READER_VIRTUAL_PREFIX)) return "Scriptures";
+  return null;
 }
 
 export const readerExtensionRuntime: ExtensionRuntime = {
@@ -302,12 +336,15 @@ export const readerExtensionRuntime: ExtensionRuntime = {
         (contentType === "external" && externalResourceType === SCRIPTURE_RESOURCE_TYPE) ||
         // Research works: link nodes the reader owns (lib/domain/research/server/save.ts).
         (contentType === "external" && externalResourceType === RESEARCH_RESOURCE_TYPE) ||
+        (contentType === "external" && externalResourceType === RESEARCH_QUERY_RESOURCE_TYPE) ||
         (contentType === "file" &&
           mimeType &&
-          READER_DEFAULT_VIEWER_MIME_TYPES.includes(mimeType))
+          // PDFs too: the reader's PDF view (marks, outline, search), with the
+          // browser's viewer one click away (EREADER-PLAN R4).
+          (READER_DEFAULT_VIEWER_MIME_TYPES.includes(mimeType) || mimeType === READER_MIME_TYPES.pdf))
     ),
   virtualContent: [
-    { prefix: READER_VIRTUAL_PREFIX, contentType: READER_VIRTUAL_CONTENT_TYPE },
+    { prefix: READER_VIRTUAL_PREFIX, contentType: READER_VIRTUAL_CONTENT_TYPE, title: readerVirtualTitle },
   ],
   // The reader's virtual tabs aren't content nodes: the Library, Research and
   // the scripture catalog can't be linked, moved or duplicated as content. A
@@ -318,6 +355,9 @@ export const readerExtensionRuntime: ExtensionRuntime = {
     const linkable = corpusIdFromTabId(contentId) !== null;
     return { copyLink: linkable, move: false, duplicate: false };
   },
+  // What the AI chat is told is open: the Research search, a scripture
+  // chapter, where the user is in a book or paper (lib/ai-context.ts).
+  aiContext: readerAiContext,
   contentSidebarPanel: {
     label: "Book",
     svgPath: READER_SIDEBAR_SVG_PATH,
@@ -328,6 +368,8 @@ export const readerExtensionRuntime: ExtensionRuntime = {
   linkAnchors: readerLinkAnchors,
   // `[[Alma 32:21` → a verse link straight from the typed reference.
   linkAnchorSuggestions: scriptureLinkSuggestions,
+  // `[[10.1371/…` → the paper: linked if saved, added and linked if not.
+  linkTargetCreators: paperLinkTargets,
   shellControllers: [ReaderBookshelfController],
   settingsDialog: ReaderSettingsDialog,
 };

@@ -43,7 +43,10 @@ export interface ReaderLocator {
 }
 
 export type ReaderAnnotationKind = "highlight" | "note" | "bookmark";
-export type ReaderAnnotationSource = "reader" | "kindle" | "readwise";
+export type ReaderAnnotationSource = "reader" | "kindle" | "readwise" | "zotero" | "hypothesis";
+
+/** Sources whose annotations mirror another system: shown and anchored, never edited here. */
+export const READ_ONLY_ANNOTATION_SOURCES: readonly ReaderAnnotationSource[] = ["zotero"];
 
 export const READER_HIGHLIGHT_COLORS = [
   "yellow",
@@ -248,12 +251,33 @@ export interface AcquireResult {
 
 // ── Integrations ────────────────────────────────────────────────────────────
 
-export type ReaderConnectionProvider = "readwise" | "hardcover" | "google-books";
+export type ReaderConnectionProvider =
+  | "readwise"
+  | "hardcover"
+  | "google-books"
+  // Research libraries (RESEARCH-READER-PLAN.md §7.4)
+  | "zotero"
+  | "hypothesis"
+  // Research source keys — the user's own quota (provider = catalog source id, server/context.ts)
+  | "semantic-scholar"
+  | "openalex"
+  | "pubmed"
+  | "core"
+  | "google-scholar"
+  | "courtlistener";
 
 export const READER_CONNECTION_PROVIDERS: readonly ReaderConnectionProvider[] = [
   "readwise",
   "hardcover",
   "google-books",
+  "zotero",
+  "hypothesis",
+  "semantic-scholar",
+  "openalex",
+  "pubmed",
+  "core",
+  "google-scholar",
+  "courtlistener",
 ];
 
 export interface ReaderConnectionDto {
@@ -262,6 +286,8 @@ export interface ReaderConnectionDto {
   lastSyncedAt: string | null;
   /** Masked token hint, e.g. "••••abcd". */
   hint: string | null;
+  /** The account the token belongs to, when the service says (Zotero username, Hypothesis user). */
+  account?: string | null;
 }
 
 export interface HighlightImportSummary {

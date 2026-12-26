@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import type {
   FoliateAnnotation,
+  FoliateBook,
   FoliateRelocateDetail,
   FoliateTocItem,
   FoliateView,
@@ -54,6 +55,7 @@ import {
   type MarkTone,
 } from "../lib/marks";
 import { BookDetailsPanel } from "./BookDetailsPanel";
+import { askAiAboutSelection } from "../lib/ask-ai";
 import { MarkPopover } from "./MarkPopover";
 import { ContentsView, ReaderBookSidebar } from "./ReaderBookSidebar";
 import { revealReaderSidebar } from "../lib/sidebar";
@@ -107,13 +109,28 @@ function readerLocFromUrl(): string | null {
   return new URLSearchParams(window.location.search).get("readerLoc");
 }
 
-export function BookReader({ contentId }: { contentId: string }) {
+/**
+ * A book the reader didn't load from a file: a research paper's reflowed
+ * full text as a synthetic foliate book (lib/synthetic-book.ts). Marks,
+ * progress and the sidebar work exactly as for a file; there is no BookMeta.
+ */
+export interface BookReaderSource {
+  title: string;
+  authors: string[];
+  /** Resolves to a foliate book object (sections, toc, resolveHref…). */
+  load: () => Promise<FoliateBook>;
+}
+
+export function BookReader({ contentId, source }: { contentId: string; source?: BookReaderSource }) {
   const targetKey = contentTargetKey(contentId);
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<FoliateView | null>(null);
   const annotationsRef = useRef<ReaderAnnotationDto[]>([]);
   const persistRef = useRef(true);
   const progressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Read once per open (the load effect keys on contentId); kept in a ref so
+  // a parent re-render with a new object doesn't reopen the book.
+  const sourceRef = useRef(source);
 
   const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -161,17 +178,24 @@ export function BookReader({ contentId }: { contentId: string }) {
     (async () => {
       let lastLocation = readerLocFromUrl();
       try {
-        const info = await readerApi.book(contentId);
-        if (cancelled) return;
-        setMeta(info.meta);
-        // The right sidebar's Book tab shows this book's details.
-        useReaderSession.getState().setSidebarSelection(contentId, { kind: "book", book: info.meta });
-        if (info.drmMessage) {
-          setErrorMessage(info.drmMessage);
-          setPhase("error");
-          return;
+        if (sourceRef.current) {
+          // A synthetic book: no BookMeta — just the saved position.
+          const { progress } = await readerApi.progress(targetKey);
+          if (cancelled) return;
+          lastLocation ??= progress?.locator.locations.cfi ?? null;
+        } else {
+          const info = await readerApi.book(contentId);
+          if (cancelled) return;
+          setMeta(info.meta);
+          // The right sidebar's Book tab shows this book's details.
+          useReaderSession.getState().setSidebarSelection(contentId, { kind: "book", book: info.meta });
+          if (info.drmMessage) {
+            setErrorMessage(info.drmMessage);
+            setPhase("error");
+            return;
+          }
+          lastLocation ??= info.progress?.locator.locations.cfi ?? null;
         }
-        lastLocation ??= info.progress?.locator.locations.cfi ?? null;
         const { annotations: saved } = await readerApi.annotations(targetKey);
         if (cancelled) return;
         setAnnotations(saved);
@@ -196,17 +220,22 @@ export function BookReader({ contentId }: { contentId: string }) {
       }
 
       try {
-        const response = await fetch(`/api/content/content/${contentId}/download?stream=true`, {
-          credentials: "include",
-        });
-        if (!response.ok) throw new Error(`Could not load the book file (${response.status})`);
-        const blob = await response.blob();
-        if (cancelled) return;
-
         const { makeBook } = await import("foliate-js/view.js");
         const { Overlayer } = await import("foliate-js/overlayer.js");
-        const book = await makeBook(new File([blob], "book", { type: blob.type }));
-        attachSanitizer(book.transformTarget);
+        let book: FoliateBook;
+        if (sourceRef.current) {
+          // Sections arrive already sanitized (synthetic-book.ts).
+          book = await sourceRef.current.load();
+        } else {
+          const response = await fetch(`/api/content/content/${contentId}/download?stream=true`, {
+            credentials: "include",
+          });
+          if (!response.ok) throw new Error(`Could not load the book file (${response.status})`);
+          const blob = await response.blob();
+          if (cancelled) return;
+          book = await makeBook(new File([blob], "book", { type: blob.type }));
+          attachSanitizer(book.transformTarget);
+        }
         if (cancelled) return;
 
         toneRef.current = themeTone(useReaderPreferences.getState().theme);
@@ -248,7 +277,9 @@ export function BookReader({ contentId }: { contentId: string }) {
               const range = selected.getRangeAt(0);
               const rect = range.getBoundingClientRect();
               const frame = doc.defaultView?.frameElement?.getBoundingClientRect();
-              const host = container.getBoundingClientRect();
+              // The popover is positioned inside the page area (container's offsetParent,
+              // which carries the page-turn gutters), not inside the view itself.
+              const host = (container.offsetParent ?? container).getBoundingClientRect();
               const startText = range.startContainer.textContent ?? "";
               const endText = range.endContainer.textContent ?? "";
               setSelection({
@@ -306,6 +337,13 @@ export function BookReader({ contentId }: { contentId: string }) {
         setToc(view.book.toc ?? []);
         await view.init({ lastLocation, showTextStart: !lastLocation });
         setPhase("ready");
+        // Imported marks (Kindle, Readwise) only know their quote: find them
+        // in the text once, draw them, and save the CFI so it sticks.
+        void anchorQuoteOnlyMarks(view, annotationsRef.current, () => cancelled, (id, locator) => {
+          annotationsRef.current = annotationsRef.current.map((item) => (item.id === id ? { ...item, locator } : item));
+          setAnnotations((current) => current.map((item) => (item.id === id ? { ...item, locator } : item)));
+          if (persistRef.current) void readerApi.updateAnnotation(id, { locator }).catch(() => undefined);
+        });
       } catch (error) {
         if (cancelled) return;
         setErrorMessage(error instanceof Error ? error.message : "Could not open this book");
@@ -653,7 +691,7 @@ export function BookReader({ contentId }: { contentId: string }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const title = meta?.title ?? "Book";
+  const title = meta?.title ?? source?.title ?? "Book";
 
   const openBook = useReaderSession((state) => state.openBooks[contentId] ?? null);
   const iconButton = "rounded p-1.5 hover:bg-black/5 dark:hover:bg-white/10";
@@ -699,8 +737,8 @@ export function BookReader({ contentId }: { contentId: string }) {
         </button>
         <div className="min-w-0 flex-1 px-1">
           <div className="truncate text-sm font-medium">{title}</div>
-          {meta?.authors?.length ? (
-            <div className="truncate text-[11px] text-muted-foreground">{meta.authors.join(", ")}</div>
+          {meta?.authors?.length || source?.authors.length ? (
+            <div className="truncate text-[11px] text-muted-foreground">{(meta?.authors ?? source?.authors ?? []).join(", ")}</div>
           ) : null}
         </div>
         {meta && (
@@ -753,7 +791,10 @@ export function BookReader({ contentId }: { contentId: string }) {
             <ContentsView book={openBook} onNavigate={() => setTocOpen(false)} />
           </aside>
         )}
-        <div className="relative min-w-0 flex-1">
+        {/* px-10 = the page-turn strips' width: the strips live in real gutters beside
+            the text, so nothing under them is text (they used to overlay the first and
+            last few characters of every line, which could not be selected). */}
+        <div className="relative min-w-0 flex-1 px-10">
           <button
             type="button"
             aria-label="Previous page"
@@ -801,6 +842,10 @@ export function BookReader({ contentId }: { contentId: string }) {
               onCopy={() => {
                 const citation = `“${selection.text}” — ${title}${meta?.authors?.[0] ? `, ${meta.authors[0]}` : ""}`;
                 void navigator.clipboard.writeText(citation).then(() => toast.success("Copied"));
+                clearSelection();
+              }}
+              onAsk={() => {
+                askAiAboutSelection({ contentId, text: selection.text, title, where: location.label ?? null });
                 clearSelection();
               }}
             />
@@ -891,4 +936,47 @@ export function BookReader({ contentId }: { contentId: string }) {
       </div>
     </div>
   );
+}
+
+/**
+ * Re-anchor marks that have a quote but no CFI (RESEARCH-READER-PLAN §9.1):
+ * each section's text is read once and every pending quote is matched
+ * against it (lib/domain/reader/anchoring.ts — exact, then fuzzy, scored by
+ * context). A found mark is drawn and handed back with its CFI to be saved;
+ * an unfound one stays in the Notes list, as before.
+ */
+async function anchorQuoteOnlyMarks(
+  view: FoliateView,
+  annotations: ReaderAnnotationDto[],
+  isCancelled: () => boolean,
+  onAnchored: (id: string, locator: ReaderLocator) => void
+): Promise<void> {
+  const pending = annotations.filter(
+    (annotation) => annotation.kind !== "bookmark" && !annotation.locator.locations.cfi && annotation.locator.text?.highlight
+  );
+  if (!pending.length) return;
+  const { anchorQuote } = await import("@/lib/domain/reader/anchoring");
+  const remaining = new Map(pending.map((annotation) => [annotation.id, annotation]));
+  const sections = view.book.sections ?? [];
+  for (let index = 0; index < sections.length && remaining.size; index++) {
+    const createDocument = sections[index]?.createDocument;
+    if (!createDocument) continue;
+    let doc: Document;
+    try {
+      doc = await createDocument();
+    } catch {
+      continue;
+    }
+    if (isCancelled()) return;
+    const root = doc.body ?? doc.documentElement;
+    for (const annotation of [...remaining.values()]) {
+      const quote = annotation.locator.text!;
+      const found = anchorQuote(root, { exact: quote.highlight!, prefix: quote.before, suffix: quote.after });
+      if (!found) continue;
+      remaining.delete(annotation.id);
+      const cfi = view.getCFI(index, found.range);
+      void view.addAnnotation({ value: cfi, color: annotation.color ?? "yellow" }).catch(() => undefined);
+      onAnchored(annotation.id, { ...annotation.locator, locations: { ...annotation.locator.locations, cfi } });
+    }
+  }
 }

@@ -32,8 +32,11 @@ import { normalizeLdsVolume } from "../lib/domain/scripture/adapters/lds";
 import { formatVerseHref, parseVerseHref } from "../lib/domain/scripture/types";
 import { marksForVerse, segmentVerse } from "../lib/domain/scripture/verse-marks";
 import type { ReaderAnnotationDto } from "../lib/domain/reader/types";
+import { JSDOM } from "jsdom";
+import { anchorQuote, collectText, matchQuote, quoteSelectorForRange } from "../lib/domain/reader/anchoring";
 
 let checks = 0;
+const pick = (match: { start: number; end: number } | null) => (match ? { start: match.start, end: match.end } : null);
 async function check(name: string, fn: () => void | Promise<void>) {
   await fn();
   checks += 1;
@@ -451,6 +454,50 @@ async function main() {
     );
     assert.equal(segments.map((segment) => segment.text).join(""), "0123456789");
     assert.deepEqual(segmentVerse("plain", []), [{ text: "plain", start: 0, marks: [] }]);
+  });
+
+  // ── text-quote anchoring (RESEARCH-READER-PLAN §9.1) ──
+  await check("Anchoring: exact quote; a repeated phrase resolves by its context", () => {
+    const text = "The cat sat on the mat. Later, the cat sat on the hat, and the dog slept.";
+    assert.deepEqual(
+      pick(matchQuote(text, { exact: "the cat sat on the" })),
+      { start: 31, end: 49 },
+      "first occurrence by default (no context)"
+    );
+    assert.deepEqual(
+      pick(matchQuote(text, { exact: "the cat sat on the", prefix: "Later, ", suffix: " hat" })),
+      { start: 31, end: 49 }
+    );
+    assert.deepEqual(pick(matchQuote(text, { exact: "cat sat on the", prefix: "The ", suffix: " mat." })), { start: 4, end: 18 });
+    assert.equal(matchQuote(text, { exact: "cat sat on the", prefix: "The ", suffix: " mat." })?.errors, 0);
+  });
+
+  await check("Anchoring: fuzzy match survives edits; unrelated text is an orphan", () => {
+    const text = "Statins are widely used drugs. Muscle symptoms are a common reason to stop them in practice.";
+    // A Kindle clipping with a typo and collapsed whitespace still lands.
+    const fuzzy = matchQuote(text, { exact: "Muscle symptons are a common  reason to stop them" });
+    assert.ok(fuzzy, "fuzzy match found");
+    assert.equal(text.slice(fuzzy.start, fuzzy.start + 6), "Muscle");
+    assert.ok(fuzzy.errors > 0 && fuzzy.errors <= 3, `errors ${fuzzy.errors}`);
+    assert.equal(matchQuote(text, { exact: "an entirely different passage about cartography" }), null);
+    assert.equal(matchQuote(text, { exact: "" }), null);
+  });
+
+  await check("Anchoring: a DOM range across nested elements, and back to a selector", () => {
+    const dom = new JSDOM("<body><p>Alpha <em>beta</em> gamma.</p><p>Delta <b>epsilon</b> zeta.</p></body>");
+    const body = dom.window.document.body;
+    assert.equal(collectText(body).text, "Alpha beta gamma.Delta epsilon zeta.");
+    const anchored = anchorQuote(body, { exact: "beta gamma.Delta eps" });
+    assert.ok(anchored);
+    assert.equal(anchored.range.toString(), "beta gamma.Delta eps");
+    const selector = quoteSelectorForRange(body, anchored.range);
+    assert.deepEqual(selector, { exact: "beta gamma.Delta eps", prefix: "Alpha ", suffix: "ilon zeta." });
+    assert.equal(anchorQuote(body, { exact: "omega" }), null);
+    // A selection made with selectNodeContents ends on an element boundary.
+    const em = body.querySelector("b")!;
+    const whole = dom.window.document.createRange();
+    whole.selectNodeContents(em);
+    assert.deepEqual(quoteSelectorForRange(body, whole), { exact: "epsilon", prefix: "Alpha beta gamma.Delta ", suffix: " zeta." });
   });
 
   console.log(`reader:check passed (${checks} checks)`);

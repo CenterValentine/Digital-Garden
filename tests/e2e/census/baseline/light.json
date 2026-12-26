@@ -8294,6 +8294,906 @@
     }
    }
   },
+  "ide-research": {
+   "axe": {
+    "aria-allowed-attr": 1,
+    "color-contrast": 6,
+    "label-content-name-mismatch": 1,
+    "nested-interactive": 1,
+    "target-size": 5
+   },
+   "entries": {
+    "main>[split-view-view]>[split-view-view]>button::Import a reference file": {
+     "text": "Import a reference file",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 11,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>div::Select a result to see its details.": {
+     "text": "Select a result to see its details.",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>form>input::Words · a DOI or citation · author:… after:# oa:": {
+     "text": "Words · a DOI or citation · author:… after:2015 oa:yes",
+     "fg": "#6a6a7b",
+     "bg": "#fcfcfc",
+     "ratio": 5.16,
+     "lc": 74.6,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "placeholder"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>p::Search everything scholarly — articles, preprint": {
+     "text": "Search everything scholarly — articles, preprints, books and",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 14,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::Already keep a library elsewhere?": {
+     "text": "Already keep a library elsewhere?",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 14,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::Main Workspace": {
+     "text": "Main Workspace",
+     "fg": "#101828",
+     "bg": "#dbcaac",
+     "ratio": 11.03,
+     "lc": 74.9,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::Research": {
+     "text": "Research",
+     "fg": "#c9a86c",
+     "bg": "#f5f5f5",
+     "ratio": 2.07,
+     "lc": 38.5,
+     "px": 13,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>span::Single Pane": {
+     "text": "Single Pane",
+     "fg": "#4a5565",
+     "bg": "#ffffff",
+     "ratio": 7.55,
+     "lc": 86.3,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>[split-view-view]>button>button\"Refresh file tree\">span::# files": {
+     "text": "3 files",
+     "fg": "#6a7282",
+     "bg": "#f5f5f5",
+     "ratio": 4.43,
+     "lc": 67.6,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>button>span::root": {
+     "text": "root",
+     "fg": "#101828",
+     "bg": "#ffffff",
+     "ratio": 17.74,
+     "lc": 104.5,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>tree>treeitem>span::Census Fixture": {
+     "text": "Census Fixture",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::C": {
+     "text": "C",
+     "fg": "#c9a86c",
+     "bg": "#f4eee2",
+     "ratio": 1.95,
+     "lc": 34.6,
+     "px": 14,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::census_user_#": {
+     "text": "census_user_6",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::# characters": {
+     "text": "0 characters",
+     "fg": "#99a1af",
+     "bg": "#ffffff",
+     "ratio": 2.6,
+     "lc": 50.8,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::# words": {
+     "text": "0 words",
+     "fg": "#99a1af",
+     "bg": "#ffffff",
+     "ratio": 2.6,
+     "lc": 50.8,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::Markdown": {
+     "text": "Markdown",
+     "fg": "#99a1af",
+     "bg": "#ededed",
+     "ratio": 2.22,
+     "lc": 40.1,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::Not saved": {
+     "text": "Not saved",
+     "fg": "#99a1af",
+     "bg": "#ffffff",
+     "ratio": 2.6,
+     "lc": 50.8,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::Synced": {
+     "text": "Synced",
+     "fg": "#99a1af",
+     "bg": "#ffffff",
+     "ratio": 2.6,
+     "lc": 50.8,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::•": {
+     "text": "•",
+     "fg": "#4a5565",
+     "bg": "#ffffff",
+     "ratio": 7.55,
+     "lc": 86.3,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>status>a::Wrong address?": {
+     "text": "Wrong address?",
+     "fg": "#6b4630",
+     "bg": "#fffcec",
+     "ratio": 8.01,
+     "lc": 86.3,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "opacity",
+      "sampled"
+     ]
+    },
+    "main>status>button::Resend email": {
+     "text": "Resend email",
+     "fg": "#ffffff",
+     "bg": "#e17100",
+     "ratio": 3.19,
+     "lc": -63.9,
+     "px": 12,
+     "weight": 600,
+     "flags": []
+    },
+    "main>status>button::×": {
+     "text": "×",
+     "fg": "#90745f",
+     "bg": "#fffcec",
+     "ratio": 4.2,
+     "lc": 67.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "opacity",
+      "sampled"
+     ]
+    },
+    "main>status>div::Confirm your email": {
+     "text": "Confirm your email",
+     "fg": "#461901",
+     "bg": "#fffcec",
+     "ratio": 14.56,
+     "lc": 99.3,
+     "px": 14,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>status>p::Until you do, Digital Garden won't send you noti": {
+     "text": "Until you do, Digital Garden won't send you notification ema",
+     "fg": "#6b4630",
+     "bg": "#fffcec",
+     "ratio": 8.01,
+     "lc": 86.3,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "opacity",
+      "sampled"
+     ]
+    }
+   }
+  },
+  "ide-research:filters": {
+   "axe": {
+    "aria-allowed-attr": 1,
+    "color-contrast": 6,
+    "label-content-name-mismatch": 1,
+    "nested-interactive": 1,
+    "target-size": 5
+   },
+   "entries": {
+    "main>[split-view-view]>[split-view-view]>button::CORE": {
+     "text": "CORE",
+     "fg": "#6a6a7b",
+     "bg": "#fefefe",
+     "ratio": 5.25,
+     "lc": 75.8,
+     "px": 11,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>button::Crossref": {
+     "text": "Crossref",
+     "fg": "#171717",
+     "bg": "#fefefe",
+     "ratio": 17.77,
+     "lc": 104.1,
+     "px": 11,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>button::DOAJ": {
+     "text": "DOAJ",
+     "fg": "#6a6a7b",
+     "bg": "#fefefe",
+     "ratio": 5.25,
+     "lc": 75.8,
+     "px": 11,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>button::Google Scholar": {
+     "text": "Google Scholar",
+     "fg": "#6a6a7b",
+     "bg": "#fefefe",
+     "ratio": 5.25,
+     "lc": 75.8,
+     "px": 11,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>button::Import a reference file": {
+     "text": "Import a reference file",
+     "fg": "#6a6a7b",
+     "bg": "#fefefe",
+     "ratio": 5.25,
+     "lc": 75.8,
+     "px": 11,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>button::OpenAlex": {
+     "text": "OpenAlex",
+     "fg": "#171717",
+     "bg": "#fefefe",
+     "ratio": 17.77,
+     "lc": 104.1,
+     "px": 11,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>button::Screen": {
+     "text": "Screen",
+     "fg": "#8b8b8b",
+     "bg": "#fefefe",
+     "ratio": 3.37,
+     "lc": 61,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "disabled",
+      "opacity"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>button::Semantic Scholar": {
+     "text": "Semantic Scholar",
+     "fg": "#171717",
+     "bg": "#fefefe",
+     "ratio": 17.77,
+     "lc": 104.1,
+     "px": 11,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>code::author:haenlein venue:\"small ruminant\" after:# c": {
+     "text": "author:haenlein venue:\"small ruminant\" after:2015 cites>=50 ",
+     "fg": "#6a6a7b",
+     "bg": "#fefefe",
+     "ratio": 5.25,
+     "lc": 75.8,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>div::Select a result to see its details.": {
+     "text": "Select a result to see its details.",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>form>button::Fill in": {
+     "text": "Fill in",
+     "fg": "#8b8b8b",
+     "bg": "#fefefe",
+     "ratio": 3.37,
+     "lc": 61,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "disabled",
+      "opacity"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>form>input::Describe it — “recent trials on statin side effe": {
+     "text": "Describe it — “recent trials on statin side effects in older",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "placeholder"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>form>input::Words · a DOI or citation · author:… after:# oa:": {
+     "text": "Words · a DOI or citation · author:… after:2015 oa:yes",
+     "fg": "#6a6a7b",
+     "bg": "#fcfcfc",
+     "ratio": 5.16,
+     "lc": 74.6,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "placeholder"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>input::Criteria — “randomized trials in adults over #, ": {
+     "text": "Criteria — “randomized trials in adults over 65, not animal ",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "placeholder"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>input::e.g. #": {
+     "text": "e.g. 50",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "placeholder"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>input::from": {
+     "text": "from",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "placeholder"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>input::journal or conference": {
+     "text": "journal or conference",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "placeholder"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>input::name": {
+     "text": "name",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "placeholder"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>input::to": {
+     "text": "to",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "placeholder"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>label::Open access only": {
+     "text": "Open access only",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>p::Everything here is also a word in the box: . A s": {
+     "text": "Everything here is also a word in the box: . A source greys ",
+     "fg": "#6a6a7b",
+     "bg": "#fefefe",
+     "ratio": 5.25,
+     "lc": 75.8,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>p::Search everything scholarly — articles, preprint": {
+     "text": "Search everything scholarly — articles, preprints, books and",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 14,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::Access": {
+     "text": "Access",
+     "fg": "#6a6a7b",
+     "bg": "#fefefe",
+     "ratio": 5.25,
+     "lc": 75.8,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::Already keep a library elsewhere?": {
+     "text": "Already keep a library elsewhere?",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 14,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::Author": {
+     "text": "Author",
+     "fg": "#6a6a7b",
+     "bg": "#fefefe",
+     "ratio": 5.25,
+     "lc": 75.8,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::Cited at least": {
+     "text": "Cited at least",
+     "fg": "#6a6a7b",
+     "bg": "#fefefe",
+     "ratio": 5.25,
+     "lc": 75.8,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::Field": {
+     "text": "Field",
+     "fg": "#6a6a7b",
+     "bg": "#fefefe",
+     "ratio": 5.25,
+     "lc": 75.8,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::Filters": {
+     "text": "Filters",
+     "fg": "#6a6a7b",
+     "bg": "#fefefe",
+     "ratio": 5.25,
+     "lc": 75.8,
+     "px": 11,
+     "weight": 600,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::Main Workspace": {
+     "text": "Main Workspace",
+     "fg": "#101828",
+     "bg": "#dbcaac",
+     "ratio": 11.03,
+     "lc": 74.9,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::Research": {
+     "text": "Research",
+     "fg": "#c9a86c",
+     "bg": "#f5f5f5",
+     "ratio": 2.07,
+     "lc": 38.5,
+     "px": 13,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>span::Screen results": {
+     "text": "Screen results",
+     "fg": "#6a6a7b",
+     "bg": "#fefefe",
+     "ratio": 5.25,
+     "lc": 75.8,
+     "px": 11,
+     "weight": 600,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::Single Pane": {
+     "text": "Single Pane",
+     "fg": "#4a5565",
+     "bg": "#ffffff",
+     "ratio": 7.55,
+     "lc": 86.3,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::Sort": {
+     "text": "Sort",
+     "fg": "#6a6a7b",
+     "bg": "#fefefe",
+     "ratio": 5.25,
+     "lc": 75.8,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::Sources": {
+     "text": "Sources",
+     "fg": "#6a6a7b",
+     "bg": "#fefefe",
+     "ratio": 5.25,
+     "lc": 75.8,
+     "px": 11,
+     "weight": 600,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::Type": {
+     "text": "Type",
+     "fg": "#6a6a7b",
+     "bg": "#fefefe",
+     "ratio": 5.25,
+     "lc": 75.8,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::Venue": {
+     "text": "Venue",
+     "fg": "#6a6a7b",
+     "bg": "#fefefe",
+     "ratio": 5.25,
+     "lc": 75.8,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::Years": {
+     "text": "Years",
+     "fg": "#6a6a7b",
+     "bg": "#fefefe",
+     "ratio": 5.25,
+     "lc": 75.8,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::–": {
+     "text": "–",
+     "fg": "#6a6a7b",
+     "bg": "#fefefe",
+     "ratio": 5.25,
+     "lc": 75.8,
+     "px": 16,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>button>button\"Refresh file tree\">span::# files": {
+     "text": "3 files",
+     "fg": "#6a7282",
+     "bg": "#f5f5f5",
+     "ratio": 4.43,
+     "lc": 67.6,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>button>span::root": {
+     "text": "root",
+     "fg": "#101828",
+     "bg": "#ffffff",
+     "ratio": 17.74,
+     "lc": 104.5,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>tree>treeitem>span::Census Fixture": {
+     "text": "Census Fixture",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::C": {
+     "text": "C",
+     "fg": "#c9a86c",
+     "bg": "#f4eee2",
+     "ratio": 1.95,
+     "lc": 34.6,
+     "px": 14,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::census_user_#": {
+     "text": "census_user_7",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::# characters": {
+     "text": "0 characters",
+     "fg": "#99a1af",
+     "bg": "#ffffff",
+     "ratio": 2.6,
+     "lc": 50.8,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::# words": {
+     "text": "0 words",
+     "fg": "#99a1af",
+     "bg": "#ffffff",
+     "ratio": 2.6,
+     "lc": 50.8,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::Markdown": {
+     "text": "Markdown",
+     "fg": "#99a1af",
+     "bg": "#ededed",
+     "ratio": 2.22,
+     "lc": 40.1,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::Not saved": {
+     "text": "Not saved",
+     "fg": "#99a1af",
+     "bg": "#ffffff",
+     "ratio": 2.6,
+     "lc": 50.8,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::Synced": {
+     "text": "Synced",
+     "fg": "#99a1af",
+     "bg": "#ffffff",
+     "ratio": 2.6,
+     "lc": 50.8,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::•": {
+     "text": "•",
+     "fg": "#4a5565",
+     "bg": "#ffffff",
+     "ratio": 7.55,
+     "lc": 86.3,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>status>a::Wrong address?": {
+     "text": "Wrong address?",
+     "fg": "#6b4630",
+     "bg": "#fffcec",
+     "ratio": 8.01,
+     "lc": 86.3,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "opacity",
+      "sampled"
+     ]
+    },
+    "main>status>button::Resend email": {
+     "text": "Resend email",
+     "fg": "#ffffff",
+     "bg": "#e17100",
+     "ratio": 3.19,
+     "lc": -63.9,
+     "px": 12,
+     "weight": 600,
+     "flags": []
+    },
+    "main>status>button::×": {
+     "text": "×",
+     "fg": "#90745f",
+     "bg": "#fffcec",
+     "ratio": 4.2,
+     "lc": 67.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "opacity",
+      "sampled"
+     ]
+    },
+    "main>status>div::Confirm your email": {
+     "text": "Confirm your email",
+     "fg": "#461901",
+     "bg": "#fffcec",
+     "ratio": 14.56,
+     "lc": 99.3,
+     "px": 14,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>status>p::Until you do, Digital Garden won't send you noti": {
+     "text": "Until you do, Digital Garden won't send you notification ema",
+     "fg": "#6b4630",
+     "bg": "#fffcec",
+     "ratio": 8.01,
+     "lc": 86.3,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "opacity",
+      "sampled"
+     ]
+    }
+   }
+  },
   "inbox": {
    "axe": {
     "color-contrast": 5
@@ -11565,6 +12465,16 @@
      "weight": 500,
      "flags": []
     },
+    "main>tablist>button::Papers": {
+     "text": "Papers",
+     "fg": "#6a6a7b",
+     "bg": "#ececf0",
+     "ratio": 4.5,
+     "lc": 65.3,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
     "main>tablist>button::Workflows": {
      "text": "Workflows",
      "fg": "#6a6a7b",
@@ -13472,6 +14382,16 @@
      "weight": 500,
      "flags": []
     },
+    "main>tablist>button::Papers": {
+     "text": "Papers",
+     "fg": "#6a6a7b",
+     "bg": "#ececf0",
+     "ratio": 4.5,
+     "lc": 65.3,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
     "main>tablist>button::Workflows": {
      "text": "Workflows",
      "fg": "#6a6a7b",
@@ -15371,6 +16291,16 @@
     },
     "main>tablist>button::Organizing": {
      "text": "Organizing",
+     "fg": "#6a6a7b",
+     "bg": "#ececf0",
+     "ratio": 4.5,
+     "lc": 65.3,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>tablist>button::Papers": {
+     "text": "Papers",
      "fg": "#6a6a7b",
      "bg": "#ececf0",
      "ratio": 4.5,
@@ -25549,6 +26479,16 @@
       "opacity"
      ]
     },
+    "main>button::Import now": {
+     "text": "Import now",
+     "fg": "#e5d4b0",
+     "bg": "#465e73",
+     "ratio": 4.62,
+     "lc": -61.8,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
     "main>button::Sync now": {
      "text": "Sync now",
      "fg": "#e5d4b0",
@@ -25703,6 +26643,42 @@
       "sampled"
      ]
     },
+    "main>h2::Your library": {
+     "text": "Your library",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 16,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>h3::CORE": {
+     "text": "CORE",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 14,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>h3::CourtListener": {
+     "text": "CourtListener",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 14,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>h3::Google Books": {
      "text": "Google Books",
      "fg": "#171717",
@@ -25715,11 +26691,35 @@
       "sampled"
      ]
     },
+    "main>h3::Google Scholar (SerpAPI)": {
+     "text": "Google Scholar (SerpAPI)",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 14,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>h3::Hardcover": {
      "text": "Hardcover",
      "fg": "#171717",
      "bg": "#ffffff",
      "ratio": 17.93,
+     "lc": 104.7,
+     "px": 14,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>h3::Hypothesis": {
+     "text": "Hypothesis",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
      "lc": 104.7,
      "px": 14,
      "weight": 600,
@@ -25751,6 +26751,30 @@
       "sampled"
      ]
     },
+    "main>h3::OpenAlex": {
+     "text": "OpenAlex",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 14,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>h3::PubMed (NCBI)": {
+     "text": "PubMed (NCBI)",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 14,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>h3::Readwise": {
      "text": "Readwise",
      "fg": "#171717",
@@ -25758,6 +26782,66 @@
      "ratio": 17.93,
      "lc": 104.7,
      "px": 14,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>h3::Semantic Scholar": {
+     "text": "Semantic Scholar",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 14,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>h3::Zotero": {
+     "text": "Zotero",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 14,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>h4::Books": {
+     "text": "Books",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 11,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>h4::Research libraries": {
+     "text": "Research libraries",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 11,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>h4::Research source keys": {
+     "text": "Research source keys",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 11,
      "weight": 600,
      "flags": [
       "sampled"
@@ -25793,12 +26877,77 @@
      "weight": 500,
      "flags": []
     },
+    "main>input::API key (request one from Semantic Scholar)": {
+     "text": "API key (request one from Semantic Scholar)",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "placeholder",
+      "sampled"
+     ]
+    },
     "main>input::API key from Google Cloud Console (Books API ena": {
      "text": "API key from Google Cloud Console (Books API enabled)",
-     "fg": "#8b8b8b",
+     "fg": "#6a6a7b",
      "bg": "#ffffff",
-     "ratio": 3.41,
-     "lc": 61.6,
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "placeholder",
+      "sampled"
+     ]
+    },
+    "main>input::API key from core.ac.uk": {
+     "text": "API key from core.ac.uk",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "placeholder",
+      "sampled"
+     ]
+    },
+    "main>input::API key from openalex.org": {
+     "text": "API key from openalex.org",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "placeholder",
+      "sampled"
+     ]
+    },
+    "main>input::API key from zotero.org/settings/keys": {
+     "text": "API key from zotero.org/settings/keys",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "placeholder",
+      "sampled"
+     ]
+    },
+    "main>input::API token from courtlistener.com/profile/api/": {
+     "text": "API token from courtlistener.com/profile/api/",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -25808,10 +26957,10 @@
     },
     "main>input::API token from hardcover.app/account/api": {
      "text": "API token from hardcover.app/account/api",
-     "fg": "#8b8b8b",
+     "fg": "#6a6a7b",
      "bg": "#ffffff",
-     "ratio": 3.41,
-     "lc": 61.6,
+     "ratio": 5.3,
+     "lc": 76.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -25821,10 +26970,88 @@
     },
     "main>input::Access token from readwise.io/access_token": {
      "text": "Access token from readwise.io/access_token",
-     "fg": "#8b8b8b",
+     "fg": "#6a6a7b",
      "bg": "#ffffff",
-     "ratio": 3.41,
-     "lc": 61.6,
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "placeholder",
+      "sampled"
+     ]
+    },
+    "main>input::Developer token from hypothes.is/account/develop": {
+     "text": "Developer token from hypothes.is/account/developer",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "placeholder",
+      "sampled"
+     ]
+    },
+    "main>input::NCBI API key from your NCBI account settings": {
+     "text": "NCBI API key from your NCBI account settings",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "placeholder",
+      "sampled"
+     ]
+    },
+    "main>input::SerpAPI key from serpapi.com/manage-api-key": {
+     "text": "SerpAPI key from serpapi.com/manage-api-key",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "placeholder",
+      "sampled"
+     ]
+    },
+    "main>input::e.g. State University Libraries": {
+     "text": "e.g. State University Libraries",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "placeholder",
+      "sampled"
+     ]
+    },
+    "main>input::https://ezproxy.example.edu/login?url=": {
+     "text": "https://ezproxy.example.edu/login?url=",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "placeholder",
+      "sampled"
+     ]
+    },
+    "main>input::https://resolver.example.edu/openurl": {
+     "text": "https://resolver.example.edu/openurl",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -26252,6 +27479,18 @@
       "sampled"
      ]
     },
+    "main>p::Brings your Zotero library in (connect it under ": {
+     "text": "Brings your Zotero library in (connect it under Connections ",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>p::Canonical texts across traditions. Add the ones ": {
      "text": "Canonical texts across traditions. Add the ones you want to ",
      "fg": "#6a6a7b",
@@ -26300,6 +27539,78 @@
       "sampled"
      ]
     },
+    "main>p::Optional. A free key carries its own daily allow": {
+     "text": "Optional. A free key carries its own daily allowance.",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::Optional. CORE works without a key at a low shar": {
+     "text": "Optional. CORE works without a key at a low shared rate; a f",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::Optional. Case search works without one; a free ": {
+     "text": "Optional. Case search works without one; a free token raises",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::Optional. Raises PubMed's limit from # to # requ": {
+     "text": "Optional. Raises PubMed's limit from 3 to 10 requests a seco",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::Optional. Your own key gets its own rate limit i": {
+     "text": "Optional. Your own key gets its own rate limit instead of th",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::Paid, optional. Google Scholar has no API; SerpA": {
+     "text": "Paid, optional. Google Scholar has no API; SerpAPI runs its ",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>p::Plug in your Kindle, open the folder and choose ": {
      "text": "Plug in your Kindle, open the folder and choose . Highlights",
      "fg": "#6a6a7b",
@@ -26336,6 +27647,54 @@
       "sampled"
      ]
     },
+    "main>p::Your Hypothesis web and PDF annotations. They la": {
+     "text": "Your Hypothesis web and PDF annotations. They land on the pa",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::Your Zotero library, kept as the source of truth": {
+     "text": "Your Zotero library, kept as the source of truth: collection",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::Your institution's link resolver and proxy, for ": {
+     "text": "Your institution's link resolver and proxy, for papers you c",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::Your web and PDF annotations: onto papers you've": {
+     "text": "Your web and PDF annotations: onto papers you've saved, othe",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>span::# planned · # link only": {
      "text": "8 planned · 1 link only",
      "fg": "#6a6a7b",
@@ -26360,6 +27719,18 @@
       "sampled"
      ]
     },
+    "main>span::Library name": {
+     "text": "Library name",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>span::Line spacing — #.#": {
      "text": "Line spacing — 1.50",
      "fg": "#6a6a7b",
@@ -26372,6 +27743,18 @@
       "sampled"
      ]
     },
+    "main>span::Link resolver (OpenURL)": {
+     "text": "Link resolver (OpenURL)",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>span::More traditions": {
      "text": "More traditions",
      "fg": "#171717",
@@ -26380,6 +27763,42 @@
      "lc": 104.7,
      "px": 12,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::Papers you can't read here open through it, sign": {
+     "text": "Papers you can't read here open through it, signed in as you",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 11,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::Proxy (EZproxy) prefix": {
+     "text": "Proxy (EZproxy) prefix",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::Shown on the links (“Find it at …”).": {
+     "text": "Shown on the links (“Find it at …”).",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 11,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -26403,6 +27822,18 @@
      "ratio": 5.3,
      "lc": 76.4,
      "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::Your library's “Find It / Get It” base address —": {
+     "text": "Your library's “Find It / Get It” base address — ask the lib",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 11,
      "weight": 400,
      "flags": [
       "sampled"
