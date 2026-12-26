@@ -6,11 +6,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/infrastructure/auth/middleware";
 import { prisma } from "@/lib/database/client";
+import { PublicItemType } from "@/lib/database/generated/prisma";
 import { logger } from "@/lib/core/logger";
 import { withRouteTrace } from "@/lib/core/logger/route-trace";
 import { withSpan } from "@/lib/core/logger/span";
 import { spanPayload } from "@/lib/core/logger/span-payload";
-import { resolveWritableTenantId, TenantAuthError } from "@/lib/domain/tenancy/api";
+import { TenantAuthError } from "@/lib/domain/tenancy/api";
+import {
+  addressConflict,
+  clearRedirectFrom,
+  loadItemPath,
+  loadSiteAddresses,
+  resolveSectionTenantId,
+} from "@/lib/domain/tenancy/publish-destination";
 import { invalidateTenantCache } from "@/lib/domain/tenancy/cache";
 
 export async function GET(req: NextRequest) {
@@ -38,20 +46,23 @@ export async function GET(req: NextRequest) {
         // an item linked to a ContentNode finds copies on any tenant the
         // user owns (a node can be published to multiple of the user's
         // sites — one PublicItem per site).
-        const items = await prisma.publicItem.findMany({
-          where: {
-            tenant: { ownerId: session.user.id },
-            contentNodeId,
-            deletedAt: null,
-          },
-          include: {
-            path: { select: { id: true, slug: true, title: true } },
-            workingRevision: { select: { id: true, bodyHash: true, metadataHash: true } },
-            publishedRevision: { select: { id: true, bodyHash: true, metadataHash: true } },
-            tenant: { select: { id: true, slug: true, displayName: true } },
-          },
-          orderBy: { createdAt: "asc" },
-        });
+        const [items, addresses] = await Promise.all([
+          prisma.publicItem.findMany({
+            where: {
+              tenant: { ownerId: session.user.id },
+              contentNodeId,
+              deletedAt: null,
+            },
+            include: {
+              path: { select: { id: true, slug: true, title: true } },
+              workingRevision: { select: { id: true, bodyHash: true, metadataHash: true } },
+              publishedRevision: { select: { id: true, bodyHash: true, metadataHash: true } },
+              tenant: { select: { id: true, slug: true, displayName: true } },
+            },
+            orderBy: { createdAt: "asc" },
+          }),
+          loadSiteAddresses(session.user.id, req.headers.get("host")),
+        ]);
 
         const result = items.map((item) => ({
           id: item.id,
@@ -74,6 +85,7 @@ export async function GET(req: NextRequest) {
             item.workingRevision.bodyHash !== item.publishedRevision.bodyHash,
           path: item.path,
           tenant: item.tenant,
+          publicUrl: addresses.item(item),
         }));
 
         span.attr("item_count", result.length);
@@ -94,9 +106,8 @@ export async function POST(req: NextRequest) {
       slug: string;
       payloadType: string;
       publicTitle?: string;
-      // Optional. If omitted, the item is created on the user's primary
-      // tenant. Multi-tenant clients (Phase 6b CreatePublicItemDialog
-      // picker) pass the chosen tenant explicitly.
+      // Optional check only: the site always comes from the section
+      // (`pathId`). Naming a different site is refused.
       tenantId?: string;
     };
     const { contentNodeId, pathId, slug, payloadType, publicTitle, tenantId } = body;
@@ -114,6 +125,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // The database accepts a fixed list; anything else fails as a 500.
+    if (!(payloadType in PublicItemType)) {
+      logger.warn({
+        layer: "content",
+        event: "publishing_item_create:rejected",
+        summary: "unknown content type",
+        attrs: { payload_type: payloadType },
+      });
+      return NextResponse.json({ error: "Unknown content type" }, { status: 400 });
+    }
+
     return withSpan(
       { layer: "content", name: "publishing:create" },
       {
@@ -123,17 +145,17 @@ export async function POST(req: NextRequest) {
       async (span) => {
         await spanPayload(span, "incoming_body", body);
 
-        // Resolve destination tenant (explicit body.tenantId or user's primary).
+        // The section decides the site.
         let destTenantId: string;
         try {
-          destTenantId = await resolveWritableTenantId(session.user.id, tenantId);
+          destTenantId = await resolveSectionTenantId(session.user.id, pathId, tenantId);
         } catch (err) {
           if (err instanceof TenantAuthError) {
             logger.warn({
               layer: "content",
               event: "publishing_item_create:rejected",
               summary: err.message,
-              attrs: { reason: err.code, requested_tenant_id: tenantId ?? "(primary)" },
+              attrs: { reason: err.code, path_id: pathId, requested_tenant_id: tenantId ?? "(from section)" },
             });
             return NextResponse.json({ error: err.message }, { status: err.status });
           }
@@ -154,17 +176,32 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ error: "ContentNode not found" }, { status: 404 });
         }
 
-        const item = await prisma.publicItem.create({
-          data: {
-            ownerId: session.user.id,
-            tenantId: destTenantId,
-            contentNodeId,
-            pathId,
-            slug,
-            payloadType: payloadType as never,
-            publicTitle: publicTitle ?? null,
-            state: "draft",
-          },
+        const conflict = await addressConflict(pathId, slug);
+        if (conflict) {
+          logger.warn({
+            layer: "content",
+            event: "publishing_item_create:rejected",
+            summary: "address already used",
+            attrs: { path_id: pathId, slug },
+          });
+          return NextResponse.json({ error: conflict }, { status: 409 });
+        }
+
+        const address = await loadItemPath({ pathId, slug });
+        const item = await prisma.$transaction(async (tx) => {
+          if (address) await clearRedirectFrom(tx, destTenantId, address);
+          return tx.publicItem.create({
+            data: {
+              ownerId: session.user.id,
+              tenantId: destTenantId,
+              contentNodeId,
+              pathId,
+              slug,
+              payloadType: payloadType as PublicItemType,
+              publicTitle: publicTitle ?? null,
+              state: "draft",
+            },
+          });
         });
 
         // Create the type-specific payload record (all fields have defaults or are optional).

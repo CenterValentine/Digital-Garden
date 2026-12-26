@@ -26,7 +26,7 @@ export const PUBLISH_STATE_ICON: Record<PublishState, StateIconConfig> = {
   published: {
     Icon: CheckCircle2,
     color: "text-emerald-500",
-    label: "Published",
+    label: "Live",
   },
   scheduled: {
     Icon: Clock,
@@ -48,7 +48,7 @@ export const PUBLISH_STATE_ICON: Record<PublishState, StateIconConfig> = {
 export const PENDING_CHANGES_ICON: StateIconConfig = {
   Icon: CircleDashed,
   color: "text-amber-400",
-  label: "Pending changes",
+  label: "Live, with unpublished edits",
 };
 
 export const VALIDATION_ICON: Record<ValidationStatus, StateIconConfig | null> = {

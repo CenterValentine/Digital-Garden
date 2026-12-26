@@ -41,6 +41,13 @@ interface RightSidebarState {
    * opens or the live Properties override.
    */
   lastEngagedTab: RightSidebarTab | null;
+  /**
+   * The left view's own panel (an extension's `rightSidebarPanel`) is showing.
+   * A live override like Properties: never persisted, and it leaves the
+   * content's saved tab alone.
+   */
+  viewPanelOpen: boolean;
+  setViewPanelOpen: (open: boolean) => void;
   setActiveTab: (contentId: string, tab: RightSidebarTab) => void;
   recordEngagedTab: (tab: RightSidebarTab) => void;
   clearContentState: (contentId: string) => void;
@@ -84,6 +91,8 @@ export const useRightSidebarStateStore = create<RightSidebarState>()(
     (set) => ({
       activeTabByContentId: {},
       lastEngagedTab: null,
+      viewPanelOpen: false,
+      setViewPanelOpen: (viewPanelOpen) => set({ viewPanelOpen }),
 
       setActiveTab: (contentId, tab) =>
         set((state) => ({
@@ -108,6 +117,7 @@ export const useRightSidebarStateStore = create<RightSidebarState>()(
     {
       name: "right-sidebar-state",
       version: 1,
+      partialize: ({ activeTabByContentId, lastEngagedTab }) => ({ activeTabByContentId, lastEngagedTab }),
       // Deferred hydration: the right sidebar's active-tab-per-content
       // mapping affects an inert sidebar that isn't load-bearing on
       // first paint. Defaults to "backlinks" tab on cold render; real

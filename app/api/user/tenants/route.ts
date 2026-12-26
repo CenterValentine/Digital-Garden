@@ -9,6 +9,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { loadSiteAddresses } from "@/lib/domain/tenancy/publish-destination";
 import { requireAuth } from "@/lib/infrastructure/auth/middleware";
 import { prisma } from "@/lib/database/client";
 import { logger, withRouteTrace, withSpan } from "@/lib/core/logger";
@@ -30,7 +31,7 @@ export async function GET(req: NextRequest) {
       { layer: "auth", name: "user_tenants:list" },
       undefined,
       async (span) => {
-        const [tenants, user] = await Promise.all([
+        const [tenants, user, addresses] = await Promise.all([
           prisma.tenant.findMany({
             where: { ownerId: session.user.id },
             select: {
@@ -46,12 +47,13 @@ export async function GET(req: NextRequest) {
             where: { id: session.user.id },
             select: { primaryTenantId: true },
           }),
+          loadSiteAddresses(session.user.id, req.headers.get("host")),
         ]);
 
         span.attr("tenant_count", tenants.length);
 
         return NextResponse.json({
-          tenants,
+          tenants: tenants.map((t) => ({ ...t, publicUrl: addresses.site(t.id) })),
           primaryTenantId: user?.primaryTenantId ?? null,
           // Phase 13: the UI uses this to show "your sites are reachable at
           // <slug>.<platformDomain>" affordances. Null when the env var

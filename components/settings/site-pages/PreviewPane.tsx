@@ -22,10 +22,13 @@ const PREVIEWABLE: Record<string, string> = {
 };
 
 export function PreviewPane({
+  siteAddress,
   slug,
   refreshKey,
   hasDraft,
 }: {
+  /** The site's address without its scheme, e.g. "example.com". */
+  siteAddress: string;
   slug: string;
   refreshKey: number;
   hasDraft: boolean;
@@ -36,7 +39,7 @@ export function PreviewPane({
     <aside className="sticky top-[72px] flex h-[calc(100vh-96px)] flex-col overflow-hidden rounded-lg border border-white/10 bg-black/20">
       <div className="flex items-center gap-2 border-b border-white/10 px-3 py-2">
         <span className="flex-1 truncate rounded-md border border-white/10 bg-white/5 px-2 py-1 font-mono text-[11px] text-white/50">
-          <span className="text-emerald-400">●</span> davidvalentine.org
+          <span className="text-emerald-400">●</span> {siteAddress}
           {path ?? `/${slug}`}
         </span>
         {hasDraft && (

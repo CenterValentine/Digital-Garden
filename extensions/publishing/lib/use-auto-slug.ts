@@ -2,17 +2,15 @@
  * Auto-slug state hook shared across publishing dialogs.
  *
  * Encapsulates the "slug derives from title until the user edits it" pattern
- * that was previously duplicated in CreatePublicItemDialog,
- * CreatePublicPathDialog, and EditPublicPathDialog.
+ * for things being created. Don't use it to edit something that already has an
+ * address: renaming it must not move it.
  *
  * Returns stable callbacks (touched flag lives in a ref, not state) so
  * callers can include them in `useEffect` dep arrays without churn.
  */
 
 import { useCallback, useRef, useState } from "react";
-import { slugify, isValidSlug } from "./slug";
-
-const INVALID_SLUG_ERROR = "Slug can only contain a-z, 0-9, and hyphens";
+import { INVALID_SLUG_ERROR, isValidSlug, slugify } from "./slug";
 
 interface UseAutoSlugResult {
   /** Current slug value. */

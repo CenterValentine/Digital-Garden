@@ -4,12 +4,13 @@ import { useEffect, useCallback, useState } from "react";
 import { Globe, Loader2, Plus, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { usePublishStore } from "../../state/publish-store";
+import { usePublishTreeStore } from "../../state/publish-tree-store";
 import { useLeftPanelViewStore } from "@/state/left-panel-view-store";
 import { fetchLinkedPublicItems } from "../../lib/client-api";
 import { PUBLISHING_VIEW_ID } from "../../manifest";
 import { PublishItemRow } from "./PublishItemRow";
 import { PrePublishDialog } from "../dialogs/PrePublishDialog";
-import { CreatePublicItemDialog } from "../dialogs/CreatePublicItemDialog";
+import { PublishDialog } from "../dialogs/PublishDialog";
 
 interface PublishTabProps {
   contentId: string | null;
@@ -46,6 +47,11 @@ export function PublishTab({ contentId, contentTitle }: PublishTabProps) {
     load();
   }, [load]);
 
+  const handleChanged = useCallback(async () => {
+    usePublishTreeStore.getState().refresh();
+    await load();
+  }, [load]);
+
   if (!contentId) {
     return (
       <div className="flex flex-col items-center gap-2 py-10 px-4 text-center">
@@ -58,16 +64,13 @@ export function PublishTab({ contentId, contentTitle }: PublishTabProps) {
 
   return (
     <div className="flex flex-col h-full">
-      <PrePublishDialog onRefresh={load} />
+      <PrePublishDialog onRefresh={handleChanged} />
       {showCreateDialog && (
-        <CreatePublicItemDialog
+        <PublishDialog
           contentNodeId={contentId}
           contentTitle={contentTitle ?? null}
           onClose={() => setShowCreateDialog(false)}
-          onCreated={() => {
-            setShowCreateDialog(false);
-            void load();
-          }}
+          onChanged={handleChanged}
         />
       )}
 
@@ -91,7 +94,8 @@ export function PublishTab({ contentId, contentTitle }: PublishTabProps) {
             <button
               onClick={() => setShowCreateDialog(true)}
               className="rounded p-1.5 text-gray-500 dark:text-gray-400 transition-colors hover:bg-gray-100 dark:hover:bg-white/10 hover:text-gray-900 dark:hover:text-white"
-              title="Add to publishing"
+              title={linkedItems.length > 0 ? "Publish to another section" : "Publish"}
+              aria-label={linkedItems.length > 0 ? "Publish to another section" : "Publish"}
             >
               <Plus className="h-4 w-4" />
             </button>
@@ -109,16 +113,16 @@ export function PublishTab({ contentId, contentTitle }: PublishTabProps) {
           <div className="flex flex-col items-center gap-3 py-10 px-4 text-center">
             <Globe className="w-6 h-6 text-gray-300" />
             <div>
-              <p className="text-xs text-gray-600 font-medium">Not yet published</p>
-              <p className="text-[11px] text-gray-400 mt-0.5">
-                Add this note to a publishing path to make it public.
+              <p className="text-xs font-medium text-gray-700 dark:text-gray-200">Not yet published</p>
+              <p className="mt-0.5 text-[11px] text-gray-600 dark:text-gray-300">
+                Choose a section of your site, and it gets an address.
               </p>
             </div>
             <button
               onClick={() => setShowCreateDialog(true)}
-              className="mt-1 px-3 py-1.5 rounded-md text-xs font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-700 transition-colors border border-gray-200"
+              className="mt-1 px-3 py-1.5 rounded-md text-xs font-medium border border-gray-300 bg-gray-100 text-gray-800 transition-colors hover:bg-gray-200 dark:border-white/15 dark:bg-white/10 dark:text-gray-100 dark:hover:bg-white/15"
             >
-              Add to publishing
+              Publish…
             </button>
           </div>
         ) : (
@@ -127,7 +131,7 @@ export function PublishTab({ contentId, contentTitle }: PublishTabProps) {
               <PublishItemRow
                 key={item.id}
                 item={item}
-                onRefresh={load}
+                onRefresh={handleChanged}
               />
             ))}
           </div>
