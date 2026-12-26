@@ -23,6 +23,8 @@ export interface PublishItemSummary {
   // Tenant this item belongs to. Null for pre-Epoch-18 rows that haven't
   // been backfilled (shouldn't happen in practice; defensive type).
   tenant: { id: string; slug: string; displayName: string } | null;
+  /** Its public address. Null when its section is on another site, so no URL reaches it. */
+  publicUrl: string | null;
 }
 
 export interface ContentTypeEntry {

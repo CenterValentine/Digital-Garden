@@ -42,10 +42,12 @@ import {
 import {
   archiveItem,
   deleteItem,
+  displayAddress,
   fetchPublicPaths,
   updatePublicItem,
   type PublicPathSummary,
 } from "../../lib/client-api";
+import { isMisplaced } from "../../lib/predicates";
 import type { PublishItemSummary } from "../../state/publish-store";
 
 interface PublishItemMenuProps {
@@ -186,12 +188,12 @@ export function PublishItemMenu({ item, onRefresh }: PublishItemMenuProps) {
 // ─────────────────────────────────────────────────────────────────────────
 
 function handleCopyUrl(item: PublishItemSummary) {
-  // Canonical URL composition. If the item lives under a path, the path
-  // slug prefixes the item slug. We don't currently have tenant-custom-
-  // host info on the summary, so build the URL relative to whatever host
-  // the user is on (most common case: they're on their own site).
-  const pathPrefix = item.path ? `/${item.path.slug}` : "";
-  const url = `${window.location.origin}${pathPrefix}/${item.slug}`;
+  if (!item.publicUrl) {
+    toast.error("No address yet: its section is on a different site.");
+    return;
+  }
+  // Root-relative on a single-site install, absolute otherwise.
+  const url = new URL(item.publicUrl, window.location.origin).href;
   void navigator.clipboard.writeText(url).then(
     () => toast.success("URL copied", { description: url }),
     () => toast.error("Couldn't access clipboard."),
@@ -319,28 +321,23 @@ function MovePathDialog({
 }) {
   const [paths, setPaths] = useState<PublicPathSummary[] | null>(null);
   const [selectedPathId, setSelectedPathId] = useState<string>(item.pathId);
+  const misplaced = isMisplaced(item);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     fetchPublicPaths()
       .then((all) => {
-        // Filter to paths owned by the same tenant as this item — backend
-        // would reject moves to other tenants anyway, but pre-filtering
-        // keeps the picker clean.
-        // Note: fetchPublicPaths returns all paths the user owns across
-        // tenants. The PublicPathSummary type doesn't carry tenantId yet,
-        // so we trust the backend's PATCH validation as the gate and show
-        // everything here. Future improvement: include tenantId in the
-        // summary and filter client-side too.
-        setPaths(all);
+        // A move stays on the item's site. A misplaced item may take any
+        // section: the server gives it that section's site.
+        setPaths(misplaced ? all : all.filter((p) => p.tenantId === item.tenant?.id));
       })
       .catch(() => {
         toast.error("Couldn't load path list.");
         onClose();
       });
-  }, [onClose]);
+  }, [onClose, misplaced, item.tenant?.id]);
 
-  const hasChange = selectedPathId !== item.pathId;
+  const hasChange = misplaced || selectedPathId !== item.pathId;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -383,7 +380,8 @@ function MovePathDialog({
               >
                 {paths.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.title} ({p.slug})
+                    {p.title}
+                    {p.publicUrl ? ` (${displayAddress(p.publicUrl)})` : ""}
                   </option>
                 ))}
               </select>

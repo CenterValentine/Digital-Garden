@@ -11,6 +11,8 @@ import { withRouteTrace } from "@/lib/core/logger/route-trace";
 import { withSpan } from "@/lib/core/logger/span";
 import { spanPayload } from "@/lib/core/logger/span-payload";
 import { invalidateTenantCache } from "@/lib/domain/tenancy/cache";
+import { TenantAuthError } from "@/lib/domain/tenancy/api";
+import { resolveSectionTenantId } from "@/lib/domain/tenancy/publish-destination";
 
 export async function GET(
   req: NextRequest,
@@ -82,6 +84,7 @@ export async function PATCH(
       async (span) => {
         const item = await prisma.publicItem.findFirst({
           where: { id, tenant: { ownerId: session.user.id }, deletedAt: null },
+          include: { path: { select: { tenantId: true } } },
         });
         if (!item) {
           logger.warn({
@@ -103,6 +106,32 @@ export async function PATCH(
         };
         const { publicTitle, publicTags, slug, pathId, seriesId, seriesOrder } = body;
         await spanPayload(span, "incoming_body", body);
+
+        // Moves stay within the item's site. An item whose section is already
+        // on another site is reachable nowhere, so a move repairs it: the item
+        // takes the site of the section chosen.
+        let tenantId: string | undefined;
+        if (pathId !== undefined) {
+          const misplaced = item.path.tenantId !== item.tenantId;
+          try {
+            tenantId = await resolveSectionTenantId(
+              session.user.id,
+              pathId,
+              misplaced ? null : item.tenantId,
+            );
+          } catch (err) {
+            if (err instanceof TenantAuthError) {
+              logger.warn({
+                layer: "content",
+                event: "publishing_item_update:rejected",
+                summary: err.message,
+                attrs: { public_item_id: id, target_path_id: pathId, reason: err.code },
+              });
+              return NextResponse.json({ error: err.message }, { status: err.status });
+            }
+            throw err;
+          }
+        }
 
         // Validate slug uniqueness if changing slug or path
         if (slug !== undefined || pathId !== undefined) {
@@ -140,7 +169,7 @@ export async function PATCH(
             ...(publicTitle !== undefined && { publicTitle }),
             ...(publicTags !== undefined && { publicTags }),
             ...(slug !== undefined && { slug }),
-            ...(pathId !== undefined && { pathId }),
+            ...(pathId !== undefined && { pathId, tenantId }),
             ...(seriesId !== undefined && { seriesId }),
             ...(seriesOrder !== undefined && { seriesOrder }),
             // Reset validation when metadata changes

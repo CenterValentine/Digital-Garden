@@ -9,6 +9,7 @@ import {
   resolvePublicItem,
   resolvePublicPath,
   buildPublicItemPath,
+  rendersSitePages,
 } from "@/lib/domain/tenancy";
 
 interface Params {
@@ -49,7 +50,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   if (!ctx || segments.length === 0) return {};
   const { tenant } = ctx;
 
-  const personal = tenant.isPersonal && tenant.slug === "david" ? PERSONAL_PAGE_TITLES[segments.join("/")] : undefined;
+  const personal = rendersSitePages(tenant) ? PERSONAL_PAGE_TITLES[segments.join("/")] : undefined;
   if (personal) return { title: personal };
 
   const item = await resolveItem(tenant.tenantId, segments.join("/"));
@@ -117,7 +118,7 @@ async function renderPublic(
   //    precedence over any DB-published path of the same slug — they are
   //    hand-authored React surfaces, not publishing content. Mirrors the
   //    `tenant.isPersonal && slug === "david"` gate in app/page.tsx.
-  if (tenant.isPersonal && tenant.slug === "david") {
+  if (rendersSitePages(tenant)) {
     const joined = segments.join("/");
 
     // Draft preview is owner-only: same-host iframe/tab shares the session

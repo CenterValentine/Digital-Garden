@@ -12,6 +12,7 @@ import { withSpan } from "@/lib/core/logger/span";
 import { spanPayload } from "@/lib/core/logger/span-payload";
 import { resolveWritableTenantId, TenantAuthError } from "@/lib/domain/tenancy/api";
 import { invalidateTenantCache } from "@/lib/domain/tenancy/cache";
+import { loadSiteAddresses, resolveSectionTenantId } from "@/lib/domain/tenancy/publish-destination";
 
 export async function GET(req: NextRequest) {
   return withRouteTrace(req, { route: "/api/publishing/paths" }, async () => {
@@ -24,14 +25,17 @@ export async function GET(req: NextRequest) {
         // Return paths across all tenants the user owns. Phase 6c (Settings
         // Sites UI) can add a tenantId query param to narrow this; today's
         // single-tenant users see no behavior change.
-        const paths = await prisma.publicPath.findMany({
-          where: { tenant: { ownerId: session.user.id } },
-          orderBy: [{ parentId: "asc" }, { displayOrder: "asc" }],
-          include: {
-            _count: { select: { items: { where: { deletedAt: null } } } },
-            tenant: { select: { id: true, slug: true } },
-          },
-        });
+        const [paths, addresses] = await Promise.all([
+          prisma.publicPath.findMany({
+            where: { tenant: { ownerId: session.user.id } },
+            orderBy: [{ parentId: "asc" }, { displayOrder: "asc" }],
+            include: {
+              _count: { select: { items: { where: { deletedAt: null } } } },
+              tenant: { select: { id: true, slug: true, displayName: true } },
+            },
+          }),
+          loadSiteAddresses(session.user.id, req.headers.get("host")),
+        ]);
 
         // Build tree client-side via parentId references
         interface PathNode {
@@ -46,6 +50,8 @@ export async function GET(req: NextRequest) {
           itemCount: number;
           tenantId: string | null;
           tenantSlug: string | null;
+          tenantName: string | null;
+          publicUrl: string | null;
         }
 
         const nodeMap = new Map<string, PathNode>();
@@ -64,6 +70,8 @@ export async function GET(req: NextRequest) {
             itemCount: p._count.items,
             tenantId: p.tenant?.id ?? null,
             tenantSlug: p.tenant?.slug ?? null,
+            tenantName: p.tenant?.displayName ?? null,
+            publicUrl: addresses.section(p.id),
           };
           nodeMap.set(p.id, node);
         }
@@ -94,7 +102,8 @@ export async function POST(req: NextRequest) {
       parentId?: string;
       description?: string;
       icon?: string;
-      // Optional. Defaults to user's primary tenant when omitted.
+      // Optional. Defaults to the parent's site, or the user's primary
+      // tenant for a top-level path.
       tenantId?: string;
     };
     const { slug, title, parentId, description, icon, tenantId } = body;
@@ -117,7 +126,9 @@ export async function POST(req: NextRequest) {
 
         let destTenantId: string;
         try {
-          destTenantId = await resolveWritableTenantId(session.user.id, tenantId);
+          destTenantId = parentId
+            ? await resolveSectionTenantId(session.user.id, parentId, tenantId)
+            : await resolveWritableTenantId(session.user.id, tenantId);
         } catch (err) {
           if (err instanceof TenantAuthError) {
             logger.warn({

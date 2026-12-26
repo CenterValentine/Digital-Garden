@@ -10,8 +10,8 @@ import {
   PENDING_CHANGES_ICON,
   VALIDATION_ICON,
 } from "../icons/state-icon-map";
-import { canPublish, hasPendingChanges, isBlockedByValidation } from "../../lib/predicates";
-import { publishItem, unpublishItem, scheduleItem } from "../../lib/client-api";
+import { canPublish, hasPendingChanges, isBlockedByValidation, isMisplaced } from "../../lib/predicates";
+import { displayAddress, publishItem, unpublishItem, scheduleItem } from "../../lib/client-api";
 import { usePublishStore, type PublishItemSummary } from "../../state/publish-store";
 
 interface PublishItemRowProps {
@@ -71,8 +71,8 @@ export function PublishItemRow({ item, onRefresh }: PublishItemRowProps) {
       await publishItem(item.id);
       toast.success("Published successfully.");
       onRefresh();
-    } catch {
-      toast.error("Could not publish. Try again.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not publish. Try again.");
     } finally {
       setIsActing(false);
     }
@@ -109,9 +109,7 @@ export function PublishItemRow({ item, onRefresh }: PublishItemRowProps) {
     }
   }
 
-  const viewHref = item.path
-    ? `/${item.path.slug}/${item.slug}`
-    : `/${item.slug}`;
+  const misplaced = isMisplaced(item);
 
   return (
     <div className="group flex items-start gap-2 px-3 py-2 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors">
@@ -146,33 +144,19 @@ export function PublishItemRow({ item, onRefresh }: PublishItemRowProps) {
           )}
         </div>
 
-        {/* Destination breadcrumb: <site> / <path> / <slug> — answers
-            "where does this publication live" at a glance. */}
-        {(item.tenant || item.path) && (
+        {/* Where it lives, as an address. */}
+        {item.publicUrl ? (
           <div
-            className="text-[10px] text-gray-400 dark:text-gray-500 truncate mt-0.5 font-mono"
-            title={
-              item.tenant && item.path
-                ? `${item.tenant.slug}/${item.path.slug}/${item.slug}`
-                : undefined
-            }
+            className="text-[10px] text-gray-500 dark:text-gray-400 truncate mt-0.5 font-mono"
+            title={item.publicUrl}
           >
-            {item.tenant && (
-              <span className="text-gray-500 dark:text-gray-400">
-                {item.tenant.slug}
-              </span>
-            )}
-            {item.tenant && item.path && (
-              <span className="text-gray-300 dark:text-gray-600">{" / "}</span>
-            )}
-            {item.path && <span>{item.path.slug}</span>}
-            {item.path && (
-              <span className="text-gray-300 dark:text-gray-600">{" / "}</span>
-            )}
-            <span className="text-gray-500 dark:text-gray-400">
-              {item.slug}
-            </span>
+            {displayAddress(item.publicUrl)}
           </div>
+        ) : (
+          <p className="mt-0.5 text-[10px] text-amber-700 dark:text-amber-400">
+            Not reachable: its section is on a different site. Use the menu to
+            move it to a section.
+          </p>
         )}
 
         {/* State label + validation icons + relative time */}
@@ -215,7 +199,7 @@ export function PublishItemRow({ item, onRefresh }: PublishItemRowProps) {
               Publish now
             </button>
           )}
-          {item.state !== "published" && (
+          {item.state !== "published" && !misplaced && (
             <button
               onClick={() => { setShowScheduler((v) => !v); setScheduledValue(""); }}
               disabled={isActing}
@@ -229,7 +213,7 @@ export function PublishItemRow({ item, onRefresh }: PublishItemRowProps) {
             <>
               <button
                 onClick={handlePublish}
-                disabled={isActing || blocked}
+                disabled={isActing || blocked || misplaced}
                 className={cn(
                   "rounded px-1.5 py-0.5 text-[10px] font-medium transition-colors disabled:opacity-40",
                   pendingChanges
@@ -246,15 +230,17 @@ export function PublishItemRow({ item, onRefresh }: PublishItemRowProps) {
               >
                 Unpublish
               </button>
-              <a
-                href={viewHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-medium text-gray-400 dark:text-gray-500 hover:bg-gray-100 dark:hover:bg-white/5 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
-              >
-                <ExternalLink className="w-2.5 h-2.5" />
-                View
-              </a>
+              {item.publicUrl && (
+                <a
+                  href={item.publicUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-medium text-gray-400 dark:text-gray-500 hover:bg-gray-100 dark:hover:bg-white/5 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+                >
+                  <ExternalLink className="w-2.5 h-2.5" />
+                  View
+                </a>
+              )}
             </>
           )}
         </div>

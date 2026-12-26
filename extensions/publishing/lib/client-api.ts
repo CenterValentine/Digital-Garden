@@ -24,7 +24,10 @@ export async function publishItem(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(opts ?? {}),
   });
-  if (!res.ok) throw new Error(`Publish failed: ${res.status}`);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error((err as { error?: string }).error ?? `Publish failed: ${res.status}`);
+  }
 }
 
 export async function unpublishItem(publicItemId: string): Promise<void> {
@@ -100,6 +103,10 @@ export interface PublicPathSummary {
   description: string | null;
   parentId: string | null;
   children?: PublicPathSummary[];
+  tenantId: string | null;
+  tenantName: string | null;
+  /** The section's public address; "/field-guide" on a single-site install. */
+  publicUrl: string | null;
 }
 
 function flattenPaths(nodes: PublicPathSummary[], prefix = ""): PublicPathSummary[] {
@@ -119,6 +126,28 @@ export async function fetchPublicPaths(): Promise<PublicPathSummary[]> {
   if (!res.ok) throw new Error(`Failed to load paths: ${res.status}`);
   const roots: PublicPathSummary[] = await res.json();
   return flattenPaths(roots);
+}
+
+/** Sections grouped by the site they belong to, in the order received. */
+export function groupPathsBySite(
+  paths: PublicPathSummary[],
+): { tenantId: string | null; name: string; paths: PublicPathSummary[] }[] {
+  const groups = new Map<string | null, { tenantId: string | null; name: string; paths: PublicPathSummary[] }>();
+  for (const path of paths) {
+    const group = groups.get(path.tenantId) ?? {
+      tenantId: path.tenantId,
+      name: path.tenantName ?? "Site",
+      paths: [],
+    };
+    group.paths.push(path);
+    groups.set(path.tenantId, group);
+  }
+  return [...groups.values()];
+}
+
+/** An address as people read it: no scheme. */
+export function displayAddress(url: string): string {
+  return url.replace(/^https?:\/\//, "");
 }
 
 export async function updatePublicPath(
@@ -150,10 +179,6 @@ export async function createPublicItem(body: {
   payloadType: string;
   slug: string;
   publicTitle?: string;
-  // Optional. When omitted, the server defaults to the session user's
-  // primaryTenantId. Multi-tenant users pick a destination via the
-  // tenant picker in CreatePublicItemDialog.
-  tenantId?: string;
 }): Promise<PublishItemSummary> {
   const res = await fetch("/api/publishing/items", {
     method: "POST",

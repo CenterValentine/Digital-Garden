@@ -4,10 +4,16 @@ export function isLive(item: PublishItemSummary): boolean {
   return item.state === "published";
 }
 
+/** Its section is on another site: published or not, no address reaches it. */
+export function isMisplaced(item: PublishItemSummary): boolean {
+  return item.publicUrl === null;
+}
+
 export function canPublish(item: PublishItemSummary): boolean {
   return (
     item.state !== "archived" &&
-    item.validationStatus !== "blocked"
+    item.validationStatus !== "blocked" &&
+    !isMisplaced(item)
   );
 }
 
