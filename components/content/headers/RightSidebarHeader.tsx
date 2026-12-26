@@ -181,7 +181,15 @@ export function RightSidebarHeader({
   // A narrow sidebar scrolls the rail: keep the active tab in sight.
   const activeTabRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    activeTabRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    // Not scrollIntoView: it also scrolls the page's own containers, which
+    // drags a collapsed sidebar into view.
+    const tab = activeTabRef.current;
+    const rail = tab?.parentElement;
+    if (!tab || !rail) return;
+    const tabBox = tab.getBoundingClientRect();
+    const railBox = rail.getBoundingClientRect();
+    if (tabBox.right > railBox.right) rail.scrollLeft += tabBox.right - railBox.right;
+    else if (tabBox.left < railBox.left) rail.scrollLeft -= railBox.left - tabBox.left;
   }, [activeTab]);
 
   const uniqueTabs = tabs.filter((tool, index, list) => {
