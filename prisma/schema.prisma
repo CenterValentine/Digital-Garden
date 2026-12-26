@@ -193,6 +193,8 @@ model ContentNode {
   studioGenerationRuns         StudioGenerationRun[]     @relation("StudioRunFolder")
   syncState                    ContentSyncState?
 
+  chatLinks ContentChatLink[]
+
   @@unique([ownerId, slug])
   @@index([ownerId, deletedAt])
   @@index([parentId, displayOrder])
@@ -648,6 +650,8 @@ model User {
   workChunks          WorkChunk[]
   commentThreads      CommentThread[]       @relation("CommentThreadsCreated")
   comments            Comment[]
+
+  chatLinks ContentChatLink[]
 
   @@index([email])
 }
@@ -1487,6 +1491,41 @@ model ConversationAssociation {
   @@id([conversationId, contentNodeId])
   @@index([contentNodeId])
   @@index([conversationId, source, lastReferencedAt])
+}
+
+// =============================================================================
+// Chat provenance: which AI chat last edited an item (CHAT-PROVENANCE-PLAN).
+// PRIVATE. One row per (user, item, vendor, chat), kept to the latest three per
+// item per user. It is not a ContentNode column and not in a note body, and no
+// serializer, exporter, publisher or AI read names it: a leak needs a deliberate
+// join. `pnpm chat-provenance:check` fails the build if any file outside
+// lib/domain/chat-provenance/** names this model or the `chatLinks` relations.
+// =============================================================================
+model ContentChatLink {
+  id        String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String @db.Uuid
+  contentId String @db.Uuid
+
+  /// "codex" | "claude" | "chatgpt" | "other" (lib/domain/chat-provenance/identity-pure.ts)
+  vendor String @db.VarChar(24)
+  /// Hash of vendor + the chat id the client sent; "" when it sent none. Matching only, never displayed.
+  chatKey String @default("") @db.VarChar(64)
+  /// The address that opens the chat: only where the vendor documents one AND the client sent the id.
+  url String?
+  /// The token's display name at write time: a label, never an identifier.
+  clientName String? @db.VarChar(80)
+  /// "mcp-write" | "paste" | "extension"
+  source String @db.VarChar(24)
+
+  firstAt DateTime @default(now()) @db.Timestamptz(6)
+  lastAt  DateTime @default(now()) @db.Timestamptz(6)
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content ContentNode @relation(fields: [contentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, contentId, vendor, chatKey])
+  @@index([userId, contentId, lastAt])
+  @@index([contentId])
 }
 
 // =============================================================================

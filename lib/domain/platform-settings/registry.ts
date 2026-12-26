@@ -15,7 +15,7 @@ interface PlatformSettingSpec<T> {
   label: string;
   description: string;
   /** Admin panel section the setting appears in. */
-  section: "live-demos" | "thinketh";
+  section: "live-demos" | "thinketh" | "chat-provenance";
   schema: z.ZodType<T>;
   defaultValue: T;
 }
@@ -97,6 +97,18 @@ export const PLATFORM_SETTINGS = {
     description:
       "On: the Pricing page shows the plans and the nav says Pricing / Sign up. Off: it collects early-access requests (listed below) and the nav says Early access / Request access.",
     section: "thinketh",
+    schema: z.boolean(),
+    defaultValue: false,
+  }),
+  // Chat provenance (CHAT-PROVENANCE-PLAN D28): the chip and toolbar mark that lead
+  // back to the chat that wrote a note. OFF at launch. This hides only what the owner
+  // SEES: the server keeps recording which chat wrote each note while it is off, so
+  // notes written before launch already have their link the day it is turned on.
+  "chatProvenance.show": spec({
+    label: "Show where an AI-written note came from",
+    description:
+      "A small chip under the note title returns to the chat that wrote it. Only you see it. It never appears in shared, published or exported content. The garden keeps recording which chat wrote each note while this is off, so notes written before you turn it on already have their link.",
+    section: "chat-provenance",
     schema: z.boolean(),
     defaultValue: false,
   }),

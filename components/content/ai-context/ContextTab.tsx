@@ -8,19 +8,26 @@
  * sub-tabs are CORE surfaces — the AI context layer graduated out of the
  * studio extension (FOLDER-CONTEXT-CAPSULE-PLAN Phase 0/3), so none of them
  * follow extension enablement.
+ *
+ * A fourth, "Written by", appears only for a note an AI chat has written, and
+ * only to its owner (chat provenance; the admin switch can hide it). It is the
+ * Details view the breadcrumb chip and the toolbar mark open.
  */
 
 "use client";
 
 import { useState } from "react";
-import { BrainCircuit, Link as LinkIcon, Tag as TagIcon } from "lucide-react";
+import { BrainCircuit, Link as LinkIcon, MessageSquare, Tag as TagIcon } from "lucide-react";
 import { cn } from "@/lib/core/utils";
 import { useContentStore } from "@/state/content-store";
 import { BacklinksPanel } from "@/components/content/BacklinksPanel";
 import { TagsPanel } from "@/components/content/TagsPanel";
+import { ChatProvenanceDetails } from "@/components/content/chat-provenance/ChatProvenanceDetails";
+import { useChatProvenance } from "@/components/content/chat-provenance/useChatProvenance";
+import { useChatProvenanceStore } from "@/state/chat-provenance-store";
 import { ContextAiPanel } from "./ContextAiPanel";
 
-type ContextSubTab = "links" | "tags" | "ai";
+type ContextSubTab = "links" | "tags" | "ai" | "chat";
 
 // AI Context leads (user direction 2026-07-16). BrainCircuit, not sparkles:
 // sparkles is reserved for generate ACTIONS, never surface identity.
@@ -35,6 +42,7 @@ const SUB_TABS: Array<{
   { id: "ai", label: "AI Context", icon: BrainCircuit, iconClassName: "h-5 w-5" },
   { id: "links", label: "Links", icon: LinkIcon, iconClassName: "h-4 w-4" },
   { id: "tags", label: "Tags", icon: TagIcon, iconClassName: "h-4 w-4" },
+  { id: "chat", label: "Written by", icon: MessageSquare, iconClassName: "h-4 w-4" },
 ];
 
 /** Content types whose backlinks panel is meaningful (old Links tab scope). */
@@ -58,6 +66,12 @@ const AI_CONTENT_TYPES = new Set([
 export function ContextTab() {
   const selectedContentId = useContentStore((s) => s.selectedContentId);
   const selectedContentType = useContentStore((s) => s.selectedContentType);
+  // Which chats wrote this note (empty, and so no sub-tab, unless the owner-only
+  // endpoint says there are some and the admin switch is on), and whether the
+  // chip or the toolbar mark just asked to see them.
+  const chat = useChatProvenance(selectedContentId);
+  const detailsFor = useChatProvenanceStore((s) => s.detailsFor);
+  const dismissDetails = useChatProvenanceStore((s) => s.dismissDetails);
 
   const available: ContextSubTab[] = [];
   if (selectedContentType && LINKS_CONTENT_TYPES.has(selectedContentType)) {
@@ -69,13 +83,19 @@ export function ContextTab() {
   if (selectedContentType && AI_CONTENT_TYPES.has(selectedContentType)) {
     available.push("ai");
   }
+  if (chat.rows.length > 0) {
+    available.push("chat");
+  }
 
   // Default: the AI doc when it exists for this content, else the first
   // available. User choice sticks for the mount; falls back live if the
   // content type stops supporting it.
   const [chosen, setChosen] = useState<ContextSubTab | null>(null);
-  const activeSubTab: ContextSubTab =
-    chosen && available.includes(chosen)
+  // A "Details" request from the chip wins until the person picks a sub-tab.
+  const wantsChatDetails = detailsFor === selectedContentId && available.includes("chat");
+  const activeSubTab: ContextSubTab = wantsChatDetails
+    ? "chat"
+    : chosen && available.includes(chosen)
       ? chosen
       : available.includes("ai")
         ? "ai"
@@ -101,7 +121,10 @@ export function ContextTab() {
                 <button
                   key={id}
                   type="button"
-                  onClick={() => setChosen(id)}
+                  onClick={() => {
+                    dismissDetails();
+                    setChosen(id);
+                  }}
                   aria-label={label}
                   aria-current={isActive ? "page" : undefined}
                   title={label}
@@ -131,6 +154,11 @@ export function ContextTab() {
         )}
         {activeSubTab === "tags" && <TagsPanel contentId={selectedContentId} />}
         {activeSubTab === "ai" && <ContextAiPanel />}
+        {activeSubTab === "chat" && (
+          <div className="h-full overflow-y-auto">
+            <ChatProvenanceDetails contentId={selectedContentId} />
+          </div>
+        )}
       </div>
     </div>
   );

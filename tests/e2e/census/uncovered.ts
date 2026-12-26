@@ -32,6 +32,7 @@ export const UNCOVERED_ROUTES: Record<string, string> = {
   "(authenticated)/admin/ai-runs": "Owner-only; needs an owner census fixture",
   "(authenticated)/admin/ai-runs/[conversationId]": "Owner-only; needs an owner census fixture",
   "(authenticated)/admin/audit-logs": "Owner-only; needs an owner census fixture",
+  "(authenticated)/admin/chat-links": "Owner-only; needs an owner census fixture",
   "(authenticated)/admin/collab-doc": "Owner-only; needs an owner census fixture",
   "(authenticated)/admin/content": "Owner-only; needs an owner census fixture",
   "(authenticated)/admin/content/[id]": "Owner-only; needs an owner census fixture",

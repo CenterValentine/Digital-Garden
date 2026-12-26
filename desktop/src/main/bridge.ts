@@ -1,6 +1,8 @@
 import { BrowserWindow, app, ipcMain, shell, type WebContents } from "electron";
 import { isAppOrigin } from "../shared/config";
+import { classifyChatUrl } from "../shared/chat-link";
 import { startBrowserSignIn } from "./auth-handoff";
+import { activateChatApp } from "./chat-app";
 import { clipScreen, hideCapture, isCaptureWindow, resizeCapture } from "./capture";
 import {
   DESKTOP_CAPABILITIES,
@@ -49,6 +51,21 @@ export function registerBridge(): void {
       case "web:open-external-url": {
         // Only web schemes + mail leave via the OS; never file:, smb:, custom handlers.
         if (/^(https?:|mailto:)/i.test(message.url)) void shell.openExternal(message.url);
+        return;
+      }
+      case "web:open-chat-link": {
+        // The one custom-scheme address allowed out: a private AI-chat address in
+        // exactly the forms the allowlist names. Anything else (a share link, a
+        // different host, an extra query) is dropped, so a page cannot use this to
+        // launch an arbitrary handler.
+        const chat = classifyChatUrl(message.url);
+        if (chat) void shell.openExternal(chat.href);
+        return;
+      }
+      case "web:activate-chat-app": {
+        // Only a vendor name crossed the bridge (the parser refuses anything else);
+        // which app that means, and how it is brought forward, is chat-app.ts's own.
+        activateChatApp(message.vendor);
         return;
       }
       case "web:set-title": {
