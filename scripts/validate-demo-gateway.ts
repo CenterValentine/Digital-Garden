@@ -318,7 +318,8 @@ check("garden_demo_data is registered behind garden:demos", () => {
   assert.ok(/"garden_demo_data"[\s\S]{0,1200}requireCapability\(s, "garden:demos", "manage Live Demo databases"\) \?\? demoData\(/.test(server));
 });
 check("every AI surface hears how to give a demo a backend (one sentence)", () => {
-  assert.ok(DEMO_SERVER_INSTRUCTIONS.includes(DEMO_BACKEND_GUIDANCE));
+  // Not in the server instructions: every chat pays for those. They point at the result that carries it.
+  assert.ok(!DEMO_SERVER_INSTRUCTIONS.includes(DEMO_BACKEND_GUIDANCE) && /call garden_demo_files on the demo, whose result explains how/.test(DEMO_SERVER_INSTRUCTIONS));
   assert.ok(demoWorkflowGuidance({ demoId: "d" }).includes(DEMO_BACKEND_GUIDANCE));
   assert.ok(claudeCodeSkillMarkdown().includes(DEMO_BACKEND_GUIDANCE));
   assert.ok(DEMO_BACKEND_GUIDANCE.includes('<script src="/_dg/sdk.js"></script>') && DEMO_BACKEND_GUIDANCE.includes(DEMO_ACTIONS_FILE));
@@ -487,7 +488,7 @@ check("off by default, routed by the owner, explained everywhere", () => {
   assert.equal(PLATFORM_SETTINGS["liveDemos.assistant"].defaultValue, false);
   const feature = lookupFeature(DEMO_ASSISTANT_FEATURE_ID);
   assert.ok(feature && feature.requiredCapabilities.includes("streaming") && feature.requiredCapabilities.includes("tools"));
-  assert.ok(DEMO_SERVER_INSTRUCTIONS.includes(DEMO_ASSISTANT_GUIDANCE));
+  assert.ok(!DEMO_SERVER_INSTRUCTIONS.includes(DEMO_ASSISTANT_GUIDANCE) && /chat assistant/.test(DEMO_SERVER_INSTRUCTIONS));
   assert.ok(demoWorkflowGuidance({ demoId: "d" }).includes(DEMO_ASSISTANT_GUIDANCE));
   assert.ok(claudeCodeSkillMarkdown().includes(DEMO_ASSISTANT_GUIDANCE));
   assert.ok(DEMO_SDK_JS.includes("dg.chat = function") && DEMO_SDK_JS.includes("x-dg-conversation") && DEMO_SDK_JS.includes("sessionStorage"));

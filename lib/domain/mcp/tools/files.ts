@@ -25,7 +25,7 @@ import { NoteEditRefused, writeNoteContent } from "@/lib/domain/content/write-no
 import { linkifyWikiRefsInTiptap } from "@/lib/domain/editor/wiki-link-refs";
 import { sanitizeTipTapJsonWithExtensions } from "@/lib/domain/editor/unsupported-content";
 import { getBlockDefinition } from "@/lib/domain/blocks/registry";
-import { buildBlockNode, findBlocksInDoc, getInsertBlockCatalog } from "@/lib/domain/ai/tools/editor-tools";
+import { buildBlockNode, describeInsertBlock, findBlocksInDoc, getInsertBlockCatalog } from "@/lib/domain/ai/tools/editor-tools";
 import { findOrCreateFolder } from "@/lib/domain/ai/documents";
 import { storeNewFile } from "@/lib/domain/content/store-file";
 import { findEnclosingDemo } from "@/lib/domain/content/demo-nesting.server";
@@ -328,15 +328,36 @@ async function loadNoteDoc(scope: McpScope, noteId: string) {
 }
 
 /** The block catalog text, for the server instructions and the outline. */
-export function blockCatalogText(): string {
-  return getInsertBlockCatalog().description;
+/**
+ * Block names only. The attribute catalog is ~20,000 characters: it made one
+ * tool a fifth of the whole listing, paid for in every chat, so the model asks
+ * for the one block it is about to write (`blockGuide`).
+ */
+export function blockTypeNames(): string {
+  return getInsertBlockCatalog().blocks.map((b) => b.type).join(", ");
+}
+
+/** Containers whose children are stacked blocks: the ones MCP's markdown `content` can fill. */
+const MARKDOWN_CONTAINERS = ["accordion", "cardPanel", "listContainer"];
+
+/** One block's purpose and attributes, in MCP's terms (chat's `content` array does not exist here). */
+export function blockGuide(blockType: string): string | null {
+  const def = getInsertBlockCatalog().blocks.find((b) => b.type === blockType);
+  if (!def) return null;
+  const line = describeInsertBlock(def).replace(/^- /, "").replace(/ \[container:[^\]]*\]$/, "");
+  return MARKDOWN_CONTAINERS.includes(blockType) ? `${line}. Takes markdown in content.` : line;
 }
 
 export async function insertBlock(
   scope: McpScope,
-  input: { noteId: string; blockType: string; attrs?: Record<string, unknown>; content?: string; afterBlockId?: string }
+  input: { noteId?: string; blockType: string; attrs?: Record<string, unknown>; content?: string; afterBlockId?: string }
 ): Promise<McpToolResult> {
   try {
+    if (!input.noteId) {
+      const guide = blockGuide(input.blockType);
+      if (!guide) return refuse(`Unknown block type "${input.blockType}". Choose one of: ${blockTypeNames()}.`);
+      return ok(`${guide}\n\nNothing was inserted. Call again with noteId and attrs; attributes you leave out use defaults.`, { blockType: input.blockType, inserted: false });
+    }
     const loaded = await loadNoteDoc(scope, input.noteId);
     if (!loaded) return refuse("That note is not reachable with this token, or is not a note.");
     const catalog = getInsertBlockCatalog();

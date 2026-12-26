@@ -67,32 +67,29 @@ let insertBlockCatalog: {
   extensions: Extensions;
 } | null = null;
 
+/** One block's catalog line: what it is for, its attributes, and whether it holds blocks. */
+export function describeInsertBlock(b: BlockDefinition): string {
+  const keys = Object.keys(b.attrsSchema.shape).filter((k) => k !== "blockId" && k !== "blockType");
+  // Surface each attr's own Zod .describe() — critical for structured
+  // attrs like featureList.items, whose {icon,title,description} item shape
+  // lives only in the describe (and which the model otherwise guesses wrong).
+  const attrHints = keys.map((k) => {
+    const desc = (b.attrsSchema.shape[k] as { description?: string }).description;
+    return desc ? `${k} (${desc})` : k;
+  });
+  const attrHint = attrHints.length ? ` — attrs: ${attrHints.join("; ")}` : "";
+  const containerHint =
+    getBlockAuthoringMode(b.type) === "container" ? " [container: takes a `content` array of child blocks]" : "";
+  return `- ${b.type}: ${effectiveAiDescription(b)}${attrHint}${containerHint}`;
+}
+
 export function getInsertBlockCatalog() {
   if (insertBlockCatalog) return insertBlockCatalog;
   const extensions = getServerExtensions();
   // Phase 2: all authorable blocks, including containers (which accept a nested
   // `content` array of child blocks).
   const blocks = getAuthorableBlocks(getAllBlocks());
-  const list = blocks
-    .map((b) => {
-      const keys = Object.keys(b.attrsSchema.shape).filter(
-        (k) => k !== "blockId" && k !== "blockType"
-      );
-      // Surface each attr's own Zod .describe() — critical for structured
-      // attrs like featureList.items, whose {icon,title,description} item shape
-      // lives only in the describe (and which the model otherwise guesses wrong).
-      const attrHints = keys.map((k) => {
-        const desc = (b.attrsSchema.shape[k] as { description?: string }).description;
-        return desc ? `${k} (${desc})` : k;
-      });
-      const attrHint = attrHints.length ? ` — attrs: ${attrHints.join("; ")}` : "";
-      const containerHint =
-        getBlockAuthoringMode(b.type) === "container"
-          ? " [container: takes a `content` array of child blocks]"
-          : "";
-      return `- ${b.type}: ${effectiveAiDescription(b)}${attrHint}${containerHint}`;
-    })
-    .join("\n");
+  const list = blocks.map(describeInsertBlock).join("\n");
   const description = [
     "Insert a NEW rich content block — appended at the end of the note by default, or right after an existing block via `afterBlockId` (get ids from list_document_blocks). Provide the block `blockType` and its `attrs`; omitted attributes use sensible defaults. To CHANGE an existing block, use update_block instead — never insert a copy of it.",
     "Most blocks carry their text in attributes (a hero's headline, a CTA's primaryLabel, a stat's value) — put that text in `attrs`, not elsewhere.",
