@@ -173,7 +173,18 @@ check(/textContent/.test(script), "text goes in through textContent");
 check(!/\bresult\.content\b/.test(script), "the view never reads the tool's content blocks");
 check(/protocol\s*!==\s*"https:"/.test(script) && /protocol\s*!==\s*"http:"/.test(script) && /indexOf\("\/open\/"\)\s*!==\s*0/.test(script), "the open link must be http(s) and a /open/ path of this garden");
 check(/rel="noopener noreferrer"/.test(html), "the plain link opens with noopener noreferrer");
-check(/"ui\/initialize"/.test(script) && /appCapabilities/.test(script) && /clientInfo/.test(script), "ui/initialize carries both appCapabilities and clientInfo");
+// The handshake is the typed contract's McpUiInitializeRequest, field for field
+// (ext-apps src/spec.types.ts; its zod schema requires all three, and a host
+// that validates leaves a View that sends anything else waiting, which the host
+// draws as "timed out" after five seconds). The spec's prose example uses
+// different names (clientInfo, capabilities); the types file calls itself the
+// source of truth, so this gate follows the types and refuses the prose names.
+const initParams = /request\("ui\/initialize",\s*\{([\s\S]*?)\}\s*\)/.exec(script)?.[1] ?? "";
+check(initParams !== "", "the view sends a ui/initialize request");
+check(/\bappInfo\s*:\s*\{[^}]*\bname\s*:[^}]*\bversion\s*:/.test(initParams), "ui/initialize names the view in appInfo{name, version}");
+check(/\bappCapabilities\s*:/.test(initParams) && /\bprotocolVersion\s*:/.test(initParams), "ui/initialize carries appCapabilities and protocolVersion");
+check(!/\bclientInfo\b|\bcapabilities\s*:/.test(initParams.replace(/appCapabilities/g, "")), "ui/initialize uses none of the prose example's names (clientInfo, capabilities)");
+check(/refused ui\/initialize/.test(script) && /console\.error/.test(script) && /no reply to ui\/initialize/.test(script) && /console\.warn/.test(script), "a refused or unanswered handshake is said out loud in the console");
 check(/"ui\/notifications\/initialized"/.test(script), "the view announces ui/notifications/initialized");
 check(/"ui\/notifications\/tool-result"/.test(script), "the view listens for ui/notifications/tool-result");
 check(/"ui\/notifications\/host-context-changed"/.test(script), "the view follows host context (theme)");
