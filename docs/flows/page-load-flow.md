@@ -143,7 +143,7 @@ Same as cold load (§1), plus:
 
 **CI gate:**
 - `quality.yml` — eslint `--max-warnings 175` blocks new `console.*` outside `lib/core/logger/`.
-- `collaboration-hardening.yml` — Server*-variant coverage check.
+- `collab:schema:check` (in the `build` chain, run by `quality.yml`'s `gates` job) — Server*-variant coverage check.
 
 **Charter docs:**
 - `docs/notes-feature/work-tracking/OBSERVABILITY-CLEANUP-PLAN.md` — three-layer goals (logs, spans, payloads).

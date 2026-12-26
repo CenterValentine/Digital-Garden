@@ -169,3 +169,23 @@ export const CENSUS_STATES: CensusStateDef[] = [
   { name: "desktop-link", route: "desktop/link", path: () => "/desktop/link" },
   { name: "desktop-today", route: "desktop/today", path: () => "/desktop/today", ready: EDITOR },
 ];
+
+/**
+ * The states this process measures. `CENSUS_SHARD=<n>/<total>` (1-based) splits
+ * the list round-robin by position: a state's light and dark captures stay
+ * together, and each shard warms and compiles only its own routes. Unset means
+ * every state. The judge merges whichever part files exist, so shards need no
+ * coordination, and a state that no shard recorded fails as a capture error.
+ */
+export function shardedStates(shard: string | undefined = process.env.CENSUS_SHARD): CensusStateDef[] {
+  // CENSUS_GREP=<regex> narrows to matching state names (a debugging aid; the
+  // judge then reports every other state as missing, so read the parts instead).
+  const grep = process.env.CENSUS_GREP;
+  const states = grep ? CENSUS_STATES.filter((s) => new RegExp(grep).test(s.name)) : CENSUS_STATES;
+  if (!shard) return states;
+  const m = /^(\d+)\/(\d+)$/.exec(shard.trim());
+  const current = m ? Number(m[1]) : NaN;
+  const total = m ? Number(m[2]) : NaN;
+  if (!m || current < 1 || current > total) throw new Error(`CENSUS_SHARD must look like 2/4 (got "${shard}")`);
+  return states.filter((_, index) => index % total === current - 1);
+}

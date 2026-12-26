@@ -10,6 +10,7 @@ import {
   getPeriodicNoteSettings,
   type PeriodicNoteKind,
 } from "@/lib/domain/periodic-notes";
+import { retryOnUniqueRace } from "@/lib/domain/periodic-notes/unique-race";
 import {
   extractSearchTextFromTipTap,
   generateUniqueSlug,
@@ -84,7 +85,10 @@ export async function POST(request: NextRequest) {
       noteSettings.templateId
     );
 
-    const resolved = await prisma.$transaction(async (tx) => {
+    // Two callers asking for the same period at once both find nothing and both
+    // insert; the loser trips the unique slug. Re-run the whole find-or-create
+    // and it finds the winner's note (see unique-race.ts).
+    const resolved = await retryOnUniqueRace(() => prisma.$transaction(async (tx) => {
       const existingIndex = await tx.periodicNoteIndex.findUnique({
         where: {
           ownerId_kind_periodKey: {
@@ -195,7 +199,7 @@ export async function POST(request: NextRequest) {
         created: true,
         content,
       };
-    });
+    }));
 
     return NextResponse.json({
       success: true,

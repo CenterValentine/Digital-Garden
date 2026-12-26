@@ -91,7 +91,8 @@ export function measure(raw: {
     text: raw.text,
     fg: hex(raw.fg),
     bg: hex(raw.bg),
-    ratio: Math.round(wcagRatio(raw.fg, raw.bg) * 100) / 100,
+    // Floored, not rounded: 4.4977 is 4.49 and fails (as in axe and the WCAG wording).
+    ratio: Math.floor(wcagRatio(raw.fg, raw.bg) * 100) / 100,
     lc: Math.round(apcaLc(raw.fg, raw.bg) * 10) / 10,
     px: raw.px,
     weight: raw.weight,
