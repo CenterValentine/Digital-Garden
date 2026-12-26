@@ -25,6 +25,7 @@ export const SURFACES = [
   "selected", // the current row, tab or item
   "accent", // filled buttons, badges
   "warning", // notices
+  "brand", // a gold-tinted highlight: the item that is open in the pane
 ] as const;
 export type Surface = (typeof SURFACES)[number];
 
@@ -38,6 +39,10 @@ export interface SurfaceSpec {
   muted: string;
   /** Links and emphasis. Clears the same floor as `ink`. */
   accent: string;
+  /** The palette's signature color as TEXT (Classic: gold). Clears the same floor as `ink`; fills and borders use the raw brand variables. */
+  brand: string;
+  /** Destructive and error text (not a fill: fills use destructive-fill). Clears the same floor as `ink`. */
+  danger: string;
   /** Headings. */
   heading: string;
   /** A decorative divider. May be translucent. Not text, not gated. */

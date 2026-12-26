@@ -25,7 +25,7 @@ import type { SurfaceSet, WashSet } from "../lib/design/palettes/types";
 export const PALETTES_CSS = resolve(process.cwd(), "app/palettes.generated.css");
 export const ROLES_CSS = resolve(process.cwd(), "app/roles.generated.css");
 
-const FIELDS = ["bg", "ink", "muted", "accent", "heading", "hairline", "edge"] as const;
+const FIELDS = ["bg", "ink", "muted", "accent", "brand", "danger", "heading", "hairline", "edge"] as const;
 
 function surfaceVars(set: SurfaceSet): PaletteVars {
   const out: PaletteVars = {};
@@ -83,6 +83,8 @@ export function renderRolesCss(): string {
       ink: "var(--surface-base-ink)",
       "ink-muted": "var(--surface-base-muted)",
       "ink-accent": "var(--surface-base-accent)",
+      "ink-brand": "var(--surface-base-brand)",
+      "ink-danger": "var(--surface-base-danger)",
       "ink-heading": "var(--surface-base-heading)",
       hairline: "var(--surface-base-hairline)",
       edge: "var(--surface-base-edge)",
@@ -96,6 +98,8 @@ export function renderRolesCss(): string {
         ["--ink", `var(--surface-${s}-ink)`],
         ["--ink-muted", `var(--surface-${s}-muted)`],
         ["--ink-accent", `var(--surface-${s}-accent)`],
+        ["--ink-brand", `var(--surface-${s}-brand)`],
+        ["--ink-danger", `var(--surface-${s}-danger)`],
         ["--ink-heading", `var(--surface-${s}-heading)`],
         ["--hairline", `var(--surface-${s}-hairline)`],
         ["--edge", `var(--surface-${s}-edge)`],
@@ -106,6 +110,8 @@ export function renderRolesCss(): string {
     ".text-ink { color: var(--ink); }",
     ".text-ink-muted { color: var(--ink-muted); }",
     ".text-ink-accent { color: var(--ink-accent); }",
+    ".text-ink-brand { color: var(--ink-brand); }",
+    ".text-ink-danger { color: var(--ink-danger); }",
     ".text-ink-heading { color: var(--ink-heading); }",
     ".border-hairline { border-color: var(--hairline); }",
     ".border-edge { border-color: var(--edge); }\n",
@@ -114,6 +120,8 @@ export function renderRolesCss(): string {
     ".hover\\:text-ink:hover { color: var(--ink); }",
     ".hover\\:text-ink-muted:hover { color: var(--ink-muted); }",
     ".hover\\:text-ink-accent:hover { color: var(--ink-accent); }",
+    ".hover\\:text-ink-brand:hover { color: var(--ink-brand); }",
+    ".hover\\:text-ink-danger:hover { color: var(--ink-danger); }",
     ".hover\\:text-ink-heading:hover { color: var(--ink-heading); }",
     ".placeholder\\:text-ink-muted::placeholder { color: var(--ink-muted); }\n",
   );

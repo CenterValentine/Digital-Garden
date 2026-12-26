@@ -11,7 +11,7 @@
  *   4. Every token pair clears WCAG 4.5:1 and APCA 45 (content) / 30 (fine print).
  *      Pairs a palette lists in `knownFailures` are tolerated; one that starts
  *      passing must be removed from the list, so the list only shrinks.
- *   4b. Every surface, in both modes: an opaque bg; ink, muted, accent and
+ *   4b. Every surface, in both modes: an opaque bg; ink, muted, accent, brand and
  *      heading each clear the content floor on it; edge is at least 3:1.
  *      There is NO known-failures list for surfaces, Classic included: nothing
  *      uses them yet, so they can simply be right.
@@ -151,7 +151,7 @@ for (const p of PALETTES) {
     }
   }
   // 4b. Surfaces.
-  const SURFACE_INKS = ["ink", "muted", "accent", "heading"] as const;
+  const SURFACE_INKS = ["ink", "muted", "accent", "brand", "danger", "heading"] as const;
   for (const mode of MODES) {
     for (const name of SURFACES) {
       const spec = p.surfaces?.[mode]?.[name];
