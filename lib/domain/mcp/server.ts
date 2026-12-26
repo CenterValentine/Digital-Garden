@@ -100,6 +100,8 @@ import { tailorToolList } from "./tool-list";
 import { markAiActive } from "./open-inbox";
 import { recordAiPresence } from "./ai-presence";
 import type { AiPresenceAction } from "./ai-presence-pure";
+import { currentChatIdentity } from "@/lib/domain/chat-provenance/request-context";
+import { stampChatProvenance } from "@/lib/domain/chat-provenance/store";
 import { APP_ONLY_TOOL_META, CARD_MIME, CARD_TOOL_META, NOTE_CARD_HTML, NOTE_CARD_RESOURCE_META, NOTE_CARD_URI, withCardMeta } from "./cards/note-card";
 import { n8nCreate, n8nEdit, n8nRead, n8nRuns } from "./tools/n8n";
 import { demoCheck, demoCreate, demoData, demoDelete, demoEdit, demoFiles, demoPublish, demoRead, demoRender, demoRun, demoSearch, demoWrite, dependencyRequest, dependencyStatusTool } from "./tools/demos";
@@ -215,6 +217,23 @@ function notePresence(s: Session, itemId: string | null, action: AiPresenceActio
 }
 
 /**
+ * CHAT-PROVENANCE-PLAN L0/L1: remember WHICH CHAT just edited this item, so the
+ * owner's chip can lead back to it. Same conditions as `notePresence` (a
+ * successful call that names one item) and only for an editing tool. The chat is
+ * the one the CLIENT identified on this request (`currentChatIdentity`, read at
+ * the route); nothing the model said is used. Not awaited; it can never fail the call.
+ */
+function noteChatProvenance(s: Session, itemId: string | null, action: AiPresenceAction, result: ToolReturn): void {
+  if (action !== "editing" || !itemId || !("content" in result) || result.isError === true) return;
+  void stampChatProvenance({
+    userId: s.principal.userId,
+    contentId: itemId,
+    identity: currentChatIdentity(),
+    clientName: s.principal.token.name,
+  });
+}
+
+/**
  * MCP-APPS-PLAN §1.3: a tool whose result names ONE item ends with that item's
  * `/open/<id>` link (text + structuredContent.openUrl), so any client can print
  * a working link — cards or not. The list is explicit: open-link:check pins it.
@@ -226,6 +245,7 @@ function withLinkedSession<A>(
   return withSession(async (s, args, ctx) => {
     const result = await fn(s, args, ctx);
     notePresence(s, linkedItemId(args, result), action, result);
+    noteChatProvenance(s, linkedItemId(args, result), action, result);
     const itemId = linkedItemId(args, result);
     return withOpenUrl(result, s.principal.origin, itemId, itemId ? await openInFor(s.principal.userId) : "ask");
   });
@@ -246,6 +266,7 @@ function withCardSession<A>(
     const result = await fn(s, args, ctx);
     const itemId = linkedItemId(args, result);
     notePresence(s, itemId, action, result);
+    noteChatProvenance(s, itemId, action, result);
     const linked = withOpenUrl(result, s.principal.origin, itemId, itemId ? await openInFor(s.principal.userId) : "ask");
     return withCardMeta(linked, itemId ? await cardFacts(s.scope, itemId) : null);
   });

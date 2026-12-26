@@ -37,6 +37,7 @@ import { AiContextToggleButton } from "@/extensions/studio/components/AiContextT
 import { useRightPanelCollapseStore } from "@/state/right-panel-collapse-store";
 import { useRightSidebarStateStore } from "@/state/right-sidebar-state-store";
 import { useContentFullscreenStore } from "@/state/content-fullscreen-store";
+import { ChatProvenanceToolbarButton } from "@/components/content/chat-provenance/ChatProvenanceToolbarButton";
 import { CopyMenuButton } from "./CopyMenuButton";
 
 /** Content types whose own text the toolbar "Listen" can narrate. */
@@ -224,6 +225,11 @@ export function ContentToolbar({ contentId: contentIdProp, inline = false }: Con
       role="toolbar"
       aria-label="Content actions"
     >
+      {/* Where this note was written (CHAT-PROVENANCE-PLAN D31): renders
+          nothing unless the admin switch is on and a chat has written it. */}
+      {!!sourceContentId && (
+        <ChatProvenanceToolbarButton contentId={sourceContentId} />
+      )}
       {showPublishPill && (
         <PublishStatusPill contentId={sourceContentId} />
       )}
