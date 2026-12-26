@@ -164,7 +164,7 @@ All writes share one shape so the family stays tame and auditable.
 
 One grant, **`garden:organize`**: "Move, tag and sort your items — into folders and tags you already have, when
 you ask. Every change comes back as a receipt you can undo." Added to `MCP_CAPABILITIES` (never to
-`DEFAULT_MCP_CAPABILITIES`), labelled in `McpGrantFields.tsx`, mapped in `validate-mcp-surface.ts`, checked at
+`DEFAULT_MCP_CAPABILITIES`), labelled in `mcp-permissions.ts`, mapped in `validate-mcp-surface.ts`, checked at
 call time with `requireCapability`. Every tool is listed regardless of grant (house rule). A `garden:organize`
 token cannot do anything the in-app AI could not do with approval.
 

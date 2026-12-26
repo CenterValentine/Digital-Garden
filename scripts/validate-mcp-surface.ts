@@ -24,7 +24,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
 import * as schemas from "../lib/domain/mcp/schemas";
-import { TOOL_GRANTS } from "../lib/domain/mcp/tool-grants";
+import { READ_TOOLS as UNGRANTED_TOOLS, TOOL_GRANTS } from "../lib/domain/mcp/tool-grants";
 
 let failures = 0;
 function check(ok: boolean, message: string): void {
@@ -156,6 +156,8 @@ for (const name of registered) {
   const checked = [...(toolBlock(name) ?? "").matchAll(/requireCapability\(s, "(garden:[a-z-]+)"/g)].map((m) => m[1]).sort();
   check(JSON.stringify(checked) === JSON.stringify([...(TOOL_GRANTS[name] ?? [])].sort()), `grants: ${name} is listed for the grants it checks (checks ${checked.join(", ") || "none"}; table says ${(TOOL_GRANTS[name] ?? []).join(", ") || "none"})`);
 }
+const ungranted = registered.filter((name) => !(name in TOOL_GRANTS)).sort();
+check(JSON.stringify(ungranted) === JSON.stringify([...UNGRANTED_TOOLS].sort()), `grants: READ_TOOLS is exactly the tools that need no grant (registered: ${ungranted.join(", ")})`);
 for (const name of Object.keys(TOOL_GRANTS)) check(registered.includes(name), `grants: ${name} in the table is a registered tool`);
 check(/SERVER_INSTRUCTIONS = `[\s\S]*garden_report_issue[\s\S]*`/.test(server), "registration: the instructions name garden_report_issue");
 check(/SERVER_INSTRUCTIONS = `[\s\S]*dg-block[\s\S]*`/.test(server), "registration: the instructions carry the fence rule");

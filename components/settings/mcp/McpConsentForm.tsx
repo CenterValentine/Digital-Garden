@@ -5,8 +5,8 @@
  * the Settings → MCP token form itself (`McpGrantFields`); approving mints
  * the same kind of token, delivered to the app instead of shown once.
  *
- * Least privilege by default: only Read is ticked. What the app asked for is
- * marked "requested" so the owner can tick it deliberately.
+ * Least privilege by default: only Read is selected. What the app asked for is
+ * marked "requested" so the owner can select it deliberately.
  */
 
 import { useEffect, useState } from "react";
@@ -105,8 +105,8 @@ export function McpConsentForm({ params, clientName, redirectTarget, requested, 
         <div className="space-y-1">
           <h1 className="text-lg font-semibold">Connect {clientName} to your garden?</h1>
           <p className="text-sm text-muted-foreground">
-            Signed in as {signedInAs}. Approving gives {clientName} an MCP access token with exactly what you tick
-            below, and returns you to <span className="font-mono">{redirectTarget}</span>. You can revoke it any time on
+            Signed in as {signedInAs}. Approving gives {clientName} an MCP access token with exactly what you
+            select below, and returns you to <span className="font-mono">{redirectTarget}</span>. You can revoke it any time on
             Settings → MCP.
           </p>
         </div>
@@ -118,12 +118,13 @@ export function McpConsentForm({ params, clientName, redirectTarget, requested, 
         disabled={busy !== null}
         requested={new Set(requested)}
         onToggleCap={grantForm.toggleCap}
+        onSelectAllCaps={grantForm.selectAllCaps}
         onToggleRoot={grantForm.toggleRoot}
         onAllChats={grantForm.setAllChats}
         onExpiresDays={grantForm.setExpiresDays}
       />
 
-      {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
       <div className="flex items-center justify-end gap-2">
         <Button type="button" variant="outline" onClick={() => decide("deny")} disabled={busy !== null}>

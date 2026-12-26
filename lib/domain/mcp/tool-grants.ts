@@ -7,8 +7,8 @@
  * own grant (`requireCapability`), because clients cache tool lists and may
  * call one we no longer show; that call gets a refusal naming the grant.
  *
- * A tool not named here is listed for every token. `mcp:surface:check` fails
- * if this table and the grant a tool checks ever differ.
+ * A tool not named in it (`READ_TOOLS`) is listed for every token. `mcp:surface:check` fails
+ * if either list and the grant a tool checks ever differ.
  */
 
 import type { McpCapability } from "./capabilities";
@@ -50,6 +50,28 @@ export const TOOL_GRANTS: Readonly<Record<string, readonly McpCapability[]>> = {
   garden_n8n_edit: ["garden:workflows"],
   garden_n8n_create: ["garden:workflows"],
 };
+
+/** The tools every token has: they need no grant beyond Read. */
+export const READ_TOOLS: readonly string[] = [
+  "garden_search",
+  "garden_read",
+  "garden_list_tree",
+  "garden_query_rows",
+  "garden_open",
+  "garden_item_status",
+  "garden_workspaces",
+  "garden_find_clutter",
+  "garden_demo_files",
+  "garden_demo_read",
+  "garden_demo_search",
+  "garden_demo_render",
+  "garden_demo_check",
+  "garden_dependency_status",
+  "garden_n8n_read",
+  "garden_n8n_runs",
+  "search",
+  "fetch",
+];
 
 /** Can a token with these grants run this tool at all? */
 export function toolIsGranted(tool: string, granted: readonly string[]): boolean {
