@@ -68,3 +68,26 @@ export function classifyChatUrl(raw: unknown): ChatUrlInfo | null {
 export function allowedChatUrl(raw: unknown): string | null {
   return classifyChatUrl(raw)?.href ?? null;
 }
+
+const ANY_UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+
+/** The conversation id inside an ALLOWED address (lower-cased), or null. Every allowed form carries exactly one. */
+export function chatIdOfUrl(raw: unknown): string | null {
+  const href = allowedChatUrl(raw);
+  const id = href ? ANY_UUID.exec(href)?.[0] : undefined;
+  return id ? id.toLowerCase() : null;
+}
+
+/**
+ * Why an address was refused, in words for the person who pasted it. Null when
+ * it is allowed, or when there is nothing to judge yet (an empty box).
+ */
+export function describeRefusal(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const text = raw.trim();
+  if (text.length === 0 || classifyChatUrl(text)) return null;
+  if (/^https:\/\/(?:chatgpt\.com|chat\.openai\.com|claude\.ai)\/share\//i.test(text)) {
+    return "That is a share link, and share links are public. Copy the chat's own link instead.";
+  }
+  return "That is not a chat link the garden can open. Use a Codex, Claude or ChatGPT chat address.";
+}

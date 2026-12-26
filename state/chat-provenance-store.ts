@@ -43,6 +43,8 @@ interface ChatProvenanceState {
   load: (contentId: string, options?: { force?: boolean }) => Promise<void>;
   /** Clear one chat (`id`) or all of this note's. True when the server agreed. */
   clear: (contentId: string, id?: string) => Promise<boolean>;
+  /** Attach a pasted chat address to this note. The server judges it again; `message` says why when it refuses. */
+  link: (contentId: string, url: string) => Promise<{ ok: boolean; message?: string }>;
   askForDetails: (contentId: string) => void;
   dismissDetails: () => void;
 }
@@ -97,6 +99,32 @@ export const useChatProvenanceStore = create<ChatProvenanceState>()((set, get) =
       return { byContent: { ...state.byContent, [contentId]: { ...entry, rows, at: Date.now() } } };
     });
     return true;
+  },
+
+  link: async (contentId, url) => {
+    const failed = { ok: false, message: "The link could not be saved." };
+    try {
+      const response = await fetch(endpoint(contentId), {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+      });
+      const body = (await response.json().catch(() => null)) as {
+        success?: boolean;
+        data?: { links?: ChatLinkRow[] };
+        error?: { message?: string };
+      } | null;
+      const links = body?.data?.links;
+      if (!response.ok || !body?.success || !Array.isArray(links)) return { ok: false, message: body?.error?.message ?? failed.message };
+      set((state) => ({
+        byContent: { ...state.byContent, [contentId]: { enabled: true, rows: links, at: Date.now() } },
+        switchOffUntil: 0,
+      }));
+      return { ok: true };
+    } catch {
+      return failed;
+    }
   },
 
   askForDetails: (contentId) => set({ detailsFor: contentId }),

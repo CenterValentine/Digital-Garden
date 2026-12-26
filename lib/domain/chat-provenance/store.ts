@@ -5,7 +5,7 @@ import { prisma } from "@/lib/database/client";
 import { normalizeContentId } from "@/lib/domain/content/open-link";
 import { allowedChatUrl } from "./chat-url-pure";
 import { CHAT_VENDORS, type ChatIdentity, type ChatVendor } from "./identity-pure";
-import { describeError, isMissingTable, MAX_CHATS_PER_ITEM, stampWith } from "./stamp-pure";
+import { describeError, isMissingTable, linkWith, MAX_CHATS_PER_ITEM, stampWith } from "./stamp-pure";
 import type { ChatLinkRow } from "./view-pure";
 
 export { MAX_CHATS_PER_ITEM } from "./stamp-pure";
@@ -125,4 +125,27 @@ export async function clearChatLinks(input: { userId: string; contentId: string;
     logFailure("chat_provenance:clear_failed", "clearing an item's chat links failed", describeError(error));
     return 0;
   }
+}
+
+export type LinkChatResult = "linked" | "refused" | "failed";
+
+/**
+ * Attach an address the owner pasted to this item (L2). `linkWith` judges the
+ * address against the allowlist before it queries anything, so the caller's own
+ * check is a courtesy, not the guard. Reached only through the owner-only
+ * endpoint, after it has confirmed the signed-in user owns the item.
+ */
+export async function linkChatByUrl(input: { userId: string; contentId: string; url: string }): Promise<LinkChatResult> {
+  const contentId = normalizeContentId(input.contentId);
+  if (!contentId || tableMissing) return "failed";
+
+  const outcome = await linkWith(prisma, { userId: input.userId, contentId, url: input.url });
+  if (outcome.status === "linked") return "linked";
+  if (outcome.status === "refused") return "refused";
+  if (outcome.status === "table_missing") {
+    logFailure("chat_provenance:table_missing", TABLE_MISSING_SUMMARY, outcome);
+    return "failed";
+  }
+  logFailure("chat_provenance:link_failed", "linking a pasted chat address failed", outcome);
+  return "failed";
 }

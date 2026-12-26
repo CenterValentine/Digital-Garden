@@ -9,7 +9,7 @@ import { useChatProvenance } from "./useChatProvenance";
 import { useOpenChatDetails } from "./useOpenChatDetails";
 
 const POPOVER_WIDTH = 272;
-const POPOVER_MAX_HEIGHT = 200;
+const POPOVER_MAX_HEIGHT = 260;
 
 /**
  * The toolbar's mark (CHAT-PROVENANCE-PLAN D31): the chip's smaller sibling, for
@@ -48,6 +48,7 @@ export function ChatProvenanceToolbarButton({ contentId }: { contentId: string |
       {open && (
         <ChatProvenancePanel menuRef={menuRef} menuStyle={menuStyle} vendor={view.vendor}>
           <ChatProvenanceMenuBody
+            contentId={contentId}
             view={view}
             variant="popover"
             onDetails={openDetails}

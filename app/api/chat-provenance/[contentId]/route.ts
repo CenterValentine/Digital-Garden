@@ -2,6 +2,7 @@
  * Chat provenance API (CHAT-PROVENANCE-PLAN, P4-2)
  *
  * GET    /api/chat-provenance/[contentId]        → the signed-in user's chats for this item
+ * POST   /api/chat-provenance/[contentId]       → { url }: attach a chat address the owner pasted (P4-4)
  * DELETE /api/chat-provenance/[contentId]?id=…   → clear one (or all, with no id)
  *
  * This is the ONLY door to the chat-link table, and it is the owner's: every
@@ -19,8 +20,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/infrastructure/auth/middleware";
 import { logger, withRouteTrace } from "@/lib/core/logger";
+import { prisma } from "@/lib/database/client";
+import { normalizeContentId } from "@/lib/domain/content/open-link";
 import { getPlatformSetting } from "@/lib/domain/platform-settings/service";
-import { clearChatLinks, listChatLinks } from "@/lib/domain/chat-provenance/store";
+import { classifyChatUrl, describeRefusal } from "@/lib/domain/chat-provenance/chat-url-pure";
+import { clearChatLinks, linkChatByUrl, listChatLinks } from "@/lib/domain/chat-provenance/store";
 
 const ROUTE_PATH = "/api/chat-provenance/[contentId]";
 /** Per-user data: never cached by the browser or a proxy. */
@@ -75,6 +79,44 @@ export async function DELETE(request: NextRequest, { params }: { params: Params 
       const id = request.nextUrl.searchParams.get("id") ?? undefined;
       const cleared = await clearChatLinks({ userId: session.user.id, contentId, id });
       return NextResponse.json({ success: true, data: { cleared } }, { headers: PRIVATE });
+    } catch (error) {
+      return failure(error);
+    }
+  });
+}
+
+function refusal(status: number, code: string, message: string): NextResponse {
+  return NextResponse.json({ success: false, error: { code, message } }, { status, headers: PRIVATE });
+}
+
+export async function POST(request: NextRequest, { params }: { params: Params }) {
+  return withRouteTrace(request, { route: ROUTE_PATH }, async () => {
+    try {
+      const session = await requireAuth();
+      const { contentId: rawId } = await params;
+      if (!(await getPlatformSetting("chatProvenance.show"))) {
+        return refusal(403, "FEATURE_OFF", "Chat links are turned off");
+      }
+
+      const body = (await request.json().catch(() => null)) as { url?: unknown } | null;
+      const url = typeof body?.url === "string" ? body.url : "";
+      if (!classifyChatUrl(url)) {
+        return refusal(400, "INVALID_CHAT_LINK", describeRefusal(url) ?? "Paste the chat's own link first.");
+      }
+
+      // The links are the signed-in user's own rows, but they point at an item, so the item must be theirs.
+      const contentId = normalizeContentId(rawId);
+      const owned = contentId
+        ? await prisma.contentNode.findFirst({ where: { id: contentId, ownerId: session.user.id, deletedAt: null }, select: { id: true } })
+        : null;
+      if (!contentId || !owned) return refusal(404, "NOT_FOUND", "That note was not found");
+
+      const result = await linkChatByUrl({ userId: session.user.id, contentId, url });
+      if (result === "refused") return refusal(400, "INVALID_CHAT_LINK", describeRefusal(url) ?? "That is not a chat link the garden can open.");
+      if (result === "failed") return refusal(500, "SERVER_ERROR", "The link could not be saved");
+
+      const links = await listChatLinks({ userId: session.user.id, contentId });
+      return NextResponse.json({ success: true, data: { enabled: true, links } }, { headers: PRIVATE });
     } catch (error) {
       return failure(error);
     }

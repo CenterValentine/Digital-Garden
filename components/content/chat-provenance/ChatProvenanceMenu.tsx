@@ -1,12 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import { VENDOR_NOUN, type ChipView } from "@/lib/domain/chat-provenance/view-pure";
+import { ChatLinkForm } from "./ChatLinkForm";
 import { ChatGlyph, GLYPH } from "./ChatMark";
 import { openChatLink } from "./openChatLink";
 
 export type ChatProvenanceMenuVariant = "menu" | "popover";
 
 interface ChatProvenanceMenuBodyProps {
+  /** The note these chats wrote: "Link this chat…" saves its address against it. */
+  contentId: string;
   view: ChipView;
   /** "menu" is the chip's list; "popover" is the toolbar mark's card. Same actions, same words. */
   variant: ChatProvenanceMenuVariant;
@@ -24,9 +28,11 @@ interface ChatProvenanceMenuBodyProps {
  * What is offered follows what is known: "Open in <app>" exists only when the
  * server holds a real, private conversation address. With no address there is
  * no pretend-link, only Details and Clear (D27: an honest "written by" beats a
- * button that lands somewhere it cannot vouch for).
+ * button that lands somewhere it cannot vouch for). With no address, "Link this
+ * chat…" is how the owner supplies one: it swaps this body for a small form.
  */
-export function ChatProvenanceMenuBody({ view, variant, onDetails, onClear, onDone }: ChatProvenanceMenuBodyProps) {
+export function ChatProvenanceMenuBody({ contentId, view, variant, onDetails, onClear, onDone }: ChatProvenanceMenuBodyProps) {
+  const [linking, setLinking] = useState(false);
   const noun = VENDOR_NOUN[view.vendor];
   const open = (): void => {
     if (view.url) openChatLink(view.url);
@@ -42,6 +48,10 @@ export function ChatProvenanceMenuBody({ view, variant, onDetails, onClear, onDo
   };
   const clearLabel = view.url ? "Clear link" : "Clear";
 
+  if (linking) {
+    return <ChatLinkForm contentId={contentId} vendor={view.vendor} appName={view.name} onDone={onDone} onBack={() => setLinking(false)} />;
+  }
+
   if (variant === "menu") {
     return (
       <div role="menu" aria-label="Chat link options" className="dg-chat-menu">
@@ -49,6 +59,12 @@ export function ChatProvenanceMenuBody({ view, variant, onDetails, onClear, onDo
           <button type="button" role="menuitem" onClick={open}>
             <ChatGlyph path={GLYPH.up} />
             Open in {view.name}
+          </button>
+        )}
+        {!view.url && (
+          <button type="button" role="menuitem" onClick={() => setLinking(true)}>
+            <ChatGlyph path={GLYPH.up} />
+            Link this chat…
           </button>
         )}
         <button type="button" role="menuitem" onClick={details}>
@@ -82,6 +98,14 @@ export function ChatProvenanceMenuBody({ view, variant, onDetails, onClear, onDo
         </div>
       )}
       <p className="dg-chat-links">
+        {!view.url && (
+          <>
+            <button type="button" onClick={() => setLinking(true)}>
+              Link this chat…
+            </button>
+            {" · "}
+          </>
+        )}
         <button type="button" onClick={details}>
           Details
         </button>

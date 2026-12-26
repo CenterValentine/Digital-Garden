@@ -13,7 +13,7 @@ import { useChatProvenance } from "./useChatProvenance";
 import { useOpenChatDetails } from "./useOpenChatDetails";
 
 const MENU_WIDTH = 220;
-const MENU_MAX_HEIGHT = 168;
+const MENU_MAX_HEIGHT = 240;
 
 interface ChipProps {
   contentId: string;
@@ -84,6 +84,7 @@ function ChatProvenanceChip({ contentId, view }: ChipProps) {
       {open && (
         <ChatProvenancePanel menuRef={menuRef} menuStyle={menuStyle} vendor={view.vendor}>
           <ChatProvenanceMenuBody
+            contentId={contentId}
             view={view}
             variant="menu"
             onDetails={openDetails}

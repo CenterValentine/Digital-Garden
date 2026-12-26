@@ -30,6 +30,7 @@
   --dg-chat-codex: #3f5fd8;
   --dg-chat-chatgpt: #0e8a6a;
   --dg-chat-other: #6b7280;
+  --dg-chat-problem: #b42318;
 }
 
 .dark {
@@ -46,6 +47,7 @@
   --dg-chat-codex: #b4c0ff;
   --dg-chat-chatgpt: #6fe3bd;
   --dg-chat-other: #9ca3af;
+  --dg-chat-problem: #fda29b;
 }
 
 .dg-chat-v-claude { --dg-chat-vc: var(--dg-chat-claude); }
@@ -238,3 +240,24 @@
 .dg-chat-card dd { margin: 0; color: var(--foreground); overflow-wrap: anywhere; }
 .dg-chat-card .dg-chat-acts { display: flex; gap: 6px; flex-wrap: wrap; }
 .dg-chat-note { color: var(--muted-foreground); }
+
+/* "Link this chat…": the paste form that replaces the menu body */
+.dg-chat-link { padding: 12px; display: grid; gap: 8px; }
+.dg-chat-link h4 { margin: 0; font-size: 13px; font-weight: 600; }
+.dg-chat-link p { margin: 0; color: var(--dg-chat-menu-soft); }
+.dg-chat-link p:empty { display: block; min-height: 0; }
+.dg-chat-link .dg-chat-problem { color: var(--dg-chat-problem); }
+.dg-chat-link input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--dg-chat-menu-bd);
+  background: var(--dg-chat-menu-bg);
+  color: var(--dg-chat-menu-fg);
+  font: inherit;
+}
+.dg-chat-link input:focus-visible { outline: 2px solid var(--ring, #49a657); outline-offset: 1px; }
+.dg-chat-link-actions { display: flex; gap: 8px; }
+.dg-chat-btn:disabled { opacity: 0.5; cursor: default; }
+.dg-chat-btn:focus-visible { outline: 2px solid var(--ring, #49a657); outline-offset: 2px; }

@@ -65,8 +65,8 @@ import {
   vendorFromUserAgent,
   type ChatIdentity,
 } from "../lib/domain/chat-provenance/identity-pure";
-import { MAX_CHATS_PER_ITEM, stampWith, type ChatLinkDb } from "../lib/domain/chat-provenance/stamp-pure";
-import { classifyChatUrl as classifyChatUrlWeb } from "../lib/domain/chat-provenance/chat-url-pure";
+import { linkWith, MAX_CHATS_PER_ITEM, stampWith, type ChatLinkDb } from "../lib/domain/chat-provenance/stamp-pure";
+import { chatIdOfUrl, classifyChatUrl as classifyChatUrlWeb, describeRefusal } from "../lib/domain/chat-provenance/chat-url-pure";
 import { classifyChatUrl as classifyChatUrlDesktop } from "../desktop/src/shared/chat-link";
 import { chipViewOf, detailRowsOf, formatWhen, type ChatLinkRow } from "../lib/domain/chat-provenance/view-pure";
 
@@ -488,6 +488,59 @@ async function writerAgainstCanary(): Promise<void> {
     await stampWith(longName.db, request(CANARY_IDENTITY, "x".repeat(300)));
     check(((longName.calls[0]?.args.create as { clientName?: string })?.clientName ?? "").length === 80, "stamp: the client name is capped at 80 characters");
   }
+
+  // L2, "Link this chat…": linkWith judges the address before any query, and only touches this item.
+  const PASTED = `codex://threads/${THREAD_A}`;
+  const pasteRequest = (url: string) => ({ userId: USER, contentId: ITEM, url });
+  const hasChatKey = (args: Record<string, unknown>): boolean => "chatKey" in ((args.select as object | undefined) ?? {});
+  for (const bad of [`https://chatgpt.com/share/${THREAD_A}`, `https://claude.ai/share/${THREAD_A}`, `https://evil.example/c/${THREAD_A}`, "javascript:alert(1)", CANARY_URL, ""]) {
+    const { db, calls } = recorder();
+    const outcome = await linkWith(db, pasteRequest(bad));
+    check(outcome.status === "refused" && calls.length === 0, `link: refuses ${dump(bad).slice(0, 48)} before any query`, `${dump(outcome)} after ${calls.length} call(s)`);
+  }
+  {
+    const { db, calls } = recorder();
+    const outcome = await linkWith(db, pasteRequest(PASTED));
+    check(outcome.status === "linked", "link: an allowed address is linked");
+    check(calls.every((call) => call.model === "contentChatLink"), "link: touches only contentChatLink");
+    check(calls.every((call) => ["findMany", "upsert", "updateMany", "deleteMany"].includes(call.op)), "link: uses only findMany, upsert, updateMany and deleteMany", calls.map((call) => call.op).join(","));
+    check(calls.every((call) => dump(call.args.where ?? call.args).includes(USER)), "link: every query is keyed by the user");
+    const upsert = calls.find((call) => call.op === "upsert");
+    const create = upsert?.args.create as { source?: string; url?: string; userId?: string; clientName?: string | null } | undefined;
+    check(create?.source === "paste" && create.url === PASTED && create.userId === USER && create.clientName === null, "link: a new row is source 'paste', carries the address, and belongs to the user");
+    const key = (upsert?.args.where as { userId_contentId_vendor_chatKey?: { chatKey?: string } } | undefined)?.userId_contentId_vendor_chatKey?.chatKey;
+    check(key === chatKeyOf({ vendor: "codex", chatId: THREAD_A, url: PASTED }), "link: a pasted Codex address has the same key as the server-built row for that thread, so the two merge into one");
+    check(!dump(calls).includes(THREAD_A.toUpperCase()) && !calls.some((call) => call.op === "updateMany"), "link: nothing is spread to other rows when there is nothing to complete");
+  }
+  {
+    // A "written by" row the server could not link learns the address: one row, this user's, this item's.
+    const { db, calls } = recorder({ findMany: (args) => (hasChatKey(args) ? [{ id: "bare-1", chatKey: "some-session-key", url: null }] : []) });
+    await linkWith(db, pasteRequest(`https://chatgpt.com/c/${THREAD_B}`));
+    const updates = calls.filter((call) => call.op === "updateMany");
+    const where = updates[0]?.args.where as { userId?: string; id?: string; chatKey?: unknown } | undefined;
+    check(updates.length === 1 && where?.userId === USER && where.id === "bare-1" && where.chatKey === undefined, "link: an address-less row of that app learns the address; one row, matched by id, scoped to the user");
+    check(!calls.some((call) => call.op === "upsert"), "link: no second row is made when an address-less row can take it");
+  }
+  {
+    // The same chat already has a row: it is refreshed in place, never duplicated and never spread.
+    const key = chatKeyOf({ vendor: "chatgpt", chatId: THREAD_B, url: null });
+    const { db, calls } = recorder({ findMany: (args) => (hasChatKey(args) ? [{ id: "same-1", chatKey: key, url: null }] : []) });
+    await linkWith(db, pasteRequest(`https://chatgpt.com/c/${THREAD_B}`));
+    check(calls.some((call) => call.op === "upsert") && !calls.some((call) => call.op === "updateMany"), "link: a row for the same chat is refreshed through the upsert, not duplicated");
+  }
+  {
+    const leaky = Object.assign(new Error(`Invalid prisma.contentChatLink.upsert() invocation: { create: { url: "${PASTED}" } }`), { name: "PrismaClientValidationError" });
+    const outcome = await linkWith(recorder({ upsert: () => { throw leaky; } }).db, pasteRequest(PASTED));
+    check(outcome.status === "failed" && outcome.errorName === "PrismaClientValidationError" && !dump(outcome).includes(THREAD_A), "link: a failed paste is reported by class name and carries no trace of the address", dump(outcome));
+    const missing = await linkWith(recorder({ upsert: () => { throw Object.assign(new Error("x"), { name: "PrismaClientKnownRequestError", code: "P2021" }); } }).db, pasteRequest(PASTED));
+    check(missing.status === "table_missing", "link: P2021 means the migration has not run");
+  }
+  {
+    // Judged first: the allowlist runs before the first query in the source, not only in the tests above.
+    const source = stripComments(readFileSync(join(ROOT, "lib/domain/chat-provenance/stamp-pure.ts"), "utf8"));
+    const body = source.slice(source.indexOf("export async function linkWith"));
+    check(body.indexOf("classifyChatUrl(") !== -1 && body.indexOf("classifyChatUrl(") < body.indexOf("db.contentChatLink"), "link: linkWith judges the address before its first query");
+  }
 }
 
 // ── F. No table walkers ─────────────────────────────────────────────────────
@@ -569,6 +622,12 @@ for (const address of REFUSED) {
   check(classifyChatUrlDesktop(address) === null, `address allowlist (desktop): ${label} should be refused`);
 }
 
+// The two helpers the paste form and the writer share with the allowlist.
+check(chatIdOfUrl(`codex://threads/${SAMPLE.toUpperCase()}`) === SAMPLE, "chatIdOfUrl: the id inside an allowed address, lower-cased, so a paste matches the stamp");
+check(chatIdOfUrl(`https://chatgpt.com/share/${SAMPLE}`) === null && chatIdOfUrl("codex://threads/x") === null && chatIdOfUrl(undefined) === null, "chatIdOfUrl: nothing for an address the allowlist refuses");
+check(/share link/i.test(describeRefusal(`https://chatgpt.com/share/${SAMPLE}`) ?? "") && /share link/i.test(describeRefusal(`https://claude.ai/share/${SAMPLE}`) ?? ""), "describeRefusal: a share link is named as one, so the owner knows what to copy instead");
+check((describeRefusal("https://evil.example/c/x") ?? "") !== "" && describeRefusal("") === null && describeRefusal("   ") === null && describeRefusal(`codex://threads/${SAMPLE}`) === null && describeRefusal(5) === null, "describeRefusal: a reason for a bad address, silence for an empty box or a good one");
+
 // G2. What the surfaces say: leads with the newest chat, re-checks the address, never shortens the spoken name.
 const NOW_OPTIONS = { locale: "en-US", timeZone: "UTC", now: new Date("2026-12-19T12:00:00Z") };
 const chatRow = (over: Partial<ChatLinkRow>): ChatLinkRow => ({
@@ -607,7 +666,7 @@ check(detail[0].opensIn === "the Codex app" && detail[0].noun === "Thread" && de
 check(detail[1].opensIn === "chatgpt.com" && detail[1].noun === "Chat", "Details: a ChatGPT chat opens on chatgpt.com and is called a chat");
 
 // G3. One owner-only door: signed in, switch checked before the read, never cached.
-const READER_CALLS = /\b(?:listChatLinks|clearChatLinks)\s*\(/;
+const READER_CALLS = /\b(?:listChatLinks|clearChatLinks|linkChatByUrl)\s*\(/;
 const readerFiles: string[] = [];
 for (const full of files) {
   const rel = relOf(full);
@@ -616,7 +675,7 @@ for (const full of files) {
 }
 check(
   readerFiles.length === 1 && readerFiles[0] === "app/api/chat-provenance/[contentId]/route.ts",
-  "only the owner-only endpoint may call listChatLinks / clearChatLinks",
+  "only the owner-only endpoint may call listChatLinks / clearChatLinks / linkChatByUrl",
   `found: ${readerFiles.join(", ") || "none"}`,
 );
 for (const rel of readerFiles) {
@@ -627,6 +686,27 @@ for (const rel of readerFiles) {
   const read = text.search(/\blistChatLinks\s*\(/);
   check(gate !== -1 && read !== -1 && gate < read, `${rel} must check the chatProvenance.show switch BEFORE it reads the table`);
   check(/Cache-Control["']?\s*:\s*["'][^"']*\bprivate\b[^"']*\bno-store\b/.test(readText(rel)), `${rel} must answer with Cache-Control: private, no-store`);
+
+  // Each handler on its own: the first handler's checks must not stand in for the others'.
+  const handler = (method: string): string => {
+    const start = text.search(new RegExp(`export\\s+async\\s+function\\s+${method}\\b`));
+    if (start === -1) return "";
+    const next = text.slice(start + 1).search(/export\s+async\s+function\s/);
+    return next === -1 ? text.slice(start) : text.slice(start, start + 1 + next);
+  };
+  for (const method of ["GET", "POST", "DELETE"]) {
+    const body = handler(method);
+    check(body !== "", `${rel} has no ${method} handler`, "the endpoint's shape changed; update this rule");
+    check(/\brequireAuth\s*\(/.test(body) && /\bsession\.user\.id\b/.test(body), `${rel}: ${method} must require a signed-in user and key by session.user.id`);
+  }
+  const post = handler("POST");
+  const switchAt = post.search(/getPlatformSetting\(\s*["']chatProvenance\.show["']\s*\)/);
+  const classifyAt = post.search(/\bclassifyChatUrl\s*\(/);
+  const ownerAt = post.search(/ownerId:\s*session\.user\.id/);
+  const linkAt = post.search(/\blinkChatByUrl\s*\(/);
+  check(switchAt !== -1 && linkAt !== -1 && switchAt < linkAt, `${rel}: POST must check the chatProvenance.show switch BEFORE it writes`);
+  check(classifyAt !== -1 && linkAt !== -1 && classifyAt < linkAt, `${rel}: POST must judge the address with classifyChatUrl BEFORE it writes`);
+  check(ownerAt !== -1 && linkAt !== -1 && ownerAt < linkAt, `${rel}: POST must prove the signed-in user owns the item (ownerId: session.user.id) BEFORE it writes`);
 }
 
 // G4. The surfaces reach only the pure files, and the browser keeps nothing between accounts.
