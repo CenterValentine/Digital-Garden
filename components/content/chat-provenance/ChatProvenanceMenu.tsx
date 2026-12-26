@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { VENDOR_NOUN, type ChipView } from "@/lib/domain/chat-provenance/view-pure";
+import { activateChatApp, canActivateChatApp } from "./activateChatApp";
 import { ChatLinkForm } from "./ChatLinkForm";
 import { ChatGlyph, GLYPH } from "./ChatMark";
 import { openChatLink } from "./openChatLink";
@@ -46,6 +47,11 @@ export function ChatProvenanceMenuBody({ contentId, view, variant, onDetails, on
     onClear();
     onDone();
   };
+  const switchable = !view.url && canActivateChatApp(view.vendor);
+  const switchTo = (): void => {
+    activateChatApp(view.vendor);
+    onDone();
+  };
   const clearLabel = view.url ? "Clear link" : "Clear";
 
   if (linking) {
@@ -59,6 +65,12 @@ export function ChatProvenanceMenuBody({ contentId, view, variant, onDetails, on
           <button type="button" role="menuitem" onClick={open}>
             <ChatGlyph path={GLYPH.up} />
             Open in {view.name}
+          </button>
+        )}
+        {switchable && (
+          <button type="button" role="menuitem" onClick={switchTo}>
+            <ChatGlyph path={GLYPH.up} />
+            Switch to {view.name}
           </button>
         )}
         {!view.url && (
@@ -89,6 +101,14 @@ export function ChatProvenanceMenuBody({ contentId, view, variant, onDetails, on
     <div role="dialog" aria-label={head} className="dg-chat-pop">
       <h4>{head}</h4>
       <p>{parts.join(" · ")}</p>
+      {switchable && (
+        <div>
+          <button type="button" className="dg-chat-btn dg-chat-btn-primary" onClick={switchTo}>
+            <ChatGlyph path={GLYPH.up} />
+            Switch to {view.name}
+          </button>
+        </div>
+      )}
       {view.url && (
         <div>
           <button type="button" className="dg-chat-btn dg-chat-btn-primary" onClick={open}>

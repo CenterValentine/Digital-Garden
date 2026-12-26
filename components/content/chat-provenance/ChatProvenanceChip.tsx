@@ -8,6 +8,7 @@ import { useChatProvenanceStore } from "@/state/chat-provenance-store";
 import { ChatGlyph, ChatMark, GLYPH } from "./ChatMark";
 import { ChatProvenanceMenuBody } from "./ChatProvenanceMenu";
 import { ChatProvenancePanel } from "./ChatProvenancePanel";
+import { activateChatApp, canActivateChatApp } from "./activateChatApp";
 import { openChatLink } from "./openChatLink";
 import { useChatProvenance } from "./useChatProvenance";
 import { useOpenChatDetails } from "./useOpenChatDetails";
@@ -25,7 +26,8 @@ interface ChipProps {
  * segments.
  *
  *   link     [ mark  Back to Codex thread ↗ ] [ ⌄ ]       main segment opens the thread
- *   written  [ mark  Written by Claude · Dec 17, 2:14 pm ] [ ⌄ ]   main segment opens the menu
+ *   written  [ mark  Written by Claude · Dec 17, 2:14 pm ] [ Switch to Claude ↗ ] [ ⌄ ]
+ *            main segment opens the menu; "Switch" (desktop app only) brings the app forward
  *
  * How much of the words show is decided by CSS container queries on the slot
  * (see chat-provenance.css), so each split pane chooses for itself and nothing
@@ -70,6 +72,18 @@ function ChatProvenanceChip({ contentId, view }: ChipProps) {
             </>
           )}
         </button>
+        {!view.url && canActivateChatApp(view.vendor) && (
+          <button
+            type="button"
+            className="dg-chat-seg dg-chat-seg-act"
+            onClick={() => activateChatApp(view.vendor)}
+            title={`Switch to ${view.name}`}
+            aria-label={`Switch to ${view.name}`}
+          >
+            <span className="dg-chat-t-act">Switch to {view.name}</span>
+            <ChatGlyph path={GLYPH.up} size={12} />
+          </button>
+        )}
         <button
           type="button"
           className="dg-chat-seg dg-chat-seg-more"

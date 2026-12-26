@@ -68,6 +68,8 @@ import {
 import { linkWith, MAX_CHATS_PER_ITEM, stampWith, type ChatLinkDb } from "../lib/domain/chat-provenance/stamp-pure";
 import { chatIdOfUrl, classifyChatUrl as classifyChatUrlWeb, describeRefusal } from "../lib/domain/chat-provenance/chat-url-pure";
 import { classifyChatUrl as classifyChatUrlDesktop } from "../desktop/src/shared/chat-link";
+import { CHAT_APP_BUNDLE_IDS, CHAT_APP_VENDORS } from "../desktop/src/shared/chat-app";
+import { parseWebToNativeMessage } from "../desktop/src/shared/messages";
 import { chipViewOf, detailRowsOf, formatWhen, type ChatLinkRow } from "../lib/domain/chat-provenance/view-pure";
 
 const ROOT = resolve(__dirname, "..");
@@ -747,6 +749,44 @@ check(/classifyChatUrl\s*\(/.test(chatCase) && chatCase.search(/classifyChatUrl\
 check(/openExternal\(\s*chat\.href\s*\)/.test(chatCase), "the shell must open the canonical address the allowlist returned, not the raw string the page sent");
 const externalCase = caseBody("web:open-external-url");
 check(/\(https\?:\|mailto:\)/.test(externalCase) && !/codex|claude|chatgpt/i.test(externalCase), "web:open-external-url must stay web + mail only: custom schemes go through web:open-chat-link or nowhere");
+
+// G6. "Switch to <app>" (D27): the page names a vendor and nothing else, the shell launches a fixed table
+// entry with no URL, and the web copy of the vendor list cannot drift from the desktop one.
+for (const vendor of CHAT_APP_VENDORS) {
+  const parsed = parseWebToNativeMessage({ type: "web:activate-chat-app", vendor });
+  check(parsed !== null && parsed.type === "web:activate-chat-app" && parsed.vendor === vendor, `activate message: ${vendor} must parse`);
+}
+for (const [label, bad] of [
+  ["an unknown vendor", { type: "web:activate-chat-app", vendor: "evil" }],
+  ["an object as the vendor", { type: "web:activate-chat-app", vendor: { id: "claude" } }],
+  ["no vendor", { type: "web:activate-chat-app" }],
+  ["a bundle id in the vendor slot", { type: "web:activate-chat-app", vendor: "com.anthropic.claudefordesktop" }],
+  ["a vendor with the wrong case", { type: "web:activate-chat-app", vendor: "Claude" }],
+] as const) {
+  check(parseWebToNativeMessage(bad) === null, `activate message: ${label} must be dropped`);
+}
+const stripped = parseWebToNativeMessage({ type: "web:activate-chat-app", vendor: "codex", bundleId: "com.evil.app", url: "https://evil.example", path: "/bin/sh" });
+check(
+  stripped !== null && Object.keys(stripped).sort().join(",") === "type,vendor",
+  "activate message: only the vendor may survive parsing (a page-supplied bundleId, url or path must be dropped)",
+);
+for (const [vendor, ids] of Object.entries(CHAT_APP_BUNDLE_IDS)) {
+  check(ids.length > 0, `chat-app table: ${vendor} has no bundle id`);
+  for (const id of ids) check(/^com\.(anthropic|openai)\.[a-z]+$/.test(id), `chat-app table: ${vendor} lists "${id}", which is not an Anthropic or OpenAI bundle id`);
+}
+const chatAppMain = stripComments(readText("desktop/src/main/chat-app.ts"));
+check(/execFile\(\s*"\/usr\/bin\/open"\s*,\s*\[\s*"-b"\s*,\s*bundleId\s*\]/.test(chatAppMain), 'chat-app.ts must launch with execFile("/usr/bin/open", ["-b", bundleId]) and nothing else (no URL, no file argument)');
+check(!/\bshell\s*:|\bexec\(|\bspawn\(|openExternal|https?:|codex:\/\/|claude:\/\/|chatgpt:\/\//.test(chatAppMain), "chat-app.ts must not use a shell, spawn, openExternal or any URL: activating an app sends it nothing");
+check(/CHAT_APP_BUNDLE_IDS\[vendor\]/.test(chatAppMain), "chat-app.ts must take bundle ids from its own table, keyed by vendor");
+const activateCase = caseBody("web:activate-chat-app");
+check(activateCase.length > 0, "desktop bridge has no case for web:activate-chat-app");
+check(/activateChatApp\(\s*message\.vendor\s*\)/.test(activateCase), "the shell must activate by the parsed vendor name");
+check(!/message\.(url|path|bundleId)|openExternal/.test(activateCase), "the activate case must not read a url, path or bundle id from the message or open anything external");
+const webActivate = stripComments(readText("components/content/chat-provenance/activateChatApp.ts"));
+const webVendors = [...(webActivate.match(/new Set<ChatVendor>\(\[([^\]]*)\]/)?.[1] ?? "").matchAll(/"([a-z]+)"/g)].map((m) => m[1]).sort().join(",");
+check(webVendors === [...CHAT_APP_VENDORS].sort().join(","), `the web vendor list (${webVendors || "none"}) must match the desktop one (${[...CHAT_APP_VENDORS].sort().join(",")})`);
+check(/nativeShellHas\(\s*"activate-chat-app"\s*\)/.test(webActivate), 'activateChatApp.ts must show the action only when the shell advertises "activate-chat-app" (a browser tab cannot activate an app without a URL scheme)');
+check(!/openExternal|openChatLink|window\.open|location\.href|https?:|codex:\/\/|claude:\/\/|chatgpt:\/\//.test(webActivate), "activateChatApp.ts must never build or open a URL: it sends the vendor name and nothing else");
 
 writerAgainstCanary()
   .then(() => {

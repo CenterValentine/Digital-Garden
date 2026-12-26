@@ -144,7 +144,7 @@
   .dg-chat-t-mid { display: inline; }
 }
 @container dg-chat (max-width: 560px) {
-  .dg-chat-t-mid, .dg-chat-t-name { display: none; }
+  .dg-chat-t-mid, .dg-chat-t-name, .dg-chat-t-act { display: none; }
 }
 
 /* ---------- the toolbar mark ---------- */

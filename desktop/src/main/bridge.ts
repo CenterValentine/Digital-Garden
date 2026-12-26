@@ -2,6 +2,7 @@ import { BrowserWindow, app, ipcMain, shell, type WebContents } from "electron";
 import { isAppOrigin } from "../shared/config";
 import { classifyChatUrl } from "../shared/chat-link";
 import { startBrowserSignIn } from "./auth-handoff";
+import { activateChatApp } from "./chat-app";
 import { clipScreen, hideCapture, isCaptureWindow, resizeCapture } from "./capture";
 import {
   DESKTOP_CAPABILITIES,
@@ -59,6 +60,12 @@ export function registerBridge(): void {
         // launch an arbitrary handler.
         const chat = classifyChatUrl(message.url);
         if (chat) void shell.openExternal(chat.href);
+        return;
+      }
+      case "web:activate-chat-app": {
+        // Only a vendor name crossed the bridge (the parser refuses anything else);
+        // which app that means, and how it is brought forward, is chat-app.ts's own.
+        activateChatApp(message.vendor);
         return;
       }
       case "web:set-title": {
