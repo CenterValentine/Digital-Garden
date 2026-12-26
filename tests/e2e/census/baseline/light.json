@@ -33796,247 +33796,6 @@
       "sampled"
      ]
     },
-    "main>group>group\"Build\">button::Live Demos": {
-     "text": "Live Demos",
-     "fg": "#171717",
-     "bg": "#ffffff",
-     "ratio": 17.92,
-     "lc": 104.7,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>group>group\"Build\">button::Run demo commands": {
-     "text": "Run demo commands",
-     "fg": "#171717",
-     "bg": "#ffffff",
-     "ratio": 17.92,
-     "lc": 104.7,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>group>group\"Build\">button::n#n Flows": {
-     "text": "n8n Flows",
-     "fg": "#171717",
-     "bg": "#ffffff",
-     "ratio": 17.92,
-     "lc": 104.7,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>group>group\"Build\">span::Build": {
-     "text": "Build",
-     "fg": "#6a6a7b",
-     "bg": "#ffffff",
-     "ratio": 5.3,
-     "lc": 76.4,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>group>group\"Databases\">button::Change columns": {
-     "text": "Change columns",
-     "fg": "#171717",
-     "bg": "#ffffff",
-     "ratio": 17.92,
-     "lc": 104.7,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>group>group\"Databases\">button::Delete rows": {
-     "text": "Delete rows",
-     "fg": "#171717",
-     "bg": "#ffffff",
-     "ratio": 17.92,
-     "lc": 104.7,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>group>group\"Databases\">button::Rename & delete columns": {
-     "text": "Rename & delete columns",
-     "fg": "#171717",
-     "bg": "#ffffff",
-     "ratio": 17.92,
-     "lc": 104.7,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>group>group\"Databases\">button::Write rows": {
-     "text": "Write rows",
-     "fg": "#171717",
-     "bg": "#ffffff",
-     "ratio": 17.92,
-     "lc": 104.7,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>group>group\"Databases\">span::Databases": {
-     "text": "Databases",
-     "fg": "#6a6a7b",
-     "bg": "#ffffff",
-     "ratio": 5.3,
-     "lc": 76.4,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>group>group\"Feedback\">button::File issues": {
-     "text": "File issues",
-     "fg": "#171717",
-     "bg": "#ffffff",
-     "ratio": 17.92,
-     "lc": 104.7,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>group>group\"Feedback\">span::Feedback": {
-     "text": "Feedback",
-     "fg": "#6a6a7b",
-     "bg": "#ffffff",
-     "ratio": 5.3,
-     "lc": 76.4,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>group>group\"Look\">button::Read": {
-     "text": "Read",
-     "fg": "#171717",
-     "bg": "#d9f5ec",
-     "ratio": 15.55,
-     "lc": 95,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "disabled",
-      "sampled"
-     ]
-    },
-    "main>group>group\"Look\">button::Read chats": {
-     "text": "Read chats",
-     "fg": "#171717",
-     "bg": "#ffffff",
-     "ratio": 17.92,
-     "lc": 104.7,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>group>group\"Look\">button::Sync to Finder": {
-     "text": "Sync to Finder",
-     "fg": "#171717",
-     "bg": "#ffffff",
-     "ratio": 17.92,
-     "lc": 104.7,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>group>group\"Look\">span::Look": {
-     "text": "Look",
-     "fg": "#6a6a7b",
-     "bg": "#ffffff",
-     "ratio": 5.3,
-     "lc": 76.4,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>group>group\"Write\">button::Edit workspace descriptions": {
-     "text": "Edit workspace descriptions",
-     "fg": "#171717",
-     "bg": "#ffffff",
-     "ratio": 17.92,
-     "lc": 104.7,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>group>group\"Write\">button::Organize": {
-     "text": "Organize",
-     "fg": "#171717",
-     "bg": "#ffffff",
-     "ratio": 17.92,
-     "lc": 104.7,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>group>group\"Write\">button::Trash & restore": {
-     "text": "Trash & restore",
-     "fg": "#171717",
-     "bg": "#ffffff",
-     "ratio": 17.92,
-     "lc": 104.7,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>group>group\"Write\">button::Write files": {
-     "text": "Write files",
-     "fg": "#171717",
-     "bg": "#ffffff",
-     "ratio": 17.92,
-     "lc": 104.7,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>group>group\"Write\">span::Write": {
-     "text": "Write",
-     "fg": "#6a6a7b",
-     "bg": "#ffffff",
-     "ratio": 5.3,
-     "lc": 76.4,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
     "main>h2::Access tokens": {
      "text": "Access tokens",
      "fg": "#171717",
@@ -34683,6 +34442,18 @@
       "sampled"
      ]
     },
+    "main>span::Choose a tool to see what it does.": {
+     "text": "Choose a tool to see what it does.",
+     "fg": "#6a6a7b",
+     "bg": "#f7f7f7",
+     "ratio": 4.94,
+     "lc": 71.6,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>span::Claude Code": {
      "text": "Claude Code",
      "fg": "#171717",
@@ -34823,7 +34594,7 @@
       "sampled"
      ]
     },
-    "main>ul\"MCP tools\">li::demo_check": {
+    "main>toolbar\"Tools in Read\">button::demo_check": {
      "text": "demo_check",
      "fg": "#171717",
      "bg": "#ffffff",
@@ -34833,7 +34604,7 @@
      "weight": 400,
      "flags": []
     },
-    "main>ul\"MCP tools\">li::demo_files": {
+    "main>toolbar\"Tools in Read\">button::demo_files": {
      "text": "demo_files",
      "fg": "#171717",
      "bg": "#ffffff",
@@ -34843,7 +34614,7 @@
      "weight": 400,
      "flags": []
     },
-    "main>ul\"MCP tools\">li::demo_read": {
+    "main>toolbar\"Tools in Read\">button::demo_read": {
      "text": "demo_read",
      "fg": "#171717",
      "bg": "#ffffff",
@@ -34853,7 +34624,7 @@
      "weight": 400,
      "flags": []
     },
-    "main>ul\"MCP tools\">li::demo_render": {
+    "main>toolbar\"Tools in Read\">button::demo_render": {
      "text": "demo_render",
      "fg": "#171717",
      "bg": "#ffffff",
@@ -34863,7 +34634,7 @@
      "weight": 400,
      "flags": []
     },
-    "main>ul\"MCP tools\">li::demo_search": {
+    "main>toolbar\"Tools in Read\">button::demo_search": {
      "text": "demo_search",
      "fg": "#171717",
      "bg": "#ffffff",
@@ -34873,7 +34644,7 @@
      "weight": 400,
      "flags": []
     },
-    "main>ul\"MCP tools\">li::dependency_status": {
+    "main>toolbar\"Tools in Read\">button::dependency_status": {
      "text": "dependency_status",
      "fg": "#171717",
      "bg": "#ffffff",
@@ -34883,7 +34654,7 @@
      "weight": 400,
      "flags": []
     },
-    "main>ul\"MCP tools\">li::fetch (ChatGPT)": {
+    "main>toolbar\"Tools in Read\">button::fetch (ChatGPT)": {
      "text": "fetch (ChatGPT)",
      "fg": "#171717",
      "bg": "#ffffff",
@@ -34893,7 +34664,7 @@
      "weight": 400,
      "flags": []
     },
-    "main>ul\"MCP tools\">li::find_clutter": {
+    "main>toolbar\"Tools in Read\">button::find_clutter": {
      "text": "find_clutter",
      "fg": "#171717",
      "bg": "#ffffff",
@@ -34903,7 +34674,7 @@
      "weight": 400,
      "flags": []
     },
-    "main>ul\"MCP tools\">li::item_status": {
+    "main>toolbar\"Tools in Read\">button::item_status": {
      "text": "item_status",
      "fg": "#171717",
      "bg": "#ffffff",
@@ -34913,7 +34684,7 @@
      "weight": 400,
      "flags": []
     },
-    "main>ul\"MCP tools\">li::list_tree": {
+    "main>toolbar\"Tools in Read\">button::list_tree": {
      "text": "list_tree",
      "fg": "#171717",
      "bg": "#ffffff",
@@ -34923,7 +34694,7 @@
      "weight": 400,
      "flags": []
     },
-    "main>ul\"MCP tools\">li::n#n_read": {
+    "main>toolbar\"Tools in Read\">button::n#n_read": {
      "text": "n8n_read",
      "fg": "#171717",
      "bg": "#ffffff",
@@ -34933,7 +34704,7 @@
      "weight": 400,
      "flags": []
     },
-    "main>ul\"MCP tools\">li::n#n_runs": {
+    "main>toolbar\"Tools in Read\">button::n#n_runs": {
      "text": "n8n_runs",
      "fg": "#171717",
      "bg": "#ffffff",
@@ -34943,7 +34714,7 @@
      "weight": 400,
      "flags": []
     },
-    "main>ul\"MCP tools\">li::open": {
+    "main>toolbar\"Tools in Read\">button::open": {
      "text": "open",
      "fg": "#171717",
      "bg": "#ffffff",
@@ -34953,7 +34724,7 @@
      "weight": 400,
      "flags": []
     },
-    "main>ul\"MCP tools\">li::query_rows": {
+    "main>toolbar\"Tools in Read\">button::query_rows": {
      "text": "query_rows",
      "fg": "#171717",
      "bg": "#ffffff",
@@ -34963,7 +34734,7 @@
      "weight": 400,
      "flags": []
     },
-    "main>ul\"MCP tools\">li::read": {
+    "main>toolbar\"Tools in Read\">button::read": {
      "text": "read",
      "fg": "#171717",
      "bg": "#ffffff",
@@ -34973,7 +34744,7 @@
      "weight": 400,
      "flags": []
     },
-    "main>ul\"MCP tools\">li::search": {
+    "main>toolbar\"Tools in Read\">button::search": {
      "text": "search",
      "fg": "#171717",
      "bg": "#ffffff",
@@ -34983,7 +34754,7 @@
      "weight": 400,
      "flags": []
     },
-    "main>ul\"MCP tools\">li::search (ChatGPT)": {
+    "main>toolbar\"Tools in Read\">button::search (ChatGPT)": {
      "text": "search (ChatGPT)",
      "fg": "#171717",
      "bg": "#ffffff",
@@ -34993,7 +34764,7 @@
      "weight": 400,
      "flags": []
     },
-    "main>ul\"MCP tools\">li::workspaces": {
+    "main>toolbar\"Tools in Read\">button::workspaces": {
      "text": "workspaces",
      "fg": "#171717",
      "bg": "#ffffff",
@@ -35002,6 +34773,247 @@
      "px": 10,
      "weight": 400,
      "flags": []
+    },
+    "main>toolbar>group\"Build\">button::Live Demos": {
+     "text": "Live Demos",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>toolbar>group\"Build\">button::Run demo commands": {
+     "text": "Run demo commands",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>toolbar>group\"Build\">button::n#n Flows": {
+     "text": "n8n Flows",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>toolbar>group\"Build\">span::Build": {
+     "text": "Build",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>toolbar>group\"Databases\">button::Change columns": {
+     "text": "Change columns",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>toolbar>group\"Databases\">button::Delete rows": {
+     "text": "Delete rows",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>toolbar>group\"Databases\">button::Rename & delete columns": {
+     "text": "Rename & delete columns",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>toolbar>group\"Databases\">button::Write rows": {
+     "text": "Write rows",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>toolbar>group\"Databases\">span::Databases": {
+     "text": "Databases",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>toolbar>group\"Feedback\">button::File issues": {
+     "text": "File issues",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>toolbar>group\"Feedback\">span::Feedback": {
+     "text": "Feedback",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>toolbar>group\"Look\">button::Read": {
+     "text": "Read",
+     "fg": "#171717",
+     "bg": "#d9f5ec",
+     "ratio": 15.55,
+     "lc": 95,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "disabled",
+      "sampled"
+     ]
+    },
+    "main>toolbar>group\"Look\">button::Read chats": {
+     "text": "Read chats",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>toolbar>group\"Look\">button::Sync to Finder": {
+     "text": "Sync to Finder",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>toolbar>group\"Look\">span::Look": {
+     "text": "Look",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>toolbar>group\"Write\">button::Edit workspace descriptions": {
+     "text": "Edit workspace descriptions",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>toolbar>group\"Write\">button::Organize": {
+     "text": "Organize",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>toolbar>group\"Write\">button::Trash & restore": {
+     "text": "Trash & restore",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>toolbar>group\"Write\">button::Write files": {
+     "text": "Write files",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>toolbar>group\"Write\">span::Write": {
+     "text": "Write",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
     }
    }
   },
