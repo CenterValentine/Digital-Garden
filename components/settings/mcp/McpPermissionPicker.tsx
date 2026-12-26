@@ -6,19 +6,42 @@
  *
  * Every explanation is laid out in the same grid cell and only the current one
  * is visible, so the panel is always as tall as the longest and the page never
- * shifts. Effects worth a warning are listed below for whatever is selected:
+ * shifts. Pointing at, focusing or tapping a tool tag in the panel explains that tool.
+ * The pills are one Tab stop with arrow keys inside, so Tab goes from a pill
+ * straight to its tools. Effects worth a warning are listed below for whatever is selected:
  * after "Select all" nobody hovers fifteen pills.
  */
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Check, Lock, Plus, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/core/utils";
 import { MCP_CAPABILITIES, type McpCapability } from "@/lib/domain/mcp/capabilities";
 import { MCP_CAP_LABELS, MCP_PERMISSION_GROUPS, toolCount, toolsForPermission } from "./mcp-permissions";
+import { MCP_TOOL_NOTES } from "./mcp-tool-notes";
+
+/** The pointer crosses other pills on its way to the panel; only a pause on one switches it. */
+const HOVER_PAUSE_MS = 150;
 
 /** `garden_read` → `read`. The two unprefixed tools are ChatGPT's own names for search and fetch. */
 function toolTag(tool: string): string {
   return tool.startsWith("garden_") ? tool.slice("garden_".length) : `${tool} (ChatGPT)`;
+}
+
+/** Arrow keys, Home and End move between the buttons of one toolbar. */
+function moveFocus(e: KeyboardEvent<HTMLElement>) {
+  const buttons = [...e.currentTarget.querySelectorAll<HTMLButtonElement>("button")];
+  const at = buttons.indexOf(e.target as HTMLButtonElement);
+  if (at < 0) return;
+  const last = buttons.length - 1;
+  const to =
+    e.key === "ArrowRight" || e.key === "ArrowDown" ? (at === last ? 0 : at + 1)
+    : e.key === "ArrowLeft" || e.key === "ArrowUp" ? (at === 0 ? last : at - 1)
+    : e.key === "Home" ? 0
+    : e.key === "End" ? last
+    : -1;
+  if (to < 0) return;
+  e.preventDefault();
+  buttons[to].focus();
 }
 
 export interface McpPermissionPickerProps {
@@ -33,6 +56,15 @@ export interface McpPermissionPickerProps {
 export function McpPermissionPicker({ selected, requested, disabled, onToggle, onSelectAll }: McpPermissionPickerProps) {
   const id = useId();
   const [shown, setShown] = useState<McpCapability>("garden:read");
+  const [shownTool, setShownTool] = useState<string | null>(null);
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(hoverTimer.current), []);
+  const show = (cap: McpCapability) => {
+    clearTimeout(hoverTimer.current);
+    if (cap === shown) return;
+    setShown(cap);
+    setShownTool(null);
+  };
   const allSelected = MCP_CAPABILITIES.every((cap) => selected.has(cap));
   const cautions = MCP_CAPABILITIES.filter((cap) => selected.has(cap)).flatMap((cap) => MCP_CAP_LABELS[cap].caution ?? []);
   const isRequested = (cap: McpCapability) => cap !== "garden:read" && Boolean(requested?.has(cap));
@@ -58,7 +90,7 @@ export function McpPermissionPicker({ selected, requested, disabled, onToggle, o
       </div>
 
       <div className="overflow-hidden rounded-lg border border-black/10 dark:border-white/10">
-        <div role="group" aria-labelledby={`${id}-title`} className="space-y-2.5 p-3">
+        <div role="toolbar" aria-labelledby={`${id}-title`} onKeyDown={moveFocus} className="space-y-2.5 p-3">
           {MCP_PERMISSION_GROUPS.map((group) => (
             <div key={group} role="group" aria-label={group} className="gap-3 sm:flex">
               <span aria-hidden className="mb-1 block w-20 shrink-0 text-xs text-muted-foreground sm:mb-0 sm:pt-1.5">{group}</span>
@@ -76,10 +108,15 @@ export function McpPermissionPicker({ selected, requested, disabled, onToggle, o
                       // Not `disabled`: a locked pill can still be focused and explained.
                       aria-disabled={locked || disabled || undefined}
                       aria-describedby={`${id}-${cap}`}
-                      onMouseEnter={() => setShown(cap)}
-                      onFocus={() => setShown(cap)}
+                      tabIndex={cap === shown ? 0 : -1}
+                      onMouseEnter={() => {
+                        clearTimeout(hoverTimer.current);
+                        hoverTimer.current = setTimeout(() => show(cap), HOVER_PAUSE_MS);
+                      }}
+                      onMouseLeave={() => clearTimeout(hoverTimer.current)}
+                      onFocus={() => show(cap)}
                       onClick={() => {
-                        setShown(cap);
+                        show(cap);
                         if (!locked && !disabled) onToggle(cap);
                       }}
                       className={cn(
@@ -117,15 +154,41 @@ export function McpPermissionPicker({ selected, requested, disabled, onToggle, o
                   <span className="font-semibold">{MCP_CAP_LABELS[cap].label}.</span> {MCP_CAP_LABELS[cap].hint}
                 </p>
                 {tools.length > 0 ? (
-                  <ul aria-label="MCP tools" className="flex flex-wrap gap-1">
-                    {tools.map((tool) => (
-                      <li key={tool} title={tool} className="rounded border border-black/10 bg-background px-1.5 py-0.5 font-mono text-[10px] leading-4 text-foreground dark:border-white/15">
+                  <div role="toolbar" aria-label={`Tools in ${MCP_CAP_LABELS[cap].label}`} onKeyDown={moveFocus} className="flex flex-wrap gap-1">
+                    {tools.map((tool, i) => (
+                      <button
+                        key={tool}
+                        type="button"
+                        aria-label={`${tool}: ${MCP_TOOL_NOTES[tool]}`}
+                        tabIndex={tool === shownTool || (i === 0 && !tools.includes(shownTool ?? "")) ? 0 : -1}
+                        onMouseEnter={() => setShownTool(tool)}
+                        onFocus={() => setShownTool(tool)}
+                        onClick={() => setShownTool(tool)}
+                        className={cn(
+                          "rounded border bg-background px-1.5 py-0.5 font-mono text-[10px] leading-4 text-foreground transition-colors",
+                          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          tool === shownTool ? "border-emerald-600 dark:border-emerald-400" : "border-black/10 dark:border-white/15"
+                        )}
+                      >
                         {toolTag(tool)}
-                      </li>
+                      </button>
                     ))}
-                  </ul>
+                  </div>
                 ) : (
                   <p className="text-xs text-muted-foreground">Adds no MCP tools.</p>
+                )}
+                {tools.length > 0 && (
+                  // Tall enough for the longest line, so choosing a tool never moves the page.
+                  // The buttons carry the same text for screen readers.
+                  <p aria-hidden className="min-h-12 text-xs leading-4 text-foreground sm:min-h-8">
+                    {shownTool && tools.includes(shownTool) ? (
+                      <>
+                        <span className="font-mono text-[11px] font-semibold">{shownTool}</span> {MCP_TOOL_NOTES[shownTool]}
+                      </>
+                    ) : (
+                      <span className="text-muted-foreground">Choose a tool to see what it does.</span>
+                    )}
+                  </p>
                 )}
               </div>
             );
