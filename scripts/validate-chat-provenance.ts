@@ -40,6 +40,15 @@
  *   F. NO TABLE WALKERS. Nothing may enumerate every Prisma model or table
  *      (backup, bulk export, schema introspection): it would sweep the link in.
  *
+ *   G. THE READER AND ITS SURFACES (P4-2). One owner-only endpoint is the only
+ *      door to the table: it requires a signed-in user, checks the admin switch
+ *      BEFORE it reads, and is never cached. The chip, toolbar mark and Details
+ *      view import only the pure view/URL files (never the table module), the
+ *      browser store never persists (browser storage is shared across accounts),
+ *      and the desktop shell opens a chat address only after its own copy of the
+ *      allowlist agrees. The address allowlist and the wording the surfaces show
+ *      run as fixtures against BOTH copies of the predicate.
+ *
  * Why not a canary through each serializer: the link is not on a note, so a
  * serializer is never handed it. The thing to test is that nothing can hand it
  * over, which is what C, D and F pin, and that the one writer leaks nothing, E.
@@ -57,6 +66,9 @@ import {
   type ChatIdentity,
 } from "../lib/domain/chat-provenance/identity-pure";
 import { MAX_CHATS_PER_ITEM, stampWith, type ChatLinkDb } from "../lib/domain/chat-provenance/stamp-pure";
+import { classifyChatUrl as classifyChatUrlWeb } from "../lib/domain/chat-provenance/chat-url-pure";
+import { classifyChatUrl as classifyChatUrlDesktop } from "../desktop/src/shared/chat-link";
+import { chipViewOf, detailRowsOf, formatWhen, type ChatLinkRow } from "../lib/domain/chat-provenance/view-pure";
 
 const ROOT = resolve(__dirname, "..");
 
@@ -73,8 +85,20 @@ function check(ok: boolean, message: string, detail?: string): void {
 const MODULE_IMPORTERS = new Set([
   "app/api/mcp/route.ts", // reads the chat identity off the request, runs the handler inside it
   "lib/domain/mcp/server.ts", // the one seam that notes "an AI edited this item"
+  "app/api/chat-provenance/[contentId]/route.ts", // the owner-only reader: the ONLY door to the table (G)
+  "components/content/content/ContentPathBreadcrumb.tsx", // mounts the chip slot over the breadcrumb row
+  "components/content/toolbar/ContentToolbar.tsx", // mounts the toolbar mark
+  "components/content/ai-context/ContextTab.tsx", // the "Written by" sub-tab
+  "state/chat-provenance-store.ts", // type-only: the row shape the endpoint sends
   "scripts/validate-chat-provenance.ts",
 ]);
+
+/**
+ * The UI that draws the chip, the toolbar mark and the Details view. It may import
+ * the module's PURE files (view, URL, identity types) and nothing else of it, which
+ * section G pins; it may never name the table, which the loop below pins.
+ */
+const UI_DIR = "components/content/chat-provenance/";
 
 /** Files that may name the table or its back-relation. Everything in this module is exempt. */
 const TABLE_USERS = new Set(["scripts/validate-chat-provenance.ts"]);
@@ -115,7 +139,7 @@ for (const full of files) {
   const rel = relative(ROOT, full).split("\\").join("/");
   if (rel.startsWith(MODULE_DIR)) continue;
   const text = readFileSync(full, "utf8");
-  if (IMPORTS_MODULE.test(text)) {
+  if (!rel.startsWith(UI_DIR) && IMPORTS_MODULE.test(text)) {
     check(MODULE_IMPORTERS.has(rel), `${rel} imports lib/domain/chat-provenance but is not on the importer list`, "add it to MODULE_IMPORTERS in this gate only if it must read the chat link, and review that it never reaches a shared, published or exported surface");
   }
   if (NAMES_TABLE.test(text)) {
@@ -233,7 +257,7 @@ function callArgs(text: string, open: number): string {
  * so renaming a folder cannot quietly shrink what this gate covers.
  */
 const EGRESS_SEAMS: Array<[string, string[]]> = [
-  ["published pages, .md, llms.txt, sitemap, embeds", ["app/(public)/", "components/public/", "lib/domain/publishing/", "app/api/public/", "app/llms.txt/", "app/sitemap.xml/", "app/embed/", "extensions/publishing/", "extensions/live-demos/"]],
+  ["published pages, .md, llms.txt, sitemap", ["app/(public)/", "components/public/", "lib/domain/publishing/", "app/api/public/", "app/llms.txt/", "app/sitemap.xml/", "extensions/publishing/", "extensions/live-demos/"]],
   ["share links", ["app/api/content/share-links/"]],
   ["exports, downloads, the .dgnote and Finder feed", ["lib/domain/export/", "app/api/content/export/", "app/api/content/content/[id]/download/", "lib/domain/sync/"]],
   ["AI chat, AI context, WebMCP, the browser extension", ["lib/domain/ai/", "lib/domain/ai-context/", "app/api/ai/", "lib/domain/webmcp/", "lib/domain/browser-extension/"]],
@@ -242,9 +266,13 @@ const EGRESS_SEAMS: Array<[string, string[]]> = [
   ["the Y.Doc server and the logger", ["lib/domain/collaboration/", "server/hocuspocus/", "lib/core/logger/"]],
 ];
 
-/** The module, and the two files allowed to hold it. No seam may import its way to any of them. */
-const HOLDERS = new Set(["app/api/mcp/route.ts", "lib/domain/mcp/server.ts"]);
-const isTarget = (rel: string): boolean => rel.startsWith(MODULE_DIR) || HOLDERS.has(rel);
+/**
+ * The module, the files allowed to hold it, the reader endpoint, and the UI that
+ * draws the chip. No seam may import its way to any of them. (The browser store
+ * only imports a type from the module, which is not an edge, so it is not a target.)
+ */
+const HOLDERS = new Set(["app/api/mcp/route.ts", "lib/domain/mcp/server.ts", "app/api/chat-provenance/[contentId]/route.ts"]);
+const isTarget = (rel: string): boolean => rel.startsWith(MODULE_DIR) || rel.startsWith(UI_DIR) || HOLDERS.has(rel);
 
 const GRAPH_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".mjs"];
 const knownFiles = new Set(files.map(relOf));
@@ -313,6 +341,23 @@ for (const [label, entries] of EGRESS_SEAMS) {
     const chain = chainToTarget(seeds);
     check(chain === null, `egress seam "${entry}" (${label}) can reach the chat-link module through imports`, chain ? chain.join(" -> ") : undefined);
   }
+}
+
+/**
+ * The pages under app/embed/ are the owner's own editor inside the browser extension's
+ * iframe, not a public output: each loads only content the signed-in user owns, so the
+ * chip may appear there and they are not an egress seam. This rule keeps that true. A page
+ * that renders content must read the session and scope by it, so a public embed added
+ * later fails here instead of quietly joining the chip's reach. app/embed/blank/ renders
+ * nothing and app/embed/auth/ only redirects, so neither is a content page.
+ */
+const EMBED_NO_CONTENT = new Set(["app/embed/blank/page.tsx"]);
+const embedPages = [...knownFiles].filter((rel) => /^app\/embed\/.+\/page\.tsx$/.test(rel) && !EMBED_NO_CONTENT.has(rel));
+check(embedPages.length > 0, "no embed content page was found under app/embed/", "the folder moved; update this rule so the embed surface is still checked");
+for (const rel of embedPages) {
+  const text = stripStrings(stripComments(readFileSync(resolve(ROOT, rel), "utf8")));
+  check(/\b(?:getSession|validateSession)\s*\(/.test(text), `${rel} renders content but never reads the session`, "an embed page must authenticate; the chat link is shown only to the owner who is signed in");
+  check(/\bsession\.user\.id\b/.test(text), `${rel} never scopes by the signed-in user`, "an embed page must load only content the session's user owns");
 }
 
 // ── D. Module rules ─────────────────────────────────────────────────────────
@@ -463,6 +508,160 @@ for (const full of files) {
     check(false, `${rel} enumerates every Prisma model or table`, "a backup, bulk export or introspection that walks all tables would sweep in ContentChatLink; list the file in TABLE_WALKERS and exclude the table explicitly");
   }
 }
+
+
+// ── G. The reader and its surfaces ──────────────────────────────────────────
+
+const readText = (rel: string): string => readFileSync(join(ROOT, rel), "utf8");
+const SAMPLE = "019b3c7e-52aa-7d10-8e4f-0a1b2c3d4e5f";
+
+// G1. The address allowlist: same answer from the web copy and the desktop copy.
+const ACCEPTED: Array<[string, string, string]> = [
+  [`codex://threads/${SAMPLE}`, "codex", "app"],
+  [`claude://claude.ai/chat/${SAMPLE}`, "claude", "app"],
+  [`https://claude.ai/chat/${SAMPLE}`, "claude", "web"],
+  [`https://chatgpt.com/c/${SAMPLE}`, "chatgpt", "web"],
+  [`https://chat.openai.com/c/${SAMPLE}`, "chatgpt", "web"],
+];
+const REFUSED: unknown[] = [
+  `https://chatgpt.com/share/${SAMPLE}`, // a public share page is the opposite of this link
+  `https://claude.ai/share/${SAMPLE}`,
+  `https://chatgpt.com/c/${SAMPLE}/extra`,
+  `https://chatgpt.com/c/${SAMPLE}?model=x`,
+  `https://chatgpt.com/c/${SAMPLE}#frag`,
+  `https://chatgpt.com:8443/c/${SAMPLE}`,
+  `https://user:pw@chatgpt.com/c/${SAMPLE}`,
+  `http://chatgpt.com/c/${SAMPLE}`,
+  `https://evil.example/c/${SAMPLE}`,
+  `https://chatgpt.com.evil.example/c/${SAMPLE}`,
+  `https://claude.ai/chat/not-a-uuid`,
+  `https://claude.ai/chat/${SAMPLE}/`,
+  `codex://threads/${SAMPLE}/x`,
+  `codex://threads/not-a-uuid`,
+  `codex://other/${SAMPLE}`,
+  `claude://evil.example/chat/${SAMPLE}`,
+  "javascript:alert(1)",
+  "file:///etc/passwd",
+  "data:text/html,x",
+  "",
+  "   ",
+  "x".repeat(300),
+  null,
+  undefined,
+  5,
+  {},
+  ["codex://threads/" + SAMPLE],
+];
+for (const [address, vendor, kind] of ACCEPTED) {
+  const web = classifyChatUrlWeb(address);
+  const desktop = classifyChatUrlDesktop(address);
+  check(web?.vendor === vendor && web.kind === kind && web.href === address, `address allowlist (web): ${address} should be accepted as ${vendor}/${kind}`);
+  check(JSON.stringify(web) === JSON.stringify(desktop), `address allowlist: the web and desktop copies disagree on ${address}`);
+}
+for (const address of REFUSED) {
+  const label = typeof address === "string" ? address.slice(0, 70) : String(address);
+  check(classifyChatUrlWeb(address) === null, `address allowlist (web): ${label} should be refused`);
+  check(classifyChatUrlDesktop(address) === null, `address allowlist (desktop): ${label} should be refused`);
+}
+
+// G2. What the surfaces say: leads with the newest chat, re-checks the address, never shortens the spoken name.
+const NOW_OPTIONS = { locale: "en-US", timeZone: "UTC", now: new Date("2026-12-19T12:00:00Z") };
+const chatRow = (over: Partial<ChatLinkRow>): ChatLinkRow => ({
+  id: "row-1",
+  vendor: "codex",
+  url: `codex://threads/${SAMPLE}`,
+  clientName: null,
+  source: "mcp-write",
+  firstAt: "2026-12-17T14:14:00Z",
+  lastAt: "2026-12-17T14:14:00Z",
+  ...over,
+});
+check(chipViewOf([], NOW_OPTIONS) === null, "no chats means no chip");
+check(JSON.stringify(formatWhen("2026-12-17T14:14:00Z", NOW_OPTIONS)) === JSON.stringify({ short: "Dec 17, 2:14 pm", spoken: "Dec 17 at 2:14 pm" }), "the time is written 'Dec 17, 2:14 pm' (plain spaces, lower-case pm)");
+check(formatWhen("2025-12-17T14:14:00Z", NOW_OPTIONS).short.startsWith("Dec 17, 2025"), "a time from another year says the year");
+check(formatWhen("not a date", NOW_OPTIONS).short === "", "an unreadable time says nothing rather than 'Invalid Date'");
+
+const linkView = chipViewOf([chatRow({})], NOW_OPTIONS);
+check(linkView?.state === "link" && linkView.label === "Back to Codex thread" && linkView.url === `codex://threads/${SAMPLE}`, "a Codex chat with an address reads 'Back to Codex thread' and carries the address");
+check(linkView?.accessibleName === "Back to Codex thread, written Dec 17 at 2:14 pm", "the spoken name carries the verb and the time, whatever the eye is shown");
+const writtenView = chipViewOf([chatRow({ vendor: "claude", url: null })], NOW_OPTIONS);
+check(writtenView?.state === "written" && writtenView.url === null && writtenView.label === "Written by Claude", "a chat with no address says 'Written by Claude' and offers no link");
+check(writtenView?.accessibleName === "Written by Claude, Dec 17 at 2:14 pm", "the spoken name for 'written by' keeps the time");
+const shareView = chipViewOf([chatRow({ vendor: "chatgpt", url: `https://chatgpt.com/share/${SAMPLE}` })], NOW_OPTIONS);
+check(shareView?.url === null && shareView.state === "written", "an address that fails the allowlist is dropped at the chip, even though the server should never send one");
+const twoChats = chipViewOf(
+  [chatRow({ id: "old", vendor: "claude", url: null, lastAt: "2026-12-10T09:00:00Z" }), chatRow({ id: "new", lastAt: "2026-12-18T09:00:00Z" })],
+  NOW_OPTIONS,
+);
+check(twoChats?.id === "new" && twoChats.vendor === "codex" && twoChats.others === 1, "the chip leads with the chat that wrote most recently and counts the others");
+const detail = detailRowsOf(
+  [chatRow({ clientName: "Codex on this Mac" }), chatRow({ id: "g", vendor: "chatgpt", url: `https://chatgpt.com/c/${SAMPLE}`, lastAt: "2026-12-16T09:00:00Z" })],
+  NOW_OPTIONS,
+);
+check(detail[0].opensIn === "the Codex app" && detail[0].noun === "Thread" && detail[0].connection === "Codex on this Mac", "Details: a Codex thread opens in the app, is called a thread, and names its connection");
+check(detail[1].opensIn === "chatgpt.com" && detail[1].noun === "Chat", "Details: a ChatGPT chat opens on chatgpt.com and is called a chat");
+
+// G3. One owner-only door: signed in, switch checked before the read, never cached.
+const READER_CALLS = /\b(?:listChatLinks|clearChatLinks)\s*\(/;
+const readerFiles: string[] = [];
+for (const full of files) {
+  const rel = relOf(full);
+  if (rel.startsWith(MODULE_DIR)) continue;
+  if (READER_CALLS.test(stripComments(readFileSync(full, "utf8")))) readerFiles.push(rel);
+}
+check(
+  readerFiles.length === 1 && readerFiles[0] === "app/api/chat-provenance/[contentId]/route.ts",
+  "only the owner-only endpoint may call listChatLinks / clearChatLinks",
+  `found: ${readerFiles.join(", ") || "none"}`,
+);
+for (const rel of readerFiles) {
+  const text = stripComments(readText(rel));
+  check(/\brequireAuth\s*\(/.test(text), `${rel} reads or clears chat links without requireAuth()`);
+  check(/\bsession\.user\.id\b/.test(text), `${rel} does not key the read by the signed-in user`);
+  const gate = text.search(/getPlatformSetting\(\s*["']chatProvenance\.show["']\s*\)/);
+  const read = text.search(/\blistChatLinks\s*\(/);
+  check(gate !== -1 && read !== -1 && gate < read, `${rel} must check the chatProvenance.show switch BEFORE it reads the table`);
+  check(/Cache-Control["']?\s*:\s*["'][^"']*\bprivate\b[^"']*\bno-store\b/.test(readText(rel)), `${rel} must answer with Cache-Control: private, no-store`);
+}
+
+// G4. The surfaces reach only the pure files, and the browser keeps nothing between accounts.
+const PURE_IMPORT = /(?:view|chat-url|identity)-pure$/;
+const MODULE_SPECIFIER = /["']([^"']*lib\/domain\/chat-provenance\/[^"']*)["']/g;
+for (const full of files) {
+  const rel = relOf(full);
+  if (!rel.startsWith(UI_DIR) && rel !== "state/chat-provenance-store.ts") continue;
+  for (const match of stripComments(readFileSync(full, "utf8")).matchAll(MODULE_SPECIFIER)) {
+    check(PURE_IMPORT.test(match[1]), `${rel} imports ${match[1]}: browser code may use only the module's pure view/URL files`);
+  }
+}
+for (const full of files) {
+  const rel = relOf(full);
+  if (!rel.startsWith(MODULE_DIR) || !rel.endsWith("-pure.ts")) continue;
+  // A type-only import is erased at build time, so it cannot drag a server module into a browser bundle.
+  const runtime = stripComments(readFileSync(full, "utf8")).replace(/^[ \t]*import\s+type\b[^;]*;/gm, "");
+  check(
+    !/from\s+["'](?:@\/lib\/database|@prisma\/client|server-only|@\/lib\/core\/logger|@\/lib\/infrastructure)[^"']*["']/.test(runtime),
+    `${rel} is a pure file the browser bundles, but it imports a server module`,
+  );
+}
+const browserStore = stripComments(readText("state/chat-provenance-store.ts"));
+check(!/\bpersist\b|localStorage|sessionStorage|indexedDB/.test(browserStore), "state/chat-provenance-store.ts must stay in memory only: browser storage is shared by every account that signs in on this browser");
+check(/forgetChatProvenanceBrowserState\s*\(/.test(stripComments(readText("state/account-browser-state.ts"))), "sign-out must clear the chat-link store (forgetAccountBrowserState calls forgetChatProvenanceBrowserState)");
+
+// G5. The desktop shell: the one custom-scheme address allowed out, only after its own allowlist agrees.
+const bridge = stripComments(readText("desktop/src/main/bridge.ts"));
+const caseBody = (name: string): string => {
+  const start = bridge.indexOf(`case "${name}"`);
+  if (start === -1) return "";
+  const next = bridge.indexOf('case "web:', start + 10);
+  return bridge.slice(start, next === -1 ? undefined : next);
+};
+const chatCase = caseBody("web:open-chat-link");
+check(chatCase.length > 0, "desktop bridge has no case for web:open-chat-link");
+check(/classifyChatUrl\s*\(/.test(chatCase) && chatCase.search(/classifyChatUrl\s*\(/) < chatCase.search(/openExternal\s*\(/), "the shell must run classifyChatUrl() before it hands a chat address to the OS");
+check(/openExternal\(\s*chat\.href\s*\)/.test(chatCase), "the shell must open the canonical address the allowlist returned, not the raw string the page sent");
+const externalCase = caseBody("web:open-external-url");
+check(/\(https\?:\|mailto:\)/.test(externalCase) && !/codex|claude|chatgpt/i.test(externalCase), "web:open-external-url must stay web + mail only: custom schemes go through web:open-chat-link or nowhere");
 
 writerAgainstCanary()
   .then(() => {

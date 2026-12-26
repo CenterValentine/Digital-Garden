@@ -39,6 +39,7 @@ import { ChevronRight, Ellipsis } from "lucide-react";
 import { ContentIcon } from "@/lib/domain/content/content-icon";
 import { cn } from "@/lib/core/utils";
 import { useAnchoredMenu } from "@/lib/core/use-anchored-menu";
+import { ChatProvenanceSlot } from "@/components/content/chat-provenance/ChatProvenanceChip";
 import { useContentStore, type WorkspacePaneId } from "@/state/content-store";
 import { useTreeStateStore } from "@/state/tree-state-store";
 import { clientLogger } from "@/lib/core/logger/client";
@@ -292,10 +293,15 @@ export function ContentPathBreadcrumb({
   };
 
   return (
+    // The slot owns the row's top margin: it is a size-containment boundary, and
+    // layout containment stops a child's margin collapsing out through it. The
+    // chip (when this note has a stored chat link) is laid over the right end
+    // of the row, out of flow, so this row's height never changes.
+    <ChatProvenanceSlot contentId={contentId} className="mt-1">
     <nav
       ref={navRef}
       aria-label="File path"
-      className="mt-1 flex min-w-0 flex-nowrap items-center overflow-hidden whitespace-nowrap text-xs text-muted-foreground"
+      className="flex min-w-0 flex-nowrap items-center overflow-hidden whitespace-nowrap text-xs text-muted-foreground"
     >
       {renderCrumb(root, 0)}
 
@@ -366,5 +372,6 @@ export function ContentPathBreadcrumb({
         );
       })}
     </nav>
+    </ChatProvenanceSlot>
   );
 }

@@ -3,8 +3,10 @@ import "server-only";
 import { logger } from "@/lib/core/logger";
 import { prisma } from "@/lib/database/client";
 import { normalizeContentId } from "@/lib/domain/content/open-link";
-import type { ChatIdentity } from "./identity-pure";
-import { stampWith } from "./stamp-pure";
+import { allowedChatUrl } from "./chat-url-pure";
+import { CHAT_VENDORS, type ChatIdentity, type ChatVendor } from "./identity-pure";
+import { describeError, isMissingTable, MAX_CHATS_PER_ITEM, stampWith } from "./stamp-pure";
+import type { ChatLinkRow } from "./view-pure";
 
 export { MAX_CHATS_PER_ITEM } from "./stamp-pure";
 
@@ -16,11 +18,13 @@ export { MAX_CHATS_PER_ITEM } from "./stamp-pure";
  * note (publish, share, export, AI reads, search) names it, so a leak needs a
  * deliberate join. `pnpm chat-provenance:check` fails the build if any file
  * outside its short allowlist reaches this module or the table, if any egress
- * seam can reach it through imports, and if the writer logs anything but an
- * error's class name and code.
+ * seam can reach it through imports, if a query here does not name the user, and
+ * if anything logs more than an error's class name and code.
  *
- * This file is the WRITE side (P4-1), wiring the real client and logger around
- * the pure `stampWith`. The read side lands with the chip (P4-2).
+ * Two sides. WRITE: the stamp an AI write leaves (P4-1), the pure `stampWith`
+ * wrapped in the real client and logger. READ: the owner-only list the chip
+ * shows and the clear that removes a link (P4-2), reached only through
+ * `app/api/chat-provenance/`.
  */
 
 /**
@@ -29,6 +33,20 @@ export { MAX_CHATS_PER_ITEM } from "./stamp-pure";
  * restart after the migration clears it.
  */
 let tableMissing = false;
+
+/**
+ * Record a failure without the error itself: what is logged is its class name
+ * and code. A Prisma validation error's message embeds the failing call's
+ * arguments, which include the chat link. Callers hand over the already-described
+ * name and code (`describeError`, or a stamp outcome), never the error.
+ */
+function logFailure(event: string, summary: string, details: { errorName?: string; errorCode?: string }): void {
+  if (isMissingTable(details.errorCode)) tableMissing = true;
+  const attrs = { ...(details.errorName ? { errorName: details.errorName } : {}), ...(details.errorCode ? { errorCode: details.errorCode } : {}) };
+  logger.warn({ layer: "ai", event, summary, attrs });
+}
+
+const TABLE_MISSING_SUMMARY = "ContentChatLink does not exist here yet; chat provenance is not being recorded (run the migration)";
 
 export interface StampInput {
   userId: string;
@@ -41,10 +59,6 @@ export interface StampInput {
 /**
  * Record that this chat edited this item. Awaited by nobody that matters: it can
  * never fail or slow an MCP call.
- *
- * What is logged on a failure is the outcome's error NAME and CODE and nothing
- * else. Never the error itself: a Prisma validation error's message embeds the
- * failing call's arguments, which include the chat link.
  */
 export async function stampChatProvenance(input: StampInput): Promise<void> {
   if (tableMissing) return;
@@ -54,19 +68,61 @@ export async function stampChatProvenance(input: StampInput): Promise<void> {
   const outcome = await stampWith(prisma, { ...input, contentId });
   if (outcome.status === "stamped") return;
 
-  const attrs = {
-    ...(outcome.errorName ? { errorName: outcome.errorName } : {}),
-    ...(outcome.errorCode ? { errorCode: outcome.errorCode } : {}),
-  };
   if (outcome.status === "table_missing") {
-    tableMissing = true;
-    logger.warn({
-      layer: "ai",
-      event: "mcp:chat_provenance_table_missing",
-      summary: "ContentChatLink does not exist here yet; chat provenance is not being recorded (run the migration)",
-      attrs,
-    });
+    logFailure("mcp:chat_provenance_table_missing", TABLE_MISSING_SUMMARY, outcome);
     return;
   }
-  logger.warn({ layer: "ai", event: "mcp:chat_provenance_failed", summary: "recording which chat edited an item failed", attrs });
+  logFailure("mcp:chat_provenance_failed", "recording which chat edited an item failed", outcome);
+}
+
+const asVendor = (value: string): ChatVendor => ((CHAT_VENDORS as readonly string[]).includes(value) ? (value as ChatVendor) : "other");
+
+/**
+ * This user's chats for this item, newest first. Keyed by the signed-in user, so
+ * a collaborator opening the same note gets an empty list. The address goes out
+ * only if it is an allowed private-conversation form, and the hash key never does.
+ */
+export async function listChatLinks(input: { userId: string; contentId: string }): Promise<ChatLinkRow[]> {
+  const contentId = normalizeContentId(input.contentId);
+  if (!contentId || tableMissing) return [];
+  try {
+    const rows = await prisma.contentChatLink.findMany({
+      where: { userId: input.userId, contentId },
+      orderBy: { lastAt: "desc" },
+      take: MAX_CHATS_PER_ITEM,
+      select: { id: true, vendor: true, url: true, clientName: true, source: true, firstAt: true, lastAt: true },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      vendor: asVendor(row.vendor),
+      url: allowedChatUrl(row.url),
+      clientName: row.clientName,
+      source: row.source,
+      firstAt: row.firstAt.toISOString(),
+      lastAt: row.lastAt.toISOString(),
+    }));
+  } catch (error) {
+    logFailure("chat_provenance:list_failed", "reading an item's chat links failed", describeError(error));
+    return [];
+  }
+}
+
+/**
+ * Remove this user's chat links for this item: one when `id` is given, else all
+ * of them. Returns how many went. Never touches anyone else's rows.
+ */
+export async function clearChatLinks(input: { userId: string; contentId: string; id?: string }): Promise<number> {
+  const contentId = normalizeContentId(input.contentId);
+  if (!contentId) return 0;
+  const rowId = input.id === undefined ? undefined : normalizeContentId(input.id);
+  if (input.id !== undefined && !rowId) return 0;
+  try {
+    const result = await prisma.contentChatLink.deleteMany({
+      where: { userId: input.userId, contentId, ...(rowId ? { id: rowId } : {}) },
+    });
+    return result.count;
+  } catch (error) {
+    logFailure("chat_provenance:clear_failed", "clearing an item's chat links failed", describeError(error));
+    return 0;
+  }
 }

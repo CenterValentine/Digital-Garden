@@ -9,10 +9,12 @@
 import { forgetWorkspaceBrowserState } from "./content-store";
 import { forgetContentIconBrowserState } from "./content-icon-store";
 import { forgetCachedSettings } from "./settings-store";
+import { forgetChatProvenanceBrowserState } from "./chat-provenance-store";
 
 export function forgetAccountBrowserState(): void {
   if (typeof window === "undefined") return;
   forgetWorkspaceBrowserState();
   forgetCachedSettings();
   forgetContentIconBrowserState();
+  forgetChatProvenanceBrowserState();
 }

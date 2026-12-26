@@ -47,12 +47,12 @@ const PRISMA_CODE = /^P\d{4}$/;
 const ERROR_NAME = /^[A-Za-z][A-Za-z0-9_]{0,59}$/;
 
 /** Prisma's "table / column does not exist": the migration has not been run in this environment. */
-function isMissingTable(code: string | undefined): boolean {
+export function isMissingTable(code: string | undefined): boolean {
   return code === "P2021" || code === "P2022";
 }
 
 /** The safe part of an unknown thrown value: a name and a code, nothing a caller could have put a link in. */
-function describeError(error: unknown): { errorName?: string; errorCode?: string } {
+export function describeError(error: unknown): { errorName?: string; errorCode?: string } {
   const raw = error as { name?: unknown; code?: unknown } | null | undefined;
   const errorName = typeof raw?.name === "string" && ERROR_NAME.test(raw.name) ? raw.name : undefined;
   const errorCode = typeof raw?.code === "string" && PRISMA_CODE.test(raw.code) ? raw.code : undefined;

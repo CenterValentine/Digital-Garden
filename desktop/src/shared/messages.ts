@@ -26,7 +26,8 @@ export type NativeCapability =
   | "browser-sign-in"
   | "quick-capture"
   | "screen-clip"
-  | "open-content";
+  | "open-content"
+  | "open-chat-link";
 
 export const DESKTOP_CAPABILITIES: readonly NativeCapability[] = [
   "open-external-url",
@@ -39,11 +40,16 @@ export const DESKTOP_CAPABILITIES: readonly NativeCapability[] = [
   "screen-clip",
   // Deep links open in the page without a reload (main/deep-links.ts, MCP-APPS-PLAN §1.2).
   "open-content",
+  // Take the person back to the AI chat that wrote a note: the one custom-scheme
+  // address the shell hands to the OS, validated in main/bridge.ts (chat-link.ts).
+  "open-chat-link",
 ];
 
 // Keep in sync with lib/native-shell/client.ts (WebToNativeMessage).
 export type WebToNativeMessage =
   | { type: "web:open-external-url"; url: string }
+  /** Open a private AI-chat address (`codex://threads/…`); the shell re-checks it against its own allowlist. */
+  | { type: "web:open-chat-link"; url: string }
   | { type: "web:set-title"; title: string }
   | { type: "web:start-browser-sign-in" }
   | { type: "web:capture-close"; result: "saved" | "cancelled" }
@@ -97,6 +103,8 @@ export function parseWebToNativeMessage(data: unknown): WebToNativeMessage | nul
       return typeof record.url === "string"
         ? { type: "web:open-external-url", url: record.url }
         : null;
+    case "web:open-chat-link":
+      return typeof record.url === "string" ? { type: "web:open-chat-link", url: record.url } : null;
     case "web:set-title":
       return typeof record.title === "string"
         ? { type: "web:set-title", title: record.title.slice(0, 200) }
