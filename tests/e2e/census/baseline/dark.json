@@ -5,16 +5,16 @@
  "states": {
   "design-system": {
    "axe": {
-    "color-contrast": 46,
+    "color-contrast": 41,
     "link-name": 1
    },
    "entries": {
     "main>button::Action": {
      "text": "Action",
      "fg": "#ffffff",
-     "bg": "#27883a",
-     "ratio": 4.5,
-     "lc": -76.3,
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
      "px": 14,
      "weight": 500,
      "flags": []
@@ -32,9 +32,9 @@
     "main>button::Default": {
      "text": "Default",
      "fg": "#ffffff",
-     "bg": "#27883a",
-     "ratio": 4.5,
-     "lc": -76.3,
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
      "px": 14,
      "weight": 500,
      "flags": []
@@ -96,9 +96,9 @@
     "main>button::Large": {
      "text": "Large",
      "fg": "#ffffff",
-     "bg": "#27883a",
-     "ratio": 4.5,
-     "lc": -76.3,
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
      "px": 14,
      "weight": 500,
      "flags": []
@@ -204,9 +204,9 @@
     "main>button::Small": {
      "text": "Small",
      "fg": "#ffffff",
-     "bg": "#27883a",
-     "ratio": 4.5,
-     "lc": -76.3,
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
      "px": 14,
      "weight": 500,
      "flags": []
@@ -214,9 +214,9 @@
     "main>button::🌱": {
      "text": "🌱",
      "fg": "#ffffff",
-     "bg": "#27883a",
-     "ratio": 4.5,
-     "lc": -76.3,
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
      "px": 14,
      "weight": 500,
      "flags": []
@@ -16225,9 +16225,9 @@
     "main>button::+ Generate New API Key": {
      "text": "+ Generate New API Key",
      "fg": "#e5d4b0",
-     "bg": "#27883a",
-     "ratio": 3.08,
-     "lc": -49.8,
+     "bg": "#268539",
+     "ratio": 3.19,
+     "lc": -51,
      "px": 14,
      "weight": 500,
      "flags": []
@@ -17445,10 +17445,10 @@
     },
     "main>button::Create Connection": {
      "text": "Create Connection",
-     "fg": "#62a970",
-     "bg": "#27883a",
-     "ratio": 1.59,
-     "lc": -16.1,
+     "fg": "#62a76f",
+     "bg": "#268539",
+     "ratio": 1.61,
+     "lc": -16.4,
      "px": 16,
      "weight": 400,
      "flags": [
@@ -19171,15 +19171,15 @@
   },
   "settings/export": {
    "axe": {
-    "color-contrast": 7
+    "color-contrast": 6
    },
    "entries": {
     "main>button::Export vault": {
      "text": "Export vault",
      "fg": "#ffffff",
-     "bg": "#27883a",
-     "ratio": 4.5,
-     "lc": -76.3,
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
      "px": 14,
      "weight": 500,
      "flags": []
@@ -20798,10 +20798,10 @@
     },
     "main>button::Create Connection": {
      "text": "Create Connection",
-     "fg": "#62a970",
-     "bg": "#27883a",
-     "ratio": 1.59,
-     "lc": -16.1,
+     "fg": "#62a76f",
+     "bg": "#268539",
+     "ratio": 1.61,
+     "lc": -16.4,
      "px": 16,
      "weight": 400,
      "flags": [
@@ -25510,7 +25510,7 @@
   },
   "settings/extensions/reader": {
    "axe": {
-    "color-contrast": 5
+    "color-contrast": 3
    },
    "entries": {
     "main>a::Get a token": {
@@ -25528,19 +25528,19 @@
     "main>button::Choose file": {
      "text": "Choose file",
      "fg": "#ffffff",
-     "bg": "#27883a",
-     "ratio": 4.5,
-     "lc": -76.3,
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
      "px": 12,
      "weight": 500,
      "flags": []
     },
     "main>button::Connect": {
      "text": "Connect",
-     "fg": "#93c49d",
-     "bg": "#27883a",
-     "ratio": 2.28,
-     "lc": -32.7,
+     "fg": "#93c29c",
+     "bg": "#268539",
+     "ratio": 2.32,
+     "lc": -33,
      "px": 12,
      "weight": 500,
      "flags": [
@@ -25551,9 +25551,9 @@
     "main>button::Sync now": {
      "text": "Sync now",
      "fg": "#ffffff",
-     "bg": "#27883a",
-     "ratio": 4.5,
-     "lc": -76.3,
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
      "px": 12,
      "weight": 500,
      "flags": []
@@ -26422,9 +26422,9 @@
     "main>ul>button::Add": {
      "text": "Add",
      "fg": "#ffffff",
-     "bg": "#27883a",
-     "ratio": 4.5,
-     "lc": -76.3,
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
      "px": 12,
      "weight": 400,
      "flags": []
@@ -28070,7 +28070,7 @@
   },
   "settings/extensions/workflows": {
    "axe": {
-    "color-contrast": 7
+    "color-contrast": 5
    },
    "entries": {
     "main>h2::Workflow engine tokens": {
@@ -28623,9 +28623,9 @@
     "main>span::Generate token": {
      "text": "Generate token",
      "fg": "#ffffff",
-     "bg": "#27883a",
-     "ratio": 4.5,
-     "lc": -76.3,
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
      "px": 14,
      "weight": 500,
      "flags": []
@@ -28633,9 +28633,9 @@
     "main>span::Set up error handler": {
      "text": "Set up error handler",
      "fg": "#ffffff",
-     "bg": "#27883a",
-     "ratio": 4.5,
-     "lc": -76.3,
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
      "px": 12,
      "weight": 500,
      "flags": []
@@ -32325,7 +32325,7 @@
   },
   "settings/mcp": {
    "axe": {
-    "color-contrast": 4
+    "color-contrast": 3
    },
    "entries": {
     "main>button::Copy": {
@@ -33143,9 +33143,9 @@
     "main>span::Generate token": {
      "text": "Generate token",
      "fg": "#ffffff",
-     "bg": "#27883a",
-     "ratio": 4.5,
-     "lc": -76.3,
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
      "px": 14,
      "weight": 500,
      "flags": []
@@ -34555,10 +34555,10 @@
     },
     "main>form>button::Create site": {
      "text": "Create site",
-     "fg": "#93c49d",
-     "bg": "#27883a",
-     "ratio": 2.28,
-     "lc": -32.7,
+     "fg": "#93c29c",
+     "bg": "#268539",
+     "ratio": 2.32,
+     "lc": -33,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -35582,9 +35582,9 @@
     "main>tabpanel>button::+ Add Provider": {
      "text": "+ Add Provider",
      "fg": "#e5d4b0",
-     "bg": "#27883a",
-     "ratio": 3.08,
-     "lc": -49.8,
+     "bg": "#268539",
+     "ratio": 3.19,
+     "lc": -51,
      "px": 14,
      "weight": 500,
      "flags": []
