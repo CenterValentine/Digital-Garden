@@ -10,6 +10,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { summarize, type SiteMapArticle, type SiteMapSection } from "../extensions/publishing/lib/site-map";
 import { rendersSitePages, sectionPath, siteOrigin } from "../lib/domain/tenancy/site-address";
 
 const ROOT = path.resolve(__dirname, "..");
@@ -87,9 +88,40 @@ check("every route that sets an item's or a path's section resolves the site fro
 check("moving an article redirects its old address, and nothing new hides behind a redirect", () => {
   const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
   const move = read("app/api/publishing/items/[id]/route.ts");
-  assert.ok(move.includes("await redirectToItem(tx,") && move.includes("await clearRedirectFrom(tx,"));
+  assert.ok(move.includes("await leaveRedirect(tx,") && move.includes("await clearRedirectFrom(tx,"));
   assert.ok(read("app/api/publishing/items/route.ts").includes("await clearRedirectFrom(tx,"));
   assert.ok(read("app/api/publishing/paths/route.ts").includes("await clearRedirectFrom(tx,"));
+});
+
+check("renaming a section redirects its old address and refuses a taken one", () => {
+  const rename = readFileSync(path.join(ROOT, "app/api/publishing/paths/[id]/route.ts"), "utf8");
+  for (const call of ["await leaveRedirect(tx,", "await clearRedirectFrom(tx,", "await sectionAt("]) {
+    assert.ok(rename.includes(call), `paths/[id]/route.ts must call ${call}`);
+  }
+});
+
+check("public pages look for content before redirects, through one lookup", () => {
+  const render = readFileSync(path.join(ROOT, "lib/domain/tenancy/public-render.ts"), "utf8");
+  const page = render.slice(render.indexOf("export async function resolvePublicPage"));
+  const redirect = page.indexOf("await resolveRedirect(");
+  assert.ok(redirect > page.lastIndexOf("await findItem()") && redirect > page.indexOf("await resolvePublicPath("));
+  for (const route of ["app/(public)/[...path]/page.tsx", "app/u/[slug]/[...path]/page.tsx"]) {
+    const source = readFileSync(path.join(ROOT, route), "utf8");
+    assert.ok(source.includes("resolvePublicPage(") && !source.includes("publicPathRedirect"), route);
+  }
+});
+
+check("the site map counts by status, nested sections included", () => {
+  const article = (state: string, publicUrl: string | null = "/x") =>
+    ({ id: "", contentNodeId: "", title: "", slug: "", state, publicUrl }) as SiteMapArticle;
+  const section = (articles: SiteMapArticle[], sections: SiteMapSection[] = []): SiteMapSection => ({
+    id: "s", parentId: null, title: "", slug: "s", description: null, publicUrl: "/s", sections, articles,
+  });
+  assert.equal(summarize(section([])), "Empty");
+  assert.equal(
+    summarize(section([article("published"), article("draft")], [section([article("published"), article("published", null)])])),
+    "2 live, 1 draft, 1 not reachable",
+  );
 });
 
 console.log(`publish destination: ${checks} checks passed`);

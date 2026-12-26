@@ -2,8 +2,7 @@
  * Shared shell primitive for publishing dialogs.
  *
  * Consolidates the backdrop + panel + header + close-button pattern that
- * was previously duplicated across PrePublishDialog, CreatePublicPathDialog,
- * and EditPublicPathDialog.
+ * was previously duplicated across the publishing dialogs.
  */
 
 "use client";

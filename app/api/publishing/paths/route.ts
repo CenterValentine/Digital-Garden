@@ -12,7 +12,14 @@ import { withSpan } from "@/lib/core/logger/span";
 import { spanPayload } from "@/lib/core/logger/span-payload";
 import { resolveWritableTenantId, TenantAuthError } from "@/lib/domain/tenancy/api";
 import { invalidateTenantCache } from "@/lib/domain/tenancy/cache";
-import { clearRedirectFrom, loadSectionPath, loadSiteAddresses, resolveSectionTenantId } from "@/lib/domain/tenancy/publish-destination";
+import {
+  clearRedirectFrom,
+  loadSectionPath,
+  loadSiteAddresses,
+  resolveSectionTenantId,
+  sectionAt,
+} from "@/lib/domain/tenancy/publish-destination";
+import { INVALID_SLUG_ERROR, isValidSlug } from "@/extensions/publishing/lib/slug";
 
 export async function GET(req: NextRequest) {
   return withRouteTrace(req, { route: "/api/publishing/paths" }, async () => {
@@ -115,6 +122,15 @@ export async function POST(req: NextRequest) {
       });
       return NextResponse.json({ error: "slug and title required" }, { status: 400 });
     }
+    if (!isValidSlug(slug)) {
+      logger.warn({
+        layer: "content",
+        event: "publishing_path_create:rejected",
+        summary: "invalid address",
+        attrs: { reason: "validation_error" },
+      });
+      return NextResponse.json({ error: INVALID_SLUG_ERROR }, { status: 400 });
+    }
 
     return withSpan(
       { layer: "content", name: "publishing:path_create" },
@@ -140,12 +156,7 @@ export async function POST(req: NextRequest) {
           throw err;
         }
 
-        // The unique index treats null parents as distinct, so it can't catch
-        // two top-level sections with one address.
-        const taken = await prisma.publicPath.findFirst({
-          where: { tenantId: destTenantId, parentId: parentId ?? null, slug },
-          select: { title: true },
-        });
+        const taken = await sectionAt({ tenantId: destTenantId, parentId: parentId ?? null, slug });
         if (taken) {
           logger.warn({
             layer: "content",

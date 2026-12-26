@@ -4,6 +4,7 @@ import { useEffect, useCallback, useState } from "react";
 import { Globe, Loader2, Plus, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { usePublishStore } from "../../state/publish-store";
+import { usePublishTreeStore } from "../../state/publish-tree-store";
 import { useLeftPanelViewStore } from "@/state/left-panel-view-store";
 import { fetchLinkedPublicItems } from "../../lib/client-api";
 import { PUBLISHING_VIEW_ID } from "../../manifest";
@@ -46,6 +47,11 @@ export function PublishTab({ contentId, contentTitle }: PublishTabProps) {
     load();
   }, [load]);
 
+  const handleChanged = useCallback(async () => {
+    usePublishTreeStore.getState().refresh();
+    await load();
+  }, [load]);
+
   if (!contentId) {
     return (
       <div className="flex flex-col items-center gap-2 py-10 px-4 text-center">
@@ -58,13 +64,13 @@ export function PublishTab({ contentId, contentTitle }: PublishTabProps) {
 
   return (
     <div className="flex flex-col h-full">
-      <PrePublishDialog onRefresh={load} />
+      <PrePublishDialog onRefresh={handleChanged} />
       {showCreateDialog && (
         <PublishDialog
           contentNodeId={contentId}
           contentTitle={contentTitle ?? null}
           onClose={() => setShowCreateDialog(false)}
-          onChanged={load}
+          onChanged={handleChanged}
         />
       )}
 
@@ -125,7 +131,7 @@ export function PublishTab({ contentId, contentTitle }: PublishTabProps) {
               <PublishItemRow
                 key={item.id}
                 item={item}
-                onRefresh={load}
+                onRefresh={handleChanged}
               />
             ))}
           </div>

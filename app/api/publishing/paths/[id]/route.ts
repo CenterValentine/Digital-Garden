@@ -10,7 +10,15 @@ import { logger } from "@/lib/core/logger";
 import { withRouteTrace } from "@/lib/core/logger/route-trace";
 import { withSpan } from "@/lib/core/logger/span";
 import { spanPayload } from "@/lib/core/logger/span-payload";
+import { revalidatePath } from "next/cache";
 import { invalidateTenantCache } from "@/lib/domain/tenancy/cache";
+import {
+  clearRedirectFrom,
+  leaveRedirect,
+  loadSectionPath,
+  sectionAt,
+} from "@/lib/domain/tenancy/publish-destination";
+import { INVALID_SLUG_ERROR, isValidSlug } from "@/extensions/publishing/lib/slug";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -46,21 +54,58 @@ export async function PATCH(req: NextRequest, { params }: Params) {
         };
         await spanPayload(span, "incoming_body", body);
 
-        const updated = await prisma.publicPath.update({
-          where: { id },
-          data: {
-            ...(body.title !== undefined && { title: body.title }),
-            ...(body.slug !== undefined && { slug: body.slug }),
-            ...(body.description !== undefined && { description: body.description }),
-            ...(body.icon !== undefined && { icon: body.icon }),
-          },
+        const reject = (error: string, status: number) => {
+          logger.warn({
+            layer: "content",
+            event: "publishing_path_update:rejected",
+            summary: error,
+            attrs: { path_id: id },
+          });
+          return NextResponse.json({ error }, { status });
+        };
+        const { tenantId } = path;
+        const slug = body.slug ?? path.slug;
+        const moved = slug !== path.slug;
+        if (body.title !== undefined && !body.title.trim()) return reject("Add a name.", 400);
+        if (moved && !isValidSlug(slug)) return reject(INVALID_SLUG_ERROR, 400);
+        if (moved && tenantId) {
+          const taken = await sectionAt({ tenantId, parentId: path.parentId, slug }, id);
+          if (taken) return reject(`The section "${taken.title}" already uses that address.`, 409);
+        }
+
+        // One redirect covers the section and everything under it, so links to
+        // its articles and nested sections keep working.
+        const oldAddress = moved ? await loadSectionPath(id) : null;
+        const { updated, redirected } = await prisma.$transaction(async (tx) => {
+          let redirected: boolean | null = null;
+          if (tenantId && oldAddress) {
+            const newAddress = `${oldAddress.slice(0, -path.slug.length)}${slug}`;
+            await clearRedirectFrom(tx, tenantId, newAddress);
+            redirected = await leaveRedirect(tx, {
+              ownerId: path.ownerId,
+              tenantId,
+              from: oldAddress,
+              pathId: id,
+            });
+          }
+          const updated = await tx.publicPath.update({
+            where: { id },
+            data: {
+              ...(body.title !== undefined && { title: body.title }),
+              ...(moved && { slug }),
+              ...(body.description !== undefined && { description: body.description }),
+              ...(body.icon !== undefined && { icon: body.icon }),
+            },
+          });
+          return { updated, redirected };
         });
 
-        // Title/description/icon changes ripple through listings; slug
-        // change additionally moves every item under this path to a new URL.
         await invalidateTenantCache({ type: "path", pathId: id });
+        if (oldAddress) revalidatePath(oldAddress);
 
-        return NextResponse.json(updated);
+        // `redirected` is false when the old address couldn't be kept, null
+        // when the address didn't change.
+        return NextResponse.json({ ...updated, redirected });
       },
     );
   });
@@ -78,12 +123,9 @@ export async function DELETE(req: NextRequest, { params }: Params) {
         const path = await prisma.publicPath.findFirst({
           where: { id, tenant: { ownerId: session.user.id } },
           include: {
-            _count: {
-              select: {
-                children: true,
-                items: { where: { deletedAt: null } },
-              },
-            },
+            _count: { select: { children: true, items: { where: { deletedAt: null } } } },
+            // Deleted articles keep their row, and the row keeps the section.
+            items: { where: { deletedAt: { not: null } }, select: { id: true } },
           },
         });
 
@@ -106,7 +148,7 @@ export async function DELETE(req: NextRequest, { params }: Params) {
           });
           return NextResponse.json(
             {
-              error: `Cannot delete: this path has ${path._count.children} child path${path._count.children === 1 ? "" : "s"}. Delete them first.`,
+              error: `This section has ${path._count.children} section${path._count.children === 1 ? "" : "s"} inside it. Delete ${path._count.children === 1 ? "it" : "them"} first.`,
             },
             { status: 409 },
           );
@@ -120,8 +162,20 @@ export async function DELETE(req: NextRequest, { params }: Params) {
           });
           return NextResponse.json(
             {
-              error: `Cannot delete: this path contains ${path._count.items} published item${path._count.items === 1 ? "" : "s"}. Remove them first.`,
+              error: `This section has ${path._count.items} article${path._count.items === 1 ? "" : "s"}. Move or delete ${path._count.items === 1 ? "it" : "them"} first.`,
             },
+            { status: 409 },
+          );
+        }
+        if (path.items.length > 0) {
+          logger.warn({
+            layer: "content",
+            event: "publishing_path_delete:rejected",
+            summary: "section is held by deleted articles",
+            attrs: { path_id: id, deleted_item_count: path.items.length },
+          });
+          return NextResponse.json(
+            { error: "This section can't be deleted yet: articles you deleted from it still keep their history here." },
             { status: 409 },
           );
         }

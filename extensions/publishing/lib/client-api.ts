@@ -138,11 +138,13 @@ export function absoluteAddress(url: string): string {
   return new URL(url, window.location.origin).href;
 }
 
-/** Create a top-level section on a site. Returns its id. */
+/** Create a section on a site, or inside another section. Returns its id. */
 export async function createSection(body: {
   title: string;
   slug: string;
   tenantId: string;
+  parentId?: string;
+  description?: string;
 }): Promise<string> {
   const res = await fetch("/api/publishing/paths", {
     method: "POST",
@@ -178,10 +180,14 @@ export async function checkReachable(publicItemId: string): Promise<boolean | nu
   }
 }
 
+/**
+ * Edit a section. `redirected` says whether its old address, and every address
+ * under it, now leads to the new one (null: the address didn't change).
+ */
 export async function updatePublicPath(
   id: string,
   body: { title?: string; slug?: string; description?: string | null; icon?: string | null }
-): Promise<void> {
+): Promise<{ redirected: boolean | null }> {
   const res = await fetch(`/api/publishing/paths/${id}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
@@ -191,6 +197,7 @@ export async function updatePublicPath(
     const err = await res.json().catch(() => ({}));
     throw new Error((err as { error?: string }).error ?? `Update failed: ${res.status}`);
   }
+  return res.json();
 }
 
 export async function deletePublicPath(id: string): Promise<void> {

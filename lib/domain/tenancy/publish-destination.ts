@@ -149,24 +149,119 @@ export async function clearRedirectFrom(
 }
 
 /**
- * Send an article's old address to the article. False when another site already
- * redirects from the same path: `fromPath` is unique across sites.
+ * Send an old address to what used to live there. A section's redirect also
+ * covers everything under it (see resolveRedirect). False when another site
+ * already redirects from the same path: `fromPath` is unique across sites.
  */
-export async function redirectToItem(
+export async function leaveRedirect(
   tx: Prisma.TransactionClient,
-  input: { ownerId: string; tenantId: string; from: string; itemId: string },
+  input: { ownerId: string; tenantId: string; from: string } & (
+    | { itemId: string; pathId?: undefined }
+    | { pathId: string; itemId?: undefined }
+  ),
 ): Promise<boolean> {
-  const { ownerId, tenantId, from, itemId } = input;
+  const { ownerId, tenantId, from, itemId, pathId } = input;
   const existing = await tx.publicPathRedirect.findUnique({
     where: { fromPath: from },
     select: { tenantId: true },
   });
   if (existing && existing.tenantId !== tenantId) return false;
-  const target = { toPublicItemId: itemId, toPathId: null, isActive: true, expiresAt: null };
+  const target = {
+    toPublicItemId: itemId ?? null,
+    toPathId: pathId ?? null,
+    isActive: true,
+    expiresAt: null,
+  };
   await tx.publicPathRedirect.upsert({
     where: { fromPath: from },
     create: { ownerId, tenantId, fromPath: from, ...target },
     update: target,
   });
   return true;
+}
+
+/**
+ * Where an address with nothing at it leads now, or null. Call it only after
+ * looking for content.
+ *
+ * An article's redirect is matched whole. Sections are matched level by level:
+ * the one with that name today, else the one that used to have it under the
+ * same parent. So one row per rename keeps everything under it reachable, in
+ * whatever order a section and its parents were renamed. The result uses
+ * today's names, so following it can't lead back.
+ */
+export async function resolveRedirect(tenantId: string, segments: string[]): Promise<string | null> {
+  const from = `/${segments.join("/")}`;
+  const active = {
+    tenantId,
+    isActive: true,
+    OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+  };
+
+  const exact = await prisma.publicPathRedirect.findFirst({
+    where: { ...active, fromPath: from },
+    select: { toPublicItem: { select: { pathId: true, slug: true, state: true, deletedAt: true } } },
+  });
+  const moved = exact?.toPublicItem;
+  if (moved) return moved.state === "published" && !moved.deletedAt ? loadItemPath(moved) : null;
+
+  const today: string[] = [];
+  let parentId: string | null = null;
+  for (const slug of segments) {
+    let section: { id: string; slug: string } | null = await prisma.publicPath.findFirst({
+      where: { tenantId, parentId, slug },
+      select: { id: true, slug: true },
+    });
+    if (!section) {
+      const former: { fromPath: string; toPath: { id: string; slug: string } | null }[] =
+        await prisma.publicPathRedirect.findMany({
+          where: { ...active, fromPath: { endsWith: `/${slug}` }, toPath: { tenantId, parentId } },
+          select: { fromPath: true, toPath: { select: { id: true, slug: true } } },
+          orderBy: { updatedAt: "desc" },
+        });
+      // Checked again here: "_" in an address is a wildcard to the query.
+      section = former.find((r) => r.fromPath.endsWith(`/${slug}`))?.toPath ?? null;
+    }
+    if (!section) break;
+    today.push(section.slug);
+    parentId = section.id;
+  }
+
+  // An article renamed while its section had another address.
+  const last = segments[segments.length - 1];
+  if (parentId && last && today.length === segments.length - 1) {
+    const live = await prisma.publicItem.findFirst({
+      where: { tenantId, pathId: parentId, slug: last, state: "published", deletedAt: null },
+      select: { id: true },
+    });
+    const former = live
+      ? []
+      : await prisma.publicPathRedirect.findMany({
+          where: {
+            ...active,
+            fromPath: { endsWith: `/${last}` },
+            toPublicItem: { pathId: parentId, state: "published", deletedAt: null },
+          },
+          select: { fromPath: true, toPublicItem: { select: { slug: true } } },
+          orderBy: { updatedAt: "desc" },
+        });
+    const item = former.find((r) => r.fromPath.endsWith(`/${last}`))?.toPublicItem;
+    if (item) return `/${[...today, item.slug].join("/")}`;
+  }
+
+  const to = `/${[...today, ...segments.slice(today.length)].join("/")}`;
+  return to === from ? null : to;
+}
+
+/** The section already at an address, or null when it is free. */
+export async function sectionAt(
+  address: { tenantId: string; parentId: string | null; slug: string },
+  exceptId?: string,
+): Promise<{ title: string } | null> {
+  // The unique index treats null parents as distinct, so it can't catch two
+  // top-level sections with one address.
+  return prisma.publicPath.findFirst({
+    where: { ...address, ...(exceptId && { id: { not: exceptId } }) },
+    select: { title: true },
+  });
 }

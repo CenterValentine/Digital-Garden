@@ -2,56 +2,48 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-
-// The PublicPath tree shown in the left sidebar view-mode
-export interface PublicPathNode {
-  id: string;
-  parentId: string | null;
-  slug: string;
-  title: string;
-  description: string | null;
-  displayOrder: number;
-  icon: string | null;
-  children: PublicPathNode[];
-  itemCount: number;
-  // Tenant this path belongs to. Used to render a tenant-slug prefix on
-  // root nodes when the user owns multiple tenants. Null defensively for
-  // any path not yet backfilled — shouldn't happen in practice.
-  tenantId: string | null;
-  tenantSlug: string | null;
-  /** The section's public address, parents included. */
-  publicUrl: string | null;
-}
+import type { SiteMapSite } from "../lib/site-map";
 
 interface PublishTreeState {
-  paths: PublicPathNode[];
-  setPaths: (paths: PublicPathNode[]) => void;
+  /** Null until the first load. */
+  sites: SiteMapSite[] | null;
+  failed: boolean;
+  /** Loads the site map. The one on screen stays until the new one arrives. */
+  load: () => Promise<void>;
+  /** Reload after a change made elsewhere, if the panel has been opened. */
+  refresh: () => void;
 
   expandedPathIds: Set<string>;
-  togglePathExpanded: (id: string) => void;
   setPathExpanded: (id: string, expanded: boolean) => void;
 
+  /** The section whose details show in the right sidebar. */
   selectedPathId: string | null;
   setSelectedPathId: (id: string | null) => void;
-
-  isLoading: boolean;
-  setIsLoading: (v: boolean) => void;
 }
+
+let latestLoad = 0;
 
 export const usePublishTreeStore = create<PublishTreeState>()(
   persist(
-    (set) => ({
-      paths: [],
-      setPaths: (paths) => set({ paths }),
+    (set, get) => ({
+      sites: null,
+      failed: false,
+      load: async () => {
+        const load = ++latestLoad;
+        try {
+          const res = await fetch("/api/publishing/site-map");
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const { sites } = (await res.json()) as { sites: SiteMapSite[] };
+          if (load === latestLoad) set({ sites, failed: false });
+        } catch {
+          if (load === latestLoad) set({ failed: true });
+        }
+      },
+      refresh: () => {
+        if (get().sites !== null) void get().load();
+      },
 
       expandedPathIds: new Set(),
-      togglePathExpanded: (id) =>
-        set((s) => {
-          const next = new Set(s.expandedPathIds);
-          if (next.has(id)) next.delete(id);
-          else next.add(id);
-          return { expandedPathIds: next };
-        }),
       setPathExpanded: (id, expanded) =>
         set((s) => {
           const next = new Set(s.expandedPathIds);
@@ -62,20 +54,13 @@ export const usePublishTreeStore = create<PublishTreeState>()(
 
       selectedPathId: null,
       setSelectedPathId: (id) => set({ selectedPathId: id }),
-
-      isLoading: false,
-      setIsLoading: (v) => set({ isLoading: v }),
     }),
     {
       name: "publishing-tree-state",
       version: 1,
-      partialize: (s) => ({
-        expandedPathIds: Array.from(s.expandedPathIds),
-        selectedPathId: s.selectedPathId,
-      }),
+      partialize: (s) => ({ expandedPathIds: Array.from(s.expandedPathIds) }),
       merge: (persisted: unknown, current) => ({
         ...current,
-        ...(persisted as object),
         expandedPathIds: new Set(
           (persisted as { expandedPathIds?: string[] })?.expandedPathIds ?? []
         ),

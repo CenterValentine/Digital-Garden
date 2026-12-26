@@ -1,15 +1,11 @@
 import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect, redirect as nextRedirect } from "next/navigation";
-import { prisma } from "@/lib/database/client";
 import { withPageTrace } from "@/lib/core/logger";
 import { getCurrentSession } from "@/lib/infrastructure/auth";
 import {
   getCurrentTenant,
-  resolvePublicItem,
-  resolvePublicPath,
-  loadItemPath,
-  loadSectionPath,
+  resolvePublicPage,
   rendersSitePages,
 } from "@/lib/domain/tenancy";
 
@@ -24,11 +20,9 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
  * the joined path because `cache()` compares arguments by identity, and a
  * fresh `segments.slice()` array would never hit. Slugs never contain "/".
  */
-const resolveItem = cache((tenantId: string, joined: string) => {
-  const segs = joined.split("/");
-  return resolvePublicItem(tenantId, segs.slice(0, -1), segs[segs.length - 1]);
-});
-const resolvePath = cache((tenantId: string, joined: string) => resolvePublicPath(tenantId, joined.split("/")));
+const resolvePage = cache((tenantId: string, joined: string) =>
+  resolvePublicPage(tenantId, joined.split("/")),
+);
 
 /** The personal site's hand-built pages (step 0 below), by path. */
 const PERSONAL_PAGE_TITLES: Readonly<Record<string, string>> = {
@@ -54,9 +48,9 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const personal = rendersSitePages(tenant) ? PERSONAL_PAGE_TITLES[segments.join("/")] : undefined;
   if (personal) return { title: personal };
 
-  const item = await resolveItem(tenant.tenantId, segments.join("/"));
-  if (item) {
-    if (item.state !== "published") return {};
+  const page = await resolvePage(tenant.tenantId, segments.join("/"));
+  if (page?.kind === "item") {
+    const { item } = page;
     const title = item.publicTitle ?? item.slug;
     const description = item.blogPostPayload?.excerpt ?? undefined;
     const cover = item.blogPostPayload?.coverImageUrl ?? undefined;
@@ -77,8 +71,8 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     };
   }
 
-  const listing = await resolvePath(tenant.tenantId, segments.join("/"));
-  return listing ? { title: listing.title, description: listing.description ?? undefined } : {};
+  if (page?.kind !== "section") return {};
+  return { title: page.section.title, description: page.section.description ?? undefined };
 }
 
 export default async function PublicCatchAll({
@@ -178,73 +172,45 @@ async function renderPublic(
     }
   }
 
-  // 1. Check redirects first. Redirects are tenant-scoped so two
-  //    tenants could legitimately use the same /old-url. Using
-  //    findFirst with a tenantId filter; the standalone fromPath
-  //    unique constraint becomes [tenantId, fromPath] in a follow-up.
-  const redirect = await prisma.publicPathRedirect.findFirst({
-    where: { tenantId: tenant.tenantId, fromPath: fullPath },
-    include: {
-      toPath: true,
-      toPublicItem: true,
-    },
-  });
+  // 1. Whatever lives at this address, or where it moved to.
+  const page = await resolvePage(tenant.tenantId, segments.join("/"));
+  if (page?.kind === "redirect") permanentRedirect(page.to);
+  if (page?.kind === "hidden") notFound();
 
-  if (redirect?.isActive) {
-    if (redirect.expiresAt && redirect.expiresAt < new Date()) {
-      // Redirect expired — fall through to normal resolution
-    } else if (redirect.toPublicItem) {
-      const target = await loadItemPath(redirect.toPublicItem);
-      if (target) permanentRedirect(target);
-    } else if (redirect.toPath) {
-      const target = await loadSectionPath(redirect.toPath.id);
-      if (target) permanentRedirect(target);
-    }
-  }
-
-  // 2. Try to resolve as a PublicItem (path + slug)
-  if (segments.length >= 1) {
-    // Find matching path + item (last segment = item slug)
-    const publicItem = await resolveItem(tenant.tenantId, segments.join("/"));
-
-    if (publicItem) {
-      if (publicItem.state !== "published") notFound();
-
-      const { PublicItemRenderer } = await import(
-        "../../../components/public/renderers/PublicItemRenderer"
+  if (page?.kind === "item") {
+    const { item } = page;
+    const { PublicItemRenderer } = await import(
+      "../../../components/public/renderers/PublicItemRenderer"
+    );
+    if (tenant.isPersonal && tenant.slug === "david") {
+      const { PersonalPublishedShell } = await import("../../../components/personal/PersonalPublishedShell");
+      return (
+        <PersonalPublishedShell crumb={item.path.title} backHref={`/${item.path.slug}`} backLabel={`Back to ${item.path.title}`}>
+          <PublicItemRenderer item={item} />
+        </PersonalPublishedShell>
       );
-      if (tenant.isPersonal && tenant.slug === "david") {
-        const { PersonalPublishedShell } = await import("../../../components/personal/PersonalPublishedShell");
-        return (
-          <PersonalPublishedShell crumb={publicItem.path.title} backHref={`/${publicItem.path.slug}`} backLabel={`Back to ${publicItem.path.title}`}>
-            <PublicItemRenderer item={publicItem} />
-          </PersonalPublishedShell>
-        );
-      }
-      return <PublicItemRenderer item={publicItem} />;
     }
+    return <PublicItemRenderer item={item} />;
   }
 
-  // 3. Try to resolve as a PublicPath listing
-  const publicPath = await resolvePath(tenant.tenantId, segments.join("/"));
-  if (publicPath) {
+  if (page?.kind === "section") {
     const { PublicPathListing } = await import(
       "../../../components/public/renderers/PublicPathListing"
     );
     if (tenant.isPersonal && tenant.slug === "david") {
       const { PersonalPublishedShell } = await import("../../../components/personal/PersonalPublishedShell");
       return (
-        <PersonalPublishedShell crumb={publicPath.title}>
-          <PublicPathListing publicPath={publicPath} showBackLink={false} />
+        <PersonalPublishedShell crumb={page.section.title}>
+          <PublicPathListing publicPath={page.section} showBackLink={false} />
         </PersonalPublishedShell>
       );
     }
-    return <PublicPathListing publicPath={publicPath} />;
+    return <PublicPathListing publicPath={page.section} />;
   }
 
-  // 4. Personal tenant: unbuilt routes gracefully redirect to the garden
-  //    home instead of 404ing. Real published paths are resolved above (steps
-  //    2–3); this only catches slugs with no content yet (e.g. /contact,
+  // 2. Personal tenant: unbuilt routes gracefully redirect to the garden
+  //    home instead of 404ing. Real published paths are resolved above (step
+  //    1); this only catches slugs with no content yet (e.g. /contact,
   //    /writing) so they don't dead-end while those pages are in progress.
   if (tenant.isPersonal) {
     nextRedirect("/");

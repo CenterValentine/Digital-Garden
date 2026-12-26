@@ -17,7 +17,7 @@ import {
   addressConflict,
   clearRedirectFrom,
   loadItemPath,
-  redirectToItem,
+  leaveRedirect,
   resolveSectionTenantId,
 } from "@/lib/domain/tenancy/publish-destination";
 
@@ -191,7 +191,7 @@ export async function PATCH(
           });
           const redirected =
             leavesRedirect && siteId && oldAddress
-              ? await redirectToItem(tx, {
+              ? await leaveRedirect(tx, {
                   ownerId: item.ownerId,
                   tenantId: siteId,
                   from: oldAddress,
