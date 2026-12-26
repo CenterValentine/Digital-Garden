@@ -11,9 +11,9 @@ export function isMisplaced(item: PublishItemSummary): boolean {
 
 export function canPublish(item: PublishItemSummary): boolean {
   return (
-    item.state !== "archived" &&
-    item.validationStatus !== "blocked" &&
-    !isMisplaced(item)
+    // A failed check doesn't hide Publish: publishing checks again, which is
+    // how a fixed article gets out of "blocked".
+    item.state !== "archived" && !isMisplaced(item)
   );
 }
 
@@ -23,8 +23,4 @@ export function canSchedule(item: PublishItemSummary): boolean {
 
 export function hasPendingChanges(item: PublishItemSummary): boolean {
   return item.hasPendingChanges;
-}
-
-export function isBlockedByValidation(item: PublishItemSummary): boolean {
-  return item.validationStatus === "blocked";
 }

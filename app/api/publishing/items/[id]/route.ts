@@ -3,6 +3,7 @@
  * PATCH /api/publishing/items/[id]  — update publicTitle, publicTags, slug, pathId
  */
 
+import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/infrastructure/auth/middleware";
 import { prisma } from "@/lib/database/client";
@@ -12,7 +13,13 @@ import { withSpan } from "@/lib/core/logger/span";
 import { spanPayload } from "@/lib/core/logger/span-payload";
 import { invalidateTenantCache } from "@/lib/domain/tenancy/cache";
 import { TenantAuthError } from "@/lib/domain/tenancy/api";
-import { resolveSectionTenantId } from "@/lib/domain/tenancy/publish-destination";
+import {
+  addressConflict,
+  clearRedirectFrom,
+  loadItemPath,
+  redirectToItem,
+  resolveSectionTenantId,
+} from "@/lib/domain/tenancy/publish-destination";
 
 export async function GET(
   req: NextRequest,
@@ -137,14 +144,7 @@ export async function PATCH(
         if (slug !== undefined || pathId !== undefined) {
           const targetSlug = slug ?? item.slug;
           const targetPathId = pathId ?? item.pathId;
-          const conflict = await prisma.publicItem.findFirst({
-            where: {
-              pathId: targetPathId,
-              slug: targetSlug,
-              id: { not: id },
-              deletedAt: null,
-            },
-          });
+          const conflict = await addressConflict(targetPathId, targetSlug, id);
           if (conflict) {
             logger.warn({
               layer: "content",
@@ -157,24 +157,48 @@ export async function PATCH(
               },
             });
             return NextResponse.json(
-              { error: "Slug already used in this path" },
+              { error: conflict },
               { status: 409 },
             );
           }
         }
 
-        const updated = await prisma.publicItem.update({
-          where: { id },
-          data: {
-            ...(publicTitle !== undefined && { publicTitle }),
-            ...(publicTags !== undefined && { publicTags }),
-            ...(slug !== undefined && { slug }),
-            ...(pathId !== undefined && { pathId, tenantId }),
-            ...(seriesId !== undefined && { seriesId }),
-            ...(seriesOrder !== undefined && { seriesOrder }),
-            // Reset validation when metadata changes
-            validationStatus: "unchecked",
-          },
+        // Once an article has been live, its old address keeps working.
+        const oldAddress = await loadItemPath(item);
+        const newAddress = await loadItemPath({
+          pathId: pathId ?? item.pathId,
+          slug: slug ?? item.slug,
+        });
+        const siteId = tenantId ?? item.tenantId;
+        const moved = oldAddress !== newAddress;
+        const leavesRedirect =
+          moved && item.firstPublishedAt !== null && item.tenantId === item.path.tenantId;
+
+        const { updated, redirected } = await prisma.$transaction(async (tx) => {
+          if (moved && siteId && newAddress) await clearRedirectFrom(tx, siteId, newAddress);
+          const updated = await tx.publicItem.update({
+            where: { id },
+            data: {
+              ...(publicTitle !== undefined && { publicTitle }),
+              ...(publicTags !== undefined && { publicTags }),
+              ...(slug !== undefined && { slug }),
+              ...(pathId !== undefined && { pathId, tenantId }),
+              ...(seriesId !== undefined && { seriesId }),
+              ...(seriesOrder !== undefined && { seriesOrder }),
+              // Reset validation when metadata changes
+              validationStatus: "unchecked",
+            },
+          });
+          const redirected =
+            leavesRedirect && siteId && oldAddress
+              ? await redirectToItem(tx, {
+                  ownerId: item.ownerId,
+                  tenantId: siteId,
+                  from: oldAddress,
+                  itemId: id,
+                })
+              : false;
+          return { updated, redirected };
         });
 
         await spanPayload(span, "updated_item", updated);
@@ -183,8 +207,11 @@ export async function PATCH(
         // title → header text, tags → badge list). Invalidate the tenant
         // and the item's URL.
         await invalidateTenantCache({ type: "item", itemId: id });
+        if (moved && oldAddress) revalidatePath(oldAddress);
 
-        return NextResponse.json(updated);
+        // `redirected` is false when a live article's old address was lost;
+        // null when there was nothing to redirect.
+        return NextResponse.json({ ...updated, redirected: leavesRedirect ? redirected : null });
       },
     );
   });

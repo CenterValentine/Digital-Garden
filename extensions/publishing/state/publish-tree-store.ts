@@ -19,6 +19,8 @@ export interface PublicPathNode {
   // any path not yet backfilled — shouldn't happen in practice.
   tenantId: string | null;
   tenantSlug: string | null;
+  /** The section's public address, parents included. */
+  publicUrl: string | null;
 }
 
 interface PublishTreeState {

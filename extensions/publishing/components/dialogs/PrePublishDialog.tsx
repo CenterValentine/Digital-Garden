@@ -5,7 +5,7 @@ import { Globe, OctagonAlert, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/core/utils";
 import { usePublishStore } from "../../state/publish-store";
-import { publishItem } from "../../lib/client-api";
+import { displayAddress, publishItem } from "../../lib/client-api";
 import { PublishingDialog } from "./PublishingDialog";
 
 interface ValidationIssue {
@@ -48,7 +48,7 @@ export function PrePublishDialog({ onRefresh }: { onRefresh: () => void }) {
     setIsPublishing(true);
     try {
       await publishItem(pendingPublishItemId);
-      toast.success("Published successfully.");
+      toast.success("It's live.");
       closePrePublishDialog();
       onRefresh();
     } catch {
@@ -73,7 +73,7 @@ export function PrePublishDialog({ onRefresh }: { onRefresh: () => void }) {
       <div className="px-4 py-3">
           <p className="text-xs text-white/50 mb-3">
             {isBlocked
-              ? "Fix the issues below before publishing."
+              ? "Fix this, then choose Publish now in the Publish tab."
               : "This item has warnings. You can still publish, but consider fixing these first."}
           </p>
 
@@ -102,14 +102,13 @@ export function PrePublishDialog({ onRefresh }: { onRefresh: () => void }) {
           {/* Destination indicator. Always shown — reinforces *where* the
               publish lands, especially valuable for multi-site users.
               The tenant is fixed at PublicItem creation (1:1 model). */}
-          {item.tenant && (
+          {item.publicUrl && (
             <div className="mt-4 pt-3 border-t border-white/5 flex items-center gap-2 text-xs">
               <Globe className="w-3 h-3 text-white/30" />
               <span className="text-white/40">Publishing to</span>
-              <span className="text-white/70 font-medium">
-                {item.tenant.displayName}
+              <span className="break-all font-mono text-white/70">
+                {displayAddress(item.publicUrl)}
               </span>
-              <span className="text-white/30 font-mono">({item.tenant.slug})</span>
             </div>
           )}
         </div>
@@ -120,7 +119,7 @@ export function PrePublishDialog({ onRefresh }: { onRefresh: () => void }) {
             onClick={closePrePublishDialog}
             className="px-3 py-1.5 rounded-md text-xs text-white/50 hover:text-white/80 transition-colors"
           >
-            Cancel
+            {isBlocked ? "Close" : "Cancel"}
           </button>
           {!isBlocked && hasWarnings && (
             <button

@@ -65,13 +65,13 @@ export async function deleteItem(publicItemId: string): Promise<void> {
 
 /**
  * Patch publicTitle, slug, and/or pathId on a PublicItem. Backend
- * validates ownership + slug uniqueness + path ownership. Returns the
- * updated item summary.
+ * validates ownership, the address and the section. `redirected` says whether
+ * a live article's old address now leads to it (null: it had none to keep).
  */
 export async function updatePublicItem(
   publicItemId: string,
   body: { publicTitle?: string; slug?: string; pathId?: string },
-): Promise<PublishItemSummary> {
+): Promise<{ redirected: boolean | null }> {
   const res = await fetch(`/api/publishing/items/${publicItemId}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
@@ -104,7 +104,7 @@ export interface PublicPathSummary {
   parentId: string | null;
   children?: PublicPathSummary[];
   tenantId: string | null;
-  tenantName: string | null;
+  itemCount: number;
   /** The section's public address; "/field-guide" on a single-site install. */
   publicUrl: string | null;
 }
@@ -128,26 +128,54 @@ export async function fetchPublicPaths(): Promise<PublicPathSummary[]> {
   return flattenPaths(roots);
 }
 
-/** Sections grouped by the site they belong to, in the order received. */
-export function groupPathsBySite(
-  paths: PublicPathSummary[],
-): { tenantId: string | null; name: string; paths: PublicPathSummary[] }[] {
-  const groups = new Map<string | null, { tenantId: string | null; name: string; paths: PublicPathSummary[] }>();
-  for (const path of paths) {
-    const group = groups.get(path.tenantId) ?? {
-      tenantId: path.tenantId,
-      name: path.tenantName ?? "Site",
-      paths: [],
-    };
-    group.paths.push(path);
-    groups.set(path.tenantId, group);
-  }
-  return [...groups.values()];
-}
-
 /** An address as people read it: no scheme. */
 export function displayAddress(url: string): string {
   return url.replace(/^https?:\/\//, "");
+}
+
+/** A full link. Addresses are root-relative on a single-site install. */
+export function absoluteAddress(url: string): string {
+  return new URL(url, window.location.origin).href;
+}
+
+/** Create a top-level section on a site. Returns its id. */
+export async function createSection(body: {
+  title: string;
+  slug: string;
+  tenantId: string;
+}): Promise<string> {
+  const res = await fetch("/api/publishing/paths", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = (await res.json().catch(() => ({}))) as { id?: string; error?: string };
+  if (!res.ok || !data.id) throw new Error(data.error ?? "The section couldn't be created.");
+  return data.id;
+}
+
+/**
+ * Check an item, then publish it if nothing is wrong. "warnings" and "blocked"
+ * leave it unpublished with the issues saved on it, for PrePublishDialog.
+ */
+export async function validateAndPublish(
+  publicItemId: string,
+): Promise<"published" | "warnings" | "blocked"> {
+  const { status } = await validateItem(publicItemId);
+  if (status === "warnings" || status === "blocked") return status;
+  await publishItem(publicItemId);
+  return "published";
+}
+
+/** Whether a visitor can open it. Null when that couldn't be checked. */
+export async function checkReachable(publicItemId: string): Promise<boolean | null> {
+  try {
+    const res = await fetch(`/api/publishing/items/${publicItemId}/reachable`);
+    if (!res.ok) return null;
+    return ((await res.json()) as { reachable: boolean | null }).reachable;
+  } catch {
+    return null;
+  }
 }
 
 export async function updatePublicPath(
@@ -179,7 +207,7 @@ export async function createPublicItem(body: {
   payloadType: string;
   slug: string;
   publicTitle?: string;
-}): Promise<PublishItemSummary> {
+}): Promise<{ id: string }> {
   const res = await fetch("/api/publishing/items", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

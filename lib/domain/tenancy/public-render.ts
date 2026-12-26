@@ -122,26 +122,5 @@ export async function resolvePublicPath(tenantId: string, segments: string[]) {
     take: 50,
   });
 
-  return { ...current, items };
-}
-
-/**
- * Build a host-style URL for a PublicItem (used by redirects, etc.)
- */
-export function buildPublicItemPath(item: {
-  slug: string;
-  path: { slug: string };
-}) {
-  return `/${item.path.slug}/${item.slug}`;
-}
-
-/**
- * Build a subpath-style URL for a PublicItem (used when constructing
- * cross-tenant or non-primary-host links).
- */
-export function buildSubpathItemUrl(
-  tenantSlug: string,
-  item: { slug: string; path: { slug: string } },
-) {
-  return `/u/${tenantSlug}/${item.path.slug}/${item.slug}`;
+  return { ...current, items, fullPath: `/${segments.join("/")}` };
 }

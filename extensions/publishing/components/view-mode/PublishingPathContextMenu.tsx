@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FolderPlus, Pencil, Copy, Trash2, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
-import { deletePublicPath } from "../../lib/client-api";
+import { absoluteAddress, deletePublicPath } from "../../lib/client-api";
 import type { PublicPathNode } from "../../state/publish-tree-store";
 import { EditPublicPathDialog } from "../dialogs/EditPublicPathDialog";
 import { CreatePublicPathDialog } from "../dialogs/CreatePublicPathDialog";
@@ -58,8 +58,9 @@ export function PublishingPathContextMenu({
   }, [onClose]);
 
   function copyUrl() {
-    const url = `/${node.slug}`;
-    void navigator.clipboard.writeText(url).then(() => toast.success("Path URL copied"));
+    if (node.publicUrl === null) return;
+    const url = absoluteAddress(node.publicUrl);
+    void navigator.clipboard.writeText(url).then(() => toast.success("Address copied", { description: url }));
     onClose();
   }
 
@@ -71,7 +72,7 @@ export function PublishingPathContextMenu({
       onClose();
       onRefresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not delete path");
+      toast.error(err instanceof Error ? err.message : "Could not delete the section");
     } finally {
       setIsDeleting(false);
     }
@@ -112,7 +113,7 @@ export function PublishingPathContextMenu({
 
       <div className="px-1.5 py-1">
         <MenuItem icon={<FolderPlus className="h-4 w-4" />} onClick={() => setDialog("create-child")}>
-          New child path
+          New section inside
         </MenuItem>
 
         <MenuItem icon={<Pencil className="h-4 w-4" />} onClick={() => setDialog("edit")}>
@@ -120,13 +121,13 @@ export function PublishingPathContextMenu({
         </MenuItem>
 
         <MenuItem icon={<Copy className="h-4 w-4" />} onClick={copyUrl}>
-          Copy path URL
+          Copy address
         </MenuItem>
 
         <MenuItem
           icon={<ExternalLink className="h-4 w-4" />}
           onClick={() => {
-            window.open(`/${node.slug}`, "_blank");
+            if (node.publicUrl !== null) window.open(node.publicUrl, "_blank", "noopener");
             onClose();
           }}
         >

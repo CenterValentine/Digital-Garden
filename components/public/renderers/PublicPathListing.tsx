@@ -20,6 +20,8 @@ interface PathData {
   title: string;
   description?: string | null;
   slug: string;
+  /** Its path on the site, parents included. */
+  fullPath: string;
   items: PublicItemCard[];
 }
 
@@ -27,9 +29,11 @@ interface Props {
   publicPath: PathData;
   /** Off when a site header already gives the way back (PersonalPublishedShell). */
   showBackLink?: boolean;
+  /** Prefix for links, when the site is served under a subpath (/u/<slug>). */
+  basePath?: string;
 }
 
-export function PublicPathListing({ publicPath, showBackLink = true }: Props) {
+export function PublicPathListing({ publicPath, showBackLink = true, basePath = "" }: Props) {
   const { items } = publicPath;
 
   return (
@@ -56,7 +60,7 @@ export function PublicPathListing({ publicPath, showBackLink = true }: Props) {
       ) : (
         <div className="space-y-6">
           {items.map((item) => (
-            <ItemCard key={item.id} item={item} />
+            <ItemCard key={item.id} item={item} href={`${basePath}${publicPath.fullPath}/${item.slug}`} />
           ))}
         </div>
       )}
@@ -64,9 +68,8 @@ export function PublicPathListing({ publicPath, showBackLink = true }: Props) {
   );
 }
 
-function ItemCard({ item }: { item: PublicItemCard }) {
+function ItemCard({ item, href }: { item: PublicItemCard; href: string }) {
   const title = item.publicTitle ?? item.slug;
-  const href = `/${item.path.slug}/${item.slug}`;
   const { blogPostPayload } = item;
 
   return (

@@ -6,12 +6,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/infrastructure/auth/middleware";
 import { prisma } from "@/lib/database/client";
+import { PublicItemType } from "@/lib/database/generated/prisma";
 import { logger } from "@/lib/core/logger";
 import { withRouteTrace } from "@/lib/core/logger/route-trace";
 import { withSpan } from "@/lib/core/logger/span";
 import { spanPayload } from "@/lib/core/logger/span-payload";
 import { TenantAuthError } from "@/lib/domain/tenancy/api";
-import { loadSiteAddresses, resolveSectionTenantId } from "@/lib/domain/tenancy/publish-destination";
+import {
+  addressConflict,
+  clearRedirectFrom,
+  loadItemPath,
+  loadSiteAddresses,
+  resolveSectionTenantId,
+} from "@/lib/domain/tenancy/publish-destination";
 import { invalidateTenantCache } from "@/lib/domain/tenancy/cache";
 
 export async function GET(req: NextRequest) {
@@ -118,6 +125,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // The database accepts a fixed list; anything else fails as a 500.
+    if (!(payloadType in PublicItemType)) {
+      logger.warn({
+        layer: "content",
+        event: "publishing_item_create:rejected",
+        summary: "unknown content type",
+        attrs: { payload_type: payloadType },
+      });
+      return NextResponse.json({ error: "Unknown content type" }, { status: 400 });
+    }
+
     return withSpan(
       { layer: "content", name: "publishing:create" },
       {
@@ -158,17 +176,32 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ error: "ContentNode not found" }, { status: 404 });
         }
 
-        const item = await prisma.publicItem.create({
-          data: {
-            ownerId: session.user.id,
-            tenantId: destTenantId,
-            contentNodeId,
-            pathId,
-            slug,
-            payloadType: payloadType as never,
-            publicTitle: publicTitle ?? null,
-            state: "draft",
-          },
+        const conflict = await addressConflict(pathId, slug);
+        if (conflict) {
+          logger.warn({
+            layer: "content",
+            event: "publishing_item_create:rejected",
+            summary: "address already used",
+            attrs: { path_id: pathId, slug },
+          });
+          return NextResponse.json({ error: conflict }, { status: 409 });
+        }
+
+        const address = await loadItemPath({ pathId, slug });
+        const item = await prisma.$transaction(async (tx) => {
+          if (address) await clearRedirectFrom(tx, destTenantId, address);
+          return tx.publicItem.create({
+            data: {
+              ownerId: session.user.id,
+              tenantId: destTenantId,
+              contentNodeId,
+              pathId,
+              slug,
+              payloadType: payloadType as PublicItemType,
+              publicTitle: publicTitle ?? null,
+              state: "draft",
+            },
+          });
         });
 
         // Create the type-specific payload record (all fields have defaults or are optional).

@@ -12,7 +12,7 @@
 import { useCallback, useRef, useState } from "react";
 import { slugify, isValidSlug } from "./slug";
 
-const INVALID_SLUG_ERROR = "Slug can only contain a-z, 0-9, and hyphens";
+const INVALID_SLUG_ERROR = "Use only a–z, 0–9 and single hyphens.";
 
 interface UseAutoSlugResult {
   /** Current slug value. */

@@ -10,13 +10,13 @@ import {
   PENDING_CHANGES_ICON,
   VALIDATION_ICON,
 } from "../icons/state-icon-map";
-import { canPublish, hasPendingChanges, isBlockedByValidation, isMisplaced } from "../../lib/predicates";
-import { displayAddress, publishItem, unpublishItem, scheduleItem } from "../../lib/client-api";
+import { canPublish, hasPendingChanges, isMisplaced } from "../../lib/predicates";
+import { displayAddress, unpublishItem, scheduleItem, validateAndPublish } from "../../lib/client-api";
 import { usePublishStore, type PublishItemSummary } from "../../state/publish-store";
 
 interface PublishItemRowProps {
   item: PublishItemSummary;
-  onRefresh: () => void;
+  onRefresh: () => Promise<void>;
 }
 
 /**
@@ -57,20 +57,15 @@ export function PublishItemRow({ item, onRefresh }: PublishItemRowProps) {
       ? VALIDATION_ICON[item.validationStatus]
       : null;
   const pendingChanges = hasPendingChanges(item);
-  const blocked = isBlockedByValidation(item);
-  const hasWarnings = item.validationStatus === "warnings";
 
   async function handlePublish() {
     if (!canPublish(item)) return;
-    if (hasWarnings) {
-      openPrePublishDialog(item.id);
-      return;
-    }
     setIsActing(true);
     try {
-      await publishItem(item.id);
-      toast.success("Published successfully.");
-      onRefresh();
+      const outcome = await validateAndPublish(item.id);
+      await onRefresh();
+      if (outcome === "published") toast.success("It's live.");
+      else openPrePublishDialog(item.id);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not publish. Try again.");
     } finally {
@@ -163,7 +158,7 @@ export function PublishItemRow({ item, onRefresh }: PublishItemRowProps) {
         <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
           <span className={cn("text-[10px]", stateIcon.color)}>
             {pendingChanges && item.state === "published"
-              ? "Changes pending"
+              ? PENDING_CHANGES_ICON.label
               : stateIcon.label}
           </span>
           {item.state === "published" && item.lastPublishedAt && (
@@ -193,7 +188,7 @@ export function PublishItemRow({ item, onRefresh }: PublishItemRowProps) {
           {item.state !== "published" && canPublish(item) && (
             <button
               onClick={handlePublish}
-              disabled={isActing || blocked}
+              disabled={isActing}
               className="rounded px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors disabled:opacity-40"
             >
               Publish now
@@ -213,7 +208,7 @@ export function PublishItemRow({ item, onRefresh }: PublishItemRowProps) {
             <>
               <button
                 onClick={handlePublish}
-                disabled={isActing || blocked || misplaced}
+                disabled={isActing || misplaced}
                 className={cn(
                   "rounded px-1.5 py-0.5 text-[10px] font-medium transition-colors disabled:opacity-40",
                   pendingChanges

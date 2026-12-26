@@ -8,7 +8,8 @@ import {
   getCurrentTenant,
   resolvePublicItem,
   resolvePublicPath,
-  buildPublicItemPath,
+  loadItemPath,
+  loadSectionPath,
   rendersSitePages,
 } from "@/lib/domain/tenancy";
 
@@ -185,7 +186,7 @@ async function renderPublic(
     where: { tenantId: tenant.tenantId, fromPath: fullPath },
     include: {
       toPath: true,
-      toPublicItem: { include: { path: true } },
+      toPublicItem: true,
     },
   });
 
@@ -193,11 +194,11 @@ async function renderPublic(
     if (redirect.expiresAt && redirect.expiresAt < new Date()) {
       // Redirect expired — fall through to normal resolution
     } else if (redirect.toPublicItem) {
-      const item = redirect.toPublicItem;
-      const targetPath = buildPublicItemPath(item);
-      permanentRedirect(targetPath);
+      const target = await loadItemPath(redirect.toPublicItem);
+      if (target) permanentRedirect(target);
     } else if (redirect.toPath) {
-      permanentRedirect("/" + redirect.toPath.slug);
+      const target = await loadSectionPath(redirect.toPath.id);
+      if (target) permanentRedirect(target);
     }
   }
 

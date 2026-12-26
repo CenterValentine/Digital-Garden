@@ -50,7 +50,7 @@ export function CreatePublicPathDialog({ onClose, onCreated, defaultParentId }: 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [pathOptions, setPathOptions] = useState<FlatPathOption[]>([]);
 
-  // Tenant resolution — same pattern as CreatePublicItemDialog.
+  // Tenant resolution — the site is fixed when a section is created.
   // Picker hidden when user owns exactly 1 site.
   const { tenants, primaryTenantId, loading: isLoadingTenants } = useUserTenants();
   const [tenantId, setTenantId] = useState<string>("");
@@ -112,12 +112,12 @@ export function CreatePublicPathDialog({ onClose, onCreated, defaultParentId }: 
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error((err as { error?: string }).error ?? "Could not create path");
+        throw new Error((err as { error?: string }).error ?? "Could not create the section");
       }
-      toast.success("Path created.");
+      toast.success("Section created.");
       onCreated();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not create path");
+      toast.error(err instanceof Error ? err.message : "Could not create the section");
     } finally {
       setIsSubmitting(false);
     }
@@ -128,7 +128,7 @@ export function CreatePublicPathDialog({ onClose, onCreated, defaultParentId }: 
 
   return (
     <PublishingDialog
-      title="New path"
+      title="New section"
       onClose={onClose}
       onSubmit={handleSubmit}
     >
@@ -183,7 +183,7 @@ export function CreatePublicPathDialog({ onClose, onCreated, defaultParentId }: 
           )}
 
           <label className="block">
-            <span className="text-xs text-white/40 mb-1 block">Slug</span>
+            <span className="text-xs text-white/40 mb-1 block">Address</span>
             <div className="flex items-center rounded-md border bg-white/5 focus-within:border-white/20 overflow-hidden"
               style={{ borderColor: slugError ? "rgba(239,68,68,.5)" : "rgba(255,255,255,.1)" }}>
               <span className="pl-3 pr-1 text-sm text-white/30 whitespace-nowrap">{slugPrefix}</span>
@@ -191,7 +191,7 @@ export function CreatePublicPathDialog({ onClose, onCreated, defaultParentId }: 
                 type="text"
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
-                placeholder="my-path"
+                placeholder="field-guide"
                 className="flex-1 bg-transparent pr-3 py-2 text-sm text-white placeholder:text-white/20 focus:outline-none"
               />
             </div>

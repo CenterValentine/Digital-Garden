@@ -1,7 +1,7 @@
 // Client-safe hook for fetching the session user's tenants + primaryTenantId.
 //
 // No Prisma imports — purely calls /api/user/tenants. Safe to use from any
-// "use client" component (e.g. CreatePublicItemDialog).
+// "use client" component (e.g. PublishDialog).
 //
 // Cache strategy: simple in-memory cache keyed by mount. Each consumer triggers
 // a fresh fetch on mount but cached promises are deduped within a single render
@@ -18,6 +18,8 @@ export type UserTenantSummary = {
   displayName: string;
   isPersonal: boolean;
   createdAt: string;
+  /** The site's address; "" when it is the origin you are on. */
+  publicUrl: string | null;
 };
 
 export type UseUserTenantsResult = {

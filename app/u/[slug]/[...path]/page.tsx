@@ -17,6 +17,8 @@ import { prisma } from "@/lib/database/client";
 import { withPageTrace } from "@/lib/core/logger";
 import {
   assertPlatformHost,
+  loadItemPath,
+  loadSectionPath,
   resolveTenantBySlug,
   resolvePublicItem,
   resolvePublicPath,
@@ -67,7 +69,7 @@ async function renderSubpathContent(
     where: { tenantId: tenant.tenantId, fromPath: fullPath },
     include: {
       toPath: true,
-      toPublicItem: { include: { path: true } },
+      toPublicItem: true,
     },
   });
 
@@ -75,10 +77,11 @@ async function renderSubpathContent(
     if (redirect.expiresAt && redirect.expiresAt < new Date()) {
       // Redirect expired — fall through to normal resolution
     } else if (redirect.toPublicItem) {
-      const item = redirect.toPublicItem;
-      permanentRedirect(`${subpathPrefix}/${item.path.slug}/${item.slug}`);
+      const target = await loadItemPath(redirect.toPublicItem);
+      if (target) permanentRedirect(`${subpathPrefix}${target}`);
     } else if (redirect.toPath) {
-      permanentRedirect(`${subpathPrefix}/${redirect.toPath.slug}`);
+      const target = await loadSectionPath(redirect.toPath.id);
+      if (target) permanentRedirect(`${subpathPrefix}${target}`);
     }
   }
 
@@ -109,7 +112,7 @@ async function renderSubpathContent(
     const { PublicPathListing } = await import(
       "../../../../components/public/renderers/PublicPathListing"
     );
-    return <PublicPathListing publicPath={publicPath} />;
+    return <PublicPathListing publicPath={publicPath} basePath={subpathPrefix} />;
   }
 
   notFound();

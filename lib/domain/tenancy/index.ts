@@ -12,7 +12,7 @@ export {
 } from "./resolve-tenant";
 export { getCurrentTenant } from "./get-current-tenant";
 export { resolveWritableTenantId, TenantAuthError } from "./api";
-export { resolveSectionTenantId, loadSiteAddresses } from "./publish-destination";
+export { resolveSectionTenantId, loadSiteAddresses, loadItemPath, loadSectionPath } from "./publish-destination";
 export type { SiteAddresses } from "./publish-destination";
 export { rendersSitePages } from "./site-address";
 export {
@@ -36,8 +36,6 @@ export {
   resolveTenantBySlug,
   resolvePublicItem,
   resolvePublicPath,
-  buildPublicItemPath,
-  buildSubpathItemUrl,
 } from "./public-render";
 export type {
   ResolvedTenant,

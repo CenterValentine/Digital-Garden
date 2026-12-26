@@ -24,7 +24,7 @@ export function PublishingViewMode() {
       const data = await fetchPublicPaths();
       setPaths(data);
     } catch (err) {
-      toast.error("Could not load publishing paths");
+      toast.error("Could not load your sections");
       clientLogger.error({
         layer: "ui",
         event: "publishing_paths_load:caught",
@@ -66,7 +66,7 @@ export function PublishingViewMode() {
           <button
             onClick={() => setShowCreatePath(true)}
             className="p-1 rounded text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
-            title="New path"
+            title="New section"
           >
             <FolderPlus className="w-3.5 h-3.5" />
           </button>
@@ -82,9 +82,9 @@ export function PublishingViewMode() {
         ) : paths.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-10 px-4 text-center">
             <Globe className="w-6 h-6 text-gray-300" />
-            <p className="text-xs text-gray-500">No public paths yet.</p>
+            <p className="text-xs text-gray-500">No sections yet.</p>
             <p className="text-xs text-gray-400">
-              Create a path, then publish notes to it.
+              Create a section, or publish a note and name one there.
             </p>
           </div>
         ) : (

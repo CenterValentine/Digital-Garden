@@ -84,4 +84,12 @@ check("every route that sets an item's or a path's section resolves the site fro
   }
 });
 
+check("moving an article redirects its old address, and nothing new hides behind a redirect", () => {
+  const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
+  const move = read("app/api/publishing/items/[id]/route.ts");
+  assert.ok(move.includes("await redirectToItem(tx,") && move.includes("await clearRedirectFrom(tx,"));
+  assert.ok(read("app/api/publishing/items/route.ts").includes("await clearRedirectFrom(tx,"));
+  assert.ok(read("app/api/publishing/paths/route.ts").includes("await clearRedirectFrom(tx,"));
+});
+
 console.log(`publish destination: ${checks} checks passed`);

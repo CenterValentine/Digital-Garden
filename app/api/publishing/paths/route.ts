@@ -12,7 +12,7 @@ import { withSpan } from "@/lib/core/logger/span";
 import { spanPayload } from "@/lib/core/logger/span-payload";
 import { resolveWritableTenantId, TenantAuthError } from "@/lib/domain/tenancy/api";
 import { invalidateTenantCache } from "@/lib/domain/tenancy/cache";
-import { loadSiteAddresses, resolveSectionTenantId } from "@/lib/domain/tenancy/publish-destination";
+import { clearRedirectFrom, loadSectionPath, loadSiteAddresses, resolveSectionTenantId } from "@/lib/domain/tenancy/publish-destination";
 
 export async function GET(req: NextRequest) {
   return withRouteTrace(req, { route: "/api/publishing/paths" }, async () => {
@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
             orderBy: [{ parentId: "asc" }, { displayOrder: "asc" }],
             include: {
               _count: { select: { items: { where: { deletedAt: null } } } },
-              tenant: { select: { id: true, slug: true, displayName: true } },
+              tenant: { select: { id: true, slug: true } },
             },
           }),
           loadSiteAddresses(session.user.id, req.headers.get("host")),
@@ -50,7 +50,6 @@ export async function GET(req: NextRequest) {
           itemCount: number;
           tenantId: string | null;
           tenantSlug: string | null;
-          tenantName: string | null;
           publicUrl: string | null;
         }
 
@@ -70,7 +69,6 @@ export async function GET(req: NextRequest) {
             itemCount: p._count.items,
             tenantId: p.tenant?.id ?? null,
             tenantSlug: p.tenant?.slug ?? null,
-            tenantName: p.tenant?.displayName ?? null,
             publicUrl: addresses.section(p.id),
           };
           nodeMap.set(p.id, node);
@@ -142,16 +140,39 @@ export async function POST(req: NextRequest) {
           throw err;
         }
 
-        const path = await prisma.publicPath.create({
-          data: {
-            ownerId: session.user.id,
-            tenantId: destTenantId,
-            slug,
-            title,
-            parentId: parentId ?? null,
-            description: description ?? null,
-            icon: icon ?? null,
-          },
+        // The unique index treats null parents as distinct, so it can't catch
+        // two top-level sections with one address.
+        const taken = await prisma.publicPath.findFirst({
+          where: { tenantId: destTenantId, parentId: parentId ?? null, slug },
+          select: { title: true },
+        });
+        if (taken) {
+          logger.warn({
+            layer: "content",
+            event: "publishing_path_create:rejected",
+            summary: "address already used by a section",
+            attrs: { slug, parent_id: parentId ?? "root" },
+          });
+          return NextResponse.json(
+            { error: `The section "${taken.title}" already uses that address.` },
+            { status: 409 },
+          );
+        }
+
+        const parentPath = parentId ? await loadSectionPath(parentId) : "";
+        const path = await prisma.$transaction(async (tx) => {
+          if (parentPath !== null) await clearRedirectFrom(tx, destTenantId, `${parentPath}/${slug}`);
+          return tx.publicPath.create({
+            data: {
+              ownerId: session.user.id,
+              tenantId: destTenantId,
+              slug,
+              title,
+              parentId: parentId ?? null,
+              description: description ?? null,
+              icon: icon ?? null,
+            },
+          });
         });
 
         span.attr("path_id", path.id);

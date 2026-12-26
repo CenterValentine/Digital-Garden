@@ -40,10 +40,10 @@ export function EditPublicPathDialog({ node, onClose, onSaved }: EditPublicPathD
         slug,
         description: description.trim() || null,
       });
-      toast.success("Path updated.");
+      toast.success("Section updated.");
       onSaved();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not update path");
+      toast.error(err instanceof Error ? err.message : "Could not update the section");
     } finally {
       setIsSubmitting(false);
     }
@@ -51,7 +51,7 @@ export function EditPublicPathDialog({ node, onClose, onSaved }: EditPublicPathD
 
   return (
     <PublishingDialog
-      title="Edit path"
+      title="Edit section"
       onClose={onClose}
       onSubmit={handleSubmit}
     >
@@ -68,7 +68,7 @@ export function EditPublicPathDialog({ node, onClose, onSaved }: EditPublicPathD
           </label>
 
           <label className="block">
-            <span className="text-xs text-white/40 mb-1 block">Slug (URL segment)</span>
+            <span className="text-xs text-white/40 mb-1 block">Address</span>
             <div
               className="flex items-center rounded-md border bg-white/5 focus-within:border-white/20 overflow-hidden"
               style={{ borderColor: slugError ? "rgba(239,68,68,.5)" : "rgba(255,255,255,.1)" }}
