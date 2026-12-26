@@ -34,6 +34,7 @@ import {
   emptyResumeEntry,
   routeInfo,
 } from "./defaults";
+import { rendersSitePages } from "@/lib/domain/tenancy/site-address";
 import { validateResumeConfig } from "@/lib/domain/page-layout/resume";
 import { SectionCard } from "./SectionCard";
 import { JsonHatch, ResumeShapeHelp } from "./JsonHatch";
@@ -42,7 +43,13 @@ import { PreviewPane } from "./PreviewPane";
 import type { InheritedValues } from "./RowEditor";
 import type { ContentIndexDirectory } from "@/app/api/site-pages/content-index/route";
 
-type TenantRow = { id: string; slug: string; displayName: string; isPersonal: boolean };
+type TenantRow = {
+  id: string;
+  slug: string;
+  displayName: string;
+  isPersonal: boolean;
+  publicUrl: string | null;
+};
 type PageListRow = {
   slug: string;
   title: string;
@@ -496,6 +503,12 @@ export function SitePagesComposer() {
       return { ...prev, config: { ...prev.config, sections } };
     });
 
+  const site = tenants.find((t) => t.id === tenantId);
+  const siteAddress = site?.publicUrl?.replace(/^https?:\/\//, "") ?? "";
+  // A site whose public pages never read Site Pages gets an explanation and a
+  // way to delete leftovers, not an editor for something nobody will see.
+  const supported = !site || rendersSitePages(site);
+
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[210px_minmax(0,1fr)] xl:grid-cols-[210px_minmax(0,1fr)_minmax(360px,38%)]">
       {/* ── Pages rail ─────────────────────────────────────────── */}
@@ -547,7 +560,7 @@ export function SitePagesComposer() {
           ))}
         </ul>
 
-        {showNewForm ? (
+        {!supported ? null : showNewForm ? (
           <div className="space-y-2 rounded-md border border-white/10 p-3" style={cardStyle}>
             <input
               className={`${inputCls} w-full`}
@@ -573,7 +586,7 @@ export function SitePagesComposer() {
               ))}
             </select>
             {(() => {
-              const r = routeInfo(newDraft.slug, newDraft.kind);
+              const r = routeInfo(newDraft.slug, newDraft.kind, siteAddress);
               return (
                 <p className={`text-[11px] ${r.status === "wired" ? "text-emerald-400" : "text-amber-400/80"}`}>
                   {r.status === "wired" ? "→ " : "⚠ "}
@@ -582,7 +595,11 @@ export function SitePagesComposer() {
               );
             })()}
             <div className="flex gap-2">
-              <Button type="button" onClick={createPage}>
+              <Button
+                type="button"
+                onClick={createPage}
+                disabled={routeInfo(newDraft.slug, newDraft.kind, siteAddress).status !== "wired"}
+              >
                 Create
               </Button>
               <button
@@ -606,8 +623,31 @@ export function SitePagesComposer() {
       </nav>
 
       {/* ── Composer ───────────────────────────────────────────── */}
-      <main className="min-w-0 space-y-4">
-        {!working ? (
+      <main className={`min-w-0 space-y-4 ${supported ? "" : "xl:col-span-2"}`}>
+        {!supported ? (
+          <div className="space-y-3 rounded-lg border border-white/10 p-6 text-sm" style={cardStyle}>
+            <h2 className="text-base font-semibold">
+              {site?.displayName} doesn&apos;t use Site Pages
+            </h2>
+            <p>
+              Site Pages only appear on your personal site. To put articles on{" "}
+              {siteAddress || "this site"}, open a note&apos;s Publish tab, choose
+              Publish, and pick a section or name a new one.
+            </p>
+            {working && (
+              <p>
+                “{working.title}” is saved here, but visitors can&apos;t see it.{" "}
+                <button
+                  type="button"
+                  className="underline underline-offset-4 hover:text-rose-400"
+                  onClick={() => void removePage()}
+                >
+                  Delete it
+                </button>
+              </p>
+            )}
+          </div>
+        ) : !working ? (
           <div className="rounded-lg border border-white/10 p-10 text-center text-sm text-white/40" style={cardStyle}>
             Select a page — or create one — to start composing.
           </div>
@@ -651,7 +691,7 @@ export function SitePagesComposer() {
                 {KIND_LABELS[working.kind]}
               </span>
               {(() => {
-                const r = routeInfo(working.slug, working.kind);
+                const r = routeInfo(working.slug, working.kind, siteAddress);
                 const tone =
                   r.status === "wired"
                     ? "text-emerald-400"
@@ -794,9 +834,10 @@ export function SitePagesComposer() {
       </main>
 
       {/* ── Live preview (xl and up) ───────────────────────────── */}
-      {working && (
+      {supported && working && (
         <div className="hidden xl:block">
           <PreviewPane
+            siteAddress={siteAddress}
             slug={working.slug}
             refreshKey={previewKey}
             hasDraft={working.hasDraft}

@@ -22,6 +22,7 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { prisma } from "@/lib/database/client";
+import { loadSectionPath } from "./publish-destination";
 
 type InvalidateOptions =
   | { type: "item"; itemId: string }
@@ -47,25 +48,30 @@ export async function invalidateTenantCache(
         select: {
           tenantId: true,
           slug: true,
-          path: { select: { slug: true } },
+          pathId: true,
         },
       });
       if (!item?.tenantId) return;
       revalidateTag(`tenant:${item.tenantId}`, "default");
       revalidatePath("/");
-      revalidatePath(`/${item.path.slug}/${item.slug}`);
+      const section = await loadSectionPath(item.pathId);
+      if (section) {
+        revalidatePath(section);
+        revalidatePath(`${section}/${item.slug}`);
+      }
       return;
     }
     case "path": {
       const path = await prisma.publicPath.findUnique({
         where: { id: options.pathId },
-        select: { tenantId: true, slug: true },
+        select: { tenantId: true },
       });
       if (!path?.tenantId) return;
       revalidateTag(`tenant:${path.tenantId}`, "default");
       revalidatePath("/");
       // Also invalidate any URLs under this path's listing
-      revalidatePath(`/${path.slug}`);
+      const section = await loadSectionPath(options.pathId);
+      if (section) revalidatePath(section);
       return;
     }
     case "tenant": {

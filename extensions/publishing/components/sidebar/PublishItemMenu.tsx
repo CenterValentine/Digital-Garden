@@ -40,12 +40,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
+  absoluteAddress,
   archiveItem,
   deleteItem,
+  displayAddress,
   fetchPublicPaths,
   updatePublicItem,
   type PublicPathSummary,
 } from "../../lib/client-api";
+import { isMisplaced } from "../../lib/predicates";
 import type { PublishItemSummary } from "../../state/publish-store";
 
 interface PublishItemMenuProps {
@@ -100,7 +103,7 @@ export function PublishItemMenu({ item, onRefresh }: PublishItemMenuProps) {
             className="flex items-center gap-2 px-2.5 py-1 text-sm rounded-sm text-gray-900 dark:text-gray-100 hover:bg-primary-fill/10 hover:text-primary focus:bg-primary-fill/10 focus:text-primary cursor-pointer"
           >
             <FolderInput className="h-4 w-4 shrink-0 opacity-70" />
-            <span className="truncate">Move to another path</span>
+            <span className="truncate">Move to another section</span>
           </DropdownMenuItem>
           <DropdownMenuSeparator className="my-1 mx-1 h-px bg-gray-200 dark:bg-gray-700" />
           <DropdownMenuItem
@@ -185,13 +188,20 @@ export function PublishItemMenu({ item, onRefresh }: PublishItemMenuProps) {
 // Helpers
 // ─────────────────────────────────────────────────────────────────────────
 
+function toastSaved(message: string, redirected: boolean | null) {
+  if (redirected === false) {
+    toast.warning(`${message} The old address won't redirect: another site already uses it.`);
+  } else {
+    toast.success(redirected ? `${message} The old address leads here.` : message);
+  }
+}
+
 function handleCopyUrl(item: PublishItemSummary) {
-  // Canonical URL composition. If the item lives under a path, the path
-  // slug prefixes the item slug. We don't currently have tenant-custom-
-  // host info on the summary, so build the URL relative to whatever host
-  // the user is on (most common case: they're on their own site).
-  const pathPrefix = item.path ? `/${item.path.slug}` : "";
-  const url = `${window.location.origin}${pathPrefix}/${item.slug}`;
+  if (!item.publicUrl) {
+    toast.error("No address yet: its section is on a different site.");
+    return;
+  }
+  const url = absoluteAddress(item.publicUrl);
   void navigator.clipboard.writeText(url).then(
     () => toast.success("URL copied", { description: url }),
     () => toast.error("Couldn't access clipboard."),
@@ -229,12 +239,8 @@ function EditMetadataDialog({
       const body: { publicTitle?: string; slug?: string } = {};
       if (trimmedTitle !== (item.publicTitle ?? "")) body.publicTitle = trimmedTitle;
       if (trimmedSlug !== item.slug) body.slug = trimmedSlug;
-      await updatePublicItem(item.id, body);
-      toast.success(
-        body.slug
-          ? `Saved. Old URL redirects to /${trimmedSlug}.`
-          : "Saved.",
-      );
+      const { redirected } = await updatePublicItem(item.id, body);
+      toastSaved("Saved.", redirected);
       onSuccess();
     } catch (err) {
       toast.error(
@@ -251,8 +257,8 @@ function EditMetadataDialog({
         <DialogHeader>
           <DialogTitle>Edit publication</DialogTitle>
           <DialogDescription>
-            Change the public title or URL slug. Slug changes leave a
-            redirect from the old URL automatically.
+            Change the public title or the end of the address. If it has
+            been live, the old address leads to the new one.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -269,7 +275,7 @@ function EditMetadataDialog({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium mb-1">URL slug</label>
+            <label className="block text-xs font-medium mb-1">End of the address</label>
             <input
               type="text"
               value={slug}
@@ -319,36 +325,31 @@ function MovePathDialog({
 }) {
   const [paths, setPaths] = useState<PublicPathSummary[] | null>(null);
   const [selectedPathId, setSelectedPathId] = useState<string>(item.pathId);
+  const misplaced = isMisplaced(item);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     fetchPublicPaths()
       .then((all) => {
-        // Filter to paths owned by the same tenant as this item — backend
-        // would reject moves to other tenants anyway, but pre-filtering
-        // keeps the picker clean.
-        // Note: fetchPublicPaths returns all paths the user owns across
-        // tenants. The PublicPathSummary type doesn't carry tenantId yet,
-        // so we trust the backend's PATCH validation as the gate and show
-        // everything here. Future improvement: include tenantId in the
-        // summary and filter client-side too.
-        setPaths(all);
+        // A move stays on the item's site. A misplaced item may take any
+        // section: the server gives it that section's site.
+        setPaths(misplaced ? all : all.filter((p) => p.tenantId === item.tenant?.id));
       })
       .catch(() => {
-        toast.error("Couldn't load path list.");
+        toast.error("Couldn't load your sections.");
         onClose();
       });
-  }, [onClose]);
+  }, [onClose, misplaced, item.tenant?.id]);
 
-  const hasChange = selectedPathId !== item.pathId;
+  const hasChange = misplaced || selectedPathId !== item.pathId;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!hasChange || submitting) return;
     setSubmitting(true);
     try {
-      await updatePublicItem(item.id, { pathId: selectedPathId });
-      toast.success("Moved.");
+      const { redirected } = await updatePublicItem(item.id, { pathId: selectedPathId });
+      toastSaved("Moved.", redirected);
       onSuccess();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't move item.");
@@ -361,20 +362,19 @@ function MovePathDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Move to another path</DialogTitle>
+          <DialogTitle>Move to another section</DialogTitle>
           <DialogDescription>
-            Pick a different path within your site. The item&apos;s URL
-            changes to reflect the new path; a redirect from the old URL is
-            created automatically.
+            Its address changes with the section. If it has been live, the
+            old address leads to the new one.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium mb-1">Path</label>
+            <label className="block text-xs font-medium mb-1">Section</label>
             {paths === null ? (
-              <div className="text-sm text-gray-500">Loading paths…</div>
+              <div className="text-sm text-gray-500">Loading sections…</div>
             ) : paths.length === 0 ? (
-              <div className="text-sm text-gray-500">No paths available.</div>
+              <div className="text-sm text-gray-500">No sections yet.</div>
             ) : (
               <select
                 value={selectedPathId}
@@ -383,7 +383,8 @@ function MovePathDialog({
               >
                 {paths.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.title} ({p.slug})
+                    {p.title}
+                    {p.publicUrl ? ` (${displayAddress(p.publicUrl)})` : ""}
                   </option>
                 ))}
               </select>

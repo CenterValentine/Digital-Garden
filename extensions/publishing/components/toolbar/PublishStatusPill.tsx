@@ -62,7 +62,7 @@ export function PublishStatusPill({ contentId }: PublishStatusPillProps) {
   // so the published indicator reads consistently regardless of sub-state.
   const { color, label } = pendingChanges ? PENDING_CHANGES_ICON : stateIcon;
   const tooltip = pendingChanges
-    ? `Changes pending · /${representativeItem.slug}`
+    ? `${label} · /${representativeItem.slug}`
     : linkedItems.length > 1
       ? `${linkedItems.length} published`
       : `${label} · /${representativeItem.slug}`;

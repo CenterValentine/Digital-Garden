@@ -12,7 +12,12 @@ export class TenantAuthError extends Error {
   constructor(
     message: string,
     readonly status: 400 | 403 | 404,
-    readonly code: "no_primary_tenant" | "tenant_not_owned" | "tenant_not_found",
+    readonly code:
+      | "no_primary_tenant"
+      | "tenant_not_owned"
+      | "tenant_not_found"
+      | "path_not_found"
+      | "path_tenant_mismatch",
   ) {
     super(message);
     this.name = "TenantAuthError";

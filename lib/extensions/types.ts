@@ -67,6 +67,8 @@ export interface ExtensionManifest {
   canDisable?: boolean;
   navItems: ExtensionNavItem[];
   surfaces: ExtensionSurface[];
+  /** Rail icon (24×24 stroke path) for the extension's `rightSidebarPanel`. */
+  rightSidebarSvgPath?: string;
   settings?: ExtensionSettingsEntry;
   auth?: {
     google?: ExtensionGoogleOAuthConfig;

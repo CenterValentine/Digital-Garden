@@ -7,6 +7,8 @@ export function slugify(input: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+export const INVALID_SLUG_ERROR = "Use only a–z, 0–9 and single hyphens.";
+
 export function isValidSlug(slug: string): boolean {
   return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length <= 120;
 }

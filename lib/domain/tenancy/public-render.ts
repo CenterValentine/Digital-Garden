@@ -7,6 +7,7 @@
 
 import { prisma } from "@/lib/database/client";
 import { withSpan } from "@/lib/core/logger/span";
+import { resolveRedirect } from "./publish-destination";
 
 /**
  * Look up a tenant by its public-facing slug. Used for the subpath URL
@@ -122,26 +123,32 @@ export async function resolvePublicPath(tenantId: string, segments: string[]) {
     take: 50,
   });
 
-  return { ...current, items };
+  return { ...current, items, fullPath: `/${segments.join("/")}` };
 }
 
 /**
- * Build a host-style URL for a PublicItem (used by redirects, etc.)
+ * What an address shows: an article, a section, or where it moved to. Content
+ * comes first, so a redirect can never hide something that lives there now.
+ * "hidden" is an article that exists but isn't published.
  */
-export function buildPublicItemPath(item: {
-  slug: string;
-  path: { slug: string };
-}) {
-  return `/${item.path.slug}/${item.slug}`;
-}
+export async function resolvePublicPage(tenantId: string, segments: string[]) {
+  const slug = segments[segments.length - 1];
+  if (!slug) return null;
+  const findItem = () => resolvePublicItem(tenantId, segments.slice(0, -1), slug);
 
-/**
- * Build a subpath-style URL for a PublicItem (used when constructing
- * cross-tenant or non-primary-host links).
- */
-export function buildSubpathItemUrl(
-  tenantSlug: string,
-  item: { slug: string; path: { slug: string } },
-) {
-  return `/u/${tenantSlug}/${item.path.slug}/${item.slug}`;
+  // A one-segment address names a section. An article only answers to it when
+  // no section does (resolvePublicItem then matches its slug in any section).
+  const nested = segments.length > 1;
+  let item = nested ? await findItem() : null;
+  if (item?.state === "published") return { kind: "item" as const, item };
+
+  const section = await resolvePublicPath(tenantId, segments);
+  if (section) return { kind: "section" as const, section };
+
+  if (!nested) item = await findItem();
+  if (item?.state === "published") return { kind: "item" as const, item };
+
+  const to = await resolveRedirect(tenantId, segments);
+  if (to) return { kind: "redirect" as const, to };
+  return item ? { kind: "hidden" as const } : null;
 }

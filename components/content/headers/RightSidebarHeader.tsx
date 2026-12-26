@@ -11,6 +11,7 @@
 
 "use client";
 
+import { useEffect, useRef } from "react";
 import { PanelRightClose } from "lucide-react";
 import { useRightPanelCollapseStore } from "@/state/right-panel-collapse-store";
 import { useContentStore } from "@/state/content-store";
@@ -177,6 +178,20 @@ export function RightSidebarHeader({
     tabs.unshift(extensionTool);
   }
 
+  // A narrow sidebar scrolls the rail: keep the active tab in sight.
+  const activeTabRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    // Not scrollIntoView: it also scrolls the page's own containers, which
+    // drags a collapsed sidebar into view.
+    const tab = activeTabRef.current;
+    const rail = tab?.parentElement;
+    if (!tab || !rail) return;
+    const tabBox = tab.getBoundingClientRect();
+    const railBox = rail.getBoundingClientRect();
+    if (tabBox.right > railBox.right) rail.scrollLeft += tabBox.right - railBox.right;
+    else if (tabBox.left < railBox.left) rail.scrollLeft -= railBox.left - tabBox.left;
+  }, [activeTab]);
+
   const uniqueTabs = tabs.filter((tool, index, list) => {
     const tabKey = tool.tabKey as RightSidebarTab | undefined;
     return (
@@ -194,7 +209,9 @@ export function RightSidebarHeader({
           if (!tabKey) return null;
 
           const claimed = tabKey === "extension" && claimedPanel;
-          const svgPath = claimed ? claimedPanel.svgPath : TAB_SVG_PATHS[tabKey];
+          const svgPath = claimed
+            ? claimedPanel.svgPath
+            : ((tabKey === "extension" && extensionManifest?.rightSidebarSvgPath) || TAB_SVG_PATHS[tabKey]);
           if (!svgPath) return null;
 
           const tabDisabled = disabled || (disabledTabs?.includes(tabKey) ?? false);
@@ -203,6 +220,7 @@ export function RightSidebarHeader({
           return (
             <button
               key={tool.id}
+              ref={activeTab === tabKey ? activeTabRef : undefined}
               onClick={() => onTabChange(tabKey)}
               disabled={tabDisabled}
               className={`relative flex flex-1 items-center justify-center px-4 py-3 transition-colors ${
@@ -212,7 +230,7 @@ export function RightSidebarHeader({
                   ? "border-b-2 border-gold-primary text-gold-primary"
                   : "text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
               }`}
-              title={claimed ? claimedPanel.label : TAB_TITLES[tabKey] ?? tool.label}
+              title={claimed ? claimedPanel.label : tabKey === "extension" ? tool.label : TAB_TITLES[tabKey] ?? tool.label}
               type="button"
             >
               <svg

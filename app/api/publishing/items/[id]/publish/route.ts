@@ -42,6 +42,7 @@ export async function POST(
             where: { id, tenant: { ownerId: session.user.id }, deletedAt: null },
             include: {
               workingRevision: true,
+              path: { select: { tenantId: true } },
               contentNode: { include: { notePayload: true } },
             },
           });
@@ -76,6 +77,19 @@ export async function POST(
             });
             return NextResponse.json(
               { error: "Cannot publish an archived item" },
+              { status: 422 },
+            );
+          }
+
+          if (item.path.tenantId !== item.tenantId) {
+            logger.warn({
+              layer: "content",
+              event: "publishing_publish:rejected",
+              summary: "section belongs to another site",
+              attrs: { public_item_id: id, path_id: item.pathId },
+            });
+            return NextResponse.json(
+              { error: "Its section belongs to a different site. Move it to a section first." },
               { status: 422 },
             );
           }

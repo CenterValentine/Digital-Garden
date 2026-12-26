@@ -2,18 +2,13 @@
  * Shared shell primitive for publishing dialogs.
  *
  * Consolidates the backdrop + panel + header + close-button pattern that
- * was previously duplicated across PrePublishDialog, CreatePublicItemDialog,
- * CreatePublicPathDialog, and EditPublicPathDialog.
- *
- * Side effect of the consolidation: CreatePublicItemDialog switches from
- * bg-card to bg-zinc-900, matching the other three dialogs and giving its
- * dark-mode panel proper contrast against the slate page background.
- * (Pre-consolidation it inherited --card #2D4A4B in dark mode, which is the
- * same hue as the page surface.)
+ * was previously duplicated across the publishing dialogs.
  */
 
 "use client";
 
+import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/core/utils";
 import type { FormEventHandler, ReactNode } from "react";
@@ -53,6 +48,14 @@ export function PublishingDialog({
   onSubmit,
   children,
 }: PublishingDialogProps) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   const panelClasses = cn(
     "relative z-10 w-full mx-4 rounded-xl bg-zinc-900 border border-white/10 shadow-2xl",
     SIZE_CLASS[size],
@@ -77,8 +80,10 @@ export function PublishingDialog({
     </div>
   );
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+  // Portaled: a sidebar is a transformed ancestor, so a fixed child would be
+  // sized to the sidebar instead of the window.
+  return createPortal(
+    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center">
       <div
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
         onClick={onClose}
@@ -94,6 +99,7 @@ export function PublishingDialog({
           {children}
         </div>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -2,6 +2,7 @@
 
 import { PUBLISHING_EXTENSION_ID } from "./manifest";
 import { PublishingViewMode } from "./components/view-mode/PublishingViewMode";
+import { SectionDetails } from "./components/sidebar/SectionDetails";
 import type { ExtensionRuntime } from "@/lib/extensions/types";
 
 // W2 blocks
@@ -44,6 +45,7 @@ import { Accordion } from "./blocks/accordion";
 export const publishingExtensionRuntime: ExtensionRuntime = {
   id: PUBLISHING_EXTENSION_ID,
   leftSidebarPanel: PublishingViewMode,
+  rightSidebarPanel: SectionDetails,
   editorClientExtensions: [
     // Presentation
     Accordion,

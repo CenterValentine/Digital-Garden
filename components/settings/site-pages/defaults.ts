@@ -92,7 +92,7 @@ export function slugToSegment(slug: string): string {
 /**
  * The personal-site routes that actually render a composed page today, and the
  * page kind each expects. Used to tell the author whether a slug is wired.
- * (Generic per-tenant routing is future work.)
+ * Only sites that pass `rendersSitePages` have these routes.
  */
 const PERSONAL_ROUTES: Record<string, { kind: PageKind; label: string }> = {
   results: { kind: "record", label: "Results / Work" },
@@ -103,10 +103,11 @@ const PERSONAL_ROUTES: Record<string, { kind: PageKind; label: string }> = {
 
 export type RouteStatus = "wired" | "wrong-kind" | "home" | "unwired";
 
-/** What URL a (slug, kind) drives on the personal site, and whether it renders. */
+/** What URL a (slug, kind) drives, and whether it renders. `siteAddress` has no scheme. */
 export function routeInfo(
   slug: string,
   kind: PageKind,
+  siteAddress: string,
 ): { url: string; status: RouteStatus; note: string } {
   const s = slug.trim();
   if (s === "") {
@@ -121,11 +122,11 @@ export function routeInfo(
     if (known.kind !== kind) {
       return { url: `/${s}`, status: "wrong-kind", note: `/${s} (${known.label}) expects a “${known.kind}” page — this is “${kind}”.` };
     }
-    return { url: `/${s}`, status: "wired", note: `Renders at davidvalentine.org/${s}` };
+    return { url: `/${s}`, status: "wired", note: `Shows at ${siteAddress}/${s}` };
   }
   return {
     url: `/${s}`,
     status: "unwired",
-    note: `No /${s} route on your site yet — this won't render until that page exists.`,
+    note: `Site Pages can't show at /${s}. They work at ${Object.keys(PERSONAL_ROUTES).map((r) => `/${r}`).join(", ")}. For articles, use a note’s Publish tab instead.`,
   };
 }
