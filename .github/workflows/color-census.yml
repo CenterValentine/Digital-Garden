@@ -118,8 +118,15 @@ jobs:
           if [ "$REBASELINE" = "true" ]; then
             # Same job, same machine, straight away: the judge job needs a second
             # pass to prove the baseline reproduces itself.
-            mv test-results/census/parts test-results/census/parts-pass1
+            #
+            # Pass 1 waits OUTSIDE test-results/. Playwright empties its output
+            # directory (test-results/ unless configured) at the start of every
+            # run, so a copy parked inside it is deleted by pass 2, and the judge
+            # then fails with "mv: cannot stat .../parts-pass1" (PR #385's first
+            # sharded rebaseline). It comes back after pass 2, for the upload.
+            mv test-results/census/parts "$RUNNER_TEMP/census-pass1"
             pnpm census --measure
+            mv "$RUNNER_TEMP/census-pass1" test-results/census/parts-pass1
           fi
 
       - name: Upload this shard's part files
