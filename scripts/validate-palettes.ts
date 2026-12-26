@@ -88,6 +88,26 @@ try {
   errors.push(`cannot generate palette CSS (${(e as Error).message}); see the surface errors below`);
 }
 
+// 1b. A `.dark` wrapper inside a light <html> must re-resolve the palette. The embed shells paint
+// one without always flipping <html>, and the legacy tokens already follow any `.dark` element.
+// Two things make that hold: every dark block also matches a nested `.dark`, and the role aliases
+// (`--ink` and friends) are declared on `.dark` too, because an alias is resolved where it is
+// declared and a wrapper would otherwise keep the light value it inherited. Without both, text
+// stays light on a dark ground, which is exactly the failure this system exists to prevent.
+try {
+  const palettesCss = renderPalettesCss();
+  for (const p of PALETTES) {
+    if (!palettesCss.includes(`html[data-palette="${p.id}"] .dark {`)) {
+      errors.push(`palette "${p.id}": its dark block must also match a nested \`.dark\` (html[data-palette="${p.id}"] .dark)`);
+    }
+  }
+  if (!/^:root, \.dark \{/m.test(renderRolesCss())) {
+    errors.push("roles: the base alias block must be `:root, .dark`, so a nested dark wrapper re-resolves --ink and the other aliases");
+  }
+} catch {
+  // Generation failures are reported by check 1 and the per-surface checks.
+}
+
 // 2. Ids.
 const ids = new Set<string>();
 for (const p of PALETTES) {

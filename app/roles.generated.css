@@ -2,8 +2,10 @@
    Role utilities: a surface sets its background and re-points the ink roles for
    everything inside it. Palette values live in palettes.generated.css. */
 
-/* Outside any surface, text and borders resolve against the page. */
-:root {
+/* Outside any surface, text and borders resolve against the page. `.dark` repeats the
+   aliases because they are resolved where they are declared: a dark wrapper inside a
+   light <html> would otherwise keep the light values it inherited. */
+:root, .dark {
   --ink: var(--surface-base-ink);
   --ink-muted: var(--surface-base-muted);
   --ink-accent: var(--surface-base-accent);

@@ -440,7 +440,7 @@ html[data-palette="classic"] {
   --wash-2: rgba(0, 0, 0, 0.08);
 }
 
-html[data-palette="classic"].dark {
+html[data-palette="classic"].dark, html[data-palette="classic"] .dark {
   --background: #465E73;
   --foreground: #E5D4B0;
   --card: #2D4A4B;
