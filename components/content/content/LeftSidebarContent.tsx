@@ -3857,8 +3857,8 @@ ${workbenchWarning}`
   if (error) {
     return (
       <div className="flex h-full flex-col items-center justify-center p-4 text-center">
-        <div className="text-sm text-red-400 mb-2">Failed to load file tree</div>
-        <div className="text-xs text-gray-500 mb-4">{error}</div>
+        <div className="text-sm text-ink-danger mb-2">Failed to load file tree</div>
+        <div className="text-xs text-ink-muted mb-4">{error}</div>
         <button
           onClick={fetchTree}
           className="px-4 py-2 text-sm bg-primary-fill/10 hover:bg-primary-fill/20 rounded transition-colors"
@@ -3896,8 +3896,8 @@ ${workbenchWarning}`
             }}
           />
           <div className="flex flex-1 flex-col items-center justify-center p-4 text-center">
-            <div className="text-sm text-gray-400 mb-2">This view is empty</div>
-            <div className="text-xs text-gray-500">
+            <div className="text-sm text-ink-muted mb-2">This view is empty</div>
+            <div className="text-xs text-ink-muted">
               Create something here, or switch to root to see all files
             </div>
           </div>
@@ -3906,8 +3906,8 @@ ${workbenchWarning}`
     }
     return (
       <div className="flex h-full flex-col items-center justify-center p-4 text-center">
-        <div className="text-sm text-gray-400 mb-2">No files yet</div>
-        <div className="text-xs text-gray-500">
+        <div className="text-sm text-ink-muted mb-2">No files yet</div>
+        <div className="text-xs text-ink-muted">
           Create your first note or folder to get started
         </div>
       </div>

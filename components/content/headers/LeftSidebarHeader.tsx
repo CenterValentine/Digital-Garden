@@ -130,15 +130,15 @@ export function LeftSidebarHeader({
   });
 
   // Shared tab styles for the main row
-  const tabActive = "bg-gray-100 dark:bg-gray-800 text-gold-primary";
-  const tabInactive = "bg-white dark:bg-white/10 text-gray-500 dark:text-gray-300 hover:text-gold-primary";
+  const tabActive = "surface-chrome text-ink-brand";
+  const tabInactive = "text-ink-muted hover:bg-wash-1 hover:text-ink-brand";
 
   // Shared pill styles for the sub-affordance row
-  const subActive = "bg-white dark:bg-white/20 text-gold-primary";
-  const subInactive = "text-gray-500 dark:text-gray-400 hover:bg-white/60 dark:hover:bg-white/10 hover:text-gold-primary";
+  const subActive = "surface-raised text-ink-brand";
+  const subInactive = "text-ink-muted hover:bg-wash-1 hover:text-ink-brand";
 
   return (
-    <div className="flex flex-col shrink-0 bg-white dark:bg-transparent">
+    <div className="flex flex-col shrink-0">
       {/* Main header row — the extension nav tabs (files/inbox/people/calendar/
           workflows/studio/extensions). Hidden in the side-panel embed to
           reclaim its vertical space; the files section + search/recents sub-row
@@ -185,7 +185,7 @@ export function LeftSidebarHeader({
           >
             <Inbox className="h-5 w-5" />
             {unreadCount > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-sky-500 px-1 text-[9px] font-semibold text-white">
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full surface-accent px-1 text-[9px] font-semibold">
                 {unreadCount > 99 ? "99+" : unreadCount}
               </span>
             )}
@@ -296,9 +296,9 @@ export function LeftSidebarHeader({
 
       {/* Sub-affordance row — visible for any view in the files section */}
       {/* Gray bridge closes the visual gap between the main row and sub-row */}
-      {showFilesSection && <div className="h-0.5 shrink-0 bg-gray-100 dark:bg-gray-800" />}
+      {showFilesSection && <div className="h-0.5 shrink-0 surface-chrome" />}
       {showFilesSection && (
-        <div className="flex h-6 shrink-0 items-center border-b border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-gray-800 px-1.5 gap-0.5">
+        <div className="flex h-6 shrink-0 items-center border-b border-gray-200 dark:border-white/10 surface-chrome px-1.5 gap-0.5">
 
           {/* Search — toggles back to files when already active */}
           <button

@@ -80,14 +80,14 @@ const SECTION_LABEL_STYLE: React.CSSProperties = {
   fontWeight: 600,
   letterSpacing: "0.05em",
   textTransform: "uppercase",
-  color: "var(--text-secondary, #9a9a9a)",
+  color: "var(--ink-muted)",
 };
 
 const STATUS_STYLE: React.CSSProperties = {
   padding: "8px 12px",
   fontSize: 11,
   lineHeight: 1.5,
-  color: "var(--text-secondary, #9a9a9a)",
+  color: "var(--ink-muted)",
 };
 
 const LIST_ITEM_STYLE: React.CSSProperties = {
@@ -98,7 +98,7 @@ const LIST_ITEM_STYLE: React.CSSProperties = {
   padding: "6px 10px",
   border: 0,
   background: "transparent",
-  color: "var(--text-primary, #e5e5e5)",
+  color: "var(--ink)",
   cursor: "pointer",
   textAlign: "left",
 };
@@ -107,8 +107,8 @@ const CHIP_STYLE: React.CSSProperties = {
   fontSize: 9,
   padding: "1px 6px",
   borderRadius: 4,
-  background: "var(--surface-secondary, rgba(255,255,255,0.06))",
-  color: "var(--text-secondary, #9a9a9a)",
+  background: "var(--wash-1)",
+  color: "var(--ink-muted)",
   flexShrink: 0,
   textTransform: "lowercase",
 };
@@ -123,7 +123,7 @@ const SUB_TOGGLE_STYLE: React.CSSProperties = {
   border: 0,
   borderTop: "1px solid var(--border-primary, #2a2a2a)",
   background: "transparent",
-  color: "var(--text-secondary, #9a9a9a)",
+  color: "var(--ink-muted)",
   cursor: "pointer",
 };
 
@@ -151,7 +151,7 @@ function IconButton({
         border: 0,
         borderRadius: 4,
         background: "transparent",
-        color: "var(--text-secondary, #9a9a9a)",
+        color: "var(--ink-muted)",
         cursor: "pointer",
       }}
     >
@@ -305,7 +305,7 @@ export function PanelQuickAccess({
       {pageUrl && loading && <div style={STATUS_STYLE}>Loading…</div>}
 
       {pageUrl && !loading && error && (
-        <div style={{ ...STATUS_STYLE, color: "var(--intent-danger, #e5695f)" }}>
+        <div style={{ ...STATUS_STYLE, color: "var(--ink-danger)" }}>
           {error}
         </div>
       )}
@@ -343,7 +343,7 @@ export function PanelQuickAccess({
                 <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {entry.content.title}
                 </span>
-                <span style={{ fontSize: 10, color: "var(--text-secondary, #9a9a9a)" }}>
+                <span style={{ fontSize: 10, color: "var(--ink-muted)" }}>
                   {entry.content.contentType}
                 </span>
               </span>
@@ -364,7 +364,7 @@ export function PanelQuickAccess({
             <div>
               {domainData === "loading" && <div style={STATUS_STYLE}>Loading…</div>}
               {domainData !== "loading" && domainError && (
-                <div style={{ ...STATUS_STYLE, color: "var(--intent-danger, #e5695f)" }}>{domainError}</div>
+                <div style={{ ...STATUS_STYLE, color: "var(--ink-danger)" }}>{domainError}</div>
               )}
               {domainData !== "loading" && domainData && !domainError && domainData.items.length === 0 && (
                 <div style={STATUS_STYLE}>No other content on this domain.</div>
@@ -379,7 +379,7 @@ export function PanelQuickAccess({
                   <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {item.contentTitle}
                   </span>
-                  <span style={{ ...CHIP_STYLE, background: "rgba(99,131,196,0.14)", color: "#b8cef2" }}>domain</span>
+                  <span style={{ ...CHIP_STYLE, background: "var(--wash-1)", color: "var(--ink-accent)" }}>domain</span>
                 </button>
               ))}
             </div>

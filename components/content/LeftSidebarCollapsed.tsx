@@ -58,14 +58,14 @@ export function LeftSidebarCollapsed() {
   };
 
   return (
-    <div className="flex h-full w-12 flex-col items-center border-r border-black/10 dark:border-white/10 bg-black/20 py-2 gap-1">
+    <div className="flex h-full w-12 flex-col items-center border-r border-black/10 dark:border-white/10 bg-wash-2 py-2 gap-1">
       {/* Files icon */}
       <button
         onClick={handleFilesClick}
         className={`rounded p-2 transition-colors ${
           activeView === "files"
-            ? "text-gold-primary bg-white/10"
-            : "text-gray-600 dark:text-gray-400 hover:bg-black/[0.05] dark:hover:bg-white/10 hover:text-gold-primary"
+            ? "text-ink-brand bg-wash-1"
+            : "text-ink-muted hover:bg-wash-1 hover:text-ink-brand"
         }`}
         title="Files"
         type="button"
@@ -78,8 +78,8 @@ export function LeftSidebarCollapsed() {
         onClick={handleSearchClick}
         className={`rounded p-2 transition-colors ${
           activeView === "search"
-            ? "text-gold-primary bg-white/10"
-            : "text-gray-600 dark:text-gray-400 hover:bg-black/[0.05] dark:hover:bg-white/10 hover:text-gold-primary"
+            ? "text-ink-brand bg-wash-1"
+            : "text-ink-muted hover:bg-wash-1 hover:text-ink-brand"
         }`}
         title="Search (Cmd+Shift+F)"
         type="button"
@@ -92,8 +92,8 @@ export function LeftSidebarCollapsed() {
         onClick={handleExtensionsClick}
         className={`rounded p-2 transition-colors ${
           activeView === "extensions"
-            ? "text-gold-primary bg-white/10"
-            : "text-gray-600 dark:text-gray-400 hover:bg-black/[0.05] dark:hover:bg-white/10 hover:text-gold-primary"
+            ? "text-ink-brand bg-wash-1"
+            : "text-ink-muted hover:bg-wash-1 hover:text-ink-brand"
         }`}
         title="Extensions"
         type="button"
@@ -106,15 +106,15 @@ export function LeftSidebarCollapsed() {
         onClick={handleInboxClick}
         className={`relative rounded p-2 transition-colors ${
           activeView === "inbox"
-            ? "text-gold-primary bg-white/10"
-            : "text-gray-600 dark:text-gray-400 hover:bg-black/[0.05] dark:hover:bg-white/10 hover:text-gold-primary"
+            ? "text-ink-brand bg-wash-1"
+            : "text-ink-muted hover:bg-wash-1 hover:text-ink-brand"
         }`}
         title="Inbox"
         type="button"
       >
         <Inbox className="h-5 w-5" />
         {unreadCount > 0 && (
-          <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-sky-500" />
+          <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-primary-fill" />
         )}
       </button>
 
@@ -125,7 +125,7 @@ export function LeftSidebarCollapsed() {
               key={item.id}
               item={item}
               collapsed
-              className="rounded p-2 text-gray-600 dark:text-gray-400 transition-colors hover:bg-black/[0.05] dark:hover:bg-white/10 hover:text-gold-primary"
+              className="rounded p-2 text-ink-muted transition-colors hover:bg-wash-1 hover:text-ink-brand"
               iconClassName="h-5 w-5"
             />
           ) : null;
@@ -141,8 +141,8 @@ export function LeftSidebarCollapsed() {
             }}
             className={`rounded p-2 transition-colors ${
               activeView === item.view
-                ? "text-gold-primary bg-white/10"
-                : "text-gray-600 dark:text-gray-400 hover:bg-black/[0.05] dark:hover:bg-white/10 hover:text-gold-primary"
+                ? "text-ink-brand bg-wash-1"
+                : "text-ink-muted hover:bg-wash-1 hover:text-ink-brand"
             }`}
             title={item.title ?? item.label}
             type="button"

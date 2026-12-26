@@ -201,7 +201,7 @@ export function RecentsPanel() {
   if (!inPanel) {
     if (recents.length === 0) {
       return (
-        <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-gray-500 dark:text-gray-400">
+        <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-ink-muted">
           Recently viewed notes and files will appear here.
         </div>
       );
@@ -213,10 +213,10 @@ export function RecentsPanel() {
             key={item.contentId}
             type="button"
             onClick={() => setSelectedContentId(item.contentId)}
-            className="flex w-full items-center gap-2 px-3 py-1.5 text-left transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+            className="flex w-full items-center gap-2 px-3 py-1.5 text-left transition-colors hover:bg-wash-1"
           >
             <svg
-              className="h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500"
+              className="h-4 w-4 shrink-0 text-ink-muted"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -228,10 +228,10 @@ export function RecentsPanel() {
                 d={TYPE_ICONS[item.contentType ?? ""] ?? DEFAULT_ICON}
               />
             </svg>
-            <span className="min-w-0 flex-1 truncate text-sm text-gray-800 dark:text-gray-200">
+            <span className="min-w-0 flex-1 truncate text-sm text-ink">
               {item.title ?? "Untitled"}
             </span>
-            <span className="shrink-0 text-[11px] text-gray-400 dark:text-gray-500">
+            <span className="shrink-0 text-[11px] text-ink-muted">
               {formatRelativeTime(item.timestamp)}
             </span>
           </button>
@@ -243,13 +243,13 @@ export function RecentsPanel() {
   // ── Panel embed: notes/files + browser history, mixed, with a cycling filter ─
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center justify-between px-3 py-1.5 text-[11px] uppercase tracking-wide text-gray-400 dark:text-gray-500">
+      <div className="flex items-center justify-between px-3 py-1.5 text-[11px] uppercase tracking-wide text-ink-muted">
         <span>Recents</span>
         <button
           type="button"
           onClick={cycleFilter}
           title="Filter: All → Notes & files → Browser history"
-          className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] normal-case tracking-normal text-gray-500 transition-colors hover:bg-black/5 dark:text-gray-400 dark:hover:bg-white/5"
+          className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] normal-case tracking-normal text-ink-muted transition-colors hover:bg-wash-1"
         >
           <svg
             className="h-3 w-3 shrink-0"
@@ -269,7 +269,7 @@ export function RecentsPanel() {
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto py-1">
         {mergedItems.length === 0 ? (
-          <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-gray-500 dark:text-gray-400">
+          <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-ink-muted">
             {filterMode === "history"
               ? "Pages you visit will appear here."
               : filterMode === "recents"
@@ -283,10 +283,10 @@ export function RecentsPanel() {
                 key={item.key}
                 type="button"
                 onClick={() => setSelectedContentId(item.contentId)}
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-left transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-left transition-colors hover:bg-wash-1"
               >
                 <svg
-                  className="h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500"
+                  className="h-4 w-4 shrink-0 text-ink-muted"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -298,10 +298,10 @@ export function RecentsPanel() {
                     d={TYPE_ICONS[item.contentType ?? ""] ?? DEFAULT_ICON}
                   />
                 </svg>
-                <span className="min-w-0 flex-1 truncate text-sm text-gray-800 dark:text-gray-200">
+                <span className="min-w-0 flex-1 truncate text-sm text-ink">
                   {item.title}
                 </span>
-                <span className="shrink-0 text-[11px] text-gray-400 dark:text-gray-500">
+                <span className="shrink-0 text-[11px] text-ink-muted">
                   {formatRelativeTime(item.timestamp)}
                 </span>
               </button>
@@ -311,7 +311,7 @@ export function RecentsPanel() {
                 type="button"
                 onClick={() => requestOpenUrl(item.url)}
                 title={item.url}
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-left transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-left transition-colors hover:bg-wash-1"
               >
                 {item.favIconUrl && !failedFavicons.has(item.url) ? (
                   // eslint-disable-next-line @next/next/no-img-element -- arbitrary external favicon, not a project asset
@@ -329,7 +329,7 @@ export function RecentsPanel() {
                   />
                 ) : (
                   <svg
-                    className="h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500"
+                    className="h-4 w-4 shrink-0 text-ink-muted"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -342,10 +342,10 @@ export function RecentsPanel() {
                     />
                   </svg>
                 )}
-                <span className="min-w-0 flex-1 truncate text-sm text-gray-800 dark:text-gray-200">
+                <span className="min-w-0 flex-1 truncate text-sm text-ink">
                   {item.title}
                 </span>
-                <span className="shrink-0 text-[11px] text-gray-400 dark:text-gray-500">
+                <span className="shrink-0 text-[11px] text-ink-muted">
                   {formatRelativeTime(item.timestamp)}
                 </span>
               </button>

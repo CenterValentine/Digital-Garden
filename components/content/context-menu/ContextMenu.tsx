@@ -122,7 +122,7 @@ function MenuAction({
 
   // Section label above the action
   const sectionLabelEl = action.sectionLabel ? (
-    <div className="px-2.5 pt-1.5 pb-0.5 text-[10px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+    <div className="px-2.5 pt-1.5 pb-0.5 text-[10px] font-medium uppercase tracking-wide text-ink-muted">
       {action.sectionLabel}
     </div>
   ) : null;
@@ -135,7 +135,7 @@ function MenuAction({
         {action.inlineInput.inputLabel && (
           <>
             <div className="mx-2 mt-1 border-t border-gray-200 dark:border-gray-700" />
-            <div className="px-2.5 pt-1.5 pb-0.5 text-[10px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+            <div className="px-2.5 pt-1.5 pb-0.5 text-[10px] font-medium uppercase tracking-wide text-ink-muted">
               {action.inlineInput.inputLabel}
             </div>
           </>
@@ -157,12 +157,12 @@ function MenuAction({
               }}
               placeholder={action.inlineInput.placeholder}
               disabled={isSubmitting}
-              className="flex-1 min-w-0 px-2 py-1 text-xs rounded bg-gray-100 border border-gray-300 text-gray-900 placeholder:text-gray-400 focus:border-gray-400 focus:outline-none dark:bg-white/10 dark:border-white/20 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-white/40 disabled:opacity-50"
+              className="flex-1 min-w-0 px-2 py-1 text-xs rounded bg-wash-1 border border-gray-300 text-ink placeholder:text-ink-muted focus:border-gray-400 focus:outline-none dark:border-white/20 dark:focus:border-white/40 disabled:opacity-50"
             />
             <button
               onClick={handleInlineSubmit}
               disabled={!inputValue.trim() || isSubmitting}
-              className="flex-shrink-0 p-1 rounded hover:bg-gray-200 dark:hover:bg-white/10 text-green-600 dark:text-green-400 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              className="flex-shrink-0 p-1 rounded hover:bg-wash-1 text-ink-accent disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
             >
               <Check className="h-3.5 w-3.5" />
             </button>
@@ -202,24 +202,24 @@ function MenuAction({
             ${action.disabled && !hasSubmenu
               ? "cursor-not-allowed opacity-40"
               : action.destructive
-                ? "text-gray-900 hover:bg-red-500/10 hover:text-red-600 dark:text-gray-100 dark:hover:text-red-400"
-                : "text-gray-900 hover:bg-primary-fill/10 hover:text-primary dark:text-gray-100"
+                ? "text-ink hover:bg-destructive-fill/10 hover:text-ink-danger"
+                : "text-ink hover:bg-primary-fill/10 hover:text-ink-accent"
             }
           `}
         >
           {/* Left: Icon + Label */}
           <div className="flex items-center gap-2 min-w-0" title={action.tooltip}>
             {action.icon && <span className="flex-shrink-0 text-current opacity-70">{action.icon}</span>}
-            <span className={`truncate ${action.destructive ? "text-red-600 dark:text-red-400" : ""}`}>
+            <span className={`truncate ${action.destructive ? "text-ink-danger" : ""}`}>
               {action.label}
             </span>
           </div>
 
           {/* Right: Keyboard shortcut or chevron for submenu/flyout */}
           {opensChild ? (
-            <ChevronRight className="h-3 w-3 flex-shrink-0 text-gray-400 dark:text-gray-500" />
+            <ChevronRight className="h-3 w-3 flex-shrink-0 text-ink-muted" />
           ) : action.shortcut ? (
-            <span className="text-[11px] flex-shrink-0 text-gray-400 dark:text-gray-500">
+            <span className="text-[11px] flex-shrink-0 text-ink-muted">
               {action.shortcut}
             </span>
           ) : null}
@@ -233,7 +233,7 @@ function MenuAction({
               await action.secondaryAction!.onClick();
               // Don't close — allow back-to-back deletes. Store refresh will update the menu.
             }}
-            className="flex-shrink-0 p-1 mr-1 rounded opacity-0 group-hover/action:opacity-100 hover:bg-red-500/20 text-gray-500 hover:text-red-400 transition-all"
+            className="flex-shrink-0 p-1 mr-1 rounded opacity-0 group-hover/action:opacity-100 hover:bg-destructive-fill/20 text-ink-muted hover:text-ink-danger transition-all"
             title={action.secondaryAction.confirmLabel || "Remove"}
           >
             <X className="h-3 w-3" />
@@ -381,7 +381,7 @@ function SubMenu({
       <div
         ref={refToUse}
         data-context-menu
-        className="min-w-[180px] rounded-md border border-white/20 bg-white/95 shadow-lg backdrop-blur-sm dark:bg-gray-900/95 overflow-y-auto"
+        className="min-w-[180px] rounded-md border border-white/20 surface-overlay shadow-lg backdrop-blur-sm overflow-y-auto"
         style={{
           maxHeight: `${position.maxHeight || 400}px`,
         }}
@@ -395,7 +395,7 @@ function SubMenu({
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => e.stopPropagation()}
               placeholder="Search..."
-              className="w-full px-2 py-1 text-xs rounded bg-gray-100 border border-gray-300 text-gray-900 placeholder:text-gray-400 focus:border-gray-400 focus:outline-none dark:bg-white/10 dark:border-white/20 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-white/40"
+              className="w-full px-2 py-1 text-xs rounded bg-wash-1 border border-gray-300 text-ink placeholder:text-ink-muted focus:border-gray-400 focus:outline-none dark:border-white/20 dark:focus:border-white/40"
             />
           </div>
         )}
@@ -634,14 +634,14 @@ export function ContextMenu({ actionProviders }: ContextMenuProps) {
     <div
       ref={menuRef}
       data-context-menu
-      className="fixed z-[120] min-w-[180px] rounded-md border border-white/20 bg-white/95 shadow-lg backdrop-blur-sm dark:bg-gray-900/95 overflow-y-auto"
+      className="fixed z-[120] min-w-[180px] rounded-md border border-white/20 surface-overlay shadow-lg backdrop-blur-sm overflow-y-auto"
       style={initialMenuStyle}
     >
       {sections.map((section, sectionIndex) => (
         <div key={sectionIndex}>
           {/* Section title (optional) - compact styling */}
           {section.title && (
-            <div className="px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+            <div className="px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-ink-muted">
               {section.title}
             </div>
           )}
