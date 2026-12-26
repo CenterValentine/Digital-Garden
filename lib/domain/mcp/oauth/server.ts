@@ -29,13 +29,15 @@ import OAuth2Server, {
 } from "@node-oauth/oauth2-server";
 import { prisma } from "@/lib/database/client";
 import type { Prisma } from "@/lib/database/generated/prisma";
-import { createMcpTokenRecord, createMcpTokenValue } from "../tokens";
+import { logger } from "@/lib/core/logger";
+import { createMcpTokenRecord, createMcpTokenValue, pruneSupersededOAuthTokens } from "../tokens";
 import {
   AUTHORIZATION_CODE_LIFETIME_SECONDS,
   grantFromJson,
   isAllowedRedirectUri,
   MAX_REDIRECT_URIS,
   MCP_OAUTH_CLIENT_ID_PREFIX,
+  oauthTokenName,
   type McpOAuthGrant,
 } from "./policy";
 
@@ -131,9 +133,8 @@ const model: AuthorizationCodeModel = {
     const expiresAt = grant.expiresInDays
       ? new Date(Date.now() + grant.expiresInDays * 86_400_000)
       : null;
-    const label = typeof client.name === "string" && client.name ? client.name : "MCP client";
     const created = await createMcpTokenRecord(u.id, {
-      name: `${label} (OAuth)`.slice(0, 120),
+      name: oauthTokenName(client.name),
       capabilities: grant.capabilities,
       rootIds: grant.rootIds,
       allChats: grant.allChats,
@@ -144,6 +145,33 @@ const model: AuthorizationCodeModel = {
     await prisma.mcpOAuthClient
       .update({ where: { clientId: client.id }, data: { lastUsedAt: new Date() } })
       .catch(() => undefined);
+    // A reconnect replaces the app's earlier tokens instead of stacking them.
+    // After the mint, and never fatal: the connection the owner just approved
+    // matters more than the housekeeping.
+    try {
+      const removed = await pruneSupersededOAuthTokens(
+        u.id,
+        created.record.id,
+        new Date(created.record.createdAt),
+        client.name
+      );
+      if (removed > 0) {
+        logger.info({
+          layer: "auth",
+          event: "mcp_oauth:superseded_tokens_deleted",
+          summary: `a reconnect replaced ${removed} earlier OAuth token(s) for the same app`,
+          attrs: { user_id: u.id, removed },
+        });
+      }
+    } catch (error) {
+      logger.error({
+        layer: "auth",
+        event: "mcp_oauth:prune_failed",
+        summary: "deleting an app's earlier OAuth tokens failed (the new connection is unaffected)",
+        attrs: { user_id: u.id },
+        error,
+      });
+    }
     return {
       accessToken: token.accessToken,
       // Undefined = no expires_in in the response (the token never expires).
