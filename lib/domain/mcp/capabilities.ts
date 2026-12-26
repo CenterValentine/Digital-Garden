@@ -26,6 +26,13 @@ export const MCP_CAPABILITIES = [
   // work is presented and labelled, not their notes, so it is its own consent:
   // a token that may write notes cannot relabel a workspace until this is granted.
   "garden:write-workspaces",
+  // Changing WHERE things live and what they are called: move, reorder, rename
+  // (ORGANIZING-TOOLS-PLAN; one grant for the family, owner 2026-12-19). It adds
+  // and deletes nothing, and every change comes back with the calls that undo it.
+  "garden:organize",
+  // Trash and restore are ISOLATED from organizing, as column and row deletes are
+  // from their writes: a token that may tidy cannot throw anything away.
+  "garden:trash",
   // Live Demos (LIVE-DEMOS-PLAN §14.3): create demos, write their files,
   // publish / unpublish / extend. Publishing makes a site public, so it is
   // its own consent, apart from writing notes and code elsewhere.

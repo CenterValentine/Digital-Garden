@@ -146,7 +146,7 @@ check(/loadReachableAiWorkspaces\(scope\)/.test(upd) && /findAiDescriptionTarget
 check(upd.indexOf("planDescriptionEdit") > -1 && upd.indexOf("planDescriptionEdit") < upd.indexOf("saveAiDescription"), "the edit is judged against the full saved text before it is saved");
 check(/saveAiDescription\(scope\.userId, target\.id, edit\.next, edit\.previous\)/.test(upd), "the old text is kept with the new");
 check(/describeDescriptionEdit\(/.test(upd), "the AI is told exactly what changed, to pass on");
-check(/write-workspaces/.test(read("components/settings/mcp/McpGrantFields.tsx")) && /restore/i.test(/"garden:write-workspaces":[^\n]*/.exec(read("components/settings/mcp/McpGrantFields.tsx"))?.[0] ?? ""), "the grant screen says what it allows, and that the old text can be restored");
+check(/write-workspaces/.test(read("components/settings/mcp/mcp-permissions.ts")) && /restore/i.test(/"garden:write-workspaces":[^\n]*/.exec(read("components/settings/mcp/mcp-permissions.ts"))?.[0] ?? ""), "the grant screen says what it allows, and that the old text can be restored");
 check(!/Four open as tabs|four as tabs/.test(server), "the instructions an MCP client reads no longer say four items become tabs");
 
 // ── 8. A description the AI edited shows at once ─────────────────────────────

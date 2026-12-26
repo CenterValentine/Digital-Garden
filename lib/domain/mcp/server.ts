@@ -50,6 +50,10 @@ import {
   workspacesInput,
   updateWorkspaceInput,
   findClutterInput,
+  moveItemsInput,
+  renameItemsInput,
+  trashItemsInput,
+  restoreItemsInput,
   demoDataInput,
   demoSearchInput,
   demoWriteInput,
@@ -78,7 +82,7 @@ import {
 } from "./schemas";
 import { read, search, tree } from "./tools/read";
 import { deleteRows, insertRows, queryRows, updateRows } from "./tools/data";
-import { blockCatalogText, createFolder, insertBlock, updateBlock, uploadFile, writeCode, writeNote } from "./tools/files";
+import { blockTypeNames, createFolder, insertBlock, updateBlock, uploadFile, writeCode, writeNote } from "./tools/files";
 import { updateAiContext } from "./tools/context";
 import { changeColumns } from "./tools/schema";
 import { recordSitting } from "./tools/sitting";
@@ -91,6 +95,8 @@ import { recordPhase } from "./tools/phase";
 import { openForUser } from "./tools/open";
 import { listWorkspacesForAi, updateWorkspaceForAi } from "./tools/workspaces";
 import { findClutterForAi } from "./tools/clutter";
+import { moveItemsForAi, renameItemsForAi, restoreItemsForAi, trashItemsForAi } from "./tools/organize";
+import { tailorToolList } from "./tool-list";
 import { markAiActive } from "./open-inbox";
 import { recordAiPresence } from "./ai-presence";
 import type { AiPresenceAction } from "./ai-presence-pure";
@@ -111,17 +117,17 @@ import {
 export const SERVER_INFO = { name: "digital-garden", version: "1.0.0" } as const;
 
 export const SERVER_INSTRUCTIONS = `This is a user's Digital Garden: notes, folders, databases (tables with typed columns and rows), files, chats and Live Demos (websites — see the end).
-Find before you guess: garden_search (empty query + types lists what exists), garden_list_tree, then garden_read for one item. Databases: garden_read gives the schema and a preview; garden_query_rows pages rows — start from the index tier, narrow with columns/filters/view, follow nextCursor until it is null before claiming completeness. Rows are addressed by [8-hex handles].
-Writes need the token's capability and are named for their consent model: garden_insert_rows (partial on bad cells), garden_update_rows (all-or-nothing, expect is required), garden_delete_rows (the table's own policy decides; rows you inserted go without asking, the user's rows may need their confirmation — the result names any held rows and, when this client can't ask, gives an approval link to hand the user), garden_write_note (append by default; replace requires expectUpdatedAt and never approves a destructive rewrite), garden_write_code, garden_upload_file, garden_create_folder, garden_insert_block / garden_update_block (typed blocks by catalog), garden_update_ai_context (when a read says the context is stale), garden_change_columns (add / describe / options / move a database's columns — only when the user asks; plan first, then apply with the schema fingerprint), garden_rename_columns and garden_delete_columns (separate on purpose: only on the user's explicit request to rename or delete those columns), garden_open (only when the user asked to be shown something), garden_record_phase (after each phase of a charter run, so an interrupted run can be continued) and garden_record_sitting (once at the end of a charter run).
-Two writable text slots on every item: its NOTES (a note's body, or the notes panel of a database, folder, file or chat — garden_write_note with the item's id) and its AI CONTEXT (garden_update_ai_context). Notes are what the user reads; context is what agents read. A summary or write-up the user asks for goes in the notes unless they say "context" or "AI context"; then say in your reply that the context can be updated too. If the request names both, or you cannot tell which reader is meant, ask before writing.
-Leave any \`\`\`dg-block fences exactly as read. Never create at the garden root. Chats are a separate tool pair (garden_chats_search, garden_chat_read) and read-only.
-Research: a user's saved papers are ordinary items in their folders (often a link or a file); there are no paper-search, full-text or highlight tools here, and you cannot see what the user has open in the reader, so ask them to paste the passage or attach a screenshot. A research CLAIM is a row in the database named "Claims" in the SAME folder as the paper: Claim (the finding in the user's words), Status (an option label: To check, Supported, Disputed, Background), Source (the paper's content id), Quote (verbatim), Where (page or section), Annotation (the app's highlight id: leave it empty). To file one, find that folder's Claims table (garden_search or garden_list_tree), then garden_insert_rows with Status "To check"; only the user marks a claim Supported or Disputed. Never invent a differently shaped table: if the folder has none, tell the user to press Add to Claims on a highlight once, which creates it.
-Items marked CHARTER are the user's operating procedures for recurring tasks. When one is involved, read it with garden_read (its default read is the compiled procedure) and follow it — standing rules always, phases in order — rather than summarising it or improvising.
-Results that name an item end with "Open in the garden: <link>" (structuredContent.openUrl; lists give one openUrlTemplate). The first link is the way the user chose to open garden links (their desktop app, their browser, or a page that asks); the line names the other ways beside it (structuredContent.openUrls). Offer the first link by default. Present another when it serves the user better: they ask for the browser or the app, they are on a phone or have no desktop app, or a link did not open. After you create or change something, offer that link so the user can open it.
-Several items that belong together (to compare them, or the few content types of one project): don't hand over a link each. Call garden_open with id plus alongside and you get ONE link that opens them arranged in the user's workspace. The user's saved preference picks the arrangement (by default two items side by side, three or four a pane each, and five to thirteen spread evenly over four panes as tabs, nothing past thirteen: open the folder instead). Pass arrange only when they asked for a layout in the conversation: "side-by-side", "stacked" (one above the other) or "tabs". The link is the workspace's own address: /content?content=<id>&arrange=1&layout=dual-vertical (panes side by side) | dual-horizontal (stacked) | quad, with &tabs_top_left=<id,id> and tabs_top_right / tabs_bottom_left / tabs_bottom_right naming each pane's tabs; no layout means one pane of tabs. arrange=1 is what makes the workspace apply it over the user's saved layout (their other tabs stay), so a hand-written link without it will not arrange anything. Let garden_open build it. These links open in the browser workspace, not the desktop app, and arranging is the user's browser doing it: say it "should" open arranged, never that it did.
-Tidying: garden_find_clutter looks for what has drifted out of the user's folders (stale workspace tabs, orphan notes, likely duplicates, empty folders); start with its overview, open one kind, and OFFER a folder they already have as a home. It only reads: you cannot move, tag, sort or delete anything, so never say you did.
-Workspaces keep a user's work together: garden_workspaces lists their workspaces (and each one's description, which says what it is for) and the workbenches under them. When you show the user items, open related ones in the SAME workspace by passing workspaceId to garden_open (an id or exact name; "main" or nothing is Main). Pick by what each workspace is for, not by habit; if none fits, leave it out. A workspace you can't name opens in Main and the result says so; a workspace the user hid from AI is simply not listed. With the write-workspaces grant, garden_update_workspace rewrites one workspace's description, only when the user asked or agreed: it keeps the old text for them, and you tell them exactly what changed.
-n8n Flows (workflows the user authors in n8n's editor; find them with garden_search types ["workflow"]): garden_n8n_read gives the workflow JSON and its version; garden_n8n_edit changes it by ops with expectVersion (all or nothing; refused with the current copy if the user saved meanwhile) — read before you edit, change only what was asked, and keep the garden's Webhook trigger and DG callback steps; garden_n8n_runs shows recent runs' status and errors; garden_n8n_create starts a new flow in a folder. An active flow's edits are live at once — say so.
+Find before you guess: garden_search (empty query + types lists what exists), garden_list_tree, then garden_read for one item. For databases, garden_read gives the schema and garden_query_rows the rows: start from the index tier, narrow, and follow nextCursor until it is null before claiming completeness. Rows are addressed by [8-hex handles].
+You are shown only the tools the user granted this connection. If they ask for something no listed tool does, don't work around it: tell them which grant it needs (Write rows, Delete rows, Write files, Change columns, Rename & delete columns, Read chats, Edit workspace descriptions, Organize, Trash & restore, Live Demos, Run demo commands, n8n Flows, File issues) and to reconnect this app, or make a new token on Settings → MCP, with it ticked.
+Change the user's things only as they asked. Use garden_open (only when the user asked to be shown something). Never create at the garden root. Leave any \`\`\`dg-block fences exactly as read.
+Two writable text slots on every item: its NOTES (garden_write_note: a note's body, or the notes panel of a database, folder, file or chat) and its AI CONTEXT (garden_update_ai_context). Notes are what the user reads; context is what agents read. A summary or write-up the user asks for goes in the notes unless they say "context"; then mention that the context can be updated too. If you cannot tell which is meant, ask before writing.
+Items marked CHARTER are the user's operating procedures for recurring tasks. When one is involved, read it with garden_read (its default read is the compiled procedure) and follow it — standing rules always, phases in order — rather than summarising it or improvising. Report each phase with garden_record_phase and close the run once with garden_record_sitting.
+Results that name an item end with "Open in the garden: <link>" (structuredContent.openUrl; lists give one openUrlTemplate). After you create or change something, offer that link. The first link is the way the user chose to open garden links; the line names the others (structuredContent.openUrls). Present another when they ask for the browser or the app, are on a phone, or a link did not open.
+Several items that belong together: don't hand over a link each. Call garden_open with id plus alongside and you get ONE link that opens them arranged in the user's workspace. Let garden_open build it: the shape is /content?content=<id>&arrange=1&layout=dual-vertical (or dual-horizontal, quad) with &tabs_top_left=<id,id> and so on per pane, and a link without it will not arrange anything (arrange=1 is the marker). It opens in the browser, not the desktop app; say it "should" open arranged, never that it did.
+Workspaces keep a user's work together: garden_workspaces lists their workspaces and what each is for. Open related items in the SAME workspace by passing workspaceId to garden_open; if none fits, leave it out (Main). A workspace the user hid from AI is simply not listed.
+Tidying: garden_find_clutter looks for what has drifted out of the user's folders. It only reads. Changing where things live (garden_move_items, garden_rename_items, garden_trash_items, garden_restore_items) needs the user's request or their yes. Use the folders they already have, and say only what a result says was done.
+Research: saved papers are ordinary items in the user's folders; you can't search papers, read highlights or see what is open in the reader, so ask the user to paste the passage. A research CLAIM is a row in the database named "Claims" in the SAME folder as the paper: Claim (the finding in the user's words), Status (To check, Supported, Disputed, Background), Source (the paper's content id), Quote (verbatim), Where (page or section), Annotation (leave it empty). File one with garden_insert_rows and Status "To check"; only the user marks a claim Supported or Disputed. If the folder has no Claims table, tell the user to press Add to Claims on a highlight once, which creates it; never invent a differently shaped one.
+n8n Flows (workflows the user authors in n8n's editor; garden_search types ["workflow"]): garden_n8n_read before garden_n8n_edit, and keep the garden's Webhook trigger and DG callback steps. An active flow's edits are live at once — say so.
 If a tool fails twice with the same internal error, or a result contradicts what you just read, file it with garden_report_issue (never paste note content), then continue on a safer path.
 ${DEMO_SERVER_INSTRUCTIONS}`;
 
@@ -260,13 +266,15 @@ function requireCapability(s: Session, cap: Parameters<typeof hasCapability>[1],
 }
 
 export function createGardenMcpServer(server: McpServer): void {
+  tailorToolList(server);
+
   // ── find ──────────────────────────────────────────────────────────────
   server.registerTool(
     "garden_search",
     {
       title: "Search the garden",
       description:
-        "Search notes, folders, databases and files by title and indexed content, including text inside database rows (a row hit surfaces its table with the row's handle). Empty query + types lists the most recent items of those types — use that to see what exists before guessing names or ids.",
+        "Search notes, folders, databases and files by title and indexed content, database rows included (a row hit names its table and handle). Empty query + types lists the most recent items: use it to see what exists before guessing names or ids.",
       inputSchema: searchInput,
       annotations: READ,
     },
@@ -277,7 +285,8 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_list_tree",
     {
       title: "List folders and items",
-      description: "List the folder tree from a root (default: the token's roots), up to 3 levels, with each item's type, id and child count. Use it to choose where a new note belongs.",
+      description:
+        "List folders and items from a root (default: the token's roots), up to 3 levels, with type, id and child count. Use it to choose where a new note belongs.",
       inputSchema: listTreeInput,
       annotations: READ,
     },
@@ -289,7 +298,7 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Read one item",
       description:
-        'Read one item by id. Notes come back as markdown (the same text garden_write_note accepts) with any file links rewritten to 15-minute download URLs; databases as their schema plus a 25-row preview (add parts: ["profile"] for value distributions); folders as their AI context and contents; files as their extracted text plus a download URL, and an image file is attached as an image you can see. parts may add "images" (a note\'s images attached as images, up to 6), "backlinks" (what links here; chats only when backlinkTypes includes "conversation"), "outline" (headings and typed blocks with ids), and may omit "body". Every read includes the item\'s AI context and whether it is stale.',
+        "Read one item by id: a note as markdown (the text garden_write_note accepts; file links become 15-minute download URLs), a database as its schema plus a 25-row preview, a folder as its contents, a file as extracted text plus a download URL (an image is attached for you to see). Every read includes the item's AI context and whether it is stale.",
       inputSchema: readInput,
       annotations: READ,
       _meta: CARD_TOOL_META,
@@ -303,7 +312,8 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_item_status",
     {
       title: "Check an item for the card",
-      description: "Used by the garden's note card to show whether an item is still in the garden, in the trash or gone, with its current title and folder. Not for the model.",
+      description:
+        "For the garden's note card, not for the model: is this item still there, in the trash or gone?",
       inputSchema: itemStatusInput,
       annotations: READ,
       _meta: APP_ONLY_TOOL_META,
@@ -318,7 +328,7 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Revert an AI edit from its card",
       description:
-        "Used by the garden's edit review card to restore a note to the version before an AI edit, only if the note has not been changed since and the earlier version is still kept (one day). Not for the model.",
+        "For the garden's edit card, not for the model: restore a note to the version before an AI edit, if nothing changed since.",
       inputSchema: revertEditInput,
       annotations: WRITE,
       _meta: APP_ONLY_TOOL_META,
@@ -332,7 +342,7 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Query database rows",
       description:
-        'Read rows from a database. A PAGE call (filters, search, a saved view) answers "which rows" and returns the index tier (~65 tokens a row: title, a few columns, one linked title per relation). A FETCH call (rows: [handles] + columns: "all") returns every property of those rows. Results carry {returned, total, nextCursor}: keep paging until nextCursor is null before saying you read everything. relations: "handles" gives linked rows\' handles so you can fetch them from their table. groupBy returns counts instead of rows.',
+        "Read rows from a database. A PAGE call (filters, search or a saved view) returns the index tier, ~65 tokens a row. A FETCH call (rows: [handles] + columns: \"all\") returns every property of those rows. Results carry {returned, total, nextCursor}: keep paging until nextCursor is null before saying you read everything.",
       inputSchema: queryRowsInput,
       annotations: READ,
     },
@@ -343,7 +353,8 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_insert_rows",
     {
       title: "Insert database rows",
-      description: `Append up to 25 rows to a database. Partial on bad cells: rows are created without the rejected cells and the rejections are reported, so fix them with garden_update_rows. dedupeBy returns an existing row instead of inserting a duplicate. Relation cells link by the target rows' titles or handles. ${CELL_VALUE_LEGEND}`,
+      description:
+        `Append up to 25 rows. Partial on bad cells: the row is created without the rejected cells, which are reported so you can fix them with garden_update_rows. ${CELL_VALUE_LEGEND}`,
       inputSchema: insertRowsInput,
       annotations: WRITE,
     },
@@ -354,7 +365,8 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_update_rows",
     {
       title: "Update database rows",
-      description: `Change cells across up to 25 rows in ONE transaction, all-or-nothing. expect (the values you last read for the columns you change) is required: if a cell changed meanwhile, nothing is written and the current values come back. null clears a cell; a relation cell REPLACES that row's links. ${CELL_VALUE_LEGEND}`,
+      description:
+        `Change cells across up to 25 rows in ONE transaction, all-or-nothing. If a cell no longer holds the value in expect, nothing is written and the current values come back. null clears a cell; a relation cell REPLACES that row's links. Cell values: as in garden_insert_rows (dates YYYY-MM-DD, option labels, relation titles or [handles]; computed columns can't be written).`,
       inputSchema: updateRowsInput,
       annotations: WRITE,
     },
@@ -366,7 +378,7 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Delete database rows",
       description:
-        "Soft-delete up to 25 rows (the user can restore them from the grid's Undo). The database's owner sets its AI deletion policy: Ask me (default) — rows an assistant inserted (garden_insert_rows, or the in-app assistant) are deleted at once and the user is notified; the user's own rows need the user's confirmation, which is requested when this client can show one and otherwise by a link: the result names the held rows and gives you an approval link to hand the user (they approve in their own garden; it works once and lapses in 15 minutes), and when they tell you they have, call this tool again with exactly those held rows; Allowed — deleted at once and the user is notified; Never — refused. Give the reason in the user's words. Only delete rows the user named or clearly described.",
+        "Soft-delete up to 25 rows the user named or clearly described (they can Undo in the grid). The database's own AI deletion policy decides: rows an assistant inserted usually go at once; the user's own rows need their yes. If this client can't ask, the result names the held rows and gives an approval link to hand the user (works once, lapses in 15 minutes); when they say they approved, call again with exactly those held rows.",
       inputSchema: deleteRowsInput,
       annotations: DESTRUCTIVE,
     },
@@ -380,7 +392,8 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_change_columns",
     {
       title: "Change database columns",
-      description: `Change a database's columns (the database's owner only). ${USER_INITIATED_SCHEMA_RULE} add: new columns, each with a REQUIRED description (what goes in it, where its values come from); names the table already has are reported as already_present, never duplicated. describe: overwrite a column's description ("" clears it). options: add options to a select, multiSelect or status column. move: place a column after or before another. Anything you leave out is unchanged, and new columns go at the end. Two steps: mode "plan" (the default) writes nothing and returns each change as will_apply / already_present / unchanged / refused, plus the schema fingerprint — show the plan to the user; then mode "apply" with expectSchema set to that fingerprint. If the columns changed in between, apply writes nothing and returns a fresh plan. The apply result is the schema re-read from the database, with each change's outcome. A column's type can never change: to retype, add a new column and copy the values with garden_update_rows; deleting the old one is a separate, user-requested step. This tool CANNOT rename or delete a column — those are the separate tools garden_rename_columns and garden_delete_columns, which need their own grant and the user's explicit request. Columns the user PROTECTED are refused for every change.`,
+      description:
+        `Add columns (each with a REQUIRED description), rewrite column descriptions, add select options or move columns, in a database the user owns. ${USER_INITIATED_SCHEMA_RULE} Two steps: mode "plan" (default) writes nothing and returns each change's outcome plus the schema fingerprint; show the user, then mode "apply" with that fingerprint as expectSchema. Anything you leave out is unchanged. A column's type can never change: add a new column and copy the values with garden_update_rows. It can't rename or delete a column (garden_rename_columns and garden_delete_columns do, under their own grant), and columns the user PROTECTED are refused.`,
       inputSchema: changeColumnsInput,
       annotations: WRITE,
     },
@@ -393,7 +406,8 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_rename_columns",
     {
       title: "Rename database columns",
-      description: `Rename columns of a database you own — ONLY when the user explicitly asked to rename these columns; put their request, in their words, in userRequest. ${USER_INITIATED_SCHEMA_RULE} Never rename to tidy up, to match a convention, or as a step of another change. Refused: the primary column of a charter ledger and other SYSTEM columns, columns the user PROTECTED, and names the table already uses. Two steps: mode "plan" (default) writes nothing and returns the plan plus the schema fingerprint; mode "apply" with expectSchema writes it. Links made with the link picker follow a rename; hand-typed [[Table#Old name]] links do not — the result says so.`,
+      description:
+        `Rename columns of a database the user owns, ONLY when the user explicitly asked to rename these columns. ${USER_INITIATED_SCHEMA_RULE} Never rename to match a convention or as a step of another change. Refused: system columns, PROTECTED columns, and names already in use. Plan first, then apply with expectSchema. Links made with the link picker follow a rename; hand-typed [[Table#Old name]] links do not, and the result says so.`,
       inputSchema: renameColumnsInput,
       annotations: WRITE,
     },
@@ -404,7 +418,8 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_delete_columns",
     {
       title: "Delete database columns",
-      description: `Delete columns of a database you own — ONLY when the user explicitly asked to delete these columns; put their request, in their words, in userRequest. ${USER_INITIATED_SCHEMA_RULE} Never delete a column because it looks empty, redundant or unused — say so and let the user decide. A soft delete: the values are kept and the user can restore the column from the database's side panel (Deleted columns). Refused: the primary column, SYSTEM columns of a charter ledger, and columns the user PROTECTED. Two steps: mode "plan" (default) writes nothing; mode "apply" with expectSchema writes it.`,
+      description:
+        `Delete columns of a database the user owns, ONLY when the user explicitly asked to delete these columns. ${USER_INITIATED_SCHEMA_RULE} A soft delete: values are kept and the user can restore the column from the database's side panel. Refused: the primary column, system columns and PROTECTED columns. Plan first, then apply with expectSchema.`,
       inputSchema: deleteColumnsInput,
       annotations: DESTRUCTIVE,
     },
@@ -416,7 +431,7 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Record a charter sitting",
       description:
-        "Call ONCE at the end of a charter run to record the sitting on the charter's master ledger. It continues the quest with this label (or starts it), stamps the sitting, and ADDS this run's items (and tokens / cost, when you know them) on the server; Qualified is derived from the quest ledger's rows, never from what you report. Continue an existing quest — one matter is one quest, never one per item. Write the item rows themselves into the returned quest ledger with garden_insert_rows / garden_update_rows. Starting a NEW quest (or a charter's first master ledger) creates a table and needs the Write files grant; without it the refusal lists the quests you can continue.",
+        "Call ONCE at the end of a charter run to record the sitting on the charter's master ledger: it continues the quest with this label (or starts it) and adds this run's counts on the server. Write the item rows themselves into the returned quest ledger with garden_insert_rows / garden_update_rows. A NEW quest creates a table and needs the Write files grant; without it the refusal lists the quests you can continue.",
       inputSchema: recordSittingInput,
       annotations: WRITE,
     },
@@ -428,7 +443,7 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Report a charter phase",
       description:
-        "While you run a charter, call this as you reach and finish each phase (quest = the label garden_record_sitting will use; phase = its position starting at 1). It stores nothing but progress: if this chat stops, the next agent's read of the charter says where the run got to, so it can continue instead of starting over. An unfinished record lapses on its own. Still close the run with garden_record_sitting.",
+        "While you run a charter, call this as you reach and finish each phase. It stores only progress: if this chat stops, the next agent's read of the charter says where to continue. Still close the run with garden_record_sitting.",
       inputSchema: recordPhaseInput,
       annotations: WRITE,
     },
@@ -440,7 +455,7 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Show the user an item in their garden",
       description:
-        "Ask the user's garden to open an item for them (id from garden_search, garden_list_tree or a result). The user decides how it behaves in Settings → Links & Desktop: Off (you are told to give them the link instead), Ask (their garden asks first) or Always. It only reaches a garden window that is open and in use; otherwise you are told, and should give the user the link. The result says what was sent, never that the item opened — you cannot see that. Don't use it for every answer: only when the user asked to be shown something. With alongside (other item ids that belong with this one, e.g. to compare them or for one project), it instead returns ONE link that opens them all arranged in the workspace, laid out by the user's saved preference (Settings → Links & Desktop → Arrange related items); nothing is sent to their open window.",
+        "Ask the user's garden to open an item for them, only when the user asked to be shown something. Their setting decides whether it opens, asks first, or is off; if no garden window is in use, give them the link instead. The result says what was sent, never that the item opened — you cannot see that. With alongside, it returns ONE link that opens the items arranged together, and sends nothing to their window.",
       inputSchema: openInput,
       annotations: OPEN,
     },
@@ -452,7 +467,7 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "List the user's workspaces",
       description:
-        "List the user's workspaces and workbenches with what each is for (its description), so you can open related items in the same workspace: pass an id or exact name from here as workspaceId to garden_open. Main is addressed as \"main\". A workspace the user hid from AI is not listed. A workbench is a folder's own lightweight workspace. This only reads; it opens nothing.",
+        "List the user's workspaces and workbenches (a folder's own lightweight workspace) with what each is for. Pass an id or exact name from here as workspaceId to garden_open. Workspaces the user hid from AI are not listed.",
       inputSchema: workspacesInput,
       annotations: READ,
     },
@@ -464,11 +479,63 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Find what has drifted out of the user's folders",
       description:
-        "Look for clutter in the user's garden: stale workspace tabs (kind \"stale_tabs\": items sitting in a workspace for days without being edited — there is no view history, so say 'not edited', never 'unread'), orphan notes (\"orphans\": top-level notes with no folder, no links to them, no tags and no shortcut), likely duplicates (\"duplicates\": the same visible text, or the same title in one folder) and empty folders (\"empty_folders\"). Start with the default kind \"overview\" (counts for all four, a few names each), then open one kind. Results are ranked and paged: the reply says 'showing a–b of N'; read on with offset, and narrow with days, folder or workspace instead of reading everything. This only looks — nothing is moved, tagged or deleted, and you must not say it was. Tell the user what you found and offer a folder they ALREADY have as a home; never invent folders, tags or categories. Workspaces the user hid from AI are not included.",
+        "Look for what has drifted out of the user's folders: stale workspace tabs (there is no view history, so say 'not edited', never 'unread'), top-level notes nothing points to, likely duplicates and empty folders. Start with the overview, then open one kind; read on with offset, or narrow. This only looks: nothing is moved or deleted, and you must not say it was. Offer a folder they ALREADY have as a home; never invent folders, tags or categories.",
       inputSchema: findClutterInput,
       annotations: READ,
     },
     withSession(async (s, args) => findClutterForAi(s.scope, args))
+  );
+
+  // ── organizing writes (ORGANIZING-TOOLS-PLAN) ─────────────────────────
+  server.registerTool(
+    "garden_move_items",
+    {
+      title: "Move or reorder items",
+      description:
+        "Move any items into a folder the user ALREADY has, or reorder them in place (leave out to, give after). Only when the user asked or agreed; never create a folder just to tidy. A folder moves with everything in it. If one item can't be moved, nothing is. When you chose the destinations, or there are more than a few items, call mode \"plan\" first and show the user the from → to list. The result gives the calls that undo it.",
+      inputSchema: moveItemsInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:organize", "move items") ?? moveItemsForAi(s.scope, s.principal, args))
+  );
+
+  server.registerTool(
+    "garden_rename_items",
+    {
+      title: "Rename items or folders",
+      description:
+        "Change the title of any items; contents are untouched. Only when the user asked or agreed, never as a side effect of editing. If one title can't be used, nothing is renamed. For a database's columns use garden_rename_columns.",
+      inputSchema: renameItemsInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:organize", "rename items") ?? renameItemsForAi(s.scope, s.principal, args))
+  );
+
+  server.registerTool(
+    "garden_trash_items",
+    {
+      title: "Move items to the trash",
+      description:
+        "Move items the user named or clearly described to the trash, folders with everything in them. The trash is how the garden archives and deletes: kept 30 days, restorable, never emptied by you. The user confirms every request: in a form, or through an approval link you hand them (works once, lapses in 15 minutes); when they say they approved, call again with exactly the same items. For rows use garden_delete_rows.",
+      inputSchema: trashItemsInput,
+      annotations: DESTRUCTIVE,
+    },
+    withSession(async (s, args, ctx) =>
+      requireCapability(s, "garden:trash", "move items to the trash")
+        ?? trashItemsForAi(s.scope, s.principal, args, ctx, { canElicit: clientCanElicit(server, ctx) })
+    )
+  );
+
+  server.registerTool(
+    "garden_restore_items",
+    {
+      title: "Restore items from the trash",
+      description:
+        "With items: put back what the user asked for, where it was. Without: list the trash, newest first, with ids and days left.",
+      inputSchema: restoreItemsInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:trash", "restore items") ?? restoreItemsForAi(s.scope, s.principal, args))
   );
 
   server.registerTool(
@@ -476,7 +543,7 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Rewrite a workspace's description",
       description:
-        "Rewrite one workspace's description (the line that says what it is for, which you and other AI read to keep related items together). Call it ONLY when the user asked for it or agreed to your suggestion. The old text is kept and the user can restore it in Workspace settings, but tell them exactly what you changed. Keep it a short label. A workspace the user hid from AI, or one whose description is longer than garden_workspaces shows you, can't be edited here.",
+        "Rewrite the short label that says what one workspace is for. ONLY when the user asked for it or agreed. The old text is kept for them, but tell them exactly what you changed. Refused for a workspace hidden from AI, or one whose description is longer than garden_workspaces shows you.",
       inputSchema: updateWorkspaceInput,
       annotations: WRITE,
     },
@@ -488,7 +555,8 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_demo_files",
     {
       title: "List a Live Demo's files",
-      description: "List a Live Demo's site files by path (kind, size, updatedAt), what isn't published, anything blocking publishing, and its status and address.",
+      description:
+        "List a Live Demo's site files (path, kind, size, updatedAt), what isn't published or blocks publishing, its status and address, and how to work on it.",
       inputSchema: demoFilesInput,
       annotations: READ,
     },
@@ -499,7 +567,8 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_demo_read",
     {
       title: "Read a Live Demo file",
-      description: "Read one of a Live Demo's text files by path, with line numbers; offset/limit read a large file in parts. The updatedAt it returns is what garden_demo_edit and garden_demo_write need.",
+      description:
+        "Read one of a Live Demo's text files with line numbers. Its updatedAt is what garden_demo_edit and garden_demo_write need.",
       inputSchema: demoReadInput,
       annotations: READ,
     },
@@ -521,7 +590,8 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_demo_render",
     {
       title: "See a Live Demo's draft",
-      description: "Open the demo's DRAFT in a headless browser at desktop, tablet or phone width and get a screenshot plus console errors and failed requests. Use it after changes to check what you built before publishing. If no render service is reachable it runs garden_demo_check instead and says so.",
+      description:
+        "Open the demo's DRAFT in a headless browser: a screenshot plus console errors and failed requests. Use it after changes, before publishing.",
       inputSchema: demoRenderInput,
       annotations: READ,
     },
@@ -532,7 +602,8 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_demo_check",
     {
       title: "Check a Live Demo's files",
-      description: "A browser-free check of the draft's files: stylesheets, scripts and images that are referenced but missing, links to pages that don't exist, and pages without a <title> or viewport tag. Fast and always available; it can't see layout or script errors.",
+      description:
+        "A quick browser-free check of the draft: missing stylesheets, scripts and images, links to pages that don't exist, pages without a <title> or viewport tag. It can't see layout or script errors.",
       inputSchema: demoCheckInput,
       annotations: READ,
     },
@@ -543,7 +614,8 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_demo_edit",
     {
       title: "Edit a Live Demo file",
-      description: "Patch one text file with exact-text replacements (each oldText must occur exactly once; all or nothing). Pass the updatedAt from your last garden_demo_read; refused if the file changed since. Prefer this to rewriting whole files.",
+      description:
+        "Patch one text file with exact-text replacements, all or nothing. Prefer this to rewriting whole files.",
       inputSchema: demoEditInput,
       annotations: WRITE,
     },
@@ -554,7 +626,8 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_demo_write",
     {
       title: "Write Live Demo files",
-      description: "Create text files by path (folders are created as needed), or replace a whole file (needs its updatedAt). HTML files become pages; everything else a code file. Binary files (images, fonts) go through garden_upload_file into the demo.",
+      description:
+        "Create text files by path, or replace whole ones (needs their updatedAt). Binary files (images, fonts) go through garden_upload_file into the demo.",
       inputSchema: demoWriteInput,
       annotations: WRITE,
     },
@@ -576,7 +649,8 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_demo_create",
     {
       title: "Create a Live Demo",
-      description: "Start a website: use this whenever the user asks for a website, web page, landing page, mockup or prototype. Creates a Live Demo as a DRAFT (with index.html and styles.css unless starter is false) in the folder where they keep such work (garden_list_tree), never inside another Live Demo. Then write the site with garden_demo_write / garden_demo_edit and check it with garden_demo_render. The user previews the draft in the garden; nothing is public until garden_demo_publish.",
+      description:
+        "Start a website: use this whenever the user asks for a website, web page, landing page, mockup or prototype. Creates a DRAFT in the folder where they keep such work (garden_list_tree). Then write it with garden_demo_write / garden_demo_edit and check it with garden_demo_render. Nothing is public until garden_demo_publish.",
       inputSchema: demoCreateInput,
       annotations: WRITE,
     },
@@ -587,7 +661,8 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_demo_publish",
     {
       title: "Publish a Live Demo",
-      description: "publish (checks run first: a missing index.html or an API key in a file blocks it), unpublish, extend the expiry, report status, or switch toolchain mode on/off (a demo with a package.json build script publishes a BUILD). Publishing makes the site public at its address until it expires.",
+      description:
+        "Publish the demo (checks run first: a missing index.html or an API key in a file blocks it), unpublish, extend the expiry, report status, or switch toolchain mode. Publishing makes the site public at its address until it expires.",
       inputSchema: demoPublishInput,
       annotations: WRITE,
     },
@@ -599,7 +674,7 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Manage a Live Demo's databases",
       description:
-        "The backend data of a Live Demo. list shows the demo's databases, their saved seeds, and how its garden.actions.json resolves (the actions a page calls with dg.call). create makes a database INSIDE the demo; clear, save-seed, reset (back to the saved seed, e.g. between pitches) and delete (to the trash) work only on databases inside this demo — never on any other database. Rows themselves: garden_query_rows / garden_insert_rows.",
+        "The backend data of a Live Demo: its databases, their saved seeds, and how its garden.actions.json resolves. It works only on databases inside this demo. Rows themselves: garden_query_rows / garden_insert_rows.",
       inputSchema: demoDataInput,
       annotations: DESTRUCTIVE,
     },
@@ -611,7 +686,7 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Run a command in a Live Demo's cloud workspace",
       description:
-        "For toolchain demos when NO desktop is available (on a Mac, run commands in the demo's Finder folder and publish with the `garden` command instead). Runs a shell command (npm install, npm run build) in a paid cloud workspace holding the demo's files; changed sources are saved back to the garden after it. publish: true publishes the build output; serve: true runs the dev server so the garden's draft shows it live; stop: true pauses it. Starts on first use and pauses itself after 5 idle minutes.",
+        "For toolchain demos when NO desktop is available (on a Mac, run commands in the demo's Finder folder and publish with the `garden` command). Runs a shell command in a PAID cloud workspace holding the demo's files and saves changed sources back. It pauses itself after 5 idle minutes.",
       inputSchema: demoRunInput,
       annotations: WRITE,
     },
@@ -630,7 +705,7 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Ask for an npm package for a Live Demo",
       description:
-        "Demos may use only packages on the garden's trusted list (publish and the cloud workspace refuse others). For a package not on it, ask here with the demo and a reason. Type declarations and very established packages may be trusted at once; otherwise it waits for the owner and they get an email. Don't poll: later demo tool results start with a 'Dependency requests:' line once it's decided. A denial carries the owner's reason — pick another package rather than asking again.",
+        "Demos may use only packages on the garden's trusted list. Ask here for one that isn't. Some are trusted at once; otherwise it waits for the owner, who gets an email. Don't poll: later demo results start with a 'Dependency requests:' line once it's decided. After a denial pick another package.",
       inputSchema: dependencyRequestInput,
       annotations: WRITE,
     },
@@ -642,7 +717,7 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Check a demo dependency",
       description:
-        "Is an npm package trusted for Live Demos, denied (with the owner's reason) or waiting? Omit name for your recent requests. Use it when the user says they approved something.",
+        "Is an npm package trusted for Live Demos, denied (with the reason) or waiting? Use it when the user says they approved something.",
       inputSchema: dependencyStatusInput,
       annotations: READ,
     },
@@ -656,7 +731,7 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Read an n8n Flow",
       description:
-        "Read an n8n Flow's workflow: an outline (nodes and wires), the full n8n JSON (or just the nodes you name), whether it's active, and its version — which garden_n8n_edit needs. Large flows return the outline; then ask for nodes by name.",
+        "Read an n8n Flow: its outline (nodes and wires), its n8n JSON, whether it's active, and the version garden_n8n_edit needs. A large flow returns the outline; then ask for nodes by name.",
       inputSchema: n8nReadInput,
       annotations: READ,
     },
@@ -668,7 +743,7 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Edit an n8n Flow",
       description:
-        "Change an n8n Flow authored in n8n: add, update, rename or remove nodes, wire or unwire them, rename the workflow or set its settings — or replace it whole. Ops apply in order to one copy and save once, all or nothing, only if the flow still has expectVersion; otherwise nothing is saved and the current outline comes back. Make only the changes the user asked for. The garden's Webhook trigger must stay (Run starts the flow through it) and a DG callback step should finish the run. An active flow's changes are live at once. Credentials are referenced by id ({type: {id, name}}); this tool can't create or read credential secrets — the user adds those in n8n.",
+        "Change an n8n Flow by ops applied in order and saved once, all or nothing, only if it still has expectVersion. Make only the changes the user asked for. The garden's Webhook trigger must stay (Run starts the flow through it) and a DG callback step should finish the run. An active flow's changes are live at once. Credentials are referenced by id; the user adds the secrets in n8n.",
       inputSchema: n8nEditInput,
       annotations: WRITE,
     },
@@ -680,7 +755,7 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Create an n8n Flow",
       description:
-        "Create a new n8n Flow in a folder: an n8n workflow in the user's own n8n account, starting with the garden's starter nodes (a Webhook the garden's Run calls, and steps that report back), plus its item in the file tree. Then build it with garden_n8n_edit. Only when the user asks for a new flow.",
+        "Create an n8n workflow in the user's own n8n account, with the garden's starter nodes, plus its item in the file tree. Then build it with garden_n8n_edit. Only when the user asks for a new flow.",
       inputSchema: n8nCreateInput,
       annotations: WRITE,
     },
@@ -691,7 +766,8 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_n8n_runs",
     {
       title: "See an n8n Flow's recent runs",
-      description: "Recent runs of an n8n Flow, newest first: status, start time, the last node reached, and error messages by node. Node output data isn't returned. Use it to check a change worked, or to find why a run failed.",
+      description:
+        "Recent runs of an n8n Flow, newest first: status, start time, last node reached and errors by node (no output data). Use it to check a change worked or why a run failed.",
       inputSchema: n8nRunsInput,
       annotations: READ,
     },
@@ -704,7 +780,7 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Write a note",
       description:
-        "Create a note (omit id; give title and parentId — never the garden root, use garden_list_tree to choose) or write to an existing item. With a note's id this writes the note; with a database, folder, file or chat id it writes that item's notes panel (\"Add notes\" in the app) — the place a summary the USER asked for belongs, where they will read it. AI context is a different slot (garden_update_ai_context). mode append (default) adds markdown at the end and can never lose content. mode replace rewrites the whole document, requires expectUpdatedAt from your last read, and is refused if it would destroy most of it. Leave any ```dg-block fences you read exactly as they were.",
+        "Create a note (omit id; give title and parentId, never the garden root) or write to an existing item: a note's body, or the notes panel of a database, folder, file or chat, which is where a summary the USER asked for belongs. AI context is a different slot (garden_update_ai_context). Append can never lose content; replace is refused if it would destroy most of the note.",
       inputSchema: writeNoteInput,
       annotations: WRITE,
       _meta: CARD_TOOL_META,
@@ -716,7 +792,8 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_write_code",
     {
       title: "Write a code file",
-      description: "Create a code node (parentId, title, language, code) or overwrite one (id, code, expectUpdatedAt from your last read). Not for websites: a web page, mockup or prototype is a Live Demo (garden_demo_create, then garden_demo_write), which holds the site's code and previews it.",
+      description:
+        "Create a code file (parentId, title, language, code) or overwrite one (id, code, expectUpdatedAt). Not for websites: a web page, mockup or prototype is a Live Demo (garden_demo_create).",
       inputSchema: writeCodeInput,
       annotations: WRITE,
     },
@@ -728,7 +805,7 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Upload a file",
       description:
-        "Store a file in a folder: base64 for bytes you generated (max 2 MB decoded), or sourceUrl for anything already hosted (the server fetches it, max 25 MB). overwriteContentId replaces an existing file's bytes in place. Text is extracted for search where the format allows. Images and fonts for a Live Demo go here (parentId = a folder inside the demo); a web page you wrote does not — that's a Live Demo (garden_demo_create, garden_demo_write).",
+        "Store a file in a folder, from base64 you generated or a sourceUrl the server fetches (max 25 MB). Images and fonts for a Live Demo go here (parentId = a folder inside the demo); a web page you wrote does not — that's a Live Demo (garden_demo_create).",
       inputSchema: uploadFileInput,
       annotations: WRITE,
       _meta: CARD_TOOL_META,
@@ -752,7 +829,8 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_insert_block",
     {
       title: "Insert a typed block",
-      description: `Insert a rich block (hero, pricing card, timeline, columns, callout…) into a note by catalog type, with attrs validated against the block's schema. Append by default, or after a block id from garden_read parts: ["outline"]. Blocks that stack children (accordion, cardPanel, listContainer) accept markdown in content.\n\n${blockCatalogText()}`,
+      description:
+        `Insert a rich block into a note. FIRST call it with only blockType: that inserts nothing and returns the block's purpose and exact attributes. Prefer plain markdown (garden_write_note) unless the user wants the block. Types: ${blockTypeNames()}.`,
       inputSchema: insertBlockInput,
       annotations: WRITE,
     },
@@ -776,7 +854,7 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Update AI context",
       description:
-        'Write a node\'s AI context — the standing description the garden\'s assistant and other agents read first. It is NOT the item\'s notes: a summary the user asked to read goes in the notes via garden_write_note; write context when the user says "context" or "AI context", or when a read reports it stale, and otherwise offer it. Writable: sections.summary (required), sections.structure, sections.signals (kept only when the node\'s context mode is Enhanced; garden_read shows the mode), and oneLiner. Anything else you send is reported back under "dropped" with the reason, not stored. Use it when garden_read reports the context as stale after you have read the whole item. merge (default) updates the keys you give; replace rewrites. Opted-out nodes refuse.',
+        "Write an item's AI context, the standing description agents read first (NOT its notes: a summary the user will read goes there, via garden_write_note). Write it when the user says \"context\", or when garden_read reports it stale and you have read the whole item; otherwise offer it. Opted-out items refuse.",
       inputSchema: updateAiContextInput,
       annotations: WRITE,
     },
@@ -803,7 +881,8 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_chats_search",
     {
       title: "Find chats",
-      description: "Find the user's past assistant chats by words in their titles or messages, by the content they were about (about: a content id), or by recency. Returns chat ids for garden_chat_read.",
+      description:
+        "Find the user's past assistant chats by words, by the content they were about, or by recency.",
       inputSchema: chatsSearchInput,
       annotations: READ,
     },
@@ -819,7 +898,8 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_chat_read",
     {
       title: "Read a chat",
-      description: 'Read a chat transcript (last 40 messages by default). parts may add "associations" (what it was about), "outputs" (what it produced) and "diagnostics" (per assistant turn: model, finish reason, steps, tool count, tokens, flags — what the owner reads when a turn goes wrong).',
+      description:
+        "Read a chat transcript (last 40 messages by default).",
       inputSchema: chatReadInput,
       annotations: READ,
     },
@@ -839,7 +919,7 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Report a bug or request a feature",
       description:
-        "File a bug, feature request or small change against the garden's public repository on the user's behalf. Use it when a garden tool fails twice with the same internal error or a result contradicts what you just read. Never paste the user's note content; describe the tool, inputs' shape and the errorId.",
+        "File a bug, feature request or small change on the garden's public repository. Use it when a garden tool fails twice with the same internal error or a result contradicts what you just read. Never paste note content; describe the tool, the inputs' shape and the errorId.",
       inputSchema: reportIssueInput,
       annotations: { ...WRITE, openWorldHint: true },
     },

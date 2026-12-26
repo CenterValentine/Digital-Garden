@@ -1,13 +1,13 @@
 ---
-last_updated: 2026-12-19
-status: slice 1 (hygiene reads) built; writes designed, not built
+last_updated: 2026-12-26
+status: hygiene reads built (#374); move, rename, trash and restore built for MCP; in-app writes, tag and sort designed, not built
 audience: contributors and AI assistants
 ---
 
 # Organizing tools — a structure family for the AI
 
-The AI (in-app chat and MCP) can create folders and shortcuts and rename notes. It cannot move, tag, sort or
-pin anything, and it had no way to *find* clutter. This plan adds a new tool family, **`organizing`**, in two
+When this plan was written the AI could create folders and shortcuts, and only the in-app chat could rename
+(`rename_note`; MCP never had a rename). Neither could move, tag, sort or pin anything, or *find* clutter. This plan adds a new tool family, **`organizing`**, in two
 steps: hygiene **reads** first (built in this PR), structure **writes** later (designed here, each behind its
 own consent, receipt and undo).
 
@@ -42,7 +42,11 @@ It is deliberately a different sphere from the `workspaces` family
 | Tool (in-app / MCP) | Kind | Status | Consent | Receipt / undo |
 |---|---|---|---|---|
 | `find_clutter` / `garden_find_clutter` | read | **built** | none (the read grant) | n/a |
-| `move_items` / `garden_move_items` | write | designed | in-app approval card; MCP `garden:organize` | before/after parent, undoable |
+| `garden_move_items` (move **and** reorder; `mode: "plan"` previews) | write | **built (MCP)** | `garden:organize` | from → to, with the calls that undo it |
+| `garden_rename_items` | write | **built (MCP)** | `garden:organize` | old → new title |
+| `garden_trash_items` | write | **built (MCP)** | `garden:trash` + the user's yes on every request | restorable for 30 days |
+| `garden_restore_items` (no ids = list the trash) | write | **built (MCP)** | `garden:trash` | n/a |
+| `move_items` (in-app chat) | write | designed | in-app approval card | same service, `organize-service.ts` |
 | `tag_items`, `untag_items` / `garden_tag_items` | write | designed | same | before/after tag set, undoable |
 | `sort_folder` / `garden_sort_folder` | write | designed | same | previous order + previous kept sort, undoable |
 | `pin_tab` (a workspace tab) | write | **blocked: see Findings** | same | previous state |
@@ -88,7 +92,34 @@ dispatches per kind).
 - Gate `pnpm organizing:check` (104 checks, in `build`; 59 mutants killed) and a hardening of
   `pnpm workspace:ai:check` (see Findings).
 
-## The writes (designed; not built)
+## The MCP writes, as built (2026-12-26)
+
+Judged and applied in `lib/domain/organizing/organize-service.ts`; exposed by `lib/domain/mcp/tools/organize.ts`.
+Every change goes through the service the tree and Finder already use (`moveContent`, `renameContent`,
+`trashContent`, `restoreTrashItem`).
+
+- **Four tools, not six.** An assistant's own proposal was `garden_move`, `_rename`, `_reorder`, `_archive`,
+  `_restore` and `_move_preview`. A reorder is a move inside one parent and a preview is `mode: "plan"` (the column
+  tools' pattern), so both are arguments: every tool schema is sent, and paid for, on every request.
+- **"Archive" is the trash.** The garden has no separate archived state, and adding one would be a parallel structure.
+- **Trash is its own grant, and always asks.** The 2026-12-19 decision (one `garden:organize`) covered move, tag, sort
+  and pin. Deletes are isolated everywhere else in this server, so trash and restore are `garden:trash`. The user
+  confirms in a form, or on `/approve/<id>` when the client can't show one. The approval is bound to every id that
+  would go, so a note added to the folder afterwards needs a new yes.
+- **All or nothing at judgement.** One refused item and nothing changes; a failure while writing is reported per item.
+- **Undo is a replay, not a tool.** The receipt carries the exact `garden_move_items` calls that restore the old
+  places. This replaces the app-only `garden_undo_organizing` below for MCP: ChatGPT and Claude Code have no card to
+  put a button on, and the inverse of a move is a move under the same grant. A kept sort that a manual reorder
+  turned off is not turned back on, and the receipt says so.
+- **Refused on purpose:** anything in, or into, a Live Demo (its files can be public; `garden_demo_*` has its own
+  grant); referenced items (they belong to a note or database); a scoped token's own root, and the top level for a
+  scoped token; trashing chats.
+- **Known limits.** Restoring brings back what was *inside* an item. Items *attached* to it (a charter's ledgers)
+  stay in the trash as their own entries, as in the app; the result names them. A Google Drive file's Drive copy
+  keeps its old name, because that rename needs the browser's session.
+- `pnpm organizing:check` and `pnpm mcp:approvals:check` pin this; `pnpm organizing:smoke` runs it on a local database.
+
+## The remaining writes (designed; not built)
 
 All writes share one shape so the family stays tame and auditable.
 
@@ -133,7 +164,7 @@ All writes share one shape so the family stays tame and auditable.
 
 One grant, **`garden:organize`**: "Move, tag and sort your items — into folders and tags you already have, when
 you ask. Every change comes back as a receipt you can undo." Added to `MCP_CAPABILITIES` (never to
-`DEFAULT_MCP_CAPABILITIES`), labelled in `McpGrantFields.tsx`, mapped in `validate-mcp-surface.ts`, checked at
+`DEFAULT_MCP_CAPABILITIES`), labelled in `mcp-permissions.ts`, mapped in `validate-mcp-surface.ts`, checked at
 call time with `requireCapability`. Every tool is listed regardless of grant (house rule). A `garden:organize`
 token cannot do anything the in-app AI could not do with approval.
 

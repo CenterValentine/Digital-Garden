@@ -4,8 +4,8 @@ import "server-only";
  * `garden_find_clutter`: what has drifted out of the user's folders — stale
  * workspace tabs, orphan notes, likely duplicates, empty folders. READ-ONLY, and
  * it needs only the read grant every token has: it moves, tags and deletes
- * nothing, so there is no new consent to ask for. (The structure WRITES that
- * follow it will be their own grant, `garden:organize` — ORGANIZING-TOOLS-PLAN.md.)
+ * nothing, so there is no new consent to ask for. (The structure WRITES
+ * are `organize.ts`, behind their own grants — ORGANIZING-TOOLS-PLAN.md.)
  *
  * Everything is `runHygiene`, the same function the in-app `find_clutter` calls.
  * This file adds only the token's REACH: the folders it may read and the

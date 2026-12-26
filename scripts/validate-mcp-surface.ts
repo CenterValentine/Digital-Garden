@@ -24,6 +24,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
 import * as schemas from "../lib/domain/mcp/schemas";
+import { READ_TOOLS as UNGRANTED_TOOLS, TOOL_GRANTS } from "../lib/domain/mcp/tool-grants";
 
 let failures = 0;
 function check(ok: boolean, message: string): void {
@@ -86,6 +87,11 @@ const WRITE_TOOLS: Record<string, string> = {
   garden_update_ai_context: "garden:write-files",
   garden_change_columns: "garden:write-schema",
   garden_update_workspace: "garden:write-workspaces",
+  garden_move_items: "garden:organize",
+  garden_rename_items: "garden:organize",
+  // Isolated from organizing: a token that may tidy cannot throw anything away.
+  garden_trash_items: "garden:trash",
+  garden_restore_items: "garden:trash",
   garden_rename_columns: "garden:rename-delete-columns",
   garden_delete_columns: "garden:rename-delete-columns",
   garden_record_sitting: "garden:write-rows",
@@ -137,9 +143,22 @@ for (const name of UI_TOOLS) {
   check(!/requireCapability\(/.test(block), `registration: ${name} needs no write capability`);
 }
 check(/annotations: DESTRUCTIVE/.test(toolBlock("garden_delete_rows") ?? ""), "registration: garden_delete_rows is marked destructive");
+check(/annotations: DESTRUCTIVE/.test(toolBlock("garden_trash_items") ?? ""), "registration: garden_trash_items is marked destructive");
 for (const name of ["garden_chats_search", "garden_chat_read"]) {
   check(/requireCapability\(s, "garden:read-chats"/.test(toolBlock(name) ?? ""), `registration: ${name} checks garden:read-chats`);
 }
+// The listing hides tools a token can't run (tool-grants.ts). Table and check must
+// name the same grants: a grant missing from the table lists a tool that always
+// refuses; an extra one hides a tool the token could use.
+const registered = [...server.matchAll(/registerTool\(\s*"([a-z0-9_]+)",/g)].map((m) => m[1]);
+check(registered.length >= 50, `grants: found the registrations (${registered.length})`);
+for (const name of registered) {
+  const checked = [...(toolBlock(name) ?? "").matchAll(/requireCapability\(s, "(garden:[a-z-]+)"/g)].map((m) => m[1]).sort();
+  check(JSON.stringify(checked) === JSON.stringify([...(TOOL_GRANTS[name] ?? [])].sort()), `grants: ${name} is listed for the grants it checks (checks ${checked.join(", ") || "none"}; table says ${(TOOL_GRANTS[name] ?? []).join(", ") || "none"})`);
+}
+const ungranted = registered.filter((name) => !(name in TOOL_GRANTS)).sort();
+check(JSON.stringify(ungranted) === JSON.stringify([...UNGRANTED_TOOLS].sort()), `grants: READ_TOOLS is exactly the tools that need no grant (registered: ${ungranted.join(", ")})`);
+for (const name of Object.keys(TOOL_GRANTS)) check(registered.includes(name), `grants: ${name} in the table is a registered tool`);
 check(/SERVER_INSTRUCTIONS = `[\s\S]*garden_report_issue[\s\S]*`/.test(server), "registration: the instructions name garden_report_issue");
 check(/SERVER_INSTRUCTIONS = `[\s\S]*dg-block[\s\S]*`/.test(server), "registration: the instructions carry the fence rule");
 for (const template of ["garden://note/{id}", "garden://file/{id}", "garden://database/{id}", "garden://database/{id}/view/{viewId}", "garden://row/{tableId}/{rowId}"]) {

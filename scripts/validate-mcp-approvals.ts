@@ -93,14 +93,13 @@ check([...ids].every((id) => id.length === 24 && isApprovalId(id)), "an id is 24
 for (const bad of ["", "short", "x".repeat(23), "x".repeat(25), `${"a".repeat(23)}/`, `${"a".repeat(23)}:`, `${"a".repeat(23)}*`, `${"a".repeat(23)} `, "../../etc/passwd-aaaaaaa", `${"a".repeat(23)}\n`, 12345, null, undefined, {}]) {
   check(!isApprovalId(bad), `isApprovalId refuses ${JSON.stringify(bad)}`);
 }
-check(JSON.stringify(APPROVAL_KINDS) === JSON.stringify(["delete-rows"]), "the only approvable action is deleting the user's own rows");
+check(JSON.stringify(APPROVAL_KINDS) === JSON.stringify(["delete-rows", "trash-items"]), "exactly two actions can be approved: deleting the user's own rows, and moving their items to the trash");
 
 // ── 2. Binding ───────────────────────────────────────────────────────────────
 check(subjectHash("delete-rows", ["a", "b", "c"]) === subjectHash("delete-rows", ["c", "a", "b"]), "the subject is the SET of ids, not their order");
 check(subjectHash("delete-rows", ["a", "b"]) !== subjectHash("delete-rows", ["a", "b", "c"]), "one more row is a different subject");
 check(subjectHash("delete-rows", ["a", "b"]) !== subjectHash("delete-rows", ["a"]), "one fewer row is a different subject");
-// Only one kind exists today; these pin that the kind is part of the binding for the day a second one does.
-const OTHER_KIND = "revoke-token" as unknown as ApprovalKind;
+const OTHER_KIND: ApprovalKind = "trash-items";
 check(subjectHash("delete-rows", ["a", "b"]) !== subjectHash(OTHER_KIND, ["a", "b"]), "the same ids under another kind of action are a different subject");
 check(subjectHash("delete-rows", ["db1", "a"]) !== subjectHash("delete-rows", ["db2", "a"]), "the same row under another database is a different subject");
 check(/^[0-9a-f]{32}$/.test(subjectHash("delete-rows", ["a"])), "the subject hash is 32 hex characters");
@@ -154,6 +153,8 @@ check(base({ client: "   " }).client === "An AI" && base({ reason: undefined }).
 check(base({ openId: undefined }).openId === undefined && base().openId === DB, "the item to open is kept only when there is one");
 const pend = describePending(rec, "https://garden.example/approve/abc");
 check(pend.includes("https://garden.example/approve/abc") && pend.includes(rec.summary) && /exactly the same rows/.test(pend) && /15 minutes/.test(pend), "the agent's instruction names the link, the request, the retry rule and the lapse");
+
+check(/exactly the same items/.test(describePending(base({ kind: "trash-items" }), "https://garden.example/approve/abc")), "a trash request tells the agent to retry with the same items, not rows");
 
 // ── link, keys, parse ────────────────────────────────────────────────────────
 check(approvalLink("https://garden.example/", rec.id) === `https://garden.example/approve/${rec.id}`, "the link is origin + /approve/ + the id, and nothing else");
@@ -231,6 +232,16 @@ check(/reason: input\.reason/.test(del), "the assistant's reason travels as the 
 check(/summary: `Delete \$\{split\.userWritten\.length\} row/.test(del), "the summary sentence is the garden's, built from counts and the table's own title");
 check(/\.\.\.\(approvalUrl \? \{ approval: \{ state: "pending"/.test(del), "the structured result carries the link for hosts that read it");
 const server = stripComments(read("lib/domain/mcp/server.ts"));
+
+// ── 9. The trash flow: nothing goes without the user's yes ────────────────────
+const organize = stripComments(read("lib/domain/mcp/tools/organize.ts"));
+const trash = organize.slice(organize.indexOf("export async function trashItemsForAi("), organize.indexOf("export async function restoreItemsForAi("));
+const confirmGate = trash.indexOf("if (accepted?.confirm !== true) {");
+check(confirmGate > 0 && trash.indexOf("applyTrash(") > confirmGate && (organize.match(/applyTrash\(/g) ?? []).length === 1, "items are trashed in one place, after the confirmation");
+check(/if \(approval\.state !== "approved"\) \{\s*return refuse\(/.test(trash) && /approval\.state === "declined"\) return refuse\(/.test(trash), "declined, unavailable or unspent: nothing is trashed");
+check(trash.indexOf("inputRequired.elicit(") > confirmGate && trash.indexOf("askForApproval(") > trash.indexOf("inputRequired.elicit("), "a client that can ask is used first");
+check(/kind: "trash-items"/.test(trash) && /subject: plan\.coveredIds/.test(trash), "the approval covers every id that would go, so an item added later needs a new yes");
+check(/summary,\s*lines: trashLines\(plan\.targets, MAX_LINES\)/.test(trash) && /reason: args\.userRequest/.test(trash), "the page's words come from the garden; the assistant's travel only as the reason");
 check(/approval link/.test(server.match(/"garden_delete_rows",[\s\S]*?annotations: DESTRUCTIVE/)?.[0] ?? ""), "the delete tool's description tells the assistant about the approval link");
 
 if (failures > 0) {

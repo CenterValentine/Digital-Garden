@@ -21,6 +21,11 @@
  *      instructions and the modern version, so a client that never initializes
  *      still learns what the garden is.
  *   5. THE ROUTE SERVES THAT SAME CONFIG, behind a bearer token.
+ *   6. A TOKEN SEES ONLY THE TOOLS IT WAS GRANTED, in both eras, while calling a
+ *      hidden one still answers with the grant it needs (clients cache lists).
+ *   7. THE LISTING STAYS SMALL. Every definition is sent with every request of a
+ *      user's chat. It had grown to 97,000 characters (~22,000 tokens) by
+ *      2026-12-26, a fifth of it one tool's attribute catalog.
  *
  * Mutation-tested at introduction; see the completion log.
  */
@@ -28,6 +33,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { createMcpHandler } from "mcp-handler";
+import { DEFAULT_MCP_CAPABILITIES, MCP_CAPABILITIES } from "@/lib/domain/mcp/capabilities";
+import { TOOL_GRANTS, toolIsGranted } from "@/lib/domain/mcp/tool-grants";
+import { blockGuide, blockTypeNames } from "@/lib/domain/mcp/tools/files";
 import {
   createGardenMcpServer,
   GARDEN_HANDLER_OPTIONS,
@@ -49,13 +57,30 @@ const handler = createMcpHandler(createGardenMcpServer, GARDEN_HANDLER_OPTIONS);
 const inProcess: typeof fetch = (input, init) => handler(new Request(input as string, init));
 const URL_ = new URL("http://localhost:3015/api/mcp");
 
-async function connect(options?: ConstructorParameters<typeof Client>[1]) {
+/** The same handler as a token holder reaches it: `withMcpAuth` puts the verified identity on `req.auth`. */
+function asToken(capabilities: readonly string[]): typeof fetch {
+  const principal = { userId: "gate", token: { id: "gate", name: "gate", capabilities, rootIds: [] }, origin: "http://localhost:3015" };
+  return (input, init) =>
+    handler(Object.assign(new Request(input as string, init), { auth: { token: "gate", clientId: "gate", scopes: [...capabilities], extra: { principal } } }));
+}
+
+/**
+ * Ceilings in characters of tools/list JSON (~4.4 per token), a little above today's size.
+ * Over one? First cut words that repeat the schema or another tool, or move detail
+ * into the tool's result. Raise a ceiling only for a tool that earns its place.
+ */
+const LISTING_MAX_CHARS = 64_000;
+const READ_ONLY_LISTING_MAX_CHARS = 20_000;
+const TOOL_MAX_CHARS = 5_500;
+const INSTRUCTIONS_MAX_CHARS = 6_500;
+
+async function connect(options?: ConstructorParameters<typeof Client>[1], fetchAs: typeof fetch = inProcess) {
   const client = new Client({ name: "mcp-protocol-check", version: "0" }, options);
-  const transport = new StreamableHTTPClientTransport(URL_, { fetch: inProcess });
+  const transport = new StreamableHTTPClientTransport(URL_, { fetch: fetchAs });
   await client.connect(transport);
   const negotiated = (client as unknown as { _negotiatedProtocolVersion?: string })._negotiatedProtocolVersion;
-  const tools = (await client.listTools()).tools.map((t) => t.name);
-  return { client, negotiated, tools };
+  const listed = (await client.listTools()).tools;
+  return { client, negotiated, listed, tools: listed.map((t) => t.name) };
 }
 
 async function main() {
@@ -97,11 +122,48 @@ async function main() {
   check(/createMcpHandler\(\s*createGardenMcpServer\s*,\s*GARDEN_HANDLER_OPTIONS\s*\)/.test(route), "the route serves GARDEN_HANDLER_OPTIONS (the config this gate tested)");
   check(/withMcpAuth\([^)]*verifyMcpBearer[^)]*\{[^}]*required:\s*true/.test(route.replace(/\s+/g, " ")), "the route requires a bearer token through verifyMcpBearer");
 
+  // 6. Each token's own list.
+  const all = legacy.tools;
+  const MODERN = { versionNegotiation: { mode: { pin: "2026-07-28" } } };
+  const grantSets = [[...DEFAULT_MCP_CAPABILITIES], ["garden:read", "garden:demos"], ["garden:read", "garden:organize"], [...MCP_CAPABILITIES]];
+  let readOnlyChars = 0;
+  for (const caps of grantSets) {
+    for (const options of [undefined, MODERN]) {
+      const mine = await connect(options as ConstructorParameters<typeof Client>[1], asToken(caps));
+      const want = all.filter((name) => toolIsGranted(name, caps));
+      check(JSON.stringify(mine.tools) === JSON.stringify(want), `${options ? "2026" : "2025"} era, ${caps.length} grant(s): exactly the granted tools are listed (want ${want.length}, got ${mine.tools.length})`);
+      if (caps.length === 1) {
+        readOnlyChars = JSON.stringify(mine.listed).length;
+        const hidden = Object.keys(TOOL_GRANTS).filter((name) => mine.tools.includes(name));
+        check(hidden.length === 0 && mine.tools.includes("garden_read") && mine.tools.includes("search"), `a read-only token sees the read tools and nothing that needs a grant (${hidden.join(", ")})`);
+        const refused = await mine.client.callTool({ name: "garden_move_items", arguments: { items: ["x"], userRequest: "gate" } });
+        check(refused.isError === true && /garden:organize/.test(JSON.stringify(refused.content)), "calling a tool the list left out still answers with the grant it needs");
+      }
+    }
+  }
+  check(!toolIsGranted("garden_demo_run", ["garden:read", "garden:demos"]), "a tool that needs two grants is not listed with one");
+  check(all.length === legacy.listed.length && legacy.listed.every((t) => !("$schema" in t.inputSchema)), "no schema repeats the default dialect");
+
+  // 7. Size.
+  const total = JSON.stringify(legacy.listed).length;
+  check(total <= LISTING_MAX_CHARS, `the full listing is ${total} characters (ceiling ${LISTING_MAX_CHARS})`);
+  check(readOnlyChars > 0 && readOnlyChars <= READ_ONLY_LISTING_MAX_CHARS, `a read-only token's listing is ${readOnlyChars} characters (ceiling ${READ_ONLY_LISTING_MAX_CHARS})`);
+  for (const t of legacy.listed) check(JSON.stringify(t).length <= TOOL_MAX_CHARS, `${t.name} is ${JSON.stringify(t).length} characters (ceiling ${TOOL_MAX_CHARS} per tool)`);
+  check(SERVER_INSTRUCTIONS.length <= INSTRUCTIONS_MAX_CHARS, `the server instructions are ${SERVER_INSTRUCTIONS.length} characters (ceiling ${INSTRUCTIONS_MAX_CHARS})`);
+
+  // The block catalog left the listing; it must be one call away, in MCP's own terms.
+  const guide = blockGuide("featureList") ?? "";
+  check(/items \(.*icon/.test(guide), "a block's guide carries its attributes and their shapes");
+  check(!/content` array/.test(blockGuide("columns") ?? "content` array") && /markdown in content/.test(blockGuide("accordion") ?? ""), "the guide never describes chat's `content` array");
+  check(blockGuide("nope") === null, "an unknown block has no guide");
+  const catalog = legacy.listed.find((t) => t.name === "garden_insert_block");
+  check((catalog?.description ?? "").includes(blockTypeNames()) && !(catalog?.inputSchema.required ?? []).includes("noteId"), "garden_insert_block names every type and can be called for a guide without a note");
+
   if (failures > 0) {
     console.error(`\nmcp:protocol:check — ${failures} failure(s)`);
     process.exit(1);
   }
-  console.log("mcp:protocol:check — both protocol eras served and in agreement, only real capabilities advertised, discovery complete");
+  console.log(`mcp:protocol:check — both protocol eras served and in agreement, only real capabilities advertised, discovery complete; listing ${total} characters in full, ${readOnlyChars} read-only, instructions ${SERVER_INSTRUCTIONS.length}`);
   process.exit(0);
 }
 

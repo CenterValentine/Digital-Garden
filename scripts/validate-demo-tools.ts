@@ -253,7 +253,7 @@ check("every demo write needs garden:demos; reads need nothing extra", () => {
     const block = server.slice(start, server.indexOf("server.register", start + 1));
     assert.ok(/requireCapability\(s, "garden:demos"/.test(block), `${tool} checks garden:demos`);
   }
-  assert.ok(read("components/settings/mcp/McpGrantFields.tsx").includes('"garden:demos": { label: "Live Demos"'));
+  assert.ok(read("components/settings/mcp/mcp-permissions.ts").includes('"garden:demos": { label: "Live Demos", group: "Build"'));
 });
 
 console.log("\n7. rendering never leaks a draft address");
@@ -612,7 +612,7 @@ check("opening a draft never starts a machine; the gate secret is added server-s
 
 check("garden_demo_run needs garden:demos AND garden:demos-run (D16) and refuses build-free demos", () => {
   assert.ok((MCP_CAPABILITIES as readonly string[]).includes("garden:demos-run"), "the paid-machine grant exists");
-  assert.ok(/"garden:demos-run": \{ label: "Run demo commands"/.test(read("components/settings/mcp/McpGrantFields.tsx")), "the consent screen names it");
+  assert.ok(/"garden:demos-run": \{ label: "Run demo commands"/.test(read("components/settings/mcp/mcp-permissions.ts")), "the consent screen names it");
   const server = read("lib/domain/mcp/server.ts");
   assert.ok(
     /"garden_demo_run"[\s\S]{0,1400}requireCapability\(s, "garden:demos", "run commands for Live Demos"\) \?\?\s*requireCapability\(s, "garden:demos-run", "[^"]+"\) \?\?\s*demoRun\(/.test(server),

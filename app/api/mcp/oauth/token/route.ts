@@ -6,9 +6,11 @@
  * like any personal access token.
  */
 
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import OAuth2Server from "@node-oauth/oauth2-server";
 import { withRouteTrace, logger } from "@/lib/core/logger";
+import { prisma } from "@/lib/database/client";
+import { sendAppConnectedEmail } from "@/lib/domain/account-mail";
 import { OAUTH_API_CORS_HEADERS } from "@/lib/domain/mcp/oauth/discovery";
 import { isOAuthError, mcpOAuthServer, toOAuthRequest } from "@/lib/domain/mcp/oauth/server";
 
@@ -26,6 +28,16 @@ function reply(response: OAuth2Server.Response, fallbackStatus: number) {
   });
 }
 
+/**
+ * Security notice (OUTBOUND-EMAIL-PLAN.md #4). Sent here, not at consent: until
+ * the app has a token nothing is connected, and an app that fails after the
+ * approval (LM Studio 0.4.32, 2026-12-26) must not be announced as connected.
+ */
+async function announceConnectedApp(userId: string, appName: string): Promise<void> {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true, username: true } });
+  if (user) await sendAppConnectedEmail(user, appName, "oauth");
+}
+
 export async function POST(request: NextRequest) {
   return withRouteTrace(request, { route: ROUTE_PATH }, async () => {
     const raw = await request.text();
@@ -33,8 +45,10 @@ export async function POST(request: NextRequest) {
     const oauthRequest = toOAuthRequest(request, body, Buffer.byteLength(raw));
     const oauthResponse = new OAuth2Server.Response();
     try {
-      await mcpOAuthServer.token(oauthRequest, oauthResponse);
+      const token = await mcpOAuthServer.token(oauthRequest, oauthResponse);
       logger.info({ layer: "auth", event: "mcp_oauth:token_issued", summary: "MCP OAuth token issued" });
+      const appName = typeof token.client.name === "string" && token.client.name ? token.client.name : "An MCP client";
+      after(() => announceConnectedApp(String(token.user.id), appName));
       return reply(oauthResponse, 200);
     } catch (error) {
       if (isOAuthError(error)) {

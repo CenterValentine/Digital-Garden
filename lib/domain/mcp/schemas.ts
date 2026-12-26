@@ -31,7 +31,7 @@ const CONTENT_TYPES = [
 const id = z.string().describe("A content id (UUID) from garden_search or garden_list_tree");
 const database = z
   .string()
-  .describe("The database's id, or its exact title when it is unique within the token's reach");
+  .describe("The database's id, or its exact title if unique");
 
 const cellValue = z.union([z.string(), z.number(), z.boolean(), z.array(z.string()), z.null()]);
 
@@ -41,21 +41,21 @@ export const CELL_VALUE_LEGEND =
 export const searchInput = z.object({
   query: z
     .string()
-    .describe("Text to match against titles and indexed content. Empty = list the most recently updated items of `types`."),
+    .describe("Text to match. Empty = list the most recently updated items of `types`."),
   types: z
     .array(z.enum([...CONTENT_TYPES, "charter"]))
     .optional()
-    .describe('Restrict to these content types ("data" = a database; "charter" = the user\'s procedures, which are notes or folders). Default: note, folder, data — charters among them are marked CHARTER.'),
-  tags: z.array(z.string()).optional().describe("Tag slugs the item must carry ALL of."),
-  limit: z.number().int().min(1).max(50).optional().describe("Maximum hits. Default 10, max 50."),
+    .describe('Only these types ("data" = a database, "charter" = the user\'s procedures). Default: note, folder, data.'),
+  tags: z.array(z.string()).optional().describe("Tag slugs, all required."),
+  limit: z.number().int().min(1).max(50).optional().describe("Default 10."),
 });
 
 export const listTreeInput = z.object({
   rootId: z
     .string()
     .optional()
-    .describe("Folder to list from. Default: the token's root folders."),
-  depth: z.number().int().min(1).max(3).optional().describe("Levels to descend. Default 1, max 3."),
+    .describe("Folder to list from."),
+  depth: z.number().int().min(1).max(3).optional().describe("Levels to descend. Default 1."),
 });
 
 export const READ_PARTS = ["body", "tags", "backlinks", "outline", "profile", "context", "images", "charter", "source"] as const;
@@ -65,11 +65,11 @@ export const readInput = z.object({
   parts: z
     .array(z.enum(READ_PARTS))
     .optional()
-    .describe('What to include. Default ["body", "tags", "context"]. Add "backlinks" (what links here), "outline" (blocks with their ids and types), "profile" (databases only: value distributions over up to 5,000 rows), "images" (the note\'s images as image content you can see directly, up to 6). Omit "body" for a cheap metadata read. A CHARTER (the user\'s procedure for a recurring task) reads by default as its compiled procedure — follow it; "source" gives its raw note instead, for editing; "charter" asks for the compiled procedure explicitly.'),
+    .describe('Default ["body", "tags", "context"]; omit "body" for a cheap metadata read. "backlinks": what links here; "outline": headings and blocks with their ids; "profile": a database\'s value distributions; "images": a note\'s images, up to 6, for you to see. A CHARTER reads as its compiled procedure ("charter"); "source" gives its raw note, for editing.'),
   backlinkTypes: z
     .array(z.enum([...CONTENT_TYPES, "conversation"]))
     .optional()
-    .describe('Content types to include among backlinks. Default: every type EXCEPT "conversation" (chats are opt-in).'),
+    .describe('Backlink types. Default: all except "conversation" (chats).'),
 });
 
 export const FILTER_OPS = [
@@ -108,20 +108,20 @@ export const queryRowsInput = z.object({
     .array(z.string())
     .max(100)
     .optional()
-    .describe("Fetch THESE rows by [handle] or id (max 100). Pair with columns: \"all\" for every property."),
+    .describe("Fetch THESE rows by [handle] or id."),
   view: z.string().optional().describe("Apply a saved view's filters and sorts, by name or id."),
   columns: z
     .union([z.literal("all"), z.array(z.string())])
     .optional()
-    .describe('Columns to return: a list of names, or "all". Default: the index tier (title + a few columns + one linked title per relation, about 65 tokens a row).'),
+    .describe('Column names, or "all". Default: the index tier (title, a few columns, one linked title per relation).'),
   relations: z
     .enum(["titles", "handles", "counts"])
     .optional()
-    .describe('How relation cells render. "titles" (default), "handles" (so you can fetch the linked rows), or "counts".'),
-  digests: z.boolean().optional().describe("Append each row's one-line AI digest when the database keeps them. Default false."),
+    .describe('How relation cells render. Default "titles"; "handles" lets you fetch the linked rows.'),
+  digests: z.boolean().optional().describe("Append each row's one-line AI digest, if kept."),
   sortBy: z.string().optional().describe("Column to sort by."),
   sortDirection: z.enum(["asc", "desc"]).optional().describe("Default asc."),
-  groupBy: z.string().optional().describe("Group counts by this column instead of listing rows."),
+  groupBy: z.string().optional().describe("Return counts by this column instead of rows."),
   limit: z.number().int().min(1).max(1000).optional().describe("Rows per page. Default 100."),
   cursor: z.string().optional().describe("Continue from a previous result's nextCursor."),
 });
@@ -132,11 +132,11 @@ export const insertRowsInput = z.object({
     .array(z.record(z.string(), cellValue))
     .min(1)
     .max(25)
-    .describe(`Rows to append, each {columnName: value}; max 25. ${CELL_VALUE_LEGEND}`),
+    .describe("Rows to append, each {columnName: value}."),
   dedupeBy: z
     .string()
     .optional()
-    .describe("Column name: a row whose value here already exists is returned (with its handle) instead of inserted."),
+    .describe("Column name: a row whose value here already exists is returned instead of inserted."),
 });
 
 export const updateRowsInput = z.object({
@@ -145,22 +145,22 @@ export const updateRowsInput = z.object({
     .array(
       z.object({
         row: z.string().describe("The row's [handle] or id from garden_query_rows"),
-        cells: z.record(z.string(), cellValue).describe("ONLY the columns to change: {columnName: newValue}; null clears"),
-        merge: z.array(z.string()).optional().describe("Columns (from cells) to MERGE into rather than replace — multi-value cells only"),
+        cells: z.record(z.string(), cellValue).describe("ONLY the columns to change: {columnName: newValue}"),
+        merge: z.array(z.string()).optional().describe("Multi-value columns to MERGE into rather than replace"),
         expect: z
           .record(z.string(), cellValue)
-          .describe("The values you last read for the columns you are changing. Required: the write fails if a cell changed meanwhile (compare-and-set)."),
+          .describe("The values you last read for the columns you are changing"),
       })
     )
     .min(1)
     .max(25)
-    .describe(`Rows to change; max 25; all-or-nothing. ${CELL_VALUE_LEGEND}`),
+    .describe("Rows to change."),
 });
 
 export const deleteRowsInput = z.object({
   database,
-  rows: z.array(z.string()).min(1).max(25).describe("The rows to soft-delete, by [handle] or id; max 25."),
-  reason: z.string().min(1).max(280).describe("Why these rows go, in the user's words. Shown when the user is asked to confirm."),
+  rows: z.array(z.string()).min(1).max(25).describe("Rows to delete, by [handle] or id."),
+  reason: z.string().min(1).max(280).describe("Why, in the user's words; shown when they are asked to confirm."),
 });
 
 /**
@@ -170,40 +170,40 @@ export const deleteRowsInput = z.object({
  * counts, after-XOR-before) are judged in execute and refused with a reason,
  * never at parse time.
  */
-const columnRef = z.string().describe("A column's id (preferred: it survives a rename) or its exact name");
+const columnRef = z.string().describe("Column id (preferred) or exact name");
 
 export const changeColumnsInput = z.object({
   database,
   mode: z
     .enum(["plan", "apply"])
     .optional()
-    .describe('"plan" (default) writes nothing: it returns each change as will_apply / already_present / unchanged / refused, plus the schema fingerprint. "apply" writes and requires expectSchema.'),
+    .describe('"plan" (default) writes nothing; "apply" writes and requires expectSchema.'),
   expectSchema: z
     .string()
     .optional()
-    .describe("Required for apply: the schema fingerprint (sch_…) from your plan call or garden_read. If the schema changed since, nothing is written and a fresh plan comes back."),
+    .describe("For apply: the schema fingerprint (sch_…) from your plan or garden_read. If the schema changed since, a fresh plan comes back instead."),
   add: z
     .array(proposedColumn)
     .optional()
-    .describe("Columns the database should have, max 30. Each needs a description: what goes in it and where its values come from. Names the table already has are reported as already_present, never duplicated. New columns go at the end unless a move places them."),
+    .describe("New columns, max 30, placed at the end unless a move says otherwise. Names the table already has are reported, never duplicated."),
   describe: z
     .array(
       z.object({
         column: columnRef,
-        description: z.string().describe(`The new description, max 280 characters; it overwrites the old one. "" clears it.`),
+        description: z.string().describe('New description, max 280 characters; "" clears it.'),
       })
     )
     .optional()
-    .describe("Overwrite existing columns' descriptions. Columns not named keep theirs."),
+    .describe("Overwrite existing columns' descriptions."),
   options: z
     .array(
       z.object({
         column: columnRef,
-        add: z.array(proposedOption).describe("Options to add (label; color intent; status group), max 50. Labels the column already has are reported, not re-added."),
+        add: z.array(proposedOption).describe("Options to add, max 50."),
       })
     )
     .optional()
-    .describe("Add options to existing select, multiSelect or status columns. Existing options are kept."),
+    .describe("Add options to existing select, multiSelect or status columns."),
   move: z
     .array(
       z.object({
@@ -213,7 +213,7 @@ export const changeColumnsInput = z.object({
       })
     )
     .optional()
-    .describe("Place a column after OR before another (exactly one of the two), applied in order. ONLY when the user asked for that placement; columns not named keep their positions."),
+    .describe("Place a column after OR before another (exactly one), applied in order."),
 });
 
 /**
@@ -224,21 +224,21 @@ export const changeColumnsInput = z.object({
  */
 const userRequest = z
   .string()
-  .describe("REQUIRED: what the user asked for, in their words (e.g. \"rename Stage to Pipeline\"). These tools run only on the user's clear request, never on your own judgement.");
+  .describe("What the user asked for, in their words (e.g. \"rename Stage to Pipeline\").");
 const restructureMode = z
   .enum(["plan", "apply"])
   .optional()
-  .describe('"plan" (default) writes nothing and returns each change plus the schema fingerprint; "apply" writes and requires expectSchema.');
+  .describe('"plan" (default) writes nothing; "apply" writes and requires expectSchema.');
 const restructureExpect = z
   .string()
   .optional()
-  .describe("Required for apply: the schema fingerprint (sch_…) from your plan call. If the columns changed since, nothing is written and a fresh plan comes back.");
+  .describe("For apply: the schema fingerprint (sch_…) from your plan.");
 
 export const renameColumnsInput = z.object({
   database,
   renames: z
     .array(z.object({ column: columnRef, to: z.string().describe("The new name.") }))
-    .describe("The columns to rename, each to a name the table does not already use; max 10."),
+    .describe("Columns to rename, max 10."),
   userRequest,
   mode: restructureMode,
   expectSchema: restructureExpect,
@@ -246,7 +246,7 @@ export const renameColumnsInput = z.object({
 
 export const deleteColumnsInput = z.object({
   database,
-  columns: z.array(columnRef).describe("The columns to delete (soft delete: values are kept and the user can restore them); max 10."),
+  columns: z.array(columnRef).describe("Columns to delete, max 10."),
   userRequest,
   mode: restructureMode,
   expectSchema: restructureExpect,
@@ -257,130 +257,164 @@ export const recordSittingInput = z.object({
   charter: z.string().describe("The charter's id, or its exact title (garden_search with types [\"charter\"] lists them)."),
   quest: z
     .string()
-    .describe("The quest's label — the ongoing matter this run worked on (e.g. \"Job hunt 2026\"). CONTINUE an existing quest: a refusal or garden_read of the master ledger lists them. One matter is one quest, never one per item."),
-  items: z.number().describe("How many items this run processed (0 is fine). Added to the quest's total on the server."),
-  objective: z.string().optional().describe("For a NEW quest only: what each sitting works toward."),
-  tokens: z.number().optional().describe("Approximate model tokens this run used, if you know them. Added on the server."),
-  costUsd: z.number().optional().describe("Estimated USD this run cost, if you know it. Added on the server."),
+    .describe("The ongoing matter this run worked on (e.g. \"Job hunt 2026\"). CONTINUE an existing quest (garden_read of the master ledger lists them): one matter is one quest, never one per item."),
+  items: z.number().describe("How many items this run processed (0 is fine)."),
+  objective: z.string().optional().describe("NEW quest only: what each sitting works toward."),
+  tokens: z.number().optional().describe("Model tokens this run used, if you know."),
+  costUsd: z.number().optional().describe("Estimated USD this run cost, if you know."),
 });
 
 export const openInput = z.object({
-  id: z.string().describe("The id (a UUID) of the note, file, folder or database to show the user — from garden_search, garden_list_tree or a result. With `alongside`, the one that is in focus."),
+  id: z.string().describe("The id of the item to show. With `alongside`, the one in focus."),
   alongside: z
     .array(z.string())
     .max(12)
     .optional()
     .describe(
-      "Ids of other items to show WITH this one, when they belong together: to compare them, or the few content types of one project (a note and its spreadsheet and its PDF). You get ONE link that opens them all arranged in the user's workspace, instead of a link per item. Leave it out for a single item."
+      "Ids of other items to show WITH this one: to compare them, or the few items of one project."
     ),
   arrange: z
     .enum(["side-by-side", "stacked", "tabs"])
     .optional()
     .describe(
-      "Only with `alongside`, and only when the user asked for a layout in the conversation (\"side by side\", \"one above the other\", \"in tabs\"). Leave it out otherwise: their saved preference decides, and by default two items open side by side, three or four get a pane each, and five or more spread evenly over four panes as tabs (up to 13 items). You may pass `arrange` whenever the way the user put it suggests one."
+      "With `alongside`, only when the user's words suggest a layout; otherwise their saved preference decides."
     ),
   workspaceId: z
     .string()
     .optional()
     .describe(
-      "Which of the user's workspaces to open it in: an id or exact name from garden_workspaces, or \"main\". Keep related items in the SAME workspace so the user's work stays together; leave it out and it opens in Main. One that is not available opens in Main and the result says so."
+      "Workspace id or exact name from garden_workspaces. Default: Main."
     ),
 });
 
 export const workspacesInput = z.object({});
 
 export const updateWorkspaceInput = z.object({
-  workspaceId: z.string().describe("The workspace's id or exact name (from garden_workspaces), or \"main\". A workbench has no description of its own."),
-  description: z.string().describe("The full new description: a short label of what the workspace is for. It replaces the old one."),
+  workspaceId: z.string().describe("The workspace's id or exact name, or \"main\". Not a workbench."),
+  description: z.string().describe("The full new description; it replaces the old one."),
 });
 
 export const findClutterInput = z.object({
-  kind: z.string().optional().describe('What to look for: "overview" (default: counts for all four, with a few names each), "stale_tabs", "orphans", "duplicates" or "empty_folders".'),
-  days: z.number().optional().describe("How old something must be to count (stale_tabs 14, orphans 7, empty_folders 7 by default)."),
-  folder: z.string().optional().describe("Only inside this folder: its id (garden_list_tree) or exact name. Does not apply to orphans, which have no folder."),
-  workspace: z.string().optional().describe('Only for stale_tabs: one workspace\'s id or exact name (garden_workspaces), or "main".'),
-  limit: z.number().optional().describe("How many to show (default 15, at most 100 per call)."),
-  offset: z.number().optional().describe("Skip this many, to read the next page."),
+  kind: z.string().optional().describe('"overview" (default: counts for all four), "stale_tabs", "orphans", "duplicates" or "empty_folders".'),
+  days: z.number().optional().describe("Minimum age in days (default: stale_tabs 14, others 7)."),
+  folder: z.string().optional().describe("Only inside this folder (id or exact name). Not for orphans."),
+  workspace: z.string().optional().describe('stale_tabs only: one workspace\'s id or exact name, or "main".'),
+  limit: z.number().optional().describe("Default 15, max 100."),
+  offset: z.number().optional().describe("Skip this many."),
+});
+
+/**
+ * Organizing writes (ORGANIZING-TOOLS-PLAN.md). Batch size, repeats, reach and
+ * destinations are judged in execute, which can say why.
+ */
+const organizeRequest = z
+  .string()
+  .describe('What the user asked for, in their words (e.g. "put my three trip notes in Travel").');
+
+export const moveItemsInput = z.object({
+  items: z.array(z.string()).describe("Item ids in the order they should land; max 25."),
+  to: z.string().optional().describe('Id of an existing folder (or note) to move them into; "root" is the top level. Leave out to reorder in place.'),
+  after: z.string().optional().describe('Id of the item they should follow, or "first". Default: the end.'),
+  mode: z.enum(["plan", "apply"]).optional().describe('"apply" (default) moves them; "plan" only returns each from → to.'),
+  userRequest: organizeRequest,
+});
+
+export const renameItemsInput = z.object({
+  renames: z
+    .array(z.object({ id: z.string().describe("The item's id"), title: z.string().describe("Its new title, up to 255 characters") }))
+    .describe("Items to rename; max 25."),
+  userRequest: organizeRequest,
+});
+
+export const trashItemsInput = z.object({
+  items: z.array(z.string()).describe("Item ids; max 25."),
+  userRequest: organizeRequest,
+});
+
+export const restoreItemsInput = z.object({
+  items: z.array(z.string()).optional().describe("Ids to restore, max 25. Leave out to list what is in the trash."),
+  offset: z.number().optional().describe("When listing: skip this many."),
+  userRequest: z.string().optional().describe("When restoring: what the user asked for, in their words."),
 });
 
 export const recordPhaseInput = z.object({
   charter: z.string().describe("The charter's id, or its exact title (garden_search with types [\"charter\"] lists them)."),
-  quest: z.string().describe("The quest's label — the same one garden_record_sitting will use at the end of this run."),
-  phase: z.number().int().min(1).describe("The position, starting at 1, of the phase you are on (or have just finished)."),
-  status: z.enum(["working", "waiting", "done", "failed"]).describe('"working" while you do the phase, "waiting" when you need the user, "done" when the phase is finished, "failed" if the run stops here.'),
-  note: z.string().max(280).optional().describe("One short line for the user about where things stand (optional)."),
+  quest: z.string().describe("The quest's label, the same one garden_record_sitting will use."),
+  phase: z.number().int().min(1).describe("The phase's position, starting at 1."),
+  status: z.enum(["working", "waiting", "done", "failed"]).describe('"waiting" = you need the user; "failed" = the run stops here.'),
+  note: z.string().max(280).optional().describe("One short line for the user on where things stand."),
 });
 
 export const writeNoteInput = z.object({
-  id: z.string().optional().describe("The item to write to: a note (its body), or a database, folder, file or chat (its notes panel). Omit to CREATE a new note."),
-  title: z.string().optional().describe("Title for a new note (required when id is omitted)."),
+  id: z.string().optional().describe("The item to write to. Omit to CREATE a note."),
+  title: z.string().optional().describe("New notes: the title."),
   parentId: z
     .string()
     .optional()
-    .describe("Folder or note to hold the new note (a note can hold content, like a folder). Required unless the token has exactly one root folder. Never the garden root — use garden_list_tree to choose where the user keeps this kind of thing."),
-  content: z.string().describe("Markdown. Leave any ```dg-block fences you read exactly as they were — they are blocks the serializer could not express as markdown."),
+    .describe("New notes: the folder or note to hold it. Use garden_list_tree to find where the user keeps this kind of thing."),
+  content: z.string().describe("Markdown. Keep any ```dg-block fences exactly as read."),
   mode: z
     .enum(["append", "replace"])
     .optional()
-    .describe('"append" (default) adds blocks at the end and can never lose content. "replace" rewrites the whole note and requires expectUpdatedAt.'),
+    .describe('"append" (default) adds at the end; "replace" rewrites the whole note and requires expectUpdatedAt.'),
   expectUpdatedAt: z
     .string()
     .optional()
-    .describe("The note's updatedAt you last read (ISO). Required for replace: the write fails if the note changed meanwhile."),
+    .describe("For replace: the updatedAt you last read. Refused if the note changed since."),
 });
 
 export const writeCodeInput = z.object({
-  id: z.string().optional().describe("The code node to overwrite. Omit to create one."),
-  parentId: z.string().optional().describe("Folder or note to hold a new code node (required when id is omitted)."),
-  title: z.string().optional().describe("Title for a new code node (required when id is omitted)."),
-  language: z.string().optional().describe("Language id, e.g. typescript, python, sql (new nodes)."),
+  id: z.string().optional().describe("The code file to overwrite. Omit to create one."),
+  parentId: z.string().optional().describe("New files: the folder or note to hold it."),
+  title: z.string().optional().describe("New files: the title."),
+  language: z.string().optional().describe("New files: language id, e.g. typescript."),
   code: z.string().describe("The full source text."),
-  expectUpdatedAt: z.string().optional().describe("The node's updatedAt you last read (ISO). Required when id is given."),
+  expectUpdatedAt: z.string().optional().describe("With id: the updatedAt you last read."),
 });
 
 export const uploadFileInput = z.object({
   parentId: z.string().describe("Folder or note to upload into."),
   filename: z.string().min(1).max(255).describe("File name with extension."),
-  mimeType: z.string().describe("MIME type, e.g. image/png, application/pdf, text/csv."),
-  base64: z.string().optional().describe("The bytes, base64-encoded. Max 2 MB decoded. Use sourceUrl for anything you did not generate yourself."),
-  sourceUrl: z.string().url().optional().describe("A fetchable https URL; the server downloads the bytes so nothing passes through your output."),
-  overwriteContentId: z.string().optional().describe("Replace this existing file node's bytes in place (same id, every reference follows)."),
+  mimeType: z.string().describe("MIME type."),
+  base64: z.string().optional().describe("Base64 bytes you generated, max 2 MB decoded."),
+  sourceUrl: z.string().url().optional().describe("An https URL for anything already hosted; the server downloads it."),
+  overwriteContentId: z.string().optional().describe("Replace this existing file's bytes in place."),
 });
 
 export const createFolderInput = z.object({
-  parentId: z.string().describe("Parent: a folder or a note (a note can hold content, like a folder)."),
-  title: z.string().min(1).max(255).describe("Folder title. An existing folder with this title is returned instead of duplicated."),
+  parentId: z.string().describe("The folder or note to create it in."),
+  title: z.string().min(1).max(255).describe("Folder title."),
 });
 
 export const insertBlockInput = z.object({
-  noteId: z.string().describe("The note to insert into."),
-  blockType: z.string().describe("A block type from the catalog (see garden_read with parts: [\"outline\"], or the server instructions)."),
-  attrs: z.record(z.string(), z.unknown()).optional().describe("The block's attributes, validated against its schema."),
-  content: z.string().optional().describe("Markdown for blocks that hold content (columns, tabs, card panel)."),
-  afterBlockId: z.string().optional().describe("Insert after this block id (from the outline). Default: append."),
+  noteId: z.string().optional().describe("The note to insert into. Leave out to look up the block's attributes instead."),
+  blockType: z.string().describe("A type from the list."),
+  attrs: z.record(z.string(), z.unknown()).optional().describe("The block's attributes. Its text goes here too; unknown names are refused."),
+  content: z.string().optional().describe("Markdown to put inside an accordion, cardPanel or listContainer."),
+  afterBlockId: z.string().optional().describe("Insert after this block id (garden_read parts: [\"outline\"]). Default: at the end."),
 });
 
 export const updateBlockInput = z.object({
   noteId: z.string().describe("The note that holds the block."),
   blockId: z.string().describe("The block id from the outline."),
-  attrs: z.record(z.string(), z.unknown()).describe("Attributes to change; validated against the block's schema."),
+  attrs: z.record(z.string(), z.unknown()).describe("Attributes to change."),
 });
 
 export const updateAiContextInput = z.object({
   id,
-  oneLiner: z.string().max(280).optional().describe("A one-line index line for this node."),
+  oneLiner: z.string().max(280).optional().describe("One line for indexes."),
   sections: z
     .record(z.string(), z.string())
     .optional()
-    .describe('Context sections by kind: {"summary": "…", "structure": "…", "signals": "…"}. summary is required on a first write. Other keys are not stored and come back under "dropped".'),
-  mode: z.enum(["merge", "replace"]).optional().describe("merge (default) updates the given keys; replace rewrites the context."),
+    .describe('{"summary", "structure", "signals"}; summary is required on a first write. "signals" is kept only when the item\'s context mode is Enhanced. Other keys come back under "dropped".'),
+  mode: z.enum(["merge", "replace"]).optional().describe("merge (default) updates the keys you give; replace rewrites."),
 });
 
 export const chatsSearchInput = z.object({
-  query: z.string().optional().describe("Matches chat titles and any visible message's text. Empty = most recent."),
-  about: z.string().optional().describe("A content id: only chats bound to or associated with it."),
+  query: z.string().optional().describe("Matches titles and messages. Empty = most recent."),
+  about: z.string().optional().describe("A content id: only chats about it."),
   since: z.string().optional().describe("ISO date: only chats updated after it."),
-  limit: z.number().int().min(1).max(20).optional().describe("Default 10, max 20."),
+  limit: z.number().int().min(1).max(20).optional().describe("Default 10."),
 });
 
 export const CHAT_PARTS = ["messages", "associations", "outputs", "diagnostics"] as const;
@@ -390,7 +424,7 @@ export const chatReadInput = z.object({
   parts: z
     .array(z.enum(CHAT_PARTS))
     .optional()
-    .describe('Default ["messages"]. "associations": the content this chat is about; "outputs": notes and rows it produced; "diagnostics": per-turn model route, token usage, finish reason, tool count and flags.'),
+    .describe('Default ["messages"]. "associations": what it was about; "outputs": what it produced; "diagnostics": per-turn model, tokens, finish reason and flags.'),
   range: z
     .object({
       last: z.number().int().min(1).max(200).optional().describe("The last N messages. Default 40."),
@@ -402,7 +436,7 @@ export const chatReadInput = z.object({
 export const reportIssueInput = z.object({
   kind: z.enum(["bug", "feature", "small-change"]).describe("What is being filed."),
   title: z.string().min(4).max(120).describe("Short title."),
-  body: z.string().min(10).max(4000).describe("What happened, what you expected, how to reproduce. Never paste note content."),
+  body: z.string().min(10).max(4000).describe("What happened, what you expected, how to reproduce."),
   area: z.string().optional().describe("Area label if known (e.g. databases, editor, mcp)."),
   errorId: z.string().optional().describe("The errorId from a failed tool result, if this reports one."),
 });
@@ -417,8 +451,8 @@ export type ChatPart = (typeof CHAT_PARTS)[number];
 // ── Live Demos (LIVE-DEMOS-PLAN §14.3) ───────────────────────────────────
 // Path-based: an AI sees "files in a folder", never item ids.
 
-const demoIdField = z.string().describe("The Live Demo's id (garden_search with types [\"demo\"], or garden_list_tree).");
-const demoPathField = z.string().min(1).max(1024).describe('A path inside the demo\'s site, e.g. "index.html" or "css/site.css". Folders are created as needed.');
+const demoIdField = z.string().describe("The Live Demo's id (garden_search types [\"demo\"]).");
+const demoPathField = z.string().min(1).max(1024).describe('Path inside the site, e.g. "css/site.css".');
 
 export const demoFilesInput = z.object({
   demoId: demoIdField,
@@ -427,31 +461,31 @@ export const demoFilesInput = z.object({
 export const demoReadInput = z.object({
   demoId: demoIdField,
   path: demoPathField,
-  offset: z.number().int().min(1).optional().describe("First line to return (1-based). Omit to start at the top."),
-  limit: z.number().int().min(1).max(5000).optional().describe("How many lines to return. Omit for the whole file."),
+  offset: z.number().int().min(1).optional().describe("First line to return (1-based)."),
+  limit: z.number().int().min(1).max(5000).optional().describe("How many lines. Default: the whole file."),
 });
 
 export const demoSearchInput = z.object({
   demoId: demoIdField,
-  query: z.string().min(1).max(500).describe("Text to find in the demo's text files, line by line."),
-  regex: z.boolean().optional().describe("Treat query as a JavaScript regular expression. Default false."),
-  caseSensitive: z.boolean().optional().describe("Match case exactly. Default false."),
+  query: z.string().min(1).max(500).describe("Text to find, line by line."),
+  regex: z.boolean().optional().describe("Treat query as a JavaScript regular expression."),
+  caseSensitive: z.boolean().optional().describe("Match case exactly."),
 });
 
 export const demoEditInput = z.object({
   demoId: demoIdField,
   path: demoPathField,
-  expectUpdatedAt: z.string().describe("The file's updatedAt from your last garden_demo_read (ISO). Refused if the file changed since."),
+  expectUpdatedAt: z.string().describe("The updatedAt from your last garden_demo_read. Refused if the file changed since."),
   edits: z
     .array(
       z.object({
-        oldText: z.string().min(1).describe("Exact text to replace, copied from the file. Must occur exactly once (after earlier edits apply)."),
+        oldText: z.string().min(1).describe("Exact text from the file; must occur exactly once."),
         newText: z.string().describe("Replacement text; empty deletes oldText."),
       })
     )
     .min(1)
     .max(50)
-    .describe("Exact-text replacements applied in order; all or nothing."),
+    .describe("Replacements, applied in order."),
 });
 
 export const demoWriteInput = z.object({
@@ -460,22 +494,22 @@ export const demoWriteInput = z.object({
     .array(
       z.object({
         path: demoPathField,
-        content: z.string().describe("The whole file's text (max 1 MB). HTML files become pages; everything else a code file."),
-        expectUpdatedAt: z.string().optional().describe("Required to REPLACE an existing file: its updatedAt from your last read."),
+        content: z.string().describe("The whole file's text (max 1 MB)."),
+        expectUpdatedAt: z.string().optional().describe("To REPLACE an existing file: its updatedAt from your last read."),
       })
     )
     .min(1)
     .max(50)
-    .describe("Files to create, or replace whole. For small changes to an existing file use garden_demo_edit."),
+    .describe("Files to create, or replace whole."),
 });
 
 export const demoDeleteInput = z.object({
   demoId: demoIdField,
-  paths: z.array(demoPathField).min(1).max(50).describe("Files or folders to move to the trash (restorable from the garden's trash)."),
+  paths: z.array(demoPathField).min(1).max(50).describe("Files or folders to trash."),
 });
 
 export const demoCreateInput = z.object({
-  parentId: z.string().describe("Folder or note to create the demo in (never inside another Live Demo, never the garden root)."),
+  parentId: z.string().describe("Folder or note to create it in (never inside another Live Demo)."),
   title: z.string().min(1).max(255).describe("The demo's name, e.g. \"Acme — Support Portal\"."),
   slugPrefix: z.string().max(58).optional().describe("Start of the web address; a random 4-character ending is added. Defaults to the title."),
   expiresInDays: z.number().int().min(1).max(365).optional().describe("Days until the public address stops serving. Default 14."),
@@ -486,9 +520,9 @@ export const demoPublishInput = z.object({
   demoId: demoIdField,
   action: z
     .enum(["publish", "unpublish", "extend", "status", "toolchain"])
-    .describe("publish the current files (checks run first), unpublish, extend the expiry, report status, or switch toolchain mode (a build step: the demo publishes a build, not its sources)."),
-  days: z.number().int().min(1).max(90).optional().describe("For extend: days to add (default 7), counted from the later of now and the current expiry."),
-  enabled: z.boolean().optional().describe("For toolchain: on (true, default) or off (false)."),
+    .describe("toolchain = a build step: the demo publishes a build, not its sources."),
+  days: z.number().int().min(1).max(90).optional().describe("extend: days to add. Default 7."),
+  enabled: z.boolean().optional().describe("toolchain: on (default) or off."),
 });
 
 export const demoRunInput = z.object({
@@ -497,17 +531,17 @@ export const demoRunInput = z.object({
     .string()
     .max(2000)
     .optional()
-    .describe('A shell command run in the demo folder, e.g. "npm install" or "npm run build". Never a dev server (use serve). Omit to only publish, serve, stop or report status.'),
-  timeoutSeconds: z.number().int().min(10).max(300).optional().describe("Seconds before the command is stopped. Default and maximum 300."),
-  publish: z.boolean().optional().describe("After the command succeeds, publish the build output folder (dist/ unless the demo says otherwise) as a release."),
-  serve: z.boolean().optional().describe("Run the demo's dev server in the background; the garden's draft then shows it live."),
-  stop: z.boolean().optional().describe("Pause the cloud session now (its files and installs are kept)."),
+    .describe('A shell command, e.g. "npm run build". Never a dev server (use serve). Omit to only publish, serve, stop or report status.'),
+  timeoutSeconds: z.number().int().min(10).max(300).optional().describe("Default 300."),
+  publish: z.boolean().optional().describe("After the command succeeds, publish the build output."),
+  serve: z.boolean().optional().describe("Run the dev server; the garden's draft then shows it live."),
+  stop: z.boolean().optional().describe("Pause the cloud session now."),
 });
 
 export const dependencyRequestInput = z.object({
   demoId: demoIdField,
-  name: z.string().min(1).max(214).describe('The npm package name, e.g. "chart.js" or "@scope/name". Registry packages only — never a git, tarball, file or link spec.'),
-  reason: z.string().min(1).max(500).describe("Why the demo needs it — the owner reads this when deciding."),
+  name: z.string().min(1).max(214).describe('npm registry package name, e.g. "@scope/name".'),
+  reason: z.string().min(1).max(500).describe("Why the demo needs it; the owner reads this."),
 });
 
 /**
@@ -537,11 +571,11 @@ export const demoDataInput = z.object({
   op: z
     .enum(["list", "create", "clear", "save-seed", "reset", "delete"])
     .describe(
-      'list: the demo\'s databases, saved seeds and how garden.actions.json resolves. create: a new database INSIDE the demo (title, columns; optional folder path inside the demo). clear: delete every row. save-seed: remember the current rows as the starting point. reset: replace the rows with the saved seed. delete: move the database to the trash. clear/reset/delete work ONLY on databases inside this demo.',
+      'create: a new database inside the demo (title, columns, optional folder). clear: delete every row. save-seed: remember the current rows. reset: back to the saved seed. delete: move the database to the trash.',
     ),
-  database: z.string().max(300).optional().describe("clear · save-seed · reset · delete: the database's title or path inside the demo (from op list)."),
+  database: z.string().max(300).optional().describe("The database's title or path inside the demo (not for list or create)."),
   title: z.string().max(255).optional().describe("create: the new database's title."),
-  folder: z.string().max(500).optional().describe('create: a folder path inside the demo, e.g. "data". Default: the demo\'s top level.'),
+  folder: z.string().max(500).optional().describe('create: a folder path inside the demo.'),
   columns: z
     .array(
       z.object({
@@ -558,9 +592,9 @@ export const demoDataInput = z.object({
 
 export const demoRenderInput = z.object({
   demoId: demoIdField,
-  path: z.string().max(1024).optional().describe('Page to open, e.g. "about.html" or "pricing". Default: the home page.'),
-  width: z.enum(["desktop", "tablet", "phone"]).optional().describe("Viewport: desktop 1280×800 (default), tablet 820×1180, phone 390×844."),
-  fullPage: z.boolean().optional().describe("Capture the whole page height (up to 4000 px) instead of one screen. Default false."),
+  path: z.string().max(1024).optional().describe('Page to open, e.g. "about.html". Default: the home page.'),
+  width: z.enum(["desktop", "tablet", "phone"]).optional().describe("Default desktop."),
+  fullPage: z.boolean().optional().describe("Capture the whole page instead of one screen."),
 });
 
 export const demoCheckInput = z.object({
@@ -569,7 +603,7 @@ export const demoCheckInput = z.object({
 
 // ── n8n Flows (N8N-FOR-USERS-PLAN §0 step 6) ─────────────────────────────
 
-const flowIdField = z.string().describe('An n8n Flow\'s content id (UUID). Find flows with garden_search (types: ["workflow"]).');
+const flowIdField = z.string().describe('The n8n Flow\'s content id (garden_search types ["workflow"]).');
 
 export const n8nReadInput = z.object({
   flowId: flowIdField,
@@ -577,8 +611,8 @@ export const n8nReadInput = z.object({
     .array(z.string())
     .max(40)
     .optional()
-    .describe("Node names to return in full (parameters, credentials, position). Omit for the whole workflow, or for an outline when the workflow is large."),
-  outline: z.boolean().optional().describe("true: only the outline (node list + wires) and the version, no node JSON. Default false."),
+    .describe("Node names to return in full. Default: the whole workflow."),
+  outline: z.boolean().optional().describe("Only the outline and version, no node JSON."),
 });
 
 /**
@@ -591,43 +625,43 @@ const n8nEditOp = z.object({
     .describe(
       "add_node {node}; update_node {name, parameters?, replaceParameters?, set?}; rename_node {name, to} (wires and $('Name') expressions follow); remove_node {name} (its wires go too); connect / disconnect {from, to, output?, input?, type?}; set_name {name} (the workflow's name); set_settings {settings}; replace {workflow: {nodes, connections, settings?, name?}} — a full rewrite, only when most of the flow changes."
     ),
-  name: z.string().optional().describe("The node to change (update_node, rename_node, remove_node), or the new workflow name (set_name)."),
+  name: z.string().optional().describe("The node to change, or the new workflow name (set_name)."),
   to: z.string().optional().describe("rename_node: the new node name. connect/disconnect: the target node's name."),
   from: z.string().optional().describe("connect/disconnect: the source node's name."),
-  output: z.number().int().min(0).optional().describe("connect/disconnect: the source output index (default 0; an IF node's false branch is 1). disconnect without it removes every wire from→to."),
-  input: z.number().int().min(0).optional().describe("connect/disconnect: the target input index (default 0)."),
-  type: z.string().optional().describe('connect/disconnect: the connection type (default "main"; AI sub-nodes use e.g. "ai_languageModel", "ai_tool").'),
+  output: z.number().int().min(0).optional().describe("Source output index (default 0; an IF node's false branch is 1). disconnect without it removes every wire from→to."),
+  input: z.number().int().min(0).optional().describe("Target input index (default 0)."),
+  type: z.string().optional().describe('Connection type (default "main"; AI sub-nodes use e.g. "ai_languageModel", "ai_tool").'),
   node: z
     .record(z.string(), z.unknown())
     .optional()
-    .describe("add_node: the node as n8n JSON — name and type required (e.g. \"n8n-nodes-base.httpRequest\"), typeVersion, parameters, credentials ({type: {id, name}}) optional. Position defaults to the right of the flow."),
+    .describe("add_node: the node as n8n JSON. name and type (e.g. \"n8n-nodes-base.httpRequest\") required; typeVersion, parameters, position, credentials ({type: {id, name}}) optional."),
   parameters: z
     .record(z.string(), z.unknown())
     .optional()
-    .describe("update_node: parameter keys to set, merged into the node's parameters (null removes a key). Nested objects are replaced whole, so send the full sub-object."),
-  replaceParameters: z.boolean().optional().describe("update_node: true replaces all parameters with `parameters` instead of merging. Default false."),
+    .describe("update_node: parameters to merge in (null removes a key; nested objects are replaced whole)."),
+  replaceParameters: z.boolean().optional().describe("update_node: replace all parameters instead of merging."),
   set: z
     .record(z.string(), z.unknown())
     .optional()
-    .describe("update_node: other node fields — typeVersion, position [x, y], credentials, disabled, notes, onError, retryOnFail, maxTries, alwaysOutputData, executeOnce. null removes one. Not name (use rename_node), id or webhookId."),
+    .describe("update_node: other node fields (typeVersion, position [x, y], credentials, disabled, notes, onError, retryOnFail, maxTries, alwaysOutputData, executeOnce); null removes one."),
   settings: z
     .record(z.string(), z.unknown())
     .optional()
-    .describe("set_settings: workflow settings to set (timezone, executionTimeout, saveExecutionProgress, saveManualExecutions, saveDataErrorExecution, saveDataSuccessExecution, executionOrder, timeSavedPerExecution)."),
+    .describe("set_settings: n8n workflow settings, e.g. timezone, executionTimeout, executionOrder, saveManualExecutions."),
   workflow: z
     .record(z.string(), z.unknown())
     .optional()
-    .describe("replace: {nodes, connections, settings?, name?} in n8n's own JSON shape."),
+    .describe("replace: the whole workflow in n8n's JSON shape."),
 });
 
 export const n8nEditInput = z.object({
   flowId: flowIdField,
-  expectVersion: z.string().describe("The version from your last garden_n8n_read (or the last edit's result). Refused, with the current copy, if the flow changed since."),
-  ops: z.array(n8nEditOp).min(1).max(40).describe("Changes applied in order to one copy, then saved once — all or nothing."),
+  expectVersion: z.string().describe("The version from your last read or edit. Refused, with the current copy, if the flow changed since."),
+  ops: z.array(n8nEditOp).min(1).max(40).describe("Changes, applied in order."),
 });
 
 export const n8nCreateInput = z.object({
-  parentId: z.string().describe("The folder to create the flow in (garden_list_tree). Never the garden root."),
+  parentId: z.string().describe("The folder to create the flow in."),
   title: z.string().min(1).max(120).describe("The flow's name, shown in the file tree and in n8n."),
 });
 

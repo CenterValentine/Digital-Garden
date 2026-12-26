@@ -14,11 +14,11 @@ import { Input } from "@/components/client/ui/input";
 import { SettingSection, SettingsPage } from "@/components/settings/ui";
 import type { McpCapability } from "@/lib/domain/mcp/capabilities";
 import {
-  MCP_CAP_LABELS as CAP_LABELS,
   McpGrantFields,
   useMcpGrantState,
   useMcpRootOptions,
 } from "@/components/settings/mcp/McpGrantFields";
+import { describePermissions } from "@/components/settings/mcp/mcp-permissions";
 
 interface TokenDto {
   id: string;
@@ -216,6 +216,7 @@ export default function McpSettingsPage() {
             rootOptions={picker}
             disabled={creating}
             onToggleCap={grantForm.toggleCap}
+            onSelectAllCaps={grantForm.selectAllCaps}
             onToggleRoot={grantForm.toggleRoot}
             onAllChats={grantForm.setAllChats}
             onExpiresDays={grantForm.setExpiresDays}
@@ -246,7 +247,7 @@ export default function McpSettingsPage() {
                       {token.issuedVia !== "pat" && <span className="rounded-full bg-blue-500/15 px-2 py-0.5 text-xs text-blue-600 dark:text-blue-400">{token.issuedVia}</span>}
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      {token.capabilities.map((c) => CAP_LABELS[c]?.label ?? c).join(", ")} · reach: {token.rootIds.length === 0 ? "whole garden" : token.rootIds.map(titleOf).join(", ")}{token.allChats ? " · all chats" : ""}
+                      {describePermissions(token.capabilities)} · reach: {token.rootIds.length === 0 ? "whole garden" : token.rootIds.map(titleOf).join(", ")}{token.allChats ? " · all chats" : ""}
                     </p>
                     <p className="text-xs text-muted-foreground">Created {formatDate(token.createdAt)} · Last used {formatDate(token.lastUsedAt)}{token.expiresAt ? ` · Expires ${formatDate(token.expiresAt)}` : ""}</p>
                   </div>

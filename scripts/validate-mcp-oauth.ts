@@ -248,6 +248,22 @@ async function main(): Promise<void> {
   check(/count === 1/.test(server), "one token: authorization codes are single-use (the delete is the claim)");
   check(/getSession\(\)/.test(src("app/api/mcp/oauth/authorize/route.ts")) && /callerOrigin !== origin/.test(src("app/api/mcp/oauth/authorize/route.ts")), "one token: consent requires a session and a same-origin caller");
 
+  // ── F. what the owner is told ──────────────────────────────────────────
+
+  // LM Studio 0.4.32 (2026-12-26) crashed on its callback after the approval: the
+  // owner got "can now access your Digital Garden" and an endless spinner.
+  const consentRoute = src("app/api/mcp/oauth/authorize/route.ts");
+  const tokenRoute = src("app/api/mcp/oauth/token/route.ts");
+  check(!/sendAppConnectedEmail/.test(consentRoute), "told: approving alone never sends the \"app connected\" email");
+  const exchangedAt = tokenRoute.indexOf("await mcpOAuthServer.token(");
+  const toldAt = tokenRoute.indexOf("after(() => announceConnectedApp(");
+  const failedAt = tokenRoute.indexOf("} catch (error)");
+  check(exchangedAt > 0 && toldAt > exchangedAt && failedAt > toldAt && /sendAppConnectedEmail\(user, appName, "oauth"\)/.test(tokenRoute), "told: the email goes out once the token exchange has succeeded");
+  const form = src("components/settings/mcp/McpConsentForm.tsx");
+  const handedAt = form.indexOf("setHandedOff(true)");
+  check(handedAt > form.indexOf("throw new Error(") && handedAt < form.indexOf("window.location.assign("), "told: the consent page starts its timer when it hands off to the app, not on a failure");
+  check(/setTimeout\(\(\) => setWaited\(true\), HANDOFF_GRACE_MS\)/.test(form) && /if \(waited\) \{/.test(form) && /did not finish connecting/.test(form), "told: an app that never answers leaves an explanation, not a spinner");
+
   // ── live ───────────────────────────────────────────────────────────────
 
   const liveIdx = process.argv.indexOf("--live");

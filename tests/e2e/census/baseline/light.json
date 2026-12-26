@@ -34618,6 +34618,30 @@
       "sampled"
      ]
     },
+    "main>span::Move items and folders to the trash, only after ": {
+     "text": "Move items and folders to the trash, only after you confirm ",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::Move, reorder and rename your items and folders ": {
+     "text": "Move, reorder and rename your items and folders when you ask",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>span::OAuth apps (claude.ai / ChatGPT custom connector": {
      "text": "OAuth apps (claude.ai / ChatGPT custom connector, `codex mcp",
      "fg": "#171717",
@@ -34625,6 +34649,18 @@
      "ratio": 17.93,
      "lc": 104.7,
      "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::Organize": {
+     "text": "Organize",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 14,
      "weight": 500,
      "flags": [
       "sampled"
@@ -34779,6 +34815,18 @@
      "fg": "#171717",
      "bg": "#ffffff",
      "ratio": 17.93,
+     "lc": 104.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::Trash & restore": {
+     "text": "Trash & restore",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
      "lc": 104.7,
      "px": 14,
      "weight": 500,
