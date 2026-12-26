@@ -25,6 +25,7 @@ import { resolve } from "node:path";
 import { z } from "zod";
 import * as schemas from "../lib/domain/mcp/schemas";
 import { READ_TOOLS as UNGRANTED_TOOLS, TOOL_GRANTS } from "../lib/domain/mcp/tool-grants";
+import { MCP_TOOL_NOTES } from "../components/settings/mcp/mcp-tool-notes";
 
 let failures = 0;
 function check(ok: boolean, message: string): void {
@@ -158,6 +159,8 @@ for (const name of registered) {
 }
 const ungranted = registered.filter((name) => !(name in TOOL_GRANTS)).sort();
 check(JSON.stringify(ungranted) === JSON.stringify([...UNGRANTED_TOOLS].sort()), `grants: READ_TOOLS is exactly the tools that need no grant (registered: ${ungranted.join(", ")})`);
+check(JSON.stringify(Object.keys(MCP_TOOL_NOTES).sort()) === JSON.stringify([...registered].sort()), "permission form: every registered tool, and nothing else, has a line in mcp-tool-notes.ts");
+for (const [name, note] of Object.entries(MCP_TOOL_NOTES)) check(note.length > 0 && note.length <= 90, `permission form: ${name}'s line fits (${note.length} of 90 characters)`);
 for (const name of Object.keys(TOOL_GRANTS)) check(registered.includes(name), `grants: ${name} in the table is a registered tool`);
 check(/SERVER_INSTRUCTIONS = `[\s\S]*garden_report_issue[\s\S]*`/.test(server), "registration: the instructions name garden_report_issue");
 check(/SERVER_INSTRUCTIONS = `[\s\S]*dg-block[\s\S]*`/.test(server), "registration: the instructions carry the fence rule");
