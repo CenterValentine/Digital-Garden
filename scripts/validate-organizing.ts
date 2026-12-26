@@ -58,7 +58,9 @@ import {
 } from "@/lib/domain/organizing/hygiene-pure";
 import { ALL_TOOL_IDS, TOOL_GROUPS } from "@/lib/domain/ai/tools/metadata";
 import { ORGANIZING_TOOL_IDS } from "@/lib/domain/ai/tools/organizing-metadata";
-import { DEFAULT_MCP_CAPABILITIES } from "@/lib/domain/mcp/capabilities";
+import { DEFAULT_MCP_CAPABILITIES, MCP_CAPABILITIES } from "@/lib/domain/mcp/capabilities";
+import { batchProblem, describeTrashTarget, MAX_ORGANIZE_ITEMS, trashLines, trashSummary, undoMoves, type PreviousPlace, type TrashTarget } from "@/lib/domain/organizing/organize-pure";
+import { placeAmongSiblings } from "@/lib/domain/content/sibling-order";
 
 const ROOT = process.env.ORGANIZING_ROOT || process.cwd();
 const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8");
@@ -250,9 +252,65 @@ const server = code("lib/domain/mcp/server.ts");
 const reg = /"garden_find_clutter",[\s\S]*?withSession\([^\n]*\n/.exec(server)?.[0] ?? "";
 check(reg.length > 200 && /annotations: READ/.test(reg) && !/requireCapability\(/.test(reg), "MCP: garden_find_clutter is registered read-only and needs no write grant");
 check(/findClutterInput/.test(reg) && /findClutterForAi\(s\.scope, args\)/.test(reg), "MCP: it calls the reach-applying wrapper");
-check(/garden_find_clutter looks for what has drifted/.test(server) && /you cannot move, tag, sort or delete/.test(server), "the instructions an MCP client reads teach the tool and say it cannot change anything");
+check(/garden_find_clutter looks for what has drifted/.test(server) && /It only reads\./.test(server) && /say only what a result says was done/.test(server), "the instructions teach the tool, say it only reads, and forbid claiming a change no result reported");
 check(/"garden_find_clutter"/.test(code("scripts/validate-mcp-surface.ts")), "mcp:surface:check lists it among the read tools");
 check(DEFAULT_MCP_CAPABILITIES.length === 1 && DEFAULT_MCP_CAPABILITIES[0] === "garden:read", "a token still gets only the read grant by default — hygiene needs nothing more");
+
+// ── 9. The writes (move, rename, trash, restore) ──────────────────────────────
+check(!!batchProblem([]) && !!batchProblem(["a", "a"]) && batchProblem(["a", "b"]) === null, "a batch must name items, each once");
+check(/26 given/.test(batchProblem(Array.from({ length: MAX_ORGANIZE_ITEMS + 1 }, (_, i) => `i${i}`)) ?? "") && batchProblem(Array.from({ length: MAX_ORGANIZE_ITEMS }, (_, i) => `i${i}`)) === null, "a batch past the limit is refused by count, never cut");
+
+// Undo, replayed with the tree's own placement: every subset of a folder, moved out
+// (or shuffled to the front), comes back in exactly the original order.
+const folderRows = ["a", "b", "c", "d", "e"];
+const place = (list: string[], id: string, after: string) =>
+  placeAmongSiblings(list.map((x) => ({ id: x })), { id }, { afterId: after === "first" ? null : after, index: 999 }).map((x) => x.id);
+let undoOk = true;
+for (let mask = 1; mask < 32; mask++) {
+  const picked = folderRows.filter((_, i) => mask & (1 << i));
+  const before: PreviousPlace[] = picked.map((id) => { const position = folderRows.indexOf(id); return { id, parentId: "F", position, afterId: position > 0 ? folderRows[position - 1] : null }; }).reverse();
+  for (const start of [folderRows.filter((x) => !picked.includes(x)), [...picked].reverse().concat(folderRows.filter((x) => !picked.includes(x)))]) {
+    let list = start;
+    for (const call of undoMoves(before)) {
+      let after = call.after;
+      for (const id of call.items) { list = place(list, id, after); after = id; }
+    }
+    if (list.join() !== folderRows.join()) undoOk = false;
+  }
+}
+check(undoOk, "undo puts every possible batch back in its exact original order");
+const twoHomes = undoMoves([{ id: "x", parentId: "F", position: 0, afterId: null }, { id: "y", parentId: null, position: 3, afterId: "z" }]);
+check(twoHomes.length === 2 && twoHomes[0].to === "F" && twoHomes[0].after === "first" && twoHomes[1].to === "root" && twoHomes[1].after === "z", "items from two places go back to two places; the top level is named, not null");
+check(undoMoves([0, 1, 2].map((i) => ({ id: folderRows[i], parentId: "F", position: i, afterId: i ? folderRows[i - 1] : null }))).length === 1, "neighbours that moved together undo in one call");
+
+const target = (o: Partial<TrashTarget> = {}): TrashTarget => ({ id: "t", title: "Old", type: "folder", holds: 0, attached: 0, published: 0, ...o });
+const loaded = describeTrashTarget(target({ title: "T".repeat(300), holds: 40, attached: 2, published: 1 }));
+check(["holds 40 items", "2 attached items", "1 published page"].every((f) => loaded.slice(0, 90).includes(f)), "what goes with an item is stated before its title, so a long title can't hide it");
+check(trashLines(Array.from({ length: 12 }, () => target()), 10).length === 10 && /and 3 more/.test(trashLines(Array.from({ length: 12 }, () => target()), 10)[9]), "the approval lists what fits and counts the rest");
+check(trashSummary([target({ holds: 3, attached: 1 })]) === "Move 1 item to the trash, with the 4 items inside or attached", "the summary counts everything that would go");
+
+const writes = code("lib/domain/organizing/organize-service.ts");
+const organizeTools = code("lib/domain/mcp/tools/organize.ts");
+for (const [name, src] of [["organize-service.ts", writes], ["tools/organize.ts", organizeTools]] as const) {
+  check(!/prisma\.\w+\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\s*\(|\$executeRaw/.test(src), `${name} writes no row itself: every change goes through the content services`);
+  check(!/purge|hardDelete/i.test(src), `${name} has no path to permanent deletion`);
+  check(!/tiptapJson|notePayload|searchText/.test(src), `${name} reads no note body`);
+}
+const body = (name: string) => new RegExp(`export async function ${name}\\([\\s\\S]*?\\n\\}\\n`).exec(writes)?.[0] ?? "";
+check(/reach\.allowedIds\.has\(id\)/.test(writes) && /ownerId: userId, deletedAt: null/.test(writes), "items load only when owned, live and in reach");
+check((body("moveItems").match(/loadItems\(/g) ?? []).length === 2, "a move checks reach for the items AND the destination");
+check(/if \(reach\.allowedIds\) return refusal\("This token reaches only some folders/.test(body("moveItems")), "a folder-scoped token can't move anything to the top level");
+check(/await findEnclosingDemo\(dest\)/.test(body("moveItems")), "nothing is moved into a Live Demo, where it could be published");
+for (const name of ["renameItems", "planTrash", "restoreItems"]) check(/findEnclosingDemo\(/.test(body(name)), `${name} leaves Live Demos to their own tools`);
+check(/reach\.rootIds\.includes\(item\.id\)/.test(body("moveItems")) && /reach\.rootIds\.some\(/.test(body("planTrash")), "a token can't move or trash its own root");
+for (const [name, service] of [["moveItems", "moveContent("], ["renameItems", "renameContent("], ["restoreItems", "restoreTrashItem("]] as const) {
+  const b = body(name);
+  check(b.indexOf("if (refused.length > 0)") > 0 && b.indexOf("if (refused.length > 0)") < b.indexOf(service), `${name}: one refused item stops the batch before the first write`);
+}
+check(body("moveItems").indexOf('args.mode === "plan"') < body("moveItems").indexOf("moveContent("), "a plan returns before anything moves");
+check(/row\.parent\?\.deletedAt/.test(body("restoreItems")), "an item is never restored into a folder that is still in the trash");
+check(!DEFAULT_MCP_CAPABILITIES.includes("garden:organize") && !DEFAULT_MCP_CAPABILITIES.includes("garden:trash") && MCP_CAPABILITIES.includes("garden:organize") && MCP_CAPABILITIES.includes("garden:trash"), "organizing and the trash are two grants, and neither is given by default");
+check((organizeTools.match(/if \(!args\.userRequest\.trim\(\)\) return refuse\(NO_REQUEST\)/g) ?? []).length === 3, "move, rename and trash refuse without the user's request");
 
 // ── The exit block comes AFTER every check (a gate that exits first passes vacuously) ──
 if (total < 90) {

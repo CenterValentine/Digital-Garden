@@ -28,8 +28,8 @@ export const MAX_LINE_CHARS = 100;
 export const MAX_LINES = 10;
 export const MAX_CLIENT_CHARS = 60;
 
-/** What can be approved. Only deletes of rows the user wrote, so far. */
-export const APPROVAL_KINDS = ["delete-rows"] as const;
+/** What can be approved: deleting rows the user wrote, and moving their items to the trash. */
+export const APPROVAL_KINDS = ["delete-rows", "trash-items"] as const;
 export type ApprovalKind = (typeof APPROVAL_KINDS)[number];
 
 export type ApprovalState = "pending" | "approved" | "declined";
@@ -197,10 +197,16 @@ export const DECISION_REFUSAL_COPY: Record<DecisionRefusal, string> = {
   "already-decided": "This request was already decided.",
 };
 
+/** What each kind acts on, and how the person gets it back. Shown on the approval page. */
+export const APPROVAL_KIND_COPY: Record<ApprovalKind, { things: string; undo: string }> = {
+  "delete-rows": { things: "rows", undo: "Deleted rows go to the trash, and Undo in the grid restores them." },
+  "trash-items": { things: "items", undo: "The trash keeps them for 30 days, and you can restore them from there." },
+};
+
 /** The sentence an agent reads while it waits, with the link the user must open. */
 export function describePending(record: ApprovalRecord, url: string): string {
   const minutes = Math.round(APPROVAL_TTL_SECONDS / 60);
-  return `Waiting for the user: ${record.summary}. Give them this link and ask them to approve it (they must be signed in to their garden; it works once and lapses in ${minutes} minutes): ${url} — then, when they say they have, call the same tool again with exactly the same rows.`;
+  return `Waiting for the user: ${record.summary}. Give them this link and ask them to approve it (they must be signed in to their garden; it works once and lapses in ${minutes} minutes): ${url} — then, when they say they have, call the same tool again with exactly the same ${APPROVAL_KIND_COPY[record.kind].things}.`;
 }
 
 /** Parse what Redis returned; anything malformed is "no record", never a crash. */

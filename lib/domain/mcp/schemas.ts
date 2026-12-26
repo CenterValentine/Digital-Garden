@@ -303,6 +303,40 @@ export const findClutterInput = z.object({
   offset: z.number().optional().describe("Skip this many, to read the next page."),
 });
 
+/**
+ * Organizing writes (ORGANIZING-TOOLS-PLAN.md). Batch size, repeats, reach and
+ * destinations are judged in execute, which can say why.
+ */
+const organizeRequest = z
+  .string()
+  .describe('REQUIRED: what the user asked for, in their words (e.g. "put my three trip notes in Travel"). Only on their request or their yes to your suggestion, never on your own judgement.');
+
+export const moveItemsInput = z.object({
+  items: z.array(z.string()).describe("Ids of the items to move (any type, folders included), in the order they should land; max 25."),
+  to: z.string().optional().describe('Id of the folder (or note that holds items) to move them into, which must already exist; "root" is the top level. Leave out to reorder items where they are.'),
+  after: z.string().optional().describe('Id of the item in the destination they should follow, or "first". Leave out to add them at the end.'),
+  mode: z.enum(["plan", "apply"]).optional().describe('"apply" (default) moves them; "plan" moves nothing and returns each from → to, so the user can check it first.'),
+  userRequest: organizeRequest,
+});
+
+export const renameItemsInput = z.object({
+  renames: z
+    .array(z.object({ id: z.string().describe("The item's id"), title: z.string().describe("Its new title, up to 255 characters") }))
+    .describe("The items to rename (any type, folders included); max 25."),
+  userRequest: organizeRequest,
+});
+
+export const trashItemsInput = z.object({
+  items: z.array(z.string()).describe("Ids of the items to move to the trash; max 25. What a folder or note holds goes with it."),
+  userRequest: organizeRequest,
+});
+
+export const restoreItemsInput = z.object({
+  items: z.array(z.string()).optional().describe("Ids to restore, max 25. Leave out to list what is in the trash."),
+  offset: z.number().optional().describe("When listing: skip this many, to read the next page."),
+  userRequest: z.string().optional().describe("When restoring: what the user asked for, in their words."),
+});
+
 export const recordPhaseInput = z.object({
   charter: z.string().describe("The charter's id, or its exact title (garden_search with types [\"charter\"] lists them)."),
   quest: z.string().describe("The quest's label — the same one garden_record_sitting will use at the end of this run."),

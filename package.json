@@ -60,6 +60,7 @@
     "workspace:ai:check": "tsx scripts/validate-workspace-ai.ts",
     "chat:workspaces:check": "tsx scripts/validate-chat-workspaces.ts",
     "organizing:check": "tsx scripts/validate-organizing.ts",
+    "organizing:smoke": "tsx --import ./scripts/lib/stub-server-only.mjs --import ./scripts/lib/tiptap-cjs-interop.mjs scripts/organizing-smoke.ts",
     "desktop:routing:check": "tsx scripts/validate-desktop-routing.ts",
     "content-icon:check": "tsx scripts/validate-content-icon.ts",
     "agent-readable:check": "tsx --import ./scripts/lib/stub-server-only.mjs --import ./scripts/lib/tiptap-cjs-interop.mjs scripts/validate-agent-readable.ts",

@@ -17,7 +17,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { openLinkPath } from "@/lib/domain/content/open-link";
 import { readApproval } from "@/lib/domain/mcp/approvals";
-import { DECISION_REFUSAL_COPY, UNAVAILABLE_COPY, approvalStatus, isApprovalId } from "@/lib/domain/mcp/approvals-pure";
+import { APPROVAL_KIND_COPY, DECISION_REFUSAL_COPY, UNAVAILABLE_COPY, approvalStatus, isApprovalId } from "@/lib/domain/mcp/approvals-pure";
 import { getCurrentSession } from "@/lib/infrastructure/auth";
 import { ApproveForm } from "./ApproveForm";
 
@@ -103,7 +103,7 @@ export default async function ApprovePage({ params }: Params) {
       ) : null}
 
       <p className="text-xs text-muted-foreground">
-        The assistant wrote this request. The title and rows above come from your garden; the reason is the assistant&apos;s own words. Deleted rows go to the trash, and Undo in the grid restores them.
+        The assistant wrote this request. The title and {APPROVAL_KIND_COPY[record.kind].things} above come from your garden; the reason is the assistant&apos;s own words. {APPROVAL_KIND_COPY[record.kind].undo}
       </p>
 
       <ApproveForm id={id} />
