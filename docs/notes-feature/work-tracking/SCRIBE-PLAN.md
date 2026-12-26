@@ -32,7 +32,7 @@ Reconstituted from the planning conversations and the branch on 2026-12-10. Ever
 
 | Piece | Plan | State | Notes |
 |---|---|---|---|
-| `ConversationKind`, `parentConversationId`, `lastMessageAt` + backfill | P1 | ✅ Built | Migration `20261104120000_scribe_conversation_kind`; handoff `scripts/handoff/2026-11-05-scribe-conversation-kind.md`. **Not run in production.** |
+| `ConversationKind`, `parentConversationId`, `lastMessageAt` + backfill | P1 | ✅ Built | Migration `20261226120000_scribe_conversation_kind`; handoff `scripts/handoff/2026-11-05-scribe-conversation-kind.md`. **Not run in production.** |
 | `kind` filter on every existing list caller | P1 | ✅ Built | Note tabs and the picker pass `note_chat`. |
 | `reasoning` as an emittable capability; `allowedPresetIds`; `scribe` feature spec | P6 | ✅ Built | `capabilities.ts`, `router.ts`, `registry.ts`; `model-routing:check` extended. |
 | Rung ladder (Quick / Standard / Deep) + `ScribeRungPicker` | P6 | ✅ Built | Plus **Settings → AI → Scribe models** (`settings.ai.scribe.rungModels`, `deriveScribeRungOptions`), added 2026-11-07, which goes beyond the plan. |

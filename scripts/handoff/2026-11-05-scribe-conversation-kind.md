@@ -64,7 +64,7 @@ DATABASE_URL="<prod url>" pnpm exec prisma migrate deploy
 ```
 
 Commit `prisma/schema.prisma` and
-`prisma/migrations/20261104120000_scribe_conversation_kind/` together in the
+`prisma/migrations/20261226120000_scribe_conversation_kind/` together in the
 same PR, so the `migration-drift` gate (replay the history into a shadow DB,
 assert it reproduces `schema.prisma`) passes. It was not run locally — no
 `SHADOW_DATABASE_URL` is set in this worktree.
