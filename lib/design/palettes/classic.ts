@@ -136,12 +136,12 @@ export const classic: Palette = {
   // them changes little. Nothing uses them yet.
   surfaces: {
     light: {
-      base: { bg: "#ffffff", ink: "#171717", muted: "#5b6472", accent: "#2b7a3a", heading: "#2d4256", hairline: "rgba(70, 94, 115, 0.2)", edge: "#6e869d" },
-      raised: { bg: "#ffffff", ink: "#171717", muted: "#5b6472", accent: "#2b7a3a", heading: "#2d4256", hairline: "rgba(70, 94, 115, 0.2)", edge: "#6e869d" },
-      sunken: { bg: "#ececf0", ink: "#171717", muted: "#566070", accent: "#276f35", heading: "#2d4256", hairline: "rgba(70, 94, 115, 0.2)", edge: "#66798d" },
-      chrome: { bg: "#f3f3f5", ink: "#171717", muted: "#586272", accent: "#2a7738", heading: "#2d4256", hairline: "rgba(70, 94, 115, 0.2)", edge: "#68798d" },
-      overlay: { bg: "#ffffff", ink: "#171717", muted: "#5b6472", accent: "#2b7a3a", heading: "#2d4256", hairline: "rgba(70, 94, 115, 0.2)", edge: "#6e869d" },
-      selected: { bg: "#e3ebf2", ink: "#171717", muted: "#4f5b6b", accent: "#256d33", heading: "#243a4e", hairline: "rgba(70, 94, 115, 0.2)", edge: "#5e7488" },
+      base: { bg: "#ffffff", ink: "#171717", muted: "#5b6472", accent: "#297838", heading: "#2d4256", hairline: "rgba(70, 94, 115, 0.2)", edge: "#6e869d" },
+      raised: { bg: "#ffffff", ink: "#171717", muted: "#5b6472", accent: "#297838", heading: "#2d4256", hairline: "rgba(70, 94, 115, 0.2)", edge: "#6e869d" },
+      sunken: { bg: "#ececf0", ink: "#171717", muted: "#555f6f", accent: "#246c32", heading: "#2d4256", hairline: "rgba(70, 94, 115, 0.2)", edge: "#66798d" },
+      chrome: { bg: "#f3f3f5", ink: "#171717", muted: "#586272", accent: "#237132", heading: "#2d4256", hairline: "rgba(70, 94, 115, 0.2)", edge: "#68798d" },
+      overlay: { bg: "#ffffff", ink: "#171717", muted: "#5b6472", accent: "#297838", heading: "#2d4256", hairline: "rgba(70, 94, 115, 0.2)", edge: "#6e869d" },
+      selected: { bg: "#e3ebf2", ink: "#171717", muted: "#4f5b6b", accent: "#226a30", heading: "#243a4e", hairline: "rgba(70, 94, 115, 0.2)", edge: "#5e7488" },
       accent: { bg: "#465e73", ink: "#fffdf5", muted: "#e8dfc8", accent: "#ffe9b0", heading: "#ffffff", hairline: "rgba(255, 253, 245, 0.3)", edge: "#c9d4de" },
       warning: { bg: "#fff4d6", ink: "#3a2a00", muted: "#6b4f00", accent: "#7a4b00", heading: "#2e2000", hairline: "rgba(58, 42, 0, 0.2)", edge: "#9a7a2a" },
     },
@@ -155,6 +155,12 @@ export const classic: Palette = {
       accent: { bg: "#2a7437", ink: "#ffffff", muted: "#e6f3e8", accent: "#d6f6db", heading: "#ffffff", hairline: "rgba(255, 255, 255, 0.35)", edge: "#cde9d2" },
       warning: { bg: "#4a3d12", ink: "#f6e7b8", muted: "#e7d49a", accent: "#ffd666", heading: "#fff3cf", hairline: "rgba(246, 231, 184, 0.28)", edge: "#c9ad55" },
     },
+  },
+  // Hover (1) and pressed (2) veils. Dark Classic's ground is a mid slate, so it can only be
+  // veiled toward black: a white veil would pull cream text under 4.5:1 (see the gate).
+  washes: {
+    light: ["rgba(0, 0, 0, 0.04)", "rgba(0, 0, 0, 0.08)"],
+    dark: ["rgba(0, 0, 0, 0.1)", "rgba(0, 0, 0, 0.18)"],
   },
   // Token pairs that fail the floor today. The gate fails if one of these starts
   // passing (delete it from the list) and if any pair not listed fails. The

@@ -48,6 +48,19 @@ export interface SurfaceSpec {
 
 export type SurfaceSet = Record<Surface, SurfaceSpec>;
 
+/**
+ * Two translucent veils for hover (`wash-1`) and pressed (`wash-2`) states, laid
+ * over any surface. They are palette DATA, not "ink at some opacity", because the
+ * safe direction depends on the ground: a mid-tone dark ground (Classic dark) can
+ * only be veiled toward black, while a near-black ground (Thinketh) veils toward
+ * white. The gate proves every ink still clears the floor over both veils on every
+ * surface in WASH_SURFACES, so a hover state can never fall under it.
+ */
+export type WashSet = readonly [hover: string, pressed: string];
+
+/** The surfaces a hover or pressed veil may sit on. Filled accent/warning surfaces change by shade, not veil. */
+export const WASH_SURFACES = ["base", "raised", "sunken", "chrome", "overlay", "selected"] as const satisfies readonly Surface[];
+
 export interface Palette {
   /** Value of `data-palette` on <html>. Lowercase, kebab-case. */
   id: string;
@@ -60,6 +73,8 @@ export interface Palette {
   dark: PaletteVars;
   /** Surface roles, in both modes. Every surface and every field is required. */
   surfaces: { light: SurfaceSet; dark: SurfaceSet };
+  /** Hover and pressed veils, per mode. See WashSet. */
+  washes: { light: WashSet; dark: WashSet };
   /**
    * Only Classic sets this. A dark map that omits a key silently inherits the
    * light value, which is how a dark surface ends up with light-theme ink.

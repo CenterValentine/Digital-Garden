@@ -106,3 +106,11 @@
 .text-ink-heading { color: var(--ink-heading); }
 .border-hairline { border-color: var(--hairline); }
 .border-edge { border-color: var(--edge); }
+
+/* State variants. Tailwind's own `hover:` / `placeholder:` utilities are layered and would lose
+   to the unlayered base roles above, so the variants a role needs are generated here. */
+.hover\:text-ink:hover { color: var(--ink); }
+.hover\:text-ink-muted:hover { color: var(--ink-muted); }
+.hover\:text-ink-accent:hover { color: var(--ink-accent); }
+.hover\:text-ink-heading:hover { color: var(--ink-heading); }
+.placeholder\:text-ink-muted::placeholder { color: var(--ink-muted); }

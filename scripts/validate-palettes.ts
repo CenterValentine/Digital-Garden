@@ -16,6 +16,10 @@
  *      There is NO known-failures list for surfaces, Classic included: nothing
  *      uses them yet, so they can simply be right.
  *
+ *   4c. Washes (hover / pressed veils): translucent, and every surface ink still
+ *      clears the content floor over both veils on every surface a veil may sit on.
+ *      Text on a hovered row is still text.
+ *
  *   5. The pre-hydration script (lib/features/theme/script.ts) picks the right
  *      `data-palette` for saved, absent, unknown and corrupt preferences. It runs
  *      before React on every page, so it is executed here against a fake DOM.
@@ -41,7 +45,7 @@ import type { Palette } from "../lib/design/palettes";
 import { over, parseColor, scorePair, wcagRatio } from "../lib/design/palettes/contrast";
 import type { Rgb } from "../lib/design/palettes/contrast";
 import { TEXT_PAIRS } from "../lib/design/palettes/pairs";
-import { SURFACES } from "../lib/design/palettes/types";
+import { SURFACES, WASH_SURFACES } from "../lib/design/palettes/types";
 import { THEME_SCRIPT } from "../lib/features/theme/script";
 import {
   PALETTES_CSS,
@@ -175,6 +179,38 @@ for (const p of PALETTES) {
         errors.push(`${p.id} ${mode} surface-${name}: ${(e as Error).message}`);
       }
     }
+  }
+
+  // 4c. Washes: the hover and pressed veils. Text sits on a hovered row, so every ink
+  // must still clear the floor over each veil on every surface a veil may sit on.
+  for (const mode of MODES) {
+    const set = p.washes?.[mode];
+    if (!set || set.length !== 2) {
+      errors.push(`${p.id} ${mode}: washes must define a hover veil and a pressed veil`);
+      continue;
+    }
+    set.forEach((raw, i) => {
+      const label = `${p.id} ${mode} wash-${i + 1} (${raw})`;
+      try {
+        const w = parseColor(raw);
+        if (!(w.alpha > 0 && w.alpha < 1)) {
+          errors.push(`${label}: a wash must be translucent (0 < alpha < 1), or it is a surface`);
+          return;
+        }
+        for (const name of WASH_SURFACES) {
+          const spec = p.surfaces[mode][name];
+          const ground = over(w, parseColor(spec.bg).rgb);
+          pairCount += SURFACE_INKS.length;
+          for (const role of SURFACE_INKS) {
+            const fg = over(parseColor(spec[role]), ground);
+            const s3 = scorePair(fg, ground, "content");
+            if (!s3.passes) errors.push(`${label} over surface-${name}: ${role} ${spec[role]} fails: ${s3.ratio}:1, Lc ${s3.lc}`);
+          }
+        }
+      } catch (e) {
+        errors.push(`${label}: ${(e as Error).message}`);
+      }
+    });
   }
 
   if (p.id === "classic") classicFailures.push(...failing);

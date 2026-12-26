@@ -20,7 +20,7 @@ import { dirname, resolve } from "node:path";
 import { DEFAULT_PALETTE_ID, PALETTES } from "../lib/design/palettes";
 import type { Palette, PaletteVars } from "../lib/design/palettes";
 import { SURFACES } from "../lib/design/palettes/types";
-import type { SurfaceSet } from "../lib/design/palettes/types";
+import type { SurfaceSet, WashSet } from "../lib/design/palettes/types";
 
 export const PALETTES_CSS = resolve(process.cwd(), "app/palettes.generated.css");
 export const ROLES_CSS = resolve(process.cwd(), "app/roles.generated.css");
@@ -39,6 +39,10 @@ function surfaceVars(set: SurfaceSet): PaletteVars {
   return out;
 }
 
+function washVars(w: WashSet): PaletteVars {
+  return { "wash-1": w[0], "wash-2": w[1] };
+}
+
 /** A rule from [property, value] pairs, written verbatim. */
 function rule(selector: string, decls: Array<[string, string]>): string {
   return `${selector} {\n${decls.map(([k, v]) => `  ${k}: ${v};`).join("\n")}\n}\n`;
@@ -55,8 +59,8 @@ export function renderPalettesCss(palettes: Palette[] = PALETTES): string {
     "   Change a palette in its .ts file, then run `pnpm palettes:build`. */\n",
   ];
   for (const p of palettes) {
-    const light = { ...p.light, ...surfaceVars(p.surfaces.light) };
-    const dark = { ...p.dark, ...surfaceVars(p.surfaces.dark) };
+    const light = { ...p.light, ...surfaceVars(p.surfaces.light), ...washVars(p.washes.light) };
+    const dark = { ...p.dark, ...surfaceVars(p.surfaces.dark), ...washVars(p.washes.dark) };
     if (p.id === DEFAULT_PALETTE_ID) {
       out.push(`/* ${p.label} (default) */`);
       out.push(block(":root", light));
@@ -105,6 +109,13 @@ export function renderRolesCss(): string {
     ".text-ink-heading { color: var(--ink-heading); }",
     ".border-hairline { border-color: var(--hairline); }",
     ".border-edge { border-color: var(--edge); }\n",
+    "/* State variants. Tailwind's own `hover:` / `placeholder:` utilities are layered and would lose",
+    "   to the unlayered base roles above, so the variants a role needs are generated here. */",
+    ".hover\\:text-ink:hover { color: var(--ink); }",
+    ".hover\\:text-ink-muted:hover { color: var(--ink-muted); }",
+    ".hover\\:text-ink-accent:hover { color: var(--ink-accent); }",
+    ".hover\\:text-ink-heading:hover { color: var(--ink-heading); }",
+    ".placeholder\\:text-ink-muted::placeholder { color: var(--ink-muted); }\n",
   );
   return out.join("\n");
 }
