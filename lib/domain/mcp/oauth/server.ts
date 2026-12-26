@@ -15,6 +15,11 @@ import "server-only";
  * is its storage model plus the Next.js request adapters. The MCP SDK's v1
  * `mcpAuthRouter` (the plan's first pick) did not survive into SDK 2.x.
  *
+ * Because there are no refresh tokens, every reconnect mints a new token; the
+ * exchange therefore deletes the owner's older OAuth tokens for the same app
+ * name right after (`pruneSupersededOAuthTokens`, rule in `policy.ts`), so
+ * Settings → MCP shows one entry per app, not one per reconnect.
+ *
  * Deliberately absent: refresh tokens (consent is re-run when a token
  * expires, so reach is never silently renewed), confidential clients, and
  * client-ID metadata documents (CIMD — fetching a client-supplied URL needs
