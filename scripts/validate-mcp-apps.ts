@@ -16,9 +16,12 @@
  *      URLs; every host message is checked against window.parent; the open
  *      link is validated; the teardown request is answered. Read from the HTML
  *      the server actually serves.
- *   5. THE HANDSHAKE IS THE SPEC'S. ui/initialize carries both appCapabilities
- *      and clientInfo (the spec's own text disagrees on the name), then
- *      ui/notifications/initialized.
+ *   5. THE HANDSHAKE IS THE SPEC'S. ui/initialize carries the typed contract's
+ *      three fields (appInfo{name, version}, appCapabilities, protocolVersion)
+ *      and none of the prose example's names, then ui/notifications/initialized.
+ *      A host that validates the request leaves a View that sends clientInfo
+ *      waiting, and draws "timed out" after five seconds. A refusal or silence
+ *      is said out loud in the console.
  *   6. THE SERVER SAYS SO, in both protocol eras. Exactly the four card tools
  *      link to the card's versioned ui:// URI; the status helper is app-only;
  *      the resource is served with the MCP Apps MIME type and an explicit,
