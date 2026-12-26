@@ -76,6 +76,7 @@ export const NOT_SYNCED: Record<string, string> = {
   WorkChunk: "derived passage index for Ask this folder, rebuilt from the Work's text; the paper file syncs via FilePayload",
   DataView: "saved filters and sorts; the exported .csv is the table, not a view",
   DataRowDigest: "AI summary of a row; not part of the exported .csv",
+  ContentChatLink: "which AI chat wrote a note, per user and private (CHAT-PROVENANCE-PLAN D25): it never leaves the server, so it never reaches Finder or any other device; the note itself syncs via its own payload",
 };
 
 /** ContentNode columns whose change alone is not a Finder change (must match the trigger). */

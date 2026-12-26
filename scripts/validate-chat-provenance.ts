@@ -69,6 +69,7 @@ import { linkWith, MAX_CHATS_PER_ITEM, stampWith, type ChatLinkDb } from "../lib
 import { chatIdOfUrl, classifyChatUrl as classifyChatUrlWeb, describeRefusal } from "../lib/domain/chat-provenance/chat-url-pure";
 import { classifyChatUrl as classifyChatUrlDesktop } from "../desktop/src/shared/chat-link";
 import { CHAT_APP_BUNDLE_IDS, CHAT_APP_VENDORS } from "../desktop/src/shared/chat-app";
+import { NOT_SYNCED, SYNCED_MODELS } from "../lib/domain/sync/synced-models";
 import { parseWebToNativeMessage } from "../desktop/src/shared/messages";
 import { chipViewOf, detailRowsOf, formatWhen, type ChatLinkRow } from "../lib/domain/chat-provenance/view-pure";
 
@@ -102,8 +103,12 @@ const MODULE_IMPORTERS = new Set([
  */
 const UI_DIR = "components/content/chat-provenance/";
 
-/** Files that may name the table or its back-relation. Everything in this module is exempt. */
-const TABLE_USERS = new Set(["scripts/validate-chat-provenance.ts"]);
+/**
+ * Files that may name the table or its back-relation. Everything in this module is exempt.
+ * The sync classification list names it as a data key ("never synced"); G7 pins that the
+ * file stays pure data, so the name there can never be a query.
+ */
+const TABLE_USERS = new Set(["scripts/validate-chat-provenance.ts", "lib/domain/sync/synced-models.ts"]);
 
 const MODULE_DIR = "lib/domain/chat-provenance/";
 const SCAN_ROOTS = ["app", "components", "extensions", "lib", "prisma", "scripts", "server", "state", "desktop", "mobile", "tests"];
@@ -749,6 +754,12 @@ check(/classifyChatUrl\s*\(/.test(chatCase) && chatCase.search(/classifyChatUrl\
 check(/openExternal\(\s*chat\.href\s*\)/.test(chatCase), "the shell must open the canonical address the allowlist returned, not the raw string the page sent");
 const externalCase = caseBody("web:open-external-url");
 check(/\(https\?:\|mailto:\)/.test(externalCase) && !/codex|claude|chatgpt/i.test(externalCase), "web:open-external-url must stay web + mail only: custom schemes go through web:open-chat-link or nowhere");
+
+// G7. The chat link never syncs: a synced table is one whose writes move the Finder cursor and reach the
+// person's devices, and this table must stay on the server (D25).
+check(!("ContentChatLink" in SYNCED_MODELS), "ContentChatLink must never be in SYNCED_MODELS: a synced table reaches Finder and other devices, and the chat link is private to the server");
+check(!/^\s*import\b/m.test(stripComments(readText("lib/domain/sync/synced-models.ts"))), "lib/domain/sync/synced-models.ts is allowed to name the chat-link table only because it is pure data: it must not import anything, or the name there could become a query");
+check(typeof NOT_SYNCED.ContentChatLink === "string" && NOT_SYNCED.ContentChatLink.length > 0, "ContentChatLink must be classified in NOT_SYNCED (lib/domain/sync/synced-models.ts), with a reason, or sync:check fails the build");
 
 // G6. "Switch to <app>" (D27): the page names a vendor and nothing else, the shell launches a fixed table
 // entry with no URL, and the web copy of the vendor list cannot drift from the desktop one.
