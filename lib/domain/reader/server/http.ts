@@ -100,7 +100,12 @@ export interface ReaderFetchResult {
   status: number;
   contentType: string;
   body: Buffer;
+  /** The final response's headers (Zotero's Last-Modified-Version, Total-Results…). */
+  headers: Headers;
 }
+
+/** Headers that carry the caller's credentials — never sent to a host the caller didn't name. */
+const CREDENTIAL_HEADERS = /^(authorization|cookie|x-api-key|zotero-api-key|api-key)$/i;
 
 async function readCapped(response: Response, maxBytes: number): Promise<Buffer> {
   const declared = Number(response.headers.get("content-length") ?? "0");
@@ -143,9 +148,14 @@ export async function readerFetch(
     () => controller.abort(),
     options.timeoutMs ?? DEFAULT_TIMEOUT_MS
   );
+  const originHost = url.hostname;
   try {
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       await assertPublicHost(url);
+      // A redirect to another host (Zotero files → S3) drops the credentials, as curl does.
+      const headers = Object.fromEntries(
+        Object.entries(options.headers ?? {}).filter(([name]) => url.hostname === originHost || !CREDENTIAL_HEADERS.test(name))
+      );
       const response = await fetch(url, {
         method: options.method ?? "GET",
         body: options.body,
@@ -154,7 +164,7 @@ export async function readerFetch(
         headers: {
           "User-Agent": USER_AGENT,
           ...(options.accept ? { Accept: options.accept } : {}),
-          ...options.headers,
+          ...headers,
         },
       });
       if (response.status >= 300 && response.status < 400) {
@@ -178,6 +188,7 @@ export async function readerFetch(
         status: response.status,
         contentType: response.headers.get("content-type") ?? "",
         body,
+        headers: response.headers,
       };
     }
     throw new ReaderFetchError("Too many redirects");

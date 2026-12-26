@@ -32,6 +32,7 @@ export type ToolFamily =
   | "runs"
   | "flashcards"
   | "workflows"
+  | "papers"
   | "workspaces"
   | "organizing"
   | "media"
@@ -71,7 +72,7 @@ export const TOOL_MENU: Readonly<Record<string, ToolMenuEntry>> = {
   // ── databases ──────────────────────────────────────────────────────────
   query_database: { family: "databases", selectWhen: "Read rows — filtered, searched, sorted, counted, or deduped against" },
   describe_database: { family: "databases", selectWhen: "Profile a table: fill rates, value ranges, sample rows, read cost" },
-  insert_rows: { family: "databases", selectWhen: "Append new rows to a database" },
+  insert_rows: { family: "databases", selectWhen: "Append new rows to a database (also how a paper's Claim is filed: a row in its folder's Claims table)" },
   update_row: { family: "databases", selectWhen: "Change cells in ONE row" },
   update_rows: { family: "databases", selectWhen: "Change cells across SEVERAL rows in one transaction — sweep a column, backfill a field" },
   delete_rows: { family: "databases", selectWhen: "Remove rows the user named — pauses for their approval unless the table allows it" },
@@ -116,6 +117,14 @@ export const TOOL_MENU: Readonly<Record<string, ToolMenuEntry>> = {
   record_iteration_findings: { family: "runs", selectWhen: "Close an approved run after every item is recorded" },
   add_quest_ledger_column: { family: "runs", selectWhen: "Add a ledger column mid-run when the data needs one" },
   phase_checkpoint: { family: "runs", selectWhen: "Mark a charter phase complete and report what it produced" },
+
+  // ── papers (research reader) ──────────────────────────────────────────
+  search_papers: { family: "papers", selectWhen: "Find scholarly papers, preprints or trials on a topic (federated scholarly search)" },
+  get_paper: { family: "papers", selectWhen: "Details of one paper by DOI, arXiv id, citation or key — abstract, retractions, access" },
+  read_paper_text: { family: "papers", selectWhen: "Read a paper's open full text, section by section — the source of a Claim's verbatim quote" },
+  list_paper_connections: { family: "papers", selectWhen: "A paper's references, the papers citing it, or related papers" },
+  add_paper: { family: "papers", selectWhen: "Save a paper into the user's tree (only when they asked)" },
+  search_saved_papers: { family: "papers", selectWhen: "Answer from the user's OWN saved papers (a folder or the library) — ranked passages to cite; also how to file a Claim (a row in that folder's Claims table)" },
 
   // ── flashcards ─────────────────────────────────────────────────────────
   list_decks: { family: "flashcards", selectWhen: "See what decks exist" },
@@ -218,6 +227,7 @@ const FAMILY_ORDER: readonly ToolFamily[] = [
   "editor",
   "runs",
   "media",
+  "papers",
   "flashcards",
   "workflows",
   "workspaces",
@@ -234,6 +244,7 @@ const FAMILY_LABELS: Readonly<Record<ToolFamily, string>> = {
   editor: "The open document",
   runs: "Bounded runs",
   flashcards: "Flashcards",
+  papers: "Scholarly papers",
   workflows: "Workflows",
   workspaces: "Workspaces and how your work is presented",
   organizing: "Keeping the user's folders tidy (finding clutter)",

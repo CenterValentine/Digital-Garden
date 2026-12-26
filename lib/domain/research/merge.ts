@@ -143,7 +143,29 @@ export function mergeGroup(group: WorkCandidate[]): Work | null {
  * and C together even when A and C share nothing directly) and merge each
  * group. Results are ordered by reciprocal-rank fusion.
  */
-export function mergeCandidates(candidates: WorkCandidate[]): Work[] {
+const STOPWORDS = new Set(["the", "and", "for", "with", "from", "into", "that", "this", "what", "how", "are", "was", "were", "not", "its", "their", "about", "after", "before", "between", "under", "over"]);
+
+/** The query's content words, for the lexical weight. */
+export function queryTerms(text: string): string[] {
+  return [...new Set((text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? ([] as string[])).filter((word) => word.length > 2 && !STOPWORDS.has(word)))];
+}
+
+/**
+ * How much of the query a Work's own text carries, 0.5–1: the share of query
+ * words in its title, abstract or venue (a plural "s" ignored). Rank fusion
+ * trusts every source's order equally, so one source's weak matches (a
+ * Medicare rule for "qualified immunity", via "immune globulin") would sit
+ * among the strong ones; this weight lets the text decide close calls.
+ */
+export function lexicalWeight(work: Pick<Work, "title" | "abstract" | "venue">, terms: string[]): number {
+  if (!terms.length) return 1;
+  const haystack = `${work.title} ${work.abstract ?? ""} ${work.venue ?? ""}`.toLowerCase();
+  const found = terms.filter((term) => haystack.includes(term.replace(/s$/, ""))).length;
+  return 0.5 + 0.5 * (found / terms.length);
+}
+
+export function mergeCandidates(candidates: WorkCandidate[], options: { query?: string } = {}): Work[] {
+  const terms = options.query ? queryTerms(options.query) : [];
   const parent = candidates.map((_, index) => index);
   const find = (index: number): number => {
     while (parent[index] !== index) {
@@ -171,7 +193,8 @@ export function mergeCandidates(candidates: WorkCandidate[]): Work[] {
   for (const [root, group] of groups) {
     const work = mergeGroup(group);
     if (!work) continue;
-    const score = group.reduce((sum, candidate) => sum + 1 / (RRF_K + (candidate.rank ?? 0)), 0);
+    const fused = group.reduce((sum, candidate) => sum + 1 / (RRF_K + (candidate.rank ?? 0)), 0);
+    const score = fused * lexicalWeight(work, terms);
     scored.push({ work, score, first: root });
   }
   scored.sort((a, b) => b.score - a.score || a.first - b.first);

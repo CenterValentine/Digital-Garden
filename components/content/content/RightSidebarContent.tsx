@@ -9,6 +9,7 @@
 
 "use client";
 
+import { isUuid } from "@/lib/domain/content/uuid";
 import { createElement } from "react";
 import { OutlinePanel } from "../OutlinePanel";
 import { ChatOutlinePanel } from "../ChatOutlinePanel";
@@ -17,6 +18,7 @@ import { MultiConversationSidebar } from "../ai/MultiConversationSidebar";
 import { PropertiesPanel } from "../blocks/PropertiesPanel";
 import { useOutlineStore } from "@/state/outline-store";
 import { useContentStore } from "@/state/content-store";
+import { useChatAskStore } from "@/state/chat-ask-store";
 import { useLeftPanelViewStore } from "@/state/left-panel-view-store";
 import {
   useClaimedContentSidebarPanel,
@@ -38,6 +40,7 @@ interface RightSidebarContentProps {
 
 export function RightSidebarContent({ activeTab }: RightSidebarContentProps) {
   const selectedContentId = useContentStore((s) => s.selectedContentId);
+  const chatAsk = useChatAskStore((s) => s.ask);
   const selectedContentTitle = useContentStore((s) =>
     s.selectedContentId ? (s.tabs[`tab:${s.selectedContentId}`]?.title ?? null) : null
   );
@@ -104,7 +107,15 @@ export function RightSidebarContent({ activeTab }: RightSidebarContentProps) {
             onHeadingClick={handleHeadingClick}
           />
         ))}
-      {activeTab === "chat" && <MultiConversationSidebar contentId={selectedContentId} />}
+      {/* A virtual tab (reader:library) has no node to bind a chat to: the chat runs unbound. */}
+      {activeTab === "chat" && (
+        <MultiConversationSidebar
+          contentId={selectedContentId && isUuid(selectedContentId) ? selectedContentId : null}
+          // "Ask AI about this" (reader selections): a fresh chat on this content, the passage pre-filled.
+          newChatNonce={chatAsk && chatAsk.contentId === selectedContentId ? chatAsk.nonce : undefined}
+          newChatPrefill={chatAsk && chatAsk.contentId === selectedContentId ? chatAsk.prefill : undefined}
+        />
+      )}
       {activeTab === "properties" && <PropertiesPanel />}
       {activeTab === "publish" && (
         <PublishTab contentId={selectedContentId} contentTitle={selectedContentTitle} />

@@ -29,6 +29,8 @@ export interface AdapterFetchOptions {
 export interface AdapterContext {
   /** Resolves to null when the source answers 404 ("no such record"). */
   fetchJson<T>(url: string, options?: AdapterFetchOptions): Promise<T | null>;
+  /** The same, for XML / Atom sources (arXiv); null on 404. */
+  fetchText(url: string, options?: AdapterFetchOptions): Promise<string | null>;
   /**
    * The key or contact value for a source, resolved by its `keyPolicy`
    * (the user's own connection first for `app-or-user`, else the app's).
@@ -135,6 +137,35 @@ export function copyVersion(value: string | null | undefined): "published" | "ac
     default:
       return undefined;
   }
+}
+
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+/**
+ * A source's loose date ("2026 Jun 10", "2020-03-22T…", "2026-05") → the
+ * ISO prefix faces accept ("2026-06-10", "2020-03-22", "2026-05"), or undefined.
+ */
+export function isoDateOf(value: string | number | null | undefined): string | undefined {
+  if (value === null || value === undefined || value === "") return undefined;
+  if (typeof value === "number") return new Date(value).toISOString().slice(0, 10);
+  const text = value.trim();
+  const iso = text.match(/^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?/);
+  if (iso && (text.length === 4 || text[4] === "-")) return [iso[1], iso[2], iso[3]].filter(Boolean).join("-");
+  const loose = text.match(/^(\d{4})(?:\s+([A-Za-z]{3})[a-z]*(?:\s+(\d{1,2}))?)?/);
+  if (!loose) return undefined;
+  const month = loose[2] ? MONTHS.indexOf(loose[2].toLowerCase()) + 1 : 0;
+  if (!month) return loose[1];
+  return [loose[1], String(month).padStart(2, "0"), loose[3]?.padStart(2, "0")].filter(Boolean).join("-");
+}
+
+/** "Gordon, D. E." → "D. E. Gordon"; names without a comma pass through. */
+export function displayName(raw: string): string {
+  const value = raw.replace(/;\s*id_orcid.*$/i, "").trim();
+  const comma = value.indexOf(",");
+  if (comma < 0) return value;
+  const family = value.slice(0, comma).trim();
+  const given = value.slice(comma + 1).trim().replace(/,$/, "");
+  return given ? `${given} ${family}` : family;
 }
 
 export function hostOf(url: string): string {

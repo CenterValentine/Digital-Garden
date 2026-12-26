@@ -181,7 +181,7 @@ export function candidateFromCrossref(work: CrossrefWork, rank?: number): WorkCa
       }))
       .filter((author) => author.name),
     year: yearOf(published),
-    venue: work["container-title"]?.[0] ?? null,
+    venue: plainText(work["container-title"]?.[0]),
     abstract: plainText(work.abstract),
     copies,
     license,

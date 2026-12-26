@@ -41,18 +41,20 @@ export function ReaderSidebarPanel({ contentId }: { contentId: string }) {
 
   // The Research tab's selected Work, or a research node open in the reader.
   if (contentId === READER_RESEARCH_CONTENT_ID) return <ResearchWorkPanel />;
-  if (openWork) return <ResearchWorkPanel node={openWork} />;
 
-  // An open book: notes, contents, display settings and details share this tab.
+  // An open book or PDF: notes, contents, display settings and details share
+  // this tab; a research paper's Work details fill its "About" view.
   if (!inLibrary && openBook) {
     return (
       <ReaderBookSidebar
         contentId={contentId}
         book={openBook}
-        about={selection?.kind === "book" ? renderBookSelection() : null}
+        about={openWork ? <ResearchWorkPanel node={openWork} /> : selection?.kind === "book" ? renderBookSelection() : null}
       />
     );
   }
+  // A saved paper shown as its Work (not reading a copy).
+  if (openWork) return <ResearchWorkPanel node={openWork} />;
 
   return renderBookSelection();
 

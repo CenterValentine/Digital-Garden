@@ -9,11 +9,11 @@ import {
   saveConnection,
 } from "@/lib/domain/reader/server/integrations";
 import { readerRouteWithParams } from "@/lib/domain/reader/server/route";
-import { READER_CONNECTION_PROVIDERS } from "@/lib/domain/reader/types";
+import { READER_CONNECTION_PROVIDERS, type ReaderConnectionProvider } from "@/lib/domain/reader/types";
 
 const ROUTE = "/api/reader/connections/[provider]";
 const providerSchema = z.enum(
-  READER_CONNECTION_PROVIDERS as unknown as ["readwise", "hardcover", "google-books"]
+  READER_CONNECTION_PROVIDERS as unknown as [ReaderConnectionProvider, ...ReaderConnectionProvider[]]
 );
 
 export const PUT = readerRouteWithParams<{ provider: string }, unknown>(

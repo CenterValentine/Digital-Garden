@@ -13,11 +13,14 @@ import type { AdapterContext, AdapterFetchOptions } from "../lib/domain/research
 import { RESEARCH_ADAPTERS, researchAdapter } from "../lib/domain/research/adapters";
 import { federatedSearch, resolveWork } from "../lib/domain/research/federate";
 import { parseIdentifierQuery } from "../lib/domain/research/identifiers";
+import { researchScope } from "../lib/domain/research/scopes";
 import { researchSource } from "../lib/domain/research/sources";
 
 // "Attention Is All You Need" — arXiv 1706.03762; and a CC-BY PLOS paper with a PMCID.
 const ARXIV = "1706.03762";
 const PLOS_DOI = "10.1371/journal.pmed.0020124"; // Ioannidis 2005, CC-BY, PMC1182327
+
+let lastArxivCall = 0;
 
 const ctx: AdapterContext = {
   async fetchJson<T>(url: string, options?: { headers?: Record<string, string>; timeoutMs?: number; attempt?: number }) {
@@ -42,6 +45,29 @@ const ctx: AdapterContext = {
       return (await response.json()) as T;
     } finally {
       clearTimeout(timer);
+    }
+  },
+  async fetchText(url: string, options?: { headers?: Record<string, string>; timeoutMs?: number }) {
+    // The app's per-source cap spaces arXiv calls (1 per 3 s); this harness does it by hand.
+    if (new URL(url).hostname === "export.arxiv.org") {
+      const wait = lastArxivCall + 3_100 - Date.now();
+      if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+      lastArxivCall = Date.now();
+    }
+    for (let attempt = 1; ; attempt++) {
+      const response = await fetch(url, {
+        headers: { "User-Agent": "DigitalGardenReader/1.0 (+https://github.com/CenterValentine/Digital-Garden)", ...options?.headers },
+        signal: AbortSignal.timeout(options?.timeoutMs ?? 30_000),
+      });
+      if (response.status === 404) return null;
+      if ((response.status === 429 || response.status === 503) && attempt < 4) {
+        const wait = Number(response.headers.get("retry-after")) * 1000 || 5_000 * attempt;
+        console.log(`    (${new URL(url).hostname} ${response.status} — retrying in ${wait / 1000}s)`);
+        await new Promise((resolve) => setTimeout(resolve, wait));
+        continue;
+      }
+      if (!response.ok) throw new Error(`${new URL(url).hostname} answered ${response.status}`);
+      return response.text();
     }
   },
   credential(id) {
@@ -87,6 +113,19 @@ async function main() {
     assert.ok(page.candidates.every((c) => (c.year ?? 0) >= 2015), "year filter ignored");
     assert.ok(page.next, "no cursor");
   });
+
+  /** A source throttling this machine (after repeated runs) is reported, not failed. */
+  const skipThrottled = (label: string, fn: () => Promise<void>) => async () => {
+    try {
+      await fn();
+    } catch (error) {
+      if (error instanceof Error && (/429|503/.test(error.message) || error.name === "TimeoutError")) {
+        console.log(`    – skipped: ${label} is throttling this machine right now (${error.name === "TimeoutError" ? "timeout" : error.message})`);
+        return;
+      }
+      throw error;
+    }
+  };
 
   const skipOn429 = (fn: () => Promise<void>) => async () => {
     try {
@@ -143,9 +182,11 @@ async function main() {
   }
 
   await check("federated search merges the same paper from several sources", async () => {
+    // As the app searches: the scope's sources that are on by default.
+    const scholarly = researchScope("scholarly")!.sources;
     const { works, reports } = await federatedSearch({
       query: { text: "why most published research findings are false" },
-      adapters: RESEARCH_ADAPTERS,
+      adapters: RESEARCH_ADAPTERS.filter((adapter) => scholarly.includes(adapter.info.id) && adapter.info.defaultOn),
       ctx,
       timeoutMs: 20_000,
     });
@@ -169,18 +210,132 @@ async function main() {
     console.log(`    → ${work.key} · ${work.provenance.join(", ")} · ${work.copies.length} copies`);
   });
 
-  await check("resolve: arXiv id → S2 → DOI → others in round two", skipOn429(async () => {
+  await check("resolve: arXiv id → arXiv answers itself; S2 joins when it isn't rate-limited", async () => {
+    // A NeurIPS paper: there is no DOI to learn, so this asserts identity, not round two.
     const identifiers = parseIdentifierQuery(`arXiv:${ARXIV}`);
     assert.ok(identifiers);
     const { work, reports } = await resolveWork({ identifiers, adapters: RESEARCH_ADAPTERS, ctx, timeoutMs: 20_000 });
-    const s2Report = reports.find((r) => r.source === "semantic-scholar");
-    // Anonymous 429 retries overrun the per-source timeout; either way S2 didn't answer.
-    if (s2Report && s2Report.status !== "ok") throw new Error(`429 (${s2Report.status})`);
+    for (const r of reports) console.log(`    ${r.source}: ${r.status}${r.error ? ` — ${r.error}` : ""}`);
     assert.ok(work, "no work");
-    assert.ok(work.identifiers.doi?.[0], "DOI not learned");
-    assert.ok(work.provenance.includes("openalex") || work.provenance.includes("crossref"), "round two did not fire");
+    assert.match(work.title, /attention is all you need/i);
+    assert.ok(work.provenance.includes("arxiv"), "the arXiv adapter didn't answer its own id");
+    if (reports.find((r) => r.source === "semantic-scholar")?.status === "ok") {
+      assert.ok(work.provenance.includes("semantic-scholar"), "S2 answered but didn't merge");
+    }
     console.log(`    → ${work.key} · ${work.provenance.join(", ")}`);
+  });
+
+  // ── domain-pack sources ──
+  const PMCID = "PMC1182327";
+  await check("Europe PMC resolve by DOI → PMCID (the reflow key) + OA copy; preprint search", async () => {
+    const epmc = researchAdapter("europepmc")!;
+    const c = await epmc.resolve!({ scheme: "doi", value: PLOS_DOI }, ctx);
+    assert.ok(c, "no candidate");
+    assert.equal(c.identifiers.pmcid?.[0], PMCID);
+    assert.ok(c.copies?.some((copy) => copy.storable), "no storable Europe PMC copy");
+    const page = await epmc.search!({ text: "sars-cov-2 spike", types: ["preprint"] }, ctx);
+    assert.ok(page.candidates.length >= 5 && page.candidates.every((x) => x.type === "preprint"), "preprint filter ignored");
+    assert.ok(page.next, "no cursor");
+  });
+
+  await check("PubMed search (esearch + esummary) and resolve by PMID", async () => {
+    const pubmed = researchAdapter("pubmed")!;
+    const page = await pubmed.search!({ text: "statin rechallenge", yearFrom: 2015 }, ctx);
+    assert.ok(page.candidates.length >= 5, `only ${page.candidates.length}`);
+    assert.ok(page.candidates.every((x) => x.identifiers.pmid?.length));
+    const c = await pubmed.resolve!({ scheme: "pmid", value: "16060722" }, ctx);
+    assert.equal(c?.identifiers.doi?.[0], PLOS_DOI);
+  });
+
+  await check("ClinicalTrials.gov search + resolve → trial face", async () => {
+    const trials = researchAdapter("clinicaltrials")!;
+    const page = await trials.search!({ text: "statin myopathy" }, ctx);
+    assert.ok(page.candidates.length >= 5 && page.total, `only ${page.candidates.length}`);
+    const c = await trials.resolve!({ scheme: "nct", value: "NCT04368728" }, ctx);
+    assert.ok(c?.face?.status && c.face.enrollment, "face missing");
+    console.log(`    → ${c.title} · ${c.face.phase} · ${c.face.status}`);
+  });
+
+  await check("bioRxiv resolve → latest version + the journal DOI", async () => {
+    const c = await researchAdapter("biorxiv")!.resolve!({ scheme: "doi", value: "10.1101/2020.03.22.002386" }, ctx);
+    assert.ok(c, "no candidate");
+    assert.equal(c.face?.publishedAs, "10.1038/s41586-020-2286-9");
+  });
+
+  await check("arXiv resolve by id + search (Atom)", skipThrottled("arXiv", async () => {
+    const arxiv = researchAdapter("arxiv")!;
+    const c = await arxiv.resolve!({ scheme: "arxiv", value: ARXIV }, ctx);
+    assert.match(c?.title ?? "", /attention is all you need/i);
+    const page = await arxiv.search!({ text: "neighborhood attention transformer", yearFrom: 2022 }, ctx);
+    assert.ok(page.candidates.length >= 5 && (page.total ?? 0) > 5, `only ${page.candidates.length}`);
   }));
+
+  await check("OpenReview search → native submissions only", async () => {
+    const page = await researchAdapter("openreview")!.search!({ text: "diffusion models" }, ctx);
+    assert.ok(page.candidates.length >= 1, "no native records on the first page");
+    assert.ok(page.candidates.every((x) => x.identifiers.openreview?.length && x.landingUrl?.startsWith("https://openreview.net/forum")));
+  });
+
+  await check("Hugging Face Papers search → arXiv records", async () => {
+    const page = await researchAdapter("hf-papers")!.search!({ text: "diffusion" }, ctx);
+    assert.ok(page.candidates.length >= 5 && page.candidates.every((x) => x.identifiers.arxiv?.length));
+  });
+
+  await check("CORE search (keyless unless CORE_API_KEY)", async () => {
+    try {
+      const page = await researchAdapter("core")!.search!({ text: "statin myotoxicity", yearFrom: 2010 }, ctx);
+      assert.ok(page.candidates.length >= 1, "no results");
+      assert.ok(page.candidates.every((x) => x.identifiers.core?.length));
+    } catch (error) {
+      if (error instanceof Error && /429/.test(error.message)) return console.log("    – skipped: CORE's keyless pool is busy");
+      throw error;
+    }
+  });
+
+  await check("DOAJ search", async () => {
+    const page = await researchAdapter("doaj")!.search!({ text: "statin liver" }, ctx);
+    assert.ok(page.candidates.length >= 5 && page.candidates.some((x) => x.identifiers.doi?.length));
+  });
+
+  // ── Law (US) ──
+  await check("CourtListener: a pasted citation resolves to the case; search by words", async () => {
+    const cl = researchAdapter("courtlistener")!;
+    const roe = await cl.resolve!({ scheme: "case", value: "410 us 113" }, ctx);
+    assert.match(roe?.title ?? "", /roe v\. wade/i);
+    const page = await cl.search!({ text: "qualified immunity excessive force", yearFrom: 2015 }, ctx);
+    assert.ok(page.candidates.length >= 5 && page.next, `only ${page.candidates.length}`);
+  });
+
+  await check("eCFR: search sections; resolve 12 CFR 1026.19; reflow text", async () => {
+    const ecfr = researchAdapter("ecfr")!;
+    const page = await ecfr.search!({ text: "closing disclosure" }, ctx);
+    assert.ok(page.candidates.length >= 5 && page.candidates.every((c) => c.identifiers.cfr?.length));
+    const section = await ecfr.resolve!({ scheme: "cfr", value: "12 cfr 1026.19" }, ctx);
+    assert.match(section?.title ?? "", /1026\.19/);
+    const html = await ctx.fetchText("https://www.ecfr.gov/api/renderer/v1/content/enhanced/current/title-12?part=1026&section=1026.19");
+    const { ecfrToSections } = await import("../lib/domain/research/fulltext-convert");
+    const text = ecfrToSections(html ?? "", "12 CFR § 1026.19");
+    assert.ok(text.sections.length >= 3, `only ${text.sections.length} sections`);
+    console.log(`    → ${text.title} · ${text.sections.length} sections`);
+  });
+
+  await check("Federal Register: search rules; resolve by document number", async () => {
+    const fr = researchAdapter("federal-register")!;
+    const page = await fr.search!({ text: "truth in lending", yearFrom: 2024 }, ctx);
+    assert.ok(page.candidates.length >= 5);
+    const doc = await fr.resolve!({ scheme: "fr", value: page.candidates[0].identifiers.fr![0] }, ctx);
+    assert.equal(doc?.title, page.candidates[0].title);
+  });
+
+  if (process.env.SERPAPI_KEY) {
+    await check("Google Scholar via SerpAPI (paid — runs only with SERPAPI_KEY)", async () => {
+      const keyed: AdapterContext = { ...ctx, credential: (id) => (id === "google-scholar" ? process.env.SERPAPI_KEY ?? null : ctx.credential(id)) };
+      const page = await researchAdapter("google-scholar")!.search!({ text: "why most published research findings are false" }, keyed);
+      assert.ok(page.candidates.some((c) => c.identifiers.doi?.[0] === PLOS_DOI), "target paper not lifted to its DOI");
+    });
+  } else {
+    console.log("  – Google Scholar skipped (paid; set SERPAPI_KEY to exercise it)");
+  }
 
   console.log(`research live smoke passed (${checks} checks)`);
 }

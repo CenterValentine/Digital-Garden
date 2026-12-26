@@ -431,6 +431,23 @@ const studioSettingsSchema = z
   })
   .optional();
 
+// Research reader (RESEARCH-READER-PLAN.md §2.2.4): the user's institution,
+// for the access ladder's "through your library" rung. Link templates only —
+// no credentials are stored; the library's own login runs in the browser.
+const researchSettingsSchema = z
+  .object({
+    institution: z
+      .object({
+        name: z.string().trim().max(120).optional(),
+        /** OpenURL link resolver base, e.g. https://resolver.example.edu/openurl */
+        openUrl: z.string().trim().url().regex(/^https:\/\//i, "must be an https:// address").max(500).optional().or(z.literal("")),
+        /** EZproxy login prefix, e.g. https://ezproxy.example.edu/login?url= */
+        ezproxy: z.string().trim().url().regex(/^https:\/\//i, "must be an https:// address").max(500).optional().or(z.literal("")),
+      })
+      .optional(),
+  })
+  .optional();
+
 // How garden links open (MCP-APPS-PLAN §1.6). Values live in ONE place,
 // lib/domain/content/open-link-preferences.ts; JSON column, so no migration.
 const linksSettingsSchema = z
@@ -487,6 +504,7 @@ export const userSettingsSchema = z.object({
   flashcards: flashcardsSettingsSchema,
   notifications: notificationsSettingsSchema,
   studio: studioSettingsSchema,
+  research: researchSettingsSchema,
   links: linksSettingsSchema,
   agentAccess: agentAccessSettingsSchema,
 });
@@ -804,6 +822,9 @@ export const DEFAULT_SETTINGS: UserSettings = {
     quizQuestionCount: 8,
     audioOverviewLength: "standard",
     slideCount: 12,
+  },
+  research: {
+    institution: {},
   },
   links: {
     openIn: DEFAULT_OPEN_IN,

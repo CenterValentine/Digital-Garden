@@ -17,8 +17,16 @@
  * ── Design notes ─────────────────────────────────────────────────────────────
  * One base tick drives everything. Tasks declare their own interval and are run
  * when due, so adding a task adds no timers. Engagement is *pulled* at tick time
- * (`getEngagement()`) rather than subscribed to, which means the scheduler costs
- * exactly one timer no matter how many tasks it carries.
+ * (`getEngagement()`), so per-task cost is zero and the scheduler costs exactly
+ * one timer no matter how many tasks it carries.
+ *
+ * Pulling is only truthful while the engagement module is LISTENING for input,
+ * and it listens only while something is subscribed. So the scheduler holds one
+ * no-op subscription for exactly as long as it has tasks (`ensureTimer` /
+ * `stopTimerIfIdle`). Without it, a page with no other subscriber (no chat
+ * panel, no database table open) never heard a click: "idle" was measured from
+ * page load, and every task with the default `whenIdle: "pause"` froze one
+ * minute in and never woke — whoever was clicking.
  *
  * Leadership uses a **localStorage lease** rather than a consensus protocol.
  * Elections are genuinely hard; a lease is not. The failure mode of a lease race
@@ -27,7 +35,7 @@
  * than to something broken.
  */
 
-import { getEngagement } from "@/lib/core/engagement";
+import { getEngagement, subscribeEngagement } from "@/lib/core/engagement";
 import { clientLogger } from "@/lib/core/logger/client";
 
 export type WhenPolicy = "pause" | "run";
@@ -95,6 +103,8 @@ const LEASE_TTL_MS = 6_000;
 
 const tasks = new Map<string, Registered>();
 let baseTimer: ReturnType<typeof setInterval> | null = null;
+/** The subscription that keeps engagement listening for input while tasks exist. */
+let releaseEngagement: (() => void) | null = null;
 
 /** Identifies this tab for the lifetime of the page. */
 const tabId =
@@ -202,6 +212,7 @@ function tick() {
 
 function ensureTimer() {
   if (baseTimer !== null || typeof window === "undefined") return;
+  releaseEngagement ??= subscribeEngagement(() => {});
   baseTimer = setInterval(tick, BASE_TICK_MS);
 }
 
@@ -209,6 +220,8 @@ function stopTimerIfIdle() {
   if (tasks.size > 0 || baseTimer === null) return;
   clearInterval(baseTimer);
   baseTimer = null;
+  releaseEngagement?.();
+  releaseEngagement = null;
 }
 
 /**
@@ -282,4 +295,6 @@ export function __resetSchedulerForTests() {
     clearInterval(baseTimer);
     baseTimer = null;
   }
+  releaseEngagement?.();
+  releaseEngagement = null;
 }

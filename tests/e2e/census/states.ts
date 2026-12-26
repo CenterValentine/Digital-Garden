@@ -47,6 +47,8 @@ export interface CensusStateDef {
 
 const TREE_ROW = "[data-tree-node-id]";
 const EDITOR = ".ProseMirror";
+// the Research tab's search box (ResearchView.tsx)
+const RESEARCH_SEARCH = 'input[placeholder^="Words"]';
 // the calendar list renders after /api/calendar/sources resolves (CalendarSettingsPage.tsx)
 const CALENDAR_LOADED = "text=/^Visible$/";
 
@@ -111,6 +113,27 @@ export const CENSUS_STATES: CensusStateDef[] = [
       await rowNamed(page, "Second note").click({ button: "right" });
       // ContextMenu.tsx marks its portal with data-context-menu (it has no role="menu" yet).
       await page.locator("[data-context-menu]").first().waitFor({ timeout: 5000 });
+    },
+  },
+  // The Research tab is an extension's VIRTUAL tab (reader:research, no ContentNode): the app writes
+  // it into ?content= itself, and the URL-restore effect opens any id that isn't a temp-* placeholder.
+  // No network in the sealed census, so these are the search surface before any result exists.
+  {
+    name: "ide-research",
+    route: "(authenticated)/content",
+    path: () => "/content?content=reader:research",
+    fromApp: true,
+    ready: RESEARCH_SEARCH,
+  },
+  {
+    name: "ide-research:filters",
+    route: "(authenticated)/content",
+    path: () => "/content?content=reader:research",
+    fromApp: true,
+    ready: RESEARCH_SEARCH,
+    act: async (page) => {
+      await page.getByRole("button", { name: "Filters and sources" }).click();
+      await page.locator('input[placeholder="from"]').first().waitFor({ timeout: 5000 });
     },
   },
   { name: "ide-focus", route: "(authenticated)/content/focus/[id]", path: (s) => `/content/focus/${s.noteId}`, ready: EDITOR,
