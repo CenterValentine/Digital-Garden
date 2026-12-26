@@ -70,7 +70,11 @@ export interface PairScore {
 }
 
 export function scorePair(fg: Rgb, bg: Rgb, tier: ContrastTier): PairScore {
-  const ratio = Math.round(wcagRatio(fg, bg) * 100) / 100;
+  // FLOOR to two decimals, never round: 4.4977 must read 4.49 and fail, as it does
+  // in axe and in the WCAG definition ("at least 4.5"). Rounding turned a real
+  // 4.4977 (white on dark primary-fill) into 4.50 and passed it, and axe then
+  // flagged four buttons the gate had cleared.
+  const ratio = Math.floor(wcagRatio(fg, bg) * 100) / 100;
   const lc = Math.round(apcaLc(fg, bg) * 10) / 10;
   const lcMin = tier === "fine" ? APCA_FINE_MIN : APCA_CONTENT_MIN;
   return { ratio, lc, passes: ratio >= WCAG_TEXT_MIN && Math.abs(lc) >= lcMin };
