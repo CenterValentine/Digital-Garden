@@ -526,6 +526,11 @@ const ACCEPTED: Array<[string, string, string]> = [
 const REFUSED: unknown[] = [
   `https://chatgpt.com/share/${SAMPLE}`, // a public share page is the opposite of this link
   `https://claude.ai/share/${SAMPLE}`,
+  `https://chat.openai.com/share/${SAMPLE}`,
+  `https://chatgpt.com/c/not-a-uuid`, // each vendor branch must check the id, not only the host
+  `https://chat.openai.com/c/not-a-uuid`,
+  `https://chatgpt.com/c/`,
+  `claude://claude.ai/chat/not-a-uuid`,
   `https://chatgpt.com/c/${SAMPLE}/extra`,
   `https://chatgpt.com/c/${SAMPLE}?model=x`,
   `https://chatgpt.com/c/${SAMPLE}#frag`,
