@@ -10,6 +10,7 @@ import { forgetWorkspaceBrowserState } from "./content-store";
 import { forgetContentIconBrowserState } from "./content-icon-store";
 import { forgetCachedSettings } from "./settings-store";
 import { forgetLastSection } from "@/extensions/publishing/lib/last-section";
+import { forgetChatProvenanceBrowserState } from "./chat-provenance-store";
 
 export function forgetAccountBrowserState(): void {
   if (typeof window === "undefined") return;
@@ -17,4 +18,5 @@ export function forgetAccountBrowserState(): void {
   forgetCachedSettings();
   forgetContentIconBrowserState();
   forgetLastSection();
+  forgetChatProvenanceBrowserState();
 }

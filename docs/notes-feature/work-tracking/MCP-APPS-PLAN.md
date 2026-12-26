@@ -7,6 +7,7 @@ related:
   - MCP-PLAN.md, MCP-DATABASE-REACH-PLAN.md (§2.8 delete consent), MCP-CHARTERS-AND-SCHEMA-PLAN.md (§A4 sittings, §A5 "the client runs the turn")
   - DESKTOP-APP-PLAN.md (M1 deep links, D4 capabilities, D8 open router)
   - SCRIBE-PLAN.md (P7 policy not persona, D9 prompt-layer)
+  - CHAT-PROVENANCE-PLAN.md (2026-12-18: §4.2 reversed and extended; Way B deferred = D23)
   - core/PRODUCT-PRINCIPLES.md (existing structure; AI context is the user's money)
   - guides/editor/PRIVATE-CONTENT.md (one strip predicate per egress seam)
 out_of_scope:
@@ -256,7 +257,7 @@ The URL is always on the garden's own origin; no secret in it; the page requires
 
 ### 4.2 Back to the chat
 
-Only the extension knows which conversation the click came from (`chatgpt.com/c/…`, `claude.ai/chat/…`). With the §1.6 setting on (the default, D16), it sends the chat URL with the open request; the note records "Opened from this ChatGPT chat" and shows **Back to chat**. MCP itself does not tell the server which conversation called (F8), so this is the only source.
+Only the extension knows which conversation the click came from (`chatgpt.com/c/…`, `claude.ai/chat/…`). With the §1.6 setting on (the default, D16), it sends the chat URL with the open request; the note records "Opened from this ChatGPT chat" and shows **Back to chat**. MCP itself does not tell the server which conversation called (F8), so this is the only source. **Update 2026-12-18:** ChatGPT does send an anonymized session key (`_meta["openai/session"]`) that groups notes by chat but is not a URL, and the direction is now reversed and extended: AI-written content is stamped at write time, the chat URL is learned once per chat, and the chip lives on the breadcrumb row. See [CHAT-PROVENANCE-PLAN.md](CHAT-PROVENANCE-PLAN.md).
 
 **Guardrails — what makes default-on safe.** A chat link is a pointer to a private conversation with another vendor; it must not travel with the note.
 
@@ -301,9 +302,9 @@ The model runs its own loop, so the protocol Task does not apply. Adopt its **st
 - `garden_record_sitting` stays the closing call and the only place totals are added (server-side, compare-and-set, unchanged).
 - **As built (2026-12-14).** `garden_record_phase` takes `{ charter, quest, phase, status, note? }` (`charter` is the id or exact title, like `garden_record_sitting`) and stamps a **Redis** record (`lib/domain/mcp/runs.ts`, keys namespaced by `syncKeyPrefix()` + user + charter) with the MCP Tasks status model — `working` / `waiting` / `done` / `failed` — and an expiry: **2 h** after the last report while unfinished, **30 min** once done or failed. The phase is checked against the charter's real phase count (`parseCharter(...).phases.length`), the charter must be inside the token's reach, and it needs `garden:write-rows` like the sitting. A report on the **same quest** continues the run (`startedAt` kept); a different quest, a finished run or a lapsed one starts fresh. A charter read (`garden_read`) carries "a run of this charter … reached phase N of M … continue it or start over" while a live run exists, and `garden_record_sitting` clears the run when it closes it. Without Redis the tool answers `recorded: false` honestly rather than pretending. Pure logic in `runs-pure.ts`; pinned by `pnpm mcp:runs:check` (43 mutants, all caught). **Not built:** the in-app display ("ChatGPT is on phase 3 of 5") — there is no charter run view in the app today, so where it should appear is an open design question; the record is already there for it.
 
-### 5.3 B — the garden runs the charter (its own AI) — pending the owner (Q7)
+### 5.3 B — the garden runs the charter (its own AI) — DEFERRED (Q7, owner 2026-12-18)
 
-Not decided: the owner confirmed Way A (2026-12-10) and has not yet chosen whether Way B is built, deferred or dropped. Kept here so the choice can be made against a concrete design. If built, it is a real MCP Task:
+**Deferred (owner, 2026-12-18).** The owner confirmed Way A (2026-12-10) and has now deferred Way B: the garden will not run a charter on an outside AI's request. The reusable engine (checkpoints, status, resume) is considered only inside Scribe, an in-app feature (D23 in CHAT-PROVENANCE-PLAN.md). Kept here as the concrete design for that day. If built, it is a real MCP Task:
 
 1. `garden_run_charter { charterId, quest?, budget? }` → task handle (task-augmented call where supported; a `runId` + `garden_run_status` tool otherwise).
 2. The garden's run harness executes the phases with the user's own model routing.
@@ -514,9 +515,9 @@ A "working with my garden" Agent Skills pack (SKILL.md, now an open standard und
 
 | # | Question |
 |---|---|
-| Q7 | Way B (§5.3) — build it, defer it, or drop it? It is the only way the garden can *enforce* a charter checkpoint for an outside request, and the only way a run continues after the chat closes; it spends the user's AI keys. `garden_scribe` (§10) reuses its shape, so dropping it means designing that separately. |
+| Q7 | **Deferred (owner, 2026-12-18; D23 in CHAT-PROVENANCE-PLAN.md).** Way B (§5.3) — build it, defer it, or drop it? It is the only way the garden can *enforce* a charter checkpoint for an outside request, and the only way a run continues after the chat closes; it spends the user's AI keys. `garden_scribe` (§10) reuses its shape, so dropping it means designing that separately. |
 
-Resolved: Q1 → D15, Q4 → D16, Q5 → D17, Q6 → D20, Q3 → D21, Q2 → D22.
+Resolved: Q1 → D15, Q4 → D16, Q5 → D17, Q6 → D20, Q3 → D21, Q2 → D22, Q7 → D23 (deferred).
 
 ## 16. Smoke lines (carried into each phase's PR)
 

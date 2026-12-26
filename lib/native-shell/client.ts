@@ -17,6 +17,8 @@
 
 export type WebToNativeMessage =
   | { type: "web:open-external-url"; url: string }
+  | { type: "web:open-chat-link"; url: string }
+  | { type: "web:activate-chat-app"; vendor: "claude" | "chatgpt" | "codex" }
   | { type: "web:set-title"; title: string }
   | { type: "web:start-browser-sign-in" }
   | { type: "web:capture-close"; result: "saved" | "cancelled" }
