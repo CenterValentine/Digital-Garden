@@ -77,4 +77,11 @@ export const MIGRATED_REGIONS: readonly string[] = [
   "components/content/toolbar/ToolDebugPanel.tsx",
   "components/content/views/LayoutSwitcher.tsx",
   "components/content/workspaces/WorkspaceSelector.tsx",
+  // 3c: right side
+  "components/content/BacklinksPanel.tsx",
+  "components/content/ChatOutlinePanel.tsx",
+  "components/content/OutlinePanel.tsx",
+  "components/content/RightSidebar.tsx",
+  "components/content/content/RightSidebarContent.tsx",
+  "components/content/headers/RightSidebarHeader.tsx",
 ];

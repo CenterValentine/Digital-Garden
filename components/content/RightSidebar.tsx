@@ -199,10 +199,10 @@ export function RightSidebar({
 function RightSidebarLoader() {
   return (
     <div className="flex-1 space-y-3 p-4" aria-busy="true" aria-label="Loading panel">
-      <div className="h-4 w-2/3 animate-pulse rounded bg-white/5" />
-      <div className="h-4 w-1/2 animate-pulse rounded bg-white/5" />
-      <div className="h-24 w-full animate-pulse rounded bg-white/5" />
-      <div className="h-4 w-3/4 animate-pulse rounded bg-white/5" />
+      <div className="h-4 w-2/3 animate-pulse rounded bg-wash-1" />
+      <div className="h-4 w-1/2 animate-pulse rounded bg-wash-1" />
+      <div className="h-24 w-full animate-pulse rounded bg-wash-1" />
+      <div className="h-4 w-3/4 animate-pulse rounded bg-wash-1" />
     </div>
   );
 }
