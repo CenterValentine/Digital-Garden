@@ -33,10 +33,15 @@ interface Scenario {
   hostCapabilities: Record<string, unknown>;
   result: Record<string, unknown>;
   status?: Record<string, unknown>;
+  /** The host answers ui/initialize with a JSON-RPC error. */
+  refuseInit?: boolean;
+  /** The host never answers ui/initialize at all. */
+  silentInit?: boolean;
 }
 
 const HOST_SCRIPT = `
   window.__log = [];
+  window.__refusals = [];
   window.__scenario = null;
   const frame = () => document.getElementById("view").contentWindow;
   const send = (m) => frame().postMessage(m, "*");
@@ -47,6 +52,27 @@ const HOST_SCRIPT = `
     const sc = window.__scenario;
     if (!sc || !m || m.jsonrpc !== "2.0") return;
     if (m.method === "ui/initialize") {
+      // A strict host: the typed contract (ext-apps src/spec.types.ts,
+      // McpUiInitializeRequest) requires appInfo{name,version}, appCapabilities
+      // and protocolVersion. A request missing any of them is refused with a
+      // JSON-RPC error and the View never gets its handshake. (Whether a real
+      // host answers with an error or drops the request is unverified; either
+      // way the View is left waiting, which is what the timeout card is.)
+      if (sc.silentInit) return;
+      if (sc.refuseInit) {
+        send({ jsonrpc: "2.0", id: m.id, error: { code: -32600, message: "host says no" } });
+        return;
+      }
+      const p = m.params || {};
+      const bad = [];
+      if (!p.appInfo || typeof p.appInfo.name !== "string" || typeof p.appInfo.version !== "string") bad.push("appInfo");
+      if (!p.appCapabilities || typeof p.appCapabilities !== "object") bad.push("appCapabilities");
+      if (typeof p.protocolVersion !== "string") bad.push("protocolVersion");
+      if (bad.length) {
+        window.__refusals.push(bad.join(","));
+        send({ jsonrpc: "2.0", id: m.id, error: { code: -32602, message: "Invalid params: " + bad.join(", ") } });
+        return;
+      }
       send({ jsonrpc: "2.0", id: m.id, result: { protocolVersion: "2026-01-26", hostCapabilities: sc.hostCapabilities, hostInfo: { name: "fake-host", version: "0" }, hostContext: { theme: "dark", styles: { variables: { "--color-text-primary": "rgb(1, 2, 3)", "not a var": "x", "--color-evil": "url(https://x.example/y)" } } } } });
     } else if (m.method === "ui/notifications/initialized") {
       send({ jsonrpc: "2.0", method: "ui/notifications/tool-result", params: sc.result });
@@ -62,7 +88,8 @@ async function mount(page: Page, scenario: Scenario): Promise<Frame> {
   await page.evaluate(
     ({ html, scenario: sc }) => {
       document.body.innerHTML = "";
-      (window as unknown as { __log: unknown[]; __scenario: unknown }).__log = [];
+      (window as unknown as { __log: unknown[]; __refusals: string[]; __scenario: unknown }).__log = [];
+      (window as unknown as { __refusals: string[] }).__refusals = [];
       (window as unknown as { __scenario: unknown }).__scenario = sc;
       const f = document.createElement("iframe");
       f.id = "view";
@@ -90,6 +117,10 @@ async function main() {
   const page = await browser.newPage();
   await page.setContent("<!doctype html><body></body>");
   await page.addScriptTag({ content: HOST_SCRIPT });
+  // The iframe's console reaches the page's console in Playwright, as it does
+  // in the host app's log. A silent handshake failure is how the timeout card hid.
+  const consoleLines: string[] = [];
+  page.on("console", (m) => consoleLines.push(m.type() + ": " + m.text()));
   const full = { openLinks: {}, serverTools: {} };
 
   // 1. A normal card, a status that renames it, a click through ui/open-link.
@@ -109,7 +140,11 @@ async function main() {
     await page.waitForTimeout(200);
     const log = await logOf(page);
     const init = log.find((m) => m.method === "ui/initialize")?.params as Record<string, unknown> | undefined;
-    check(!!init && "appCapabilities" in init && "clientInfo" in init, "the View's ui/initialize carried appCapabilities and clientInfo");
+    const appInfo = init?.appInfo as { name?: unknown; version?: unknown } | undefined;
+    check(!!init && typeof appInfo?.name === "string" && typeof appInfo?.version === "string", "the View's ui/initialize named itself in appInfo{name,version}");
+    check(!!init && typeof init.appCapabilities === "object" && init.appCapabilities !== null, "the View's ui/initialize carried appCapabilities");
+    check(!!init && typeof init.protocolVersion === "string", "the View's ui/initialize carried protocolVersion");
+    check(((await page.evaluate(() => (window as unknown as { __refusals: string[] }).__refusals)) ?? []).length === 0, "the strict host refused no handshake");
     check(log.some((m) => m.method === "ui/notifications/initialized"), "the View announced initialized");
     const open = log.find((m) => m.method === "ui/open-link");
     check((open?.params as { url?: string } | undefined)?.url === OPEN, "clicking Open asks the host to open the launcher link");
@@ -279,6 +314,23 @@ async function main() {
     const frame = await mount(page, { hostCapabilities: full, result: result("Trip plan", OPEN), status: { state: "ok", title: "Trip plan" } });
     await frame.waitForSelector("#card:not([hidden])", { timeout: 5000 }).catch(() => undefined);
     check((await frame.locator("#review").getAttribute("hidden")) !== null, "a plain card (no edit) shows no review section");
+  }
+
+  // 9. A host that refuses, or never answers, the handshake: the card draws
+  // nothing (there is nothing true to draw) but says why in its console.
+  {
+    consoleLines.length = 0;
+    const frame = await mount(page, { hostCapabilities: full, result: result("Trip plan", OPEN), refuseInit: true });
+    await page.waitForTimeout(400);
+    check((await frame.locator("#card").getAttribute("hidden")) !== null, "a host that refuses the handshake gets no half-drawn card");
+    check(consoleLines.some((l) => l.startsWith("error:") && l.includes("refused ui/initialize") && l.includes("host says no")), "a refused handshake is reported in the console, with the host's reason");
+    check(!(await logOf(page)).some((m) => m.method === "ui/notifications/initialized"), "a refused handshake never announces initialized");
+  }
+  {
+    consoleLines.length = 0;
+    await mount(page, { hostCapabilities: full, result: result("Trip plan", OPEN), silentInit: true });
+    await page.waitForTimeout(3600);
+    check(consoleLines.some((l) => l.startsWith("warning:") && l.includes("no reply to ui/initialize")), "a host that never answers the handshake gets a console warning within seconds");
   }
 
   await browser.close();
