@@ -71,6 +71,7 @@ import {
   useScribeRungModelsConfig,
 } from "./scribe/ScribeRungPicker";
 import { cn } from "@/lib/core/utils";
+import { ScribeIcon } from "./scribe/ScribeIcon";
 import { FOCUS_RING, HOVER_WASH } from "./scribe/scribe-classes";
 import { useScribeStore } from "@/state/scribe-store";
 import {
@@ -1254,7 +1255,7 @@ export function ChatPanel({
   if (!contentId && !isScribe) {
     return (
       <div className="flex h-full items-center justify-center p-4 text-center">
-        <div className="text-sm text-gray-600 dark:text-gray-400">
+        <div className="text-sm text-ink-muted">
           Select content to start an AI chat
         </div>
       </div>
@@ -1272,7 +1273,7 @@ export function ChatPanel({
       {/* flex-wrap: in a narrow sidechat the target chips overlapped the
           window controls into an unreadable pile (owner report,
           2026-08-28) — they now break onto a second row instead. */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-y-1 border-b border-black/10 dark:border-white/10 px-3 py-2">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-y-1 border-b border-hairline px-3 py-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2 gap-y-1">
           <HeaderTitle
             providerId={providerId}
@@ -1292,7 +1293,7 @@ export function ChatPanel({
             <button
               onClick={() => void handleCopyChatLink()}
               title="Copy link to this chat"
-              className="rounded p-1.5 text-gray-600 dark:text-gray-400 hover:bg-black/[0.05] dark:hover:bg-white/10 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
+              className="rounded p-1.5 text-ink-muted hover:bg-wash-1 hover:text-ink transition-colors"
             >
               <Link2 className="h-3.5 w-3.5" />
             </button>
@@ -1301,7 +1302,7 @@ export function ChatPanel({
             <button
               onClick={() => void handleOpenInPage()}
               title="Open in full view"
-              className="rounded p-1.5 text-gray-600 dark:text-gray-400 hover:bg-black/[0.05] dark:hover:bg-white/10 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
+              className="rounded p-1.5 text-ink-muted hover:bg-wash-1 hover:text-ink transition-colors"
             >
               <Maximize2 className="h-3.5 w-3.5" />
             </button>
@@ -1402,7 +1403,7 @@ export function ChatPanel({
             })}
           </div>
         ) : (
-          <EmptyState />
+          <EmptyState scribe={isScribe} />
         )}
       </div>
       {showJumpToLatest && (
@@ -1567,7 +1568,7 @@ function HeaderTitle({
     [label, provider, modelId],
   );
   return (
-    <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 min-w-0">
+    <div className="flex items-center gap-2 text-sm text-ink min-w-0">
       <span
         className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
         style={{
@@ -1613,7 +1614,7 @@ function DeleteWithConfirm({
       <button
         onClick={() => setArmed(true)}
         title={destructive ? "Delete chat" : "Clear chat"}
-        className="rounded p-1.5 text-gray-600 dark:text-gray-400 hover:bg-black/[0.05] dark:hover:bg-white/10 hover:text-red-400 transition-colors"
+        className="rounded p-1.5 text-ink-muted hover:bg-wash-1 hover:text-ink-danger transition-colors"
       >
         <Trash2 className="h-3.5 w-3.5" />
       </button>
@@ -1630,7 +1631,7 @@ function DeleteWithConfirm({
           ? "Confirm delete (click again, auto-cancels in 3s)"
           : "Confirm clear (click again, auto-cancels in 3s)"
       }
-      className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-[10px] font-medium bg-red-500/15 text-red-700 dark:bg-red-500/20 dark:text-red-300 border border-red-500/30 hover:bg-red-500/25 dark:hover:bg-red-500/30 transition-colors"
+      className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-[11px] font-medium bg-destructive-fill text-destructive-foreground transition-opacity hover:opacity-90"
     >
       <Trash2 className="h-3 w-3" />
       {destructive ? "Delete" : "Confirm"}
@@ -1649,10 +1650,10 @@ function LoadingMessages() {
     <div className="flex h-full flex-col items-center justify-center gap-3 px-4">
       <div className="flex w-full max-w-[280px] flex-col gap-2 opacity-50 animate-pulse">
         <div className="ml-auto h-7 w-2/3 rounded-xl bg-blue-500/20" />
-        <div className="h-8 w-3/4 rounded-xl bg-black/10 dark:bg-white/10" />
+        <div className="h-8 w-3/4 rounded-xl bg-wash-2" />
         <div className="ml-auto h-7 w-1/2 rounded-xl bg-blue-500/20" />
       </div>
-      <p className="text-[10px] uppercase tracking-wider text-gray-500">
+      <p className="text-[11px] text-ink-muted">
         Loading chat…
       </p>
     </div>
@@ -1660,17 +1661,19 @@ function LoadingMessages() {
 }
 
 /** Welcome state when no messages */
-function EmptyState() {
+function EmptyState({ scribe = false }: { scribe?: boolean }) {
   return (
     <div className="flex h-full flex-col items-center justify-center p-6 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-black/[0.03] dark:bg-white/5 border border-black/10 dark:border-white/10 mb-3">
-        <Bot className="h-6 w-6 text-gray-500" />
+      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-wash-1 border border-hairline mb-3">
+        {scribe ? <ScribeIcon className="h-6 w-6 text-ink-brand" /> : <Bot className="h-6 w-6 text-ink-muted" />}
       </div>
-      <p className="text-sm font-medium text-gray-600 dark:text-gray-400">
-        How can I help?
+      <p className="text-sm font-medium text-ink">
+        {scribe ? "What are you looking for?" : "How can I help?"}
       </p>
-      <p className="mt-1 text-xs text-gray-600 max-w-48">
-        Ask about your notes, get summaries, or explore ideas.
+      <p className="mt-1 max-w-56 text-xs text-ink-muted">
+        {scribe
+          ? "Scribe finds things in your notes, adds to them, or opens a chat in the right place."
+          : "Ask about your notes, get summaries, or explore ideas."}
       </p>
     </div>
   );

@@ -207,7 +207,7 @@ export function ScribeSessionRail({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search sessions"
             aria-label="Search Scribe sessions"
-            className="w-full bg-transparent text-xs text-ink placeholder:text-[var(--ink-muted)] focus:outline-none"
+            className="w-full bg-transparent text-xs text-ink placeholder:text-ink-muted focus:outline-none"
           />
           {query && (
             <button

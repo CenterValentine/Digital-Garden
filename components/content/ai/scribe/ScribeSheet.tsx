@@ -267,13 +267,34 @@ export function ScribeSheet() {
   // ── Focus the composer whenever the sheet (re)opens on a session ──
   useEffect(() => {
     if (!open || !activeSessionId || !hasGateway) return;
-    const raf = requestAnimationFrame(() => {
-      const composer = sheetRef.current?.querySelector<HTMLElement>(
-        '[role="textbox"][contenteditable="true"]',
-      );
-      composer?.focus();
+    const sheet = sheetRef.current;
+    if (!sheet) return;
+    // The composer is locked until the session's history loads, so wait for
+    // it to become editable, and leave focus alone if the user moved it since.
+    const focusedAtStart = document.activeElement;
+    const tryFocus = () => {
+      const composer = sheet.querySelector<HTMLElement>('[role="textbox"][contenteditable="true"]');
+      if (!composer) return false;
+      const at = document.activeElement;
+      if (at === focusedAtStart || at === sheet || at === document.body) composer.focus();
+      return true;
+    };
+    const observer = new MutationObserver(() => {
+      if (tryFocus()) observer.disconnect();
     });
-    return () => cancelAnimationFrame(raf);
+    const raf = requestAnimationFrame(() => {
+      if (tryFocus()) return;
+      observer.observe(sheet, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ["contenteditable"],
+      });
+    });
+    return () => {
+      cancelAnimationFrame(raf);
+      observer.disconnect();
+    };
   }, [open, activeSessionId, hasGateway]);
 
   // The rail orders by lastMessageAt — refetch when a turn finishes.

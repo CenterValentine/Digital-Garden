@@ -32,19 +32,22 @@ Empty chats keep `NULL`; the API falls back to `updatedAt` for them.
 
 ## Validation so far
 
-The SQL was validated against the local Docker Postgres
-(`digital_garden_dev`) in a rolled-back transaction on 2026-11-05
-(`BEGIN; …; ROLLBACK;`): every statement ran clean and the backfill touched
-202 rows (191 gained a `lastMessageAt`, 11 empty chats stayed null).
+On 2026-12-27 the whole migration history, this one last, was replayed into an
+empty local database with `migrate deploy`. `prisma migrate diff` against
+`schema.prisma` then came back empty (no drift). The 2026-11-05 rolled-back
+run of the same SQL filled `lastMessageAt` on 191 of 202 existing rows.
 
-It was **not** applied with `migrate deploy`: that database carries a failed
-migration from another branch (`20261026120000_research_runs_follows_chunks`,
-P3009), which blocks every deploy until it is resolved. That is yours to
-settle (`prisma migrate resolve --rolled-back <name>` or `--applied`, whichever
-reflects what actually happened) — I did not touch it.
+**The shared local dev database** already has these columns, recorded under the
+migration's old name (`20261104120000_scribe_conversation_kind`), so the new
+name shows as pending there and `migrate deploy` would fail on "already
+exists". Mark it applied instead:
 
-The Prisma client was regenerated (`pnpm exec prisma generate`) and
-`pnpm typecheck` is green against it.
+```bash
+pnpm exec prisma migrate resolve --applied 20261226120000_scribe_conversation_kind
+```
+
+That database also has older failed rows from other branches and is missing
+main's Live Demos columns, so expect more repair before `migrate deploy` runs.
 
 ## Steps
 
@@ -56,7 +59,7 @@ pnpm typecheck
 ```
 
 `migrate deploy` above targets the local Docker database in `.env.local`
-(after the failed research-runs migration is resolved). For production, run
+(after the repair described above). For production, run
 the deploy with the production URL inline (never `db push`, never a reset):
 
 ```bash
@@ -66,8 +69,7 @@ DATABASE_URL="<prod url>" pnpm exec prisma migrate deploy
 Commit `prisma/schema.prisma` and
 `prisma/migrations/20261226120000_scribe_conversation_kind/` together in the
 same PR, so the `migration-drift` gate (replay the history into a shadow DB,
-assert it reproduces `schema.prisma`) passes. It was not run locally — no
-`SHADOW_DATABASE_URL` is set in this worktree.
+assert it reproduces `schema.prisma`) passes.
 
 ## What the code expects once applied
 

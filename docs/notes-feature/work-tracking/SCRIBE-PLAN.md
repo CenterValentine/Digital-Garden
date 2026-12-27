@@ -1,7 +1,7 @@
 ---
 title: Scribe — plan
-status: PR 1 BUILT on `feat/scribe` (2026-11-05 → 2026-11-07), unpushed, no PR, 190 commits behind main as of 2026-12-10 — see "Where we are" below (owner decisions settled 2026-09-26, D10–D12 added 2026-11-04)
-last_reviewed: 2026-12-10
+status: PR 1 BUILT on `feat/scribe`, rebased onto main and moved to palette roles 2026-12-27, no PR yet — see "Where we are" below (owner decisions settled 2026-09-26, D10–D12 added 2026-11-04)
+last_reviewed: 2026-12-27
 created: 2026-09-26
 origin: owner brainstorm 2026-08-31 ("tutor" — a per-chat mode that closes the gap between what the user is doing and their note tree), redefined 2026-09-25 as a top-level surface named Scribe
 related: core/AI-ARCHITECTURE.md (lifecycle, resolution ladder, §9 changing things safely), AI-V3.1-PLAN.md ("Deferred to AI V4 — conversation memory bank"), FOLDER-CONTEXT-CAPSULE-PLAN.md (capsules, freshness, Chips & traceability precedent), AI-RELATIONAL-DATABASE-REACH-PLAN.md (P2 one-Apply proposals, P6 prefer the user's existing table), AI-BULK-ROW-READING-PLAN.md (§4.6 fold and lifetimes), AI-V3.4-MODEL-ROUTING-PLAN.md (feature routes, `model-routing:check`), core/PRODUCT-PRINCIPLES.md
@@ -11,9 +11,9 @@ related: core/AI-ARCHITECTURE.md (lifecycle, resolution ladder, §9 changing thi
 
 References are **file + symbol**, not line numbers. When this doc contradicts the code, the code wins — then fix this doc.
 
-## Where we are — 2026-12-10 (working status)
+## Where we are — 2026-12-27 (working status)
 
-Reconstituted from the planning conversations and the branch on 2026-12-10. Everything below §0 is the design; this section says how much of it exists. "Built" means committed on `feat/scribe` and passing `typecheck` / `lint` / `pnpm build` on 2026-11-05/07. **None of it is on main, and no AI turn has run end to end yet.**
+Reconstituted from the planning conversations and the branch on 2026-12-10. Everything below §0 is the design; this section says how much of it exists. "Built" means committed on `feat/scribe` and passing `typecheck`, `lint` and every `pnpm build` gate on 2026-12-27 (the `next build` step itself has not been re-run since 2026-11-05). **None of it is on main, and no AI turn has run end to end yet.**
 
 ### How we got here
 
@@ -26,7 +26,8 @@ Reconstituted from the planning conversations and the branch on 2026-12-10. Ever
 | 2026-10-17 | `5e60733a` | Owner asks how Scribe helps with **meeting follow-ups**. Answer recorded in §8; not planned. |
 | 2026-11-04 | `5e60733a` | D10 (reorganize only on request) and D11 (located content is a link) added; build starts. |
 | 2026-11-05 | `bb88674c` | **PR 1 built**. Full `pnpm build` green. |
-| 2026-11-07 | `86ac4a78` → `971d7cfb` | Launcher moved to the nav bar; local migration hand-applied; rung ↔ model assignment became a setting; OpenAI / xAI / Google models added; "+" tree picker; header and composer-scroll fixes. Last activity. |
+| 2026-11-07 | `86ac4a78` → `971d7cfb` | Launcher moved to the nav bar; local migration hand-applied; rung ↔ model assignment became a setting; OpenAI / xAI / Google models added; "+" tree picker; header and composer-scroll fixes. Last activity before the rebase. |
+| 2026-12-27 | this branch | Rebased onto main (through #394). UI moved to palette roles and listed in `MIGRATED_REGIONS`; keyboard, focus and narrow-window behavior reworked; moves and undo now use the shared organizing service. |
 
 ### PR 1 — planned vs built
 
@@ -49,10 +50,10 @@ Reconstituted from the planning conversations and the branch on 2026-12-10. Ever
 | Data-tool `__contentWrites` receipts | P3, F8 | ⚪ Not built | Scribe uses its own `__rowWrites` receipt, rendered by `ChatMessage.tsx` `scribeActions`. |
 | `open_scoped_chat` delegation + seeded first turn + `parentConversationId` | P5, D4 | ✅ Built | Child gets a content node at create time. |
 | "Started by Scribe" divider in the child chat | P5 | ⚪ Not built | `metadata.seededBy` is stored; nothing renders it yet. |
-| `move_content` (approval card, receipts, `__reorganize` undo); `rename_note` | P11, D10 | ✅ Built | |
+| `move_content` (approval card, receipts, `__reorganize` undo); `rename_note` | P11, D10 | ✅ Built | Runs through `moveItems` (`lib/domain/organizing/organize-service.ts`), the service behind the MCP organize tools. Move, reorder and undo were run against a local database 2026-12-27. |
 | Link-form (`→ @[Title](id)`) lines in tool results + prompt rule | P12, D11 | ✅ Built | |
 | Gate `scribe:check` | §6 | ✅ Built | Directness (8 combinations), ledger, allowlist, prompt tool names, receipts, advertisement, rung ladder. In `build`. |
-| **Smoke** | §6 | ❌ Not done | Headless only: launcher, sheet, session create + list. **No locate / land / delegate turn has run** (the smoke user has no gateway connection). |
+| **Smoke** | §6 | ❌ Not done | Headless only: launcher, sheet, session create + list, focus, Tab and Escape, light and dark, wide and 390 px. **No locate / land / delegate turn has run** (the smoke user has no gateway connection). |
 
 ### PR 2, PR 3, dictation — not started
 
@@ -60,19 +61,17 @@ Nothing from P4 (`propose_landing`, `__landingProposal`, compound card, plant/bu
 
 ### What stands between PR 1 and main, in order
 
-1. **Rebase `feat/scribe` onto main.** It is 190 commits behind. `chat/route.ts`, `ChatMessage.tsx`, `registry.ts`, `catalog.ts` and `settings/validation.ts` have all moved on main since. Expect conflicts there.
-2. **Re-date the migration.** `20261104120000` now sorts before main's `20261205…`, `20261207…` and `20261209…` migrations, and before PR #350's `20261210120000_live_demos_assistant`. Rename it to a timestamp after the newest one on main at push time, and regenerate the handoff script.
-3. **Reconcile with Live Demos (PR #350, open).** It adds `Conversation.demoId` / `visitorId` / `expiresAt` and an `OWNER_CONVERSATION` filter that keeps demo transcripts out of owner chat surfaces. That is the same problem `kind` solves for Scribe sessions. **Owner decision O1** below. At minimum, every list path Scribe touches must also carry `OWNER_CONVERSATION`, and the Scribe rail must not show demo transcripts.
-4. **Unblock local smoke.** The shared dev DB's failed migration rows (P3009) must be resolved, or run Scribe on a per-worktree database (`PER-WORKTREE-DATABASES.md`).
-5. **Smoke an AI turn locally** with a gateway connection: steps 1–5 and 8–10 of §6 (6, 7 and 11 are PR 2/3).
-6. **Push, open PR 1** in sprint format, with the smoke lines as checklist items and the BACKLOG deferrals listed.
-7. **Owner runs the production migration**, then the production smoke.
+1. **Push and open PR 1** in sprint format, with the §6 steps (1–5 and 8–10) as a post-deploy checklist and the BACKLOG deferrals listed. AI work is smoked on production.
+2. **Owner runs the production migration** (`20261226120000_scribe_conversation_kind`) before the deploy: the code reads `Conversation.kind` on every conversation read. If main gains a later migration first, re-date this one again.
+3. **Production smoke** with a real gateway connection. This is the first time a locate / land / delegate turn runs.
+
+Done since 2026-12-10: the rebase; the migration re-date (replays from empty with no drift); Live Demos reconciled (every Scribe conversation query carries `OWNER_CONVERSATION`, enforced by `demos:gateway:check`).
 
 ### Decisions owed by the owner
 
 | # | Question | Recommendation |
 |---|---|---|
-| O1 | Demo transcripts and Scribe sessions both need hiding from note chat surfaces. Keep two mechanisms (`kind` + `demoId`/`OWNER_CONVERSATION`), or fold demos into `kind` (`ConversationKind.demo`)? | Keep both for PR 1 and make Scribe's queries spread `OWNER_CONVERSATION`. Folding demos into `kind` is a later cleanup, not a blocker. |
+| O1 | Demo transcripts and Scribe sessions both need hiding from note chat surfaces: two mechanisms, or fold demos into `kind`? | **Built as recommended:** both kept, and Scribe's queries spread `OWNER_CONVERSATION`. Say so if you want them folded together later. |
 | O2 | Magic Chat's entry point (Appendix A): should long-pressing the "+" tab open a Scribe session? | Yes, as a second launcher into the same sheet with `launchedFrom` set to the active pane's content. Small, and it fits after PR 1. |
 | O3 | Session thresholds: 8 h idle, 40 % of context (§8). | Leave as constants until a week of real use; PR 3 makes them settings. |
 | O4 | Should the locate ladder be enforced in code (`locate.ts`) or stay in the prompt? | Stay in the prompt for PR 1. Move it to code in PR 2 if smoke shows Scribe skipping the ledger or guessing targets. |

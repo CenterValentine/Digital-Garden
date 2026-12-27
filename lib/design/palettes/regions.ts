@@ -136,4 +136,15 @@ export const MIGRATED_REGIONS: readonly string[] = [
   "components/client/nav/NavBar.tsx",
   "components/client/logo/NotesLogo.tsx",
   "components/client/logo/ThinkethLockup.tsx",
+  // Scribe
+  "components/content/ai/scribe/ScribeActionChip.tsx",
+  "components/content/ai/scribe/ScribeIcon.tsx",
+  "components/content/ai/scribe/ScribeLauncher.tsx",
+  "components/content/ai/scribe/ScribeRungPicker.tsx",
+  "components/content/ai/scribe/ScribeSessionRail.tsx",
+  "components/content/ai/scribe/ScribeSetupCard.tsx",
+  "components/content/ai/scribe/ScribeSheet.tsx",
+  "components/content/ai/scribe/SegmentedChoice.tsx",
+  "components/content/ai/scribe/scribe-classes.ts",
+  "components/settings/ScribeModelsSection.tsx",
 ];

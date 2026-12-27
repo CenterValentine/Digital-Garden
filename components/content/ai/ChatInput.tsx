@@ -975,11 +975,11 @@ export function ChatInput({
           className={cn(
             "scrollbar-hide block w-full max-h-[160px] min-h-[36px] overflow-y-auto whitespace-pre-wrap break-words",
             "bg-transparent px-3 pt-2.5 pb-1",
-            "text-sm text-gray-900 dark:text-white",
+            "text-sm text-ink",
             "focus:outline-none",
             (disabled || isActive) && "opacity-50 cursor-not-allowed",
             isEmpty &&
-              "before:content-[attr(data-placeholder)] before:text-gray-500 before:pointer-events-none",
+              "before:content-[attr(data-placeholder)] before:text-ink-muted before:pointer-events-none",
           )}
         />
 
@@ -1043,7 +1043,7 @@ export function ChatInput({
                     : "Attach files — this model can't see images, so their text is read on your device and sent instead"
                 }
                 aria-label="Attach files"
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-black/[0.06] dark:hover:bg-white/10 transition-colors"
+                className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors", HOVER_WASH, FOCUS_RING)}
               >
                 <Paperclip className="h-3.5 w-3.5" />
               </button>
@@ -1053,7 +1053,7 @@ export function ChatInput({
             type="button"
             disabled
             title="Speech input (coming soon)"
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition-colors cursor-not-allowed disabled:opacity-50"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors cursor-not-allowed disabled:opacity-50"
           >
             <Mic className="h-3.5 w-3.5" />
           </button>
@@ -1074,8 +1074,8 @@ export function ChatInput({
               className={cn(
                 "flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors",
                 canSend
-                  ? "bg-gray-900 text-white hover:bg-gray-700 dark:bg-white/15 dark:hover:bg-white/25"
-                  : "bg-black/5 text-gray-400 dark:bg-white/5 dark:text-gray-600 cursor-not-allowed",
+                  ? "bg-primary-fill text-primary-foreground hover:opacity-90"
+                  : "bg-wash-1 text-ink-muted cursor-not-allowed",
               )}
             >
               <ArrowUp className="h-3.5 w-3.5" />

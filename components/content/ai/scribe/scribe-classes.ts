@@ -1,23 +1,18 @@
 /**
- * The palette-driven class pieces Scribe's surfaces share.
- *
- * Every Scribe color comes from the palette roles (text-ink*, surface-*,
- * token fills): no `dark:` pairs, no fixed grays. Three roles Scribe needs
- * (hover wash, brand ink, danger ink) arrive with the IDE-chrome theme work
- * (PR #394), so these read that variable and fall back to a role main has
- * today. Once #394 is on main, swap them for `hover:bg-wash-1`,
- * `text-ink-brand` and `text-ink-danger`, and list these files in
- * MIGRATED_REGIONS (lib/design/palettes/regions.ts).
+ * The palette-role class pieces Scribe's surfaces share. Every file under
+ * components/content/ai/scribe is in MIGRATED_REGIONS
+ * (lib/design/palettes/regions.ts), so `pnpm regions:check` rejects `dark:`
+ * pairs and fixed colors here.
  */
 
 /** Hover veil for a row or a quiet button. */
-export const HOVER_WASH = "hover:bg-[var(--wash-1,var(--surface-selected-bg))]";
+export const HOVER_WASH = "hover:bg-wash-1";
 
-/** The gold mark. Icons only: today's gold is not readable as text. */
-export const BRAND_ICON = "text-[var(--ink-brand,var(--gold-primary))]";
+/** The brand mark on Scribe's icon. */
+export const BRAND_ICON = "text-ink-brand";
 
 /** Error text. */
-export const DANGER_TEXT = "text-[var(--ink-danger,var(--ink))]";
+export const DANGER_TEXT = "text-ink-danger";
 
 export const FOCUS_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
