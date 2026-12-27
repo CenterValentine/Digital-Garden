@@ -24,12 +24,20 @@
  *      Name). The color census counts axe's label-content-name-mismatch per
  *      state and fails a PR when it rises, which an aria-label on the brand
  *      link did.
+ *   G. THEME: navbar.css colours are palette variables, so the bar follows
+ *      the Look chosen in Settings → Appearance (Classic, Thinketh and its
+ *      accents), light and dark. The regions gate reads only .ts/.tsx, so it
+ *      cannot see this stylesheet; this rule does. The one literal allowed is
+ *      the logo tile's ground: the engraving is cream line art drawn for the
+ *      thinketh night, so its ground belongs to the asset, not to a theme.
+ *      Every variable the stylesheet reads must be a key all palettes define.
  *
  * Mutation-tested: each rule fails when its invariant is broken.
  */
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import { PALETTES } from "../lib/design/palettes";
 
 const ROOT = path.resolve(__dirname, "..");
 let checks = 0;
@@ -117,6 +125,21 @@ check("F. accessible names: aria-label only on the <nav> landmark; visible text 
     labelled.push(tag ? tag[1] : "?");
   }
   assert.deepEqual(labelled, ["nav"], `aria-label on ${labelled.filter((t) => t !== "nav").join(", ")}: it overrides the visible text (WCAG 2.5.3); let the text name it`);
+});
+
+check("G. theme: navbar.css colours are palette variables (one literal: the logo tile's ground)", () => {
+  // A colour literal is a hex, a colour function, or a bare white/black. `white-space` is not one.
+  const literal = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|(?<![\w-])(?:white|black)(?![\w-])/g;
+  const found = (css.match(literal) ?? []).map((m) => m.toLowerCase());
+  assert.deepEqual(found, ["#0a0908"], `navbar.css hard-codes ${found.length ? found.join(", ") : "nothing, but the tile ground is gone"}: use a palette variable (--card, --foreground, --border) so the bar follows the chosen Look`);
+  assert.ok(/\.th-bar-mark\s*\{[^}]*background:\s*#0a0908/i.test(css), "the one allowed literal, #0a0908, must be the .th-bar-mark background (the engraving's night ground)");
+  // Every variable it reads (fonts aside) must exist in every palette, or the browser drops the
+  // declaration and the text silently falls back to an inherited colour.
+  const vars = [...new Set([...css.matchAll(/var\(--([\w-]+)\)/g)].map((m) => m[1]).filter((n) => !n.startsWith("font-")))];
+  assert.ok(vars.length >= 3, `parsed only ${vars.length} colour variables; the parser is wrong`);
+  for (const palette of PALETTES) {
+    for (const name of vars) assert.ok(name in palette.light, `palette "${palette.id}" has no "${name}" key, but navbar.css reads var(--${name})`);
+  }
 });
 
 console.log(`\n${checks} checks passed.`);

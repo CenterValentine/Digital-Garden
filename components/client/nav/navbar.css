@@ -35,8 +35,10 @@
   border-radius: 6px;
 }
 /* The thinketh tree is cream line art on transparent, drawn for dark pages. This bar
-   follows the light/dark app theme, so the tree sits on the marketing site's night
-   tile and stays legible on every theme. */
+   follows the Look and the light/dark mode, so the tree sits on the marketing site's
+   night tile and stays legible on every palette. That tile is the engraving's own
+   ground, part of the asset rather than a theme colour, and the only literal colour
+   in this file (scripts/validate-default-nav.ts, rule G, allows exactly this one). */
 .th-bar-mark {
   box-sizing: border-box;
   width: 44px;

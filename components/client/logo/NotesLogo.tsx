@@ -75,13 +75,19 @@ export default function NotesLogo() {
         </div>
       </div>
       {/* The thinketh lockup, set like the marketing nav's: a Newsreader wordmark over a
-          spaced mono tagline. Colours are theme roles (ink-heading / ink), never fixed
-          values, so every palette and the light/dark switch repaint it on their own.
+          spaced mono tagline. Colours are the theme role `ink`, never fixed values, so
+          every palette (Classic, Thinketh and its accents) and the light/dark switch
+          repaint it on their own; scripts/validate-migrated-regions.ts keeps it so.
+          Both lines use `ink`, the role the rest of this bar's text uses, not
+          `ink-heading`. The wordmark first used `ink-heading`; in the colour census's
+          light ide:workspace-settings state (a dialog's scrim open over this bar) that
+          raised an axe color-contrast violation main does not have, and the bar's other
+          `ink` text passes in that same state.
           On narrow bars it is hidden visually with sr-only, not display:none, so the
           link keeps its text name at every width. */}
       <span className="flex flex-col gap-[5px] leading-none">
         <span
-          className="text-ink-heading max-sm:sr-only"
+          className="text-ink max-sm:sr-only"
           style={{ fontFamily: "var(--font-newsreader), Georgia, serif", fontSize: 22, letterSpacing: "-0.01em" }}
         >
           thinketh
