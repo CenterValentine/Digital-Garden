@@ -1,5 +1,6 @@
 export { ThemeProvider } from "./provider";
 export {
+  usePalettePreference,
   useResolvedTheme,
   useThemePreference,
   type ResolvedTheme,

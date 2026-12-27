@@ -1,8 +1,9 @@
 /**
  * Appearance Settings
  *
- * Theme preference (System / Light / Dark). Instant-apply: selecting an
- * option persists through the settings store immediately.
+ * Look (palette and accent) and Theme preference (System / Light / Dark).
+ * Instant-apply: selecting an option persists through the settings store
+ * immediately.
  */
 
 "use client";
@@ -31,6 +32,7 @@ import {
   type ThemePreference,
 } from "@/lib/features/theme";
 import type { OpenDestinationMode } from "@/state/content-store";
+import { PalettePicker } from "./PalettePicker";
 import { useSettingsStore } from "@/state/settings-store";
 
 const THEME_OPTIONS = [
@@ -94,6 +96,7 @@ export default function AppearanceSettingsPage() {
   const resolvedTheme = useResolvedTheme();
   const setUISettings = useSettingsStore((state) => state.setUISettings);
   const { status, error, track } = useSaveTracker();
+  const paletteSave = useSaveTracker();
   const openDestination = useSettingsStore(
     (state) => state.ui?.openDestination ?? "fill",
   );
@@ -129,6 +132,18 @@ export default function AppearanceSettingsPage() {
             ? `Following system — currently ${resolvedTheme}`
             : `Always ${resolvedTheme}`}
         </p>
+      </SettingSection>
+
+      <SettingSection
+        title="Look"
+        description="The color palette. Light and dark apply to every look."
+        action={<SavedIndicator status={paletteSave.status} error={paletteSave.error} />}
+      >
+        <PalettePicker
+          onSelect={(palette) => {
+            void paletteSave.track(setUISettings({ palette }));
+          }}
+        />
       </SettingSection>
 
       <SettingSection

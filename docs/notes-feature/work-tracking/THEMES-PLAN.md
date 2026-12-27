@@ -108,8 +108,9 @@ The ban starts in each region when that region's migration PR lands: a list of m
 
 ### Step 4: Thinketh palettes
 
-- Thinketh light and dark as palette files. They pass the pair gate before any page sees them. The census adds a palette axis.
-- Settings → Appearance: a palette picker with live previews. Thinketh becomes the default for new users; existing users get a one-time "try the new look" prompt.
+- Done: Thinketh light and dark as palette files (the site's near-black and cream; light is derived paper and ink) in five accents: **Brass (the default Thinketh)**, Sage, Mist, Silver and Ember (the site's coral, close to the danger red, so not the default). Each passes the pair gate outright, including the brand ramps read as text on the page and on tinted panels, and `on-gold` as the label on a gold-ramp fill. Accents write only their difference from the Ember base in the generated CSS, and `palettes:check` resolves that back to full values.
+- Done: Settings → Appearance → Look: a family choice (Classic, Thinketh) and, for Thinketh, an accent choice. Opt-in; the default stays Classic.
+- Next: the census palette axis (run the census under a chosen palette, judged for failures rather than against Classic's baseline), then migrate what it finds. Thinketh becomes the default for new users only after that; existing users get a one-time "try the new look" prompt.
 
 ### Later
 
@@ -119,4 +120,4 @@ The ban starts in each region when that region's migration PR lands: a list of m
 ## Open decisions
 
 - Whether existing users are flipped to Thinketh or prompted (current plan: prompt).
-- The exact number of Thinketh variants. That waits on the design system the owner is supplying.
+- (Decided) Thinketh ships as Brass (default), Sage, Mist, Silver and Ember. More accents are one entry in `thinketh-accents.ts`.
