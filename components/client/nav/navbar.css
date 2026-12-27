@@ -41,8 +41,8 @@
   box-sizing: border-box;
   width: 44px;
   height: 44px;
-  padding: 4px;
-  border-radius: 10px;
+  padding: 5px;
+  border-radius: 50%;
   background: #0a0908;
   object-fit: contain;
 }
