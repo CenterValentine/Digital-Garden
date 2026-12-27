@@ -1,0 +1,106 @@
+/**
+ * Gate: the default top bar wears thinketh without touching anything else.
+ *
+ *   pnpm default-nav:check
+ *
+ * `components/client/nav/NavBar.tsx` is mounted once, by the root layout, and
+ * hidden (`.notes-route-hides-default-nav`) on every surface that draws its own
+ * chrome. It shows only on the utility pages (inbox, approvals, shared links,
+ * help, 404). Restyling it is safe exactly as long as:
+ *
+ *   A. FOOTPRINT: it stays `fixed`, 72px, z-100, so <main>'s `pt-20` clears it
+ *      and no page below it moves.
+ *   B. ONE MOUNT: only the root layout imports it, inside the wrapper the hide
+ *      rules target. (NotesNavBar, the IDE's bar, is a different component.)
+ *   C. SCOPE: every rule in navbar.css starts with `.th-bar`, so no selector can
+ *      reach another page; and the bar never carries the `.thinketh` marker,
+ *      which repaints the page and would hide the bar itself.
+ *   D. SAME BEHAVIOUR: same links, same session fetch, same sign-out sequence.
+ *   E. THE OLD BRAND IS GONE: the "David's" medallion components are deleted
+ *      and nothing imports them.
+ *
+ * Mutation-tested: each rule fails when its invariant is broken.
+ */
+import assert from "node:assert/strict";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+
+const ROOT = path.resolve(__dirname, "..");
+let checks = 0;
+function check(name: string, fn: () => void) {
+  fn();
+  checks += 1;
+  console.log(`  ✓ ${name}`);
+}
+const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
+const stripCss = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+const stripTs = (ts: string) => ts.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+
+function walk(dir: string, out: string[] = []): string[] {
+  for (const entry of readdirSync(path.join(ROOT, dir))) {
+    if (entry === "node_modules" || entry === ".next" || entry.startsWith(".")) continue;
+    const rel = `${dir}/${entry}`;
+    if (statSync(path.join(ROOT, rel)).isDirectory()) walk(rel, out);
+    else if (/\.(tsx?|css)$/.test(entry)) out.push(rel);
+  }
+  return out;
+}
+
+const NAV = "components/client/nav/NavBar.tsx";
+const CSS = "components/client/nav/navbar.css";
+const nav = stripTs(read(NAV));
+const css = stripCss(read(CSS));
+
+console.log("default nav");
+
+check("A. footprint: fixed, 72px, z-100 (so <main>'s pt-20 still clears it)", () => {
+  const tag = /<nav\b[^>]*className="([^"]*)"/.exec(nav)?.[1] ?? "";
+  for (const cls of ["fixed", "top-0", "left-0", "right-0", "z-[100]", "h-[72px]"]) {
+    assert.ok(tag.split(/\s+/).includes(cls), `the <nav> lost "${cls}" (has: ${tag})`);
+  }
+  assert.ok(/pt-20/.test(read("app/layout.tsx")), "app/layout.tsx no longer pads <main> with pt-20; the bar's 72px footprint was sized against it");
+});
+
+check("B. one mount: only the root layout imports NavBar, inside the hide wrapper", () => {
+  const importers = [...walk("app"), ...walk("components"), ...walk("extensions"), ...walk("lib")]
+    .filter((f) => f.endsWith(".tsx") || f.endsWith(".ts"))
+    .filter((f) => /from\s+["'][^"']*client\/nav\/NavBar["']|from\s+["']\.\/NavBar["']/.test(stripTs(read(f))));
+  assert.deepEqual(importers, ["app/layout.tsx"], `NavBar imported by: ${importers.join(", ") || "nobody"}`);
+  const layout = stripTs(read("app/layout.tsx"));
+  assert.ok(/<div className="notes-route-hides-default-nav">\s*<NavBar \/>\s*<\/div>/.test(layout), "the root layout must mount <NavBar /> inside .notes-route-hides-default-nav");
+});
+
+check("C. scope: every navbar.css selector starts with .th-bar; the bar never wears .thinketh", () => {
+  const rules = css.replace(/@media[^{]*\{/g, "").split("{");
+  const selectors: string[] = [];
+  for (const chunk of rules) {
+    const head = chunk.split("}").pop() ?? "";
+    for (const sel of head.split(",")) if (sel.trim()) selectors.push(sel.trim());
+  }
+  assert.ok(selectors.length > 10, `parsed only ${selectors.length} selectors; the parser is wrong`);
+  for (const sel of selectors) assert.ok(sel.startsWith(".th-bar"), `selector "${sel}" does not start with .th-bar and could reach other pages`);
+  assert.ok(!/\bthinketh\b/.test(css.replace(/\.th-bar[\w-]*/g, "")), "navbar.css names .thinketh (that marker repaints the page and hides this bar)");
+  assert.ok(!/className="[^"]*\bthinketh\b/.test(nav), "NavBar.tsx wears the .thinketh marker class");
+  assert.ok(!/(^|\s)(html|body|main|:root)\b/.test(selectors.join("\n")), "navbar.css has a global selector");
+});
+
+check("D. same behaviour: links, session fetch, sign-out sequence", () => {
+  for (const href of ['"/"', '"/about"', '"/content"', '"/contact"', '"/sign-in"']) assert.ok(nav.includes(`href: ${href}`) || nav.includes(`href=${href}`), `lost the link to ${href}`);
+  assert.ok(nav.includes('fetch("/api/auth/session")'), "the session fetch changed");
+  const signOut = nav.slice(nav.indexOf("handleSignOut = async"));
+  const order = ['fetch("/api/auth/sign-out", { method: "POST" })', "setSession(null)", "forgetAccountBrowserState()", 'publishSignedOut("manual")', 'router.push("/")', "router.refresh()"].map((s) => signOut.indexOf(s));
+  assert.ok(order.every((i) => i >= 0), "the sign-out sequence lost a step");
+  assert.deepEqual([...order].sort((a, b) => a - b), order, "the sign-out steps are out of order");
+  assert.ok(nav.includes("session.user.username"), "the signed-in name is no longer shown");
+});
+
+check("E. the old brand is gone: no medallion components, no importers", () => {
+  for (const gone of ["components/client/logo/NavBarLogo.tsx", "components/client/logo/CompactLogo.tsx"]) {
+    assert.ok(!existsSync(path.join(ROOT, gone)), `${gone} is back (it drew the personal "David's" medallion)`);
+  }
+  const stale = [...walk("app"), ...walk("components"), ...walk("extensions")].filter((f) => /\b(NavBarLogo|CompactLogo)\b/.test(stripTs(read(f))) && !/StaticCompactLogo/.test(f));
+  assert.deepEqual(stale.filter((f) => /import[^;]*\b(NavBarLogo|CompactLogo)\b/.test(stripTs(read(f)))), [], "something still imports a removed logo component");
+  assert.ok(nav.includes("mark.svg"), "the bar no longer draws the thinketh mark");
+});
+
+console.log(`\n${checks} checks passed.`);
