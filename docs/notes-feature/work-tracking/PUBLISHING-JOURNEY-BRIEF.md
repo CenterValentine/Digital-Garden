@@ -123,3 +123,22 @@ No stranded articles, so the bug PR #392 fixed left nothing to repair. No redire
 - `PublicPathRedirect.fromPath` is unique across all sites.
 - `/u/` answers only on the platform host (`assertPlatformHost`).
 - A change to public page colors needs the CI-written census baseline; IDE chrome colors are being migrated in `feat/themes-ide-chrome`.
+
+## Owner input on the mock, 2026-12-27
+
+**Decided**
+- Wherever an address is chosen, show the ones that already exist (sites and paths).
+- Owner and admins: `name.thinketh.is`, with no second part required. Everyone else: `name.<code>.thinketh.is`, where `<code>` is one letter or digit by default, or a word of up to 7 characters. The PAIR (name, code) is unique, and both parts sit in the one address field.
+- Mirroring folders in `/paths/` adds a recall burden the owner doesn't want.
+
+**Facts**
+- Paths are NOT linked to folders. `PublicPath` is its own tree (`parentId`, `slug`, `tenantId`) with no `ContentNode` relation. "Folder as section" was only ever a later idea in this brief.
+- Hostnames ignore case, so codes can't be case-sensitive: 36 single characters, not 62.
+- `Tenant.slug` is globally unique and `extractSubdomainSlug` accepts one label only. The pair needs a migration plus resolver changes.
+- `*.thinketh.is` certificates cover ONE label. `learn.a.thinketh.is` needs its own certificate or a `*.a.thinketh.is` wildcard. Let's Encrypt allows 50 new certificates per registered domain per 7 days with no override. Vercel wildcards with outside DNS need `_acme-challenge` delegated for each wildcard. `learn-a.thinketh.is` would fit under one wildcard.
+- Reserve words so a member's code can't equal an owner site name (`x.garden.thinketh.is` would look like the owner's).
+
+**Assumed in the mock, not decided**
+- A word belongs to the first person who uses it; single characters are shared by everyone.
+- A member's next site reuses their existing code when that pair is free.
+- Sections can nest and a section page lists the sections inside it. The article ending is editable.
