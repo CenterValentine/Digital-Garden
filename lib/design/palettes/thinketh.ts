@@ -46,13 +46,15 @@ const NEON = {
 const RAMPS_LIGHT = {
   "shale-dark": "#1A1712",
   "shale-mid": "#4A4436",
-  "shale-light": "#6B6455",
-  "gold-primary": "#A4472F",
+  "shale-light": "#686152",
+  "gold-primary": "#92402B",
   "gold-dark": "#7E3222",
-  "gold-light": "#B5543B",
-  "leaf-primary": "#44703F",
-  "leaf-light": "#4F7A4B",
+  "gold-light": "#A3442B",
+  "leaf-primary": "#3F6A3B",
+  "leaf-light": "#416B3D",
   "leaf-bright": "#3A6336",
+  // The label on a gold-ramp fill (a button, a badge). The ramp is dark on paper, so cream.
+  "on-gold": "#FAF6E8",
 };
 const RAMPS_DARK = {
   "shale-dark": "#2A271F",
@@ -64,12 +66,20 @@ const RAMPS_DARK = {
   "leaf-primary": "#86AB81",
   "leaf-light": "#9FBF9A",
   "leaf-bright": "#B7D4B2",
+  // The ramp is bright on the dark ground, so the label on a gold fill is the ground's near-black.
+  "on-gold": "#0A0908",
 };
 
-export const thinketh: Palette = {
-  id: "thinketh",
-  label: "Thinketh",
-  description: "Warm near-black and cream, with a coral accent. Light mode is paper and ink.",
+/**
+ * The base every Thinketh accent is a small change from, and itself the "Ember" accent. The
+ * default Thinketh is Brass (thinketh-accents.ts): coral sits close to the danger red.
+ */
+export const thinkethEmber: Palette = {
+  id: "thinketh-ember",
+  label: "Thinketh Ember",
+  description: "The site's own coral. Warm, and the closest of the accents to a danger red.",
+  family: "thinketh",
+  accent: { label: "Ember", light: "#A4472F", dark: "#E0A08F" },
   light: {
     ...NEON,
     ...RAMPS_LIGHT,

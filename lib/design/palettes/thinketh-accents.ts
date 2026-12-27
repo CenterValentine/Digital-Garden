@@ -1,7 +1,8 @@
 /**
- * Thinketh accent variants: the same near-black and cream look as `thinketh`, with the coral
- * accent swapped for another hue. Coral reads close to the danger red (Delete, errors), so
- * these are the quieter alternatives, offered as accent choices.
+ * Thinketh accent variants: the same near-black and cream look as `thinketh-ember` (the coral
+ * base), with the accent swapped for another hue. Coral reads close to the danger red (Delete,
+ * errors), so Brass is the default Thinketh (id `thinketh`) and the rest, Ember included, are
+ * offered as accent choices in Settings → Appearance.
  *
  * An accent never fills a button (the primary button stays cream on black / black on cream)
  * and never touches the danger or warning colors. It is only text, icons, rings, edges and
@@ -13,12 +14,14 @@
  * (on paper) lightness in the hue that keeps the same margin the coral has, measured against
  * the real surfaces it sits on. To add an accent, solve the same roles for a new hue.
  */
-import { thinketh } from "./thinketh";
+import { thinkethEmber } from "./thinketh";
 import type { Palette, Surface, SurfaceSpec } from "./types";
 
 interface AccentSpec {
   id: string;
   label: string;
+  /** The name in the accent row. */
+  accent: string;
   description: string;
   light: {
     /** Accent text on the page, raised and overlay surfaces. */
@@ -54,10 +57,13 @@ function rgba(hex: string, alpha: number): string {
 }
 
 function withAccent(a: AccentSpec): Palette {
-  const p: Palette = structuredClone(thinketh);
+  const p: Palette = structuredClone(thinkethEmber);
   p.id = a.id;
   p.label = a.label;
   p.description = a.description;
+  p.family = "thinketh";
+  p.extends = thinkethEmber.id;
+  p.accent = { label: a.accent, light: a.light.onPaper, dark: a.dark.onBlack };
 
   const set = (s: Record<Surface, SurfaceSpec>, names: Surface[], patch: Partial<SurfaceSpec>) => {
     for (const n of names) Object.assign(s[n], patch);
@@ -98,8 +104,9 @@ function withAccent(a: AccentSpec): Palette {
 }
 
 export const thinkethBrass: Palette = withAccent({
-  id: "thinketh-brass",
+  id: "thinketh",
   label: "Thinketh Brass",
+  accent: "Brass",
   description: "Warm antique gold. Sits with the cream and the existing gold folders.",
     light: {
       onPaper: "#7A5E05", onPaperDeep: "#6A5100", brandText: "#594400", onInk: "#CCB47A",
@@ -116,6 +123,7 @@ export const thinkethBrass: Palette = withAccent({
 export const thinkethSage: Palette = withAccent({
   id: "thinketh-sage",
   label: "Thinketh Sage",
+  accent: "Sage",
   description: "Muted garden green, from the leaf ramp.",
     light: {
       onPaper: "#466B47", onPaperDeep: "#395D3A", brandText: "#2D4E2E", onInk: "#A1BEA1",
@@ -132,6 +140,7 @@ export const thinkethSage: Palette = withAccent({
 export const thinkethMist: Palette = withAccent({
   id: "thinketh-mist",
   label: "Thinketh Mist",
+  accent: "Mist",
   description: "Cool steel blue. Calm, and clearly not a status color.",
     light: {
       onPaper: "#416680", onPaperDeep: "#335972", brandText: "#274A62", onInk: "#9DBBD1",
@@ -148,6 +157,7 @@ export const thinkethMist: Palette = withAccent({
 export const thinkethSilver: Palette = withAccent({
   id: "thinketh-silver",
   label: "Thinketh Silver",
+  accent: "Silver",
   description: "The tree's own silver. Almost no hue, so it can never read as a state.",
     light: {
       onPaper: "#5E6369", onPaperDeep: "#50555B", brandText: "#42474D", onInk: "#B2B7BB",
