@@ -19,7 +19,9 @@ export default function DesignSystemPage() {
     <div className="min-h-screen bg-gradient-to-br from-shale-dark via-shale-mid to-shale-dark p-8 space-y-8">
       <div className="max-w-5xl mx-auto space-y-12">
         <header className="text-center">
-          <h1 className="text-4xl font-bold mb-2 text-gold-primary">
+          {/* White, not gold-primary: the color census measures gold on this slate at 2.41:1
+              (floor 4.5:1). White is 5.46:1. */}
+          <h1 className="text-4xl font-bold mb-2 text-white">
             David&apos;s Digital Garden Design System
           </h1>
           <p className="text-gold-light text-lg">

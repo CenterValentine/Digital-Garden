@@ -18,6 +18,11 @@
  *   D. SAME BEHAVIOUR: same links, same session fetch, same sign-out sequence.
  *   E. THE OLD BRAND IS GONE: the "David's" medallion components are deleted
  *      and nothing imports them.
+ *   F. ACCESSIBLE NAMES: an aria-label may sit only on the <nav> landmark;
+ *      everything with visible text is named by that text (WCAG 2.5.3 Label in
+ *      Name). The color census counts axe's label-content-name-mismatch per
+ *      state and fails a PR when it rises, which an aria-label on the brand
+ *      link did.
  *
  * Mutation-tested: each rule fails when its invariant is broken.
  */
@@ -101,6 +106,15 @@ check("E. the old brand is gone: no medallion components, no importers", () => {
   const stale = [...walk("app"), ...walk("components"), ...walk("extensions")].filter((f) => /\b(NavBarLogo|CompactLogo)\b/.test(stripTs(read(f))) && !/StaticCompactLogo/.test(f));
   assert.deepEqual(stale.filter((f) => /import[^;]*\b(NavBarLogo|CompactLogo)\b/.test(stripTs(read(f)))), [], "something still imports a removed logo component");
   assert.ok(nav.includes("mark.svg"), "the bar no longer draws the thinketh mark");
+});
+
+check("F. accessible names: aria-label only on the <nav> landmark; visible text names the rest", () => {
+  const labelled: string[] = [];
+  for (let at = nav.indexOf("aria-label="); at >= 0; at = nav.indexOf("aria-label=", at + 1)) {
+    const tag = /^<(\w+)/.exec(nav.slice(nav.lastIndexOf("<", at)));
+    labelled.push(tag ? tag[1] : "?");
+  }
+  assert.deepEqual(labelled, ["nav"], `aria-label on ${labelled.filter((t) => t !== "nav").join(", ")}: it overrides the visible text (WCAG 2.5.3); let the text name it`);
 });
 
 console.log(`\n${checks} checks passed.`);

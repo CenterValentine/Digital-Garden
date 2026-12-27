@@ -76,7 +76,11 @@ export default function NavBar() {
 
   return (
     <nav aria-label="Main" className="th-bar fixed top-0 left-0 right-0 z-[100] h-[72px]">
-      <Link href="/" aria-label="thinketh home" className="th-bar-brand">
+      {/* No aria-label here: WCAG 2.5.3 (Label in Name) wants the accessible name to contain the
+          visible text, and the text itself ("thinketh", plus the tagline when it shows) is the
+          name. An aria-label that dropped the tagline made axe's label-content-name-mismatch
+          rise in the color census. */}
+      <Link href="/" className="th-bar-brand">
         <Image src={mark} alt="" aria-hidden="true" width={32} height={32} className="th-bar-mark" priority />
         <span className="th-bar-name">
           <span className="th-bar-word">thinketh</span>
