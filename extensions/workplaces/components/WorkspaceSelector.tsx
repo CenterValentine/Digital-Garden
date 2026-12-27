@@ -319,14 +319,16 @@ function panelFoldersFromTree(
  * "same panel family" but large enough that two OVERLAPPING panels separate
  * at a glance — the borders and everything else stay identical on purpose.
  *
- * Light: white mixed with --gold-primary (#C9A86C) at 8% / 16%.
- * Dark: gray-950 mixed with --gold-dark (#B8965A) at 10% / 20% — near-black
- * swallows low-alpha warmth, so dark needs the bigger steps to stay visible.
+ * The ground is the palette's own overlay surface (the `surface-overlay`
+ * class carries the ink roles), mixed with --gold-primary at 0% / 5% / 10%
+ * and kept 95% see-through. The steps stop at 10% on purpose: that is the
+ * most warmth the muted ink can sit on in Classic dark and still read at
+ * 4.5:1 (10% = 4.53, 15% = 4.18).
  */
-const PANEL_DEPTH_CLASS = [
-  "bg-white/95 dark:bg-gray-950/95",
-  "bg-[#FBF8F3]/95 dark:bg-[#17171B]/95",
-  "bg-[#F6F1E7]/95 dark:bg-[#2A2724]/95",
+const PANEL_DEPTH_GROUND = [
+  "color-mix(in srgb, var(--surface-overlay-bg) 95%, transparent)",
+  "color-mix(in srgb, color-mix(in srgb, var(--surface-overlay-bg), var(--gold-primary) 5%) 95%, transparent)",
+  "color-mix(in srgb, color-mix(in srgb, var(--surface-overlay-bg), var(--gold-primary) 10%) 95%, transparent)",
 ];
 
 
@@ -1314,13 +1316,13 @@ export function WorkspaceSelector() {
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            // Same fill as the ACTIVE row in the menu below (gold-dark/50):
-            // the trigger and the row it stands for now read as one object, so
-            // the current workspace stays present in the user's mind instead
-            // of being a neutral chip they have to open a menu to recall. Ink
-            // follows the same light/dark split the fill forces — near-black
-            // on the light tan, white on the dark-mode bronze.
-            className="inline-flex items-center gap-1.5 rounded-md border border-gold-dark/55 bg-gold-dark/50 px-2.5 py-1 text-xs font-medium text-gray-900 transition-colors hover:bg-gold-dark/60 dark:text-white"
+            // Same ground as the ACTIVE row in the menu below (the brand
+            // surface): the trigger and the row it stands for read as one
+            // object, so the current workspace stays present in the user's
+            // mind instead of being a neutral chip they have to open a menu to
+            // recall. A surface class beats any bg-* utility, so hover is the
+            // gold edge growing to full strength, not a fill change.
+            className="inline-flex items-center gap-1.5 rounded-md border border-gold-dark/55 surface-brand px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:shadow-[inset_0_0_0_1px_var(--gold-dark)]"
             title={[
               getWorkspaceDescription(activeWorkspace) || "Choose workspace",
               activeWorkspace ? lastOpenedLine(activeWorkspace) : "",
@@ -1344,7 +1346,7 @@ export function WorkspaceSelector() {
                 <span className="min-w-0 max-w-[40%] shrink truncate">
                   {getWorkspaceDisplayName(activeParentWorkspace)}
                 </span>
-                <span className="shrink-0 text-gray-400">·</span>
+                <span className="shrink-0 text-ink-muted">·</span>
                 <span className="min-w-0 truncate">
                   {getWorkspaceDisplayName(activeWorkspace)}
                 </span>
@@ -1547,8 +1549,8 @@ export function WorkspaceSelector() {
                   workspace.isMain ? "" : "cursor-grab active:cursor-grabbing"
                 } ${workspaceRowToneClass(workspace.isView, isActive)} ${
                   isActive
-                    ? "focus:bg-gold-dark/60 focus:text-gray-900 dark:focus:text-white"
-                    : "focus:bg-gold-primary/15 focus:text-gray-900 dark:focus:text-white"
+                    ? "focus:shadow-[inset_0_0_0_2px_var(--gold-dark)] focus:[color:var(--ink)]!"
+                    : "focus:bg-gold-primary/10 focus:[color:var(--ink)]!"
                 } ${isDragged ? "opacity-40" : ""} ${
                   isDropTarget && !isDragged
                     ? dropCursorClass(workspaceDropEdge)
@@ -1573,7 +1575,7 @@ export function WorkspaceSelector() {
                         setEditingWorkspaceId(null);
                       }
                     }}
-                    className="min-w-0 flex-1 rounded border border-gold-primary/40 bg-white/80 px-2 py-1 text-sm outline-none dark:bg-white/10"
+                    className="min-w-0 flex-1 rounded border border-gold-primary/40 surface-sunken px-2 py-1 text-sm outline-none"
                   />
                 ) : (
                   <>
@@ -1621,8 +1623,8 @@ export function WorkspaceSelector() {
                       }}
                       className={`rounded p-0.5 transition-colors ${
                         isActive
-                          ? "text-gray-700 hover:bg-black/10 hover:text-gray-900 dark:text-white/85 dark:hover:bg-white/20 dark:hover:text-white"
-                          : "text-gray-400/80 hover:bg-black/5 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-gray-200"
+                          ? "text-ink hover:bg-wash-1 hover:text-ink"
+                          : "text-ink-muted hover:bg-wash-1 hover:text-ink"
                       }`}
                       aria-label={`Open ${workspace.name} settings`}
                     >
@@ -1648,8 +1650,8 @@ export function WorkspaceSelector() {
                           }}
                           className={`rounded p-0.5 opacity-0 transition-colors group-hover:opacity-100 group-focus:opacity-100 ${
                             isActive
-                              ? "text-gray-700 hover:bg-red-500/15 hover:text-red-700 dark:text-white dark:hover:bg-white/20 dark:hover:text-white"
-                              : "text-gray-500 hover:bg-red-500/10 hover:text-red-600"
+                              ? "text-ink hover:bg-destructive-fill/15 hover:text-ink-danger"
+                              : "text-ink-muted hover:bg-destructive-fill/10 hover:text-ink-danger"
                           }`}
                           aria-label={`Delete ${workspace.name}`}
                         >
@@ -1689,8 +1691,8 @@ export function WorkspaceSelector() {
                           strokeWidth={2}
                           className={`h-3 w-3 transition-colors ${
                             isActive
-                              ? "text-gray-800 dark:text-white"
-                              : "text-gray-400 dark:text-gray-500"
+                              ? "text-ink"
+                              : "text-ink-muted"
                           }`}
                           aria-label="Has workbenches"
                         />
@@ -1706,7 +1708,7 @@ export function WorkspaceSelector() {
 
           <DropdownMenuItem
             title="Create a new workspace"
-            className={`group gap-1 pl-1.5 pr-1 ${density.row} ${density.text} focus:bg-gold-primary/15 focus:text-gray-900 dark:focus:text-white`}
+            className={`group gap-1 pl-1.5 pr-1 ${density.row} ${density.text} focus:bg-gold-primary/10 focus:[color:var(--ink)]!`}
             onPointerMove={(event) => {
               // Mirror of the row guard: the pointer usually still hovers this
               // item right after clicking it, and Radix's hover-focus would
@@ -1755,7 +1757,7 @@ export function WorkspaceSelector() {
         ? createPortal(
         <div
           data-workspace-context="true"
-          className="fixed z-[70] min-w-52 overflow-hidden rounded-xl border border-white/10 bg-white/95 p-1 text-sm text-gray-900 shadow-2xl backdrop-blur-sm dark:bg-gray-950/95 dark:text-white"
+          className="fixed z-[70] min-w-52 overflow-hidden rounded-xl border border-white/10 surface-overlay p-1 text-sm text-ink shadow-2xl backdrop-blur-sm"
           style={{
             left: workspaceContextMenu.x,
             top: workspaceContextMenu.y,
@@ -1765,7 +1767,7 @@ export function WorkspaceSelector() {
         >
           <button
             type="button"
-            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left transition-colors hover:bg-wash-1"
             onClick={() => {
               setDuplicateWorkspaceTarget(workspaceContextMenu.workspace);
               setWorkspaceContextMenu(null);
@@ -1826,12 +1828,15 @@ export function WorkspaceSelector() {
                 <div
                   key={`${depth}:${orderListKey}`}
                   data-workbench-submenu="true"
-                  className={`fixed z-[70] max-h-80 w-60 overflow-y-auto rounded-xl border border-white/10 p-1 text-sm text-gray-900 shadow-2xl backdrop-blur-sm dark:text-white ${
-                    PANEL_DEPTH_CLASS[
-                      Math.min(depth, PANEL_DEPTH_CLASS.length - 1)
-                    ]
-                  }`}
-                  style={{ left: panel.x, top: panel.y }}
+                  className="fixed z-[70] max-h-80 w-60 overflow-y-auto rounded-xl border border-white/10 surface-overlay p-1 text-sm shadow-2xl backdrop-blur-sm"
+                  style={{
+                    left: panel.x,
+                    top: panel.y,
+                    background:
+                      PANEL_DEPTH_GROUND[
+                        Math.min(depth, PANEL_DEPTH_GROUND.length - 1)
+                      ],
+                  }}
                   onPointerEnter={() => cancelWorkbenchClose()}
                   onPointerLeave={() => scheduleWorkbenchClose()}
                   onDragOver={(event) => {
@@ -1856,12 +1861,12 @@ export function WorkspaceSelector() {
                     <div className={MENU_HEADING_CLASS}>Workbenches</div>
                   ) : null}
                   {allFolders === null ? (
-                    <div className="flex items-center gap-1 px-1.5 py-1 text-xs text-gray-500">
+                    <div className="flex items-center gap-1 px-1.5 py-1 text-xs text-ink-muted">
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       Loading folders…
                     </div>
                   ) : visibleFolders.length === 0 ? (
-                    <div className="px-1.5 py-1 text-xs text-gray-500">
+                    <div className="px-1.5 py-1 text-xs text-ink-muted">
                       {allFolders.length === 0
                         ? isRootPanel
                           ? "No subfolders in this view yet"
@@ -1989,8 +1994,8 @@ export function WorkspaceSelector() {
                           }}
                           className={`flex w-full items-center gap-1 rounded-lg px-1.5 text-left transition-colors ${density.row} ${density.text} ${
                             isActiveBench
-                              ? "bg-gold-dark/50 text-gray-900 shadow-[inset_0_0_0_1px_rgba(184,150,90,0.55)] hover:bg-gold-dark/60 dark:text-white"
-                              : "hover:bg-gold-primary/15 hover:text-gray-900 dark:hover:text-white"
+                              ? "surface-brand text-ink shadow-[inset_0_0_0_1px_rgba(184,150,90,0.55)] hover:shadow-[inset_0_0_0_1px_var(--gold-dark)]"
+                              : "hover:bg-gold-primary/10 hover:text-ink"
                           } ${
                             draggedFolderId === folder.id ? "opacity-40" : ""
                           } ${
@@ -2029,8 +2034,8 @@ export function WorkspaceSelector() {
                                   .join("\n")}
                                 className={`${TAB_COUNT_CHIP_CLASS} ${
                                   isActiveBench
-                                    ? "bg-black/10 text-gray-800 dark:bg-white/20 dark:text-white"
-                                    : "bg-black/[0.06] text-gray-500 dark:bg-white/10 dark:text-gray-400"
+                                    ? "bg-wash-1 text-ink"
+                                    : "bg-wash-1 text-ink-muted"
                                 }`}
                               >
                                 {count}
@@ -2042,8 +2047,8 @@ export function WorkspaceSelector() {
                               strokeWidth={2}
                               className={`h-3 w-3 shrink-0 ${
                                 isOpenBranch
-                                  ? "text-gold-primary"
-                                  : "text-gray-400 dark:text-gray-500"
+                                  ? "text-ink-brand"
+                                  : "text-ink-muted"
                               }`}
                               aria-label="Has subfolders"
                             />
@@ -2062,7 +2067,7 @@ export function WorkspaceSelector() {
                               parentWorkspace,
                             )
                           }
-                          className="flex-1 truncate rounded-lg px-1.5 py-0.5 text-left text-gray-500 transition-colors hover:bg-gold-primary/15 hover:text-gray-900 dark:hover:text-white"
+                          className="flex-1 truncate rounded-lg px-1.5 py-0.5 text-left text-ink-muted transition-colors hover:bg-gold-primary/15 hover:text-ink"
                         >
                           {hiddenCount} hidden · unhide all
                         </button>
@@ -2078,7 +2083,7 @@ export function WorkspaceSelector() {
                               isRootPanel,
                             )
                           }
-                          className={`truncate rounded-lg px-1.5 py-0.5 text-gray-500 transition-colors hover:bg-gold-primary/15 hover:text-gray-900 dark:hover:text-white ${
+                          className={`truncate rounded-lg px-1.5 py-0.5 text-ink-muted transition-colors hover:bg-gold-primary/15 hover:text-ink ${
                             hiddenCount > 0 ? "shrink-0" : "flex-1 text-left"
                           }`}
                         >
@@ -2106,7 +2111,7 @@ export function WorkspaceSelector() {
           }
         }}
       >
-        <DialogContent className="max-w-xl border-white/10 bg-white/95 text-gray-900 shadow-xl backdrop-blur-sm dark:bg-gray-950/95 dark:text-white">
+        <DialogContent className="max-w-xl border-white/10 surface-overlay text-ink shadow-xl backdrop-blur-sm">
           <DialogHeader>
             <DialogTitle>Workspace Settings</DialogTitle>
             <DialogDescription>
@@ -2128,7 +2133,7 @@ export function WorkspaceSelector() {
                     onClick={(event) =>
                       openWorkspaceIconPicker(event.currentTarget)
                     }
-                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-black/10 bg-white/70 text-gray-900 transition-colors hover:bg-black/5 dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:bg-white/10"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-black/10 bg-wash-1 text-ink transition-colors hover:bg-wash-2 dark:border-white/10"
                     aria-label="Choose workspace icon"
                   >
                     {renderWorkspaceIcon(draftWorkspaceIcon, "h-5 w-5")}
@@ -2157,14 +2162,14 @@ export function WorkspaceSelector() {
                 <input
                   value={draftName}
                   onChange={(event) => setDraftName(event.target.value)}
-                  className="min-w-0 flex-1 rounded-md border border-black/10 bg-white/70 px-3 py-2 text-sm outline-none focus:border-gold-primary dark:border-white/10 dark:bg-white/5"
+                  className="min-w-0 flex-1 rounded-md border border-black/10 surface-sunken px-3 py-2 text-sm outline-none focus:border-gold-primary dark:border-white/10"
                   aria-label="Workspace name"
                 />
                 {draftWorkspaceIcon ? (
                   <button
                     type="button"
                     onClick={() => setDraftWorkspaceIcon(null)}
-                    className="rounded-md border border-black/10 px-3 py-2 text-sm transition-colors hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/10"
+                    className="rounded-md border border-black/10 px-3 py-2 text-sm transition-colors hover:bg-wash-1 dark:border-white/10"
                   >
                     Clear
                   </button>
@@ -2172,14 +2177,14 @@ export function WorkspaceSelector() {
               </div>
 
               <div className="max-h-[60vh] space-y-4 overflow-y-auto pr-1">
-              <div className="grid grid-cols-2 rounded-md border border-black/10 bg-black/[0.025] p-1 text-sm dark:border-white/10 dark:bg-white/[0.04]">
+              <div className="grid grid-cols-2 rounded-md border border-black/10 bg-wash-1 p-1 text-sm dark:border-white/10">
                 <button
                   type="button"
                   onClick={() => setSettingsTab("general")}
                   className={`rounded px-3 py-2 transition-colors ${
                     settingsTab === "general"
-                      ? "bg-white text-gold-primary shadow-sm dark:bg-white/10"
-                      : "text-gray-500 hover:text-gray-900 dark:hover:text-white"
+                      ? "surface-overlay text-ink-brand shadow-sm"
+                      : "text-ink-muted hover:text-ink"
                   }`}
                 >
                   Workspace
@@ -2189,8 +2194,8 @@ export function WorkspaceSelector() {
                   onClick={() => setSettingsTab("view")}
                   className={`rounded px-3 py-2 transition-colors ${
                     settingsTab === "view"
-                      ? "bg-white text-gold-primary shadow-sm dark:bg-white/10"
-                      : "text-gray-500 hover:text-gray-900 dark:hover:text-white"
+                      ? "surface-overlay text-ink-brand shadow-sm"
+                      : "text-ink-muted hover:text-ink"
                   }`}
                 >
                   View
@@ -2208,14 +2213,14 @@ export function WorkspaceSelector() {
                       }
                       rows={3}
                       placeholder="Optional. Shown on hover, and readable by AI so it can keep related items in the right workspace."
-                      className="mt-1 w-full rounded-md border border-black/10 bg-white/70 px-3 py-2 text-sm outline-none focus:border-gold-primary dark:border-white/10 dark:bg-white/5"
+                      className="mt-1 w-full rounded-md border border-black/10 surface-sunken px-3 py-2 text-sm outline-none focus:border-gold-primary dark:border-white/10"
                     />
                   </label>
 
                   {readAiDescriptionEdit(settingsWorkspace.settings) &&
                     draftDescription.trim() ===
                       getWorkspaceDescription(settingsWorkspace).trim() && (
-                      <div className="-mt-2 flex items-center justify-between gap-3 rounded-md bg-gold-primary/10 px-3 py-2 text-xs text-gray-600 dark:text-gray-300">
+                      <div className="-mt-2 flex items-center justify-between gap-3 rounded-md bg-gold-primary/10 px-3 py-2 text-xs text-ink-muted">
                         <span>Last edited by AI, and you approved it.</span>
                         <button
                           type="button"
@@ -2226,7 +2231,7 @@ export function WorkspaceSelector() {
                               )?.previous ?? "",
                             )
                           }
-                          className="shrink-0 font-medium text-gold-primary hover:underline"
+                          className="shrink-0 font-medium text-ink-brand hover:underline"
                         >
                           Restore previous
                         </button>
@@ -2242,11 +2247,11 @@ export function WorkspaceSelector() {
                       onChange={(event) =>
                         setDraftExpiresAt(event.target.value)
                       }
-                      className="mt-1 w-full rounded-md border border-black/10 bg-white/70 px-3 py-2 text-sm outline-none focus:border-gold-primary disabled:opacity-50 dark:border-white/10 dark:bg-white/5"
+                      className="mt-1 w-full rounded-md border border-black/10 surface-sunken px-3 py-2 text-sm outline-none focus:border-gold-primary disabled:opacity-50 dark:border-white/10"
                     />
                   </label>
 
-                  <div className="rounded-md border border-black/10 bg-black/[0.025] px-3 py-2 text-xs text-gray-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-gray-400">
+                  <div className="rounded-md border border-black/10 bg-wash-1 px-3 py-2 text-xs text-ink-muted dark:border-white/10">
                     Expiration closes out a workspace at the time of expiration.
                     Workspace sessions cannot be recovered. You will be warned
                     when a tab or workspace expires.
@@ -2259,7 +2264,7 @@ export function WorkspaceSelector() {
                       <div className="flex items-start justify-between gap-4 border-b border-black/10 p-3 dark:border-white/10">
                         <div>
                           <div className="font-medium">Enable as View</div>
-                          <div className="text-xs text-gray-500">
+                          <div className="text-xs text-ink-muted">
                             Scopes the file tree to a specific folder. Files
                             outside it still open as tabs; shortcuts in the
                             folder bring their targets into the tree.
@@ -2278,12 +2283,12 @@ export function WorkspaceSelector() {
                       {draftIsView && (
                         <>
                           <div className="space-y-2 border-b border-black/10 p-3 dark:border-white/10">
-                            <div className="text-xs font-medium text-gray-600 dark:text-gray-400">
+                            <div className="text-xs font-medium text-ink-muted">
                               View root folder
                             </div>
                             {draftViewRootContentId ? (
                               <div className="flex items-center justify-between gap-2 rounded-md border border-gold-primary/30 bg-gold-primary/5 px-3 py-2 text-xs">
-                                <span className="truncate font-medium text-gold-primary">
+                                <span className="truncate font-medium text-ink-brand">
                                   {folderOptions.find(
                                     (f) => f.id === draftViewRootContentId,
                                   )?.path ??
@@ -2295,7 +2300,7 @@ export function WorkspaceSelector() {
                                   onClick={() =>
                                     setDraftViewRootContentId(null)
                                   }
-                                  className="shrink-0 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                                  className="shrink-0 text-ink-muted hover:text-ink"
                                 >
                                   ✕
                                 </button>
@@ -2309,7 +2314,7 @@ export function WorkspaceSelector() {
                                   onChange={(e) =>
                                     setViewRootFolderQuery(e.target.value)
                                   }
-                                  className="w-full rounded-md border border-black/10 bg-white/70 px-3 py-2 text-xs outline-none focus:border-gold-primary dark:border-white/10 dark:bg-white/5"
+                                  className="w-full rounded-md border border-black/10 surface-sunken px-3 py-2 text-xs outline-none focus:border-gold-primary dark:border-white/10"
                                 />
                                 <div className="max-h-40 overflow-y-auto rounded-md border border-black/10 dark:border-white/10">
                                   {folderOptions
@@ -2331,7 +2336,7 @@ export function WorkspaceSelector() {
                                           setDraftViewRootContentId(folder.id);
                                           setViewRootFolderQuery("");
                                         }}
-                                        className="block w-full truncate px-3 py-2 text-left text-xs hover:bg-black/5 dark:hover:bg-white/5"
+                                        className="block w-full truncate px-3 py-2 text-left text-xs hover:bg-wash-1"
                                       >
                                         {folder.path}
                                       </button>
@@ -2345,7 +2350,7 @@ export function WorkspaceSelector() {
                                           viewRootFolderQuery.toLowerCase(),
                                         ),
                                   ).length === 0 && (
-                                    <div className="px-3 py-2 text-xs text-gray-400">
+                                    <div className="px-3 py-2 text-xs text-ink-muted">
                                       No folders found
                                     </div>
                                   )}
@@ -2358,7 +2363,7 @@ export function WorkspaceSelector() {
                             <div className="flex items-start justify-between gap-4">
                               <div>
                                 <div className="font-medium">Workbenches</div>
-                                <div className="text-xs text-gray-500">
+                                <div className="text-xs text-ink-muted">
                                   Hovering this workspace (~1s) lists the view
                                   root&apos;s subfolders; each opens as its own
                                   lightweight workspace. Names mirror the
@@ -2374,7 +2379,7 @@ export function WorkspaceSelector() {
                               />
                             </div>
                             {draftWorkbenchesEnabled && (
-                              <label className="block text-xs font-medium text-gray-600 dark:text-gray-400">
+                              <label className="block text-xs font-medium text-ink-muted">
                                 Clear dormant workbenches after (days)
                                 <input
                                   type="number"
@@ -2387,9 +2392,9 @@ export function WorkspaceSelector() {
                                       event.target.value,
                                     )
                                   }
-                                  className="mt-1 w-full rounded-md border border-black/10 bg-white/70 px-3 py-2 text-sm outline-none focus:border-gold-primary disabled:opacity-50 dark:border-white/10 dark:bg-white/5"
+                                  className="mt-1 w-full rounded-md border border-black/10 surface-sunken px-3 py-2 text-sm outline-none focus:border-gold-primary disabled:opacity-50 dark:border-white/10"
                                 />
-                                <span className="mt-1 block font-normal text-gray-500">
+                                <span className="mt-1 block font-normal text-ink-muted">
                                   Workbenches whose folder left this view are
                                   removed after this many days (1–365, default
                                   30). Layouts survive until then.
@@ -2397,7 +2402,7 @@ export function WorkspaceSelector() {
                               </label>
                             )}
                             {draftWorkbenchesEnabled && (
-                              <label className="block text-xs font-medium text-gray-600 dark:text-gray-400">
+                              <label className="block text-xs font-medium text-ink-muted">
                                 Folder depth
                                 <select
                                   value={draftWorkbenchDepth}
@@ -2405,13 +2410,13 @@ export function WorkspaceSelector() {
                                   onChange={(event) =>
                                     setDraftWorkbenchDepth(event.target.value)
                                   }
-                                  className="mt-1 w-full rounded-md border border-black/10 bg-white/70 px-3 py-2 text-sm outline-none focus:border-gold-primary disabled:opacity-50 dark:border-white/10 dark:bg-white/5"
+                                  className="mt-1 w-full rounded-md border border-black/10 surface-sunken px-3 py-2 text-sm outline-none focus:border-gold-primary disabled:opacity-50 dark:border-white/10"
                                 >
                                   <option value="1">1 — subfolders only</option>
                                   <option value="2">2 — one layer deeper</option>
                                   <option value="3">3 — two layers deeper</option>
                                 </select>
-                                <span className="mt-1 block font-normal text-gray-500">
+                                <span className="mt-1 block font-normal text-ink-muted">
                                   How many folder layers the workbench menu can
                                   unfold, one hover-panel per layer. Deeper
                                   folders can be hidden and reordered the same
@@ -2428,7 +2433,7 @@ export function WorkspaceSelector() {
                   <div className="flex items-start justify-between gap-4 rounded-md border border-black/10 p-3 text-sm dark:border-white/10">
                     <div>
                       <div className="font-medium">Hide from AI</div>
-                      <div className="text-xs text-gray-500">
+                      <div className="text-xs text-ink-muted">
                         Leaves this workspace, its description
                         {!settingsWorkspace.isMain ? " and its workbenches" : ""}{" "}
                         out of what connected AI assistants can see, so they
@@ -2455,7 +2460,7 @@ export function WorkspaceSelector() {
               <button
                 type="button"
                 onClick={() => void confirmArchiveWorkspace()}
-                className="rounded-md border border-red-500/30 px-3 py-2 text-sm text-red-600 transition-colors hover:bg-red-500/10"
+                className="rounded-md border border-red-500/30 px-3 py-2 text-sm text-ink-danger transition-colors hover:bg-destructive-fill/10"
               >
                 Disassemble
               </button>
@@ -2464,7 +2469,7 @@ export function WorkspaceSelector() {
               type="button"
               disabled={isSavingSettings}
               onClick={() => setSettingsOpen(false)}
-              className="rounded-md border border-black/10 px-3 py-2 text-sm transition-colors hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/10"
+              className="rounded-md border border-black/10 px-3 py-2 text-sm transition-colors hover:bg-wash-1 dark:border-white/10"
             >
               Cancel
             </button>
@@ -2472,7 +2477,7 @@ export function WorkspaceSelector() {
               type="button"
               disabled={isSavingSettings}
               onClick={() => void handleSaveSettings()}
-              className="inline-flex items-center gap-2 rounded-md border border-gold-primary/30 bg-gold-primary/10 px-3 py-2 text-sm font-medium text-gold-primary transition-colors hover:bg-gold-primary/15 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-md border border-gold-primary/30 bg-gold-primary/10 px-3 py-2 text-sm font-medium text-ink-brand transition-colors hover:bg-gold-primary/15 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSavingSettings ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -2492,7 +2497,7 @@ export function WorkspaceSelector() {
           }
         }}
       >
-        <DialogContent className="max-w-md border-white/10 bg-white/95 text-gray-900 shadow-xl backdrop-blur-sm dark:bg-gray-950/95 dark:text-white">
+        <DialogContent className="max-w-md border-white/10 surface-overlay text-ink shadow-xl backdrop-blur-sm">
           <DialogHeader>
             <DialogTitle>Disassemble workspace?</DialogTitle>
             <DialogDescription>
@@ -2502,19 +2507,19 @@ export function WorkspaceSelector() {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="rounded-md border border-gold-primary/20 bg-gold-primary/10 px-3 py-2 text-xs text-gold-primary">
+          <div className="rounded-md border border-gold-primary/20 bg-gold-primary/10 px-3 py-2 text-xs text-ink-brand">
             This closes the workspace session. The workspace state and open tabs
             will not be recoverable afterwards.
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+          <label className="flex items-center gap-2 text-sm text-ink-muted">
             <input
               type="checkbox"
               checked={skipDisassembleWarnings}
               onChange={(event) =>
                 setSkipDisassembleWarnings(event.target.checked)
               }
-              className="h-4 w-4 rounded border border-black/15 text-gold-primary focus:ring-gold-primary dark:border-white/15"
+              className="h-4 w-4 rounded border border-black/15 text-ink-brand focus:ring-gold-primary dark:border-white/15"
             />
             <span>Don&apos;t warn again</span>
           </label>
@@ -2523,7 +2528,7 @@ export function WorkspaceSelector() {
             <button
               type="button"
               onClick={() => setDeleteWorkspaceTarget(null)}
-              className="rounded-md border border-black/10 px-3 py-2 text-sm transition-colors hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/10"
+              className="rounded-md border border-black/10 px-3 py-2 text-sm transition-colors hover:bg-wash-1 dark:border-white/10"
             >
               Cancel
             </button>
@@ -2552,7 +2557,7 @@ export function WorkspaceSelector() {
                     );
                   });
               }}
-              className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-500/15"
+              className="rounded-md border border-red-500/30 bg-destructive-fill/10 px-3 py-2 text-sm font-medium text-ink-danger transition-colors hover:bg-destructive-fill/15"
             >
               Delete workspace
             </button>
@@ -2566,7 +2571,7 @@ export function WorkspaceSelector() {
           if (!open) setDuplicateWorkspaceTarget(null);
         }}
       >
-        <DialogContent className="max-w-md border-white/10 bg-white/95 text-gray-900 shadow-xl backdrop-blur-sm dark:bg-gray-950/95 dark:text-white">
+        <DialogContent className="max-w-md border-white/10 surface-overlay text-ink shadow-xl backdrop-blur-sm">
           <DialogHeader>
             <DialogTitle>Duplicate workspace?</DialogTitle>
             <DialogDescription>
@@ -2580,14 +2585,14 @@ export function WorkspaceSelector() {
             <button
               type="button"
               onClick={() => setDuplicateWorkspaceTarget(null)}
-              className="rounded-md border border-black/10 px-3 py-2 text-sm transition-colors hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/10"
+              className="rounded-md border border-black/10 px-3 py-2 text-sm transition-colors hover:bg-wash-1 dark:border-white/10"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={() => void handleDuplicateWorkspace()}
-              className="rounded-md border border-gold-primary/30 bg-gold-primary px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-gold-primary/90"
+              className="rounded-md border border-gold-primary/30 bg-primary-fill px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-fill/90"
             >
               Duplicate workspace
             </button>
@@ -2604,7 +2609,7 @@ export function WorkspaceSelector() {
           }
         }}
       >
-        <DialogContent className="max-w-lg border-white/10 bg-white/95 text-gray-900 shadow-xl backdrop-blur-sm dark:bg-gray-950/95 dark:text-white">
+        <DialogContent className="max-w-lg border-white/10 surface-overlay text-ink shadow-xl backdrop-blur-sm">
           <DialogHeader>
             <DialogTitle>Workspace expiration is approaching</DialogTitle>
             <DialogDescription>
@@ -2626,8 +2631,8 @@ export function WorkspaceSelector() {
                       onClick={() => handleExpirationWarningPreset(preset)}
                       className={`rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
                         expirationWarningPreset === preset
-                          ? "border-gold-primary/40 bg-gold-primary/10 text-gold-primary"
-                          : "border-black/10 hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/10"
+                          ? "border-gold-primary/40 bg-gold-primary/10 text-ink-brand"
+                          : "border-black/10 hover:bg-wash-1 dark:border-white/10"
                       }`}
                     >
                       {preset === "1h"
@@ -2652,20 +2657,20 @@ export function WorkspaceSelector() {
                   onChange={(event) =>
                     setExpirationWarningValue(event.target.value)
                   }
-                  className="mt-1 w-full rounded-md border border-black/10 bg-white/70 px-3 py-2 text-sm outline-none focus:border-gold-primary dark:border-white/10 dark:bg-white/5"
+                  className="mt-1 w-full rounded-md border border-black/10 surface-sunken px-3 py-2 text-sm outline-none focus:border-gold-primary dark:border-white/10"
                 />
               </label>
             ) : null}
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+          <label className="flex items-center gap-2 text-sm text-ink-muted">
             <input
               type="checkbox"
               checked={skipExpirationWarnings}
               onChange={(event) =>
                 setSkipExpirationWarnings(event.target.checked)
               }
-              className="h-4 w-4 rounded border border-black/15 text-gold-primary focus:ring-gold-primary dark:border-white/15"
+              className="h-4 w-4 rounded border border-black/15 text-ink-brand focus:ring-gold-primary dark:border-white/15"
             />
             <span>Don&apos;t warn again</span>
           </label>
@@ -2679,7 +2684,7 @@ export function WorkspaceSelector() {
                 }
                 void handleUpdateExpirationFromWarning(null);
               }}
-              className="rounded-md border border-black/10 px-3 py-2 text-sm transition-colors hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/10"
+              className="rounded-md border border-black/10 px-3 py-2 text-sm transition-colors hover:bg-wash-1 dark:border-white/10"
             >
               Clear expiration
             </button>
@@ -2693,7 +2698,7 @@ export function WorkspaceSelector() {
                   fromDatetimeLocalValue(expirationWarningValue),
                 );
               }}
-              className="rounded-md border border-gold-primary/30 bg-gold-primary px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-gold-primary/90"
+              className="rounded-md border border-gold-primary/30 bg-primary-fill px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-fill/90"
             >
               Update expiration
             </button>

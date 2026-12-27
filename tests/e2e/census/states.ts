@@ -115,6 +115,33 @@ export const CENSUS_STATES: CensusStateDef[] = [
       await page.locator("[data-context-menu]").first().waitFor({ timeout: 5000 });
     },
   },
+  // The workspace selector (extensions/workplaces): the top-bar chip opens a menu of workspaces, and
+  // a row's gear opens the settings dialog. Both are portaled surfaces, so only an open state measures
+  // their ground and ink. The census user has one workspace, "Main Workspace".
+  {
+    name: "ide:workspace-menu",
+    route: "(authenticated)/content",
+    path: () => "/content",
+    fromApp: true,
+    ready: TREE_ROW,
+    act: async (page) => {
+      await page.getByRole("button", { name: /Main Workspace/ }).first().click();
+      await page.locator('[role="menu"]').first().waitFor({ timeout: 5000 });
+    },
+  },
+  {
+    name: "ide:workspace-settings",
+    route: "(authenticated)/content",
+    path: () => "/content",
+    fromApp: true,
+    ready: TREE_ROW,
+    act: async (page) => {
+      await page.getByRole("button", { name: /Main Workspace/ }).first().click();
+      await page.locator('[role="menu"]').first().waitFor({ timeout: 5000 });
+      await page.getByRole("button", { name: "Open Main Workspace settings" }).first().click({ force: true });
+      await page.getByRole("dialog").first().waitFor({ timeout: 5000 });
+    },
+  },
   // The Research tab is an extension's VIRTUAL tab (reader:research, no ContentNode): the app writes
   // it into ?content= itself, and the URL-restore effect opens any id that isn't a temp-* placeholder.
   // No network in the sealed census, so these are the search surface before any result exists.

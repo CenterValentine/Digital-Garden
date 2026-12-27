@@ -125,7 +125,7 @@ check(/resizable=\{false\}/.test(strip(read("components/content/people/PersonWor
 // ── 3. The flyouts escape the sidebar ────────────────────────────────────────
 const selector = strip(read("extensions/workplaces/components/WorkspaceSelector.tsx"));
 check(/import \{ createPortal \} from "react-dom"/.test(selector), "the selector imports createPortal");
-const flyoutAt = selector.indexOf('data-workbench-submenu="true"\n                  className={`fixed');
+const flyoutAt = selector.indexOf('data-workbench-submenu="true"\n                  className=');
 const contextAt = selector.indexOf('data-workspace-context="true"\n          className="fixed');
 check(flyoutAt > 0 && contextAt > 0, "both floating menus are still there");
 const portalOpens = [...selector.matchAll(/createPortal\(/g)].map((m) => m.index ?? -1);

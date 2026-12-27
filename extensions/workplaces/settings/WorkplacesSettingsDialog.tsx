@@ -23,7 +23,7 @@ export default function WorkplacesSettingsDialog() {
   const renderStatValue = (value: number) => {
     if (!statsReady) {
       return (
-        <div className="h-9 w-14 animate-pulse rounded-md bg-white/10" aria-hidden="true" />
+        <div className="h-9 w-14 animate-pulse rounded-md bg-wash-1" aria-hidden="true" />
       );
     }
 
@@ -76,15 +76,15 @@ export default function WorkplacesSettingsDialog() {
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-gray-600 dark:text-gray-400">
+      <p className="text-sm text-ink-muted">
         Workplaces manages your saved layouts, views, and workbenches.
       </p>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.03] p-5">
-          <div className="flex items-center gap-3 text-gold-primary">
+        <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-wash-1 p-5">
+          <div className="flex items-center gap-3 text-ink-brand">
             <div className="flex h-7 w-7 items-center justify-center rounded-full border border-gold-primary bg-gold-primary/20">
-              <span className="text-sm font-semibold text-gold-primary">
+              <span className="text-sm font-semibold text-ink-brand">
                 {userInitial}
               </span>
             </div>
@@ -92,39 +92,39 @@ export default function WorkplacesSettingsDialog() {
               Active
             </span>
           </div>
-          <div className="mt-4 text-xl font-semibold text-gray-900 dark:text-white">
+          <div className="mt-4 text-xl font-semibold text-ink">
             {activeWorkspace?.name ?? "Main Workspace"}
           </div>
-          <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+          <p className="mt-2 text-sm text-ink-muted">
             This is the workspace you are currently active in.
           </p>
         </div>
 
-        <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.03] p-5">
-          <div className="flex items-center gap-3 text-gold-primary">
+        <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-wash-1 p-5">
+          <div className="flex items-center gap-3 text-ink-brand">
             <Layers3 className="h-5 w-5" />
             <span className="text-xs font-semibold uppercase tracking-[0.16em]">
               Saved Workplaces
             </span>
           </div>
-          <div className="mt-4 text-xl font-semibold text-gray-900 dark:text-white">
+          <div className="mt-4 text-xl font-semibold text-ink">
             {renderStatValue(workspaces.length)}
           </div>
-          <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+          <p className="mt-2 text-sm text-ink-muted">
             Use the selector in the top workspace bar to switch, rename, or
             create workplaces.
           </p>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-amber-400/20 bg-amber-400/10 p-5">
+      <div className="rounded-2xl border border-amber-400/20 surface-warning p-5">
         <div className="flex items-start gap-3">
-          <ShieldAlert className="mt-0.5 h-5 w-5 text-amber-600 dark:text-amber-200" />
+          <ShieldAlert className="mt-0.5 h-5 w-5 text-ink-brand" />
           <div>
-            <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-amber-800 dark:text-amber-100">
+            <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-ink-brand">
               Disabling Workplaces
             </h3>
-            <p className="mt-2 text-sm text-amber-900/85 dark:text-amber-50/90">
+            <p className="mt-2 text-sm text-ink">
               Turning Workplaces off hides the selector and workplace
               controls. Re-enable Workplaces to restore your prior workplaces.
             </p>
@@ -132,14 +132,14 @@ export default function WorkplacesSettingsDialog() {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-red-500/20 bg-red-500/10 p-5">
+      <div className="rounded-2xl border border-red-500/20 bg-destructive-fill/10 p-5">
         <div className="flex items-start gap-3">
-          <RotateCcw className="mt-0.5 h-5 w-5 text-red-600 dark:text-red-200" />
+          <RotateCcw className="mt-0.5 h-5 w-5 text-ink-danger" />
           <div className="min-w-0 flex-1">
-            <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-red-700 dark:text-red-100">
+            <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-ink-danger">
               Delete All Workplaces
             </h3>
-            <p className="mt-2 text-sm text-red-900/80 dark:text-red-50/85">
+            <p className="mt-2 text-sm text-ink-danger">
               This removes every saved workplace and its open tabs, then
               returns you to a single main workplace.
             </p>
@@ -150,7 +150,7 @@ export default function WorkplacesSettingsDialog() {
                   type="button"
                   onClick={handleStartReset}
                   disabled={resetInFlight}
-                  className="rounded-md border border-red-400/30 px-3 py-2 text-sm font-medium text-red-700 dark:text-red-100 transition-colors hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-md border border-red-400/30 px-3 py-2 text-sm font-medium text-ink-danger transition-colors hover:bg-destructive-fill/10 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Reset
                 </button>
@@ -159,14 +159,14 @@ export default function WorkplacesSettingsDialog() {
                   <button
                     type="button"
                     disabled
-                    className="rounded-md border border-red-400/30 px-3 py-2 text-sm font-medium text-red-700 dark:text-red-100 opacity-80"
+                    className="rounded-md border border-red-400/30 px-3 py-2 text-sm font-medium text-ink-danger opacity-80"
                   >
                     Wait {resetCountdown}s before confirming
                   </button>
                   <button
                     type="button"
                     onClick={() => setResetCountdown(null)}
-                    className="rounded-md border border-black/10 dark:border-white/10 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+                    className="rounded-md border border-black/10 dark:border-white/10 px-3 py-2 text-sm text-ink transition-colors hover:bg-wash-1"
                   >
                     Cancel
                   </button>
@@ -177,7 +177,7 @@ export default function WorkplacesSettingsDialog() {
                     type="button"
                     onClick={() => void handleResetAllWorkplaces()}
                     disabled={resetInFlight}
-                    className="inline-flex items-center gap-2 rounded-md border border-red-400/40 bg-red-500/15 px-3 py-2 text-sm font-medium text-red-900 dark:text-red-50 transition-colors hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-md border border-red-400/40 bg-destructive-fill/10 px-3 py-2 text-sm font-medium text-ink-danger transition-colors hover:bg-destructive-fill/15 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {resetInFlight ? (
                       <>
@@ -192,7 +192,7 @@ export default function WorkplacesSettingsDialog() {
                     type="button"
                     onClick={() => setResetCountdown(null)}
                     disabled={resetInFlight}
-                    className="rounded-md border border-black/10 dark:border-white/10 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 transition-colors hover:bg-black/5 dark:hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-md border border-black/10 dark:border-white/10 px-3 py-2 text-sm text-ink transition-colors hover:bg-wash-1 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Cancel
                   </button>
