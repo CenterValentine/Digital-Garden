@@ -6,6 +6,20 @@
 
 ---
 
+## Themes — the admin chooses the site's design theme (owner idea, 2026-12-27, follows PR #398 `feat/themes-thinketh`; plan `THEMES-PLAN.md`)
+
+Users choose their own look in Settings → Appearance (#398: Classic, or Thinketh with Brass, Sage, Mist, Silver or Ember). This gives the admin the same choice for the whole instance.
+
+- ⚪ **Admin picks the instance look.** One instance-wide setting, `appearance.defaultLook` (a palette id; code default `classic`), declared in `lib/domain/platform-settings/registry.ts` and changed in the admin panel, with an audit-log entry like every platform setting. A missing row reads as the default, so there is no migration and no backfill. It is what anyone sees who has chosen nothing: new accounts and signed-out pages (sign-in, sign-up). A user's own stored choice always wins.
+  - Wiring: the root layout reads the setting and gives it to the pre-hydration script, which today inlines the code constant `DEFAULT_PALETTE_ID` (`lib/features/theme/script.ts`). The two account-creation points (`lib/infrastructure/auth/oauth.ts`, `app/api/auth/sign-up/route.ts`) stamp it into the new account's `ui.palette`. Stamping at creation is what keeps existing users unchanged: a settings save writes every default into the account, so "never chose" and "chose the default" can't be told apart afterward.
+  - Gate before the instance default is ever Thinketh: the Thinketh census (palette axis, THEMES-PLAN Step 4) shows nothing that must be fixed.
+- ⚪ **Maybe: limit which looks users may pick.** The admin narrows the picker to a subset (for example Thinketh only). Not needed for the first version.
+- ⚪ **Maybe: lock the look.** One look for everyone, with no picker, for a branded deployment.
+- **Open questions for the owner:**
+  1. Does "layout" mean only the look (palette and accent), or also layout presets such as panel arrangement and density? This item assumes the look only.
+  2. The existing platform-settings API is owner-only (`requireRole("owner")`). Should the admin role be able to change this one?
+  3. Should published public pages follow the admin default, or keep their own theme?
+
 ## MCP Apps — open in the app, note cards, approvals, runs (2026-12-10, plan `MCP-APPS-PLAN.md`, branch `feat/mcp-apps`)
 
 Owner accepted every recommendation 2026-12-10 (D1–D14). Phases in plan §11; P1 and P8 are independent.

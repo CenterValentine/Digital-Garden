@@ -14,11 +14,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
+import { DEFAULT_PALETTE_ID } from "@/lib/design/palettes";
 import { collectTextColors, PIXEL_RESOLVABLE, type RawEntry } from "./collect";
 import { shardedStates } from "./states";
 import {
   CENSUS_OUTPUT_DIR,
   CENSUS_SESSION_FILE,
+  censusPalette,
   censusUserKey,
   measure,
   statusOf,
@@ -27,6 +29,8 @@ import {
   type CensusState,
 } from "./shared";
 
+// "" = the app's default look (what the baseline records); anything else is an audit.
+const palette = censusPalette();
 const enabled = process.env.CENSUS === "1" && existsSync(CENSUS_SESSION_FILE);
 const fixture: CensusFixture | null = enabled
   ? (JSON.parse(readFileSync(CENSUS_SESSION_FILE, "utf8")) as CensusFixture)
@@ -259,8 +263,20 @@ test.describe("color census", () => {
           { name: "session_token", value: session.token, url: baseURL ?? "http://localhost:3015" },
         ]);
       }
+      if (palette && !def.anon) {
+        // A signed-in page loads the user's SAVED settings, whose default `ui.palette`
+        // would overwrite a browser-only seed. Save the look the way a real user's
+        // choice is saved: through the settings API, keeping the rest of `ui` as it is.
+        const origin = baseURL ?? "http://localhost:3015";
+        const got = await context.request.get(`${origin}/api/user/settings`);
+        const current = ((await got.json()) as { data?: { ui?: Record<string, unknown> } }).data ?? {};
+        const saved = await context.request.patch(`${origin}/api/user/settings`, {
+          data: { ui: { ...(current.ui ?? {}), palette } },
+        });
+        if (!saved.ok()) throw new Error(`saving ui.palette failed: HTTP ${saved.status()}`);
+      }
       await context.addInitScript(
-        ({ theme, css }) => {
+        ({ theme, css, palette }) => {
           try {
             // The "no model configured" banner (ContextAiPanel / AiContextBanner)
             // is shown by whichever of TWO dev-mode status requests (React
@@ -276,7 +292,7 @@ test.describe("color census", () => {
             const raw = localStorage.getItem("notes:settings");
             const s = raw ? JSON.parse(raw) : { state: {}, version: 1 };
             s.state = s.state ?? {};
-            s.state.ui = { ...(s.state.ui ?? {}), theme };
+            s.state.ui = { ...(s.state.ui ?? {}), theme, ...(palette ? { palette } : {}) };
             localStorage.setItem("notes:settings", JSON.stringify(s));
           } catch {
             /* storage blocked: the theme falls back to colorScheme */
@@ -290,7 +306,7 @@ test.describe("color census", () => {
           if (document.head) freeze();
           else document.addEventListener("DOMContentLoaded", freeze, { once: true });
         },
-        { theme: mode, css: FREEZE_MOTION },
+        { theme: mode, css: FREEZE_MOTION, palette },
       );
 
       const page = await context.newPage();
@@ -328,6 +344,14 @@ test.describe("color census", () => {
 
         const isDark = await page.evaluate(() => document.documentElement.classList.contains("dark"));
         expect(isDark, "theme seeding failed: html.dark does not match the project").toBe(mode === "dark");
+        if (palette) {
+          // The default look carries no attribute; any other look sets it. Without this
+          // check a page that quietly stayed on Classic would read as "no failures".
+          const got = await page.evaluate(() => document.documentElement.getAttribute("data-palette"));
+          expect(got, `palette seeding failed: html[data-palette] is not the requested look (${palette})`).toBe(
+            palette === DEFAULT_PALETTE_ID ? null : palette,
+          );
+        }
 
         const raws = await stableSample(page, { expectEmpty: def.expectEmpty, staysBusy: !!def.staysBusy });
         await sampleBackgrounds(page, raws);
@@ -335,6 +359,13 @@ test.describe("color census", () => {
           const m = measure(raw);
           const prev = record.entries[raw.key];
           record.entries[raw.key] = prev ? worseEntry(prev, m) : m;
+        }
+
+        if (process.env.CENSUS_SHOTS) {
+          // An audit is read by people: keep a picture of the state next to its numbers.
+          mkdirSync(process.env.CENSUS_SHOTS, { recursive: true });
+          const shot = `${palette || DEFAULT_PALETTE_ID}-${mode}-${encodeURIComponent(def.name)}.png`;
+          await page.screenshot({ path: join(process.env.CENSUS_SHOTS, shot), scale: "css", animations: "disabled", caret: "hide" });
         }
 
         // The entries already skip [data-dev-chrome] (collect.ts): the dev worktree

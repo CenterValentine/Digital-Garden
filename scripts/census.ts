@@ -25,6 +25,11 @@
  * quarter of the states and stops; every shard's test-results/census/parts is
  * then merged and judged by `pnpm census:judge` (step 5 on its own, no servers).
  * `CENSUS_GREP=<regex>` measures only the matching states (debugging).
+ *
+ * Another look: `pnpm census --palette=thinketh` (or CENSUS_PALETTE=thinketh)
+ * measures every state under that palette and judges it with --expect=audit,
+ * on its own. `CENSUS_SHOTS=<dir>` also keeps a screenshot of every state. An
+ * audit never becomes a baseline, so `--update` is refused with a palette.
  */
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, openSync, readFileSync, rmSync } from "node:fs";
@@ -41,7 +46,11 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 // `--measure` stops after the captures (no judging): the CI shards use it, then
 // one `census:judge` job merges every shard's part files and judges them.
 const measureOnly = process.argv.includes("--measure");
-const passthrough = process.argv.slice(2).filter((a) => a !== "--measure");
+const paletteArg = process.argv.slice(2).find((a) => a.startsWith("--palette="))?.slice("--palette=".length);
+if (paletteArg) process.env.CENSUS_PALETTE = paletteArg;
+const passthrough = process.argv.slice(2).filter((a) => a !== "--measure" && !a.startsWith("--palette="));
+// Under another look the judge can only audit; say so unless the caller chose a mode.
+if (process.env.CENSUS_PALETTE && !passthrough.some((a) => a.startsWith("--expect="))) passthrough.push("--expect=audit");
 
 function readLocalEnv(): Map<string, string> {
   const out = new Map<string, string>();
@@ -172,6 +181,10 @@ async function warmRoutes() {
 }
 
 async function main(): Promise<number> {
+  if (process.env.CENSUS_PALETTE && passthrough.includes("--update")) {
+    // Fail now, not after a 20-minute run: a baseline records Classic only.
+    throw new Error("--update writes the baseline, which records Classic. A run under CENSUS_PALETTE is an audit and can't be one.");
+  }
   const local = readLocalEnv();
   const databaseUrl = censusDatabaseUrl(local);
   const env = sealedEnv(local, databaseUrl);

@@ -63,6 +63,8 @@ These never mix in one PR, so an infrastructure PR can be proven by an empty dif
 - The axe violation count per screen only goes down.
 - A coverage gate makes every page route either covered by the census or listed as not yet covered, with a reason. That list only shrinks.
 
+**Auditing another look (`--expect=audit`).** Everything above measures Classic, the only look the app starts in. A palette passing `palettes:check` proves its token pairs, not the screens: any screen that hard-codes a color chosen for Classic's ground can fail under another look. The audit runs the same states under a chosen palette (`CENSUS_PALETTE=<id>`, or `pnpm census --palette=<id>`, or Actions → Color census → Run workflow with a palette) and judges that run **on its own**, with no baseline: a failing pair is **must fix** when it passes in Classic or reads worse than in Classic, and a **review item** when Classic fails it too and it is no worse. Each state also checks that the look really loaded (`html[data-palette]`), so a page that quietly stayed on Classic can't read as clean. An audit never becomes a baseline: `--update` under a palette is refused, and so is judging a palette run in any other mode. Run it on the look you intend to make the default; the accents change only the gold ramp, which `palettes:check` already covers, so Brass stands in for them.
+
 **Why computed colors and not screenshots:** computed styles are the same on macOS and Linux, so there's no anti-aliasing tolerance and no "regenerate on CI" step. Exact equality is a fair test.
 
 ## The `dark:` ban (in migrated regions only)
@@ -110,7 +112,9 @@ The ban starts in each region when that region's migration PR lands: a list of m
 
 - Done: Thinketh light and dark as palette files (the site's near-black and cream; light is derived paper and ink) in five accents: **Brass (the default Thinketh)**, Sage, Mist, Silver and Ember (the site's coral, close to the danger red, so not the default). Each passes the pair gate outright, including the brand ramps read as text on the page and on tinted panels, and `on-gold` as the label on a gold-ramp fill. Accents write only their difference from the Ember base in the generated CSS, and `palettes:check` resolves that back to full values.
 - Done: Settings → Appearance → Look: a family choice (Classic, Thinketh) and, for Thinketh, an accent choice. Opt-in; the default stays Classic.
-- Next: the census palette axis (run the census under a chosen palette, judged for failures rather than against Classic's baseline), then migrate what it finds. Thinketh becomes the default for new users only after that; existing users get a one-time "try the new look" prompt.
+- Done: the census palette axis (see Regression process → Auditing another look).
+- Next: a **block gallery** census state. The census note holds only basic editor content (headings, lists, a table, a link, inline and block code, a quote, a divider, callouts); the custom blocks (section header, card panel, tabs, columns, pull quote, the input blocks, stopwatch, habit tracker, Excalidraw, Mermaid, note window, and so on) are not measured under any look. Add a second fixture note with one of each, so the first audit is the whole picture. It is a new state, so it rebaselines.
+- Next: run the audit under Thinketh, migrate what it finds (each PR re-audits), and when it reads clean make Thinketh the default for new accounts (stamped at account creation, see BACKLOG). Existing users get a one-time "try the new look" prompt.
 
 ### Later
 
