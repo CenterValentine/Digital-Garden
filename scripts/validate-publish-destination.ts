@@ -159,7 +159,7 @@ const art = (id: string, state = "published"): SiteMapArticle =>
   ({ id, contentNodeId: id, title: id, slug: id, state, publicUrl: "/x" }) as SiteMapArticle;
 const sec = (id: string, parentId: string | null, articles: SiteMapArticle[], sections: SiteMapSection[] = []) =>
   ({ id, parentId, title: id[0].toUpperCase() + id.slice(1), slug: id, description: null, publicUrl: null, sections, articles }) as SiteMapSection;
-const essays = sec("essays", "writing", [art("slow-web")]);
+const essays = sec("essays", "writing", [art("slow-web")], [sec("long", "essays", [])]);
 const garden: SiteMapSite = {
   id: "g", name: "Garden", publicUrl: "https://garden.example", connected: true, pendingHosts: [],
   sections: [sec("writing", null, [art("notes"), art("half-done", "draft")], [essays]), sec("recipes", null, [])],
@@ -220,6 +220,8 @@ check("changing one middle part offers to rename the section it belongs to", () 
   assert.equal(parentRename(garden, "essays", ["recipes", "essays"]), null);
   assert.equal(parentRename(garden, "essays", ["journal", "photos"]), null);
   assert.equal(parentRename(garden, "essays", ["writing", "essay"]), null);
+  assert.equal(parentRename(garden, "long", ["writing", "pieces", "long"])?.section.id, "essays");
+  assert.equal(parentRename(garden, "long", ["journal", "pieces", "long"]), null);
 });
 check("a pasted link chooses its site", () => {
   assert.equal(siteForLink([garden], "https://garden.example/writing")?.id, "g");
