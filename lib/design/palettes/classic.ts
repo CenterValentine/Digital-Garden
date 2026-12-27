@@ -19,6 +19,8 @@ export const classic: Palette = {
   partialDark: true,
   light: {
     "shale-dark": "#465E73",
+    // The label on a gold-ramp fill: what `text-shale-dark` was, so those buttons look the same.
+    "on-gold": "#465E73",
     "shale-mid": "#5A7288",
     "shale-light": "#6E869D",
     "gold-primary": "#C9A86C",

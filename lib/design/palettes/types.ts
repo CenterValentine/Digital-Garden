@@ -72,6 +72,20 @@ export interface Palette {
   /** Shown in Settings → Appearance. */
   label: string;
   description: string;
+  /**
+   * Palettes that share one look are offered as ONE choice with an accent row.
+   * Omit it and the palette stands alone (its family is its own id).
+   */
+  family?: string;
+  /** The swatch shown in the accent row: the accent's own color in each mode. */
+  accent?: { label: string; light: string; dark: string };
+  /**
+   * The id of a palette this one is a small change from. Only the generated CSS
+   * uses it: the base's variables are written once for both, and this palette
+   * writes just the ones it changes. The values here are still complete, so the
+   * pair gate checks it exactly like any other palette.
+   */
+  extends?: string;
   /** Applies in light mode (and, unless overridden, in dark mode too). */
   light: PaletteVars;
   /** Applies on top of `light` when `html` has the `dark` class. */

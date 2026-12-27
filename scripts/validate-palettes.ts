@@ -4,11 +4,16 @@
  *
  * Checks, in order:
  *   1. app/palettes.generated.css is exactly what the palette files produce.
+ *   1b. The CSS RESOLVES to every palette's full values, in light, dark and inside a nested
+ *      `.dark` wrapper (the cascade is simulated). Accent variants are written as small diffs
+ *      from their base, so this is what proves the trim did not move a color.
  *   2. Palette ids are unique kebab-case, and the default exists.
  *   3. Every variable named in lib/design/palettes/pairs.ts exists, and (for
  *      every palette except Classic) light and dark define identical keys, so a
  *      dark surface can never inherit a light-theme value by omission.
- *   4. Every token pair clears WCAG 4.5:1 and APCA 45 (content) / 30 (fine print).
+ *   4. Every token pair clears WCAG 4.5:1 and APCA 45 (content) / 30 (fine print). Every
+ *      palette except Classic also clears them for the brand ramps read as text and for the
+ *      label on a gold-ramp fill (pairs.ts RAMP_TEXT_PAIRS / RAMP_FILL_PAIRS).
  *      Pairs a palette lists in `knownFailures` are tolerated; one that starts
  *      passing must be removed from the list, so the list only shrinks.
  *   4b. Every surface, in both modes: an opaque bg; ink, muted, accent, brand and
@@ -41,13 +46,14 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import vm from "node:vm";
 import { join, resolve } from "node:path";
 import { DEFAULT_PALETTE_ID, PALETTES } from "../lib/design/palettes";
-import type { Palette } from "../lib/design/palettes";
+import type { Palette, PaletteVars } from "../lib/design/palettes";
 import { over, parseColor, scorePair, wcagRatio } from "../lib/design/palettes/contrast";
 import type { Rgb } from "../lib/design/palettes/contrast";
-import { TEXT_PAIRS } from "../lib/design/palettes/pairs";
+import { RAMP_FILL_PAIRS, RAMP_TEXT_PAIRS, TEXT_PAIRS } from "../lib/design/palettes/pairs";
 import { SURFACES, WASH_SURFACES } from "../lib/design/palettes/types";
 import { THEME_SCRIPT } from "../lib/features/theme/script";
 import {
+  fullVars,
   PALETTES_CSS,
   ROLES_CSS,
   readPalettesCss,
@@ -88,24 +94,92 @@ try {
   errors.push(`cannot generate palette CSS (${(e as Error).message}); see the surface errors below`);
 }
 
-// 1b. A `.dark` wrapper inside a light <html> must re-resolve the palette. The embed shells paint
-// one without always flipping <html>, and the legacy tokens already follow any `.dark` element.
-// Two things make that hold: every dark block also matches a nested `.dark`, and the role aliases
-// (`--ink` and friends) are declared on `.dark` too, because an alias is resolved where it is
-// declared and a wrapper would otherwise keep the light value it inherited. Without both, text
-// stays light on a dark ground, which is exactly the failure this system exists to prevent.
+// 1b. The generated CSS must RESOLVE to every palette's full values. Accent variants are written
+// as small diffs from a base, and a `.dark` wrapper inside a light <html> must re-resolve too (the
+// embed shells paint one without always flipping <html>). Both are cascade questions, so the
+// cascade is simulated: every rule's selector is matched against an element, specificity and source
+// order decide, and the result is compared to what the palette file says. A selector this simulator
+// does not understand is an error, so the generator cannot start emitting one unchecked.
+type Spec = [number, number, number];
+interface CssRule { selectors: string[]; decls: Array<[string, string]>; index: number }
+
+function parseCssRules(css: string): CssRule[] {
+  const rules: CssRule[] = [];
+  const body = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const m of body.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selectors = m[1].split(",").map((x) => x.trim()).filter(Boolean);
+    const decls = [...m[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((d) => [d[1].slice(2), d[2].trim()] as [string, string]);
+    rules.push({ selectors, decls, index: rules.length });
+  }
+  return rules;
+}
+
+type Where = { attr: string | null; element: "html" | "wrapper"; dark: boolean };
+
+function matchSelector(sel: string, w: Where): Spec | null {
+  if (sel === ":root") return w.element === "html" ? [0, 1, 0] : null;
+  if (sel === ".dark") return w.dark ? [0, 1, 0] : null;
+  let m = /^html\[data-palette="([a-z0-9-]+)"\]$/.exec(sel);
+  if (m) return w.element === "html" && w.attr === m[1] ? [0, 1, 1] : null;
+  m = /^html\[data-palette="([a-z0-9-]+)"\]\.dark$/.exec(sel);
+  if (m) return w.element === "html" && w.dark && w.attr === m[1] ? [0, 2, 1] : null;
+  m = /^html\[data-palette="([a-z0-9-]+)"\] \.dark$/.exec(sel);
+  if (m) return w.element === "wrapper" && w.attr === m[1] ? [0, 2, 1] : null;
+  throw new Error(`the palette CSS uses a selector the gate cannot simulate: ${sel}`);
+}
+
+function cascade(rules: CssRule[], w: Where, inherited: PaletteVars = {}): PaletteVars {
+  const hits: Array<{ spec: Spec; index: number; rule: CssRule }> = [];
+  for (const rule of rules) {
+    let best: Spec | null = null;
+    for (const sel of rule.selectors) {
+      const s = matchSelector(sel, w);
+      if (s && (!best || s[0] * 1e6 + s[1] * 1e3 + s[2] > best[0] * 1e6 + best[1] * 1e3 + best[2])) best = s;
+    }
+    if (best) hits.push({ spec: best, index: rule.index, rule });
+  }
+  hits.sort((a, b) => a.spec[0] - b.spec[0] || a.spec[1] - b.spec[1] || a.spec[2] - b.spec[2] || a.index - b.index);
+  const out: PaletteVars = { ...inherited };
+  for (const h of hits) for (const [k, val] of h.rule.decls) out[k] = val;
+  return out;
+}
+
 try {
-  const palettesCss = renderPalettesCss();
-  for (const p of PALETTES) {
-    if (!palettesCss.includes(`html[data-palette="${p.id}"] .dark {`)) {
-      errors.push(`palette "${p.id}": its dark block must also match a nested \`.dark\` (html[data-palette="${p.id}"] .dark)`);
+  const rules = parseCssRules(renderPalettesCss());
+  const cases: Array<[Palette, string | null]> = [];
+  for (const p of PALETTES) cases.push([p, p.id]);
+  const def = PALETTES.find((p) => p.id === DEFAULT_PALETTE_ID);
+  if (def) cases.push([def, null]);
+  for (const [p, attr] of cases) {
+    const full = fullVars(p);
+    const label = attr === null ? `${p.id} (no data-palette)` : p.id;
+    const lightHtml = cascade(rules, { attr, element: "html", dark: false });
+    // A dark map that omits a key inherits the light value (Classic only), so dark resolves to light + dark.
+    const wantLight = full.light;
+    const wantDark = { ...full.light, ...full.dark };
+    const got: Array<[string, PaletteVars, PaletteVars]> = [
+      ["light", lightHtml, wantLight],
+      ["dark", cascade(rules, { attr, element: "html", dark: true }), wantDark],
+      // A dark wrapper inside a light <html>: its own rules, over the light values it inherits.
+      ["a nested .dark wrapper", cascade(rules, { attr, element: "wrapper", dark: true }, lightHtml), wantDark],
+    ];
+    for (const [mode, have, want] of got) {
+      const bad: string[] = [];
+      for (const k of new Set([...Object.keys(want), ...Object.keys(have)])) {
+        if (have[k] !== want[k]) bad.push(`--${k} is ${have[k] ?? "unset"}, the palette says ${want[k] ?? "unset"}`);
+      }
+      if (bad.length) {
+        errors.push(`palette "${label}", ${mode}: the generated CSS resolves ${bad.length} variable(s) differently from the palette file (first: ${bad.slice(0, 2).join("; ")})`);
+      }
     }
   }
   if (!/^:root, \.dark \{/m.test(renderRolesCss())) {
     errors.push("roles: the base alias block must be `:root, .dark`, so a nested dark wrapper re-resolves --ink and the other aliases");
   }
-} catch {
-  // Generation failures are reported by check 1 and the per-surface checks.
+} catch (e) {
+  // A palette that cannot be generated is reported by check 1 and the per-surface checks;
+  // an unsimulatable selector is reported here.
+  if ((e as Error).message.includes("cannot simulate")) errors.push((e as Error).message);
 }
 
 // 2. Ids.
@@ -116,6 +190,18 @@ for (const p of PALETTES) {
   ids.add(p.id);
 }
 if (!ids.has(DEFAULT_PALETTE_ID)) errors.push(`default palette "${DEFAULT_PALETTE_ID}" is not registered`);
+for (const p of PALETTES) {
+  if (!p.extends) continue;
+  const base = PALETTES.find((x) => x.id === p.extends);
+  if (!base) errors.push(`${p.id}: extends "${p.extends}", which is not registered`);
+  else if (base.extends) errors.push(`${p.id}: extends "${base.id}", which extends "${base.extends}" (one level only)`);
+  else if ((base.family ?? base.id) !== (p.family ?? p.id)) errors.push(`${p.id}: extends "${base.id}" but is in a different family`);
+  if (p.id === DEFAULT_PALETTE_ID) errors.push(`the default palette "${p.id}" cannot extend another`);
+}
+for (const p of PALETTES) {
+  if (p.accent && !/^#[0-9a-fA-F]{6}$/.test(p.accent.light + "") ) errors.push(`${p.id}: accent.light must be a #rrggbb color`);
+  if (p.accent && !/^#[0-9a-fA-F]{6}$/.test(p.accent.dark + "")) errors.push(`${p.id}: accent.dark must be a #rrggbb color`);
+}
 
 const classicFailures: string[] = [];
 let pairCount = 0;
@@ -148,7 +234,8 @@ for (const p of PALETTES) {
       errors.push((e as Error).message);
       continue;
     }
-    for (const pair of TEXT_PAIRS) {
+    const pairs = p.id === "classic" ? TEXT_PAIRS : [...TEXT_PAIRS, ...RAMP_TEXT_PAIRS[mode], ...RAMP_FILL_PAIRS];
+    for (const pair of pairs) {
       pairCount++;
       try {
         const bg = resolveRgb(p, mode, pair.bg, page);

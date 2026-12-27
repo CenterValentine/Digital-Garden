@@ -10705,6 +10705,18 @@
     "color-contrast": 3
    },
    "entries": {
+    "main>h2::Look": {
+     "text": "Look",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 16,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>h2::Split Pane Placement": {
      "text": "Split Pane Placement",
      "fg": "#171717",
@@ -11181,6 +11193,18 @@
       "sampled"
      ]
     },
+    "main>p::Some screens still use the original colors, so t": {
+     "text": "Some screens still use the original colors, so they look the",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>p::System tracks your operating system and updates ": {
      "text": "System tracks your operating system and updates live when it",
      "fg": "#6a6a7b",
@@ -11193,8 +11217,68 @@
       "sampled"
      ]
     },
+    "main>p::The color palette. Light and dark apply to every": {
+     "text": "The color palette. Light and dark apply to every look.",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>p::Which pane a file from the tree opens into when ": {
      "text": "Which pane a file from the tree opens into when the workspac",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>radiogroup\"Look\">span::Classic": {
+     "text": "Classic",
+     "fg": "#171717",
+     "bg": "#f6f7f8",
+     "ratio": 16.71,
+     "lc": 99.8,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>radiogroup\"Look\">span::The original slate and gold garden.": {
+     "text": "The original slate and gold garden.",
+     "fg": "#6a6a7b",
+     "bg": "#f6f7f8",
+     "ratio": 4.94,
+     "lc": 71.5,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>radiogroup\"Look\">span::Thinketh": {
+     "text": "Thinketh",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>radiogroup\"Look\">span::Warm near-black and cream. Light mode is paper a": {
+     "text": "Warm near-black and cream. Light mode is paper and ink. Pick",
      "fg": "#6a6a7b",
      "bg": "#ffffff",
      "ratio": 5.3,
@@ -18172,6 +18256,18 @@
     "color-contrast": 3
    },
    "entries": {
+    "main>h2::Look": {
+     "text": "Look",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 16,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>h2::Split Pane Placement": {
      "text": "Split Pane Placement",
      "fg": "#171717",
@@ -18648,6 +18744,18 @@
       "sampled"
      ]
     },
+    "main>p::Some screens still use the original colors, so t": {
+     "text": "Some screens still use the original colors, so they look the",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>p::System tracks your operating system and updates ": {
      "text": "System tracks your operating system and updates live when it",
      "fg": "#6a6a7b",
@@ -18660,8 +18768,68 @@
       "sampled"
      ]
     },
+    "main>p::The color palette. Light and dark apply to every": {
+     "text": "The color palette. Light and dark apply to every look.",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>p::Which pane a file from the tree opens into when ": {
      "text": "Which pane a file from the tree opens into when the workspac",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>radiogroup\"Look\">span::Classic": {
+     "text": "Classic",
+     "fg": "#171717",
+     "bg": "#f6f7f8",
+     "ratio": 16.71,
+     "lc": 99.8,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>radiogroup\"Look\">span::The original slate and gold garden.": {
+     "text": "The original slate and gold garden.",
+     "fg": "#6a6a7b",
+     "bg": "#f6f7f8",
+     "ratio": 4.94,
+     "lc": 71.5,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>radiogroup\"Look\">span::Thinketh": {
+     "text": "Thinketh",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>radiogroup\"Look\">span::Warm near-black and cream. Light mode is paper a": {
+     "text": "Warm near-black and cream. Light mode is paper and ink. Pick",
      "fg": "#6a6a7b",
      "bg": "#ffffff",
      "ratio": 5.3,
@@ -35500,6 +35668,18 @@
     "color-contrast": 3
    },
    "entries": {
+    "main>h2::Look": {
+     "text": "Look",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 16,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>h2::Split Pane Placement": {
      "text": "Split Pane Placement",
      "fg": "#171717",
@@ -35976,6 +36156,18 @@
       "sampled"
      ]
     },
+    "main>p::Some screens still use the original colors, so t": {
+     "text": "Some screens still use the original colors, so they look the",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>p::System tracks your operating system and updates ": {
      "text": "System tracks your operating system and updates live when it",
      "fg": "#6a6a7b",
@@ -35988,8 +36180,68 @@
       "sampled"
      ]
     },
+    "main>p::The color palette. Light and dark apply to every": {
+     "text": "The color palette. Light and dark apply to every look.",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>p::Which pane a file from the tree opens into when ": {
      "text": "Which pane a file from the tree opens into when the workspac",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>radiogroup\"Look\">span::Classic": {
+     "text": "Classic",
+     "fg": "#171717",
+     "bg": "#f6f7f8",
+     "ratio": 16.71,
+     "lc": 99.8,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>radiogroup\"Look\">span::The original slate and gold garden.": {
+     "text": "The original slate and gold garden.",
+     "fg": "#6a6a7b",
+     "bg": "#f6f7f8",
+     "ratio": 4.94,
+     "lc": 71.5,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>radiogroup\"Look\">span::Thinketh": {
+     "text": "Thinketh",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>radiogroup\"Look\">span::Warm near-black and cream. Light mode is paper a": {
+     "text": "Warm near-black and cream. Light mode is paper and ink. Pick",
      "fg": "#6a6a7b",
      "bg": "#ffffff",
      "ratio": 5.3,

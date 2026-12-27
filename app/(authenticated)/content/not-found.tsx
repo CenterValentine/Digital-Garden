@@ -14,7 +14,7 @@ export default function NotesNotFound() {
         <div className="mt-6">
           <Link
             href="/content"
-            className="inline-flex items-center rounded-md bg-gold-primary px-4 py-2 text-sm font-semibold text-shale-dark shadow-sm hover:bg-gold-light transition-colors"
+            className="inline-flex items-center rounded-md bg-gold-primary px-4 py-2 text-sm font-semibold text-on-gold shadow-sm hover:bg-gold-light transition-colors"
           >
             Go to notes home
           </Link>

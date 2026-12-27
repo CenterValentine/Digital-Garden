@@ -294,6 +294,7 @@ body:has(.embed-layout-page) [data-sonner-toaster][data-y-position="top"] {
   --color-gold-primary: var(--gold-primary);
   --color-gold-dark: var(--gold-dark);
   --color-gold-light: var(--gold-light);
+  --color-on-gold: var(--on-gold);
   --color-leaf-primary: var(--leaf-primary);
   --color-leaf-light: var(--leaf-light);
   --color-leaf-bright: var(--leaf-bright);
