@@ -281,10 +281,10 @@ export default function SpeedReaderSettingsDialog() {
 
         {/* Anchor (ORP) highlight color */}
         <div className="space-y-2 md:col-span-2">
-          <p className="text-sm font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+          <p className="text-sm font-semibold uppercase tracking-wider text-ink-muted">
             Anchor highlight color
           </p>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
+          <p className="text-xs text-ink-muted">
             The letter highlighted at the optical recognition point (ORP) of each word.
           </p>
           <div className="flex gap-2">
@@ -297,11 +297,14 @@ export default function SpeedReaderSettingsDialog() {
                   key={color}
                   type="button"
                   onClick={() => setOrpColor(color)}
-                  className="flex items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition-colors"
+                  className={`flex items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition-colors ${
+                    selected ? "" : "border-hairline text-ink hover:bg-wash-1"
+                  }`}
+                  // The chosen swatch is the user's own anchor color (a content color, not chrome): white on it passes (4.8:1 red, 5.2:1 blue).
                   style={
                     selected
                       ? { background: hex, color: "#fff", borderColor: hex }
-                      : { borderColor: "rgba(0,0,0,0.12)", color: "#374151" }
+                      : undefined
                   }
                 >
                   <span
