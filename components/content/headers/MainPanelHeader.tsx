@@ -211,17 +211,13 @@ function TabPresenceDiscs({
       {visibleGroups.map((group, index) => {
         const initials = getInitials(group.displayName);
         const colorIndex = hashString(group.colorSeed) % 5;
-        const activeColors = [
-          "bg-blue-500",
-          "bg-emerald-500",
-          "bg-violet-500",
-          "bg-amber-500",
-          "bg-rose-500",
-        ];
+        // theme-exempt: per-person identity colors (picked by hash, not by the theme); each is dark enough for its fixed white initials
+        const activeColors = ["bg-blue-600", "bg-emerald-700", "bg-violet-600", "bg-amber-700", "bg-rose-600"];
         // Active transport → coloured avatar. Dormant (sleeping/cooling down) → grey.
         const avatarColorClass = group.hasActiveTransport
           ? activeColors[colorIndex]
-          : "bg-gray-400 dark:bg-gray-500";
+          // theme-exempt: dormant grey, dark enough for its fixed white initials
+          : "bg-gray-600";
 
         return (
           <div
@@ -230,6 +226,7 @@ function TabPresenceDiscs({
             style={{ zIndex: groups.length - index }}
           >
             <div
+              // theme-exempt: the initials sit on a fixed identity color, so their color is fixed too
               className={`flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border-2 border-background text-[10px] font-semibold uppercase text-white shadow-sm transition-colors duration-300 ${avatarColorClass}`}
               aria-label={group.displayName}
             >
@@ -244,14 +241,14 @@ function TabPresenceDiscs({
                 initials
               )}
             </div>
-            <div className="pointer-events-none absolute left-1/2 top-7 z-50 w-44 -translate-x-1/2 rounded-md border border-border bg-popover px-2 py-1.5 text-xs text-popover-foreground opacity-0 shadow-md transition-opacity delay-300 group-hover/card:opacity-100">
+            <div className="pointer-events-none absolute left-1/2 top-7 z-50 w-44 -translate-x-1/2 rounded-md border border-border surface-overlay px-2 py-1.5 text-xs text-ink opacity-0 shadow-md transition-opacity delay-300 group-hover/card:opacity-100">
               <p className="truncate font-medium">{group.displayName}</p>
               {group.isAnonymous ? (
-                <p className="text-muted-foreground">Public viewer</p>
+                <p className="text-ink-muted">Public viewer</p>
               ) : (
                 <>
-                  <p className="text-muted-foreground">{formatSessionStart(group.firstSeenAt)}</p>
-                  <p className="text-muted-foreground">
+                  <p className="text-ink-muted">{formatSessionStart(group.firstSeenAt)}</p>
+                  <p className="text-ink-muted">
                     {group.hasActiveTransport ? "Live" : "Idle"} ·{" "}
                     {group.sessionCount} {group.sessionCount === 1 ? "session" : "sessions"} ·{" "}
                     {group.surfaceCount} {group.surfaceCount === 1 ? "view" : "views"}
@@ -270,26 +267,27 @@ function TabPresenceDiscs({
           className={`group/card relative transition-all duration-150 group-hover/presence:ml-1 ${sessions.length > 0 ? "-ml-1" : ""} first:ml-0`}
         >
           <div
+            // theme-exempt: the AI chip is a fixed identity color with fixed white text (dark enough: 5.7:1)
             className="flex h-6 items-center justify-center rounded-md border-2 border-background bg-violet-600 px-1 text-[10px] font-semibold text-white shadow-sm"
             aria-label={ai.label}
           >
             AI
           </div>
-          <div className="pointer-events-none absolute left-1/2 top-7 z-50 w-48 -translate-x-1/2 rounded-md border border-border bg-popover px-2 py-1.5 text-xs text-popover-foreground opacity-0 shadow-md transition-opacity delay-300 group-hover/card:opacity-100">
+          <div className="pointer-events-none absolute left-1/2 top-7 z-50 w-48 -translate-x-1/2 rounded-md border border-border surface-overlay px-2 py-1.5 text-xs text-ink opacity-0 shadow-md transition-opacity delay-300 group-hover/card:opacity-100">
             <p className="truncate font-medium">{ai.label}</p>
-            <p className="text-muted-foreground">An AI connected to your garden</p>
+            <p className="text-ink-muted">An AI connected to your garden</p>
           </div>
         </div>
       ))}
       {hiddenGroups.length > 0 ? (
         <div className="group/card relative -ml-2 transition-all duration-150 group-hover/presence:ml-1">
-          <div className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-background bg-muted text-[10px] font-semibold text-muted-foreground">
+          <div className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-background bg-wash-2 text-[10px] font-semibold text-ink-muted">
             +{hiddenGroups.length}
           </div>
-          <div className="pointer-events-none absolute left-1/2 top-7 z-50 w-52 -translate-x-1/2 rounded-md border border-border bg-popover px-2 py-1.5 text-xs text-popover-foreground opacity-0 shadow-md transition-opacity delay-300 group-hover/card:opacity-100">
+          <div className="pointer-events-none absolute left-1/2 top-7 z-50 w-52 -translate-x-1/2 rounded-md border border-border surface-overlay px-2 py-1.5 text-xs text-ink opacity-0 shadow-md transition-opacity delay-300 group-hover/card:opacity-100">
             <p className="mb-1 font-medium">Other viewers</p>
             {hiddenGroups.slice(0, 8).map((group) => (
-              <p key={group.key} className="truncate text-muted-foreground">
+              <p key={group.key} className="truncate text-ink-muted">
                 {group.displayName}
                 {group.sessionCount > 1 ? ` · ${group.sessionCount} sessions` : ""}
               </p>
@@ -838,10 +836,10 @@ export function MainPanelHeader({
       <div
         className={`relative z-40 flex w-full max-w-full shrink-0 items-center overflow-hidden border-b transition-colors ${
           isTreeDropHover
-            ? "border-gold-primary/50 bg-gold-primary/[0.08] dark:bg-gold-primary/[0.12]"
+            ? "border-gold-primary/50 bg-gold-primary/10"
             : isTreeNodeDragging
-              ? "border-gold-primary/25 bg-gold-primary/[0.03] dark:bg-gold-primary/[0.06]"
-              : "border-white/10 bg-white/[0.06] dark:bg-black/[0.5]"
+              ? "border-gold-primary/25 bg-gold-primary/5"
+              : "border-white/10 surface-chrome"
         }`}
         style={{
           backdropFilter: glass1.backdropFilter,
@@ -859,7 +857,7 @@ export function MainPanelHeader({
           className="relative flex min-w-0 max-w-full flex-1 items-stretch overflow-x-auto scrollbar-hide pr-1"
         >
           {visibleTabs.length === 0 ? (
-            <div className="flex items-center px-2 py-1.5 text-xs font-medium uppercase tracking-[0.18em] text-gray-500 dark:text-gray-400">
+            <div className="flex items-center px-2 py-1.5 text-xs font-medium uppercase tracking-[0.18em] text-ink-muted">
               {tabs.length === 0
                 ? getPaneLabel(layoutMode, paneId)
                 : `${tabs.length} ${tabs.length === 1 ? "tab" : "tabs"} hidden by filters`}
@@ -885,8 +883,8 @@ export function MainPanelHeader({
                 }}
                 className={`group relative flex min-w-[6rem] max-w-[22rem] shrink items-center gap-1.5 overflow-hidden border-r border-r-black/[0.08] px-2 py-1.5 text-[13px] transition-colors dark:border-r-white/10 ${
                   isActive
-                    ? "border-b-2 border-gold-primary bg-black/[0.04] text-gold-primary shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:bg-white/[0.04]"
-                    : "text-gray-600 hover:bg-black/[0.035] hover:text-gray-900 dark:text-gray-300 dark:hover:bg-white/[0.05] dark:hover:text-white data-[spring-hover=on]:bg-black/[0.035] data-[spring-hover=on]:text-gray-900 dark:data-[spring-hover=on]:bg-white/[0.05] dark:data-[spring-hover=on]:text-white"
+                    ? "border-b-2 border-gold-primary bg-wash-1 text-ink-brand shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+                    : "text-ink-muted hover:bg-wash-1 hover:text-ink data-[spring-hover=on]:bg-wash-1 data-[spring-hover=on]:[color:var(--ink)]!"
                 } ${isSelected ? "bg-gold-primary/15 ring-1 ring-inset ring-gold-primary/60" : ""} ${isDragging ? "cursor-grabbing opacity-60" : "cursor-grab"}`}
                 // A drag doesn't trigger :hover, so a drag resting here gets
                 // the hover look through `data-spring-hover` (set by
@@ -1046,8 +1044,8 @@ export function MainPanelHeader({
                     type="button"
                     className={`rounded p-0.5 transition-colors ${
                       isActive
-                        ? "bg-[#f5f1e8] text-gold-primary hover:bg-[#ede7d5] dark:bg-[#2a2218]"
-                        : "bg-white text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:bg-[#1e2830] dark:text-gray-300 dark:hover:bg-[#253340]"
+                        ? "surface-brand text-ink-brand hover:text-ink"
+                        : "surface-chrome text-ink-muted hover:text-ink"
                     }`}
                     aria-label={`Close ${tab.title}`}
                     // Overrides the tab's own title so hovering the X reads as
@@ -1073,7 +1071,7 @@ export function MainPanelHeader({
                 <TooltipContent
                   side="bottom"
                   align="start"
-                  className="max-w-[28rem] break-words border border-black/10 bg-white text-gray-900 shadow-md dark:border-white/10 dark:bg-gray-900 dark:text-gray-100"
+                  className="max-w-[28rem] break-words border border-black/10 surface-overlay text-ink shadow-md dark:border-white/10"
                 >
                   {tab.title || "Untitled"}
                 </TooltipContent>
@@ -1111,7 +1109,7 @@ export function MainPanelHeader({
             <div
               ref={tabMenuRef}
               data-tab-menu=""
-              className="fixed z-[120] min-w-56 overflow-y-auto rounded-md border border-white/10 bg-white/95 p-1 text-sm text-gray-900 shadow-lg backdrop-blur-sm dark:bg-gray-900/95 dark:text-gray-100"
+              className="fixed z-[120] min-w-56 overflow-y-auto rounded-md border border-white/10 surface-overlay p-1 text-sm text-ink shadow-lg backdrop-blur-sm"
               style={
                 tabMenuPosition
                   ? {
@@ -1127,12 +1125,12 @@ export function MainPanelHeader({
                   gives precise placement; this is the one-click default. */}
               {isPanelEmbed && tabMenuTab.contentId ? (
                 <>
-                  <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                  <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wide text-ink-muted">
                     Page
                   </div>
                   <button
                     type="button"
-                    className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+                    className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left transition-colors hover:bg-wash-1"
                     onClick={() => {
                       requestOverlayOpen(tabMenuTab.contentId as string);
                       setTabMenu(null);

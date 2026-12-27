@@ -109,9 +109,9 @@ export function MovableCollapseHandle({
       title={title}
       aria-label="Expand sidebar"
       style={{ position: "fixed", zIndex: 50, touchAction: "none", ...positionStyle }}
-      className={`group flex items-center justify-center border-white/10 bg-gray-900/90 backdrop-blur-sm transition-colors hover:border-gold-primary/50 hover:bg-gray-800/90 ${shapeClass} ${dragCursor}`}
+      className={`group flex items-center justify-center border-white/10 surface-overlay text-ink-muted backdrop-blur-sm transition-colors hover:border-gold-primary/50 hover:text-ink-brand ${shapeClass} ${dragCursor}`}
     >
-      <PanelRight className="pointer-events-none h-4 w-4 text-gray-400 group-hover:text-gold-primary" />
+      <PanelRight className="pointer-events-none h-4 w-4" />
     </div>
   );
 }

@@ -50,7 +50,7 @@ export function PaneTabAddButton({
           const el = e.currentTarget;
           setAnchorEl((current) => (current ? null : el));
         }}
-        className="my-auto ml-1 mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center self-center rounded text-gray-500 transition-colors hover:bg-black/[0.05] hover:text-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.08] dark:hover:text-gray-200"
+        className="my-auto ml-1 mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center self-center rounded text-ink-muted transition-colors hover:bg-wash-1 hover:text-ink"
       >
         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
       </button>

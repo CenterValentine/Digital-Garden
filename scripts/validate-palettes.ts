@@ -11,10 +11,14 @@
  *   4. Every token pair clears WCAG 4.5:1 and APCA 45 (content) / 30 (fine print).
  *      Pairs a palette lists in `knownFailures` are tolerated; one that starts
  *      passing must be removed from the list, so the list only shrinks.
- *   4b. Every surface, in both modes: an opaque bg; ink, muted, accent and
+ *   4b. Every surface, in both modes: an opaque bg; ink, muted, accent, brand and
  *      heading each clear the content floor on it; edge is at least 3:1.
  *      There is NO known-failures list for surfaces, Classic included: nothing
  *      uses them yet, so they can simply be right.
+ *
+ *   4c. Washes (hover / pressed veils): translucent, and every surface ink still
+ *      clears the content floor over both veils on every surface a veil may sit on.
+ *      Text on a hovered row is still text.
  *
  *   5. The pre-hydration script (lib/features/theme/script.ts) picks the right
  *      `data-palette` for saved, absent, unknown and corrupt preferences. It runs
@@ -41,7 +45,7 @@ import type { Palette } from "../lib/design/palettes";
 import { over, parseColor, scorePair, wcagRatio } from "../lib/design/palettes/contrast";
 import type { Rgb } from "../lib/design/palettes/contrast";
 import { TEXT_PAIRS } from "../lib/design/palettes/pairs";
-import { SURFACES } from "../lib/design/palettes/types";
+import { SURFACES, WASH_SURFACES } from "../lib/design/palettes/types";
 import { THEME_SCRIPT } from "../lib/features/theme/script";
 import {
   PALETTES_CSS,
@@ -82,6 +86,26 @@ try {
   }
 } catch (e) {
   errors.push(`cannot generate palette CSS (${(e as Error).message}); see the surface errors below`);
+}
+
+// 1b. A `.dark` wrapper inside a light <html> must re-resolve the palette. The embed shells paint
+// one without always flipping <html>, and the legacy tokens already follow any `.dark` element.
+// Two things make that hold: every dark block also matches a nested `.dark`, and the role aliases
+// (`--ink` and friends) are declared on `.dark` too, because an alias is resolved where it is
+// declared and a wrapper would otherwise keep the light value it inherited. Without both, text
+// stays light on a dark ground, which is exactly the failure this system exists to prevent.
+try {
+  const palettesCss = renderPalettesCss();
+  for (const p of PALETTES) {
+    if (!palettesCss.includes(`html[data-palette="${p.id}"] .dark {`)) {
+      errors.push(`palette "${p.id}": its dark block must also match a nested \`.dark\` (html[data-palette="${p.id}"] .dark)`);
+    }
+  }
+  if (!/^:root, \.dark \{/m.test(renderRolesCss())) {
+    errors.push("roles: the base alias block must be `:root, .dark`, so a nested dark wrapper re-resolves --ink and the other aliases");
+  }
+} catch {
+  // Generation failures are reported by check 1 and the per-surface checks.
 }
 
 // 2. Ids.
@@ -147,7 +171,7 @@ for (const p of PALETTES) {
     }
   }
   // 4b. Surfaces.
-  const SURFACE_INKS = ["ink", "muted", "accent", "heading"] as const;
+  const SURFACE_INKS = ["ink", "muted", "accent", "brand", "danger", "heading"] as const;
   for (const mode of MODES) {
     for (const name of SURFACES) {
       const spec = p.surfaces?.[mode]?.[name];
@@ -175,6 +199,38 @@ for (const p of PALETTES) {
         errors.push(`${p.id} ${mode} surface-${name}: ${(e as Error).message}`);
       }
     }
+  }
+
+  // 4c. Washes: the hover and pressed veils. Text sits on a hovered row, so every ink
+  // must still clear the floor over each veil on every surface a veil may sit on.
+  for (const mode of MODES) {
+    const set = p.washes?.[mode];
+    if (!set || set.length !== 2) {
+      errors.push(`${p.id} ${mode}: washes must define a hover veil and a pressed veil`);
+      continue;
+    }
+    set.forEach((raw, i) => {
+      const label = `${p.id} ${mode} wash-${i + 1} (${raw})`;
+      try {
+        const w = parseColor(raw);
+        if (!(w.alpha > 0 && w.alpha < 1)) {
+          errors.push(`${label}: a wash must be translucent (0 < alpha < 1), or it is a surface`);
+          return;
+        }
+        for (const name of WASH_SURFACES) {
+          const spec = p.surfaces[mode][name];
+          const ground = over(w, parseColor(spec.bg).rgb);
+          pairCount += SURFACE_INKS.length;
+          for (const role of SURFACE_INKS) {
+            const fg = over(parseColor(spec[role]), ground);
+            const s3 = scorePair(fg, ground, "content");
+            if (!s3.passes) errors.push(`${label} over surface-${name}: ${role} ${spec[role]} fails: ${s3.ratio}:1, Lc ${s3.lc}`);
+          }
+        }
+      } catch (e) {
+        errors.push(`${label}: ${(e as Error).message}`);
+      }
+    });
   }
 
   if (p.id === "classic") classicFailures.push(...failing);

@@ -227,8 +227,8 @@ export function RightSidebarHeader({
                 tabDisabled ? "cursor-not-allowed opacity-40" : ""
               } ${
                 activeTab === tabKey
-                  ? "border-b-2 border-gold-primary text-gold-primary"
-                  : "text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+                  ? "border-b-2 border-gold-primary text-ink-brand"
+                  : "text-ink-muted hover:text-ink"
               }`}
               title={claimed ? claimedPanel.label : tabKey === "extension" ? tool.label : TAB_TITLES[tabKey] ?? tool.label}
               type="button"
@@ -249,7 +249,7 @@ export function RightSidebarHeader({
               {badge !== null && (
                 <span
                   aria-label={`${badge} open comment${badge === 1 ? "" : "s"}`}
-                  className="absolute right-2 top-1.5 min-w-[16px] rounded-full bg-gold-primary px-1 text-center text-[10px] font-semibold leading-4 text-black"
+                  className="absolute right-2 top-1.5 min-w-[16px] rounded-full bg-gold-primary px-1 text-center text-[10px] font-semibold leading-4 text-ink"
                 >
                   {badge > 99 ? "99+" : badge}
                 </span>
@@ -262,7 +262,7 @@ export function RightSidebarHeader({
       {/* Panel collapse toggle — must never be clipped */}
       <button
         onClick={handleCollapseToggle}
-        className="shrink-0 rounded p-1 transition-colors hover:bg-black/[0.04] dark:hover:bg-white/10 text-gray-500 dark:text-gray-400 hover:text-gold-primary"
+        className="shrink-0 rounded p-1 transition-colors hover:bg-wash-1 text-ink-muted hover:text-ink-brand"
         title="Collapse sidebar (Cmd+.)"
         type="button"
       >

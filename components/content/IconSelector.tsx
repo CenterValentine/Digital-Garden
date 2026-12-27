@@ -189,25 +189,25 @@ export function IconSelector({
     <div
       ref={menuRef}
       data-icon-selector-root="true"
-      className={`${inlineAnchor ? "absolute left-0 top-full mt-2 z-[80]" : "fixed z-[220]"} flex max-h-[400px] w-80 flex-col rounded-xl border border-black/10 bg-white/95 text-gray-900 shadow-2xl backdrop-blur-sm dark:border-white/10 dark:bg-gray-950/95 dark:text-white`}
+      className={`${inlineAnchor ? "absolute left-0 top-full mt-2 z-[80]" : "fixed z-[220]"} flex max-h-[400px] w-80 flex-col rounded-xl border border-black/10 surface-overlay text-ink shadow-2xl backdrop-blur-sm dark:border-white/10`}
       style={menuStyle}
       onClick={(e) => e.stopPropagation()}
     >
       {/* Header */}
       <div className="flex items-center justify-between border-b border-black/10 px-3 py-2 dark:border-white/10">
-        <h3 className="text-xs font-semibold text-gray-900 dark:text-white">Choose Icon</h3>
+        <h3 className="text-xs font-semibold text-ink">Choose Icon</h3>
         <button
           onClick={onClose}
-          className="rounded p-1 transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+          className="rounded p-1 transition-colors hover:bg-wash-1"
           aria-label="Close"
         >
-          <X className="h-3 w-3 text-gray-500 dark:text-gray-400" />
+          <X className="h-3 w-3 text-ink-muted" />
         </button>
       </div>
 
       {/* Tabs */}
       {iconOnly ? (
-        <div className="border-b border-black/10 px-3 py-1.5 text-xs font-medium text-gray-500 dark:border-white/10 dark:text-gray-400">
+        <div className="border-b border-black/10 px-3 py-1.5 text-xs font-medium text-ink-muted dark:border-white/10">
           Icons ({lucideIconNames.length})
         </div>
       ) : (
@@ -216,8 +216,8 @@ export function IconSelector({
             onClick={() => setActiveTab("icons")}
             className={`flex-1 px-3 py-1.5 text-xs font-medium transition-colors ${
               activeTab === "icons"
-                ? "border-b-2 border-gold-primary text-gold-primary"
-                : "text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
+                ? "border-b-2 border-gold-primary text-ink-brand"
+                : "text-ink-muted hover:text-ink"
             }`}
           >
             Icons ({lucideIconNames.length})
@@ -226,8 +226,8 @@ export function IconSelector({
             onClick={() => setActiveTab("emoji")}
             className={`flex-1 px-3 py-1.5 text-xs font-medium transition-colors ${
               activeTab === "emoji"
-                ? "border-b-2 border-gold-primary text-gold-primary"
-                : "text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
+                ? "border-b-2 border-gold-primary text-ink-brand"
+                : "text-ink-muted hover:text-ink"
             }`}
           >
             Emoji
@@ -239,13 +239,13 @@ export function IconSelector({
       {activeTab === "icons" && (
         <div className="border-b border-black/10 px-3 py-2 dark:border-white/10">
           <div className="relative">
-            <Search className="absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-gray-400" />
+            <Search className="absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-ink-muted" />
             <input
               type="text"
               placeholder="Search icons..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded border border-black/10 bg-white/70 py-1.5 pl-7 pr-2 text-xs text-gray-900 placeholder-gray-500 focus:border-gold-primary focus:outline-none focus:ring-1 focus:ring-gold-primary/30 dark:border-white/10 dark:bg-white/5 dark:text-white"
+              className="w-full rounded border border-black/10 surface-sunken py-1.5 pl-7 pr-2 text-xs text-ink placeholder:text-ink-muted focus:border-gold-primary focus:outline-none focus:ring-1 focus:ring-gold-primary/30 dark:border-white/10"
               autoFocus
             />
           </div>
@@ -268,17 +268,17 @@ export function IconSelector({
                   <button
                     key={iconName}
                     onClick={() => handleIconSelect(iconName)}
-                    className={`flex items-center justify-center rounded p-2 transition-colors hover:bg-black/5 dark:hover:bg-white/10 ${
+                    className={`flex items-center justify-center rounded p-2 transition-colors hover:bg-wash-1 ${
                       isSelected ? "bg-gold-primary/10 ring-1 ring-gold-primary/30" : ""
                     }`}
                     title={displayName}
                   >
-                    <IconComponent className="h-4 w-4 text-gray-900 dark:text-white" />
+                    <IconComponent className="h-4 w-4 text-ink" />
                   </button>
                 );
               })
             ) : (
-              <div className="col-span-6 py-6 text-center text-xs text-gray-500">
+              <div className="col-span-6 py-6 text-center text-xs text-ink-muted">
                 No icons found for &quot;{searchQuery}&quot;
               </div>
             )}
@@ -292,7 +292,7 @@ export function IconSelector({
                 <button
                   key={emoji}
                   onClick={() => handleEmojiSelect(emoji)}
-                  className={`rounded p-1.5 text-lg transition-colors hover:bg-black/5 dark:hover:bg-white/10 ${
+                  className={`rounded p-1.5 text-lg transition-colors hover:bg-wash-1 ${
                     isSelected ? "bg-gold-primary/10 ring-1 ring-gold-primary/30" : ""
                   }`}
                   title={emoji}
@@ -306,7 +306,7 @@ export function IconSelector({
       </div>
 
       {/* Footer */}
-      <div className="border-t border-black/10 px-3 py-1.5 text-[10px] text-gray-500 dark:border-white/10">
+      <div className="border-t border-black/10 px-3 py-1.5 text-[10px] text-ink-muted dark:border-white/10">
         {activeTab === "icons"
           ? `${filteredIcons.length} / ${lucideIconNames.length} icons`
           : `${commonEmojis.length} emojis`}

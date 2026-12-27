@@ -356,9 +356,9 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
     }
 
     const glyph = isOpen ? (
-      <ChevronDown className="h-4 w-4 text-gray-600 dark:text-gray-400" />
+      <ChevronDown className="h-4 w-4 text-ink-muted" />
     ) : (
-      <ChevronRight className="h-4 w-4 text-gray-600 dark:text-gray-400" />
+      <ChevronRight className="h-4 w-4 text-ink-muted" />
     );
 
     if (usesRowToggle) {
@@ -373,7 +373,7 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
     return (
       <button
         type="button"
-        className="h-4 w-4 flex items-center justify-center rounded hover:bg-white/10 transition-colors"
+        className="h-4 w-4 flex items-center justify-center rounded hover:bg-wash-1 transition-colors"
         onClick={(e) => {
           e.stopPropagation(); // Prevent row onClick / onDoubleClick
           node.toggle();       // Expand/collapse only — no selection
@@ -868,7 +868,7 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
           : edge === "last"
             ? "rounded-b-md"
             : "";
-    return `bg-black/[0.035] dark:bg-white/[0.045] ${corners}`;
+    return `bg-wash-1 ${corners}`;
   };
 
   // Three-state visual styling
@@ -885,15 +885,15 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
     // tab. Grey = "selected in the tree" — single or multi, nested or not —
     // a tree gesture, distinct from what the panel shows.
     if (isActive) {
-      return "bg-gold-primary/[0.22] text-gold-primary font-medium shadow-[inset_2px_0_0_0_var(--gold-primary)] dark:bg-gold-primary/[0.28]"; // Active in panel (deepest)
+      return "surface-brand text-ink-brand font-medium shadow-[inset_2px_0_0_0_var(--gold-primary)]"; // Active in panel (deepest)
     }
     if (isOpenInTab) {
-      return "bg-gold-primary/8 text-gold-primary"; // Open in another tab
+      return "bg-wash-1 text-ink-brand"; // Open in another tab
     }
     if (isSelected || isMultiSelected) {
-      return "bg-black/[0.07] text-gray-800 dark:bg-white/[0.10] dark:text-gray-100"; // Selected in the tree (grey)
+      return "bg-wash-2 text-ink"; // Selected in the tree (grey)
     }
-    return "hover:bg-black/[0.03] dark:hover:bg-black/[0.03] dark:bg-white/5"; // Default hover
+    return "hover:bg-wash-1"; // Default hover
   };
 
   return (
@@ -985,7 +985,7 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
           aria-hidden
           className="dg-drop-refused pointer-events-none absolute inset-0 flex items-center justify-end rounded-md pr-2"
         >
-          <Ban className="h-3.5 w-3.5 text-red-500 dark:text-red-400" />
+          <Ban className="h-3.5 w-3.5 text-ink-danger" />
         </span>
       )}
       {nestArming && (
@@ -1010,7 +1010,7 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
             parent row that doesn't exist. */}
         {(isNestedReference || isMirrorRow) && (
           <span aria-hidden className="flex h-full w-2 flex-none justify-center">
-            <span className="w-px self-stretch bg-black/10 dark:bg-white/15" />
+            <span className="w-px self-stretch bg-wash-1" />
           </span>
         )}
         {getChevron()}
@@ -1034,10 +1034,10 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
                       ? "Shortcut target was deleted"
                       : `Shortcut to ${shortcut?.targetTitle ?? "another item"}`
               }
-              className={`absolute -bottom-0.5 -right-1 flex h-3 w-3 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-black/10 dark:bg-gray-800 dark:ring-white/15 ${
+              className={`absolute -bottom-0.5 -right-1 flex h-3 w-3 items-center justify-center rounded-full surface-overlay shadow-sm ring-1 ring-black/10 dark:ring-white/15 ${
                 shortcutBroken
-                  ? "text-red-500 dark:text-red-400"
-                  : "text-gray-500 dark:text-gray-400"
+                  ? "text-ink-danger"
+                  : "text-ink-muted"
               }`}
             >
               {data.windowRef ? (
@@ -1062,7 +1062,7 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
                     : `In “${data.reference.inTextOf.title}”'s text — it stays with that note`
                   : "Filed under this note, not in its text — it can be moved to another note"
               }
-              className="absolute -bottom-0.5 -right-1 flex h-3 w-3 items-center justify-center rounded-full bg-white text-gray-500 shadow-sm ring-1 ring-black/10 dark:bg-gray-800 dark:text-gray-400 dark:ring-white/15"
+              className="absolute -bottom-0.5 -right-1 flex h-3 w-3 items-center justify-center rounded-full surface-overlay text-ink-muted shadow-sm ring-1 ring-black/10 dark:ring-white/15"
             >
               {data.reference?.via === "text" ? (
                 <LucideIcons.Pilcrow className="h-2 w-2" />
@@ -1080,7 +1080,7 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
           flex-1 truncate text-sm
           ${node.isSelected ? "font-medium" : ""}
           ${data.deletedAt ? "line-through opacity-50" : ""}
-          ${data.role === "referenced" && !data.deletedAt && !node.isSelected ? "text-gray-500 dark:text-gray-400" : ""}
+          ${data.role === "referenced" && !data.deletedAt && !node.isSelected ? "text-ink-muted" : ""}
         `}
       >
         {node.isEditing ? (
@@ -1106,7 +1106,7 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
           <>
             <span>{basename}</span>
             {extension && (
-              <span className="text-gray-500 dark:text-gray-400">{extension}</span>
+              <span className="text-ink-muted">{extension}</span>
             )}
           </>
         )}
@@ -1123,8 +1123,8 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
             text-[10px] leading-none tabular-nums transition-colors
             ${
               referencesOnScreen
-                ? "border-gold-primary/40 bg-gold-primary/15 text-gold-primary"
-                : "border-black/10 bg-black/[0.04] text-gray-500 dark:border-white/10 dark:bg-white/[0.06] dark:text-gray-400"
+                ? "border-gold-primary/40 bg-gold-primary/15 text-ink-brand"
+                : "border-black/10 bg-wash-1 text-ink-muted dark:border-white/10"
             }
           `}
         >
@@ -1143,7 +1143,7 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
                 : `Show ${referenceCount} referenced items`
             }
             title={`${referenceCount} referenced item${referenceCount === 1 ? "" : "s"}`}
-            className="flex items-center gap-1 rounded-full px-1.5 py-px transition-colors hover:text-gray-800 dark:hover:text-gray-200"
+            className="flex items-center gap-1 rounded-full px-1.5 py-px transition-colors hover:text-ink"
           >
             <LucideIcons.Link className="h-2 w-2" />
             {referenceCount}
@@ -1191,10 +1191,10 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
 
       {/* Upload status indicator for files */}
       {data.file && data.file.uploadStatus === "uploading" && (
-        <div className="h-2 w-2 rounded-full bg-yellow-500 animate-pulse" />
+        <div className="h-2 w-2 rounded-full bg-gold-primary animate-pulse" />
       )}
       {data.file && data.file.uploadStatus === "failed" && (
-        <div className="h-2 w-2 rounded-full bg-red-500" title="Upload failed" />
+        <div className="h-2 w-2 rounded-full bg-destructive-fill" title="Upload failed" />
       )}
 
       {/* Publish status. Silent for the "never published" majority — the old
@@ -1203,13 +1203,13 @@ export function FileNode({ node, style, dragHandle, onRename, onCreate, onDelete
           and meant nothing. Only live and withdrawn earn a pixel now. */}
       {data.publishState === "live" && (
         <div
-          className="h-2 w-2 flex-none rounded-full bg-emerald-500"
+          className="h-2 w-2 flex-none rounded-full bg-leaf-primary"
           title="Published"
         />
       )}
       {data.publishState === "withdrawn" && (
         <div
-          className="h-2 w-2 flex-none rounded-full bg-amber-500"
+          className="h-2 w-2 flex-none rounded-full bg-gold-primary"
           title="Unpublished — this was live"
         />
       )}

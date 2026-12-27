@@ -283,6 +283,10 @@ body:has(.embed-layout-page) [data-sonner-toaster][data-y-position="top"] {
   --color-input: var(--input);
   --color-ring: var(--ring);
 
+  /* Hover (1) and pressed (2) veils, from the active palette. bg-wash-1, hover:bg-wash-2. */
+  --color-wash-1: var(--wash-1);
+  --color-wash-2: var(--wash-2);
+
   /* David's Digital Garden Palette */
   --color-shale-dark: var(--shale-dark);
   --color-shale-mid: var(--shale-mid);

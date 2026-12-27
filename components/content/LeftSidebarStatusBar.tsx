@@ -20,11 +20,11 @@ export function LeftSidebarStatusBar({
   totalCount,
 }: LeftSidebarStatusBarProps) {
   return (
-    <div className="flex items-center justify-between px-3 py-2 text-xs text-gray-400 border-t border-white/10">
+    <div className="flex items-center justify-between px-3 py-2 text-xs text-ink-muted border-t border-white/10">
       {/* Left: Selection count */}
       <div className="flex items-center gap-2">
         {selectedCount > 0 && (
-          <div className="flex items-center gap-1.5 text-primary">
+          <div className="flex items-center gap-1.5 text-ink-accent">
             <CheckSquare className="h-3.5 w-3.5" />
             <span className="font-medium">
               {selectedCount} {selectedCount === 1 ? "item" : "items"} selected

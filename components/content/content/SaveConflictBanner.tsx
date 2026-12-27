@@ -37,13 +37,13 @@ export function SaveConflictBanner({
   return (
     <div
       role="alert"
-      className="mx-4 my-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
+      className="mx-4 my-3 rounded-xl border border-amber-300 surface-warning px-4 py-3 text-sm dark:border-amber-500/40"
     >
       <div className="flex items-start gap-2">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
         <div className="min-w-0">
           <p className="font-medium">This note changed elsewhere</p>
-          <p className="text-amber-800/80 dark:text-amber-200/70">
+          <p className="text-ink-muted">
             Someone (or another device) updated it after you opened this tab.{" "}
             <strong>Saving is paused until you choose.</strong> Your edits are
             kept on this device, but nothing reaches the server until this is
@@ -55,21 +55,21 @@ export function SaveConflictBanner({
         <button
           type="button"
           onClick={onCompare}
-          className="rounded-lg border border-amber-400/60 px-3 py-1.5 font-medium transition-colors hover:bg-amber-100 dark:border-amber-400/30 dark:hover:bg-amber-500/15"
+          className="rounded-lg border border-amber-400/60 px-3 py-1.5 font-medium transition-colors hover:bg-wash-1 dark:border-amber-400/30"
         >
           Compare
         </button>
         <button
           type="button"
           onClick={onTakeTheirs}
-          className="rounded-lg border border-amber-400/60 px-3 py-1.5 font-medium transition-colors hover:bg-amber-100 dark:border-amber-400/30 dark:hover:bg-amber-500/15"
+          className="rounded-lg border border-amber-400/60 px-3 py-1.5 font-medium transition-colors hover:bg-wash-1 dark:border-amber-400/30"
         >
           Take theirs
         </button>
         <button
           type="button"
           onClick={onKeepMine}
-          className="rounded-lg bg-amber-600 px-3 py-1.5 font-medium text-white transition-colors hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-400 dark:text-amber-950"
+          className="rounded-lg bg-primary-fill px-3 py-1.5 font-medium text-primary-foreground transition-colors hover:bg-primary-fill/90"
         >
           Keep mine
         </button>

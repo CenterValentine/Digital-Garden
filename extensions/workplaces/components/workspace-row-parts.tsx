@@ -16,10 +16,10 @@ import type { ContentWorkspaceResponse } from "@/extensions/workplaces/server/ty
 
 /** The menu surface, on top of the base shape (`rounded-md border p-1`). */
 export const MENU_SURFACE_CLASS =
-  "border-white/10 bg-white/95 text-gray-900 shadow-lg backdrop-blur-sm dark:bg-gray-900/95 dark:text-gray-100";
+  "border-white/10 surface-overlay text-ink shadow-lg backdrop-blur-sm";
 
 export const MENU_HEADING_CLASS =
-  "px-1.5 pb-0.5 pt-1 text-[9px] font-semibold uppercase leading-none tracking-[0.18em] text-gray-500";
+  "px-1.5 pb-0.5 pt-1 text-[9px] font-semibold uppercase leading-none tracking-[0.18em] text-ink-muted";
 
 export const TAB_COUNT_CHIP_CLASS =
   "shrink-0 rounded-full px-1 text-[9px] leading-[1.4] tabular-nums";
@@ -84,7 +84,7 @@ export function renderWorkspaceName(
   if (!workspace || isWorkspaceNamePending(workspace)) {
     return (
       <span
-        className={`inline-block h-[0.9em] rounded-full bg-black/10 animate-pulse dark:bg-white/10 ${className}`}
+        className={`inline-block h-[0.9em] rounded-full bg-wash-1 animate-pulse ${className}`}
       />
     );
   }
@@ -103,7 +103,7 @@ export function workspaceRowToneClass(isView: boolean, isActive: boolean): strin
     ? `border-l-2 pl-1 ${isActive ? "border-gold-dark" : "border-gold-primary/35"}`
     : "pl-1.5";
   const active = isActive
-    ? "bg-gold-dark/50 text-gray-900 shadow-[inset_0_0_0_1px_rgba(184,150,90,0.55)] dark:text-white"
+    ? "surface-brand text-ink shadow-[inset_0_0_0_1px_rgba(184,150,90,0.55)]"
     : "";
   return `${view} ${active}`;
 }
@@ -124,8 +124,8 @@ export function TabCountChip({
       title={title ?? `${count} open ${count === 1 ? "tab" : "tabs"}`}
       className={`${TAB_COUNT_CHIP_CLASS} ${
         isActive
-          ? "bg-black/10 text-gray-800 dark:bg-white/20 dark:text-white"
-          : "bg-black/[0.06] text-gray-500 dark:bg-white/10 dark:text-gray-400"
+          ? "bg-wash-1 text-ink"
+          : "bg-wash-1 text-ink-muted"
       }`}
     >
       {count}
@@ -138,7 +138,7 @@ export function ViewEye({ isActive }: { isActive: boolean }) {
   return (
     <Eye
       className={`h-3 w-3 shrink-0 ${
-        isActive ? "text-gray-800 dark:text-white" : "text-gold-primary/70"
+        isActive ? "text-ink" : "text-ink-brand"
       }`}
     />
   );

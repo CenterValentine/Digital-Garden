@@ -75,12 +75,12 @@ export function ToolBelt({ config, onActionTriggered }: ToolBeltProps) {
           <div key={group.id} className="flex items-center gap-2">
             {/* Separator before group (except first) */}
             {groupIdx > 0 && group.separator && (
-              <div className="h-6 w-px bg-white/10" />
+              <div className="h-6 w-px bg-wash-1" />
             )}
 
             {/* Group label (optional) */}
             {group.label && style === "expanded" && (
-              <span className="text-xs text-gray-400 font-medium">
+              <span className="text-xs text-ink-muted font-medium">
                 {group.label}
               </span>
             )}
@@ -123,7 +123,7 @@ function ToolBeltAction({
         disabled={disabled}
         title={tooltip || label}
         className={cn(
-          "p-1.5 rounded hover:bg-white/10 transition-colors",
+          "p-1.5 rounded hover:bg-wash-1 transition-colors",
           disabled && "opacity-50 cursor-not-allowed"
         )}
       >
@@ -142,10 +142,10 @@ function ToolBeltAction({
         size="sm"
         title={tooltip}
         className={cn(
-          variant === "primary" && "bg-blue-500/20 hover:bg-blue-500/30",
-          variant === "danger" && "bg-red-500/20 hover:bg-red-500/30",
-          variant === "warning" && "bg-yellow-500/20 hover:bg-yellow-500/30",
-          variant === "success" && "bg-green-500/20 hover:bg-green-500/30"
+          variant === "primary" && "bg-primary-fill/20 hover:bg-primary-fill/30",
+          variant === "danger" && "bg-destructive-fill/20 hover:bg-destructive-fill/30",
+          variant === "warning" && "bg-gold-primary/20 hover:bg-gold-primary/30",
+          variant === "success" && "bg-primary-fill/20 hover:bg-primary-fill/30"
         )}
       >
         {icon && <span className="mr-2">{icon}</span>}
@@ -162,16 +162,16 @@ function ToolBeltAction({
       variant="glass"
       title={tooltip}
       className={cn(
-        variant === "primary" && "bg-blue-500/20 hover:bg-blue-500/30",
-        variant === "danger" && "bg-red-500/20 hover:bg-red-500/30",
-        variant === "warning" && "bg-yellow-500/20 hover:bg-yellow-500/30",
-        variant === "success" && "bg-green-500/20 hover:bg-green-500/30"
+        variant === "primary" && "bg-primary-fill/20 hover:bg-primary-fill/30",
+        variant === "danger" && "bg-destructive-fill/20 hover:bg-destructive-fill/30",
+        variant === "warning" && "bg-gold-primary/20 hover:bg-gold-primary/30",
+        variant === "success" && "bg-primary-fill/20 hover:bg-primary-fill/30"
       )}
     >
       {icon && <span className="mr-2">{icon}</span>}
       {label}
       {shortcut && (
-        <span className="ml-2 text-xs text-gray-500 font-mono">{shortcut}</span>
+        <span className="ml-2 text-xs text-ink-muted font-mono">{shortcut}</span>
       )}
     </Button>
   );

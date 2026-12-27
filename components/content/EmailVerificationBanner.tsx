@@ -84,7 +84,7 @@ export function EmailVerificationBanner() {
 
   if (linkResult === "verified") {
     return (
-      <div role="status" className={`${card} border-emerald-500/40 bg-emerald-50/95 text-emerald-900 dark:bg-emerald-950/90 dark:text-emerald-100`}>
+      <div role="status" className={`${card} border-emerald-500/40 surface-overlay text-ink-accent`}>
         Email confirmed. Thanks!
       </div>
     );
@@ -95,7 +95,7 @@ export function EmailVerificationBanner() {
   }
 
   return (
-    <div role="status" className={`${card} border-amber-500/40 bg-amber-50/95 text-amber-950 dark:bg-zinc-900/95 dark:text-amber-100`}>
+    <div role="status" className={`${card} border-amber-500/40 surface-warning`}>
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="font-semibold">
@@ -107,7 +107,7 @@ export function EmailVerificationBanner() {
               : "Until you do, Digital Garden won't send you notification emails or let you invite people by email."}
           </p>
         </div>
-        <button type="button" onClick={dismiss} aria-label="Dismiss" className="opacity-60 hover:opacity-100">
+        <button type="button" onClick={dismiss} aria-label="Dismiss" className="opacity-80 hover:opacity-100">
           ×
         </button>
       </div>
@@ -117,7 +117,7 @@ export function EmailVerificationBanner() {
             type="button"
             onClick={resend}
             disabled={sendState === "sending" || sendState === "sent"}
-            className="rounded-md bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-500 disabled:opacity-60"
+            className="rounded-md bg-primary-fill px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary-fill/90 disabled:opacity-60"
           >
             {sendState === "sending" ? "Sending…" : "Resend email"}
           </button>

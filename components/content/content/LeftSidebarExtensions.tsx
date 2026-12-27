@@ -61,10 +61,10 @@ export function LeftSidebarExtensions() {
         {/* Header — inbox-navigator theme: tracked label + subheader, with
             the divider line running beneath BOTH (2026-07-16). */}
         <div className="shrink-0 border-b border-black/10 px-3 py-3 dark:border-white/10">
-          <p className="text-xs uppercase tracking-[0.18em] text-gray-500 dark:text-gray-400">
+          <p className="text-xs uppercase tracking-[0.18em] text-ink-muted">
             Extensions
           </p>
-          <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">
+          <p className="mt-1 text-xs text-ink-muted">
             {enabledCount} built-in extension{enabledCount === 1 ? "" : "s"}.
           </p>
         </div>
@@ -81,8 +81,8 @@ export function LeftSidebarExtensions() {
                   onClick={() => openExtensionDialog(extension.id)}
                   className={`flex h-full min-h-[8.5rem] w-full flex-col items-center justify-center gap-2 rounded-xl border p-3 text-center transition-colors ${
                     isSelected
-                      ? "border-gold-primary/45 bg-gold-primary/10 text-gold-primary"
-                      : "border-black/10 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.025] text-gray-700 dark:text-gray-300 hover:border-black/20 dark:hover:border-white/20 hover:bg-black/[0.05] dark:hover:bg-white/[0.04]"
+                      ? "border-gold-primary/45 bg-gold-primary/10 text-ink-brand"
+                      : "border-black/10 dark:border-white/10 bg-wash-1 text-ink hover:border-black/20 dark:hover:border-white/20 hover:bg-wash-1"
                   }`}
                 >
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-current/20 bg-current/10">
@@ -92,7 +92,7 @@ export function LeftSidebarExtensions() {
                   <span className="line-clamp-2 max-w-full break-words text-sm font-semibold leading-tight">
                     {extension.label}
                   </span>
-                  <span className="text-[11px] text-gray-500 dark:text-gray-400">
+                  <span className="text-[11px] text-ink-muted">
                     {isEnabled ? "Enabled" : "Disabled"}
                   </span>
                 </button>
@@ -109,11 +109,11 @@ export function LeftSidebarExtensions() {
             if (!open) closeExtensionDialog();
           }}
         >
-          <DialogContent className="top-[52%] max-h-[calc(100vh-5rem)] w-[min(1100px,92vw)] max-w-[1100px] overflow-hidden border-black/10 dark:border-white/10 bg-white/95 dark:bg-[#1a2530]/95 backdrop-blur-md p-0 text-gray-900 dark:text-gray-100">
+          <DialogContent className="top-[52%] max-h-[calc(100vh-5rem)] w-[min(1100px,92vw)] max-w-[1100px] overflow-hidden border-black/10 dark:border-white/10 surface-overlay backdrop-blur-md p-0 text-ink">
             <div className="flex h-full max-h-[calc(100vh-5rem)] flex-col">
               <DialogHeader className="border-b border-black/10 dark:border-white/10 px-6 py-5 pr-20 text-left">
                 <div className="flex items-center gap-4">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-gold-primary/25 bg-gold-primary/10 text-gold-primary">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-gold-primary/25 bg-gold-primary/10 text-ink-brand">
                     {renderExtensionIcon(dialogExtension.iconName, "h-6 w-6")}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -123,7 +123,7 @@ export function LeftSidebarExtensions() {
                       </DialogTitle>
                       <ExtensionEnabledBadge extensionId={dialogExtension.id} />
                     </div>
-                    <DialogDescription className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                    <DialogDescription className="mt-1 text-sm text-ink-muted">
                       {dialogExtension.description ??
                         "Built-in extension settings and runtime configuration."}
                     </DialogDescription>
@@ -137,7 +137,7 @@ export function LeftSidebarExtensions() {
                           setActiveView(selectedPrimaryNavItem.view);
                           closeExtensionDialog();
                         }}
-                        className="ml-3 rounded-md border border-gold-primary/30 px-3 py-1.5 text-xs font-medium text-gold-primary transition-colors hover:bg-gold-primary/10"
+                        className="ml-3 rounded-md border border-gold-primary/30 px-3 py-1.5 text-xs font-medium text-ink-brand transition-colors hover:bg-gold-primary/10"
                       >
                         Open {selectedPrimaryNavItem.label}
                       </button>
@@ -149,13 +149,13 @@ export function LeftSidebarExtensions() {
               <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">
                 {dialogExtensionEnabled
                   ? renderedSettingsDialog ?? (
-                    <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.03] p-6 text-sm text-gray-600 dark:text-gray-400">
+                    <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-wash-1 p-6 text-sm text-ink-muted">
                       {dialogExtension.settings?.path ? (
                         <span>
                           Open{" "}
                           <Link
                             href={dialogExtension.settings.path}
-                            className="text-gold-primary underline decoration-gold-primary/40 underline-offset-4 transition-colors hover:text-gold-primary/80"
+                            className="text-ink-brand underline decoration-gold-primary/40 underline-offset-4 transition-colors hover:text-ink-brand"
                             onClick={() => closeExtensionDialog()}
                           >
                             Settings › {dialogExtension.settings.label}
@@ -168,7 +168,7 @@ export function LeftSidebarExtensions() {
                     </div>
                     )
                   : (
-                    <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.03] p-6 text-sm text-gray-600 dark:text-gray-400">
+                    <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-wash-1 p-6 text-sm text-ink-muted">
                       This extension is disabled. Re-enable it to mount its shell
                       controls, dialogs, settings UI, and runtime behavior again.
                     </div>

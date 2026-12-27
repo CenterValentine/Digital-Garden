@@ -39,7 +39,7 @@ export function TabIcon({
   }
   // createElement: the React Compiler rejects `const Icon = pick(); <Icon />` in a component.
   return createElement(charter ? ScrollText : getTabIcon(contentType), {
-    className: `${SIZE} ${charter ? "text-indigo-500 dark:text-indigo-400" : baseTintFor(contentType)}`,
+    className: `${SIZE} ${charter ? "text-ink-accent" : baseTintFor(contentType)}`,
     "aria-hidden": true,
   });
 }

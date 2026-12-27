@@ -158,7 +158,7 @@ export function BacklinksPanel({ contentId }: BacklinksPanelProps) {
   if (!contentId) {
     return (
       <div className="flex h-full items-center justify-center p-4 text-center">
-        <div className="text-sm text-gray-600 dark:text-gray-400">Select content to see links</div>
+        <div className="text-sm text-ink-muted">Select content to see links</div>
       </div>
     );
   }
@@ -166,7 +166,7 @@ export function BacklinksPanel({ contentId }: BacklinksPanelProps) {
   if (isLoading) {
     return (
       <div className="flex h-full items-center justify-center p-4">
-        <div className="text-sm text-gray-600 dark:text-gray-400">Loading links...</div>
+        <div className="text-sm text-ink-muted">Loading links...</div>
       </div>
     );
   }
@@ -174,7 +174,7 @@ export function BacklinksPanel({ contentId }: BacklinksPanelProps) {
   if (error) {
     return (
       <div className="flex h-full items-center justify-center p-4 text-center">
-        <div className="text-sm text-red-400">Failed to load links</div>
+        <div className="text-sm text-ink-danger">Failed to load links</div>
       </div>
     );
   }
@@ -186,8 +186,8 @@ export function BacklinksPanel({ contentId }: BacklinksPanelProps) {
   if (data && !hasBacklinks && !hasResources && !hasAssociatedContent) {
     return (
       <div className="flex h-full flex-col items-center justify-center p-4 text-center">
-        <div className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">No links yet</div>
-        <div className="text-xs text-gray-500 dark:text-gray-400">
+        <div className="mb-2 text-sm font-medium text-ink">No links yet</div>
+        <div className="text-xs text-ink-muted">
           No note backlinks or associated webpage content were found for “{data.content.title}”
         </div>
       </div>
@@ -197,8 +197,8 @@ export function BacklinksPanel({ contentId }: BacklinksPanelProps) {
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <div className="shrink-0 border-b border-black/10 dark:border-white/10 px-4 py-3">
-        <div className="text-sm font-medium text-gray-700 dark:text-gray-300">Links</div>
-        <div className="text-xs text-gray-500 dark:text-gray-400">
+        <div className="text-sm font-medium text-ink">Links</div>
+        <div className="text-xs text-ink-muted">
           Backlinks and webpage associations for “{data?.content.title}”
         </div>
       </div>
@@ -206,32 +206,32 @@ export function BacklinksPanel({ contentId }: BacklinksPanelProps) {
       <div ref={scrollRef} className="fade-scroll flex-1 overflow-y-auto p-4 space-y-5">
         {hasBacklinks && (
           <section className="space-y-3">
-            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-gray-500 dark:text-gray-400">
+            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-muted">
               Note backlinks
             </div>
             {data?.backlinks.map((backlink) => (
               <button
                 key={backlink.id}
                 onClick={() => handleContentClick(backlink, "note")}
-                className="w-full rounded-lg border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/5 p-3 text-left transition-all hover:border-black/15 dark:hover:border-white/20 hover:bg-black/[0.05] dark:hover:bg-white/10 hover:shadow-sm"
+                className="w-full rounded-lg border border-black/10 dark:border-white/10 bg-wash-1 p-3 text-left transition-all hover:border-black/15 dark:hover:border-white/20 hover:bg-wash-1 hover:shadow-sm"
               >
                 <div className="mb-2 flex items-center gap-2">
-                  <ArrowLeft className="h-3.5 w-3.5 shrink-0 text-gray-600 dark:text-gray-400" />
-                  <div className="truncate text-sm font-medium text-gray-200">
+                  <ArrowLeft className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+                  <div className="truncate text-sm font-medium text-ink-muted">
                     {backlink.title}
                   </div>
                   {backlink.kind === "noteWindow" && (
-                    <span className="ml-auto shrink-0 rounded border border-black/10 dark:border-white/15 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                    <span className="ml-auto shrink-0 rounded border border-black/10 dark:border-white/15 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-ink-muted">
                       window
                     </span>
                   )}
                 </div>
                 {backlink.linkText && (
-                  <div className="mb-1 text-xs text-primary">
+                  <div className="mb-1 text-xs text-ink-accent">
                     “{backlink.linkText}”
                   </div>
                 )}
-                <div className="line-clamp-2 text-xs text-gray-600 dark:text-gray-400">
+                <div className="line-clamp-2 text-xs text-ink-muted">
                   {backlink.excerpt}
                 </div>
               </button>
@@ -241,7 +241,7 @@ export function BacklinksPanel({ contentId }: BacklinksPanelProps) {
 
         {hasResources && (
           <section className="space-y-3">
-            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-gray-500 dark:text-gray-400">
+            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-muted">
               Associated webpages
             </div>
             {data?.associatedWebResources.map((resource) => (
@@ -250,7 +250,7 @@ export function BacklinksPanel({ contentId }: BacklinksPanelProps) {
                 href={resource.canonicalUrl || resource.normalizedUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="block rounded-lg border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/5 p-3 text-left transition-all hover:border-black/15 dark:hover:border-white/20 hover:bg-black/[0.05] dark:hover:bg-white/10 hover:shadow-sm"
+                className="block rounded-lg border border-black/10 dark:border-white/10 bg-wash-1 p-3 text-left transition-all hover:border-black/15 dark:hover:border-white/20 hover:bg-wash-1 hover:shadow-sm"
               >
                 <div className="mb-2 flex items-center gap-2">
                   {resource.faviconUrl ? (
@@ -259,13 +259,13 @@ export function BacklinksPanel({ contentId }: BacklinksPanelProps) {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={resource.faviconUrl} alt="" className="h-4 w-4 rounded-sm" />
                   ) : (
-                    <ExternalLink className="h-4 w-4 shrink-0 text-gray-600 dark:text-gray-400" />
+                    <ExternalLink className="h-4 w-4 shrink-0 text-ink-muted" />
                   )}
-                  <div className="truncate text-sm font-medium text-gray-200">
+                  <div className="truncate text-sm font-medium text-ink-muted">
                     {resource.title || resource.sourceHostname || resource.normalizedUrl}
                   </div>
                 </div>
-                <div className="break-all text-xs text-gray-600 dark:text-gray-400">{resource.normalizedUrl}</div>
+                <div className="break-all text-xs text-ink-muted">{resource.normalizedUrl}</div>
               </a>
             ))}
           </section>
@@ -273,21 +273,21 @@ export function BacklinksPanel({ contentId }: BacklinksPanelProps) {
 
         {hasAssociatedContent && (
           <section className="space-y-3">
-            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-gray-500 dark:text-gray-400">
+            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-muted">
               Associated content
             </div>
             {data?.associatedContent.map((entry) => (
               <button
                 key={entry.id}
                 onClick={() => handleContentClick(entry.content)}
-                className="flex w-full items-center gap-3 rounded-lg border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/5 p-3 text-left transition-all hover:border-black/15 dark:hover:border-white/20 hover:bg-black/[0.05] dark:hover:bg-white/10 hover:shadow-sm"
+                className="flex w-full items-center gap-3 rounded-lg border border-black/10 dark:border-white/10 bg-wash-1 p-3 text-left transition-all hover:border-black/15 dark:hover:border-white/20 hover:bg-wash-1 hover:shadow-sm"
               >
-                <Link2 className="h-4 w-4 shrink-0 text-gray-600 dark:text-gray-400" />
+                <Link2 className="h-4 w-4 shrink-0 text-ink-muted" />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium text-gray-200">
+                  <div className="truncate text-sm font-medium text-ink-muted">
                     {entry.content.title}
                   </div>
-                  <div className="text-xs text-gray-500 dark:text-gray-400">
+                  <div className="text-xs text-ink-muted">
                     {entry.content.contentType}
                   </div>
                 </div>

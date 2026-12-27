@@ -150,10 +150,10 @@ export function PanelPageLinkButton({
         background: "transparent",
         cursor: busy ? "default" : "pointer",
         color: error
-          ? "var(--intent-danger, #e5695f)"
+          ? "var(--ink-danger)"
           : linked
-            ? "var(--gold-primary, #c8a04f)"
-            : "var(--text-secondary, #9a9a9a)",
+            ? "var(--ink-brand)"
+            : "var(--ink-muted)",
       }}
     >
       {busy ? (

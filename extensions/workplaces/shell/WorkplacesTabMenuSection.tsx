@@ -14,7 +14,7 @@ import { useTabMoveTargets } from "./use-tab-move-targets";
 import { WorkplaceTargetFlyout, type WorkplaceTarget } from "./WorkplaceTargetFlyout";
 
 const ROW_CLASS =
-  "flex w-full items-center gap-2 rounded px-2 py-1.5 text-left transition-colors hover:bg-black/5 dark:hover:bg-white/10";
+  "flex w-full items-center gap-2 rounded px-2 py-1.5 text-left transition-colors hover:bg-wash-1";
 
 /**
  * Moving a tab to a workplace is a DRAG: drop it on the workplaces control in
@@ -86,7 +86,7 @@ export function WorkplacesTabMenuSection({
   return (
     <>
       <div className="flex items-center gap-2 px-2 py-1">
-        <span className="min-w-0 flex-1 truncate text-xs text-gray-500">
+        <span className="min-w-0 flex-1 truncate text-xs text-ink-muted">
           {tab.title || "Untitled"}
         </span>
         {can.copyLink && (
@@ -94,7 +94,7 @@ export function WorkplacesTabMenuSection({
           type="button"
           title="Copy link"
           aria-label="Copy link"
-          className="shrink-0 rounded p-1 text-gray-500 transition-colors hover:bg-black/5 hover:text-gray-800 dark:hover:bg-white/10 dark:hover:text-gray-100"
+          className="shrink-0 rounded p-1 text-ink-muted transition-colors hover:bg-wash-1 hover:text-ink"
           onClick={() => {
             closeMenu();
             // Same dual-flavor payload as the file tree (owner spec
@@ -117,27 +117,27 @@ export function WorkplacesTabMenuSection({
         )}
       </div>
       {!touch && can.move ? (
-        <p className="px-2 pb-1.5 pt-0.5 text-[11px] leading-snug text-gray-500">
+        <p className="px-2 pb-1.5 pt-0.5 text-[11px] leading-snug text-ink-muted">
           Drag to a workspace to move · ⌥/Alt-drag duplicates · ⌘/Ctrl-click selects several
         </p>
       ) : null}
       {touch && can.move ? (
         <>
-          <div className="my-1 h-px bg-black/10 dark:bg-white/10" />
+          <div className="my-1 h-px bg-wash-1" />
           <button
             type="button"
-            className={`${ROW_CLASS} ${flyoutAnchor ? "bg-black/5 dark:bg-white/10" : ""}`}
+            className={`${ROW_CLASS} ${flyoutAnchor ? "bg-wash-1" : ""}`}
             aria-haspopup="menu"
             aria-expanded={flyoutAnchor !== null}
             onClick={(event) => setFlyoutAnchor(event.currentTarget)}
           >
             <span className="flex-1 truncate">Move to workspace</span>
-            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-gray-400" aria-hidden="true" />
+            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
           </button>
         </>
       ) : null}
       {!can.move && !can.copyLink ? (
-        <p className="px-2 pb-1.5 pt-1 text-[11px] leading-snug text-gray-500">
+        <p className="px-2 pb-1.5 pt-1 text-[11px] leading-snug text-ink-muted">
           This tab isn&apos;t a file: it can&apos;t be linked or moved as content.
         </p>
       ) : null}

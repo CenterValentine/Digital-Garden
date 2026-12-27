@@ -190,8 +190,8 @@ export function CopyMenuButton({ contentId, onCopyLink, disabled }: CopyMenuButt
         aria-haspopup={hasMenu ? "menu" : undefined}
         aria-expanded={hasMenu ? open : undefined}
         title={hasMenu ? "Copy… (hold to copy the link)" : "Copy link"}
-        className={`touch-callout-none flex shrink-0 select-none items-center gap-1.5 rounded-md px-1.5 py-1.5 text-sm font-medium transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${
-          lit ? "bg-muted text-foreground" : "text-muted-foreground"
+        className={`touch-callout-none flex shrink-0 select-none items-center gap-1.5 rounded-md px-1.5 py-1.5 text-sm font-medium transition-colors hover:bg-wash-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${
+          lit ? "bg-wash-2 text-ink" : "text-ink-muted"
         }`}
       >
         {armed ? <Link2 className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
@@ -204,7 +204,7 @@ export function CopyMenuButton({ contentId, onCopyLink, disabled }: CopyMenuButt
             aria-label="Copy"
             onKeyDown={handleMenuKeyDown}
             style={{ position: "fixed", top: menuPos.top, left: menuPos.left, width: MENU_WIDTH, zIndex: 9999 }}
-            className="overflow-hidden rounded-lg border border-border bg-popover p-1 shadow-lg"
+            className="overflow-hidden rounded-lg border border-border surface-overlay p-1 shadow-lg"
           >
             <button
               type="button"
@@ -213,9 +213,9 @@ export function CopyMenuButton({ contentId, onCopyLink, disabled }: CopyMenuButt
                 onCopyLink();
                 closeMenu();
               }}
-              className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+              className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm text-ink transition-colors hover:bg-wash-1 focus-visible:bg-wash-1 focus-visible:outline-none"
             >
-              <Link2 className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <Link2 className="h-4 w-4 shrink-0 text-ink-muted" />
               <span>Copy link</span>
             </button>
             <button
@@ -225,9 +225,9 @@ export function CopyMenuButton({ contentId, onCopyLink, disabled }: CopyMenuButt
                 void copyContentIds([copyableId]);
                 closeMenu();
               }}
-              className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+              className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm text-ink transition-colors hover:bg-wash-1 focus-visible:bg-wash-1 focus-visible:outline-none"
             >
-              <Hash className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <Hash className="h-4 w-4 shrink-0 text-ink-muted" />
               <span>Copy ID</span>
             </button>
           </div>,

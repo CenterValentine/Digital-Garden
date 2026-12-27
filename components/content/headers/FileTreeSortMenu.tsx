@@ -46,8 +46,8 @@ interface FileTreeSortMenuProps {
 }
 
 /** The light-gold tone a kept sort shows in (the header glyph, active items). */
-const KEPT_TONE = "text-gold-primary/75 hover:text-gold-primary";
-const ACTIVE_ITEM = "text-gold-primary [&>svg]:text-gold-primary";
+const KEPT_TONE = "text-ink-brand hover:text-ink-brand";
+const ACTIVE_ITEM = "text-ink-brand";
 
 /**
  * The header icon: the glyph of the sort the targeted folder keeps — its name
@@ -224,7 +224,7 @@ export function FileTreeSortMenu({ className }: FileTreeSortMenuProps) {
       </DropdownMenuTrigger>
       {/* No focus ring left on the icon afterwards. */}
       <DropdownMenuContent align="end" className="min-w-[12rem]" onCloseAutoFocus={(event) => event.preventDefault()}>
-        <DropdownMenuLabel className="max-w-[16rem] truncate text-xs font-medium text-muted-foreground">
+        <DropdownMenuLabel className="max-w-[16rem] truncate text-xs font-medium text-ink-muted">
           Sort {label}
         </DropdownMenuLabel>
         <DropdownMenuItem
@@ -263,7 +263,7 @@ export function FileTreeSortMenu({ className }: FileTreeSortMenuProps) {
         >
           {nameNext === "asc" ? <ArrowDownAZ /> : <ArrowDownZA />}
           Name
-          <span className={`ml-auto pl-4 text-xs ${kept?.name ? "" : "text-muted-foreground"}`}>
+          <span className={`ml-auto pl-4 text-xs ${kept?.name ? "" : "text-ink-muted"}`}>
             {nameNext === "asc" ? "A–Z" : "Z–A"}
           </span>
         </DropdownMenuItem>

@@ -205,7 +205,7 @@ export function FolderSearchFlyout({
       <div
         data-context-menu
         className={cn(
-          "flex w-72 flex-col overflow-hidden rounded-md border border-white/20 bg-white/95 shadow-lg backdrop-blur-sm dark:bg-gray-900/95",
+          "flex w-72 flex-col overflow-hidden rounded-md border border-white/20 surface-overlay shadow-lg backdrop-blur-sm",
           moving && "cursor-progress",
         )}
         style={{ maxHeight: `${position.maxHeight || 380}px` }}
@@ -218,9 +218,9 @@ export function FolderSearchFlyout({
               useFolderAssistantStore.getState().openDialog(selectedRef.current);
               onClose();
             }}
-            className="flex w-full items-center gap-2 border-b border-gray-200/60 px-2.5 py-2 text-left text-sm text-gray-900 transition-colors hover:bg-primary-fill/5 dark:border-gray-700/60 dark:text-gray-100"
+            className="flex w-full items-center gap-2 border-b border-gray-200/60 px-2.5 py-2 text-left text-sm text-ink transition-colors hover:bg-primary-fill/5 dark:border-gray-700/60"
           >
-            <Sparkles className="h-4 w-4 flex-shrink-0 text-primary" />
+            <Sparkles className="h-4 w-4 flex-shrink-0 text-ink-accent" />
             Folder assistant
           </button>
         )}
@@ -237,26 +237,26 @@ export function FolderSearchFlyout({
             }}
             onKeyDown={handleKeyDown}
             placeholder="Search folders…"
-            className="w-full rounded bg-gray-100 px-2 py-1 text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none dark:bg-white/10 dark:text-gray-100 dark:placeholder:text-gray-500"
+            className="w-full rounded bg-wash-1 px-2 py-1 text-xs text-ink placeholder:text-ink-muted focus:outline-none"
           />
         </div>
 
         {/* Results / recents */}
         <div className="min-h-0 flex-1 overflow-y-auto py-1">
           {showingRecents && recentAsResults.length > 0 && (
-            <div className="flex items-center gap-1 px-2.5 pb-0.5 pt-1 text-[10px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+            <div className="flex items-center gap-1 px-2.5 pb-0.5 pt-1 text-[10px] font-medium uppercase tracking-wide text-ink-muted">
               <Clock className="h-3 w-3" /> Recent
             </div>
           )}
 
           {loading && (
-            <div className="flex items-center gap-2 px-2.5 py-2 text-xs text-gray-500 dark:text-gray-400">
+            <div className="flex items-center gap-2 px-2.5 py-2 text-xs text-ink-muted">
               <Loader2 className="h-3.5 w-3.5 animate-spin" /> Searching…
             </div>
           )}
 
           {!loading && list.length === 0 && (
-            <div className="px-2.5 py-2 text-xs text-gray-500 dark:text-gray-400">
+            <div className="px-2.5 py-2 text-xs text-ink-muted">
               {showingRecents
                 ? "Type to search folders."
                 : "No matching folders."}
@@ -278,17 +278,17 @@ export function FolderSearchFlyout({
               )}
             >
               {movingId === folder.id ? (
-                <Loader2 className="mt-0.5 h-4 w-4 flex-shrink-0 animate-spin text-primary" />
+                <Loader2 className="mt-0.5 h-4 w-4 flex-shrink-0 animate-spin text-ink-accent" />
               ) : (
-                <FolderInput className="mt-0.5 h-4 w-4 flex-shrink-0 text-gray-500 dark:text-gray-400" />
+                <FolderInput className="mt-0.5 h-4 w-4 flex-shrink-0 text-ink-muted" />
               )}
               <span className="flex min-w-0 flex-col">
                 {folder.parentPath.length > 0 && (
-                  <span className="truncate text-[10px] text-gray-400 dark:text-gray-500">
+                  <span className="truncate text-[10px] text-ink-muted">
                     {folder.parentPath.join(" / ")}
                   </span>
                 )}
-                <span className="truncate text-sm text-gray-900 dark:text-gray-100">
+                <span className="truncate text-sm text-ink">
                   {folder.title}
                 </span>
               </span>
