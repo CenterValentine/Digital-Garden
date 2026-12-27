@@ -150,3 +150,20 @@ No stranded articles, so the bug PR #392 fixed left nothing to repair. No redire
 **Mock's answer, awaiting reaction:** one tree plus one path field, both read from a single value (`plan()` in the mock). The new section or article is drawn in the tree where it will land. A typed path that already exists means "inside it", not an error. Missing sections in a typed path are created and named in a note. A pasted link loses its domain. The same control is used to publish, add a section, and move or rename one.
 
 **NN/g:** no published guideline found for nested pickers. Forgiving input and tidying while typing are supported (articles: slips, date-input, 4-principles-reduce-cognitive-load). The tree is our own judgement.
+
+### Third mock review (2026-12-27)
+
+**Decided by the owner**
+- The path map is the winning design. It stands on its own as a preview, never boxed as a form field.
+- An unknown middle part of a path offers to change the section that owns it.
+- Pages carry more than a name and description: free attributes, edited as a form or as JSON, compact and in their own space beside the settings panel.
+- A section and a published article can't share an address. Drafts are checked against what is live when they publish.
+- "NN/g approved" means borrowing its judgement, not a literal approval.
+
+**Mock's answers, awaiting reaction**
+- Selecting a site, section or article turns the main area into its map plus Details; name, description and path stay in the right sidebar (no second side panel).
+- Author and tags show on the page and the cover on shared links; other attributes stay hidden from visitors.
+- Drafts don't reserve a name. A clash offers the next free name. Same name in different sections is fine.
+
+**Gap in the shipped app:** `addressConflict` compares articles with articles and `sectionAt` compares sections with sections. Nothing compares the two, and `resolvePublicPage` serves a nested published article before a section, so an article can hide a section's page. `addressConflict` also counts drafts and deleted articles, which differs from the rule above, and `@@unique([pathId, slug])` enforces it: letting drafts share a name needs a migration.
+**Schema:** neither `PublicPath` nor `Tenant` has a JSON column for attributes; articles have `PublicItemRevision.metadataSnapshot`. Needs a migration.
