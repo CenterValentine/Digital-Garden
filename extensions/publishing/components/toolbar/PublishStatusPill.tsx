@@ -43,7 +43,7 @@ export function PublishStatusPill({ contentId }: PublishStatusPillProps) {
   if (linkedItems.length === 0) {
     return (
       <div
-        className="flex shrink-0 items-center rounded-md px-1.5 py-1 text-muted-foreground"
+        className="flex shrink-0 items-center rounded-md px-1.5 py-1 text-ink-muted"
         title="Not published"
         aria-label="Not published"
       >
@@ -72,7 +72,7 @@ export function PublishStatusPill({ contentId }: PublishStatusPillProps) {
       className={cn(
         "flex shrink-0 items-center rounded-md px-1.5 py-1",
         "border border-transparent transition-colors",
-        "hover:bg-muted/60 cursor-default"
+        "hover:bg-wash-1 cursor-default"
       )}
       title={tooltip}
       aria-label={tooltip}

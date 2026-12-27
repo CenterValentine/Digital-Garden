@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { Globe, OctagonAlert, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
-import { cn } from "@/lib/core/utils";
 import { usePublishStore } from "../../state/publish-store";
 import { displayAddress, publishItem } from "../../lib/client-api";
+import { primaryBtn, secondaryBtn } from "../form-styles";
 import { PublishingDialog } from "./PublishingDialog";
 
 interface ValidationIssue {
@@ -63,15 +63,15 @@ export function PrePublishDialog({ onRefresh }: { onRefresh: () => void }) {
       title={isBlocked ? "Cannot publish" : "Publish with warnings"}
       titleIcon={
         isBlocked ? (
-          <OctagonAlert className="w-4 h-4 text-rose-500" />
+          <OctagonAlert className="w-4 h-4 text-ink-danger" />
         ) : (
-          <TriangleAlert className="w-4 h-4 text-amber-400" />
+          <TriangleAlert className="w-4 h-4 text-ink-brand" />
         )
       }
       onClose={closePrePublishDialog}
     >
       <div className="px-4 py-3">
-          <p className="text-xs text-white/50 mb-3">
+          <p className="text-xs text-ink-muted mb-3">
             {isBlocked
               ? "Fix this, then choose Publish now in the Publish tab."
               : "This item has warnings. You can still publish, but consider fixing these first."}
@@ -82,13 +82,13 @@ export function PrePublishDialog({ onRefresh }: { onRefresh: () => void }) {
               {issues.map((issue, i) => (
                 <li key={i} className="flex items-start gap-2">
                   {issue.severity === "error" ? (
-                    <OctagonAlert className="w-3 h-3 mt-0.5 shrink-0 text-rose-500" />
+                    <OctagonAlert className="w-3 h-3 mt-0.5 shrink-0 text-ink-danger" />
                   ) : (
-                    <TriangleAlert className="w-3 h-3 mt-0.5 shrink-0 text-amber-400" />
+                    <TriangleAlert className="w-3 h-3 mt-0.5 shrink-0 text-ink-brand" />
                   )}
-                  <span className="text-xs text-white/70">
+                  <span className="text-xs text-ink">
                     {issue.field && (
-                      <span className="text-white/40 mr-1">{issue.field}:</span>
+                      <span className="text-ink-muted mr-1">{issue.field}:</span>
                     )}
                     {issue.message}
                   </span>
@@ -96,17 +96,17 @@ export function PrePublishDialog({ onRefresh }: { onRefresh: () => void }) {
               ))}
             </ul>
           ) : (
-            <p className="text-xs text-white/30 italic">No details available.</p>
+            <p className="text-xs text-ink-muted italic">No details available.</p>
           )}
 
           {/* Destination indicator. Always shown — reinforces *where* the
               publish lands, especially valuable for multi-site users.
               The tenant is fixed at PublicItem creation (1:1 model). */}
           {item.publicUrl && (
-            <div className="mt-4 pt-3 border-t border-white/5 flex items-center gap-2 text-xs">
-              <Globe className="w-3 h-3 text-white/30" />
-              <span className="text-white/40">Publishing to</span>
-              <span className="break-all font-mono text-white/70">
+            <div className="mt-4 pt-3 border-t border-(--edge) flex items-center gap-2 text-xs">
+              <Globe className="w-3 h-3 text-ink-muted" />
+              <span className="text-ink-muted">Publishing to</span>
+              <span className="break-all font-mono text-ink">
                 {displayAddress(item.publicUrl)}
               </span>
             </div>
@@ -117,7 +117,7 @@ export function PrePublishDialog({ onRefresh }: { onRefresh: () => void }) {
         <div className="flex items-center justify-end gap-2 px-4 pb-4 pt-2">
           <button
             onClick={closePrePublishDialog}
-            className="px-3 py-1.5 rounded-md text-xs text-white/50 hover:text-white/80 transition-colors"
+            className={secondaryBtn}
           >
             {isBlocked ? "Close" : "Cancel"}
           </button>
@@ -125,11 +125,7 @@ export function PrePublishDialog({ onRefresh }: { onRefresh: () => void }) {
             <button
               onClick={handlePublishAnyway}
               disabled={isPublishing}
-              className={cn(
-                "px-3 py-1.5 rounded-md text-xs font-medium transition-colors",
-                "bg-amber-500/20 text-amber-300 hover:bg-amber-500/30",
-                "disabled:opacity-40 disabled:cursor-not-allowed"
-              )}
+              className={primaryBtn}
             >
               {isPublishing ? "Publishing…" : "Publish anyway"}
             </button>

@@ -5,11 +5,11 @@ export const fieldCls =
 export const helpCls = "mt-1 text-xs text-ink-muted";
 export const errorCls = "mt-1 text-xs text-ink-danger";
 export const secondaryBtn =
-  "inline-flex items-center justify-center gap-1.5 rounded-md border border-(--edge) px-3 py-1.5 text-sm text-ink hover:bg-wash-1 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-1.5 rounded-md border border-(--edge) px-3 py-1.5 text-sm text-ink hover:bg-wash-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
 export const primaryBtn =
-  "inline-flex items-center justify-center gap-1.5 rounded-md bg-primary-fill px-3 py-1.5 text-sm font-medium text-primary-foreground hover:brightness-90 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-1.5 rounded-md bg-primary-fill px-3 py-1.5 text-sm font-medium text-primary-foreground hover:brightness-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
 export const dangerBtn =
-  "inline-flex items-center justify-center gap-1.5 rounded-md bg-destructive-fill px-3 py-1.5 text-sm font-medium text-destructive-foreground hover:brightness-90 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-1.5 rounded-md bg-destructive-fill px-3 py-1.5 text-sm font-medium text-destructive-foreground hover:brightness-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
 /** A text button inside a message: "Use /soil-2 instead". */
 export const linkBtn =
   "rounded text-left text-xs font-medium text-ink-accent underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring";

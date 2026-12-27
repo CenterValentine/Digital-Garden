@@ -70,11 +70,11 @@ export function PublishingPathContextMenu({
     <div
       ref={menuRef}
       data-context-menu
-      className="fixed z-[200] min-w-[200px] rounded-md border border-white/20 bg-white/95 shadow-lg backdrop-blur-sm dark:bg-gray-900/95 overflow-hidden"
+      className="fixed z-[200] min-w-[200px] rounded-md border border-(--edge) surface-overlay shadow-lg overflow-hidden"
       style={{ left: adjustedPos.x, top: adjustedPos.y }}
     >
       {/* Path label (subtle title on top, matches file-tree section-label vibe) */}
-      <div className="px-2.5 pt-1.5 pb-1 text-[10px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 truncate border-b border-gray-200/60 dark:border-gray-700/60">
+      <div className="px-2.5 pt-1.5 pb-1 text-[10px] font-medium uppercase tracking-wide text-ink-muted truncate border-b border-(--edge)">
         {section.title}
       </div>
 
@@ -126,7 +126,7 @@ function MenuItem({
     <button
       type="button"
       onClick={onClick}
-      className="w-full flex items-center gap-2 px-2.5 py-1 text-left text-sm rounded-sm transition-colors text-gray-900 hover:bg-primary-fill/10 hover:text-primary dark:text-gray-100"
+      className="w-full flex items-center gap-2 px-2.5 py-1 text-left text-sm rounded-sm transition-colors text-ink hover:bg-primary-fill/10 hover:text-ink-accent"
     >
       <span className="shrink-0 text-current opacity-70">{icon}</span>
       <span className="truncate">{children}</span>

@@ -46,6 +46,7 @@ import {
   updatePublicItem,
 } from "../../lib/client-api";
 import type { PublishItemSummary } from "../../state/publish-store";
+import { dangerBtn, fieldCls, helpCls, labelCls, primaryBtn, secondaryBtn } from "../form-styles";
 import { MoveArticleDialog } from "../dialogs/MoveArticleDialog";
 
 interface PublishItemMenuProps {
@@ -71,7 +72,7 @@ export function PublishItemMenu({ item, onRefresh }: PublishItemMenuProps) {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
-            className="opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded text-gray-300 dark:text-gray-500 hover:text-gray-500 dark:hover:text-gray-300"
+            className="opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded text-ink-muted hover:text-ink"
             title="More options"
           >
             <MoreHorizontal className="w-3.5 h-3.5" />
@@ -79,43 +80,43 @@ export function PublishItemMenu({ item, onRefresh }: PublishItemMenuProps) {
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="end"
-          className="min-w-[200px] rounded-md border border-white/20 bg-white/95 shadow-lg backdrop-blur-sm dark:bg-gray-900/95 p-1"
+          className="min-w-[200px] rounded-md border border-(--edge) surface-overlay shadow-lg p-1"
         >
           <DropdownMenuItem
             onSelect={() => handleCopyUrl(item)}
-            className="flex items-center gap-2 px-2.5 py-1 text-sm rounded-sm text-gray-900 dark:text-gray-100 hover:bg-primary-fill/10 hover:text-primary focus:bg-primary-fill/10 focus:text-primary cursor-pointer"
+            className="flex items-center gap-2 px-2.5 py-1 text-sm rounded-sm text-ink hover:bg-primary-fill/10 hover:text-ink-accent focus:bg-primary-fill/10 focus:text-ink-accent cursor-pointer"
           >
             <LinkIcon className="h-4 w-4 shrink-0 opacity-70" />
             <span className="truncate">Copy public URL</span>
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => setDialog("edit")}
-            className="flex items-center gap-2 px-2.5 py-1 text-sm rounded-sm text-gray-900 dark:text-gray-100 hover:bg-primary-fill/10 hover:text-primary focus:bg-primary-fill/10 focus:text-primary cursor-pointer"
+            className="flex items-center gap-2 px-2.5 py-1 text-sm rounded-sm text-ink hover:bg-primary-fill/10 hover:text-ink-accent focus:bg-primary-fill/10 focus:text-ink-accent cursor-pointer"
           >
             <Pencil className="h-4 w-4 shrink-0 opacity-70" />
             <span className="truncate">Edit title &amp; slug</span>
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => setDialog("move")}
-            className="flex items-center gap-2 px-2.5 py-1 text-sm rounded-sm text-gray-900 dark:text-gray-100 hover:bg-primary-fill/10 hover:text-primary focus:bg-primary-fill/10 focus:text-primary cursor-pointer"
+            className="flex items-center gap-2 px-2.5 py-1 text-sm rounded-sm text-ink hover:bg-primary-fill/10 hover:text-ink-accent focus:bg-primary-fill/10 focus:text-ink-accent cursor-pointer"
           >
             <FolderInput className="h-4 w-4 shrink-0 opacity-70" />
             <span className="truncate">Move to another section</span>
           </DropdownMenuItem>
-          <DropdownMenuSeparator className="my-1 mx-1 h-px bg-gray-200 dark:bg-gray-700" />
+          <DropdownMenuSeparator className="my-1 mx-1 h-px bg-wash-2" />
           <DropdownMenuItem
             onSelect={() => setDialog("archive")}
-            className="flex items-center gap-2 px-2.5 py-1 text-sm rounded-sm text-gray-900 dark:text-gray-100 hover:bg-primary-fill/10 hover:text-primary focus:bg-primary-fill/10 focus:text-primary cursor-pointer"
+            className="flex items-center gap-2 px-2.5 py-1 text-sm rounded-sm text-ink hover:bg-primary-fill/10 hover:text-ink-accent focus:bg-primary-fill/10 focus:text-ink-accent cursor-pointer"
           >
             <Archive className="h-4 w-4 shrink-0 opacity-70" />
             <span className="truncate">Archive</span>
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => setDialog("delete")}
-            className="flex items-center gap-2 px-2.5 py-1 text-sm rounded-sm text-gray-900 dark:text-gray-100 hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400 focus:bg-red-500/10 focus:text-red-600 dark:focus:text-red-400 cursor-pointer"
+            className="flex items-center gap-2 px-2.5 py-1 text-sm rounded-sm text-ink hover:bg-destructive-fill/10 hover:text-ink-danger focus:bg-destructive-fill/10 focus:text-ink-danger cursor-pointer"
           >
             <Trash2 className="h-4 w-4 shrink-0 opacity-70" />
-            <span className="truncate text-red-600 dark:text-red-400">Delete permanently</span>
+            <span className="truncate text-ink-danger">Delete permanently</span>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -251,7 +252,7 @@ function EditMetadataDialog({
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
+      <DialogContent className="surface-overlay">
         <DialogHeader>
           <DialogTitle>Edit publication</DialogTitle>
           <DialogDescription>
@@ -261,7 +262,7 @@ function EditMetadataDialog({
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium mb-1">
+            <label className={labelCls}>
               Public title
             </label>
             <input
@@ -269,20 +270,20 @@ function EditMetadataDialog({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Defaults to the content note's title"
-              className="w-full rounded-md border border-gray-200 dark:border-white/10 bg-white dark:bg-white/5 px-3 py-2 text-sm"
+              className={fieldCls}
             />
           </div>
           <div>
-            <label className="block text-xs font-medium mb-1">End of the address</label>
+            <label className={labelCls}>End of the address</label>
             <input
               type="text"
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
               required
               pattern="^[a-z0-9][a-z0-9-]*[a-z0-9]$|^[a-z0-9]$"
-              className="w-full rounded-md border border-gray-200 dark:border-white/10 bg-white dark:bg-white/5 px-3 py-2 text-sm font-mono"
+              className={`${fieldCls} font-mono`}
             />
-            <p className="text-[11px] text-gray-500 mt-1">
+            <p className={helpCls}>
               Lowercase letters, numbers, hyphens. No leading/trailing hyphen.
             </p>
           </div>
@@ -290,14 +291,14 @@ function EditMetadataDialog({
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 rounded-md text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5"
+              className={secondaryBtn}
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!hasChanges || !valid || submitting}
-              className="px-3 py-1.5 rounded-md text-sm font-medium bg-sky-600 text-white hover:bg-sky-500 disabled:opacity-40 disabled:cursor-not-allowed"
+              className={primaryBtn}
             >
               {submitting ? "Saving…" : "Save"}
             </button>
@@ -340,7 +341,7 @@ function ConfirmDialog({
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
+      <DialogContent className="surface-overlay">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{body}</DialogDescription>
@@ -349,7 +350,7 @@ function ConfirmDialog({
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 rounded-md text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5"
+            className={secondaryBtn}
           >
             Cancel
           </button>
@@ -357,11 +358,7 @@ function ConfirmDialog({
             type="button"
             onClick={handleConfirm}
             disabled={submitting}
-            className={
-              destructive
-                ? "px-3 py-1.5 rounded-md text-sm font-medium bg-red-600 text-white hover:bg-red-500 disabled:opacity-40"
-                : "px-3 py-1.5 rounded-md text-sm font-medium bg-sky-600 text-white hover:bg-sky-500 disabled:opacity-40"
-            }
+            className={destructive ? dangerBtn : primaryBtn}
           >
             {submitting ? "Working…" : confirmLabel}
           </button>

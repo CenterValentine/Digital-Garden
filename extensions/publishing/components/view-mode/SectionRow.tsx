@@ -14,7 +14,8 @@ import { openSectionDetails } from "../sidebar/SectionDetails";
 import { PublishingPathContextMenu } from "./PublishingPathContextMenu";
 
 const rowCls = "mx-1 flex items-center gap-1 rounded-sm pr-2 text-xs";
-const hoverCls = "hover:bg-gray-100 dark:hover:bg-white/10";
+const hoverCls = "hover:bg-wash-1";
+const focusCls = "focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 const indent = (depth: number) => ({ paddingLeft: `${0.25 + depth * 0.75}rem` });
 
 interface SectionRowProps {
@@ -33,7 +34,7 @@ export function SectionRow({ site, section, depth }: SectionRowProps) {
   return (
     <li>
       <div
-        className={cn(rowCls, hoverCls, selected && "bg-gray-200 dark:bg-white/15")}
+        className={cn(rowCls, hoverCls, selected && "surface-selected")}
         style={indent(depth)}
         onContextMenu={(e) => {
           e.preventDefault();
@@ -42,7 +43,7 @@ export function SectionRow({ site, section, depth }: SectionRowProps) {
       >
         <button
           type="button"
-          className={cn("shrink-0 rounded p-1 text-gray-600 dark:text-gray-300", !hasContents && "invisible")}
+          className={cn("shrink-0 rounded p-1 text-ink-muted", focusCls, !hasContents && "invisible")}
           aria-expanded={expanded}
           aria-label={`${expanded ? "Collapse" : "Expand"} ${section.title}`}
           onClick={() => setPathExpanded(section.id, !expanded)}
@@ -51,7 +52,7 @@ export function SectionRow({ site, section, depth }: SectionRowProps) {
         </button>
         <button
           type="button"
-          className="min-w-0 flex-1 py-1 text-left"
+          className={cn("min-w-0 flex-1 rounded-sm py-1 text-left", focusCls)}
           aria-current={selected || undefined}
           onClick={() => {
             if (hasContents) setPathExpanded(section.id, true);
@@ -59,10 +60,10 @@ export function SectionRow({ site, section, depth }: SectionRowProps) {
           }}
         >
           <span className="flex items-baseline gap-1.5">
-            <span className="truncate font-medium text-gray-900 dark:text-gray-100">{section.title}</span>
-            <span className="truncate font-mono text-[11px] text-gray-600 dark:text-gray-300">/{section.slug}</span>
+            <span className="truncate font-medium text-ink">{section.title}</span>
+            <span className="truncate font-mono text-[11px] text-ink-muted">/{section.slug}</span>
           </span>
-          <span className="block truncate text-[11px] text-gray-600 dark:text-gray-300">{summarize(section)}</span>
+          <span className="block truncate text-[11px] text-ink-muted">{summarize(section)}</span>
         </button>
       </div>
       {menu && (
@@ -86,10 +87,10 @@ function ArticleRow({ article, depth }: { article: SiteMapArticle; depth: number
   const live = article.state === "published";
   const [status, color] =
     article.publicUrl === null
-      ? ["Not reachable", "text-amber-800 dark:text-amber-300"]
+      ? ["Not reachable", "text-ink-brand"]
       : [
           PUBLISH_STATE_ICON[article.state].label,
-          live ? "text-emerald-800 dark:text-emerald-300" : "text-gray-600 dark:text-gray-300",
+          live ? "text-ink-accent" : "text-ink-muted",
         ];
 
   function open() {
@@ -111,11 +112,11 @@ function ArticleRow({ article, depth }: { article: SiteMapArticle; depth: number
       <button
         type="button"
         onClick={open}
-        className={cn(rowCls, hoverCls, "w-[calc(100%-0.5rem)] py-1 text-left")}
+        className={cn(rowCls, hoverCls, focusCls, "w-[calc(100%-0.5rem)] py-1 text-left")}
         style={{ paddingLeft: `${1.75 + (depth - 1) * 0.75}rem` }}
         title="Open the note"
       >
-        <span className="min-w-0 flex-1 truncate text-gray-900 dark:text-gray-100">{article.title}</span>
+        <span className="min-w-0 flex-1 truncate text-ink">{article.title}</span>
         <span className={cn("flex shrink-0 items-center gap-1 text-[11px]", color)}>
           <span
             className={cn("h-1.5 w-1.5 rounded-full border border-current", live && "bg-current")}

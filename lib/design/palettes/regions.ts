@@ -94,12 +94,22 @@ export const MIGRATED_REGIONS: readonly string[] = [
   "extensions/workplaces/shell/WorkplacesShellNavigationControls.tsx",
   "extensions/workplaces/client.tsx",
   "extensions/workplaces/shell/WorkplacesShellController.tsx",
-  // Publishing: forms and the Location map
+  // Publishing: the panel, the Publish tab, forms and the Location map
   "extensions/publishing/components/dialogs/CreatePublicPathDialog.tsx",
   "extensions/publishing/components/dialogs/MoveArticleDialog.tsx",
+  "extensions/publishing/components/dialogs/PrePublishDialog.tsx",
   "extensions/publishing/components/dialogs/PublishDialog.tsx",
+  "extensions/publishing/components/dialogs/PublishingDialog.tsx",
   "extensions/publishing/components/form-styles.ts",
+  "extensions/publishing/components/icons/state-icon-map.ts",
   "extensions/publishing/components/location/LocationMap.tsx",
   "extensions/publishing/components/location/PathField.tsx",
+  "extensions/publishing/components/sidebar/PublishItemMenu.tsx",
+  "extensions/publishing/components/sidebar/PublishItemRow.tsx",
+  "extensions/publishing/components/sidebar/PublishTab.tsx",
   "extensions/publishing/components/sidebar/SectionDetails.tsx",
+  "extensions/publishing/components/toolbar/PublishStatusPill.tsx",
+  "extensions/publishing/components/view-mode/PublishingPathContextMenu.tsx",
+  "extensions/publishing/components/view-mode/PublishingViewMode.tsx",
+  "extensions/publishing/components/view-mode/SectionRow.tsx",
 ];
