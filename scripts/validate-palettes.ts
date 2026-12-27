@@ -46,7 +46,7 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import vm from "node:vm";
 import { join, resolve } from "node:path";
 import { DEFAULT_PALETTE_ID, PALETTES } from "../lib/design/palettes";
-import type { Palette } from "../lib/design/palettes";
+import type { Palette, PaletteVars } from "../lib/design/palettes";
 import { over, parseColor, scorePair, wcagRatio } from "../lib/design/palettes/contrast";
 import type { Rgb } from "../lib/design/palettes/contrast";
 import { RAMP_FILL_PAIRS, RAMP_TEXT_PAIRS, TEXT_PAIRS } from "../lib/design/palettes/pairs";
