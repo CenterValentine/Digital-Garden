@@ -1,10 +1,11 @@
 import { classic } from "./classic";
+import { thinketh } from "./thinketh";
 import type { Palette } from "./types";
 
 export type { Palette, PaletteVars } from "./types";
 
 /** Order is the order shown in Settings → Appearance. */
-export const PALETTES: Palette[] = [classic];
+export const PALETTES: Palette[] = [classic, thinketh];
 
 /** Used when `data-palette` is absent or names a palette that no longer exists. */
 export const DEFAULT_PALETTE_ID = "classic";
