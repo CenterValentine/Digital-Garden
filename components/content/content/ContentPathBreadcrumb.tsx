@@ -278,7 +278,7 @@ export function ContentPathBreadcrumb({
           // No per-crumb width cap (owner, 2026-10-08): the row folds
           // middle crumbs into "…" and then shrinks the survivors, so a cap
           // only cut names short while the line had room for them.
-          "truncate rounded px-1 py-0.5 transition-colors hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+          "truncate rounded px-1 py-0.5 transition-colors hover:bg-wash-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
           // While measuring, crumbs hold their natural width so overflow is
           // detectable; once fully folded they share the remaining space,
           // root yielding first (higher shrink factor) so the current item
@@ -317,8 +317,8 @@ export function ContentPathBreadcrumb({
             aria-label={`Show ${hiddenRun.length} hidden folder${hiddenRun.length === 1 ? "" : "s"}`}
             title={hiddenRun.map((crumb) => crumb.title).join(" › ")}
             className={cn(
-              "shrink-0 rounded px-1 py-0.5 transition-colors hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-              overflowOpen && "bg-muted text-ink",
+              "shrink-0 rounded px-1 py-0.5 transition-colors hover:bg-wash-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              overflowOpen && "bg-wash-2 text-ink",
             )}
           >
             <Ellipsis className="h-3 w-3" />

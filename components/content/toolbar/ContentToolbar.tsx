@@ -278,9 +278,9 @@ export function ContentToolbar({ contentId: contentIdProp, inline = false }: Con
             aria-pressed={isToggle ? tool.isActive : undefined}
             className={`flex shrink-0 items-center gap-1.5 rounded-md ${
               isIconOnly ? "px-1.5 py-1.5" : "px-2.5 py-1.5"
-            } text-sm font-medium transition-colors hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${
+            } text-sm font-medium transition-colors hover:bg-wash-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${
               isToggle && tool.isActive
-                ? "bg-muted text-ink"
+                ? "bg-wash-2 text-ink"
                 : "text-ink-muted"
             }`}
             title={label}
@@ -295,7 +295,7 @@ export function ContentToolbar({ contentId: contentIdProp, inline = false }: Con
       {showStudio && (
         <button
           onClick={openStudio}
-          className="flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:bg-wash-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           title="Open Folder Studio"
           type="button"
         >
@@ -306,7 +306,7 @@ export function ContentToolbar({ contentId: contentIdProp, inline = false }: Con
       {showSpeedRead && (
         <button
           onClick={openSpeedReader}
-          className="flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:bg-wash-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           title="Speed Read"
           type="button"
         >
@@ -316,7 +316,7 @@ export function ContentToolbar({ contentId: contentIdProp, inline = false }: Con
       {showFullscreen && (
         <button
           onClick={() => (fullscreen ? exitFullscreen() : sourceContentId && enterFullscreen(sourceContentId))}
-          className="flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:bg-wash-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           title={fullscreen ? "Exit full screen (Esc)" : "Full screen"}
           aria-pressed={fullscreen}
           type="button"
@@ -338,7 +338,7 @@ export function ContentToolbar({ contentId: contentIdProp, inline = false }: Con
             disabled={tool.isDisabled}
             className={`flex shrink-0 items-center gap-1.5 rounded-md ${
               isIconOnly ? "px-1.5 py-1.5" : "px-2.5 py-1.5"
-            } text-sm font-medium text-ink-muted transition-colors hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50`}
+            } text-sm font-medium text-ink-muted transition-colors hover:bg-wash-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50`}
             title={tool.definition.label}
             type="button"
           >
@@ -350,7 +350,7 @@ export function ContentToolbar({ contentId: contentIdProp, inline = false }: Con
       {visibleSourceFlashcardCount > 0 ? (
         <button
           onClick={openSourceFlashcards}
-          className="flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:bg-wash-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           title={`View ${visibleSourceFlashcardCount} attached flashcard${
             visibleSourceFlashcardCount === 1 ? "" : "s"
           }`}

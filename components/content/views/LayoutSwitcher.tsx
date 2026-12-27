@@ -66,7 +66,7 @@ function Strip({
     <div
       role="radiogroup"
       aria-label="Layout"
-      className="flex items-center gap-1 rounded-md border border-border bg-muted/50 p-1"
+      className="flex items-center gap-1 rounded-md border border-border bg-wash-1 p-1"
     >
       {options.map((kind) => {
         const { label, Icon } = LAYOUT_META[kind];
@@ -84,7 +84,7 @@ function Strip({
             className={`rounded p-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
               on
                 ? "bg-primary-fill/20 text-ink-accent"
-                : "text-ink-muted hover:bg-muted hover:text-ink"
+                : "text-ink-muted hover:bg-wash-1 hover:text-ink"
             }`}
             title={reason ?? `${label} view`}
           >
@@ -135,15 +135,15 @@ export function LayoutSwitcher({
         onClick={() => setOpen((v) => !v)}
         className={`flex items-center gap-0.5 rounded p-1.5 transition-colors ${
           open
-            ? "bg-muted text-ink"
-            : "text-ink-muted hover:bg-muted hover:text-ink"
+            ? "bg-wash-2 text-ink"
+            : "text-ink-muted hover:bg-wash-1 hover:text-ink"
         }`}
       >
         <ActiveIcon className="h-4 w-4" />
         <ChevronDown className="h-3 w-3" />
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-1 flex max-h-[70vh] flex-col rounded-md border border-border bg-background shadow-lg">
+        <div className="absolute right-0 top-full z-50 mt-1 flex max-h-[70vh] flex-col rounded-md border border-border surface-overlay shadow-lg">
           <Strip
             options={options}
             active={active}

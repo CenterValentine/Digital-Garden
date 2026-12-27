@@ -621,7 +621,7 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
   // targets too.
   const promotedRowBanner = promotedFromRow ? (
     <>
-      <div className="flex items-center gap-2 border-b border-border/60 bg-muted/30 px-4 py-1.5 text-xs text-ink-muted">
+      <div className="flex items-center gap-2 border-b border-border/60 bg-wash-1 px-4 py-1.5 text-xs text-ink-muted">
         <span>Row of</span>
         <button
           type="button"
@@ -2906,7 +2906,7 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
             <button
               type="button"
               onClick={() => closeContentTabs([selectedContentId])}
-              className="mt-3 rounded border border-border px-3 py-1 text-xs hover:bg-muted"
+              className="mt-3 rounded border border-border px-3 py-1 text-xs hover:bg-wash-1"
             >
               Close tab
             </button>
@@ -3303,7 +3303,7 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
     >
       <div
         className={`flex min-h-0 flex-col overflow-hidden ${
-          contentFullscreen ? "fixed inset-y-0 right-0 z-[200] bg-background" : "h-full"
+          contentFullscreen ? "fixed inset-y-0 right-0 z-[200] surface-base" : "h-full"
         }`}
         // Full screen stops at the collapsed left rail (48px) so it never
         // covers it; the expanded sidebar (and the right panel) may overlap.
@@ -3471,16 +3471,16 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
               <label className="text-sm font-medium" htmlFor={`share-email-${paneId}`}>
                 Collaborator emails
               </label>
-              <div className="flex min-h-10 flex-wrap items-center gap-2 rounded-md border border-input bg-background px-2 py-1 shadow-sm focus-within:ring-1 focus-within:ring-ring">
+              <div className="flex min-h-10 flex-wrap items-center gap-2 rounded-md border border-input surface-base px-2 py-1 shadow-sm focus-within:ring-1 focus-within:ring-ring">
                 {shareEmails.map((email) => (
                   <span
                     key={email}
-                    className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-1 text-xs text-ink-muted"
+                    className="inline-flex items-center gap-1 rounded-full bg-wash-2 px-2 py-1 text-xs text-ink-muted"
                   >
                     {email}
                     <button
                       type="button"
-                      className="rounded-full px-1 text-ink-muted hover:bg-background hover:text-ink"
+                      className="rounded-full px-1 text-ink-muted hover:bg-wash-1 hover:text-ink"
                       onClick={() => removeShareEmailEntry(email)}
                       aria-label={`Remove ${email}`}
                     >
@@ -3528,7 +3528,7 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
                 onChange={(event) =>
                   setShareAccessLevel(event.target.value === "edit" ? "edit" : "view")
                 }
-                className="h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                className="h-9 w-full rounded-md border border-input surface-base px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
               >
                 <option value="view">View only</option>
                 <option value="edit">Can edit</option>

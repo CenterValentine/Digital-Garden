@@ -241,7 +241,7 @@ function TabPresenceDiscs({
                 initials
               )}
             </div>
-            <div className="pointer-events-none absolute left-1/2 top-7 z-50 w-44 -translate-x-1/2 rounded-md border border-border bg-popover px-2 py-1.5 text-xs text-ink opacity-0 shadow-md transition-opacity delay-300 group-hover/card:opacity-100">
+            <div className="pointer-events-none absolute left-1/2 top-7 z-50 w-44 -translate-x-1/2 rounded-md border border-border surface-overlay px-2 py-1.5 text-xs text-ink opacity-0 shadow-md transition-opacity delay-300 group-hover/card:opacity-100">
               <p className="truncate font-medium">{group.displayName}</p>
               {group.isAnonymous ? (
                 <p className="text-ink-muted">Public viewer</p>
@@ -273,7 +273,7 @@ function TabPresenceDiscs({
           >
             AI
           </div>
-          <div className="pointer-events-none absolute left-1/2 top-7 z-50 w-48 -translate-x-1/2 rounded-md border border-border bg-popover px-2 py-1.5 text-xs text-ink opacity-0 shadow-md transition-opacity delay-300 group-hover/card:opacity-100">
+          <div className="pointer-events-none absolute left-1/2 top-7 z-50 w-48 -translate-x-1/2 rounded-md border border-border surface-overlay px-2 py-1.5 text-xs text-ink opacity-0 shadow-md transition-opacity delay-300 group-hover/card:opacity-100">
             <p className="truncate font-medium">{ai.label}</p>
             <p className="text-ink-muted">An AI connected to your garden</p>
           </div>
@@ -281,10 +281,10 @@ function TabPresenceDiscs({
       ))}
       {hiddenGroups.length > 0 ? (
         <div className="group/card relative -ml-2 transition-all duration-150 group-hover/presence:ml-1">
-          <div className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-background bg-muted text-[10px] font-semibold text-ink-muted">
+          <div className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-background bg-wash-2 text-[10px] font-semibold text-ink-muted">
             +{hiddenGroups.length}
           </div>
-          <div className="pointer-events-none absolute left-1/2 top-7 z-50 w-52 -translate-x-1/2 rounded-md border border-border bg-popover px-2 py-1.5 text-xs text-ink opacity-0 shadow-md transition-opacity delay-300 group-hover/card:opacity-100">
+          <div className="pointer-events-none absolute left-1/2 top-7 z-50 w-52 -translate-x-1/2 rounded-md border border-border surface-overlay px-2 py-1.5 text-xs text-ink opacity-0 shadow-md transition-opacity delay-300 group-hover/card:opacity-100">
             <p className="mb-1 font-medium">Other viewers</p>
             {hiddenGroups.slice(0, 8).map((group) => (
               <p key={group.key} className="truncate text-ink-muted">
