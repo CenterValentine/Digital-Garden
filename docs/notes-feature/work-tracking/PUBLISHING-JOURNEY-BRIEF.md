@@ -142,3 +142,11 @@ No stranded articles, so the bug PR #392 fixed left nothing to repair. No redire
 - A word belongs to the first person who uses it; single characters are shared by everyone.
 - A member's next site reuses their existing code when that pair is free.
 - Sections can nest and a section page lists the sections inside it. The article ending is editable.
+
+### Path picker, second mock review (2026-12-27)
+
+**Decided by the owner:** spaces become hyphens; `/writing` and `writing/essays` are both accepted; picking a place writes the path; typing the path moves the selection; no linear radio list for nested places.
+
+**Mock's answer, awaiting reaction:** one tree plus one path field, both read from a single value (`plan()` in the mock). The new section or article is drawn in the tree where it will land. A typed path that already exists means "inside it", not an error. Missing sections in a typed path are created and named in a note. A pasted link loses its domain. The same control is used to publish, add a section, and move or rename one.
+
+**NN/g:** no published guideline found for nested pickers. Forgiving input and tidying while typing are supported (articles: slips, date-input, 4-principles-reduce-cognitive-load). The tree is our own judgement.
