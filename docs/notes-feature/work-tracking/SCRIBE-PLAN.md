@@ -1,6 +1,6 @@
 ---
 title: Scribe — plan
-status: PR 1 BUILT on `feat/scribe`, rebased onto main and moved to palette roles 2026-12-27, no PR yet — see "Where we are" below (owner decisions settled 2026-09-26, D10–D12 added 2026-11-04)
+status: PR 1 BUILT on `feat/scribe`, rebased onto main and moved to palette roles 2026-12-27, PR open — see "Where we are" below (owner decisions settled 2026-09-26, D10–D12 added 2026-11-04)
 last_reviewed: 2026-12-27
 created: 2026-09-26
 origin: owner brainstorm 2026-08-31 ("tutor" — a per-chat mode that closes the gap between what the user is doing and their note tree), redefined 2026-09-25 as a top-level surface named Scribe
@@ -27,7 +27,7 @@ Reconstituted from the planning conversations and the branch on 2026-12-10. Ever
 | 2026-11-04 | `5e60733a` | D10 (reorganize only on request) and D11 (located content is a link) added; build starts. |
 | 2026-11-05 | `bb88674c` | **PR 1 built**. Full `pnpm build` green. |
 | 2026-11-07 | `86ac4a78` → `971d7cfb` | Launcher moved to the nav bar; local migration hand-applied; rung ↔ model assignment became a setting; OpenAI / xAI / Google models added; "+" tree picker; header and composer-scroll fixes. Last activity before the rebase. |
-| 2026-12-27 | this branch | Rebased onto main (through #394). UI moved to palette roles and listed in `MIGRATED_REGIONS`; keyboard, focus and narrow-window behavior reworked; moves and undo now use the shared organizing service. |
+| 2026-12-27 | this branch | Rebased onto main (through #398). UI moved to palette roles and listed in `MIGRATED_REGIONS`; keyboard, focus and narrow-window behavior reworked; moves and undo now use the shared organizing service. |
 
 ### PR 1 — planned vs built
 
@@ -61,7 +61,7 @@ Nothing from P4 (`propose_landing`, `__landingProposal`, compound card, plant/bu
 
 ### What stands between PR 1 and main, in order
 
-1. **Push and open PR 1** in sprint format, with the §6 steps (1–5 and 8–10) as a post-deploy checklist and the BACKLOG deferrals listed. AI work is smoked on production.
+1. **Review and merge PR 1** (opened 2026-12-27). The §6 steps are its post-deploy checklist. AI work is smoked on production.
 2. **Owner runs the production migration** (`20261226120000_scribe_conversation_kind`) before the deploy: the code reads `Conversation.kind` on every conversation read. If main gains a later migration first, re-date this one again.
 3. **Production smoke** with a real gateway connection. This is the first time a locate / land / delegate turn runs.
 
