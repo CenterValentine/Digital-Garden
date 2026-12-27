@@ -2213,7 +2213,7 @@ export function WorkspaceSelector() {
                       }
                       rows={3}
                       placeholder="Optional. Shown on hover, and readable by AI so it can keep related items in the right workspace."
-                      className="mt-1 w-full rounded-md border border-black/10 surface-sunken px-3 py-2 text-sm outline-none focus:border-gold-primary dark:border-white/10"
+                      className="mt-1 w-full rounded-md border border-black/10 surface-sunken px-3 py-2 text-sm outline-none placeholder:text-ink-muted focus:border-gold-primary dark:border-white/10"
                     />
                   </label>
 
@@ -2314,7 +2314,7 @@ export function WorkspaceSelector() {
                                   onChange={(e) =>
                                     setViewRootFolderQuery(e.target.value)
                                   }
-                                  className="w-full rounded-md border border-black/10 surface-sunken px-3 py-2 text-xs outline-none focus:border-gold-primary dark:border-white/10"
+                                  className="w-full rounded-md border border-black/10 surface-sunken px-3 py-2 text-xs outline-none placeholder:text-ink-muted focus:border-gold-primary dark:border-white/10"
                                 />
                                 <div className="max-h-40 overflow-y-auto rounded-md border border-black/10 dark:border-white/10">
                                   {folderOptions
@@ -2477,7 +2477,7 @@ export function WorkspaceSelector() {
               type="button"
               disabled={isSavingSettings}
               onClick={() => void handleSaveSettings()}
-              className="inline-flex items-center gap-2 rounded-md border border-gold-primary/30 bg-gold-primary/10 px-3 py-2 text-sm font-medium text-ink-brand transition-colors hover:bg-gold-primary/15 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-md border border-gold-primary/30 surface-brand px-3 py-2 text-sm font-medium text-ink-brand transition-colors hover:shadow-[inset_0_0_0_1px_var(--gold-primary)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSavingSettings ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -2507,7 +2507,7 @@ export function WorkspaceSelector() {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="rounded-md border border-gold-primary/20 bg-gold-primary/10 px-3 py-2 text-xs text-ink-brand">
+          <div className="rounded-md border border-gold-primary/20 surface-brand px-3 py-2 text-xs text-ink-brand">
             This closes the workspace session. The workspace state and open tabs
             will not be recoverable afterwards.
           </div>
@@ -2631,7 +2631,7 @@ export function WorkspaceSelector() {
                       onClick={() => handleExpirationWarningPreset(preset)}
                       className={`rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
                         expirationWarningPreset === preset
-                          ? "border-gold-primary/40 bg-gold-primary/10 text-ink-brand"
+                          ? "border-gold-primary/40 surface-brand text-ink-brand"
                           : "border-black/10 hover:bg-wash-1 dark:border-white/10"
                       }`}
                     >
