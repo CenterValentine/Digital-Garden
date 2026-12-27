@@ -105,7 +105,8 @@ check("E. the old brand is gone: no medallion components, no importers", () => {
   }
   const stale = [...walk("app"), ...walk("components"), ...walk("extensions")].filter((f) => /\b(NavBarLogo|CompactLogo)\b/.test(stripTs(read(f))) && !/StaticCompactLogo/.test(f));
   assert.deepEqual(stale.filter((f) => /import[^;]*\b(NavBarLogo|CompactLogo)\b/.test(stripTs(read(f)))), [], "something still imports a removed logo component");
-  assert.ok(nav.includes("mark.svg"), "the bar no longer draws the thinketh mark");
+  assert.ok(nav.includes("logo-tree-night-cut.png"), "the bar no longer draws the thinketh tree, the logo the rest of thinketh uses");
+  assert.ok(!nav.includes("mark.svg"), "the bar is back on the small app-icon mark instead of the thinketh tree");
 });
 
 check("F. accessible names: aria-label only on the <nav> landmark; visible text names the rest", () => {

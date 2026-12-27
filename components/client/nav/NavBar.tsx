@@ -21,7 +21,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import mark from "@/public/images/thinketh/mark.svg";
+import tree from "@/public/images/thinketh/logo-tree-night-cut.png";
 import type { SessionData } from "@/lib/infrastructure/auth/types";
 import { publishSignedOut } from "@/lib/infrastructure/auth/client-session-events";
 import { forgetAccountBrowserState } from "@/state/account-browser-state";
@@ -81,7 +81,7 @@ export default function NavBar() {
           name. An aria-label that dropped the tagline made axe's label-content-name-mismatch
           rise in the color census. */}
       <Link href="/" className="th-bar-brand">
-        <Image src={mark} alt="" aria-hidden="true" width={32} height={32} className="th-bar-mark" priority />
+        <Image src={tree} alt="" aria-hidden="true" width={44} height={44} className="th-bar-mark" priority />
         <span className="th-bar-name">
           <span className="th-bar-word">thinketh</span>
           <span className="th-bar-tag">Digital knowledge garden</span>

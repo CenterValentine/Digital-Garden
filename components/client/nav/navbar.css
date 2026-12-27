@@ -34,10 +34,17 @@
   text-decoration: none;
   border-radius: 6px;
 }
+/* The thinketh tree is cream line art on transparent, drawn for dark pages. This bar
+   follows the light/dark app theme, so the tree sits on the marketing site's night
+   tile and stays legible on every theme. */
 .th-bar-mark {
-  width: 32px;
-  height: 32px;
-  border-radius: 7px;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #0a0908;
+  object-fit: contain;
 }
 .th-bar-name {
   display: flex;
