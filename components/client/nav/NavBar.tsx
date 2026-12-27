@@ -6,8 +6,10 @@
  * The root layout mounts this once and hides it (`.notes-route-hides-default-nav`)
  * on every surface that draws its own chrome: the IDE, settings, admin, the
  * marketing site, sign-in, published and embedded pages. What is left is the
- * utility pages (inbox, approvals, shared links, help, 404). Nothing else
- * imports it.
+ * utility pages that live outside the IDE: the approve and open launchers, shared
+ * links, the design-system and help pages. (`/inbox` is not one: it is a legacy
+ * route that redirects into the IDE's Inbox view. The 404 page is not one either:
+ * the public-route rule hides the bar there.) Nothing else imports it.
  *
  * Deliberately NOT the marketing nav: that one is always dark, product-specific
  * and scoped under `.thinketh`, a marker that also repaints the page and hides

@@ -5,8 +5,9 @@
  *
  * `components/client/nav/NavBar.tsx` is mounted once, by the root layout, and
  * hidden (`.notes-route-hides-default-nav`) on every surface that draws its own
- * chrome. It shows only on the utility pages (inbox, approvals, shared links,
- * help, 404). Restyling it is safe exactly as long as:
+ * chrome. It shows only on the utility pages outside the IDE (approvals, the open
+ * launcher, shared links, design system, help). `/inbox` is not one: it redirects
+ * into the IDE. Restyling it is safe exactly as long as:
  *
  *   A. FOOTPRINT: it stays `fixed`, 72px, z-100, so <main>'s `pt-20` clears it
  *      and no page below it moves.
