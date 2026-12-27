@@ -1,0 +1,184 @@
+/*
+ * The default top bar, in the thinketh voice (components/client/nav/NavBar.tsx).
+ *
+ * Why this is not thinketh.css: that file is the always-dark marketing surface,
+ * and every rule in it sits under `.thinketh`, a marker which also repaints the
+ * page and hides this very bar (`body:has(.thinketh) .notes-route-hides-default-nav`).
+ * The pages that still show this bar follow the app's light/dark theme, so its
+ * colours come from the app tokens (--card, --foreground, --border) and flip with
+ * the theme on their own. Only the type, the mark and the rhythm are thinketh's.
+ * Every selector starts with `.th-bar`, so nothing here can reach another page.
+ *
+ * Footprint: the markup keeps `fixed`, 72px and z-100, so <main>'s pt-20 clears
+ * it exactly as it did the old bar.
+ */
+
+.th-bar {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.4vw, 32px);
+  padding: 0 clamp(14px, 3vw, 32px);
+  background: var(--card);
+  color: var(--foreground);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+/* brand */
+.th-bar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 6px;
+}
+/* The thinketh tree is cream line art on transparent, drawn for dark pages. This bar
+   follows the Look and the light/dark mode, so the tree sits on the marketing site's
+   night tile and stays legible on every palette. That tile is the engraving's own
+   ground, part of the asset rather than a theme colour, and the only literal colour
+   in this file (scripts/validate-default-nav.ts, rule G, allows exactly this one). */
+.th-bar-mark {
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  padding: 5px;
+  border-radius: 50%;
+  background: #0a0908;
+  object-fit: contain;
+}
+.th-bar-name {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  line-height: 1;
+}
+.th-bar-word {
+  font-family: var(--font-newsreader), Georgia, serif;
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+.th-bar-tag {
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--foreground) 76%, var(--card));
+}
+
+/* links */
+.th-bar-links {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2vw, 28px);
+  margin: 0 auto;
+}
+.th-bar-link {
+  padding: 6px 0;
+  border-bottom: 2px solid transparent;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: color-mix(in srgb, var(--foreground) 82%, var(--card));
+  transition: color 160ms ease, border-color 160ms ease;
+}
+.th-bar-link:hover,
+.th-bar-link:focus-visible,
+.th-bar-link[aria-current="page"] {
+  color: var(--foreground);
+  border-bottom-color: var(--foreground);
+}
+
+/* session */
+.th-bar-auth {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+.th-bar-auth-hold {
+  display: inline-block;
+  width: 92px;
+  height: 34px;
+}
+.th-bar-user {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--foreground);
+}
+.th-bar-cta,
+.th-bar-quiet {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 16px;
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  line-height: 1;
+  color: var(--foreground);
+  background: transparent;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+.th-bar-cta {
+  border: 1px solid var(--foreground);
+}
+.th-bar-cta:hover,
+.th-bar-cta:focus-visible {
+  color: var(--card);
+  background: var(--foreground);
+}
+.th-bar-quiet {
+  border: 1px solid var(--border);
+}
+.th-bar-quiet:hover,
+.th-bar-quiet:focus-visible {
+  border-color: var(--foreground);
+}
+
+.th-bar a:focus-visible,
+.th-bar button:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+}
+
+/* narrower: drop the tagline, then the name, then Home (the mark already goes home) */
+@media (max-width: 860px) {
+  .th-bar-tag {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .th-bar-name {
+    display: none;
+  }
+  .th-bar-link {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+  .th-bar-user {
+    display: none;
+  }
+}
+@media (max-width: 460px) {
+  .th-bar-link[href="/"] {
+    display: none;
+  }
+  .th-bar-cta,
+  .th-bar-quiet {
+    padding: 8px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .th-bar-link,
+  .th-bar-cta,
+  .th-bar-quiet {
+    transition: none;
+  }
+}

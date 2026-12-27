@@ -94,4 +94,7 @@ export const MIGRATED_REGIONS: readonly string[] = [
   "extensions/workplaces/shell/WorkplacesShellNavigationControls.tsx",
   "extensions/workplaces/client.tsx",
   "extensions/workplaces/shell/WorkplacesShellController.tsx",
+  // The thinketh top bars: the default bar and the IDE bar's lockup.
+  "components/client/nav/NavBar.tsx",
+  "components/client/logo/NotesLogo.tsx",
 ];

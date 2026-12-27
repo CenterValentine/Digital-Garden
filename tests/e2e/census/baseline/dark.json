@@ -5,8 +5,7 @@
  "states": {
   "design-system": {
    "axe": {
-    "color-contrast": 41,
-    "link-name": 1
+    "color-contrast": 41
    },
    "entries": {
     "main>button::Action": {
@@ -1034,14 +1033,14 @@
     },
     "main>header>h1::David's Digital Garden Design System": {
      "text": "David's Digital Garden Design System",
-     "fg": "#c9a86c",
-     "bg": "#465e73",
-     "ratio": 2.99,
-     "lc": -38.1,
+     "fg": "#ffffff",
+     "bg": "#546c82",
+     "ratio": 5.46,
+     "lc": -82.6,
      "px": 36,
      "weight": 700,
      "flags": [
-      "unmeasurable:bg-image"
+      "sampled"
      ]
     },
     "main>header>p::Applied Learning & Ideas - Component Library Ref": {
@@ -3078,76 +3077,74 @@
       "sampled"
      ]
     },
-    "nav>a::About": {
+    "nav\"Main\">a::About": {
      "text": "About",
      "fg": "#e5d4b0",
      "bg": "#2d4a4b",
-     "ratio": 6.56,
+     "ratio": 6.55,
      "lc": -69.9,
-     "px": 14,
-     "weight": 500,
+     "px": 12,
+     "weight": 400,
      "flags": []
     },
-    "nav>a::Contact": {
+    "nav\"Main\">a::Contact": {
      "text": "Contact",
      "fg": "#e5d4b0",
      "bg": "#2d4a4b",
-     "ratio": 6.56,
+     "ratio": 6.55,
      "lc": -69.9,
-     "px": 14,
-     "weight": 500,
+     "px": 12,
+     "weight": 400,
      "flags": []
     },
-    "nav>a::Content": {
+    "nav\"Main\">a::Content": {
      "text": "Content",
      "fg": "#e5d4b0",
      "bg": "#2d4a4b",
-     "ratio": 6.56,
+     "ratio": 6.55,
      "lc": -69.9,
-     "px": 14,
-     "weight": 500,
+     "px": 12,
+     "weight": 400,
      "flags": []
     },
-    "nav>a::Home": {
+    "nav\"Main\">a::Home": {
      "text": "Home",
      "fg": "#e5d4b0",
      "bg": "#2d4a4b",
-     "ratio": 6.56,
+     "ratio": 6.55,
      "lc": -69.9,
-     "px": 14,
-     "weight": 500,
+     "px": 12,
+     "weight": 400,
      "flags": []
     },
-    "nav>a::Sign In": {
-     "text": "Sign In",
-     "fg": "#e5d4b0",
-     "bg": "#a7966a",
-     "ratio": 1.99,
-     "lc": -34.3,
-     "px": 14,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "nav>textpath::David's": {
-     "text": "David's",
+    "nav\"Main\">a::Sign in": {
+     "text": "Sign in",
      "fg": "#e5d4b0",
      "bg": "#2d4a4b",
-     "ratio": 6.56,
+     "ratio": 6.55,
      "lc": -69.9,
-     "px": 12.8,
-     "weight": 1000,
+     "px": 12,
+     "weight": 400,
      "flags": []
     },
-    "nav>textpath::Digital Garden": {
-     "text": "Digital Garden",
+    "nav\"Main\">span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#b9b398",
+     "bg": "#2d4a4b",
+     "ratio": 4.54,
+     "lc": -49.4,
+     "px": 9.5,
+     "weight": 400,
+     "flags": []
+    },
+    "nav\"Main\">span::thinketh": {
+     "text": "thinketh",
      "fg": "#e5d4b0",
      "bg": "#2d4a4b",
-     "ratio": 6.56,
+     "ratio": 6.55,
      "lc": -69.9,
-     "px": 11,
-     "weight": 600,
+     "px": 22,
+     "weight": 400,
      "flags": []
     }
    }
@@ -3419,6 +3416,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_102",
      "fg": "#e5d4b0",
@@ -3427,6 +3436,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -4127,9 +4148,7 @@
    }
   },
   "help-image-generation": {
-   "axe": {
-    "link-name": 1
-   },
+   "axe": {},
    "entries": {
     "main>code::.env.local": {
      "text": ".env.local",
@@ -4591,84 +4610,84 @@
      "weight": 600,
      "flags": []
     },
-    "nav>a::About": {
+    "nav\"Main\">a::About": {
      "text": "About",
      "fg": "#e5d4b0",
      "bg": "#2d4a4b",
-     "ratio": 6.56,
+     "ratio": 6.55,
      "lc": -69.9,
-     "px": 14,
-     "weight": 500,
-     "flags": []
-    },
-    "nav>a::Contact": {
-     "text": "Contact",
-     "fg": "#e5d4b0",
-     "bg": "#2d4a4b",
-     "ratio": 6.56,
-     "lc": -69.9,
-     "px": 14,
-     "weight": 500,
-     "flags": []
-    },
-    "nav>a::Content": {
-     "text": "Content",
-     "fg": "#e5d4b0",
-     "bg": "#2d4a4b",
-     "ratio": 6.56,
-     "lc": -69.9,
-     "px": 14,
-     "weight": 500,
-     "flags": []
-    },
-    "nav>a::Home": {
-     "text": "Home",
-     "fg": "#e5d4b0",
-     "bg": "#2d4a4b",
-     "ratio": 6.56,
-     "lc": -69.9,
-     "px": 14,
-     "weight": 500,
-     "flags": []
-    },
-    "nav>button::Sign Out": {
-     "text": "Sign Out",
-     "fg": "#e5d4b0",
-     "bg": "#2d4a4b",
-     "ratio": 6.56,
-     "lc": -69.9,
-     "px": 14,
-     "weight": 500,
-     "flags": []
-    },
-    "nav>span::census_user_#": {
-     "text": "census_user_59",
-     "fg": "#e5d4b0",
-     "bg": "#2d4a4b",
-     "ratio": 6.56,
-     "lc": -69.9,
-     "px": 14,
+     "px": 12,
      "weight": 400,
      "flags": []
     },
-    "nav>textpath::David's": {
-     "text": "David's",
+    "nav\"Main\">a::Contact": {
+     "text": "Contact",
      "fg": "#e5d4b0",
      "bg": "#2d4a4b",
-     "ratio": 6.56,
+     "ratio": 6.55,
      "lc": -69.9,
-     "px": 12.8,
-     "weight": 1000,
+     "px": 12,
+     "weight": 400,
      "flags": []
     },
-    "nav>textpath::Digital Garden": {
-     "text": "Digital Garden",
+    "nav\"Main\">a::Content": {
+     "text": "Content",
      "fg": "#e5d4b0",
      "bg": "#2d4a4b",
-     "ratio": 6.56,
+     "ratio": 6.55,
      "lc": -69.9,
-     "px": 11,
-     "weight": 600,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "nav\"Main\">a::Home": {
+     "text": "Home",
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "nav\"Main\">button::Sign out": {
+     "text": "Sign out",
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "nav\"Main\">span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#b9b398",
+     "bg": "#2d4a4b",
+     "ratio": 4.54,
+     "lc": -49.4,
+     "px": 9.5,
+     "weight": 400,
+     "flags": []
+    },
+    "nav\"Main\">span::census_user_#": {
+     "text": "census_user_67",
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "nav\"Main\">span::thinketh": {
+     "text": "thinketh",
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
+     "px": 22,
+     "weight": 400,
      "flags": []
     }
    }
@@ -4783,6 +4802,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_52",
      "fg": "#e5d4b0",
@@ -4791,6 +4822,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -5716,6 +5759,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_54",
      "fg": "#e5d4b0",
@@ -5724,6 +5779,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -6322,6 +6389,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_53",
      "fg": "#e5d4b0",
@@ -6330,6 +6409,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -7347,6 +7438,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#314250",
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_56",
      "fg": "#e5d4b0",
@@ -7357,6 +7460,18 @@
      "weight": 500,
      "flags": [
       "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#314250",
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 22,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
      ]
     },
     "main>span::# characters": {
@@ -8025,6 +8140,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_55",
      "fg": "#e5d4b0",
@@ -8033,6 +8160,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -8307,6 +8446,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_59",
      "fg": "#e5d4b0",
@@ -8315,6 +8466,18 @@
      "lc": -71.9,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -8909,6 +9072,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_60",
      "fg": "#e5d4b0",
@@ -8917,6 +9092,18 @@
      "lc": -71.9,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -9161,6 +9348,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_61",
      "fg": "#e5d4b0",
@@ -9169,6 +9368,18 @@
      "lc": -71.9,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -9540,6 +9751,18 @@
       "unmeasurable:backdrop"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#314250",
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_62",
      "fg": "#e5d4b0",
@@ -9548,6 +9771,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#314250",
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "unmeasurable:backdrop"
      ]
@@ -9884,6 +10119,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_58",
      "fg": "#e5d4b0",
@@ -9892,6 +10139,18 @@
      "lc": -71.9,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -10528,9 +10787,7 @@
    }
   },
   "overlay-note": {
-   "axe": {
-    "link-name": 1
-   },
+   "axe": {},
    "entries": {
     "main>div::Waiting for trusted browser extension…": {
      "text": "Waiting for trusted browser extension…",
@@ -10542,84 +10799,84 @@
      "weight": 400,
      "flags": []
     },
-    "nav>a::About": {
+    "nav\"Main\">a::About": {
      "text": "About",
      "fg": "#e5d4b0",
      "bg": "#2d4a4b",
-     "ratio": 6.56,
+     "ratio": 6.55,
      "lc": -69.9,
-     "px": 14,
-     "weight": 500,
-     "flags": []
-    },
-    "nav>a::Contact": {
-     "text": "Contact",
-     "fg": "#e5d4b0",
-     "bg": "#2d4a4b",
-     "ratio": 6.56,
-     "lc": -69.9,
-     "px": 14,
-     "weight": 500,
-     "flags": []
-    },
-    "nav>a::Content": {
-     "text": "Content",
-     "fg": "#e5d4b0",
-     "bg": "#2d4a4b",
-     "ratio": 6.56,
-     "lc": -69.9,
-     "px": 14,
-     "weight": 500,
-     "flags": []
-    },
-    "nav>a::Home": {
-     "text": "Home",
-     "fg": "#e5d4b0",
-     "bg": "#2d4a4b",
-     "ratio": 6.56,
-     "lc": -69.9,
-     "px": 14,
-     "weight": 500,
-     "flags": []
-    },
-    "nav>button::Sign Out": {
-     "text": "Sign Out",
-     "fg": "#e5d4b0",
-     "bg": "#2d4a4b",
-     "ratio": 6.56,
-     "lc": -69.9,
-     "px": 14,
-     "weight": 500,
-     "flags": []
-    },
-    "nav>span::census_user_#": {
-     "text": "census_user_97",
-     "fg": "#e5d4b0",
-     "bg": "#2d4a4b",
-     "ratio": 6.56,
-     "lc": -69.9,
-     "px": 14,
+     "px": 12,
      "weight": 400,
      "flags": []
     },
-    "nav>textpath::David's": {
-     "text": "David's",
+    "nav\"Main\">a::Contact": {
+     "text": "Contact",
      "fg": "#e5d4b0",
      "bg": "#2d4a4b",
-     "ratio": 6.56,
+     "ratio": 6.55,
      "lc": -69.9,
-     "px": 12.8,
-     "weight": 1000,
+     "px": 12,
+     "weight": 400,
      "flags": []
     },
-    "nav>textpath::Digital Garden": {
-     "text": "Digital Garden",
+    "nav\"Main\">a::Content": {
+     "text": "Content",
      "fg": "#e5d4b0",
      "bg": "#2d4a4b",
-     "ratio": 6.56,
+     "ratio": 6.55,
      "lc": -69.9,
-     "px": 11,
-     "weight": 600,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "nav\"Main\">a::Home": {
+     "text": "Home",
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "nav\"Main\">button::Sign out": {
+     "text": "Sign out",
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "nav\"Main\">span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#b9b398",
+     "bg": "#2d4a4b",
+     "ratio": 4.54,
+     "lc": -49.4,
+     "px": 9.5,
+     "weight": 400,
+     "flags": []
+    },
+    "nav\"Main\">span::census_user_#": {
+     "text": "census_user_105",
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "nav\"Main\">span::thinketh": {
+     "text": "thinketh",
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
+     "px": 22,
+     "weight": 400,
      "flags": []
     }
    }
@@ -11160,6 +11417,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_60",
      "fg": "#e5d4b0",
@@ -11168,6 +11437,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -11899,6 +12180,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_61",
      "fg": "#e5d4b0",
@@ -11907,6 +12200,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -12710,6 +13015,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_62",
      "fg": "#e5d4b0",
@@ -12718,6 +13035,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -14627,6 +14956,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_63",
      "fg": "#e5d4b0",
@@ -14635,6 +14976,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -16544,6 +16897,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_64",
      "fg": "#e5d4b0",
@@ -16552,6 +16917,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -18217,6 +18594,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_65",
      "fg": "#e5d4b0",
@@ -18225,6 +18614,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -18710,6 +19111,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_66",
      "fg": "#e5d4b0",
@@ -18718,6 +19131,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -19911,6 +20336,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_67",
      "fg": "#e5d4b0",
@@ -19919,6 +20356,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -20604,6 +21053,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_68",
      "fg": "#e5d4b0",
@@ -20612,6 +21073,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -21285,6 +21758,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_69",
      "fg": "#e5d4b0",
@@ -21293,6 +21778,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -22163,6 +22660,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_70",
      "fg": "#e5d4b0",
@@ -22171,6 +22680,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -23264,6 +23785,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_81",
      "fg": "#e5d4b0",
@@ -23272,6 +23805,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -23957,6 +24502,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_85",
      "fg": "#e5d4b0",
@@ -23965,6 +24522,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -24533,6 +25102,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_82",
      "fg": "#e5d4b0",
@@ -24541,6 +25122,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -25327,6 +25920,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_84",
      "fg": "#e5d4b0",
@@ -25335,6 +25940,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -25891,6 +26508,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_88",
      "fg": "#e5d4b0",
@@ -25899,6 +26528,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -26518,6 +27159,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_83",
      "fg": "#e5d4b0",
@@ -26526,6 +27179,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -27053,6 +27718,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_89",
      "fg": "#e5d4b0",
@@ -27061,6 +27738,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -28103,6 +28792,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_92",
      "fg": "#e5d4b0",
@@ -28111,6 +28812,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -29309,6 +30022,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_90",
      "fg": "#e5d4b0",
@@ -29317,6 +30042,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -29974,6 +30711,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_91",
      "fg": "#e5d4b0",
@@ -29982,6 +30731,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -30628,6 +31389,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_87",
      "fg": "#e5d4b0",
@@ -30636,6 +31409,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -31241,6 +32026,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_86",
      "fg": "#e5d4b0",
@@ -31249,6 +32046,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -32043,6 +32852,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_71",
      "fg": "#e5d4b0",
@@ -32051,6 +32872,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -33524,6 +34357,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_72",
      "fg": "#e5d4b0",
@@ -33532,6 +34377,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -34065,6 +34922,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_73",
      "fg": "#e5d4b0",
@@ -34073,6 +34942,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -34934,6 +35815,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_74",
      "fg": "#e5d4b0",
@@ -34942,6 +35835,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -36122,6 +37027,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_75",
      "fg": "#e5d4b0",
@@ -36130,6 +37047,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -36837,6 +37766,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_76",
      "fg": "#e5d4b0",
@@ -36845,6 +37786,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -37403,6 +38356,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_77",
      "fg": "#e5d4b0",
@@ -37411,6 +38376,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -37870,6 +38847,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_78",
      "fg": "#e5d4b0",
@@ -37878,6 +38867,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -38508,6 +39509,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_79",
      "fg": "#e5d4b0",
@@ -38516,6 +39529,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -39049,6 +40074,18 @@
       "sampled"
      ]
     },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>nav>span::census_user_#": {
      "text": "census_user_80",
      "fg": "#e5d4b0",
@@ -39057,6 +40094,18 @@
      "lc": -71.6,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
