@@ -28387,10 +28387,10 @@
    "entries": {
     "main>button::Blue": {
      "text": "Blue",
-     "fg": "#374151",
+     "fg": "#f1e5c6",
      "bg": "#465e73",
-     "ratio": 1.53,
-     "lc": 8.7,
+     "ratio": 5.39,
+     "lc": -71.8,
      "px": 14,
      "weight": 500,
      "flags": []
@@ -29155,10 +29155,10 @@
     },
     "main>p::Anchor highlight color": {
      "text": "Anchor highlight color",
-     "fg": "#99a1af",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 2.6,
-     "lc": -31.5,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 14,
      "weight": 600,
      "flags": []
@@ -29205,10 +29205,10 @@
     },
     "main>p::The letter highlighted at the optical recognitio": {
      "text": "The letter highlighted at the optical recognition point (ORP",
-     "fg": "#99a1af",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 2.6,
-     "lc": -31.5,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 12,
      "weight": 400,
      "flags": []
