@@ -83,6 +83,8 @@ One reviewer walked the running app (local, light theme, 1400px, new member acco
 
 **Design rules that follow:** one door (a labeled Publish button on the note), one home per site (the Publishing panel, replacing the settings pages), four words (site, section, article, address), and every step ends by offering the next.
 
+> **Building? Read [PUBLISHING-BUILD-PLAN.md](PUBLISHING-BUILD-PLAN.md) first.**
+
 ## Decided 2026-12-27
 
 - **One home (owner):** site settings may leave the settings pages and move into the Publishing panel.
