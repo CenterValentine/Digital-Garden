@@ -884,7 +884,7 @@ export function MainPanelHeader({
                 className={`group relative flex min-w-[6rem] max-w-[22rem] shrink items-center gap-1.5 overflow-hidden border-r border-r-black/[0.08] px-2 py-1.5 text-[13px] transition-colors dark:border-r-white/10 ${
                   isActive
                     ? "border-b-2 border-gold-primary bg-wash-1 text-ink-brand shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
-                    : "text-ink-muted hover:bg-wash-1 hover:text-ink data-[spring-hover=on]:bg-wash-1"
+                    : "text-ink-muted hover:bg-wash-1 hover:text-ink data-[spring-hover=on]:bg-wash-1 data-[spring-hover=on]:[color:var(--ink)]!"
                 } ${isSelected ? "bg-gold-primary/15 ring-1 ring-inset ring-gold-primary/60" : ""} ${isDragging ? "cursor-grabbing opacity-60" : "cursor-grab"}`}
                 // A drag doesn't trigger :hover, so a drag resting here gets
                 // the hover look through `data-spring-hover` (set by
