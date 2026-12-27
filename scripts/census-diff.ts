@@ -7,6 +7,11 @@
  *   --expect=raise      value correction: changes only toward more contrast
  *   --expect=migrate    (default) region migration: every changed or new
  *                       pair must pass the floor
+ *   --expect=audit      one run under another look (CENSUS_PALETTE=<id>), judged
+ *                       on its own: no baseline decides it. Classic's baseline is
+ *                       read only to tell the look's own failures (must fix) from
+ *                       debt Classic already has (listed, not worse = allowed).
+ *                       Never writes or checks a baseline.
  *
  * Ratchets in every mode:
  *   - a known failure may stay, but may not get worse;
@@ -32,6 +37,7 @@ import {
   CENSUS_FORMAT,
   CENSUS_OUTPUT_DIR,
   FIXTURE_VERSION,
+  censusPalette,
   keepUnchanged,
   notWorse,
   sameCensus,
@@ -42,7 +48,7 @@ import {
   type CensusState,
 } from "../tests/e2e/census/shared";
 
-type Expect = "identical" | "raise" | "migrate";
+type Expect = "identical" | "raise" | "migrate" | "audit";
 const MODES = ["light", "dark"] as const;
 
 const args = process.argv.slice(2);
@@ -50,8 +56,20 @@ const flag = (name: string) => args.includes(`--${name}`);
 const opt = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.split("=").slice(1).join("=");
 
 const expectMode = (opt("expect") ?? process.env.CENSUS_EXPECT ?? "migrate") as Expect;
-if (!["identical", "raise", "migrate"].includes(expectMode)) {
-  console.error(`unknown --expect=${expectMode} (identical | raise | migrate)`);
+if (!["identical", "raise", "migrate", "audit"].includes(expectMode)) {
+  console.error(`unknown --expect=${expectMode} (identical | raise | migrate | audit)`);
+  process.exit(2);
+}
+const auditing = expectMode === "audit";
+// A run under another look measured different colors than the baseline holds, so
+// comparing it with that baseline (or writing it as one) would be meaningless.
+const palette = censusPalette();
+if (palette && !auditing) {
+  console.error(`CENSUS_PALETTE=${palette}: this run has no baseline to compare with. Judge it with --expect=audit.`);
+  process.exit(2);
+}
+if (auditing && (flag("update") || flag("check-fresh"))) {
+  console.error("--expect=audit judges a run on its own: it never writes a baseline and has none to check.");
   process.exit(2);
 }
 const baseDir = opt("base") ?? CENSUS_BASELINE_DIR;
@@ -143,7 +161,46 @@ function routeExistedOnBase(route: string): boolean {
 }
 const routeOf = new Map(CENSUS_STATES.map((s) => [s.name, s.route]));
 
-for (const m of MODES) {
+// ── Audit: one look, judged on its own ─────────────────────────────────────
+//   problem = unreadable here but readable in Classic, or unreadable in both and
+//             worse here: the look's own doing, so it blocks the look
+//   note    = unreadable in both and not worse here: existing Classic debt
+if (auditing) {
+  for (const m of MODES) {
+    const basePath = join(baseDir, `${m}.json`);
+    const classic = existsSync(basePath) ? (JSON.parse(readFileSync(basePath, "utf8")) as CensusFile) : null;
+    if (!classic) {
+      problems.push({ mode: m, state: "*", key: "*", kind: "no baseline", note: `${basePath} is missing: an audit needs Classic's baseline to tell the look's own failures from old debt` });
+    }
+    for (const [name, c] of Object.entries(current[m].states)) {
+      if (c.error) {
+        problems.push({ mode: m, state: name, key: "*", kind: "capture failed", note: c.error });
+        continue;
+      }
+      for (const [key, after] of Object.entries(c.entries)) {
+        const st = statusOf(after);
+        if (st === "unmeasurable") {
+          notes.push({ mode: m, state: name, key, kind: "unmeasurable", after });
+          continue;
+        }
+        if (st !== "fail") continue;
+        const before = classic?.states[name]?.entries[key];
+        const classicFails = !!before && statusOf(before) === "fail";
+        // The same colors are the same text: a ratio that differs in the second decimal
+        // is the sampled background's rounding, not the look making it worse.
+        if (classicFails && (sameLook(before!, after) || notWorse(before!, after))) {
+          notes.push({ mode: m, state: name, key, kind: "fails in Classic too, not worse", before, after });
+        } else {
+          problems.push({ mode: m, state: name, key, kind: classicFails ? "fails, worse than Classic" : "fails here, passes in Classic", before, after });
+        }
+      }
+    }
+  }
+}
+
+// The baseline comparison below is for the other modes; an audit has no baseline.
+const judged: readonly (typeof MODES)[number][] = auditing ? [] : MODES;
+for (const m of judged) {
   const basePath = join(baseDir, `${m}.json`);
   if (!existsSync(basePath)) {
     problems.push({ mode: m, state: "*", key: "*", kind: "no baseline", note: `${basePath} is missing; run pnpm census:update` });
@@ -265,10 +322,10 @@ if (flag("check-fresh")) {
 const fmt = (e?: CensusEntry) => (e ? `\`${e.fg}\` on \`${e.bg}\` · ${e.ratio}:1 · Lc ${e.lc} (${statusOf(e)})` : "—");
 const row = (p: Problem) =>
   `| ${p.mode} | ${p.state} | ${p.kind} | ${(p.after ?? p.before)?.text?.replace(/\|/g, "\\|") ?? p.key} | ${fmt(p.before)} | ${p.after ? fmt(p.after) : (p.note ?? "—")} |`;
-const table = (rows: Problem[], limit = 200) =>
+const table = (rows: Problem[], limit = auditing ? 3000 : 200) =>
   rows.length
     ? [
-        "| mode | state | what | text | before | after |",
+        `| mode | state | what | text | ${auditing ? "in Classic" : "before"} | ${auditing ? "in this look" : "after"} |`,
         "|---|---|---|---|---|---|",
         ...rows.slice(0, limit).map(row),
         ...(rows.length > limit ? [`| … | | ${rows.length - limit} more | | | |`] : []),
@@ -278,18 +335,18 @@ const table = (rows: Problem[], limit = 200) =>
 const known = MODES.map((m) => {
   const all = Object.values(current[m].states).flatMap((s) => Object.values(s.entries));
   const count = (st: string) => all.filter((e) => statusOf(e) === st).length;
-  return `- **${m}:** ${Object.keys(current[m].states).length} states, ${all.length} text pairs. ${count("fail")} failing (known debt, may not grow), ${count("unmeasurable")} unmeasurable, ${count("exempt")} exempt (disabled).`;
+  return `- **${m}:** ${Object.keys(current[m].states).length} states, ${all.length} text pairs. ${count("fail")} failing${auditing ? "" : " (known debt, may not grow)"}, ${count("unmeasurable")} unmeasurable, ${count("exempt")} exempt (disabled).`;
 });
 
 const report = [
-  `## Color census: ${problems.length ? "❌" : "✅"} \`--expect=${expectMode}\``,
+  `## Color census: ${problems.length ? "❌" : "✅"} ${auditing ? `audit of the \`${palette || "classic"}\` look` : `\`--expect=${expectMode}\``}`,
   "",
   ...known,
   "",
-  `### Must fix before merge (${problems.length})`,
+  `### ${auditing ? "Unreadable in this look but not in Classic, or worse than Classic" : "Must fix before merge"} (${problems.length})`,
   table(problems),
   "",
-  `<details><summary>For review (${notes.length}): allowed changes, improvements, newly measured debt</summary>`,
+  `<details><summary>For review (${notes.length}): ${auditing ? "unreadable in Classic too and not worse (existing debt), unmeasurable" : "allowed changes, improvements, newly measured debt"}</summary>`,
   "",
   table(notes),
   "",
@@ -306,4 +363,4 @@ if (problems.length) {
   }
   process.exit(1);
 }
-console.log(`\n✓ color census (--expect=${expectMode}): no regressions; ${notes.length} item(s) for review in test-results/census/report.md`);
+console.log(`\n✓ color census (--expect=${expectMode}): ${auditing ? `nothing in the ${palette || "classic"} look reads worse than Classic` : "no regressions"}; ${notes.length} item(s) for review in test-results/census/report.md`);

@@ -9,6 +9,7 @@
  *   - Disabled controls are recorded but exempt (WCAG allows it).
  */
 import { resolve } from "node:path";
+import { PALETTE_IDS } from "@/lib/design/palettes";
 import {
   APCA_CONTENT_MIN,
   APCA_FINE_MIN,
@@ -28,6 +29,20 @@ export const CENSUS_FORMAT = 1;
 export const CENSUS_SESSION_FILE = resolve(process.cwd(), ".local/census/session.json");
 export const CENSUS_BASELINE_DIR = resolve(process.cwd(), "tests/e2e/census/baseline");
 export const CENSUS_OUTPUT_DIR = resolve(process.cwd(), "test-results/census");
+
+/**
+ * The look a run measures: `CENSUS_PALETTE=<palette id>`. Empty means the app's
+ * own default (Classic), which is what every baseline records. A run under any
+ * other look is an AUDIT (`census-diff --expect=audit`): it is judged on its own
+ * and can never become a baseline.
+ */
+export function censusPalette(): string {
+  const id = (process.env.CENSUS_PALETTE ?? "").trim();
+  if (id && !PALETTE_IDS.includes(id)) {
+    throw new Error(`CENSUS_PALETTE="${id}" is not a palette (known: ${PALETTE_IDS.join(", ")})`);
+  }
+  return id;
+}
 
 export interface CensusSession {
   fixtureVersion: number;

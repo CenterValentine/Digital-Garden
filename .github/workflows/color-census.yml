@@ -9,6 +9,10 @@ name: Color census
 #                           it as the `census-baseline` artifact; commit that
 #                           file. A baseline made on another machine never
 #                           reproduces exactly (fonts, rasterization, timing).
+#   Run workflow + palette  AUDIT one look (e.g. thinketh): every state is
+#                           measured under it and judged on its own, with no
+#                           baseline (--expect=audit). It lists what reads worse
+#                           than in Classic. It never writes a baseline.
 # Plan: docs/notes-feature/work-tracking/THEMES-PLAN.md → "Regression process".
 #
 # The app runs in the same sealed environment as `pnpm census` locally
@@ -45,6 +49,17 @@ on:
   schedule:
     - cron: "17 9 * * *" # nightly on main: main must reproduce its own baseline exactly
   workflow_dispatch:
+    inputs:
+      palette:
+        description: "Audit one look instead of the normal Classic run: a palette id such as thinketh. Judged on its own; never writes a baseline."
+        required: false
+        default: ""
+        type: string
+      screenshots:
+        description: "With a palette: also keep a screenshot of every state, light and dark."
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: color-census-${{ github.event.pull_request.number || github.ref }}
@@ -112,6 +127,9 @@ jobs:
           CENSUS_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/census
           CENSUS_WORKERS: "2"
           CENSUS_SHARD: ${{ matrix.shard }}/4
+          # Empty on every normal run. Set only by "Run workflow" with a palette.
+          CENSUS_PALETTE: ${{ inputs.palette }}
+          CENSUS_SHOTS: ${{ (inputs.screenshots && inputs.palette != '') && 'census-shots' || '' }}
           REBASELINE: ${{ contains(github.event.pull_request.labels.*.name, 'census:rebaseline') }}
         run: |
           pnpm census --measure
@@ -137,6 +155,15 @@ jobs:
           path: test-results/census/
           retention-days: 14
           if-no-files-found: error
+
+      - name: Upload this shard's screenshots
+        if: always() && inputs.screenshots && inputs.palette != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: census-shots-${{ matrix.shard }}
+          path: census-shots/
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: Upload this shard's server logs
         if: always()
@@ -180,7 +207,15 @@ jobs:
         id: plan
         env:
           LABELS: ${{ toJson(github.event.pull_request.labels.*.name) }}
+          PALETTE: ${{ inputs.palette }}
         run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "$PALETTE" ]; then
+            # An audit of one look. Classic's committed baseline is read only to say
+            # which failures are the look's own and which are Classic's old debt.
+            echo "expect=audit" >> "$GITHUB_OUTPUT"
+            echo "base=tests/e2e/census/baseline" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [ "${{ github.event_name }}" != "pull_request" ]; then
             echo "expect=identical" >> "$GITHUB_OUTPUT"
             echo "base=tests/e2e/census/baseline" >> "$GITHUB_OUTPUT"
@@ -212,8 +247,12 @@ jobs:
           path: test-results/census
 
       - name: Judge the census
+        env:
+          CENSUS_PALETTE: ${{ inputs.palette }}
         run: |
-          if [ "${{ steps.plan.outputs.expect }}" = "rebaseline" ]; then
+          if [ "${{ steps.plan.outputs.expect }}" = "audit" ]; then
+            pnpm census:judge --expect=audit --base=${{ steps.plan.outputs.base }}
+          elif [ "${{ steps.plan.outputs.expect }}" = "rebaseline" ]; then
             # Pass 1 (every shard's first measurement) becomes the baseline...
             mv test-results/census/parts test-results/census/parts-pass2
             mv test-results/census/parts-pass1 test-results/census/parts
