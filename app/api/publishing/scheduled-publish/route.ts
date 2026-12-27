@@ -10,6 +10,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { runCronJob } from "@/lib/infrastructure/email";
 import { prisma } from "@/lib/database/client";
+import { addressConflict } from "@/lib/domain/tenancy/publish-destination";
 import { logger } from "@/lib/core/logger";
 import { withRouteTrace } from "@/lib/core/logger/route-trace";
 import { withSpan, startSpan } from "@/lib/core/logger/span";
@@ -79,6 +80,10 @@ export async function POST(req: NextRequest) {
               });
 
               try {
+                // A section may have taken the address since it was scheduled.
+                const conflict = await addressConflict(item.pathId, item.slug, item.id);
+                if (conflict) throw new Error(conflict);
+
                 const bodyJson =
                   item.workingRevision?.bodyJson ?? { type: "doc", content: [] };
                 const metadataSnapshot = {

@@ -6,7 +6,7 @@
  * Five actions, in order of frequency:
  *   - Copy public URL  (pure client-side clipboard write)
  *   - Edit metadata    (title + slug → PATCH; slug change auto-creates a redirect)
- *   - Move to path     (pathId → PATCH; picker fetches tenant's paths on open)
+ *   - Move to path     (pathId + slug → PATCH; MoveArticleDialog)
  *   - Archive          (state → archived; reversible by re-publishing)
  *   - Delete           (soft-delete; sets deletedAt; reversal requires admin work)
  *
@@ -14,7 +14,7 @@
  * Each successful action calls onRefresh() so the parent re-fetches.
  */
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   MoreHorizontal,
   Link as LinkIcon,
@@ -43,13 +43,10 @@ import {
   absoluteAddress,
   archiveItem,
   deleteItem,
-  displayAddress,
-  fetchPublicPaths,
   updatePublicItem,
-  type PublicPathSummary,
 } from "../../lib/client-api";
-import { isMisplaced } from "../../lib/predicates";
 import type { PublishItemSummary } from "../../state/publish-store";
+import { MoveArticleDialog } from "../dialogs/MoveArticleDialog";
 
 interface PublishItemMenuProps {
   item: PublishItemSummary;
@@ -134,10 +131,11 @@ export function PublishItemMenu({ item, onRefresh }: PublishItemMenuProps) {
         />
       )}
       {dialog === "move" && (
-        <MovePathDialog
+        <MoveArticleDialog
           item={item}
           onClose={() => setDialog(null)}
-          onSuccess={() => {
+          onMoved={(redirected) => {
+            toastSaved("Moved.", redirected);
             setDialog(null);
             onRefresh();
           }}
@@ -302,108 +300,6 @@ function EditMetadataDialog({
               className="px-3 py-1.5 rounded-md text-sm font-medium bg-sky-600 text-white hover:bg-sky-500 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {submitting ? "Saving…" : "Save"}
-            </button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────
-// Move-to-path dialog
-// ─────────────────────────────────────────────────────────────────────────
-
-function MovePathDialog({
-  item,
-  onClose,
-  onSuccess,
-}: {
-  item: PublishItemSummary;
-  onClose: () => void;
-  onSuccess: () => void;
-}) {
-  const [paths, setPaths] = useState<PublicPathSummary[] | null>(null);
-  const [selectedPathId, setSelectedPathId] = useState<string>(item.pathId);
-  const misplaced = isMisplaced(item);
-  const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    fetchPublicPaths()
-      .then((all) => {
-        // A move stays on the item's site. A misplaced item may take any
-        // section: the server gives it that section's site.
-        setPaths(misplaced ? all : all.filter((p) => p.tenantId === item.tenant?.id));
-      })
-      .catch(() => {
-        toast.error("Couldn't load your sections.");
-        onClose();
-      });
-  }, [onClose, misplaced, item.tenant?.id]);
-
-  const hasChange = misplaced || selectedPathId !== item.pathId;
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!hasChange || submitting) return;
-    setSubmitting(true);
-    try {
-      const { redirected } = await updatePublicItem(item.id, { pathId: selectedPathId });
-      toastSaved("Moved.", redirected);
-      onSuccess();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't move item.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Move to another section</DialogTitle>
-          <DialogDescription>
-            Its address changes with the section. If it has been live, the
-            old address leads to the new one.
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-medium mb-1">Section</label>
-            {paths === null ? (
-              <div className="text-sm text-gray-500">Loading sections…</div>
-            ) : paths.length === 0 ? (
-              <div className="text-sm text-gray-500">No sections yet.</div>
-            ) : (
-              <select
-                value={selectedPathId}
-                onChange={(e) => setSelectedPathId(e.target.value)}
-                className="w-full rounded-md border border-gray-200 dark:border-white/10 bg-white dark:bg-white/5 px-3 py-2 text-sm"
-              >
-                {paths.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.title}
-                    {p.publicUrl ? ` (${displayAddress(p.publicUrl)})` : ""}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-          <DialogFooter>
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-3 py-1.5 rounded-md text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={!hasChange || submitting}
-              className="px-3 py-1.5 rounded-md text-sm font-medium bg-sky-600 text-white hover:bg-sky-500 disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              {submitting ? "Moving…" : "Move"}
             </button>
           </DialogFooter>
         </form>

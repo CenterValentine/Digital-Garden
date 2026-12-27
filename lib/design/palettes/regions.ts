@@ -94,4 +94,12 @@ export const MIGRATED_REGIONS: readonly string[] = [
   "extensions/workplaces/shell/WorkplacesShellNavigationControls.tsx",
   "extensions/workplaces/client.tsx",
   "extensions/workplaces/shell/WorkplacesShellController.tsx",
+  // Publishing: forms and the Location map
+  "extensions/publishing/components/dialogs/CreatePublicPathDialog.tsx",
+  "extensions/publishing/components/dialogs/MoveArticleDialog.tsx",
+  "extensions/publishing/components/dialogs/PublishDialog.tsx",
+  "extensions/publishing/components/form-styles.ts",
+  "extensions/publishing/components/location/LocationMap.tsx",
+  "extensions/publishing/components/location/PathField.tsx",
+  "extensions/publishing/components/sidebar/SectionDetails.tsx",
 ];
