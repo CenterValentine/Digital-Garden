@@ -49,6 +49,13 @@ const TREE_ROW = "[data-tree-node-id]";
 const EDITOR = ".ProseMirror";
 // the Research tab's search box (ResearchView.tsx)
 const RESEARCH_SEARCH = 'input[placeholder^="Words"]';
+// Two things the IDE paints a beat AFTER the editor / search box, and the census must not record the
+// page without them (a light run once measured the note view with no breadcrumb and the Research tab
+// with no file-tree header, and failed the freshness check against a baseline that had both):
+//  - the breadcrumb under a note's tab (ContentPathBreadcrumb.tsx), once the note's path resolves;
+//  - the file tree's header ("root" and the file count), once the tree has loaded.
+const NOTE_BREADCRUMB = 'nav[aria-label="File path"] button:has-text("Census Fixture")';
+const TREE_COUNT = "text=/^3 files$/";
 // the calendar list renders after /api/calendar/sources resolves (CalendarSettingsPage.tsx)
 const CALENDAR_LOADED = "text=/^Visible$/";
 
@@ -88,7 +95,7 @@ export const CENSUS_STATES: CensusStateDef[] = [
 
   // ── The IDE ─────────────────────────────────────────────────────────────
   { name: "ide", route: "(authenticated)/content", path: () => "/content", ready: TREE_ROW },
-  { name: "ide-note", route: "(authenticated)/content", path: (s) => `/content?content=${s.noteId}`, ready: EDITOR },
+  { name: "ide-note", route: "(authenticated)/content", path: (s) => `/content?content=${s.noteId}`, ready: EDITOR, settle: NOTE_BREADCRUMB },
   { name: "ide-folder", route: "(authenticated)/content", path: (s) => `/content?content=${s.folderId}`, fromApp: true,
     // The folder view's notes header ("Add notes") mounts after its sidecar loads, a beat after
     // the tree. Waiting only for a tree row let one run capture it and another miss it.
@@ -99,6 +106,7 @@ export const CENSUS_STATES: CensusStateDef[] = [
     path: (s) => `/content?content=${s.noteId}`,
     fromApp: true,
     ready: EDITOR,
+    settle: NOTE_BREADCRUMB,
     act: async (page) => {
       await rowNamed(page, "Second note").hover();
     },
@@ -109,6 +117,7 @@ export const CENSUS_STATES: CensusStateDef[] = [
     path: (s) => `/content?content=${s.noteId}`,
     fromApp: true,
     ready: EDITOR,
+    settle: NOTE_BREADCRUMB,
     act: async (page) => {
       await rowNamed(page, "Second note").click({ button: "right" });
       // ContextMenu.tsx marks its portal with data-context-menu (it has no role="menu" yet).
@@ -151,6 +160,7 @@ export const CENSUS_STATES: CensusStateDef[] = [
     path: () => "/content?content=reader:research",
     fromApp: true,
     ready: RESEARCH_SEARCH,
+    settle: TREE_COUNT,
   },
   {
     name: "ide-research:filters",
@@ -158,6 +168,7 @@ export const CENSUS_STATES: CensusStateDef[] = [
     path: () => "/content?content=reader:research",
     fromApp: true,
     ready: RESEARCH_SEARCH,
+    settle: TREE_COUNT,
     act: async (page) => {
       await page.getByRole("button", { name: "Filters and sources" }).click();
       await page.locator('input[placeholder="from"]').first().waitFor({ timeout: 5000 });
