@@ -83,6 +83,11 @@ One reviewer walked the running app (local, light theme, 1400px, new member acco
 
 **Design rules that follow:** one door (a labeled Publish button on the note), one home per site (the Publishing panel, replacing the settings pages), four words (site, section, article, address), and every step ends by offering the next.
 
+## Decided 2026-12-27
+
+- **One home (owner):** site settings may leave the settings pages and move into the Publishing panel.
+- **Clickable mock of the whole path:** https://claude.ai/artifact/VBC95zYiYALynkb3KqQLbv (awaiting the owner's reaction; the rest of the design is not approved yet).
+
 ## Suggested phases
 
 0. **Make it true:** addresses that open (B, plus A); show unpublished edits; make Schedule work or remove it; fix nested links and list nested sections.
