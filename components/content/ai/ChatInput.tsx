@@ -31,6 +31,7 @@ import { ContentTreePicker, type PickerTarget } from "@/components/content/picke
 import { imageTextHint } from "@/lib/features/ocr/attachment-hint";
 import { useDrop } from "react-dnd";
 import { cn } from "@/lib/core/utils";
+import { FOCUS_RING, HOVER_WASH } from "./scribe/scribe-classes";
 import {
   ChatSuggestionMenu,
   type SuggestionItem,
@@ -1003,9 +1004,8 @@ export function ChatInput({
                 aria-expanded={treePickAnchor !== null}
                 className={cn(
                   "flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors",
-                  treePickAnchor
-                    ? "bg-black/[0.08] text-gray-800 dark:bg-white/15 dark:text-gray-100"
-                    : "text-gray-500 hover:bg-black/[0.06] hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-gray-300",
+                  FOCUS_RING,
+                  treePickAnchor ? "surface-selected text-ink" : `text-ink-muted ${HOVER_WASH}`,
                   (disabled || isActive) && "cursor-not-allowed opacity-50",
                 )}
               >

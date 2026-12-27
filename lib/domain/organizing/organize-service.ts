@@ -88,6 +88,12 @@ async function shownOrder(userId: string, parentId: string | null): Promise<{ id
   });
 }
 
+/** The last item the tree shows at a level, leaving out the ones being placed; null when there is none. */
+export async function lastSiblingId(userId: string, parentId: string | null, except: readonly string[]): Promise<string | null> {
+  const { ids } = await shownOrder(userId, parentId);
+  return ids.filter((id) => !except.includes(id)).at(-1) ?? null;
+}
+
 async function titlesOf(ids: Array<string | null>): Promise<(id: string | null) => string> {
   const wanted = [...new Set(ids.filter((id): id is string => !!id))];
   const rows = wanted.length ? await prisma.contentNode.findMany({ where: { id: { in: wanted } }, select: { id: true, title: true } }) : [];

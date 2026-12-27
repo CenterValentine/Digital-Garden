@@ -131,3 +131,9 @@ export const useScribeStore = create<ScribeUIState>()(
     },
   ),
 );
+
+/** Sign-out: the next account here must not inherit this one's session or model choices. */
+export function forgetScribeBrowserState(): void {
+  useScribeStore.setState(useScribeStore.getInitialState(), true);
+  useScribeStore.persist.clearStorage();
+}

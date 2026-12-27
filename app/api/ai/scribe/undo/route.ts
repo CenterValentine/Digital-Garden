@@ -3,7 +3,7 @@
  *
  * POST /api/ai/scribe/undo
  *   body: { kind: "rows", tableId, rowIds }                → soft-deletes the rows the landing inserted
- *   body: { kind: "reorganize", moves: [{contentId, fromParentId, prevOrder}] } → restores parent + position
+ *   body: { kind: "reorganize", undo: [{ items, to, after }] } → replays the inverse moves through the shared organizing service
  *   → { success: true, data: { reverted: number } }
  *
  * Folder-assist precedent: the inverse operation rides in the tool result
@@ -16,17 +16,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/infrastructure/auth";
 import { prisma } from "@/lib/database/client";
 import { softDeleteRows } from "@/lib/domain/data/server/mutations";
-import { updateMaterializedPath } from "@/lib/domain/content";
-import { markContextDirty } from "@/lib/domain/ai-context/context-dirty";
+import { moveItems } from "@/lib/domain/organizing/organize-service";
+import { FIRST_PLACE, MAX_ORGANIZE_ITEMS, TOP_LEVEL, type UndoMove } from "@/lib/domain/organizing/organize-pure";
 import { logger, withRouteTrace, withSpan } from "@/lib/core/logger";
 
 const ROUTE_PATH = "/api/ai/scribe/undo";
 
 type RowsUndo = { kind: "rows"; tableId: string; rowIds: string[] };
-type ReorganizeUndo = {
-  kind: "reorganize";
-  moves: Array<{ contentId: string; fromParentId: string | null; prevOrder: number }>;
-};
+type ReorganizeUndo = { kind: "reorganize"; undo: UndoMove[] };
+
+const isPlace = (s: unknown, word: string) => s === word || isUuid(s);
 
 function isUuid(s: unknown): s is string {
   return typeof s === "string" && /^[0-9a-f-]{36}$/i.test(s);
@@ -58,55 +57,46 @@ export async function POST(request: NextRequest) {
       }
 
       if (body.kind === "reorganize") {
-        const { moves } = body as Partial<ReorganizeUndo>;
+        const { undo } = body as Partial<ReorganizeUndo>;
         if (
-          !Array.isArray(moves) ||
-          moves.length === 0 ||
-          !moves.every(
-            (m) =>
-              isUuid(m?.contentId) &&
-              (m.fromParentId === null || isUuid(m.fromParentId)) &&
-              typeof m.prevOrder === "number",
+          !Array.isArray(undo) ||
+          undo.length === 0 ||
+          undo.length > MAX_ORGANIZE_ITEMS ||
+          !undo.every(
+            (u) =>
+              Array.isArray(u?.items) &&
+              u.items.length > 0 &&
+              u.items.every(isUuid) &&
+              isPlace(u.to, TOP_LEVEL) &&
+              isPlace(u.after, FIRST_PLACE),
           )
         ) {
           return NextResponse.json({ success: false, error: "Invalid reorganize undo payload." }, { status: 400 });
         }
+        // In order: each item's old neighbour is already home when its turn
+        // comes. Ownership and every tree rule are judged by the service.
         let reverted = 0;
-        const touched = new Set<string>();
-        // Reverse order so each item returns to its slot before the one
-        // ahead of it does (the forward move walked the list front to back).
-        for (const m of [...moves].reverse()) {
-          const node = await prisma.contentNode.findFirst({
-            where: { id: m.contentId, ownerId: userId, deletedAt: null },
-            select: { id: true, parentId: true, contentType: true },
-          });
-          if (!node) continue;
-          if (m.fromParentId) {
-            const parent = await prisma.contentNode.findFirst({
-              where: { id: m.fromParentId, ownerId: userId, deletedAt: null },
-              select: { id: true },
-            });
-            if (!parent) continue;
-          }
-          await prisma.contentNode.update({
-            where: { id: node.id },
-            data: { parentId: m.fromParentId, displayOrder: m.prevOrder },
-          });
-          if (node.parentId !== m.fromParentId) {
-            await updateMaterializedPath(node.id);
-            if (node.contentType === "folder") {
-              const kids = await prisma.contentNode.findMany({
-                where: { parentId: node.id, deletedAt: null },
-                select: { id: true },
-              });
-              for (const k of kids) await updateMaterializedPath(k.id);
-            }
-          }
-          if (node.parentId) touched.add(node.parentId);
-          if (m.fromParentId) touched.add(m.fromParentId);
-          reverted += 1;
+        const total = undo.reduce((n, u) => n + u.items.length, 0);
+        for (const u of undo) {
+          const result = await moveItems(
+            userId,
+            { items: u.items, to: u.to, after: u.after, mode: "apply" },
+            { allowedIds: null, rootIds: [] },
+          );
+          reverted += result.changed;
         }
-        void markContextDirty([...touched]).catch(() => undefined);
+        if (reverted < total) {
+          return NextResponse.json(
+            {
+              success: false,
+              error:
+                reverted === 0
+                  ? "Couldn't move these back. The old location may have changed since."
+                  : `Only ${reverted} of ${total} items moved back. Check the folder for the rest.`,
+            },
+            { status: 409 },
+          );
+        }
         return NextResponse.json({ success: true, data: { reverted } });
       }
 

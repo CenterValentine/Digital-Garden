@@ -20,6 +20,7 @@ import { cn } from "@/lib/core/utils";
 import { useContentStore } from "@/state/content-store";
 import { useScribeStore, type ScribeLaunchContext } from "@/state/scribe-store";
 import { ScribeIcon } from "./ScribeIcon";
+import { BRAND_ICON, FOCUS_RING, HOVER_WASH } from "./scribe-classes";
 
 /** Where the sheet is mounted: the IDE routes under `/content`. */
 const IDE_PATH_PREFIX = "/content";
@@ -88,19 +89,19 @@ export function ScribeLauncher({ className }: ScribeLauncherProps) {
       title="Scribe (⌘J)"
       className={cn(
         "relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors",
-        open
-          ? "bg-gold-primary/20 text-gold-primary"
-          : "text-gold-primary/85 hover:bg-gold-primary/15 hover:text-gold-primary",
+        FOCUS_RING,
+        open ? "surface-selected" : HOVER_WASH,
         className,
       )}
     >
-      <ScribeIcon className="h-[18px] w-[18px]" />
+      <ScribeIcon className={cn("h-[18px] w-[18px]", BRAND_ICON)} />
       {streaming && (
         <span
+          role="status"
           aria-label="Scribe is working"
           className="absolute -right-0.5 -top-0.5 flex h-2.5 w-2.5"
         >
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-gold-primary/60" />
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full motion-reduce:animate-none bg-gold-primary/60" />
           <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-gold-primary" />
         </span>
       )}

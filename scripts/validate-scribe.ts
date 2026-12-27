@@ -107,8 +107,8 @@ ok(section.includes("@[Title](id)"), "link rule present");
 // ── 5. receipts round-trip ───────────────────────────────────────────────
 const rows = parseScribeAction(JSON.stringify({ text: "Inserted 1 row.", __rowWrites: { tableId: "t", tableTitle: "Joke List", rowIds: ["r1"], operation: "inserted", directness: "direct", link: "@[Joke List](t)" } }));
 ok(rows?.kind === "rows" && rows.receipt.rowIds[0] === "r1", "__rowWrites parses");
-const reorg = parseScribeAction(JSON.stringify({ text: "Moved", __reorganize: { moves: [{ contentId: "c", title: "N", fromParentId: null, toParentId: "f", prevOrder: 1, contentType: "note" }] } }));
-ok(reorg?.kind === "reorganize" && reorg.receipt.moves.length === 1, "__reorganize parses");
+const reorg = parseScribeAction(JSON.stringify({ text: "Moved", __reorganize: { moves: [{ contentId: "c", title: "N" }], destination: { id: "f", title: "F" }, undo: [{ items: ["c"], to: "root", after: "first" }] } }));
+ok(reorg?.kind === "reorganize" && reorg.receipt.moves.length === 1 && reorg.receipt.undo[0]?.to === "root", "__reorganize parses, undo calls included");
 const chat = parseScribeAction(JSON.stringify({ text: "Opened", __scopedChat: { conversationId: "c", contentNodeId: "n", title: "T", targetId: "f", targetTitle: "Folder" } }));
 ok(chat?.kind === "scopedChat" && chat.receipt.contentNodeId === "n", "__scopedChat parses");
 ok(parseScribeAction("plain prose with no sentinel") === null, "prose is not an action");

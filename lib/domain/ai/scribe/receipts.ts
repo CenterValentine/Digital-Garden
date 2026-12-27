@@ -7,6 +7,8 @@
  * - `__scopedChat`  — an open_scoped_chat delegation
  */
 
+import type { UndoMove } from "@/lib/domain/organizing/organize-pure";
+
 export interface RowWritesReceipt {
   tableId: string;
   tableTitle: string;
@@ -20,12 +22,10 @@ export interface ReorganizeReceipt {
   moves: Array<{
     contentId: string;
     title: string;
-    fromParentId: string | null;
-    toParentId: string | null;
-    prevOrder: number;
-    contentType: string;
   }>;
   destination?: { id: string; title: string } | null;
+  /** The shared organizing service's inverse moves, replayed in order by the undo route. */
+  undo: UndoMove[];
 }
 
 export interface ScopedChatReceipt {
@@ -80,7 +80,7 @@ export function parseScribeAction(output: unknown): ScribeAction | null {
   if (reorg) {
     const r = reorg.__reorganize as Partial<ReorganizeReceipt> | undefined;
     if (r && Array.isArray(r.moves)) {
-      return { kind: "reorganize", receipt: { moves: r.moves, destination: r.destination } };
+      return { kind: "reorganize", receipt: { moves: r.moves, destination: r.destination, undo: Array.isArray(r.undo) ? r.undo : [] } };
     }
   }
   const chat = parseObject(output, "__scopedChat");

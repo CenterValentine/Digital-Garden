@@ -33,6 +33,8 @@ import {
 } from "@/lib/domain/ai/scribe/rungs";
 import { useScribeStore, type ScribeConnSummary } from "@/state/scribe-store";
 import { useSettingsStore } from "@/state/settings-store";
+import { SegmentedChoice } from "./SegmentedChoice";
+import { FOCUS_RING, HOVER_WASH } from "./scribe-classes";
 
 /** The user's rung assignments from settings (Settings → AI → Scribe models). */
 export function useScribeRungModelsConfig(): ScribeRungModelsConfig | null {
@@ -40,8 +42,8 @@ export function useScribeRungModelsConfig(): ScribeRungModelsConfig | null {
 }
 
 const RUNG_HINT: Record<ScribeRungId, string> = {
-  quick: "Cheapest reasoning model — short asks, fast landings.",
-  standard: "The everyday rung — locate, land, delegate.",
+  quick: "Cheapest reasoning model, for short requests.",
+  standard: "For everyday requests.",
   deep: "The most capable (and costly) reasoning model.",
 };
 
@@ -177,40 +179,22 @@ export function ScribeRungPicker({
 
   return (
     <div className="flex min-w-0 flex-col gap-0.5 text-[11px]">
-      <div
-        role="radiogroup"
-        aria-label="Scribe reasoning rung"
-        className="inline-flex w-fit overflow-hidden rounded-md border border-black/10 dark:border-white/10"
-      >
-        {groups.map((group) => {
-          const selected = group.id === value;
+      <SegmentedChoice
+        label="Scribe reasoning level"
+        value={value}
+        onChange={onChange}
+        options={groups.map((group) => {
           const empty = group.options.length === 0;
-          return (
-            <button
-              key={group.id}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              disabled={disabled || empty}
-              title={
-                empty
-                  ? `${group.label}: no model assigned — pick one at Settings → AI → Scribe models`
-                  : RUNG_HINT[group.id]
-              }
-              onClick={() => onChange(group.id)}
-              className={cn(
-                "px-2 py-1 transition-colors",
-                selected
-                  ? "bg-gold-primary/15 font-medium text-gold-primary"
-                  : "text-gray-500 hover:bg-black/[0.04] dark:text-gray-400 dark:hover:bg-white/5",
-                (disabled || empty) && "cursor-not-allowed opacity-40",
-              )}
-            >
-              {group.label}
-            </button>
-          );
+          return {
+            id: group.id,
+            label: group.label,
+            disabled: disabled || empty,
+            title: empty
+              ? `${group.label}: no model assigned. Pick one in Settings → AI → Scribe models`
+              : RUNG_HINT[group.id],
+          };
         })}
-      </div>
+      />
       <button
         ref={triggerRef}
         type="button"
@@ -221,17 +205,16 @@ export function ScribeRungPicker({
         title={
           selection
             ? hasAlternatives
-              ? `${selection.modelName} via ${selection.connectionName} — click to pick another ${selection.rungLabel} model`
+              ? `${selection.modelName} via ${selection.connectionName}. Click to pick another ${selection.rungLabel} model`
               : `${selection.modelName} via ${selection.connectionName}`
             : noneEligible
-              ? "No model offered — assign your gateway's models to rungs at Settings → AI → Scribe models"
-              : "No model for this rung — assign one at Settings → AI → Scribe models"
+              ? "No model offered. Assign your gateway's models in Settings → AI → Scribe models"
+              : "No model at this level. Assign one in Settings → AI → Scribe models"
         }
         className={cn(
-          "inline-flex w-fit max-w-[220px] items-center gap-1 rounded px-1 py-0.5 text-[10px] text-gray-500 dark:text-gray-400",
-          hasAlternatives && !disabled
-            ? "hover:bg-black/[0.04] hover:text-gray-700 dark:hover:bg-white/5 dark:hover:text-gray-200"
-            : "cursor-default",
+          "inline-flex w-fit max-w-[220px] items-center gap-1 rounded px-1 py-0.5 text-[11px] text-ink-muted",
+          FOCUS_RING,
+          hasAlternatives && !disabled ? HOVER_WASH : "cursor-default",
         )}
       >
         <Sparkles className="h-3 w-3 shrink-0" />
@@ -258,9 +241,9 @@ export function ScribeRungPicker({
               width: OPTIONS_MENU_WIDTH,
               maxHeight: menuPos.maxHeight,
             }}
-            className="z-[130] overflow-y-auto rounded-lg border border-black/10 bg-white shadow-xl dark:border-white/10 dark:bg-[#1a1a1a]"
+            className="surface-overlay z-[130] overflow-y-auto rounded-lg border border-edge shadow-xl"
           >
-            <div className="border-b border-black/5 px-3 py-1.5 text-[10px] font-medium uppercase tracking-wider text-gray-500 dark:border-white/5 dark:text-gray-400">
+            <div className="border-b border-hairline px-3 py-1.5 text-[11px] font-medium text-ink-muted">
               {activeGroup.label} models
             </div>
             {activeGroup.options.map((option, index) => {
@@ -280,14 +263,14 @@ export function ScribeRungPicker({
                   }}
                   className={cn(
                     "flex w-full items-center justify-between px-3 py-2 text-left text-xs transition-colors",
-                    isSelected
-                      ? "bg-black/[0.06] text-gray-900 dark:bg-white/10 dark:text-white"
-                      : "text-gray-600 hover:bg-black/[0.04] hover:text-gray-800 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-200",
+                    "focus-visible:ring-inset",
+                    FOCUS_RING,
+                    isSelected ? "surface-selected font-medium" : HOVER_WASH,
                   )}
                 >
                   <span className="truncate">{option.name}</span>
                   {isDefault && (
-                    <span className="ml-2 shrink-0 text-[10px] text-gray-500">default</span>
+                    <span className="ml-2 shrink-0 text-[11px] text-ink-muted">default</span>
                   )}
                 </button>
               );

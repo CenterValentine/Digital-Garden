@@ -20,11 +20,11 @@
  * Mounted once by `ConditionalNotesLayout`, next to `ExtensionGlobalDialogs`.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { PanelLeft, X } from "lucide-react";
 import { ScribeIcon } from "./ScribeIcon";
-import { getSurfaceStyles } from "@/lib/design/system";
+import { cn } from "@/lib/core/utils";
 import { ChatPanel } from "@/components/content/ai/ChatPanel";
 import {
   SCRIBE_SESSION_IDLE_MS,
@@ -35,6 +35,7 @@ import { ScribeSessionRail, fetchScribeSessions } from "./ScribeSessionRail";
 import { ScribeSetupCard } from "./ScribeSetupCard";
 import { findScribeGatewayConnection } from "./ScribeRungPicker";
 import { toggleScribeSheet } from "./ScribeLauncher";
+import { BRAND_ICON, ICON_BUTTON, PRIMARY_BUTTON, QUIET_BUTTON } from "./scribe-classes";
 
 /** Below the chat's portaled menus (z-130) and above the notes nav (z-100). */
 const SHEET_Z_INDEX = 115;
@@ -44,6 +45,26 @@ function isEditableTarget(target: EventTarget | null): boolean {
   if (target.isContentEditable) return true;
   const tag = target.tagName;
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+}
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
+
+/** Keep Tab inside the sheet. Menus it opens portal to <body> and manage their own keys. */
+function wrapTab(event: KeyboardEvent, sheet: HTMLElement) {
+  if (!sheet.contains(event.target as Node)) return;
+  const stops = [...sheet.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null);
+  const first = stops[0];
+  const last = stops[stops.length - 1];
+  if (!first || !last) return;
+  const at = document.activeElement;
+  if (event.shiftKey && (at === first || at === sheet)) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && at === last) {
+    event.preventDefault();
+    first.focus();
+  }
 }
 
 async function createScribeSession(): Promise<string | null> {
@@ -74,10 +95,6 @@ export function ScribeSheet() {
   const scribeStreaming = useScribeStore((s) => s.scribeStreaming);
 
   const sheetRef = useRef<HTMLDivElement | null>(null);
-  const [portalReady, setPortalReady] = useState(false);
-  useEffect(() => {
-    setPortalReady(typeof document !== "undefined");
-  }, []);
 
   // ── ⌘J / Ctrl+J toggle (global) + Escape (while open) ──
   useEffect(() => {
@@ -97,29 +114,51 @@ export function ScribeSheet() {
         toggleScribeSheet();
         return;
       }
-      if (event.key === "Escape" && useScribeStore.getState().open) {
-        closeSheet();
-      }
+      if (!useScribeStore.getState().open) return;
+      if (event.key === "Tab" && sheetRef.current) wrapTab(event, sheetRef.current);
+      if (event.key === "Escape" && !innerSurfaceOpen) closeSheet();
     };
+    // Escape closes one layer at a time. Menus opened from the sheet (chat
+    // controls, the tree picker) close on the same keypress before this
+    // listener runs, so whether one was open is read in the capture phase,
+    // from its trigger's aria-expanded.
+    let innerSurfaceOpen = false;
+    const onKeyCapture = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      innerSurfaceOpen = Boolean(
+        sheetRef.current?.querySelector('button[aria-expanded="true"][aria-haspopup]'),
+      );
+    };
+    window.addEventListener("keydown", onKeyCapture, true);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKeyCapture, true);
+      window.removeEventListener("keydown", onKey);
+    };
   }, [closeSheet]);
 
   // ── Connections (gateway gate for the setup card + the rung picker) ──
   // Loaded on open and refreshed on window focus so a connection added in
   // Settings is picked up when the user comes back.
+  const [connectionsFailed, setConnectionsFailed] = useState(false);
+  const [connectionsRetry, setConnectionsRetry] = useState(0);
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
     const load = () => {
       fetch("/api/ai/connections", { credentials: "include" })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((body: { data?: { items?: ScribeConnSummary[] } } | null) => {
+        .then((r) => {
+          if (!r.ok) throw new Error(String(r.status));
+          return r.json();
+        })
+        .then((body: { data?: { items?: ScribeConnSummary[] } }) => {
           if (cancelled) return;
           setConnections(body?.data?.items ?? []);
+          setConnectionsFailed(false);
         })
         .catch(() => {
-          if (!cancelled) setConnections([]);
+          // Keep what we had: a failed load is not "you have no connection".
+          if (!cancelled) setConnectionsFailed(true);
         });
     };
     load();
@@ -128,7 +167,7 @@ export function ScribeSheet() {
       cancelled = true;
       window.removeEventListener("focus", load);
     };
-  }, [open, setConnections]);
+  }, [open, setConnections, connectionsRetry]);
 
   const hasGateway = findScribeGatewayConnection(connections) !== null;
 
@@ -137,13 +176,18 @@ export function ScribeSheet() {
   const validatedThisOpenRef = useRef(false);
   const ensuringRef = useRef(false);
   const [creating, setCreating] = useState(false);
+  const [sessionFailed, setSessionFailed] = useState(false);
+  // Narrow windows show the sessions OR the chat; from `md` up, both.
+  const [railOpen, setRailOpen] = useState(false);
 
   const startNewSession = useCallback(
     async (boundary: { idleHours: number | null; previousSessionId: string | null } | null) => {
       setCreating(true);
       try {
         const id = await createScribeSession();
+        setSessionFailed(!id);
         if (!id) return false;
+        setRailOpen(false);
         setActiveSession(id);
         setSessionBoundary(
           boundary && boundary.previousSessionId
@@ -198,6 +242,9 @@ export function ScribeSheet() {
           return;
         }
         if (candidate.id !== activeSessionId) setActiveSession(candidate.id);
+      } catch {
+        // The list didn't load. Creating one now would hide the real sessions.
+        if (!cancelled && !activeSessionId) setSessionFailed(true);
       } finally {
         ensuringRef.current = false;
       }
@@ -206,6 +253,16 @@ export function ScribeSheet() {
       cancelled = true;
     };
   }, [open, hasGateway, activeSessionId, setActiveSession, startNewSession]);
+
+  // ── Give focus back to whatever had it when the sheet closes ──
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    sheetRef.current?.focus();
+    return () => {
+      if (previous?.isConnected) previous.focus();
+    };
+  }, [open]);
 
   // ── Focus the composer whenever the sheet (re)opens on a session ──
   useEffect(() => {
@@ -246,67 +303,84 @@ export function ScribeSheet() {
     [handleDeleted],
   );
 
-  if (!portalReady || !open) return null;
-
-  const glass = getSurfaceStyles("glass-2");
+  // Closed mid-turn, the chat stays mounted (hidden) so the turn keeps
+  // streaming; the launcher's badge says so.
+  // Neither flag is persisted, so the server and the first client render both
+  // stop here and the portal below only ever runs in a browser.
+  if (!open && !scribeStreaming) return null;
 
   return createPortal(
     <div
-      className="fixed inset-0 flex items-start justify-center"
+      className={cn("fixed inset-0 items-start justify-center", open ? "flex" : "hidden")}
       style={{ zIndex: SHEET_Z_INDEX }}
     >
-      {/* Backdrop — click closes; the tri-panel underneath stays put. */}
-      <div
-        aria-hidden
-        onClick={closeSheet}
-        className="absolute inset-0 bg-black/30 backdrop-blur-[2px]"
-      />
+      {/* Backdrop: a click closes; the tri-panel underneath stays put. */}
+      {/* theme-exempt: a scrim dims whatever is behind it, in every palette */}
+      <div aria-hidden onClick={closeSheet} className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" />
       <div
         ref={sheetRef}
         role="dialog"
         aria-modal="true"
         aria-label="Scribe"
-        className="relative mt-[64px] flex h-[80vh] max-h-[80vh] w-[min(1100px,96vw)] flex-col overflow-hidden rounded-2xl bg-white/95 dark:bg-[#161618]/95"
-        style={{
-          border: glass.border,
-          boxShadow: glass.boxShadow,
-          backdropFilter: glass.backdropFilter,
-        }}
+        tabIndex={-1}
+        className="surface-overlay relative mt-[56px] flex h-[calc(100dvh-56px)] w-full flex-col overflow-hidden border border-edge shadow-2xl outline-none md:mt-16 md:h-[80vh] md:w-[min(1100px,96vw)] md:rounded-2xl"
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-black/10 px-5 py-3 dark:border-white/10">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-hairline px-3 py-2 md:px-5 md:py-3">
           {/* Title only (owner, 2026-11-07: no slogan; bigger header). */}
-          <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gold-primary/15 text-gold-primary">
-              <ScribeIcon className="h-5 w-5" />
-            </span>
-            <span className="text-xl font-semibold tracking-tight text-gray-800 dark:text-gray-100">Scribe</span>
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setRailOpen((shown) => !shown)}
+              aria-pressed={railOpen}
+              aria-label="Sessions"
+              title="Sessions"
+              className={cn(ICON_BUTTON, "md:hidden", railOpen && "surface-selected")}
+            >
+              <PanelLeft className="h-4 w-4" />
+            </button>
+            <ScribeIcon className={cn("h-5 w-5", BRAND_ICON)} />
+            <span className="text-xl font-semibold tracking-tight text-ink-heading">Scribe</span>
           </div>
           <button
             type="button"
             onClick={closeSheet}
             aria-label="Close Scribe (Esc)"
             title="Close (Esc)"
-            className="rounded-md p-1.5 text-gray-400 hover:bg-black/[0.05] hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-gray-200"
+            className={ICON_BUTTON}
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         <div className="flex min-h-0 flex-1">
-          <div className="w-[260px] shrink-0 border-r border-black/10 dark:border-white/10">
+          <div
+            className={cn(
+              "surface-sunken w-full shrink-0 border-r border-hairline md:block md:w-[260px]",
+              !railOpen && "hidden",
+            )}
+          >
             <ScribeSessionRail
               activeSessionId={activeSessionId}
-              onSelect={setActiveSession}
+              onSelect={(id) => {
+                setActiveSession(id);
+                setRailOpen(false);
+              }}
               onNewSession={() => void startNewSession(null)}
               onDeleted={handleDeleted}
               busy={creating || !hasGateway}
             />
           </div>
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className={cn("min-w-0 flex-1 flex-col md:flex", railOpen ? "hidden" : "flex")}>
             {connections === null ? (
-              <div className="flex h-full items-center justify-center text-sm text-gray-400">
-                Loading…
-              </div>
+              connectionsFailed ? (
+                <ScribeNotice text="Couldn't load your AI connections.">
+                  <button type="button" onClick={() => setConnectionsRetry((n) => n + 1)} className={QUIET_BUTTON}>
+                    Try again
+                  </button>
+                </ScribeNotice>
+              ) : (
+                <ScribeNotice text="Loading…" />
+              )
             ) : !hasGateway ? (
               <ScribeSetupCard />
             ) : activeSessionId ? (
@@ -318,24 +392,38 @@ export function ScribeSheet() {
                 onTitleChanged={() => bumpSessions()}
               />
             ) : (
-              <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  {creating ? "Starting a session…" : "No session yet."}
-                </p>
+              <ScribeNotice
+                text={
+                  creating
+                    ? "Starting a session…"
+                    : sessionFailed
+                      ? "Couldn't open your sessions. Check your connection, or start a new one."
+                      : "No session yet."
+                }
+              >
                 <button
                   type="button"
                   onClick={() => void startNewSession(null)}
                   disabled={creating}
-                  className="rounded-md border border-gold-primary/40 bg-gold-primary/10 px-3 py-1.5 text-sm font-medium text-gold-primary hover:bg-gold-primary/20 disabled:opacity-50"
+                  className={PRIMARY_BUTTON}
                 >
                   New session
                 </button>
-              </div>
+              </ScribeNotice>
             )}
           </div>
         </div>
       </div>
     </div>,
     document.body,
+  );
+}
+
+function ScribeNotice({ text, children }: { text: string; children?: ReactNode }) {
+  return (
+    <div role="status" className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+      <p className="text-sm text-ink-muted">{text}</p>
+      {children}
+    </div>
   );
 }

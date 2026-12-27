@@ -236,6 +236,7 @@ export function ChatControlPanel({
         ref={triggerRef}
         type="button"
         onClick={toggle}
+        aria-haspopup="dialog"
         aria-expanded={open}
         title={
           isScribe

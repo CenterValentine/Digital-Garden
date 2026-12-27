@@ -18,7 +18,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Search, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/core/utils";
 import { formatRelativeTime } from "@/lib/core/format-relative-time";
+import { toast } from "sonner";
 import { useScribeStore } from "@/state/scribe-store";
+import { FOCUS_RING, HOVER_WASH, ICON_BUTTON, QUIET_BUTTON } from "./scribe-classes";
 
 /** The summary fields the rail reads from `GET /api/conversations?kind=scribe`. */
 export interface ScribeSessionSummary {
@@ -41,7 +43,9 @@ export async function fetchScribeSessions(search?: string): Promise<ScribeSessio
   const res = await fetch(`/api/conversations?${params.toString()}`, {
     credentials: "include",
   });
-  if (!res.ok) return [];
+  // An empty list and a failed load must not look alike: the sheet creates a
+  // session when there are none.
+  if (!res.ok) throw new Error(`Couldn't load sessions (${res.status})`);
   const body = (await res.json()) as {
     success?: boolean;
     data?: { items?: ScribeSessionSummary[] };
@@ -95,6 +99,8 @@ export function ScribeSessionRail({
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [sessions, setSessions] = useState<ScribeSessionSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   // Clock held in state so relative times render pure (React Compiler rule).
   const [now, setNow] = useState(() => Date.now());
 
@@ -107,17 +113,23 @@ export function ScribeSessionRail({
   useEffect(() => {
     const seq = ++requestSeq.current;
     let live = true;
-    setLoading(true);
-    void fetchScribeSessions(debouncedQuery).then((items) => {
-      if (!live || seq !== requestSeq.current) return;
-      setSessions(items);
-      setNow(Date.now());
-      setLoading(false);
-    });
+    void fetchScribeSessions(debouncedQuery)
+      .then((items) => {
+        if (!live || seq !== requestSeq.current) return;
+        setSessions(items);
+        setNow(Date.now());
+        setFailed(false);
+      })
+      .catch(() => {
+        if (live && seq === requestSeq.current) setFailed(true);
+      })
+      .finally(() => {
+        if (live && seq === requestSeq.current) setLoading(false);
+      });
     return () => {
       live = false;
     };
-  }, [debouncedQuery, sessionsVersion]);
+  }, [debouncedQuery, sessionsVersion, retry]);
 
   // Relative times drift; refresh the clock each minute while mounted.
   useEffect(() => {
@@ -161,7 +173,8 @@ export function ScribeSessionRail({
         if (!res.ok) throw new Error("Delete failed");
         onDeleted(id);
       } catch {
-        // Put it back — the server still has it.
+        // Put it back: the server still has it.
+        toast.error("Couldn't delete that session.");
         useScribeStore.getState().bumpSessions();
       }
     },
@@ -171,15 +184,14 @@ export function ScribeSessionRail({
   return (
     <div className="flex h-full w-full flex-col">
       <div className="flex items-center justify-between gap-2 px-3 pt-3 pb-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+        <span className="text-xs font-semibold text-ink-muted">
           Sessions
         </span>
         <button
           type="button"
           onClick={onNewSession}
           disabled={busy}
-          title="New session"
-          className="inline-flex items-center gap-1 rounded-md border border-gold-primary/30 bg-gold-primary/10 px-2 py-1 text-[11px] font-medium text-gold-primary transition-colors hover:bg-gold-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
+          className={QUIET_BUTTON}
         >
           <Plus className="h-3 w-3" />
           New session
@@ -187,22 +199,22 @@ export function ScribeSessionRail({
       </div>
 
       <div className="px-3 pb-2">
-        <div className="flex items-center gap-1.5 rounded-md border border-black/10 bg-white/60 px-2 py-1 dark:border-white/10 dark:bg-white/5">
-          <Search className="h-3.5 w-3.5 shrink-0 text-gray-400" />
+        <div className="flex items-center gap-1.5 rounded-md border border-edge px-2 py-1 focus-within:ring-2 focus-within:ring-ring">
+          <Search className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search sessions"
             aria-label="Search Scribe sessions"
-            className="w-full bg-transparent text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none dark:text-gray-100"
+            className="w-full bg-transparent text-xs text-ink placeholder:text-[var(--ink-muted)] focus:outline-none"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery("")}
               aria-label="Clear search"
-              className="rounded p-0.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+              className={cn("rounded p-0.5 text-ink-muted", HOVER_WASH, FOCUS_RING)}
             >
               <X className="h-3 w-3" />
             </button>
@@ -211,16 +223,27 @@ export function ScribeSessionRail({
       </div>
 
       <div className="scrollbar-hide min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-        {loading && sessions.length === 0 ? (
-          <p className="px-2 py-3 text-[11px] text-gray-400">Loading…</p>
+        {failed ? (
+          <div role="alert" className="px-2 py-3 text-xs text-ink-muted">
+            <p>Couldn&apos;t load your sessions.</p>
+            <button type="button" onClick={() => {
+                setFailed(false);
+                setLoading(true);
+                setRetry((n) => n + 1);
+              }} className={cn("mt-2", QUIET_BUTTON)}>
+              Try again
+            </button>
+          </div>
+        ) : loading && sessions.length === 0 ? (
+          <p className="px-2 py-3 text-xs text-ink-muted">Loading…</p>
         ) : sessions.length === 0 ? (
-          <p className="px-2 py-3 text-[11px] text-gray-400">
+          <p className="px-2 py-3 text-xs text-ink-muted">
             {debouncedQuery ? "No sessions match." : "No sessions yet."}
           </p>
         ) : (
           grouped.map((group) => (
             <div key={group.key} className="mb-2">
-              <div className="px-2 pb-1 pt-2 text-[10px] font-medium uppercase tracking-wider text-gray-400 dark:text-gray-500">
+              <div className="px-2 pb-1 pt-2 text-[11px] font-medium text-ink-muted">
                 {group.label}
               </div>
               {group.items.map((session) => {
@@ -232,21 +255,19 @@ export function ScribeSessionRail({
                     key={session.id}
                     className={cn(
                       "group flex items-center gap-1 rounded-md pr-1",
-                      active
-                        ? "bg-gold-primary/15 text-gray-900 dark:text-gray-50"
-                        : "text-gray-700 hover:bg-black/[0.04] dark:text-gray-300 dark:hover:bg-white/5",
+                      active ? "surface-selected" : cn("text-ink", HOVER_WASH),
                     )}
                   >
                     <button
                       type="button"
                       onClick={() => onSelect(session.id)}
                       aria-current={active ? "true" : undefined}
-                      className="flex min-w-0 flex-1 flex-col items-start px-2 py-1.5 text-left"
+                      className={cn("flex min-w-0 flex-1 flex-col items-start rounded-md px-2 py-1.5 text-left", FOCUS_RING)}
                     >
                       <span className={cn("w-full truncate text-xs", active && "font-medium")}>
                         {session.title?.trim() || "Untitled session"}
                       </span>
-                      <span className="text-[10px] text-gray-400 dark:text-gray-500">
+                      <span className="text-[11px] text-ink-muted">
                         {Number.isFinite(stamp) ? formatRelativeTime(stamp, now) : ""}
                       </span>
                     </button>
@@ -255,7 +276,7 @@ export function ScribeSessionRail({
                         type="button"
                         onClick={() => void deleteSession(session.id)}
                         title="Confirm delete (auto-cancels in 3s)"
-                        className="inline-flex shrink-0 items-center gap-1 rounded border border-red-500/30 bg-red-500/15 px-1.5 py-0.5 text-[10px] font-medium text-red-700 hover:bg-red-500/25 dark:bg-red-500/20 dark:text-red-300"
+                        className={cn("inline-flex shrink-0 items-center gap-1 rounded bg-destructive-fill px-1.5 py-1 text-[11px] font-medium text-destructive-foreground", FOCUS_RING)}
                       >
                         <Trash2 className="h-3 w-3" />
                         Delete
@@ -266,7 +287,7 @@ export function ScribeSessionRail({
                         onClick={() => setArmedId(session.id)}
                         title="Delete session"
                         aria-label={`Delete session ${session.title ?? ""}`.trim()}
-                        className="shrink-0 rounded p-1 text-gray-400 opacity-0 transition-opacity hover:text-red-500 focus:opacity-100 group-hover:opacity-100"
+                        className={cn(ICON_BUTTON, "opacity-0 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100")}
                       >
                         <Trash2 className="h-3 w-3" />
                       </button>

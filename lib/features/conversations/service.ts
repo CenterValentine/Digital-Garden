@@ -266,7 +266,7 @@ export async function createConversation(
   // folder.
   if (input.parentConversationId) {
     const parent = await prisma.conversation.findFirst({
-      where: { id: input.parentConversationId, ownerId: userId, deletedAt: null },
+      where: { ...OWNER_CONVERSATION, id: input.parentConversationId, ownerId: userId, deletedAt: null },
       select: { id: true },
     });
     if (!parent) throw new ConversationNotFoundError(input.parentConversationId);

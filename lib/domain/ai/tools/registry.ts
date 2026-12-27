@@ -140,14 +140,9 @@ import {
 } from "@/lib/domain/ai/speech/types";
 import { publishEvent } from "@/lib/domain/notifications";
 import { getContentWriteReceiptEnvelope } from "@/lib/domain/ai/content-write-receipts.server";
-import {
-  ORDER_TRANSACTION,
-  claimSiblingSlot,
-  lockSiblingOrder,
-  placeExistingRow,
-} from "@/lib/domain/content/sibling-slot";
-import type { ArrivalPlacement } from "@/lib/domain/content/sibling-order";
-import { markContextDirty } from "@/lib/domain/ai-context/context-dirty";
+import { placeExistingRow } from "@/lib/domain/content/sibling-slot";
+import { lastSiblingId, moveItems } from "@/lib/domain/organizing/organize-service";
+import { describeRefusals, FIRST_PLACE, TOP_LEVEL, type UndoMove } from "@/lib/domain/organizing/organize-pure";
 import {
   consumeRateLimit,
   RATE_LIMITS,
@@ -3901,113 +3896,70 @@ export function createBaseTools(ctx: ToolExecuteContext) {
           .uuid()
           .nullable()
           .optional()
-          .describe("Folder to move into; null = the root; omit to keep each item in its current folder (reorder only)."),
+          .describe("Folder (or a note that holds content) to move into; null = the root; omit to keep each item in its current folder (reorder only)."),
         placement: z
           .union([z.literal("top"), z.literal("bottom"), z.object({ afterId: z.string().uuid() })])
           .optional()
-          .describe("Where the first item lands in the destination; the rest follow it in order. Default top."),
+          .describe("Where the first item lands; the rest follow it in order. Omit when moving into a folder unless the user named a spot (a folder that keeps itself sorted stays sorted). A reorder with no destination defaults to top."),
         reason: z.string().max(280).optional().describe("The user's words for why — shown on the card."),
       }),
       needsApproval: true,
       execute: async ({ contentIds, destinationFolderId, placement }) => {
-        const uniqueIds = [...new Set(contentIds)];
-        const nodes = await prisma.contentNode.findMany({
-          where: { id: { in: uniqueIds }, ownerId: ctx.userId, deletedAt: null },
-          select: { id: true, title: true, parentId: true, contentType: true, displayOrder: true },
-        });
-        const byId = new Map(nodes.map((n) => [n.id, n]));
-        const missing = uniqueIds.filter((id) => !byId.has(id));
-        if (missing.length > 0) {
-          return `Not moved — ${missing.length} id${missing.length === 1 ? "" : "s"} not found or not the user's: ${missing.join(", ")}. Use search_content to find the right ids.`;
-        }
-        let destination: { id: string; title: string } | null | undefined;
-        if (destinationFolderId === null) destination = null;
-        else if (typeof destinationFolderId === "string") {
-          const folder = await prisma.contentNode.findFirst({
-            where: { id: destinationFolderId, ownerId: ctx.userId, deletedAt: null, contentType: "folder" },
-            select: { id: true, title: true },
+        // The shared organizing service (also behind the MCP organize tools):
+        // same rules as a drag in the tree, judged all-or-nothing before the
+        // first write, never into or out of a Live Demo.
+        const items = [...new Set(contentIds)];
+        const reorderOnly = destinationFolderId === undefined;
+        const spot = placement ?? (reorderOnly ? "top" : "bottom");
+        let after: string | undefined;
+        if (spot === "top") after = FIRST_PLACE;
+        else if (typeof spot === "object") after = spot.afterId;
+        else if (reorderOnly) {
+          // "bottom" of the folder they already share: after its last other item.
+          const first = await prisma.contentNode.findFirst({
+            where: { id: items[0], ownerId: ctx.userId, deletedAt: null },
+            select: { parentId: true },
           });
-          if (!folder) return `Not moved — destination ${destinationFolderId} is not a folder the user owns. Propose the destination to the user instead of creating one.`;
-          destination = folder;
+          if (!first) return `Not moved — ${items[0]} was not found. Use search_content to find the right id.`;
+          after = (await lastSiblingId(ctx.userId, first.parentId, items)) ?? FIRST_PLACE;
         }
-        // Cycle check: a folder cannot move into itself or a descendant.
-        if (destination) {
-          const chain: string[] = [];
-          let cur: string | null = destination.id;
-          let guard = 0;
-          while (cur && guard++ < 64) {
-            chain.push(cur);
-            const row: { parentId: string | null } | null = await prisma.contentNode.findUnique({
-              where: { id: cur },
-              select: { parentId: true },
-            });
-            cur = row?.parentId ?? null;
-          }
-          for (const id of uniqueIds) {
-            if (byId.get(id)?.contentType === "folder" && chain.includes(id)) {
-              return `Not moved — "${byId.get(id)?.title}" is a folder that contains the destination; a folder cannot move into itself.`;
-            }
-          }
-        }
-        const moves: Array<{
-          contentId: string;
-          title: string;
-          fromParentId: string | null;
-          toParentId: string | null;
-          prevOrder: number;
-          contentType: string;
-        }> = [];
-        let afterId: string | null = null;
-        let first = true;
-        for (const id of uniqueIds) {
-          const node = byId.get(id)!;
-          const toParentId = destination === undefined ? node.parentId : destination?.id ?? null;
-          const arrival: ArrivalPlacement = first
-            ? (placement ?? "top")
-            : { afterId };
-          await prisma.$transaction(async (tx) => {
-            await lockSiblingOrder(tx, ctx.userId, [node.parentId, toParentId]);
-            const displayOrder = await claimSiblingSlot(tx, {
-              ownerId: ctx.userId,
-              parentId: toParentId,
-              placement: arrival,
-              arrivingId: id,
-            });
-            await tx.contentNode.update({ where: { id }, data: { parentId: toParentId, displayOrder } });
-          }, ORDER_TRANSACTION);
-          if (node.parentId !== toParentId) {
-            await updateMaterializedPath(id);
-            if (node.contentType === "folder") {
-              const kids = await prisma.contentNode.findMany({ where: { parentId: id, deletedAt: null }, select: { id: true } });
-              for (const k of kids) await updateMaterializedPath(k.id);
-            }
-          }
-          moves.push({
-            contentId: id,
-            title: node.title,
-            fromParentId: node.parentId,
-            toParentId,
-            prevOrder: node.displayOrder,
-            contentType: node.contentType,
-          });
-          afterId = id;
-          first = false;
-        }
-        void markContextDirty([
-          ...new Set(moves.flatMap((m) => [m.fromParentId, m.toParentId])),
-        ]).catch(() => undefined);
-        const receipts = await Promise.all(
-          moves.map((m) => getContentWriteReceiptEnvelope(ctx.userId, m.contentId, "updated", m.contentType === "note" ? "note" : m.contentType)),
+        const result = await moveItems(
+          ctx.userId,
+          { items, to: reorderOnly ? undefined : (destinationFolderId ?? TOP_LEVEL), after, mode: "apply" },
+          { allowedIds: null, rootIds: [] },
         );
-        const where = destination === undefined ? "within their folders" : destination ? `to "${destination.title}"` : "to the root";
+        if (result.changed === 0) return result.text;
+
+        const data = result.data as {
+          to: string;
+          moved: Array<{ id: string; title: string; from: string }>;
+          failed: Array<{ id: string; title?: string; reason: string }>;
+          sortCleared: boolean;
+          undo: UndoMove[];
+        };
+        const destination =
+          reorderOnly || data.to === TOP_LEVEL
+            ? null
+            : await prisma.contentNode.findFirst({
+                where: { id: data.to, ownerId: ctx.userId },
+                select: { id: true, title: true },
+              });
+        const receipts = await Promise.all(
+          data.moved.map((m) => getContentWriteReceiptEnvelope(ctx.userId, m.id, "updated", "item")),
+        );
+        const where = reorderOnly ? "within their folder" : destination ? `to @[${destination.title}](${destination.id})` : "to the root";
         return JSON.stringify({
           text:
-            `Moved ${moves.length} item${moves.length === 1 ? "" : "s"} ${where}: ` +
-            moves.map((m) => `@[${m.title}](${m.contentId})`).join(", ") +
-            ". The user can undo this from the chip.",
+            `Moved ${data.moved.length} item${data.moved.length === 1 ? "" : "s"} ${where}: ` +
+            data.moved.map((m) => `@[${m.title}](${m.id})`).join(", ") +
+            "." +
+            (data.failed.length > 0 ? ` ${data.failed.length} FAILED, tell the user which: ${describeRefusals(data.failed)}` : "") +
+            (data.sortCleared ? " The folder's automatic sort was turned off, because items were placed by hand; undo restores the order, not that setting." : "") +
+            " The user can undo this from the chip.",
           __reorganize: {
-            moves,
-            destination: destination === undefined ? undefined : destination ? { id: destination.id, title: destination.title } : null,
+            moves: data.moved.map((m) => ({ contentId: m.id, title: m.title })),
+            destination: reorderOnly ? undefined : destination,
+            undo: data.undo,
           },
           __contentWrites: receipts.flatMap((r) => r.__contentWrites),
         });

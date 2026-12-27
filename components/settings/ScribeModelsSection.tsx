@@ -35,7 +35,7 @@ import {
 } from "@/lib/domain/ai/scribe/rungs";
 import { useSettingsStore } from "@/state/settings-store";
 import type { ScribeConnSummary } from "@/state/scribe-store";
-import { cn } from "@/lib/core/utils";
+import { SegmentedChoice } from "@/components/content/ai/scribe/SegmentedChoice";
 
 type Choice = "auto" | ScribeRungId | "off";
 
@@ -50,11 +50,11 @@ const CHOICES: ReadonlyArray<{ id: Choice; label: string }> = [
 const RUNG_LABEL: Record<ScribeRungId, string> = { quick: "Quick", standard: "Standard", deep: "Deep" };
 
 const AUTO_REASON_HINT: Record<NonNullable<ScribeCandidateVerdict["autoReason"]>, string> = {
-  "no-catalog-entry": "not offered automatically — no catalog entry; assign a rung to use it",
-  "not-reasoning": "not offered automatically — the catalog lists it as a non-reasoning model",
-  "context-too-small": "not offered automatically — context window below Scribe's floor",
-  "missing-capability": "not offered automatically — lacks tool calling",
-  retired: "retired by the provider — never offered",
+  "no-catalog-entry": "not offered automatically: not in the catalog; pick a level to use it",
+  "not-reasoning": "not offered automatically: the catalog lists it as a non-reasoning model",
+  "context-too-small": "not offered automatically: context window too small for Scribe",
+  "missing-capability": "not offered automatically: lacks tool calling",
+  retired: "retired by the provider",
 };
 
 /** What the config says about one model. */
@@ -143,37 +143,37 @@ export function ScribeModelsSection() {
   return (
     <SettingSection
       title="Scribe models"
-      description="Which of your Vercel AI Gateway models Scribe offers on its Quick / Standard / Deep rungs. Auto follows the catalog (reasoning models, by cost); assign any model to a rung to offer it ahead of the automatic ones, or turn it off."
+      description="Choose which gateway models Scribe offers at each level. Auto sorts reasoning models by cost. Pick a level to offer a model there first, or Off to hide it."
       action={<SavedIndicator status={save.status} error={save.error} />}
     >
       {connections === null ? (
-        <p className="text-sm text-muted-foreground">Loading connections…</p>
+        <p className="text-sm text-ink-muted">Loading connections…</p>
       ) : !gateway ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-ink-muted">
           Scribe runs only through a Vercel AI Gateway connection.{" "}
-          <Link href="/settings/ai/connections" className="text-gold-primary underline underline-offset-2">
+          <Link href="/settings/ai/connections" className="text-ink-accent underline underline-offset-2">
             Add one under Connections
           </Link>{" "}
           and its models appear here.
         </p>
       ) : (
         <div className="space-y-5">
-          <p className="text-xs text-muted-foreground">
-            The list is your <span className="font-medium">{gateway.label}</span> connection&apos;s model list — add
-            more (ChatGPT, Grok, Gemini, …) with <em>Fetch from API</em> under{" "}
-            <Link href="/settings/ai/connections" className="text-gold-primary underline underline-offset-2">
+          <p className="text-xs text-ink-muted">
+            These are the models on your <span className="font-medium">{gateway.label}</span> connection. To add
+            more, use <em>Fetch from API</em> under{" "}
+            <Link href="/settings/ai/connections" className="text-ink-accent underline underline-offset-2">
               Connections
             </Link>
-            . Within a rung, the first assigned model is the composer&apos;s default; the rest sit in its model menu.
+            . The first model you assign to a level is its default.
             {assignedCount > 0 && <> {assignedCount} assigned.</>}
           </p>
           {groups.map((group) => (
             <div key={group.vendor} className="space-y-1.5">
-              <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              <div className="flex items-center gap-2 text-xs font-medium text-ink-muted">
                 <ProviderIcon providerId={group.vendor} className="h-3.5 w-3.5" />
                 {group.label}
               </div>
-              <ul className="divide-y divide-black/5 rounded-lg border border-black/10 dark:divide-white/5 dark:border-white/10">
+              <ul className="divide-y divide-[var(--hairline)] rounded-lg border border-edge">
                 {group.rows.map((row) => {
                   const choice = choiceFor(config, row.modelId);
                   const hint =
@@ -184,48 +184,26 @@ export function ScribeModelsSection() {
                     <li key={row.modelId} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="truncate text-sm text-gray-900 dark:text-white">{row.name}</span>
+                          <span className="truncate text-sm text-ink">{row.name}</span>
                           {row.reasoning && (
-                            <span className="shrink-0 rounded-full border border-gold-primary/30 bg-gold-primary/10 px-1.5 text-[10px] text-gold-primary">
+                            <span className="shrink-0 rounded-full border border-edge px-1.5 text-[11px] text-ink-muted">
                               reasoning
                             </span>
                           )}
                         </div>
-                        <div className="truncate font-mono text-[10px] text-gray-500">
+                        <div className="truncate font-mono text-[11px] text-ink-muted">
                           {row.modelId} · {hint}
                         </div>
                       </div>
-                      <div
-                        role="radiogroup"
-                        aria-label={`${row.name} rung`}
-                        className="inline-flex shrink-0 overflow-hidden rounded-md border border-black/10 text-[11px] dark:border-white/10"
-                      >
-                        {CHOICES.map((c) => {
-                          const selected = c.id === choice;
-                          const retired = row.autoReason === "retired";
-                          return (
-                            <button
-                              key={c.id}
-                              type="button"
-                              role="radio"
-                              aria-checked={selected}
-                              disabled={retired && c.id !== "auto"}
-                              onClick={() => choose(row.modelId, c.id)}
-                              className={cn(
-                                "px-2 py-1 transition-colors",
-                                selected
-                                  ? c.id === "off"
-                                    ? "bg-black/[0.08] font-medium text-gray-700 dark:bg-white/10 dark:text-gray-200"
-                                    : "bg-gold-primary/15 font-medium text-gold-primary"
-                                  : "text-gray-500 hover:bg-black/[0.04] dark:text-gray-400 dark:hover:bg-white/5",
-                                retired && c.id !== "auto" && "cursor-not-allowed opacity-40",
-                              )}
-                            >
-                              {c.label}
-                            </button>
-                          );
-                        })}
-                      </div>
+                      <SegmentedChoice
+                        label={`${row.name} level`}
+                        value={choice}
+                        onChange={(next) => choose(row.modelId, next)}
+                        options={CHOICES.map((c) => ({
+                          ...c,
+                          disabled: row.autoReason === "retired" && c.id !== "auto",
+                        }))}
+                      />
                     </li>
                   );
                 })}

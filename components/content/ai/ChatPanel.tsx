@@ -70,6 +70,8 @@ import {
   resolveScribeSelection,
   useScribeRungModelsConfig,
 } from "./scribe/ScribeRungPicker";
+import { cn } from "@/lib/core/utils";
+import { FOCUS_RING, HOVER_WASH } from "./scribe/scribe-classes";
 import { useScribeStore } from "@/state/scribe-store";
 import {
   useConversationEngine,
@@ -1429,15 +1431,15 @@ export function ChatPanel({
       {/* Scribe session boundary (P2) — transient in this PR; a later PR
           persists it on the first message's metadata. */}
       {isScribe && scribeSessionBoundary && (
-        <div className="mx-3 mb-1 flex items-center gap-2 text-[10px] uppercase tracking-wider text-gray-400 dark:text-gray-500">
-          <span className="h-px flex-1 bg-black/10 dark:bg-white/10" />
+        <div className="mx-3 mb-1 flex items-center gap-2 text-[11px] text-ink-muted">
+          <span className="flex-1 border-t border-hairline" />
           <span>
             New session
             {scribeSessionBoundary.idleHours !== null
               ? ` · ${scribeSessionBoundary.idleHours} h idle`
               : ""}
           </span>
-          <span className="h-px flex-1 bg-black/10 dark:bg-white/10" />
+          <span className="flex-1 border-t border-hairline" />
         </div>
       )}
       <FolderContextChips gates={folderGates} />
@@ -1491,7 +1493,7 @@ export function ChatPanel({
             {/* Launch context chip (P9): where Scribe was opened from; × clears. */}
             {isScribe && scribeLaunchedFrom && (
               <span
-                className="ml-2 inline-flex max-w-[220px] shrink-0 items-center gap-1 rounded-full border border-gold-primary/30 bg-gold-primary/10 px-2 py-0.5 text-[10px] text-gold-primary"
+                className="ml-2 inline-flex max-w-[220px] shrink-0 items-center gap-1 rounded-full border border-edge px-2 py-0.5 text-[11px] text-ink-muted"
                 title={`Launched from ${scribeLaunchedFrom.title}`}
               >
                 <PenLine className="h-3 w-3 shrink-0" />
@@ -1500,7 +1502,7 @@ export function ChatPanel({
                   type="button"
                   onClick={() => setScribeLaunchedFrom(null)}
                   aria-label="Clear launch context"
-                  className="rounded-full p-0.5 hover:bg-gold-primary/20"
+                  className={cn("rounded-full p-0.5", HOVER_WASH, FOCUS_RING)}
                 >
                   <X className="h-3 w-3" />
                 </button>
