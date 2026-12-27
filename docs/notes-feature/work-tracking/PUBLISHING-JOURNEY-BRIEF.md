@@ -55,6 +55,34 @@ The personal site has its own hand-built pages and header (`PersonalPublishedShe
 2. **What the author can't enter, the visitor can't see.** Summary, cover and tags are empty on both ends for one reason: no field.
 3. **The app must not claim what it doesn't do.** Schedule and "unpublished edits" are the two remaining cases.
 
+## Heuristic walkthrough (2026-12-27)
+
+One reviewer walked the running app (local, light theme, 1400px, new member account) with one task: "put this note at learn / field-guide". Not a test with real users. Severity is NN/g's 0 to 4.
+
+**Root cause:** the screens are organized by the system's parts (site, host, section, page, item). The user has one thought: "put this there". They must assemble the parts, in the right order, across six places: Settings > Sites & Domains, Settings > Site Pages, Settings > Extensions > Publishing, the left Publishing panel, the note's Publish tab, the toolbar globe.
+
+| # | Seen | Heuristic | Sev. |
+|---|---|---|---|
+| 1 | A new site is called reachable "automatically", "free, no setup required"; in production it has no DNS | Visibility of status | 4 |
+| 2 | An edited live note still says "Live", with a green globe | Visibility of status | 4 |
+| 3 | "Site created" is a dead end: no link to the site, its sections, or publishing. The two halves of the task never meet | Match with the real world | 3 |
+| 4 | On a note, no visible word "Publish". The right sidebar starts closed; its tab is an unlabeled globe | Recognition over recall | 3 |
+| 5 | Four globes: left rail (site map), toolbar (status, not clickable), right tab (publish), settings (sites) | Consistency | 3 |
+| 6 | Site Pages shows a description and one dropdown, then nothing: no empty state, no way to start | Help users recover; visibility | 3 |
+| 7 | "Section" means a group of articles in Publishing and a block of a page in Site Pages. Also: slug, host, hostname, custom domain, primary, personal, destination, directory, publishing workspace | Consistency; real-world match | 3 |
+| 8 | The slug is described as "optional, auto-derived" and "used in URLs". No preview, availability check, or word that it is the web address; the UI can't change it later | Error prevention | 3 |
+| 9 | Create form sits above the list of existing sites, though creating is rare | Minimalist design | 2 |
+| 10 | Publish row: Re-publish, Unpublish and View are small gray text of equal weight; the menu covers the row it belongs to; the address is cut off | Minimalist design; control | 2 |
+| 11 | "Archive", "Unpublish" and "Delete permanently" sit together with no explanation of the difference | Error prevention | 2 |
+| 12 | Settings > Extensions > Publishing only points to another settings page | Minimalist design | 1 |
+| 13 | Visitor: home is always dark, section and article are light. Reads as two sites | Consistency | 3 |
+| 14 | Visitor: home and section content touches the top edge; no site name or menu on section and article pages | Consistency; status (where am I) | 3 |
+| 15 | Visitor: "Blog post" label on a guide article; "Back to the garden"; bare "1" for a count | Real-world match | 2 |
+
+**What already works:** the publish dialog (one question, address shown first), the "It's live" result with a real check, and the site map's grouping by address.
+
+**Design rules that follow:** one door (a labeled Publish button on the note), one home per site (the Publishing panel, replacing the settings pages), four words (site, section, article, address), and every step ends by offering the next.
+
 ## Suggested phases
 
 0. **Make it true:** addresses that open (B, plus A); show unpublished edits; make Schedule work or remove it; fix nested links and list nested sections.
