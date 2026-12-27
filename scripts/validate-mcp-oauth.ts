@@ -49,7 +49,14 @@ import {
   authorizationServerMetadataGet,
   protectedResourceMetadataGet,
 } from "../lib/domain/mcp/oauth/metadata-routes";
-import { grantFromJson, isAllowedRedirectUri, parseConsentGrant } from "../lib/domain/mcp/oauth/policy";
+import {
+  grantFromJson,
+  isAllowedRedirectUri,
+  oauthTokenName,
+  parseConsentGrant,
+  supersededOAuthTokenFilter,
+  type SupersededOAuthTokenFilter,
+} from "../lib/domain/mcp/oauth/policy";
 
 const ROOT = process.cwd();
 const APP = resolve(ROOT, "app");
@@ -263,6 +270,52 @@ async function main(): Promise<void> {
   const handedAt = form.indexOf("setHandedOff(true)");
   check(handedAt > form.indexOf("throw new Error(") && handedAt < form.indexOf("window.location.assign("), "told: the consent page starts its timer when it hands off to the app, not on a failure");
   check(/setTimeout\(\(\) => setWaited\(true\), HANDOFF_GRACE_MS\)/.test(form) && /if \(waited\) \{/.test(form) && /did not finish connecting/.test(form), "told: an app that never answers leaves an explanation, not a spinner");
+
+  // ── G. a reconnect replaces, never stacks ───────────────────────────────
+
+  // 2026-12-26: reconnecting ChatGPT (same client every time, no refresh
+  // tokens) left 8 "ChatGPT (OAuth)" tokens in production, 3 of them live.
+  // The rule is a pure filter, tested here on fixture rows; the same object is
+  // what the prune sends to the database.
+  interface FixtureToken { id: string; userId: string; issuedVia: string; name: string; createdAt: Date }
+  const matches = (t: FixtureToken, f: SupersededOAuthTokenFilter): boolean =>
+    t.userId === f.userId && t.issuedVia === f.issuedVia && t.name === f.name && t.id !== f.id.not && t.createdAt < f.createdAt.lt;
+  const at = (iso: string) => new Date(iso);
+  const mint = at("2026-12-26T12:00:00Z");
+  const owner = "owner-1";
+  const fixtures: Array<[string, FixtureToken, boolean]> = [
+    ["an older ChatGPT OAuth token", { id: "old1", userId: owner, issuedVia: "oauth", name: "ChatGPT (OAuth)", createdAt: at("2026-12-02T00:00:00Z") }, true],
+    ["a second older ChatGPT OAuth token", { id: "old2", userId: owner, issuedVia: "oauth", name: "ChatGPT (OAuth)", createdAt: at("2026-12-20T00:00:00Z") }, true],
+    ["the token just minted", { id: "new", userId: owner, issuedVia: "oauth", name: "ChatGPT (OAuth)", createdAt: mint }, false],
+    ["the token just minted, read back a millisecond behind (only the id guard protects it)", { id: "new", userId: owner, issuedVia: "oauth", name: "ChatGPT (OAuth)", createdAt: at("2026-12-26T11:59:59.999Z") }, false],
+    ["a token minted AFTER this one (a racing reconnect)", { id: "later", userId: owner, issuedVia: "oauth", name: "ChatGPT (OAuth)", createdAt: at("2026-12-26T12:00:01Z") }, false],
+    ["a personal access token that happens to share the name", { id: "pat", userId: owner, issuedVia: "pat", name: "ChatGPT (OAuth)", createdAt: at("2026-12-01T00:00:00Z") }, false],
+    ["a desktop-link token", { id: "desk", userId: owner, issuedVia: "desktop", name: "ChatGPT (OAuth)", createdAt: at("2026-12-01T00:00:00Z") }, false],
+    ["another app's OAuth token (Claude)", { id: "claude", userId: owner, issuedVia: "oauth", name: "Claude (OAuth)", createdAt: at("2026-12-01T00:00:00Z") }, false],
+    ["another user's token for the same app", { id: "other", userId: "owner-2", issuedVia: "oauth", name: "ChatGPT (OAuth)", createdAt: at("2026-12-01T00:00:00Z") }, false],
+  ];
+  const chatgpt = supersededOAuthTokenFilter(owner, "new", mint, "ChatGPT");
+  check(chatgpt !== null && chatgpt.name === "ChatGPT (OAuth)" && chatgpt.issuedVia === "oauth" && chatgpt.userId === owner, "reconnect: the filter names the owner, the OAuth flow, and the app");
+  if (chatgpt) {
+    for (const [label, row, expected] of fixtures) {
+      check(matches(row, chatgpt) === expected, `reconnect: ${expected ? "replaces" : "keeps"} ${label}`);
+    }
+  }
+  for (const generic of [undefined, null, "", "MCP client", 42]) {
+    check(supersededOAuthTokenFilter(owner, "new", mint, generic) === null, `reconnect: a registration that names no app replaces nothing (${JSON.stringify(generic) ?? "undefined"})`);
+  }
+  check(chatgpt?.name === oauthTokenName("ChatGPT") && oauthTokenName("x".repeat(300)).length === 120, "reconnect: the name the exchange mints and the name a reconnect looks for are one function (truncated alike)");
+
+  const tokensSrc = src("lib/domain/mcp/tokens.ts");
+  const mintFn = tokensSrc.slice(tokensSrc.indexOf("export async function createMcpTokenRecord("), tokensSrc.indexOf("export async function pruneSupersededOAuthTokens("));
+  check(!/pruneSupersededOAuthTokens|supersededOAuthTokenFilter/.test(mintFn), "reconnect: minting a token (Settings → MCP included) never prunes; only the OAuth exchange does");
+  check(/supersededOAuthTokenFilter\(/.test(tokensSrc) && /deleteMany\(\{ where \}\)/.test(tokensSrc) && /forgetSyncToken\(t\.tokenHash\)/.test(tokensSrc), "reconnect: the prune deletes exactly the filter's rows and drops their cache entries");
+  const mintedAt = server.indexOf("await createMcpTokenRecord(");
+  const prunedAt = server.indexOf("await pruneSupersededOAuthTokens(");
+  const caughtAt = server.indexOf("mcp_oauth:prune_failed");
+  check(mintedAt > 0 && prunedAt > mintedAt, "reconnect: the old tokens go only AFTER the new one exists");
+  check(/try \{\s*const removed = await pruneSupersededOAuthTokens\(/.test(server) && caughtAt > prunedAt, "reconnect: a failed prune is logged and swallowed, so a sign-in is never lost to housekeeping");
+  check(/name:\s*oauthTokenName\(client\.name\)/.test(server), "reconnect: the exchange names the token through oauthTokenName");
 
   // ── live ───────────────────────────────────────────────────────────────
 

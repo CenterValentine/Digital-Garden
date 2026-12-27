@@ -18,6 +18,51 @@ const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const PRIVATE_USE_SCHEME = /^[a-z][a-z0-9+-]*(\.[a-z0-9+-]+)+:$/;
 const FORBIDDEN_SCHEMES = new Set(["javascript:", "data:", "file:", "vbscript:", "blob:", "about:"]);
 
+/** What a registration that names no app is called. It identifies nobody. */
+export const GENERIC_OAUTH_CLIENT_LABEL = "MCP client";
+
+/**
+ * The name an OAuth-issued token carries, and what Settings → MCP lists. One
+ * function so the name the exchange mints and the name a reconnect looks for
+ * cannot drift apart.
+ */
+export function oauthTokenName(clientName: unknown): string {
+  const label = typeof clientName === "string" && clientName ? clientName : GENERIC_OAUTH_CLIENT_LABEL;
+  return `${label} (OAuth)`.slice(0, 120);
+}
+
+/** The query a reconnect uses to find the tokens it replaces. */
+export interface SupersededOAuthTokenFilter {
+  userId: string;
+  issuedVia: "oauth";
+  name: string;
+  /** Never the token that was just minted. */
+  id: { not: string };
+  /** Only OLDER tokens: of two reconnects racing, the later one survives. */
+  createdAt: { lt: Date };
+}
+
+/**
+ * Which of the owner's tokens a fresh OAuth token replaces: every earlier
+ * token the OAuth flow issued to them under the same app name (ChatGPT
+ * reconnects with the same client every time, so each reconnect used to leave
+ * one more live token behind).
+ *
+ * Never a personal access token, a desktop-link token, another user's token,
+ * or the token just minted. A registration that names no app gets the generic
+ * label, which identifies nobody, so it replaces nothing (null).
+ */
+export function supersededOAuthTokenFilter(
+  userId: string,
+  keepTokenId: string,
+  keepCreatedAt: Date,
+  clientName: unknown
+): SupersededOAuthTokenFilter | null {
+  const name = oauthTokenName(clientName);
+  if (name === oauthTokenName(GENERIC_OAUTH_CLIENT_LABEL)) return null;
+  return { userId, issuedVia: "oauth", name, id: { not: keepTokenId }, createdAt: { lt: keepCreatedAt } };
+}
+
 /**
  * A redirect URI a registering client may claim:
  *   - https anywhere (hosted apps: claude.ai, chatgpt.com),

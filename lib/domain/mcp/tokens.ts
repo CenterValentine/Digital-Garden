@@ -14,6 +14,7 @@ import crypto from "crypto";
 import { prisma } from "@/lib/database/client";
 import type { McpToken } from "@/lib/database/generated/prisma";
 import { forgetSyncToken } from "@/lib/domain/sync/token-cache";
+import { supersededOAuthTokenFilter } from "./oauth/policy";
 import {
   MCP_TOKEN_PATTERN,
   MCP_TOKEN_PREFIX,
@@ -171,6 +172,32 @@ export async function createMcpTokenRecord(
     },
   });
   return { token: tokenValue, record: formatRecord(token) };
+}
+
+/**
+ * A reconnect replaces the app's earlier OAuth tokens. The issuer hands out no
+ * refresh tokens, so reconnecting (ChatGPT does, with the same client every
+ * time) mints a fresh token and used to leave every older one live until it
+ * expired. Called right after the new token exists, never before: a failure
+ * here must not cost the owner the connection they just approved.
+ *
+ * Returns how many tokens were deleted. See `supersededOAuthTokenFilter` for
+ * exactly which ones are eligible (never a PAT or a desktop token).
+ */
+export async function pruneSupersededOAuthTokens(
+  userId: string,
+  keepTokenId: string,
+  keepCreatedAt: Date,
+  clientName: unknown
+): Promise<number> {
+  const where = supersededOAuthTokenFilter(userId, keepTokenId, keepCreatedAt, clientName);
+  if (!where) return 0;
+  const stale = await prisma.mcpToken.findMany({ where, select: { tokenHash: true } });
+  if (stale.length === 0) return 0;
+  const { count } = await prisma.mcpToken.deleteMany({ where });
+  // The same cache drop deleteMcpToken does, so a deleted token stops working now.
+  await Promise.all(stale.map((t) => forgetSyncToken(t.tokenHash)));
+  return count;
 }
 
 export async function revokeMcpToken(userId: string, tokenId: string): Promise<McpTokenDto> {
