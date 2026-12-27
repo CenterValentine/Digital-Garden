@@ -213,7 +213,7 @@ export function SaveConflictDiff({
                         : "bg-destructive-fill/10 text-ink-danger"
                     }`}
                   >
-                    <span className="select-none pr-2 opacity-60">{isAdd ? "+" : "−"}</span>
+                    <span className="select-none pr-2">{isAdd ? "+" : "−"}</span>
                     {row.words
                       ? row.words.map((w, j) => (
                           <span

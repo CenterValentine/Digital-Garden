@@ -107,7 +107,7 @@ export function EmailVerificationBanner() {
               : "Until you do, Digital Garden won't send you notification emails or let you invite people by email."}
           </p>
         </div>
-        <button type="button" onClick={dismiss} aria-label="Dismiss" className="opacity-60 hover:opacity-100">
+        <button type="button" onClick={dismiss} aria-label="Dismiss" className="opacity-80 hover:opacity-100">
           ×
         </button>
       </div>
