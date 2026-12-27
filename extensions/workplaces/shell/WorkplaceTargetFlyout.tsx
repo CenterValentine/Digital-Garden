@@ -98,15 +98,15 @@ export function WorkplaceTargetFlyout({
       data-tab-menu-flyout=""
       onPointerEnter={onPointerEnter}
       onClick={(event) => event.stopPropagation()}
-      className="fixed z-[121] flex flex-col overflow-hidden rounded-md border border-white/10 bg-white/95 text-sm text-gray-900 shadow-lg backdrop-blur-sm dark:bg-gray-900/95 dark:text-gray-100"
+      className="fixed z-[121] flex flex-col overflow-hidden rounded-md border border-white/10 surface-overlay text-sm text-ink shadow-lg backdrop-blur-sm"
       style={{ width: FLYOUT_WIDTH, maxHeight: FLYOUT_MAX_HEIGHT, left: 0, top: 0, visibility: "hidden" }}
     >
-      <div className="shrink-0 border-b border-black/10 bg-black/[0.03] px-3 py-1.5 text-[11px] font-semibold text-gray-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-gray-300">
+      <div className="shrink-0 border-b border-black/10 bg-wash-1 px-3 py-1.5 text-[11px] font-semibold text-ink-muted dark:border-white/10">
         {label}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto py-1">
         {visible.length === 0 ? (
-          <div className="px-3 py-2 text-xs text-gray-500">Create another workplace first.</div>
+          <div className="px-3 py-2 text-xs text-ink-muted">Create another workplace first.</div>
         ) : (
           visible.map((group) => {
             const id = group.workspace.id;
@@ -116,7 +116,7 @@ export function WorkplaceTargetFlyout({
               <div key={id}>
                 <PickRow
                   row={row(id, group.workspace.name, 0, hasBenches)}
-                  icon={<Layers className="h-3.5 w-3.5 shrink-0 text-gray-400" />}
+                  icon={<Layers className="h-3.5 w-3.5 shrink-0 text-ink-muted" />}
                   showPickDot={false}
                   isExpanded={isOpen}
                   isCurrent={group.isCurrent}
@@ -146,7 +146,7 @@ export function WorkplaceTargetFlyout({
                     })
                   : null}
                 {isOpen && group.isLoadingBenches && group.benches.length === 0 ? (
-                  <div className="flex items-center gap-2 py-1 pl-9 pr-2 text-xs text-gray-500">
+                  <div className="flex items-center gap-2 py-1 pl-9 pr-2 text-xs text-ink-muted">
                     <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
                     Loading workbenches…
                   </div>

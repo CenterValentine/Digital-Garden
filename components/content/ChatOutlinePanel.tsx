@@ -58,7 +58,7 @@ export function ChatOutlinePanel({
     return (
       <div className="flex h-full flex-col items-center justify-center p-8 text-center">
         <svg
-          className="mb-3 h-12 w-12 text-gray-600"
+          className="mb-3 h-12 w-12 text-ink-muted"
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -70,8 +70,8 @@ export function ChatOutlinePanel({
             d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
           />
         </svg>
-        <p className="text-sm text-gray-500">No chat selected</p>
-        <p className="mt-1 text-xs text-gray-600">
+        <p className="text-sm text-ink-muted">No chat selected</p>
+        <p className="mt-1 text-xs text-ink-muted">
           Select a chat to see its outline
         </p>
       </div>
@@ -83,7 +83,7 @@ export function ChatOutlinePanel({
     return (
       <div className="flex h-full flex-col items-center justify-center p-8 text-center">
         <svg
-          className="mb-3 h-12 w-12 text-gray-600"
+          className="mb-3 h-12 w-12 text-ink-muted"
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -95,8 +95,8 @@ export function ChatOutlinePanel({
             d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
           />
         </svg>
-        <p className="text-sm text-gray-500">No messages yet</p>
-        <p className="mt-1 text-xs text-gray-600">
+        <p className="text-sm text-ink-muted">No messages yet</p>
+        <p className="mt-1 text-xs text-ink-muted">
           Start a conversation to see the outline
         </p>
       </div>
@@ -107,7 +107,7 @@ export function ChatOutlinePanel({
     <div className="flex h-full flex-col">
       {/* Header */}
       <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-3">
-        <h2 className="text-sm font-semibold text-gray-900 dark:text-white">
+        <h2 className="text-sm font-semibold text-ink">
           Chat Outline ({messageCount})
         </h2>
         {/* Granularity toggle */}
@@ -117,7 +117,7 @@ export function ChatOutlinePanel({
               toggleGranularity(contentId);
             }
           }}
-          className="rounded px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider transition-colors text-gray-500 hover:text-gray-300 hover:bg-white/5 border border-white/10"
+          className="rounded px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider transition-colors text-ink-muted hover:text-ink-muted hover:bg-wash-1 border border-white/10"
           title={`Switch to ${granularity === "compact" ? "expanded" : "compact"} view`}
         >
           {granularity === "compact" ? "Expand" : "Compact"}
@@ -141,7 +141,7 @@ export function ChatOutlinePanel({
 
       {/* Footer hint */}
       <div className="shrink-0 border-t border-white/10 px-4 py-2">
-        <p className="text-xs text-gray-600 dark:text-gray-400">
+        <p className="text-xs text-ink-muted">
           Click to jump to message
         </p>
       </div>
@@ -169,8 +169,8 @@ function OutlineEntryRow({
         onClick={() => onEntryClick(entry)}
         className={`flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm transition-colors ${
           isActive
-            ? "bg-gold-primary/20 text-gold-primary font-medium"
-            : "text-gray-700 hover:bg-white/10 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
+            ? "bg-gold-primary/20 text-ink-brand font-medium"
+            : "text-ink-muted hover:bg-wash-1 hover:text-ink"
         }`}
         title={entry.text}
       >
@@ -185,8 +185,8 @@ function OutlineEntryRow({
           onClick={() => onEntryClick(child)}
           className={`flex w-full items-center gap-2 rounded px-3 py-1.5 text-left text-xs transition-colors ${
             activeChatEntryId === child.id
-              ? "bg-gold-primary/20 text-gold-primary font-medium"
-              : "text-gray-500 hover:bg-white/10 hover:text-gray-300"
+              ? "bg-gold-primary/20 text-ink-brand font-medium"
+              : "text-ink-muted hover:bg-wash-1 hover:text-ink-muted"
           }`}
           style={{ paddingLeft: `${24 + (child.level ? (child.level - 1) * 12 : 12)}px` }}
           title={child.text}
@@ -209,7 +209,7 @@ function RoleIcon({
   entryType: ChatOutlineEntry["entryType"];
   isActive: boolean;
 }) {
-  const color = isActive ? "text-gold-primary" : "text-gray-400";
+  const color = isActive ? "text-ink-brand" : "text-ink-muted";
 
   if (entryType === "user") {
     return (
@@ -284,7 +284,7 @@ function SubItemIndicator({
     return (
       <span
         className={`shrink-0 inline-block rounded-full ${
-          isActive ? "bg-gold-primary" : "bg-gray-400"
+          isActive ? "bg-gold-primary" : "bg-[var(--ink-muted)]"
         }`}
         style={{ width: size, height: size }}
       />
@@ -295,7 +295,7 @@ function SubItemIndicator({
     return (
       <span
         className={`shrink-0 inline-block ${
-          isActive ? "text-gold-primary" : "text-gray-500"
+          isActive ? "text-ink-brand" : "text-ink-muted"
         }`}
         style={{ fontSize: "8px", lineHeight: 1 }}
       >
@@ -307,7 +307,7 @@ function SubItemIndicator({
   if (entryType === "image") {
     return (
       <svg
-        className={`h-3 w-3 shrink-0 ${isActive ? "text-gold-primary" : "text-gray-500"}`}
+        className={`h-3 w-3 shrink-0 ${isActive ? "text-ink-brand" : "text-ink-muted"}`}
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"

@@ -9,7 +9,7 @@ export function WorkplacesShellNavigationControls() {
       <WorkspaceDropTarget>
         <WorkspaceSelector />
       </WorkspaceDropTarget>
-      <div className="h-4 w-px bg-black/10 dark:bg-white/10" />
+      <div className="h-4 w-px bg-wash-1" />
     </>
   );
 }

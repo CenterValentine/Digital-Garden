@@ -2,11 +2,15 @@
    Role utilities: a surface sets its background and re-points the ink roles for
    everything inside it. Palette values live in palettes.generated.css. */
 
-/* Outside any surface, text and borders resolve against the page. */
-:root {
+/* Outside any surface, text and borders resolve against the page. `.dark` repeats the
+   aliases because they are resolved where they are declared: a dark wrapper inside a
+   light <html> would otherwise keep the light values it inherited. */
+:root, .dark {
   --ink: var(--surface-base-ink);
   --ink-muted: var(--surface-base-muted);
   --ink-accent: var(--surface-base-accent);
+  --ink-brand: var(--surface-base-brand);
+  --ink-danger: var(--surface-base-danger);
   --ink-heading: var(--surface-base-heading);
   --hairline: var(--surface-base-hairline);
   --edge: var(--surface-base-edge);
@@ -18,6 +22,8 @@
   --ink: var(--surface-base-ink);
   --ink-muted: var(--surface-base-muted);
   --ink-accent: var(--surface-base-accent);
+  --ink-brand: var(--surface-base-brand);
+  --ink-danger: var(--surface-base-danger);
   --ink-heading: var(--surface-base-heading);
   --hairline: var(--surface-base-hairline);
   --edge: var(--surface-base-edge);
@@ -29,6 +35,8 @@
   --ink: var(--surface-raised-ink);
   --ink-muted: var(--surface-raised-muted);
   --ink-accent: var(--surface-raised-accent);
+  --ink-brand: var(--surface-raised-brand);
+  --ink-danger: var(--surface-raised-danger);
   --ink-heading: var(--surface-raised-heading);
   --hairline: var(--surface-raised-hairline);
   --edge: var(--surface-raised-edge);
@@ -40,6 +48,8 @@
   --ink: var(--surface-sunken-ink);
   --ink-muted: var(--surface-sunken-muted);
   --ink-accent: var(--surface-sunken-accent);
+  --ink-brand: var(--surface-sunken-brand);
+  --ink-danger: var(--surface-sunken-danger);
   --ink-heading: var(--surface-sunken-heading);
   --hairline: var(--surface-sunken-hairline);
   --edge: var(--surface-sunken-edge);
@@ -51,6 +61,8 @@
   --ink: var(--surface-chrome-ink);
   --ink-muted: var(--surface-chrome-muted);
   --ink-accent: var(--surface-chrome-accent);
+  --ink-brand: var(--surface-chrome-brand);
+  --ink-danger: var(--surface-chrome-danger);
   --ink-heading: var(--surface-chrome-heading);
   --hairline: var(--surface-chrome-hairline);
   --edge: var(--surface-chrome-edge);
@@ -62,6 +74,8 @@
   --ink: var(--surface-overlay-ink);
   --ink-muted: var(--surface-overlay-muted);
   --ink-accent: var(--surface-overlay-accent);
+  --ink-brand: var(--surface-overlay-brand);
+  --ink-danger: var(--surface-overlay-danger);
   --ink-heading: var(--surface-overlay-heading);
   --hairline: var(--surface-overlay-hairline);
   --edge: var(--surface-overlay-edge);
@@ -73,6 +87,8 @@
   --ink: var(--surface-selected-ink);
   --ink-muted: var(--surface-selected-muted);
   --ink-accent: var(--surface-selected-accent);
+  --ink-brand: var(--surface-selected-brand);
+  --ink-danger: var(--surface-selected-danger);
   --ink-heading: var(--surface-selected-heading);
   --hairline: var(--surface-selected-hairline);
   --edge: var(--surface-selected-edge);
@@ -84,6 +100,8 @@
   --ink: var(--surface-accent-ink);
   --ink-muted: var(--surface-accent-muted);
   --ink-accent: var(--surface-accent-accent);
+  --ink-brand: var(--surface-accent-brand);
+  --ink-danger: var(--surface-accent-danger);
   --ink-heading: var(--surface-accent-heading);
   --hairline: var(--surface-accent-hairline);
   --edge: var(--surface-accent-edge);
@@ -95,14 +113,41 @@
   --ink: var(--surface-warning-ink);
   --ink-muted: var(--surface-warning-muted);
   --ink-accent: var(--surface-warning-accent);
+  --ink-brand: var(--surface-warning-brand);
+  --ink-danger: var(--surface-warning-danger);
   --ink-heading: var(--surface-warning-heading);
   --hairline: var(--surface-warning-hairline);
   --edge: var(--surface-warning-edge);
 }
 
+.surface-brand {
+  background-color: var(--surface-brand-bg);
+  color: var(--surface-brand-ink);
+  --ink: var(--surface-brand-ink);
+  --ink-muted: var(--surface-brand-muted);
+  --ink-accent: var(--surface-brand-accent);
+  --ink-brand: var(--surface-brand-brand);
+  --ink-danger: var(--surface-brand-danger);
+  --ink-heading: var(--surface-brand-heading);
+  --hairline: var(--surface-brand-hairline);
+  --edge: var(--surface-brand-edge);
+}
+
 .text-ink { color: var(--ink); }
 .text-ink-muted { color: var(--ink-muted); }
 .text-ink-accent { color: var(--ink-accent); }
+.text-ink-brand { color: var(--ink-brand); }
+.text-ink-danger { color: var(--ink-danger); }
 .text-ink-heading { color: var(--ink-heading); }
 .border-hairline { border-color: var(--hairline); }
 .border-edge { border-color: var(--edge); }
+
+/* State variants. Tailwind's own `hover:` / `placeholder:` utilities are layered and would lose
+   to the unlayered base roles above, so the variants a role needs are generated here. */
+.hover\:text-ink:hover { color: var(--ink); }
+.hover\:text-ink-muted:hover { color: var(--ink-muted); }
+.hover\:text-ink-accent:hover { color: var(--ink-accent); }
+.hover\:text-ink-brand:hover { color: var(--ink-brand); }
+.hover\:text-ink-danger:hover { color: var(--ink-danger); }
+.hover\:text-ink-heading:hover { color: var(--ink-heading); }
+.placeholder\:text-ink-muted::placeholder { color: var(--ink-muted); }

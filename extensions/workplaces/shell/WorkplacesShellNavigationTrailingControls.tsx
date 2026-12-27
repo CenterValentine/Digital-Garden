@@ -85,12 +85,12 @@ function RowButton({
       aria-label={description}
       className={`flex w-full items-center justify-between gap-3 rounded px-2.5 py-1.5 text-left text-sm transition-colors ${
         destructive
-          ? "text-gray-700 hover:bg-red-500/10 hover:text-red-600 dark:text-gray-200 dark:hover:bg-red-500/10 dark:hover:text-red-400"
-          : "text-gray-700 hover:bg-black/5 hover:text-gray-900 dark:text-gray-200 dark:hover:bg-white/5 dark:hover:text-white"
+          ? "text-ink hover:bg-destructive-fill/10 hover:text-ink-danger"
+          : "text-ink hover:bg-wash-1 hover:text-ink"
       }`}
     >
       <span className="truncate">{label}</span>
-      <span className="shrink-0 text-xs tabular-nums text-gray-400">{count}</span>
+      <span className="shrink-0 text-xs tabular-nums text-ink-muted">{count}</span>
     </button>
   );
 }
@@ -108,7 +108,7 @@ function ChipRow({
       aria-label={`Clear tabs by ${label.toLowerCase()}`}
       className="flex items-start gap-2 px-2.5 py-1"
     >
-      <span className="mt-1 w-8 shrink-0 text-[10px] uppercase tracking-[0.14em] text-gray-500">
+      <span className="mt-1 w-8 shrink-0 text-[10px] uppercase tracking-[0.14em] text-ink-muted">
         {label}
       </span>
       <div className="flex flex-wrap gap-1">{children}</div>
@@ -136,7 +136,7 @@ function ClearChip({
       onClick={onSelect}
       title={description}
       aria-label={description}
-      className="inline-flex items-center gap-1 rounded border border-white/10 bg-black/[0.02] px-1.5 py-0.5 text-xs text-gray-600 transition-colors hover:bg-red-500/10 hover:text-red-600 dark:bg-white/[0.03] dark:text-gray-300 dark:hover:bg-red-500/10 dark:hover:text-red-400"
+      className="inline-flex items-center gap-1 rounded border border-white/10 bg-wash-1 px-1.5 py-0.5 text-xs text-ink-muted transition-colors hover:bg-destructive-fill/10 hover:text-ink-danger"
     >
       {Icon ? (
         <Icon className="h-3 w-3" aria-hidden="true" />
@@ -419,7 +419,7 @@ export function WorkplacesShellNavigationTrailingControls() {
         disabled={tabCount === 0}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="touch-callout-none inline-flex items-center justify-center rounded-md border border-white/10 p-1.5 text-gray-500 transition-colors hover:bg-black/5 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-35 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-red-400"
+        className="touch-callout-none inline-flex items-center justify-center rounded-md border border-white/10 p-1.5 text-ink-muted transition-colors hover:bg-wash-1 hover:text-ink-danger disabled:cursor-not-allowed disabled:opacity-35"
         title={`Clear all tabs (${tabCount}) — hold for options`}
       >
         <CircleX className="h-3.5 w-3.5" />
@@ -431,10 +431,10 @@ export function WorkplacesShellNavigationTrailingControls() {
               ref={menuRef}
               role="menu"
               style={menuStyle}
-              className="z-[100] overflow-auto rounded-md border border-white/10 bg-white/95 p-1 shadow-lg backdrop-blur-sm dark:bg-gray-900/95"
+              className="z-[100] overflow-auto rounded-md border border-white/10 surface-overlay p-1 shadow-lg backdrop-blur-sm"
             >
               <div className="flex items-center justify-between gap-2 px-2.5 py-1.5">
-                <span className="text-[10px] uppercase tracking-[0.18em] text-gray-500">
+                <span className="text-[10px] uppercase tracking-[0.18em] text-ink-muted">
                   Clear tabs
                 </span>
                 {/*
@@ -457,7 +457,7 @@ export function WorkplacesShellNavigationTrailingControls() {
                       : "Reset pane memory — every tab's home already matches the pane it's in"
                   }
                   aria-label="Reset pane memory"
-                  className="inline-flex items-center gap-1 rounded border border-white/10 bg-black/[0.02] px-1.5 py-0.5 text-xs text-gray-600 transition-colors hover:bg-black/5 hover:text-gray-900 dark:bg-white/[0.03] dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white"
+                  className="inline-flex items-center gap-1 rounded border border-white/10 bg-wash-1 px-1.5 py-0.5 text-xs text-ink-muted transition-colors hover:bg-wash-1 hover:text-ink"
                 >
                   <Grid2x2Check className="h-3 w-3" aria-hidden="true" />
                   <span className="text-[10px] tabular-nums opacity-55">
@@ -513,7 +513,7 @@ export function WorkplacesShellNavigationTrailingControls() {
                 }}
               />
 
-              <div className="my-1 h-px bg-black/5 dark:bg-white/10" />
+              <div className="my-1 h-px bg-wash-1" />
 
               {/*
                 The Idle row renders even with nothing to offer. A dimension
@@ -539,7 +539,7 @@ export function WorkplacesShellNavigationTrailingControls() {
                   ))
                 ) : (
                   <span
-                    className="py-0.5 text-xs text-gray-400 dark:text-gray-500"
+                    className="py-0.5 text-xs text-ink-muted"
                     title="Tabs you haven't opened or viewed for an hour or more appear here."
                   >
                     nothing idle yet

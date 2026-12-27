@@ -445,9 +445,9 @@ function DropPanel({
     [
       `relative flex w-full items-center gap-1 overflow-hidden rounded-sm py-1 pr-1 text-left text-sm transition-colors ${tone}`,
       armedKey === key
-        ? "bg-emerald-500/15 ring-1 ring-inset ring-emerald-500/60"
+        ? "bg-primary-fill/15 ring-1 ring-inset ring-emerald-500/60"
         : hoveredKey === key
-          ? "bg-black/5 dark:bg-white/10"
+          ? "bg-wash-1"
           : "",
     ].join(" ");
 
@@ -458,7 +458,7 @@ function DropPanel({
     return (
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-emerald-500/70"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-primary-fill/70"
         style={{
           width: hovered ? "100%" : "0%",
           transition: hovered ? `width ${HOLD_TO_OPEN_MS}ms linear` : "none",
@@ -469,7 +469,7 @@ function DropPanel({
 
   const renderArmedPill = (key: string) =>
     armedKey === key ? (
-      <span className="ml-auto shrink-0 rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+      <span className="ml-auto shrink-0 rounded-full bg-primary-fill px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary-foreground">
         Opens here
       </span>
     ) : null;
@@ -502,7 +502,7 @@ function DropPanel({
         </span>
       </div>
       {!hasAnyTarget && isTab ? (
-        <div className="px-2 py-1.5 text-xs text-gray-500">
+        <div className="px-2 py-1.5 text-xs text-ink-muted">
           Create another workplace first.
         </div>
       ) : (
@@ -552,7 +552,7 @@ function DropPanel({
                     className={rowClass(key, "pl-6")}
                   >
                     <FolderOpen
-                      className="h-3.5 w-3.5 shrink-0 text-gray-400"
+                      className="h-3.5 w-3.5 shrink-0 text-ink-muted"
                       aria-hidden="true"
                     />
                     <span className="truncate">{bench.title}</span>
@@ -562,7 +562,7 @@ function DropPanel({
                 );
               })}
               {group.isLoadingBenches && group.benches.length === 0 ? (
-                <div className="flex items-center gap-2 py-1 pl-6 pr-2 text-xs text-gray-500">
+                <div className="flex items-center gap-2 py-1 pl-6 pr-2 text-xs text-ink-muted">
                   <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
                   Loading workbenches…
                 </div>
@@ -571,7 +571,7 @@ function DropPanel({
           );
         })
       )}
-      <div className="mt-1 border-t border-black/10 px-2 pb-0.5 pt-1.5 text-[10px] text-gray-500 dark:border-white/10">
+      <div className="mt-1 border-t border-black/10 px-2 pb-0.5 pt-1.5 text-[10px] text-ink-muted dark:border-white/10">
         {isTab ? "Drop moves · ⌥ duplicates · hold opens" : "Drop sends · hold opens"}
       </div>
     </div>

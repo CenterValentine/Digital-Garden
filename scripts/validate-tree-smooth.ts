@@ -1993,12 +1993,14 @@ console.log("\nmoving content between notes by drag and drop (cross-editor-move.
   });
   check("a drag resting on a tab looks exactly like hovering it — every hover style has a drag twin", () => {
     const header = read10("components/content/headers/MainPanelHeader.tsx");
-    const inactive = /: "(text-gray-600 hover:bg-black[^"]*)"/.exec(header)?.[1] ?? "";
+    const inactive = /: "(text-ink-muted hover:bg-wash-1[^"]*)"/.exec(header)?.[1] ?? "";
     const classes = inactive.split(/\s+/);
-    const hovers = classes.filter((c) => /^(dark:)?hover:/.test(c));
-    assert.ok(hovers.length >= 4, "the inactive tab's hover styles were found");
+    const hovers = classes.filter((c) => /^hover:/.test(c));
+    assert.ok(hovers.length >= 2, "the inactive tab's hover styles were found");
     for (const hover of hovers) {
-      const twin = hover.replace("hover:", "data-[spring-hover=on]:");
+      // A role's text color has no data-variant (role classes sit outside Tailwind's layers), so its
+      // drag twin sets the same --ink variable and forces it past the unlayered role class.
+      const twin = hover === "hover:text-ink" ? "data-[spring-hover=on]:[color:var(--ink)]!" : hover.replace("hover:", "data-[spring-hover=on]:");
       assert.ok(classes.includes(twin), `missing drag twin for ${hover}: ${twin}`);
     }
     assert.ok(header.includes("group-hover:opacity-100 group-data-[spring-hover=on]:opacity-100"), "the close button shows too");

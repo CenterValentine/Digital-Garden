@@ -278,7 +278,7 @@ export function ContentPathBreadcrumb({
           // No per-crumb width cap (owner, 2026-10-08): the row folds
           // middle crumbs into "…" and then shrinks the survivors, so a cap
           // only cut names short while the line had room for them.
-          "truncate rounded px-1 py-0.5 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+          "truncate rounded px-1 py-0.5 transition-colors hover:bg-wash-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
           // While measuring, crumbs hold their natural width so overflow is
           // detectable; once fully folded they share the remaining space,
           // root yielding first (higher shrink factor) so the current item
@@ -301,7 +301,7 @@ export function ContentPathBreadcrumb({
     <nav
       ref={navRef}
       aria-label="File path"
-      className="flex min-w-0 flex-nowrap items-center overflow-hidden whitespace-nowrap text-xs text-muted-foreground"
+      className="flex min-w-0 flex-nowrap items-center overflow-hidden whitespace-nowrap text-xs text-ink-muted"
     >
       {renderCrumb(root, 0)}
 
@@ -317,8 +317,8 @@ export function ContentPathBreadcrumb({
             aria-label={`Show ${hiddenRun.length} hidden folder${hiddenRun.length === 1 ? "" : "s"}`}
             title={hiddenRun.map((crumb) => crumb.title).join(" › ")}
             className={cn(
-              "shrink-0 rounded px-1 py-0.5 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-              overflowOpen && "bg-muted text-foreground",
+              "shrink-0 rounded px-1 py-0.5 transition-colors hover:bg-wash-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              overflowOpen && "bg-wash-2 text-ink",
             )}
           >
             <Ellipsis className="h-3 w-3" />
@@ -330,7 +330,7 @@ export function ContentPathBreadcrumb({
                 ref={overflowMenuRef}
                 role="menu"
                 style={overflowMenuStyle}
-                className="z-[130] flex flex-col overflow-hidden rounded-lg border border-black/10 bg-white text-xs shadow-xl dark:border-white/10 dark:bg-[#1a1a1a]"
+                className="z-[130] flex flex-col overflow-hidden rounded-lg border border-black/10 surface-overlay text-xs shadow-xl dark:border-white/10"
               >
                 <div className="min-h-0 flex-1 overflow-y-auto py-1">
                   {hiddenRun.map((crumb, offset) => {
@@ -347,7 +347,7 @@ export function ContentPathBreadcrumb({
                           handleCrumbClick(trail, index);
                         }}
                         title={`Select "${crumb.title}" in file tree`}
-                        className="flex w-full items-center gap-2 py-1.5 pr-3 text-left text-gray-600 transition-colors hover:bg-black/[0.04] focus-visible:bg-black/[0.04] focus-visible:outline-none dark:text-gray-300 dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
+                        className="flex w-full items-center gap-2 py-1.5 pr-3 text-left text-ink-muted transition-colors hover:bg-wash-1 focus-visible:bg-wash-1 focus-visible:outline-none"
                         style={{ paddingLeft: `${12 + offset * 10}px` }}
                       >
                         <ContentIcon facts={{ contentType: "folder" }} size="h-3.5 w-3.5 shrink-0" />

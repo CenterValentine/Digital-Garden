@@ -113,7 +113,7 @@ function MenuItem({
         onMouseLeave={onRowLeave}
         disabled={item.disabled && !hasSubmenu}
         title={item.title}
-        className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-sm text-left text-white hover:bg-white/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+        className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-sm text-left text-ink hover:bg-wash-1 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
           index === 0 ? "first:rounded-t-md" : "border-t border-white/5"
         } ${index === totalItems - 1 ? "last:rounded-b-md" : ""}`}
       >
@@ -124,9 +124,9 @@ function MenuItem({
 
         {/* Show chevron or shortcut */}
         {hasSubmenu ? (
-          <ChevronRight className="h-3 w-3 text-gray-400" />
+          <ChevronRight className="h-3 w-3 text-ink-muted" />
         ) : item.shortcut ? (
-          <span className="text-[11px] text-gray-400">{item.shortcut}</span>
+          <span className="text-[11px] text-ink-muted">{item.shortcut}</span>
         ) : null}
       </button>
 
@@ -262,16 +262,16 @@ function SubMenu({
           }}
           onMouseLeave={cancelNestedSwitch}
           disabled={subItem.disabled && !hasSubmenu}
-          className={`flex w-full items-center gap-2 px-3 py-2 text-sm text-left text-white hover:bg-white/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+          className={`flex w-full items-center gap-2 px-3 py-2 text-sm text-left text-ink hover:bg-wash-1 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
             index === 0 ? "first:rounded-t-md" : "border-t border-white/5"
           } ${index === items.length - 1 ? "last:rounded-b-md" : ""}`}
         >
           {subItem.icon}
           <span>{subItem.label}</span>
           {hasSubmenu ? (
-            <ChevronRight className="ml-auto h-3 w-3 text-gray-400" />
+            <ChevronRight className="ml-auto h-3 w-3 text-ink-muted" />
           ) : subItem.shortcut ? (
-            <span className="ml-auto text-[11px] text-gray-400">
+            <span className="ml-auto text-[11px] text-ink-muted">
               {subItem.shortcut}
             </span>
           ) : null}
@@ -312,7 +312,7 @@ function SubMenu({
     >
       <div
         ref={submenuRef}
-        className="min-w-[180px] rounded-md border border-white/10 bg-[#1a1a1a] shadow-lg overflow-y-auto"
+        className="min-w-[180px] rounded-md border border-white/10 surface-overlay shadow-lg overflow-y-auto"
         style={{
           maxHeight: `${maxHeight}px`,
         }}
@@ -531,7 +531,7 @@ export function LeftSidebarHeaderActions({
       {/* Menu - even higher z-index to appear above backdrop */}
       <div
         ref={menuRef}
-        className="fixed z-[110] min-w-[180px] max-h-[400px] rounded-md border border-white/10 bg-[#1a1a1a] shadow-lg overflow-y-auto"
+        className="fixed z-[110] min-w-[180px] max-h-[400px] rounded-md border border-white/10 surface-overlay shadow-lg overflow-y-auto"
         style={menuStyle}
         onMouseLeave={handleSubmenuClose}
       >
@@ -560,7 +560,7 @@ export function LeftSidebarHeaderActions({
         ref={buttonRef}
         onClick={() => !disabled && setShowMenu(!showMenu)}
         disabled={disabled}
-        className="rounded p-1 transition-colors hover:bg-white/10 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="rounded p-1 transition-colors hover:bg-wash-1 disabled:opacity-50 disabled:cursor-not-allowed"
         // Names where a new item will land — the tree's target, which follows
         // the selection (state/tree-target-store.ts).
         title={

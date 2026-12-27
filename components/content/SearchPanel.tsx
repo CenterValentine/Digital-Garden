@@ -309,7 +309,7 @@ export function SearchPanel() {
             onChange={(e) => setLocalQuery(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Search notes..."
-            className="w-full rounded-md border border-white/10 bg-white/5 backdrop-blur-md px-3 py-2 pr-[110px] text-sm text-foreground placeholder-gray-400 transition-colors hover:border-white/20 hover:bg-white/10 focus:border-gold-primary focus:bg-white/10 focus:outline-none focus:ring-1 focus:ring-gold-primary/50"
+            className="w-full rounded-md border border-white/10 bg-wash-1 backdrop-blur-md px-3 py-2 pr-[110px] text-sm text-ink placeholder:text-ink-muted transition-colors hover:border-white/20 hover:bg-wash-1 focus:border-gold-primary focus:bg-wash-1 focus:outline-none focus:ring-1 focus:ring-gold-primary/50"
           />
 
           {/* Clear button */}
@@ -320,7 +320,7 @@ export function SearchPanel() {
                 setQuery("");
                 setResults([]);
               }}
-              className="absolute right-[90px] top-2.5 rounded p-0.5 text-gray-400 transition-colors hover:bg-white/10 hover:text-foreground"
+              className="absolute right-[90px] top-2.5 rounded p-0.5 text-ink-muted transition-colors hover:bg-wash-1 hover:text-ink"
               title="Clear search"
               type="button"
             >
@@ -335,8 +335,8 @@ export function SearchPanel() {
             onClick={() => setShowTypeFilter(!showTypeFilter)}
             className={`absolute right-[68px] top-2.5 rounded p-0.5 transition-colors ${
               filter.type !== "all" || showTypeFilter
-                ? "bg-gold-primary/20 text-gold-primary"
-                : "text-gray-400 hover:bg-white/10 hover:text-foreground"
+                ? "bg-gold-primary/20 text-ink-brand"
+                : "text-ink-muted hover:bg-wash-1 hover:text-ink"
             }`}
             title={filter.type === "all" ? "Filter by type" : `Filtered by: ${filter.type}`}
             type="button"
@@ -351,8 +351,8 @@ export function SearchPanel() {
             onClick={() => setShowTagFilter(!showTagFilter)}
             className={`absolute right-[46px] top-2.5 rounded p-0.5 transition-colors ${
               selectedTags.length > 0 || showTagFilter
-                ? "bg-gold-primary/20 text-gold-primary"
-                : "text-gray-400 hover:bg-white/10 hover:text-foreground"
+                ? "bg-gold-primary/20 text-ink-brand"
+                : "text-ink-muted hover:bg-wash-1 hover:text-ink"
             }`}
             title={selectedTags.length > 0 ? `${selectedTags.length} tag(s) selected` : "Filter by tags"}
             type="button"
@@ -367,8 +367,8 @@ export function SearchPanel() {
             onClick={toggleCaseSensitive}
             className={`absolute right-[24px] top-2.5 rounded p-0.5 text-xs font-medium transition-colors ${
               filter.caseSensitive
-                ? "bg-gold-primary/20 text-gold-primary"
-                : "text-gray-400 hover:bg-white/10 hover:text-foreground"
+                ? "bg-gold-primary/20 text-ink-brand"
+                : "text-ink-muted hover:bg-wash-1 hover:text-ink"
             }`}
             title="Match case"
             type="button"
@@ -381,8 +381,8 @@ export function SearchPanel() {
             onClick={() => setFilter({ useRegex: !filter.useRegex })}
             className={`absolute right-2 top-2.5 rounded p-0.5 text-xs font-medium transition-colors ${
               filter.useRegex
-                ? "bg-gold-primary/20 text-gold-primary"
-                : "text-gray-400 hover:bg-white/10 hover:text-foreground"
+                ? "bg-gold-primary/20 text-ink-brand"
+                : "text-ink-muted hover:bg-wash-1 hover:text-ink"
             }`}
             title="Use regular expression"
             type="button"
@@ -394,7 +394,7 @@ export function SearchPanel() {
         {/* Options toggle */}
         <button
           onClick={() => setShowOptions(!showOptions)}
-          className="mb-2 flex w-full items-center justify-between rounded-md px-2 py-1 text-xs text-gray-600 transition-colors hover:bg-gray-100"
+          className="mb-2 flex w-full items-center justify-between rounded-md px-2 py-1 text-xs text-ink-muted transition-colors hover:bg-wash-1"
           type="button"
         >
           <span>Options</span>
@@ -410,22 +410,22 @@ export function SearchPanel() {
 
         {/* Collapsible options */}
         {showOptions && (
-          <div className="mb-2 space-y-2 rounded-md border border-white/10 bg-white/50 p-2">
-            <label className="flex items-center gap-2 text-xs text-gray-600">
+          <div className="mb-2 space-y-2 rounded-md border border-white/10 bg-wash-1 p-2">
+            <label className="flex items-center gap-2 text-xs text-ink-muted">
               <input
                 type="checkbox"
                 checked={filter.showMoreContext || false}
                 onChange={toggleShowMoreContext}
-                className="h-3 w-3 rounded border-gray-300 text-gold-primary focus:ring-gold-primary"
+                className="h-3 w-3 rounded border-gray-300 text-ink-brand focus:ring-gold-primary"
               />
               More context
             </label>
-            <label className="flex items-center gap-2 text-xs text-gray-600">
+            <label className="flex items-center gap-2 text-xs text-ink-muted">
               <input
                 type="checkbox"
                 checked={filter.autoScrollToMatch || false}
                 onChange={toggleAutoScrollToMatch}
-                className="h-3 w-3 rounded border-gray-300 text-gold-primary focus:ring-gold-primary"
+                className="h-3 w-3 rounded border-gray-300 text-ink-brand focus:ring-gold-primary"
               />
               Auto-scroll to match
             </label>
@@ -435,7 +435,7 @@ export function SearchPanel() {
         {/* Type filter dropdown */}
         {showTypeFilter && (
           <div className="relative mb-2" ref={typeFilterRef}>
-            <div className="rounded-md border border-white/20 bg-white/5 backdrop-blur-md shadow-lg">
+            <div className="rounded-md border border-white/20 bg-wash-1 backdrop-blur-md shadow-lg">
               {(
                 [
                   ["all", "All types"],
@@ -453,7 +453,7 @@ export function SearchPanel() {
                 <button
                   key={type}
                   onClick={() => setDocumentType(type as ContentType | "all")}
-                  className="w-full px-3 py-2 text-left text-sm text-foreground hover:bg-white/10"
+                  className="w-full px-3 py-2 text-left text-sm text-ink hover:bg-wash-1"
                   type="button"
                 >
                   {filter.type === type && "✓ "}{label}
@@ -496,15 +496,15 @@ export function SearchPanel() {
           )}
 
             {/* Tag selector dropdown */}
-            <div className="mb-2 max-h-40 overflow-y-auto rounded-md border border-white/10 bg-white/5 backdrop-blur-md">
+            <div className="mb-2 max-h-40 overflow-y-auto rounded-md border border-white/10 bg-wash-1 backdrop-blur-md">
               {/* Tag search input */}
-              <div className="sticky top-0 border-b border-white/10 bg-white/5 backdrop-blur-md p-2">
+              <div className="sticky top-0 border-b border-white/10 bg-wash-1 backdrop-blur-md p-2">
                 <input
                   type="text"
                   value={tagSearchQuery}
                   onChange={(e) => setTagSearchQuery(e.target.value)}
                   placeholder="Search tags..."
-                  className="w-full rounded border border-white/10 bg-white/5 backdrop-blur-md px-2 py-1 text-xs text-foreground placeholder-gray-400 focus:border-gold-primary focus:outline-none focus:ring-1 focus:ring-gold-primary/50"
+                  className="w-full rounded border border-white/10 bg-wash-1 backdrop-blur-md px-2 py-1 text-xs text-ink placeholder:text-ink-muted focus:border-gold-primary focus:outline-none focus:ring-1 focus:ring-gold-primary/50"
                 />
               </div>
 
@@ -518,8 +518,8 @@ export function SearchPanel() {
                     <button
                       key={tag.id}
                       onClick={() => toggleTag(tag.slug)}
-                      className={`w-full rounded px-2 py-1.5 text-left text-xs transition-colors hover:bg-gray-100 ${
-                        selectedTags.includes(tag.slug) ? "bg-gray-100" : ""
+                      className={`w-full rounded px-2 py-1.5 text-left text-xs transition-colors hover:bg-wash-1 ${
+                        selectedTags.includes(tag.slug) ? "bg-wash-1" : ""
                       }`}
                       type="button"
                     >
@@ -527,15 +527,16 @@ export function SearchPanel() {
                         {selectedTags.includes(tag.slug) && "✓ "}
                         <span
                           className="inline-block h-2 w-2 rounded-full"
+                          /* theme-exempt: a tag's own color is user data; the fallback is only for tags saved without one */
                           style={{ backgroundColor: tag.color || "#3b82f6" }}
                         />
                         #{tag.name}
-                        <span className="text-gray-500">({tag.usageCount || 0})</span>
+                        <span className="text-ink-muted">({tag.usageCount || 0})</span>
                       </span>
                     </button>
                   ))}
                 {availableTags.length === 0 && (
-                  <div className="px-2 py-3 text-center text-xs text-gray-500">No tags found</div>
+                  <div className="px-2 py-3 text-center text-xs text-ink-muted">No tags found</div>
                 )}
               </div>
             </div>
@@ -547,28 +548,28 @@ export function SearchPanel() {
       <div className="flex-1 overflow-y-auto">
         {/* Results count — styled like a tree section header */}
         {results.length > 0 && !isLoading && (
-          <div className="border-b border-white/10 px-3 py-1.5 text-[11px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+          <div className="border-b border-white/10 px-3 py-1.5 text-[11px] font-medium uppercase tracking-wide text-ink-muted">
             {results.length} {results.length === 1 ? "result" : "results"}
           </div>
         )}
         {/* Loading State */}
         {isLoading && (
-          <div className="flex items-center justify-center p-8 text-sm text-gray-400">
+          <div className="flex items-center justify-center p-8 text-sm text-ink-muted">
             Searching...
           </div>
         )}
 
         {/* Error State */}
         {error && (
-          <div className="p-4 text-sm text-red-400">
+          <div className="p-4 text-sm text-ink-danger">
             <p>Search error: {error}</p>
           </div>
         )}
 
         {/* Empty State - No Query */}
         {!localQuery.trim() && !isLoading && (
-          <div className="flex flex-col items-center justify-center p-8 text-center text-sm text-gray-500 dark:text-gray-400">
-            <svg className="mb-3 h-12 w-12 text-gray-600 dark:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="flex flex-col items-center justify-center p-8 text-center text-sm text-ink-muted">
+            <svg className="mb-3 h-12 w-12 text-ink-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -577,14 +578,14 @@ export function SearchPanel() {
               />
             </svg>
             <p>Type to search your documents</p>
-            <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">Press Cmd+Shift+F to close search</p>
+            <p className="mt-1 text-xs text-ink-muted">Press Cmd+Shift+F to close search</p>
           </div>
         )}
 
         {/* Empty State - No Results */}
         {localQuery.trim() && !isLoading && results.length === 0 && !error && (
-          <div className="flex flex-col items-center justify-center p-8 text-center text-sm text-gray-500 dark:text-gray-400">
-            <svg className="mb-3 h-12 w-12 text-gray-600 dark:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="flex flex-col items-center justify-center p-8 text-center text-sm text-ink-muted">
+            <svg className="mb-3 h-12 w-12 text-ink-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -593,7 +594,7 @@ export function SearchPanel() {
               />
             </svg>
             <p>No results found for &quot;{localQuery}&quot;</p>
-            <p className="mt-1 text-xs text-gray-600">Try different keywords</p>
+            <p className="mt-1 text-xs text-ink-muted">Try different keywords</p>
           </div>
         )}
 
@@ -606,8 +607,8 @@ export function SearchPanel() {
                 onClick={() => handleResultClick(result)}
                 className={`mb-0.5 flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left transition-colors ${
                   index === selectedIndex
-                    ? "bg-white/15"
-                    : "hover:bg-white/10"
+                    ? "bg-wash-2"
+                    : "hover:bg-wash-1"
                 }`}
               >
                 {/* Tree-vocabulary icon (charter → ScrollText) */}
@@ -621,10 +622,10 @@ export function SearchPanel() {
                 <span className="min-w-0 flex-1">
                   {/* Title + date on one line, tree-row density */}
                   <span className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-sm font-medium text-gray-900 dark:text-gray-100">
+                    <span className="truncate text-sm font-medium text-ink">
                       {result.title}
                     </span>
-                    <span className="shrink-0 text-[10px] tabular-nums text-gray-500 dark:text-gray-400">
+                    <span className="shrink-0 text-[10px] tabular-nums text-ink-muted">
                       {new Date(result.updatedAt).toLocaleDateString()}
                     </span>
                   </span>
@@ -632,7 +633,7 @@ export function SearchPanel() {
                   {/* Excerpt */}
                   {result.excerpt && (
                     <span
-                      className={`mt-0.5 block text-xs leading-snug text-gray-600 dark:text-gray-300 ${
+                      className={`mt-0.5 block text-xs leading-snug text-ink-muted ${
                         filter.showMoreContext ? "line-clamp-4" : "line-clamp-2"
                       }`}
                       dangerouslySetInnerHTML={{ __html: result.excerpt }}
@@ -641,7 +642,7 @@ export function SearchPanel() {
 
                   {/* Breadcrumb + match count */}
                   {(result.path || (result.matchCount ?? 0) > 1) && (
-                    <span className="mt-0.5 flex items-center gap-2 text-[10px] text-gray-500 dark:text-gray-400">
+                    <span className="mt-0.5 flex items-center gap-2 text-[10px] text-ink-muted">
                       {result.path && (
                         <span className="truncate" title={result.path}>
                           {result.path}

@@ -3248,7 +3248,6 @@
    "axe": {
     "aria-allowed-attr": 1,
     "aria-prohibited-attr": 1,
-    "color-contrast": 8,
     "label-content-name-mismatch": 1,
     "nested-interactive": 1,
     "target-size": 5
@@ -3267,31 +3266,31 @@
      ]
     },
     "main>[split-view-view]>[split-view-view]>h1::#-#-#": {
-     "text": "2026-12-18",
-     "fg": "#e5d4b0",
+     "text": "2026-12-27",
+     "fg": "#f1e5c6",
      "bg": "#465e73",
-     "ratio": 4.62,
-     "lc": -61.8,
+     "ratio": 5.39,
+     "lc": -71.8,
      "px": 30,
      "weight": 600,
      "flags": []
     },
     "main>[split-view-view]>[split-view-view]>nav\"File path\">button::#-#-#": {
-     "text": "2026-12-20",
-     "fg": "#b9dbdb",
+     "text": "2026-12-27",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 4.57,
-     "lc": -61.1,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 12,
      "weight": 400,
      "flags": []
     },
     "main>[split-view-view]>[split-view-view]>p::Add headings to create an outline": {
      "text": "Add headings to create an outline",
-     "fg": "#4a5565",
+     "fg": "#e1d2af",
      "bg": "#314250",
-     "ratio": 1.37,
-     "lc": 0,
+     "ratio": 6.93,
+     "lc": -70.1,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -3300,10 +3299,10 @@
     },
     "main>[split-view-view]>[split-view-view]>p::No headings yet": {
      "text": "No headings yet",
-     "fg": "#6a7282",
+     "fg": "#e1d2af",
      "bg": "#314250",
-     "ratio": 2.14,
-     "lc": -18.3,
+     "ratio": 6.93,
+     "lc": -70.1,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -3311,16 +3310,14 @@
      ]
     },
     "main>[split-view-view]>[split-view-view]>span::#-#-#": {
-     "text": "2026-12-18",
-     "fg": "#c9a86c",
-     "bg": "#2b3741",
-     "ratio": 5.39,
-     "lc": -51.1,
+     "text": "2026-12-27",
+     "fg": "#e7c689",
+     "bg": "#374c5f",
+     "ratio": 5.43,
+     "lc": -61.5,
      "px": 13,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>[split-view-view]>[split-view-view]>span::JSON": {
      "text": "JSON",
@@ -3336,30 +3333,30 @@
     },
     "main>[split-view-view]>[split-view-view]>span::Main Workspace": {
      "text": "Main Workspace",
-     "fg": "#ffffff",
-     "bg": "#7f7a66",
-     "ratio": 4.3,
-     "lc": -75.3,
+     "fg": "#e5d4b0",
+     "bg": "#495b51",
+     "ratio": 4.95,
+     "lc": -63.6,
      "px": 12,
      "weight": 500,
      "flags": []
     },
     "main>[split-view-view]>[split-view-view]>span::Single Pane": {
      "text": "Single Pane",
-     "fg": "#d1d5dc",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 4.59,
-     "lc": -61.3,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 12,
      "weight": 500,
      "flags": []
     },
     "main>[split-view-view]>button>button\"Refresh file tree\">span::# files": {
      "text": "4 files",
-     "fg": "#99a1af",
-     "bg": "#3b4b59",
-     "ratio": 3.45,
-     "lc": -38.2,
+     "fg": "#e1d2af",
+     "bg": "#2c3b48",
+     "ratio": 7.68,
+     "lc": -72.2,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -3368,10 +3365,10 @@
     },
     "main>[split-view-view]>button>span::root": {
      "text": "root",
-     "fg": "#ffffff",
-     "bg": "#314250",
-     "ratio": 10.37,
-     "lc": -98.1,
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -3379,35 +3376,31 @@
      ]
     },
     "main>[split-view-view]>tree>treeitem>span::#-#-#": {
-     "text": "2026-12-18",
-     "fg": "#c9a86c",
-     "bg": "#5b5e58",
-     "ratio": 2.92,
-     "lc": -37.5,
+     "text": "2026-12-27",
+     "fg": "#efcc8f",
+     "bg": "#495b51",
+     "ratio": 4.72,
+     "lc": -60.7,
      "px": 14,
      "weight": 500,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>[split-view-view]>tree>treeitem>span::.md": {
      "text": ".md",
-     "fg": "#99a1af",
-     "bg": "#5b5e58",
-     "ratio": 2.53,
-     "lc": -30.9,
+     "fg": "#decfad",
+     "bg": "#495b51",
+     "ratio": 4.7,
+     "lc": -60.3,
      "px": 14,
      "weight": 500,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>[split-view-view]>tree>treeitem>span::Census Fixture": {
      "text": "Census Fixture",
      "fg": "#e5d4b0",
-     "bg": "#3b4b59",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -3440,10 +3433,10 @@
     },
     "main>span::# characters": {
      "text": "0 characters",
-     "fg": "#99a1af",
-     "bg": "#314250",
-     "ratio": 3.98,
-     "lc": -41.3,
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -3452,10 +3445,10 @@
     },
     "main>span::# words": {
      "text": "0 words",
-     "fg": "#99a1af",
-     "bg": "#314250",
-     "ratio": 3.98,
-     "lc": -41.3,
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -3464,10 +3457,10 @@
     },
     "main>span::Markdown": {
      "text": "Markdown",
-     "fg": "#99a1af",
-     "bg": "#3c4b57",
-     "ratio": 3.45,
-     "lc": -38.2,
+     "fg": "#e1d2af",
+     "bg": "#3b4956",
+     "ratio": 6.17,
+     "lc": -67.7,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -3476,10 +3469,10 @@
     },
     "main>span::Not saved": {
      "text": "Not saved",
-     "fg": "#99a1af",
+     "fg": "#e1d2af",
      "bg": "#304150",
-     "ratio": 4.04,
-     "lc": -41.6,
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -3488,10 +3481,10 @@
     },
     "main>span::Synced": {
      "text": "Synced",
-     "fg": "#99a1af",
-     "bg": "#314250",
-     "ratio": 3.98,
-     "lc": -41.3,
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -3500,10 +3493,10 @@
     },
     "main>span::•": {
      "text": "•",
-     "fg": "#4a5565",
-     "bg": "#314250",
-     "ratio": 1.37,
-     "lc": 0,
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -3512,63 +3505,58 @@
     },
     "main>status>a::Wrong address?": {
      "text": "Wrong address?",
-     "fg": "#d1c8a5",
-     "bg": "#1b1c20",
-     "ratio": 10.15,
-     "lc": -71.6,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 12,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     },
     "main>status>button::Resend email": {
      "text": "Resend email",
      "fg": "#ffffff",
-     "bg": "#e17100",
-     "ratio": 3.2,
-     "lc": -63.9,
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
      "px": 12,
      "weight": 600,
      "flags": []
     },
     "main>status>button::×": {
      "text": "×",
-     "fg": "#a39d84",
-     "bg": "#1b1c20",
-     "ratio": 6.25,
-     "lc": -47.5,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 14,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     },
     "main>status>div::Confirm your email": {
      "text": "Confirm your email",
-     "fg": "#fef3c6",
-     "bg": "#191a1e",
-     "ratio": 15.61,
-     "lc": -98.4,
+     "fg": "#f6e7b8",
+     "bg": "#4a3d12",
+     "ratio": 8.66,
+     "lc": -83.3,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>status>p::Until you do, Digital Garden won't send you noti": {
      "text": "Until you do, Digital Garden won't send you notification ema",
-     "fg": "#d1c8a5",
-     "bg": "#1b1c20",
-     "ratio": 10.15,
-     "lc": -71.6,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 12,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     }
    }
@@ -3947,48 +3935,44 @@
    }
   },
   "embed-panel": {
-   "axe": {
-    "color-contrast": 3
-   },
+   "axe": {},
    "entries": {
     "main>div::Main Pane": {
      "text": "Main Pane",
-     "fg": "#99a1af",
-     "bg": "#232f39",
-     "ratio": 5.25,
-     "lc": -46.5,
+     "fg": "#d4c5a3",
+     "bg": "#3d556a",
+     "ratio": 4.55,
+     "lc": -56,
      "px": 12,
      "weight": 500,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>p::No note selected": {
      "text": "No note selected",
-     "fg": "#6a7282",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 1.4,
-     "lc": -8.5,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 14,
      "weight": 400,
      "flags": []
     },
     "main>p::Select a note to see its outline": {
      "text": "Select a note to see its outline",
-     "fg": "#4a5565",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 1.12,
-     "lc": 0,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 12,
      "weight": 400,
      "flags": []
     },
     "main>span::Main Workspace": {
      "text": "Main Workspace",
-     "fg": "#ffffff",
-     "bg": "#7f7a66",
-     "ratio": 4.3,
-     "lc": -75.3,
+     "fg": "#e5d4b0",
+     "bg": "#495b51",
+     "ratio": 4.95,
+     "lc": -63.6,
      "px": 12,
      "weight": 500,
      "flags": []
@@ -3998,7 +3982,6 @@
   "embed-tree": {
    "axe": {
     "aria-allowed-attr": 1,
-    "color-contrast": 2,
     "label-content-name-mismatch": 1,
     "nested-interactive": 1,
     "target-size": 5
@@ -4006,10 +3989,10 @@
    "entries": {
     "main>button>button\"Refresh file tree\">span::# files": {
      "text": "3 files",
-     "fg": "#99a1af",
-     "bg": "#4f5d6a",
-     "ratio": 2.6,
-     "lc": -31.5,
+     "fg": "#e1d2af",
+     "bg": "#273541",
+     "ratio": 8.39,
+     "lc": -74,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -4018,10 +4001,10 @@
     },
     "main>button>span::root": {
      "text": "root",
-     "fg": "#c9a86c",
-     "bg": "#465562",
-     "ratio": 3.4,
-     "lc": -41.2,
+     "fg": "#f5d396",
+     "bg": "#2c3b48",
+     "ratio": 8.01,
+     "lc": -74.9,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -4031,9 +4014,9 @@
     "main>tree>treeitem>span::Census Fixture": {
      "text": "Census Fixture",
      "fg": "#e5d4b0",
-     "bg": "#3b4b59",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -4693,7 +4676,6 @@
   "ide": {
    "axe": {
     "aria-allowed-attr": 1,
-    "color-contrast": 7,
     "label-content-name-mismatch": 1,
     "nested-interactive": 1,
     "target-size": 5
@@ -4701,22 +4683,20 @@
    "entries": {
     "main>[split-view-view]>[split-view-view]>div::Main Pane": {
      "text": "Main Pane",
-     "fg": "#99a1af",
-     "bg": "#232f39",
-     "ratio": 5.25,
-     "lc": -46.5,
+     "fg": "#d4c5a3",
+     "bg": "#3d556a",
+     "ratio": 4.55,
+     "lc": -56,
      "px": 12,
      "weight": 500,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>[split-view-view]>[split-view-view]>p::No note selected": {
      "text": "No note selected",
-     "fg": "#6a7282",
+     "fg": "#e1d2af",
      "bg": "#314250",
-     "ratio": 2.14,
-     "lc": -18.3,
+     "ratio": 6.93,
+     "lc": -70.1,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -4725,10 +4705,10 @@
     },
     "main>[split-view-view]>[split-view-view]>p::Select a note to see its outline": {
      "text": "Select a note to see its outline",
-     "fg": "#4a5565",
+     "fg": "#e1d2af",
      "bg": "#314250",
-     "ratio": 1.37,
-     "lc": 0,
+     "ratio": 6.93,
+     "lc": -70.1,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -4737,30 +4717,30 @@
     },
     "main>[split-view-view]>[split-view-view]>span::Main Workspace": {
      "text": "Main Workspace",
-     "fg": "#ffffff",
-     "bg": "#7f7a66",
-     "ratio": 4.3,
-     "lc": -75.3,
+     "fg": "#e5d4b0",
+     "bg": "#495b51",
+     "ratio": 4.95,
+     "lc": -63.6,
      "px": 12,
      "weight": 500,
      "flags": []
     },
     "main>[split-view-view]>[split-view-view]>span::Single Pane": {
      "text": "Single Pane",
-     "fg": "#d1d5dc",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 4.59,
-     "lc": -61.3,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 12,
      "weight": 500,
      "flags": []
     },
     "main>[split-view-view]>button>button\"Refresh file tree\">span::# files": {
      "text": "3 files",
-     "fg": "#99a1af",
-     "bg": "#4f5d6a",
-     "ratio": 2.6,
-     "lc": -31.5,
+     "fg": "#e1d2af",
+     "bg": "#273541",
+     "ratio": 8.39,
+     "lc": -74,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -4769,10 +4749,10 @@
     },
     "main>[split-view-view]>button>span::root": {
      "text": "root",
-     "fg": "#c9a86c",
-     "bg": "#465562",
-     "ratio": 3.4,
-     "lc": -41.2,
+     "fg": "#f5d396",
+     "bg": "#2c3b48",
+     "ratio": 8.01,
+     "lc": -74.9,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -4782,9 +4762,9 @@
     "main>[split-view-view]>tree>treeitem>span::Census Fixture": {
      "text": "Census Fixture",
      "fg": "#e5d4b0",
-     "bg": "#3b4b59",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -4817,10 +4797,10 @@
     },
     "main>span::# characters": {
      "text": "0 characters",
-     "fg": "#99a1af",
-     "bg": "#314250",
-     "ratio": 3.98,
-     "lc": -41.3,
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -4829,10 +4809,10 @@
     },
     "main>span::# words": {
      "text": "0 words",
-     "fg": "#99a1af",
-     "bg": "#314250",
-     "ratio": 3.98,
-     "lc": -41.3,
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -4841,10 +4821,10 @@
     },
     "main>span::Markdown": {
      "text": "Markdown",
-     "fg": "#99a1af",
-     "bg": "#3c4b57",
-     "ratio": 3.45,
-     "lc": -38.2,
+     "fg": "#e1d2af",
+     "bg": "#3b4956",
+     "ratio": 6.17,
+     "lc": -67.7,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -4853,10 +4833,10 @@
     },
     "main>span::Not saved": {
      "text": "Not saved",
-     "fg": "#99a1af",
+     "fg": "#e1d2af",
      "bg": "#304150",
-     "ratio": 4.04,
-     "lc": -41.6,
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -4865,10 +4845,10 @@
     },
     "main>span::Synced": {
      "text": "Synced",
-     "fg": "#99a1af",
-     "bg": "#314250",
-     "ratio": 3.98,
-     "lc": -41.3,
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -4877,10 +4857,10 @@
     },
     "main>span::•": {
      "text": "•",
-     "fg": "#4a5565",
-     "bg": "#314250",
-     "ratio": 1.37,
-     "lc": 0,
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -4889,63 +4869,58 @@
     },
     "main>status>a::Wrong address?": {
      "text": "Wrong address?",
-     "fg": "#d1c8a5",
-     "bg": "#1b1c20",
-     "ratio": 10.15,
-     "lc": -71.6,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 12,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     },
     "main>status>button::Resend email": {
      "text": "Resend email",
      "fg": "#ffffff",
-     "bg": "#e17100",
-     "ratio": 3.2,
-     "lc": -63.9,
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
      "px": 12,
      "weight": 600,
      "flags": []
     },
     "main>status>button::×": {
      "text": "×",
-     "fg": "#a39d84",
-     "bg": "#1b1c20",
-     "ratio": 6.25,
-     "lc": -47.5,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 14,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     },
     "main>status>div::Confirm your email": {
      "text": "Confirm your email",
-     "fg": "#fef3c6",
-     "bg": "#191a1e",
-     "ratio": 15.61,
-     "lc": -98.4,
+     "fg": "#f6e7b8",
+     "bg": "#4a3d12",
+     "ratio": 8.66,
+     "lc": -83.3,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>status>p::Until you do, Digital Garden won't send you noti": {
      "text": "Until you do, Digital Garden won't send you notification ema",
-     "fg": "#d1c8a5",
-     "bg": "#1b1c20",
-     "ratio": 10.15,
-     "lc": -71.6,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 12,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     }
    }
@@ -4953,7 +4928,7 @@
   "ide-focus": {
    "axe": {
     "aria-prohibited-attr": 2,
-    "color-contrast": 11
+    "color-contrast": 10
    },
    "entries": {
     "main>button::Show": {
@@ -4970,30 +4945,30 @@
     },
     "main>h1::Contrast Fixture": {
      "text": "Contrast Fixture",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#465e73",
-     "ratio": 4.62,
-     "lc": -61.8,
+     "ratio": 5.39,
+     "lc": -71.8,
      "px": 30,
      "weight": 600,
      "flags": []
     },
     "main>nav\"File path\">button::Census Fixture": {
      "text": "Census Fixture",
-     "fg": "#b9dbdb",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 4.57,
-     "lc": -61.1,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 12,
      "weight": 400,
      "flags": []
     },
     "main>nav\"File path\">button::Contrast Fixture": {
      "text": "Contrast Fixture",
-     "fg": "#b9dbdb",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 4.57,
-     "lc": -61.1,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 12,
      "weight": 400,
      "flags": []
@@ -5362,15 +5337,13 @@
     },
     "main>span::Contrast Fixture": {
      "text": "Contrast Fixture",
-     "fg": "#c9a86c",
-     "bg": "#2b3741",
-     "ratio": 5.39,
-     "lc": -51.1,
+     "fg": "#e7c689",
+     "bg": "#374c5f",
+     "ratio": 5.43,
+     "lc": -61.5,
      "px": 13,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>span::JSON": {
      "text": "JSON",
@@ -5386,63 +5359,58 @@
     },
     "main>status>a::Wrong address?": {
      "text": "Wrong address?",
-     "fg": "#d1c8a5",
-     "bg": "#1c1b1f",
-     "ratio": 10.21,
-     "lc": -71.6,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 12,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     },
     "main>status>button::Resend email": {
      "text": "Resend email",
      "fg": "#ffffff",
-     "bg": "#e17100",
-     "ratio": 3.2,
-     "lc": -63.9,
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
      "px": 12,
      "weight": 600,
      "flags": []
     },
     "main>status>button::×": {
      "text": "×",
-     "fg": "#a39d84",
-     "bg": "#1b1c20",
-     "ratio": 6.25,
-     "lc": -47.5,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 14,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     },
     "main>status>div::Confirm your email": {
      "text": "Confirm your email",
-     "fg": "#fef3c6",
-     "bg": "#1c1c1f",
-     "ratio": 15.26,
-     "lc": -98.1,
+     "fg": "#f6e7b8",
+     "bg": "#4a3d12",
+     "ratio": 8.66,
+     "lc": -83.3,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>status>p::Until you do, Digital Garden won't send you noti": {
      "text": "Until you do, Digital Garden won't send you notification ema",
-     "fg": "#d1c8a5",
-     "bg": "#1c1c20",
-     "ratio": 10.12,
-     "lc": -71.5,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 12,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     }
    }
@@ -5451,7 +5419,7 @@
    "axe": {
     "aria-allowed-attr": 1,
     "aria-prohibited-attr": 1,
-    "color-contrast": 9,
+    "color-contrast": 2,
     "label-content-name-mismatch": 1,
     "nested-interactive": 1,
     "target-size": 5
@@ -5659,20 +5627,20 @@
     },
     "main>[split-view-view]>[split-view-view]>span::Main Workspace": {
      "text": "Main Workspace",
-     "fg": "#ffffff",
-     "bg": "#7f7a66",
-     "ratio": 4.3,
-     "lc": -75.3,
+     "fg": "#e5d4b0",
+     "bg": "#495b51",
+     "ratio": 4.95,
+     "lc": -63.6,
      "px": 12,
      "weight": 500,
      "flags": []
     },
     "main>[split-view-view]>[split-view-view]>span::Single Pane": {
      "text": "Single Pane",
-     "fg": "#d1d5dc",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 4.59,
-     "lc": -61.3,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 12,
      "weight": 500,
      "flags": []
@@ -5704,10 +5672,10 @@
     },
     "main>[split-view-view]>button>button\"Refresh file tree\">span::# files": {
      "text": "3 files",
-     "fg": "#99a1af",
-     "bg": "#3b4b59",
-     "ratio": 3.45,
-     "lc": -38.2,
+     "fg": "#e1d2af",
+     "bg": "#2c3b48",
+     "ratio": 7.68,
+     "lc": -72.2,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -5716,10 +5684,10 @@
     },
     "main>[split-view-view]>button>span::root": {
      "text": "root",
-     "fg": "#ffffff",
-     "bg": "#314250",
-     "ratio": 10.37,
-     "lc": -98.1,
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -5728,15 +5696,13 @@
     },
     "main>[split-view-view]>tree>treeitem>span::Census Fixture": {
      "text": "Census Fixture",
-     "fg": "#c9a86c",
-     "bg": "#5b5e58",
-     "ratio": 2.92,
-     "lc": -37.5,
+     "fg": "#efcc8f",
+     "bg": "#495b51",
+     "ratio": 4.72,
+     "lc": -60.7,
      "px": 14,
      "weight": 500,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::C": {
      "text": "C",
@@ -5764,10 +5730,10 @@
     },
     "main>span::# characters": {
      "text": "0 characters",
-     "fg": "#99a1af",
-     "bg": "#314250",
-     "ratio": 3.98,
-     "lc": -41.3,
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -5776,10 +5742,10 @@
     },
     "main>span::# words": {
      "text": "0 words",
-     "fg": "#99a1af",
-     "bg": "#314250",
-     "ratio": 3.98,
-     "lc": -41.3,
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -5788,10 +5754,10 @@
     },
     "main>span::Markdown": {
      "text": "Markdown",
-     "fg": "#99a1af",
-     "bg": "#3c4b57",
-     "ratio": 3.45,
-     "lc": -38.2,
+     "fg": "#e1d2af",
+     "bg": "#3b4956",
+     "ratio": 6.17,
+     "lc": -67.7,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -5800,10 +5766,10 @@
     },
     "main>span::Not saved": {
      "text": "Not saved",
-     "fg": "#99a1af",
+     "fg": "#e1d2af",
      "bg": "#304150",
-     "ratio": 4.04,
-     "lc": -41.6,
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -5812,10 +5778,10 @@
     },
     "main>span::Synced": {
      "text": "Synced",
-     "fg": "#99a1af",
-     "bg": "#314250",
-     "ratio": 3.98,
-     "lc": -41.3,
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -5824,10 +5790,10 @@
     },
     "main>span::•": {
      "text": "•",
-     "fg": "#4a5565",
-     "bg": "#314250",
-     "ratio": 1.37,
-     "lc": 0,
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -5836,63 +5802,58 @@
     },
     "main>status>a::Wrong address?": {
      "text": "Wrong address?",
-     "fg": "#d1c8a5",
-     "bg": "#1b1c20",
-     "ratio": 10.15,
-     "lc": -71.6,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 12,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     },
     "main>status>button::Resend email": {
      "text": "Resend email",
      "fg": "#ffffff",
-     "bg": "#e17100",
-     "ratio": 3.2,
-     "lc": -63.9,
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
      "px": 12,
      "weight": 600,
      "flags": []
     },
     "main>status>button::×": {
      "text": "×",
-     "fg": "#a39d84",
-     "bg": "#1b1c20",
-     "ratio": 6.25,
-     "lc": -47.5,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 14,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     },
     "main>status>div::Confirm your email": {
      "text": "Confirm your email",
-     "fg": "#fef3c6",
-     "bg": "#191a1e",
-     "ratio": 15.61,
-     "lc": -98.4,
+     "fg": "#f6e7b8",
+     "bg": "#4a3d12",
+     "ratio": 8.66,
+     "lc": -83.3,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>status>p::Until you do, Digital Garden won't send you noti": {
      "text": "Until you do, Digital Garden won't send you notification ema",
-     "fg": "#d1c8a5",
-     "bg": "#1b1c20",
-     "ratio": 10.15,
-     "lc": -71.6,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 12,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     }
    }
@@ -5900,7 +5861,7 @@
   "ide-note": {
    "axe": {
     "aria-prohibited-attr": 1,
-    "color-contrast": 9
+    "color-contrast": 8
    },
    "entries": {
     "[split-view-view]>[split-view-view]>prosemirror>table>p::Column A": {
@@ -5999,30 +5960,30 @@
     },
     "main>[split-view-view]>[split-view-view]>h1::Contrast Fixture": {
      "text": "Contrast Fixture",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#465e73",
-     "ratio": 4.62,
-     "lc": -61.8,
+     "ratio": 5.39,
+     "lc": -71.8,
      "px": 30,
      "weight": 600,
      "flags": []
     },
     "main>[split-view-view]>[split-view-view]>nav\"File path\">button::Census Fixture": {
      "text": "Census Fixture",
-     "fg": "#b9dbdb",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 4.57,
-     "lc": -61.1,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 12,
      "weight": 400,
      "flags": []
     },
     "main>[split-view-view]>[split-view-view]>nav\"File path\">button::Contrast Fixture": {
      "text": "Contrast Fixture",
-     "fg": "#b9dbdb",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 4.57,
-     "lc": -61.1,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 12,
      "weight": 400,
      "flags": []
@@ -6309,15 +6270,13 @@
     },
     "main>[split-view-view]>[split-view-view]>span::Contrast Fixture": {
      "text": "Contrast Fixture",
-     "fg": "#c9a86c",
-     "bg": "#2b3741",
-     "ratio": 5.39,
-     "lc": -51.1,
+     "fg": "#e7c689",
+     "bg": "#374c5f",
+     "ratio": 5.43,
+     "lc": -61.5,
      "px": 13,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>[split-view-view]>[split-view-view]>span::JSON": {
      "text": "JSON",
@@ -6333,20 +6292,20 @@
     },
     "main>[split-view-view]>[split-view-view]>span::Main Workspace": {
      "text": "Main Workspace",
-     "fg": "#ffffff",
-     "bg": "#7f7a66",
-     "ratio": 4.3,
-     "lc": -75.3,
+     "fg": "#e5d4b0",
+     "bg": "#495b51",
+     "ratio": 4.95,
+     "lc": -63.6,
      "px": 12,
      "weight": 500,
      "flags": []
     },
     "main>[split-view-view]>[split-view-view]>span::Single Pane": {
      "text": "Single Pane",
-     "fg": "#d1d5dc",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 4.59,
-     "lc": -61.3,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 12,
      "weight": 500,
      "flags": []
@@ -6377,10 +6336,10 @@
     },
     "main>span::# characters": {
      "text": "454 characters",
-     "fg": "#99a1af",
-     "bg": "#314250",
-     "ratio": 3.98,
-     "lc": -41.3,
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -6389,10 +6348,10 @@
     },
     "main>span::# words": {
      "text": "82 words",
-     "fg": "#99a1af",
-     "bg": "#314250",
-     "ratio": 3.98,
-     "lc": -41.3,
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -6401,10 +6360,10 @@
     },
     "main>span::Markdown": {
      "text": "Markdown",
-     "fg": "#99a1af",
-     "bg": "#3c4b57",
-     "ratio": 3.45,
-     "lc": -38.2,
+     "fg": "#e1d2af",
+     "bg": "#3b4956",
+     "ratio": 6.17,
+     "lc": -67.7,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -6413,10 +6372,10 @@
     },
     "main>span::Not saved": {
      "text": "Not saved",
-     "fg": "#99a1af",
+     "fg": "#e1d2af",
      "bg": "#304150",
-     "ratio": 4.04,
-     "lc": -41.6,
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -6425,10 +6384,10 @@
     },
     "main>span::Synced": {
      "text": "Synced",
-     "fg": "#99a1af",
-     "bg": "#314250",
-     "ratio": 3.98,
-     "lc": -41.3,
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -6437,10 +6396,10 @@
     },
     "main>span::•": {
      "text": "•",
-     "fg": "#4a5565",
-     "bg": "#314250",
-     "ratio": 1.37,
-     "lc": 0,
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -6449,63 +6408,58 @@
     },
     "main>status>a::Wrong address?": {
      "text": "Wrong address?",
-     "fg": "#d1c8a5",
-     "bg": "#1c1c1f",
-     "ratio": 10.13,
-     "lc": -71.5,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 12,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     },
     "main>status>button::Resend email": {
      "text": "Resend email",
      "fg": "#ffffff",
-     "bg": "#e17100",
-     "ratio": 3.2,
-     "lc": -63.9,
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
      "px": 12,
      "weight": 600,
      "flags": []
     },
     "main>status>button::×": {
      "text": "×",
-     "fg": "#a39d84",
-     "bg": "#1b1c20",
-     "ratio": 6.25,
-     "lc": -47.5,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 14,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     },
     "main>status>div::Confirm your email": {
      "text": "Confirm your email",
-     "fg": "#fef3c6",
-     "bg": "#1b1c20",
-     "ratio": 15.28,
-     "lc": -98.1,
+     "fg": "#f6e7b8",
+     "bg": "#4a3d12",
+     "ratio": 8.66,
+     "lc": -83.3,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>status>p::Until you do, Digital Garden won't send you noti": {
      "text": "Until you do, Digital Garden won't send you notification ema",
-     "fg": "#d1c8a5",
-     "bg": "#1c1c1f",
-     "ratio": 10.13,
-     "lc": -71.5,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 12,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     }
    }
@@ -6514,7 +6468,7 @@
    "axe": {
     "aria-allowed-attr": 1,
     "aria-prohibited-attr": 1,
-    "color-contrast": 15,
+    "color-contrast": 8,
     "label-content-name-mismatch": 1,
     "nested-interactive": 1,
     "target-size": 5
@@ -6522,409 +6476,348 @@
    "entries": {
     ">div::AI": {
      "text": "AI",
-     "fg": "#99a1af",
-     "bg": "#111a2a",
-     "ratio": 6.7,
-     "lc": -49.7,
+     "fg": "#cdbf9d",
+     "bg": "#2d4a4b",
+     "ratio": 5.26,
+     "lc": -57.1,
      "px": 10,
      "weight": 500,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">div::Add": {
      "text": "Add",
-     "fg": "#99a1af",
-     "bg": "#111a2a",
-     "ratio": 6.7,
-     "lc": -49.7,
+     "fg": "#cdbf9d",
+     "bg": "#2d4a4b",
+     "ratio": 5.26,
+     "lc": -57.1,
      "px": 10,
      "weight": 500,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">div::Charter": {
      "text": "Charter",
-     "fg": "#99a1af",
-     "bg": "#121b2b",
-     "ratio": 6.63,
-     "lc": -49.6,
+     "fg": "#cdbf9d",
+     "bg": "#2d4a4b",
+     "ratio": 5.26,
+     "lc": -57.1,
      "px": 10,
      "weight": 500,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">div::Clipboard": {
      "text": "Clipboard",
-     "fg": "#99a1af",
-     "bg": "#111a2a",
-     "ratio": 6.7,
-     "lc": -49.7,
+     "fg": "#cdbf9d",
+     "bg": "#2d4a4b",
+     "ratio": 5.26,
+     "lc": -57.1,
      "px": 10,
      "weight": 500,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">div::Edit": {
      "text": "Edit",
-     "fg": "#99a1af",
-     "bg": "#121b2a",
-     "ratio": 6.64,
-     "lc": -49.6,
+     "fg": "#cdbf9d",
+     "bg": "#2d4a4b",
+     "ratio": 5.26,
+     "lc": -57.1,
      "px": 10,
      "weight": 500,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">div::Move": {
      "text": "Move",
-     "fg": "#99a1af",
-     "bg": "#111a2a",
-     "ratio": 6.7,
-     "lc": -49.7,
+     "fg": "#cdbf9d",
+     "bg": "#2d4a4b",
+     "ratio": 5.26,
+     "lc": -57.1,
      "px": 10,
      "weight": 500,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">div::Organize": {
      "text": "Organize",
-     "fg": "#99a1af",
-     "bg": "#111a2a",
-     "ratio": 6.7,
-     "lc": -49.7,
+     "fg": "#cdbf9d",
+     "bg": "#2d4a4b",
+     "ratio": 5.26,
+     "lc": -57.1,
      "px": 10,
      "weight": 500,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">div::Share": {
      "text": "Share",
-     "fg": "#99a1af",
-     "bg": "#111a2a",
-     "ratio": 6.7,
-     "lc": -49.7,
+     "fg": "#cdbf9d",
+     "bg": "#2d4a4b",
+     "ratio": 5.26,
+     "lc": -57.1,
      "px": 10,
      "weight": 500,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">span::Add": {
      "text": "Add",
-     "fg": "#f3f4f6",
-     "bg": "#121a2a",
-     "ratio": 15.81,
-     "lc": -99.2,
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
      "px": 14,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">span::Change Icon": {
      "text": "Change Icon",
-     "fg": "#f3f4f6",
-     "bg": "#131c2c",
-     "ratio": 15.51,
-     "lc": -99,
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
      "px": 14,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">span::Copy ID": {
      "text": "Copy ID",
-     "fg": "#f3f4f6",
-     "bg": "#111a2a",
-     "ratio": 15.84,
-     "lc": -99.2,
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
      "px": 14,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">span::Copy item": {
      "text": "Copy item",
-     "fg": "#f3f4f6",
-     "bg": "#121b2b",
-     "ratio": 15.67,
-     "lc": -99.1,
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
      "px": 14,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">span::Cut item": {
      "text": "Cut item",
-     "fg": "#f3f4f6",
-     "bg": "#121a2a",
-     "ratio": 15.81,
-     "lc": -99.2,
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
      "px": 14,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">span::Delete item": {
      "text": "Delete item",
-     "fg": "#ff6467",
-     "bg": "#101828",
-     "ratio": 6.14,
-     "lc": -46.4,
+     "fg": "#ffc8c5",
+     "bg": "#2d4a4b",
+     "ratio": 6.53,
+     "lc": -69.7,
      "px": 14,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">span::Download item": {
      "text": "Download item",
-     "fg": "#f3f4f6",
-     "bg": "#131c2c",
-     "ratio": 15.51,
-     "lc": -99,
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
      "px": 14,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">span::Duplicate item": {
      "text": "Duplicate item",
-     "fg": "#f3f4f6",
-     "bg": "#121b2b",
-     "ratio": 15.67,
-     "lc": -99.1,
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
      "px": 14,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">span::Import Skill as Charter…": {
      "text": "Import Skill as Charter…",
-     "fg": "#f3f4f6",
-     "bg": "#131c2c",
-     "ratio": 15.51,
-     "lc": -99,
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
      "px": 14,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">span::Mark as Charter…": {
      "text": "Mark as Charter…",
-     "fg": "#f3f4f6",
-     "bg": "#121b2b",
-     "ratio": 15.67,
-     "lc": -99.1,
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
      "px": 14,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">span::Move": {
      "text": "Move",
-     "fg": "#f3f4f6",
-     "bg": "#111a2a",
-     "ratio": 15.84,
-     "lc": -99.2,
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
      "px": 14,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">span::Open": {
      "text": "Open",
-     "fg": "#f3f4f6",
-     "bg": "#121b2b",
-     "ratio": 15.67,
-     "lc": -99.1,
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
      "px": 14,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">span::Open In Pane": {
      "text": "Open In Pane",
-     "fg": "#f3f4f6",
-     "bg": "#131c2c",
-     "ratio": 15.51,
-     "lc": -99,
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
      "px": 14,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">span::Paste": {
      "text": "Paste",
-     "fg": "#666460",
-     "bg": "#111a2a",
-     "ratio": 2.95,
-     "lc": -20.9,
+     "fg": "#778173",
+     "bg": "#2d4a4b",
+     "ratio": 2.35,
+     "lc": -22.3,
      "px": 14,
      "weight": 400,
      "flags": [
       "disabled",
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     },
     ">span::Refresh Tree": {
      "text": "Refresh Tree",
-     "fg": "#65635e",
-     "bg": "#101828",
-     "ratio": 2.96,
-     "lc": -20.7,
+     "fg": "#778173",
+     "bg": "#2d4a4b",
+     "ratio": 2.35,
+     "lc": -22.3,
      "px": 14,
      "weight": 400,
      "flags": [
       "disabled",
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     },
     ">span::Rename": {
      "text": "Rename",
-     "fg": "#f3f4f6",
-     "bg": "#14252c",
-     "ratio": 14.34,
-     "lc": -98,
+     "fg": "#9be3a6",
+     "bg": "#2c5049",
+     "ratio": 5.92,
+     "lc": -66.5,
      "px": 14,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">span::Share item": {
      "text": "Share item",
-     "fg": "#666460",
-     "bg": "#121a2a",
-     "ratio": 2.95,
-     "lc": -20.9,
+     "fg": "#778173",
+     "bg": "#2d4a4b",
+     "ratio": 2.35,
+     "lc": -22.3,
      "px": 14,
      "weight": 400,
      "flags": [
       "disabled",
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     },
     ">span::Toggle Star": {
      "text": "Toggle Star",
-     "fg": "#666460",
-     "bg": "#121a2a",
-     "ratio": 2.95,
-     "lc": -20.9,
+     "fg": "#778173",
+     "bg": "#2d4a4b",
+     "ratio": 2.35,
+     "lc": -22.3,
      "px": 14,
      "weight": 400,
      "flags": [
       "disabled",
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     },
     ">span::Update AI context": {
      "text": "Update AI context",
-     "fg": "#f3f4f6",
-     "bg": "#121d2c",
-     "ratio": 15.42,
-     "lc": -98.9,
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
      "px": 14,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">span::⌘C": {
      "text": "⌘C",
-     "fg": "#6a7282",
-     "bg": "#131c2c",
-     "ratio": 3.53,
-     "lc": -26.5,
+     "fg": "#cdbf9d",
+     "bg": "#2d4a4b",
+     "ratio": 5.26,
+     "lc": -57.1,
      "px": 11,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">span::⌘D": {
      "text": "⌘D",
-     "fg": "#6a7282",
-     "bg": "#131c2c",
-     "ratio": 3.53,
-     "lc": -26.5,
+     "fg": "#cdbf9d",
+     "bg": "#2d4a4b",
+     "ratio": 5.26,
+     "lc": -57.1,
      "px": 11,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">span::⌘V": {
      "text": "⌘V",
-     "fg": "#363e4e",
-     "bg": "#131c2c",
-     "ratio": 1.59,
-     "lc": 0,
+     "fg": "#6d796c",
+     "bg": "#2d4a4b",
+     "ratio": 2.09,
+     "lc": -18.4,
      "px": 11,
      "weight": 400,
      "flags": [
       "disabled",
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     },
     ">span::⌘X": {
      "text": "⌘X",
-     "fg": "#6a7282",
-     "bg": "#131c2c",
-     "ratio": 3.53,
-     "lc": -26.5,
+     "fg": "#cdbf9d",
+     "bg": "#2d4a4b",
+     "ratio": 5.26,
+     "lc": -57.1,
      "px": 11,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">span::⌥D": {
      "text": "⌥D",
-     "fg": "#6a7282",
-     "bg": "#101828",
-     "ratio": 3.67,
-     "lc": -27,
+     "fg": "#cdbf9d",
+     "bg": "#2d4a4b",
+     "ratio": 5.26,
+     "lc": -57.1,
      "px": 11,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     ">span::⌥R": {
      "text": "⌥R",
-     "fg": "#6a7282",
-     "bg": "#14262d",
-     "ratio": 3.23,
-     "lc": -25.4,
+     "fg": "#cdbf9d",
+     "bg": "#2c5049",
+     "ratio": 4.9,
+     "lc": -55.5,
      "px": 11,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "[split-view-view]>[split-view-view]>prosemirror>table>p::Column A": {
      "text": "Column A",
@@ -7022,30 +6915,30 @@
     },
     "main>[split-view-view]>[split-view-view]>h1::Contrast Fixture": {
      "text": "Contrast Fixture",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#465e73",
-     "ratio": 4.62,
-     "lc": -61.8,
+     "ratio": 5.39,
+     "lc": -71.8,
      "px": 30,
      "weight": 600,
      "flags": []
     },
     "main>[split-view-view]>[split-view-view]>nav\"File path\">button::Census Fixture": {
      "text": "Census Fixture",
-     "fg": "#b9dbdb",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 4.57,
-     "lc": -61.1,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 12,
      "weight": 400,
      "flags": []
     },
     "main>[split-view-view]>[split-view-view]>nav\"File path\">button::Contrast Fixture": {
      "text": "Contrast Fixture",
-     "fg": "#b9dbdb",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 4.57,
-     "lc": -61.1,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 12,
      "weight": 400,
      "flags": []
@@ -7332,15 +7225,13 @@
     },
     "main>[split-view-view]>[split-view-view]>span::Contrast Fixture": {
      "text": "Contrast Fixture",
-     "fg": "#c9a86c",
-     "bg": "#2c3741",
-     "ratio": 5.38,
-     "lc": -51,
+     "fg": "#e7c689",
+     "bg": "#374c5f",
+     "ratio": 5.43,
+     "lc": -61.5,
      "px": 13,
      "weight": 400,
-     "flags": [
-      "unmeasurable:backdrop"
-     ]
+     "flags": []
     },
     "main>[split-view-view]>[split-view-view]>span::JSON": {
      "text": "JSON",
@@ -7356,30 +7247,30 @@
     },
     "main>[split-view-view]>[split-view-view]>span::Main Workspace": {
      "text": "Main Workspace",
-     "fg": "#ffffff",
-     "bg": "#7f7a66",
-     "ratio": 4.3,
-     "lc": -75.3,
+     "fg": "#e5d4b0",
+     "bg": "#495b51",
+     "ratio": 4.95,
+     "lc": -63.6,
      "px": 12,
      "weight": 500,
      "flags": []
     },
     "main>[split-view-view]>[split-view-view]>span::Single Pane": {
      "text": "Single Pane",
-     "fg": "#d1d5dc",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 4.59,
-     "lc": -61.3,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 12,
      "weight": 500,
      "flags": []
     },
     "main>[split-view-view]>button>button\"Refresh file tree\">span::# files": {
      "text": "3 files",
-     "fg": "#99a1af",
-     "bg": "#3c4c59",
-     "ratio": 3.41,
-     "lc": -37.9,
+     "fg": "#e1d2af",
+     "bg": "#2c3b48",
+     "ratio": 7.68,
+     "lc": -72.2,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -7388,10 +7279,10 @@
     },
     "main>[split-view-view]>button>span::root": {
      "text": "root",
-     "fg": "#ffffff",
-     "bg": "#314250",
-     "ratio": 10.37,
-     "lc": -98.1,
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -7400,12 +7291,12 @@
     },
     "main>[split-view-view]>tree>treeitem>span::.md": {
      "text": ".md",
-     "fg": "#99a1af",
-     "bg": "#5b5f58",
-     "ratio": 2.5,
-     "lc": -30.6,
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
      "px": 14,
-     "weight": 500,
+     "weight": 400,
      "flags": [
       "unmeasurable:backdrop"
      ]
@@ -7413,9 +7304,9 @@
     "main>[split-view-view]>tree>treeitem>span::Census Fixture": {
      "text": "Census Fixture",
      "fg": "#e5d4b0",
-     "bg": "#3b4b59",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -7424,22 +7315,20 @@
     },
     "main>[split-view-view]>tree>treeitem>span::Contrast Fixture": {
      "text": "Contrast Fixture",
-     "fg": "#c9a86c",
-     "bg": "#5b5f58",
-     "ratio": 2.89,
-     "lc": -37.2,
+     "fg": "#efcc8f",
+     "bg": "#495b51",
+     "ratio": 4.72,
+     "lc": -60.7,
      "px": 14,
      "weight": 500,
-     "flags": [
-      "unmeasurable:backdrop"
-     ]
+     "flags": []
     },
     "main>[split-view-view]>tree>treeitem>span::Second note": {
      "text": "Second note",
      "fg": "#e5d4b0",
-     "bg": "#3c4c59",
-     "ratio": 6.07,
-     "lc": -68.2,
+     "bg": "#314250",
+     "ratio": 7.09,
+     "lc": -71.6,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -7472,10 +7361,10 @@
     },
     "main>span::# characters": {
      "text": "454 characters",
-     "fg": "#99a1af",
-     "bg": "#314250",
-     "ratio": 3.98,
-     "lc": -41.3,
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -7484,10 +7373,10 @@
     },
     "main>span::# words": {
      "text": "82 words",
-     "fg": "#99a1af",
-     "bg": "#314250",
-     "ratio": 3.98,
-     "lc": -41.3,
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -7496,10 +7385,10 @@
     },
     "main>span::Markdown": {
      "text": "Markdown",
-     "fg": "#99a1af",
-     "bg": "#3c4b57",
-     "ratio": 3.45,
-     "lc": -38.2,
+     "fg": "#e1d2af",
+     "bg": "#3b4956",
+     "ratio": 6.17,
+     "lc": -67.7,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -7508,10 +7397,10 @@
     },
     "main>span::Not saved": {
      "text": "Not saved",
-     "fg": "#99a1af",
+     "fg": "#e1d2af",
      "bg": "#304150",
-     "ratio": 4.04,
-     "lc": -41.6,
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -7520,10 +7409,10 @@
     },
     "main>span::Synced": {
      "text": "Synced",
-     "fg": "#99a1af",
-     "bg": "#314250",
-     "ratio": 3.98,
-     "lc": -41.3,
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -7532,10 +7421,10 @@
     },
     "main>span::•": {
      "text": "•",
-     "fg": "#4a5565",
-     "bg": "#314250",
-     "ratio": 1.37,
-     "lc": 0,
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -7544,63 +7433,58 @@
     },
     "main>status>a::Wrong address?": {
      "text": "Wrong address?",
-     "fg": "#d1c8a5",
-     "bg": "#1d1d1f",
-     "ratio": 10.03,
-     "lc": -71.4,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 12,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     },
     "main>status>button::Resend email": {
      "text": "Resend email",
      "fg": "#ffffff",
-     "bg": "#e17100",
-     "ratio": 3.2,
-     "lc": -63.9,
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
      "px": 12,
      "weight": 600,
      "flags": []
     },
     "main>status>button::×": {
      "text": "×",
-     "fg": "#a39d84",
-     "bg": "#1b1c20",
-     "ratio": 6.25,
-     "lc": -47.5,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 14,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     },
     "main>status>div::Confirm your email": {
      "text": "Confirm your email",
-     "fg": "#fef3c6",
-     "bg": "#191a1e",
-     "ratio": 15.61,
-     "lc": -98.4,
+     "fg": "#f6e7b8",
+     "bg": "#4a3d12",
+     "ratio": 8.66,
+     "lc": -83.3,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>status>p::Until you do, Digital Garden won't send you noti": {
      "text": "Until you do, Digital Garden won't send you notification ema",
-     "fg": "#d0c8a5",
-     "bg": "#1a1c1f",
-     "ratio": 10.15,
-     "lc": -71.5,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 12,
      "weight": 400,
      "flags": [
-      "opacity",
-      "unmeasurable:backdrop"
+      "opacity"
      ]
     }
    }
@@ -7609,7 +7493,7 @@
    "axe": {
     "aria-allowed-attr": 1,
     "aria-prohibited-attr": 1,
-    "color-contrast": 14,
+    "color-contrast": 8,
     "label-content-name-mismatch": 1,
     "nested-interactive": 1,
     "target-size": 5
@@ -7711,30 +7595,30 @@
     },
     "main>[split-view-view]>[split-view-view]>h1::Contrast Fixture": {
      "text": "Contrast Fixture",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#465e73",
-     "ratio": 4.62,
-     "lc": -61.8,
+     "ratio": 5.39,
+     "lc": -71.8,
      "px": 30,
      "weight": 600,
      "flags": []
     },
     "main>[split-view-view]>[split-view-view]>nav\"File path\">button::Census Fixture": {
      "text": "Census Fixture",
-     "fg": "#b9dbdb",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 4.57,
-     "lc": -61.1,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 12,
      "weight": 400,
      "flags": []
     },
     "main>[split-view-view]>[split-view-view]>nav\"File path\">button::Contrast Fixture": {
      "text": "Contrast Fixture",
-     "fg": "#b9dbdb",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 4.57,
-     "lc": -61.1,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 12,
      "weight": 400,
      "flags": []
@@ -8021,15 +7905,13 @@
     },
     "main>[split-view-view]>[split-view-view]>span::Contrast Fixture": {
      "text": "Contrast Fixture",
-     "fg": "#c9a86c",
-     "bg": "#2b3741",
-     "ratio": 5.39,
-     "lc": -51.1,
+     "fg": "#e7c689",
+     "bg": "#374c5f",
+     "ratio": 5.43,
+     "lc": -61.5,
      "px": 13,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>[split-view-view]>[split-view-view]>span::JSON": {
      "text": "JSON",
@@ -8045,30 +7927,30 @@
     },
     "main>[split-view-view]>[split-view-view]>span::Main Workspace": {
      "text": "Main Workspace",
-     "fg": "#ffffff",
-     "bg": "#7f7a66",
-     "ratio": 4.3,
-     "lc": -75.3,
+     "fg": "#e5d4b0",
+     "bg": "#495b51",
+     "ratio": 4.95,
+     "lc": -63.6,
      "px": 12,
      "weight": 500,
      "flags": []
     },
     "main>[split-view-view]>[split-view-view]>span::Single Pane": {
      "text": "Single Pane",
-     "fg": "#d1d5dc",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 4.59,
-     "lc": -61.3,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 12,
      "weight": 500,
      "flags": []
     },
     "main>[split-view-view]>button>button\"Refresh file tree\">span::# files": {
      "text": "3 files",
-     "fg": "#99a1af",
-     "bg": "#3b4b59",
-     "ratio": 3.45,
-     "lc": -38.2,
+     "fg": "#e1d2af",
+     "bg": "#2c3b48",
+     "ratio": 7.68,
+     "lc": -72.2,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -8077,10 +7959,10 @@
     },
     "main>[split-view-view]>button>span::root": {
      "text": "root",
-     "fg": "#ffffff",
-     "bg": "#314250",
-     "ratio": 10.37,
-     "lc": -98.1,
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -8089,22 +7971,20 @@
     },
     "main>[split-view-view]>tree>treeitem>span::.md": {
      "text": ".md",
-     "fg": "#99a1af",
-     "bg": "#5b5e58",
-     "ratio": 2.53,
-     "lc": -30.9,
+     "fg": "#decfad",
+     "bg": "#495b51",
+     "ratio": 4.7,
+     "lc": -60.3,
      "px": 14,
      "weight": 500,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>[split-view-view]>tree>treeitem>span::Census Fixture": {
      "text": "Census Fixture",
      "fg": "#e5d4b0",
-     "bg": "#3b4b59",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -8113,15 +7993,13 @@
     },
     "main>[split-view-view]>tree>treeitem>span::Contrast Fixture": {
      "text": "Contrast Fixture",
-     "fg": "#c9a86c",
-     "bg": "#5b5e58",
-     "ratio": 2.92,
-     "lc": -37.5,
+     "fg": "#efcc8f",
+     "bg": "#495b51",
+     "ratio": 4.72,
+     "lc": -60.7,
      "px": 14,
      "weight": 500,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>[split-view-view]>tree>treeitem>span::Second note": {
      "text": "Second note",
@@ -8161,10 +8039,10 @@
     },
     "main>span::# characters": {
      "text": "454 characters",
-     "fg": "#99a1af",
-     "bg": "#314250",
-     "ratio": 3.98,
-     "lc": -41.3,
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -8173,10 +8051,10 @@
     },
     "main>span::# words": {
      "text": "82 words",
-     "fg": "#99a1af",
-     "bg": "#314250",
-     "ratio": 3.98,
-     "lc": -41.3,
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -8185,10 +8063,10 @@
     },
     "main>span::Markdown": {
      "text": "Markdown",
-     "fg": "#99a1af",
-     "bg": "#3c4b57",
-     "ratio": 3.45,
-     "lc": -38.2,
+     "fg": "#e1d2af",
+     "bg": "#3b4956",
+     "ratio": 6.17,
+     "lc": -67.7,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -8197,10 +8075,10 @@
     },
     "main>span::Not saved": {
      "text": "Not saved",
-     "fg": "#99a1af",
+     "fg": "#e1d2af",
      "bg": "#304150",
-     "ratio": 4.04,
-     "lc": -41.6,
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -8209,10 +8087,10 @@
     },
     "main>span::Synced": {
      "text": "Synced",
-     "fg": "#99a1af",
-     "bg": "#314250",
-     "ratio": 3.98,
-     "lc": -41.3,
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -8221,10 +8099,10 @@
     },
     "main>span::•": {
      "text": "•",
-     "fg": "#4a5565",
-     "bg": "#314250",
-     "ratio": 1.37,
-     "lc": 0,
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -8233,63 +8111,58 @@
     },
     "main>status>a::Wrong address?": {
      "text": "Wrong address?",
-     "fg": "#d1c8a5",
-     "bg": "#1d1d1f",
-     "ratio": 10.03,
-     "lc": -71.4,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 12,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     },
     "main>status>button::Resend email": {
      "text": "Resend email",
      "fg": "#ffffff",
-     "bg": "#e17100",
-     "ratio": 3.2,
-     "lc": -63.9,
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
      "px": 12,
      "weight": 600,
      "flags": []
     },
     "main>status>button::×": {
      "text": "×",
-     "fg": "#a39d84",
-     "bg": "#1b1c20",
-     "ratio": 6.25,
-     "lc": -47.5,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 14,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     },
     "main>status>div::Confirm your email": {
      "text": "Confirm your email",
-     "fg": "#fef3c6",
-     "bg": "#191a1e",
-     "ratio": 15.61,
-     "lc": -98.4,
+     "fg": "#f6e7b8",
+     "bg": "#4a3d12",
+     "ratio": 8.66,
+     "lc": -83.3,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>status>p::Until you do, Digital Garden won't send you noti": {
      "text": "Until you do, Digital Garden won't send you notification ema",
-     "fg": "#d1c8a5",
-     "bg": "#1c1c1f",
-     "ratio": 10.13,
-     "lc": -71.5,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 12,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     }
    }
@@ -8297,7 +8170,6 @@
   "ide-research": {
    "axe": {
     "aria-allowed-attr": 1,
-    "color-contrast": 6,
     "label-content-name-mismatch": 1,
     "nested-interactive": 1,
     "target-size": 5
@@ -8359,42 +8231,40 @@
     },
     "main>[split-view-view]>[split-view-view]>span::Main Workspace": {
      "text": "Main Workspace",
-     "fg": "#ffffff",
-     "bg": "#7f7a66",
-     "ratio": 4.3,
-     "lc": -75.3,
+     "fg": "#e5d4b0",
+     "bg": "#495b51",
+     "ratio": 4.95,
+     "lc": -63.6,
      "px": 12,
      "weight": 500,
      "flags": []
     },
     "main>[split-view-view]>[split-view-view]>span::Research": {
      "text": "Research",
-     "fg": "#c9a86c",
-     "bg": "#2b3741",
-     "ratio": 5.39,
-     "lc": -51.1,
+     "fg": "#e7c689",
+     "bg": "#374c5f",
+     "ratio": 5.43,
+     "lc": -61.5,
      "px": 13,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>[split-view-view]>[split-view-view]>span::Single Pane": {
      "text": "Single Pane",
-     "fg": "#d1d5dc",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 4.58,
-     "lc": -61.3,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 12,
      "weight": 500,
      "flags": []
     },
     "main>[split-view-view]>button>button\"Refresh file tree\">span::# files": {
      "text": "3 files",
-     "fg": "#99a1af",
-     "bg": "#3b4b59",
-     "ratio": 3.45,
-     "lc": -38.2,
+     "fg": "#e1d2af",
+     "bg": "#2c3b48",
+     "ratio": 7.68,
+     "lc": -72.2,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -8403,10 +8273,10 @@
     },
     "main>[split-view-view]>button>span::root": {
      "text": "root",
-     "fg": "#ffffff",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 10.51,
-     "lc": -98.3,
+     "ratio": 8.39,
+     "lc": -81.9,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -8416,9 +8286,9 @@
     "main>[split-view-view]>tree>treeitem>span::Census Fixture": {
      "text": "Census Fixture",
      "fg": "#e5d4b0",
-     "bg": "#3b4b59",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -8451,10 +8321,10 @@
     },
     "main>span::# characters": {
      "text": "0 characters",
-     "fg": "#99a1af",
+     "fg": "#e1d2af",
      "bg": "#304150",
-     "ratio": 4.04,
-     "lc": -41.6,
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -8463,10 +8333,10 @@
     },
     "main>span::# words": {
      "text": "0 words",
-     "fg": "#99a1af",
+     "fg": "#e1d2af",
      "bg": "#304150",
-     "ratio": 4.04,
-     "lc": -41.6,
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -8475,10 +8345,10 @@
     },
     "main>span::Markdown": {
      "text": "Markdown",
-     "fg": "#99a1af",
+     "fg": "#e1d2af",
      "bg": "#3b4956",
-     "ratio": 3.55,
-     "lc": -38.8,
+     "ratio": 6.17,
+     "lc": -67.7,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -8487,10 +8357,10 @@
     },
     "main>span::Not saved": {
      "text": "Not saved",
-     "fg": "#99a1af",
+     "fg": "#e1d2af",
      "bg": "#304150",
-     "ratio": 4.04,
-     "lc": -41.6,
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -8499,10 +8369,10 @@
     },
     "main>span::Synced": {
      "text": "Synced",
-     "fg": "#99a1af",
+     "fg": "#e1d2af",
      "bg": "#304150",
-     "ratio": 4.04,
-     "lc": -41.6,
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -8511,10 +8381,10 @@
     },
     "main>span::•": {
      "text": "•",
-     "fg": "#4a5565",
+     "fg": "#e1d2af",
      "bg": "#304150",
-     "ratio": 1.39,
-     "lc": 0,
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -8523,63 +8393,58 @@
     },
     "main>status>a::Wrong address?": {
      "text": "Wrong address?",
-     "fg": "#d0c8a5",
-     "bg": "#1a1c20",
-     "ratio": 10.14,
-     "lc": -71.4,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 12,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     },
     "main>status>button::Resend email": {
      "text": "Resend email",
      "fg": "#ffffff",
-     "bg": "#e17100",
-     "ratio": 3.19,
-     "lc": -63.9,
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
      "px": 12,
      "weight": 600,
      "flags": []
     },
     "main>status>button::×": {
      "text": "×",
-     "fg": "#a39d84",
-     "bg": "#1a1c20",
-     "ratio": 6.26,
-     "lc": -47.6,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 14,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     },
     "main>status>div::Confirm your email": {
      "text": "Confirm your email",
-     "fg": "#fef3c6",
-     "bg": "#191a1e",
-     "ratio": 15.6,
-     "lc": -98.4,
+     "fg": "#f6e7b8",
+     "bg": "#4a3d12",
+     "ratio": 8.66,
+     "lc": -83.3,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>status>p::Until you do, Digital Garden won't send you noti": {
      "text": "Until you do, Digital Garden won't send you notification ema",
-     "fg": "#d0c8a5",
-     "bg": "#1a1c20",
-     "ratio": 10.14,
-     "lc": -71.4,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 12,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     }
    }
@@ -8587,7 +8452,6 @@
   "ide-research:filters": {
    "axe": {
     "aria-allowed-attr": 1,
-    "color-contrast": 6,
     "label-content-name-mismatch": 1,
     "nested-interactive": 1,
     "target-size": 5
@@ -8899,25 +8763,23 @@
     },
     "main>[split-view-view]>[split-view-view]>span::Main Workspace": {
      "text": "Main Workspace",
-     "fg": "#ffffff",
-     "bg": "#7f7a66",
-     "ratio": 4.3,
-     "lc": -75.3,
+     "fg": "#e5d4b0",
+     "bg": "#495b51",
+     "ratio": 4.95,
+     "lc": -63.6,
      "px": 12,
      "weight": 500,
      "flags": []
     },
     "main>[split-view-view]>[split-view-view]>span::Research": {
      "text": "Research",
-     "fg": "#c9a86c",
-     "bg": "#2b3741",
-     "ratio": 5.39,
-     "lc": -51.1,
+     "fg": "#e7c689",
+     "bg": "#374c5f",
+     "ratio": 5.43,
+     "lc": -61.5,
      "px": 13,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>[split-view-view]>[split-view-view]>span::Screen results": {
      "text": "Screen results",
@@ -8931,10 +8793,10 @@
     },
     "main>[split-view-view]>[split-view-view]>span::Single Pane": {
      "text": "Single Pane",
-     "fg": "#d1d5dc",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 4.58,
-     "lc": -61.3,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 12,
      "weight": 500,
      "flags": []
@@ -9001,10 +8863,10 @@
     },
     "main>[split-view-view]>button>button\"Refresh file tree\">span::# files": {
      "text": "3 files",
-     "fg": "#99a1af",
-     "bg": "#3b4b59",
-     "ratio": 3.45,
-     "lc": -38.2,
+     "fg": "#e1d2af",
+     "bg": "#2c3b48",
+     "ratio": 7.68,
+     "lc": -72.2,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -9013,10 +8875,10 @@
     },
     "main>[split-view-view]>button>span::root": {
      "text": "root",
-     "fg": "#ffffff",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 10.51,
-     "lc": -98.3,
+     "ratio": 8.39,
+     "lc": -81.9,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -9026,9 +8888,9 @@
     "main>[split-view-view]>tree>treeitem>span::Census Fixture": {
      "text": "Census Fixture",
      "fg": "#e5d4b0",
-     "bg": "#3b4b59",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -9061,10 +8923,10 @@
     },
     "main>span::# characters": {
      "text": "0 characters",
-     "fg": "#99a1af",
+     "fg": "#e1d2af",
      "bg": "#304150",
-     "ratio": 4.04,
-     "lc": -41.6,
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -9073,10 +8935,10 @@
     },
     "main>span::# words": {
      "text": "0 words",
-     "fg": "#99a1af",
+     "fg": "#e1d2af",
      "bg": "#304150",
-     "ratio": 4.04,
-     "lc": -41.6,
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -9085,10 +8947,10 @@
     },
     "main>span::Markdown": {
      "text": "Markdown",
-     "fg": "#99a1af",
+     "fg": "#e1d2af",
      "bg": "#3b4956",
-     "ratio": 3.55,
-     "lc": -38.8,
+     "ratio": 6.17,
+     "lc": -67.7,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -9097,10 +8959,10 @@
     },
     "main>span::Not saved": {
      "text": "Not saved",
-     "fg": "#99a1af",
+     "fg": "#e1d2af",
      "bg": "#304150",
-     "ratio": 4.04,
-     "lc": -41.6,
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -9109,10 +8971,10 @@
     },
     "main>span::Synced": {
      "text": "Synced",
-     "fg": "#99a1af",
+     "fg": "#e1d2af",
      "bg": "#304150",
-     "ratio": 4.04,
-     "lc": -41.6,
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -9121,10 +8983,10 @@
     },
     "main>span::•": {
      "text": "•",
-     "fg": "#4a5565",
+     "fg": "#e1d2af",
      "bg": "#304150",
-     "ratio": 1.39,
-     "lc": 0,
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -9133,70 +8995,696 @@
     },
     "main>status>a::Wrong address?": {
      "text": "Wrong address?",
-     "fg": "#d0c8a5",
-     "bg": "#1a1c20",
-     "ratio": 10.14,
-     "lc": -71.4,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 12,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     },
     "main>status>button::Resend email": {
      "text": "Resend email",
      "fg": "#ffffff",
-     "bg": "#e17100",
-     "ratio": 3.19,
-     "lc": -63.9,
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
      "px": 12,
      "weight": 600,
      "flags": []
     },
     "main>status>button::×": {
      "text": "×",
-     "fg": "#a39d84",
-     "bg": "#1a1c20",
-     "ratio": 6.26,
-     "lc": -47.6,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 14,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     },
     "main>status>div::Confirm your email": {
      "text": "Confirm your email",
-     "fg": "#fef3c6",
-     "bg": "#191a1e",
-     "ratio": 15.6,
-     "lc": -98.4,
+     "fg": "#f6e7b8",
+     "bg": "#4a3d12",
+     "ratio": 8.66,
+     "lc": -83.3,
+     "px": 14,
+     "weight": 600,
+     "flags": []
+    },
+    "main>status>p::Until you do, Digital Garden won't send you noti": {
+     "text": "Until you do, Digital Garden won't send you notification ema",
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "opacity"
+     ]
+    }
+   }
+  },
+  "ide:workspace-menu": {
+   "axe": {
+    "aria-allowed-attr": 1,
+    "label-content-name-mismatch": 1,
+    "nested-interactive": 1,
+    "target-size": 5
+   },
+   "entries": {
+    "main>[split-view-view]>[split-view-view]>div::Main Pane": {
+     "text": "Main Pane",
+     "fg": "#d4c5a3",
+     "bg": "#3d556a",
+     "ratio": 4.55,
+     "lc": -56,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>p::No note selected": {
+     "text": "No note selected",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>p::Select a note to see its outline": {
+     "text": "Select a note to see its outline",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>span::Main Workspace": {
+     "text": "Main Workspace",
+     "fg": "#e5d4b0",
+     "bg": "#495b51",
+     "ratio": 4.95,
+     "lc": -63.6,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::Single Pane": {
+     "text": "Single Pane",
+     "fg": "#e1d2af",
+     "bg": "#465e73",
+     "ratio": 4.51,
+     "lc": -60.3,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>[split-view-view]>button>button\"Refresh file tree\">span::# files": {
+     "text": "3 files",
+     "fg": "#e1d2af",
+     "bg": "#273541",
+     "ratio": 8.39,
+     "lc": -74,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>button>span::root": {
+     "text": "root",
+     "fg": "#f5d396",
+     "bg": "#2c3b48",
+     "ratio": 8.01,
+     "lc": -74.9,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>tree>treeitem>span::Census Fixture": {
+     "text": "Census Fixture",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::C": {
+     "text": "C",
+     "fg": "#c9a86c",
+     "bg": "#4f5656",
+     "ratio": 3.32,
+     "lc": -40.7,
      "px": 14,
      "weight": 600,
      "flags": [
       "sampled"
      ]
     },
-    "main>status>p::Until you do, Digital Garden won't send you noti": {
-     "text": "Until you do, Digital Garden won't send you notification ema",
-     "fg": "#d0c8a5",
-     "bg": "#1a1c20",
-     "ratio": 10.14,
-     "lc": -71.4,
+    "main>nav>span::census_user_#": {
+     "text": "census_user_61",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::# characters": {
+     "text": "0 characters",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
-      "opacity",
       "sampled"
+     ]
+    },
+    "main>span::# words": {
+     "text": "0 words",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::Markdown": {
+     "text": "Markdown",
+     "fg": "#e1d2af",
+     "bg": "#3b4956",
+     "ratio": 6.17,
+     "lc": -67.7,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::Not saved": {
+     "text": "Not saved",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::Synced": {
+     "text": "Synced",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::•": {
+     "text": "•",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>status>a::Wrong address?": {
+     "text": "Wrong address?",
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "opacity"
+     ]
+    },
+    "main>status>button::Resend email": {
+     "text": "Resend email",
+     "fg": "#ffffff",
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
+     "px": 12,
+     "weight": 600,
+     "flags": []
+    },
+    "main>status>button::×": {
+     "text": "×",
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "opacity"
+     ]
+    },
+    "main>status>div::Confirm your email": {
+     "text": "Confirm your email",
+     "fg": "#f6e7b8",
+     "bg": "#4a3d12",
+     "ratio": 8.66,
+     "lc": -83.3,
+     "px": 14,
+     "weight": 600,
+     "flags": []
+    },
+    "main>status>p::Until you do, Digital Garden won't send you noti": {
+     "text": "Until you do, Digital Garden won't send you notification ema",
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "opacity"
+     ]
+    },
+    "popper>menu>div::Workspaces": {
+     "text": "Workspaces",
+     "fg": "#cdbf9d",
+     "bg": "#2d4a4b",
+     "ratio": 5.26,
+     "lc": -57.1,
+     "px": 9,
+     "weight": 600,
+     "flags": []
+    },
+    "popper>menu>menuitem>span::Main Workspace": {
+     "text": "Main Workspace",
+     "fg": "#e5d4b0",
+     "bg": "#495b51",
+     "ratio": 4.95,
+     "lc": -63.6,
+     "px": 14,
+     "weight": 400,
+     "flags": []
+    },
+    "popper>menu>menuitem>span::New workspace": {
+     "text": "New workspace",
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
+     "px": 14,
+     "weight": 400,
+     "flags": []
+    }
+   }
+  },
+  "ide:workspace-settings": {
+   "axe": {},
+   "entries": {
+    "dialog>button::Cancel": {
+     "text": "Cancel",
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
+     "px": 14,
+     "weight": 400,
+     "flags": []
+    },
+    "dialog>button::Save": {
+     "text": "Save",
+     "fg": "#efcc8f",
+     "bg": "#495b51",
+     "ratio": 4.72,
+     "lc": -60.7,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "dialog>button::View": {
+     "text": "View",
+     "fg": "#cdbf9d",
+     "bg": "#284243",
+     "ratio": 5.91,
+     "lc": -59.5,
+     "px": 14,
+     "weight": 400,
+     "flags": []
+    },
+    "dialog>button::Workspace": {
+     "text": "Workspace",
+     "fg": "#d3b175",
+     "bg": "#2d4a4b",
+     "ratio": 4.7,
+     "lc": -51.3,
+     "px": 14,
+     "weight": 400,
+     "flags": []
+    },
+    "dialog>div::Expiration closes out a workspace at the time of": {
+     "text": "Expiration closes out a workspace at the time of expiration.",
+     "fg": "#cdbf9d",
+     "bg": "#284243",
+     "ratio": 5.91,
+     "lc": -59.5,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "dialog>h2::Workspace Settings": {
+     "text": "Workspace Settings",
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
+     "px": 18,
+     "weight": 600,
+     "flags": []
+    },
+    "dialog>label::Description": {
+     "text": "Description",
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "dialog>label::Expiration (optional)": {
+     "text": "Expiration (optional)",
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "dialog>p::Rename this workspace, set when it disassembles,": {
+     "text": "Rename this workspace, set when it disassembles, and configu",
+     "fg": "#b9dbdb",
+     "bg": "#2d4a4b",
+     "ratio": 6.48,
+     "lc": -69.2,
+     "px": 14,
+     "weight": 400,
+     "flags": []
+    },
+    "dialog>textarea::Optional. Shown on hover, and readable by AI so ": {
+     "text": "Optional. Shown on hover, and readable by AI so it can keep ",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "placeholder"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>div::Main Pane": {
+     "text": "Main Pane",
+     "fg": "#d4c5a3",
+     "bg": "#3d556a",
+     "ratio": 4.55,
+     "lc": -56,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>p::No note selected": {
+     "text": "No note selected",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>p::Select a note to see its outline": {
+     "text": "Select a note to see its outline",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>span::Main Workspace": {
+     "text": "Main Workspace",
+     "fg": "#e5d4b0",
+     "bg": "#495b51",
+     "ratio": 4.95,
+     "lc": -63.6,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::Single Pane": {
+     "text": "Single Pane",
+     "fg": "#e1d2af",
+     "bg": "#465e73",
+     "ratio": 4.51,
+     "lc": -60.3,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>[split-view-view]>button>button\"Refresh file tree\">span::# files": {
+     "text": "3 files",
+     "fg": "#e1d2af",
+     "bg": "#283541",
+     "ratio": 8.37,
+     "lc": -73.9,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>[split-view-view]>button>span::root": {
+     "text": "root",
+     "fg": "#f5d396",
+     "bg": "#2c3b48",
+     "ratio": 8.01,
+     "lc": -74.9,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>[split-view-view]>tree>treeitem>span::Census Fixture": {
+     "text": "Census Fixture",
+     "fg": "#e5d4b0",
+     "bg": "#314250",
+     "ratio": 7.09,
+     "lc": -71.6,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>nav>span::C": {
+     "text": "C",
+     "fg": "#c9a86c",
+     "bg": "#4f5756",
+     "ratio": 3.28,
+     "lc": -40.4,
+     "px": 14,
+     "weight": 600,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>nav>span::census_user_#": {
+     "text": "census_user_62",
+     "fg": "#e5d4b0",
+     "bg": "#314250",
+     "ratio": 7.09,
+     "lc": -71.6,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>span::# characters": {
+     "text": "0 characters",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>span::# words": {
+     "text": "0 words",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>span::Markdown": {
+     "text": "Markdown",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>span::Not saved": {
+     "text": "Not saved",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>span::Synced": {
+     "text": "Synced",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>span::•": {
+     "text": "•",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>status>a::Wrong address?": {
+     "text": "Wrong address?",
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "opacity"
+     ]
+    },
+    "main>status>button::Resend email": {
+     "text": "Resend email",
+     "fg": "#ffffff",
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
+     "px": 12,
+     "weight": 600,
+     "flags": []
+    },
+    "main>status>button::×": {
+     "text": "×",
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "opacity"
+     ]
+    },
+    "main>status>div::Confirm your email": {
+     "text": "Confirm your email",
+     "fg": "#f6e7b8",
+     "bg": "#4a3d12",
+     "ratio": 8.66,
+     "lc": -83.3,
+     "px": 14,
+     "weight": 600,
+     "flags": []
+    },
+    "main>status>p::Until you do, Digital Garden won't send you noti": {
+     "text": "Until you do, Digital Garden won't send you notification ema",
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "opacity"
      ]
     }
    }
   },
   "inbox": {
    "axe": {
-    "color-contrast": 6
+    "color-contrast": 1
    },
    "entries": {
     "main>[split-view-view]>[split-view-view]>button::All": {
@@ -9254,15 +9742,13 @@
     },
     "main>[split-view-view]>[split-view-view]>div::Main Pane": {
      "text": "Main Pane",
-     "fg": "#99a1af",
-     "bg": "#232f39",
-     "ratio": 5.25,
-     "lc": -46.5,
+     "fg": "#d4c5a3",
+     "bg": "#3d556a",
+     "ratio": 4.55,
+     "lc": -56,
      "px": 12,
      "weight": 500,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>[split-view-view]>[split-view-view]>h1::Notifications": {
      "text": "Notifications",
@@ -9286,10 +9772,10 @@
     },
     "main>[split-view-view]>[split-view-view]>p::No note selected": {
      "text": "No note selected",
-     "fg": "#6a7282",
+     "fg": "#e1d2af",
      "bg": "#314250",
-     "ratio": 2.14,
-     "lc": -18.3,
+     "ratio": 6.93,
+     "lc": -70.1,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -9308,10 +9794,10 @@
     },
     "main>[split-view-view]>[split-view-view]>p::Select a note to see its outline": {
      "text": "Select a note to see its outline",
-     "fg": "#4a5565",
+     "fg": "#e1d2af",
      "bg": "#314250",
-     "ratio": 1.37,
-     "lc": 0,
+     "ratio": 6.93,
+     "lc": -70.1,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -9320,20 +9806,20 @@
     },
     "main>[split-view-view]>[split-view-view]>span::Main Workspace": {
      "text": "Main Workspace",
-     "fg": "#ffffff",
-     "bg": "#7f7a66",
-     "ratio": 4.3,
-     "lc": -75.3,
+     "fg": "#e5d4b0",
+     "bg": "#495b51",
+     "ratio": 4.95,
+     "lc": -63.6,
      "px": 12,
      "weight": 500,
      "flags": []
     },
     "main>[split-view-view]>[split-view-view]>span::Single Pane": {
      "text": "Single Pane",
-     "fg": "#d1d5dc",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 4.59,
-     "lc": -61.3,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 12,
      "weight": 500,
      "flags": []
@@ -9412,10 +9898,10 @@
     },
     "main>span::# characters": {
      "text": "0 characters",
-     "fg": "#99a1af",
+     "fg": "#e1d2af",
      "bg": "#304150",
-     "ratio": 4.04,
-     "lc": -41.6,
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -9424,10 +9910,10 @@
     },
     "main>span::# words": {
      "text": "0 words",
-     "fg": "#99a1af",
+     "fg": "#e1d2af",
      "bg": "#304150",
-     "ratio": 4.04,
-     "lc": -41.6,
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -9436,10 +9922,10 @@
     },
     "main>span::Markdown": {
      "text": "Markdown",
-     "fg": "#99a1af",
+     "fg": "#e1d2af",
      "bg": "#3b4956",
-     "ratio": 3.55,
-     "lc": -38.8,
+     "ratio": 6.17,
+     "lc": -67.7,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -9448,10 +9934,10 @@
     },
     "main>span::Not saved": {
      "text": "Not saved",
-     "fg": "#99a1af",
+     "fg": "#e1d2af",
      "bg": "#304150",
-     "ratio": 4.04,
-     "lc": -41.6,
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -9460,10 +9946,10 @@
     },
     "main>span::Synced": {
      "text": "Synced",
-     "fg": "#99a1af",
+     "fg": "#e1d2af",
      "bg": "#304150",
-     "ratio": 4.04,
-     "lc": -41.6,
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -9472,10 +9958,10 @@
     },
     "main>span::•": {
      "text": "•",
-     "fg": "#4a5565",
+     "fg": "#e1d2af",
      "bg": "#304150",
-     "ratio": 1.39,
-     "lc": 0,
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -9484,63 +9970,58 @@
     },
     "main>status>a::Wrong address?": {
      "text": "Wrong address?",
-     "fg": "#d0c8a5",
-     "bg": "#1a1c20",
-     "ratio": 10.14,
-     "lc": -71.4,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 12,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     },
     "main>status>button::Resend email": {
      "text": "Resend email",
      "fg": "#ffffff",
-     "bg": "#e17100",
-     "ratio": 3.2,
-     "lc": -63.9,
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
      "px": 12,
      "weight": 600,
      "flags": []
     },
     "main>status>button::×": {
      "text": "×",
-     "fg": "#a39d84",
-     "bg": "#1a1c20",
-     "ratio": 6.27,
-     "lc": -47.6,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 14,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     },
     "main>status>div::Confirm your email": {
      "text": "Confirm your email",
-     "fg": "#fef3c6",
-     "bg": "#191a1e",
-     "ratio": 15.61,
-     "lc": -98.4,
+     "fg": "#f6e7b8",
+     "bg": "#4a3d12",
+     "ratio": 8.66,
+     "lc": -83.3,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>status>p::Until you do, Digital Garden won't send you noti": {
      "text": "Until you do, Digital Garden won't send you notification ema",
-     "fg": "#d0c8a5",
-     "bg": "#1a1c20",
-     "ratio": 10.14,
-     "lc": -71.4,
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
      "px": 12,
      "weight": 400,
      "flags": [
-      "opacity",
-      "sampled"
+      "opacity"
      ]
     }
    }
@@ -30123,45 +30604,45 @@
   },
   "settings/extensions/workplaces": {
    "axe": {
-    "color-contrast": 9
+    "color-contrast": 4
    },
    "entries": {
     "main>button::Reset": {
      "text": "Reset",
-     "fg": "#ffe2e2",
-     "bg": "#59586d",
-     "ratio": 5.66,
-     "lc": -74.3,
+     "fg": "#ffcbc8",
+     "bg": "#535c70",
+     "ratio": 4.66,
+     "lc": -62.8,
      "px": 14,
      "weight": 500,
      "flags": []
     },
     "main>div::Main Workspace": {
      "text": "Main Workspace",
-     "fg": "#ffffff",
-     "bg": "#4c6377",
-     "ratio": 6.25,
-     "lc": -86.3,
+     "fg": "#f1e5c6",
+     "bg": "#3f5467",
+     "ratio": 6.26,
+     "lc": -75.5,
      "px": 20,
      "weight": 600,
      "flags": []
     },
     "main>h3::Delete All Workplaces": {
      "text": "Delete All Workplaces",
-     "fg": "#ffe2e2",
-     "bg": "#59586d",
-     "ratio": 5.66,
-     "lc": -74.3,
+     "fg": "#ffcbc8",
+     "bg": "#535c70",
+     "ratio": 4.66,
+     "lc": -62.8,
      "px": 14,
      "weight": 600,
      "flags": []
     },
     "main>h3::Disabling Workplaces": {
      "text": "Disabling Workplaces",
-     "fg": "#fef3c6",
-     "bg": "#596767",
-     "ratio": 5.29,
-     "lc": -76.6,
+     "fg": "#ffd666",
+     "bg": "#4a3d12",
+     "ratio": 7.65,
+     "lc": -75.2,
      "px": 14,
      "weight": 600,
      "flags": []
@@ -30606,80 +31087,80 @@
     },
     "main>p::This is the workspace you are currently active i": {
      "text": "This is the workspace you are currently active in.",
-     "fg": "#99a1af",
-     "bg": "#4c6377",
-     "ratio": 2.4,
-     "lc": -29.5,
+     "fg": "#e1d2af",
+     "bg": "#3f5467",
+     "ratio": 5.24,
+     "lc": -64,
      "px": 14,
      "weight": 400,
      "flags": []
     },
     "main>p::This removes every saved workplace and its open ": {
      "text": "This removes every saved workplace and its open tabs, then r",
-     "fg": "#e5dbde",
-     "bg": "#59586d",
-     "ratio": 5.1,
-     "lc": -67.2,
+     "fg": "#ffcbc8",
+     "bg": "#535c70",
+     "ratio": 4.66,
+     "lc": -62.8,
      "px": 14,
      "weight": 400,
      "flags": []
     },
     "main>p::Turning Workplaces off hides the selector and wo": {
      "text": "Turning Workplaces off hides the selector and workplace cont",
-     "fg": "#efecdd",
-     "bg": "#596767",
-     "ratio": 4.97,
-     "lc": -72.1,
+     "fg": "#f6e7b8",
+     "bg": "#4a3d12",
+     "ratio": 8.66,
+     "lc": -83.3,
      "px": 14,
      "weight": 400,
      "flags": []
     },
     "main>p::Use the selector in the top workspace bar to swi": {
      "text": "Use the selector in the top workspace bar to switch, rename,",
-     "fg": "#99a1af",
-     "bg": "#4c6377",
-     "ratio": 2.4,
-     "lc": -29.5,
+     "fg": "#e1d2af",
+     "bg": "#3f5467",
+     "ratio": 5.24,
+     "lc": -64,
      "px": 14,
      "weight": 400,
      "flags": []
     },
     "main>p::Workplaces manages your saved layouts, views, an": {
      "text": "Workplaces manages your saved layouts, views, and workbenche",
-     "fg": "#99a1af",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 2.6,
-     "lc": -31.5,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 14,
      "weight": 400,
      "flags": []
     },
     "main>span::Active": {
      "text": "Active",
-     "fg": "#c9a86c",
-     "bg": "#4c6377",
-     "ratio": 2.77,
-     "lc": -36.1,
+     "fg": "#f5d396",
+     "bg": "#3f5467",
+     "ratio": 5.47,
+     "lc": -66.7,
      "px": 12,
      "weight": 600,
      "flags": []
     },
     "main>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#657175",
-     "ratio": 2.23,
-     "lc": -30,
+     "fg": "#f5d396",
+     "bg": "#5a6568",
+     "ratio": 4.18,
+     "lc": -59.9,
      "px": 14,
      "weight": 600,
      "flags": []
     },
     "main>span::Saved Workplaces": {
      "text": "Saved Workplaces",
-     "fg": "#c9a86c",
-     "bg": "#4c6377",
-     "ratio": 2.77,
-     "lc": -36.1,
+     "fg": "#f5d396",
+     "bg": "#3f5467",
+     "ratio": 5.47,
+     "lc": -66.7,
      "px": 12,
      "weight": 600,
      "flags": []

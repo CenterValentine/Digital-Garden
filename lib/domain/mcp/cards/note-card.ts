@@ -437,15 +437,28 @@ export const NOTE_CARD_HTML = String.raw`<!doctype html>
     watcher.observe(document.body);
   }
 
+  // The handshake carries exactly the typed contract's three fields
+  // (McpUiInitializeRequest: appInfo, appCapabilities, protocolVersion). Sending
+  // clientInfo instead of appInfo left every conforming host waiting, and the
+  // host's five-second initialization timer drew "Digital Garden timed out" on
+  // every card. A refusal or silence is said out loud: the host keeps this
+  // iframe's console in its own log, and a silent handshake is how that bug hid.
+  var handshakeWatch = setTimeout(function () {
+    console.warn("garden-note-card: no reply to ui/initialize yet");
+  }, 3000);
   request("ui/initialize", {
     protocolVersion: PROTOCOL,
     appCapabilities: {},
-    clientInfo: { name: "garden-note-card", version: "1" }
+    appInfo: { name: "garden-note-card", version: "1" }
   }).then(function (res) {
+    clearTimeout(handshakeWatch);
     hostCaps = (res && res.hostCapabilities) || {};
     applyContext(res && res.hostContext);
     notify("ui/notifications/initialized");
-  }, function () { /* no host handshake: nothing to draw */ });
+  }, function (err) {
+    clearTimeout(handshakeWatch);
+    console.error("garden-note-card: the host refused ui/initialize" + (err && err.message ? ": " + err.message : ""));
+  });
 })();
 </script>
 </body>
