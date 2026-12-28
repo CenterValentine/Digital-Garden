@@ -4,7 +4,6 @@
  * 3-dot dropdown menu for a PublishItem row.
  *
  * Five actions, in order of frequency:
- *   - Copy public URL  (pure client-side clipboard write)
  *   - Edit metadata    (title + slug → PATCH; slug change auto-creates a redirect)
  *   - Move to path     (pathId + slug → PATCH; MoveArticleDialog)
  *   - Archive          (state → archived; reversible by re-publishing)
@@ -17,7 +16,6 @@
 import { useState } from "react";
 import {
   MoreHorizontal,
-  Link as LinkIcon,
   Pencil,
   FolderInput,
   Archive,
@@ -40,7 +38,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  absoluteAddress,
   archiveItem,
   deleteItem,
   updatePublicItem,
@@ -82,13 +79,6 @@ export function PublishItemMenu({ item, onRefresh }: PublishItemMenuProps) {
           align="end"
           className="min-w-[200px] rounded-md border border-(--edge) surface-overlay shadow-lg p-1"
         >
-          <DropdownMenuItem
-            onSelect={() => handleCopyUrl(item)}
-            className="flex items-center gap-2 px-2.5 py-1 text-sm rounded-sm text-ink hover:bg-primary-fill/10 hover:text-ink-accent focus:bg-primary-fill/10 focus:text-ink-accent cursor-pointer"
-          >
-            <LinkIcon className="h-4 w-4 shrink-0 opacity-70" />
-            <span className="truncate">Copy public URL</span>
-          </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => setDialog("edit")}
             className="flex items-center gap-2 px-2.5 py-1 text-sm rounded-sm text-ink hover:bg-primary-fill/10 hover:text-ink-accent focus:bg-primary-fill/10 focus:text-ink-accent cursor-pointer"
@@ -193,18 +183,6 @@ function toastSaved(message: string, redirected: boolean | null) {
   } else {
     toast.success(redirected ? `${message} The old address leads here.` : message);
   }
-}
-
-function handleCopyUrl(item: PublishItemSummary) {
-  if (!item.publicUrl) {
-    toast.error("No address yet: its section is on a different site.");
-    return;
-  }
-  const url = absoluteAddress(item.publicUrl);
-  void navigator.clipboard.writeText(url).then(
-    () => toast.success("URL copied", { description: url }),
-    () => toast.error("Couldn't access clipboard."),
-  );
 }
 
 // ─────────────────────────────────────────────────────────────────────────

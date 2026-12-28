@@ -23,6 +23,7 @@ export function PublishTab({ contentId, contentTitle }: PublishTabProps) {
     setLinkedItems,
     isLoadingLinkedItems,
     setIsLoadingLinkedItems,
+    linkedVersion,
   } = usePublishStore();
   const setActiveView = useLeftPanelViewStore((s) => s.setActiveView);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
@@ -45,7 +46,7 @@ export function PublishTab({ contentId, contentTitle }: PublishTabProps) {
 
   useEffect(() => {
     load();
-  }, [load]);
+  }, [load, linkedVersion]);
 
   const handleChanged = useCallback(async () => {
     usePublishTreeStore.getState().refresh();

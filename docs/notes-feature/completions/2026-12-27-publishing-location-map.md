@@ -15,3 +15,9 @@ The Publishing panel is easier to scan: each site has its own band, top-level se
 **Publish is a view inside the right sidebar's Context tab**, beside AI Context, Links and Tags, instead of a top-level tab. `revealContextSubTab(contentId, "publish")` (`state/context-rail-store.ts`) opens it from elsewhere; a saved `"publish"` tab opens Context.
 
 **A section is edited in a dialog** (`components/dialogs/EditSectionDialog.tsx`), laid out like New section, not in the right sidebar. Changes typed there survive a click outside it. The sidebar's `"view"` tab stays for a left view with a panel of its own (the calendar inspector), so an open book, which claims the `"extension"` tab, can't hide it.
+
+## Publishing from the panel
+
+- A site's **+** opens a menu: New section, or Publish content. Publish content reuses `ContentTreePicker` with only notes eligible, then opens the usual publish dialog.
+- An article's address under Context → Publish opens when live and has its own copy button; "Copy public URL" left the menu.
+- The publish dialog shows Public title and Type without a disclosure.

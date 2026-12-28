@@ -35,6 +35,9 @@ interface PublishState_ {
   // Items linked to the currently selected ContentNode
   linkedItems: PublishItemSummary[];
   setLinkedItems: (items: PublishItemSummary[]) => void;
+  /** Bumped when a note is published from outside its Publish view, which then reloads. */
+  linkedVersion: number;
+  touchLinkedItems: () => void;
 
   // Loading states
   isLoadingLinkedItems: boolean;
@@ -53,6 +56,8 @@ export const usePublishStore = create<PublishState_>((set) => ({
 
   linkedItems: [],
   setLinkedItems: (items) => set({ linkedItems: items }),
+  linkedVersion: 0,
+  touchLinkedItems: () => set((s) => ({ linkedVersion: s.linkedVersion + 1 })),
 
   isLoadingLinkedItems: false,
   setIsLoadingLinkedItems: (v) => set({ isLoadingLinkedItems: v }),

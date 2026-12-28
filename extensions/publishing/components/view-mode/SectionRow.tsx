@@ -86,6 +86,13 @@ export function SectionRow({ site, section }: SectionRowProps) {
   );
 }
 
+/** Open a note, on its Publish view when asked. */
+export function openNote(contentNodeId: string, title: string, publishTab: boolean): void {
+  useMobileUiStore.getState().closeDrawer();
+  if (publishTab) revealContextSubTab(contentNodeId, "publish");
+  void useWorkspaceStore.getState().requestOpenContent(contentNodeId, { title });
+}
+
 function ArticleRow({ article }: { article: SiteMapArticle }) {
   const { publicUrl } = article;
   const live = article.state === "published";
@@ -97,14 +104,7 @@ function ArticleRow({ article }: { article: SiteMapArticle }) {
           live ? "text-ink-accent" : "text-ink-muted",
         ];
 
-  function open(publishTab: boolean) {
-    const { contentNodeId } = article;
-    useMobileUiStore.getState().closeDrawer();
-    if (publishTab) {
-      revealContextSubTab(contentNodeId, "publish");
-    }
-    void useWorkspaceStore.getState().requestOpenContent(contentNodeId, { title: article.title });
-  }
+  const open = (publishTab: boolean) => openNote(article.contentNodeId, article.title, publishTab);
 
   const items: RowMenuItem[] = [
     { label: "Open the note", icon: FileText, onSelect: () => open(false) },

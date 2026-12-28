@@ -73,9 +73,20 @@ interface PublishDialogProps {
   onClose: () => void;
   /** Reload the note's publications. */
   onChanged: () => Promise<void>;
+  /** Start on this site, when the dialog is opened from it. */
+  siteId?: string;
+  /** The draft was saved but not published: show where to finish. */
+  onNeedsReview?: () => void;
 }
 
-export function PublishDialog({ contentNodeId, contentTitle, onClose, onChanged }: PublishDialogProps) {
+export function PublishDialog({
+  contentNodeId,
+  contentTitle,
+  onClose,
+  onChanged,
+  siteId,
+  onNeedsReview,
+}: PublishDialogProps) {
   const id = useId();
   const sites = usePublishTreeStore((s) => s.sites);
   const failed = usePublishTreeStore((s) => s.failed);
@@ -97,7 +108,7 @@ export function PublishDialog({ contentNodeId, contentTitle, onClose, onChanged 
     void load();
   }, [load]);
 
-  const placement = chosen ?? (sites && firstPlacement(sites));
+  const placement = chosen ?? (sites && firstPlacement(siteId ? sites.filter((s) => s.id === siteId) : sites));
   const site = sites?.find((s) => s.id === placement?.siteId);
   const plan = site && placement ? planLocation(site, placement, ARTICLE, slugify(title)) : null;
   const naming = Boolean(plan && (adding || plan.add.length > 0 || !plan.parent));
@@ -191,6 +202,7 @@ export function PublishDialog({ contentNodeId, contentTitle, onClose, onChanged 
       await onChanged();
       toast.error("Saved as a draft, but it couldn't be published. Try Publish now under Context → Publish.");
       onClose();
+      onNeedsReview?.();
       return;
     }
     await onChanged();
@@ -201,6 +213,7 @@ export function PublishDialog({ contentNodeId, contentTitle, onClose, onChanged 
     toast.info("Saved as a draft.");
     onClose();
     openPrePublishDialog(itemId);
+    onNeedsReview?.();
   }
 
   return (

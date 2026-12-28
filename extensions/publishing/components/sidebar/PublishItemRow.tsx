@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { ExternalLink, Loader2, CalendarClock, X } from "lucide-react";
+import { ExternalLink, Loader2, CalendarClock, Copy, X } from "lucide-react";
 import { PublishItemMenu } from "./PublishItemMenu";
+import { copyAddress } from "../view-mode/RowMenu";
 import { toast } from "sonner";
 import { cn } from "@/lib/core/utils";
 import {
@@ -141,11 +142,32 @@ export function PublishItemRow({ item, onRefresh }: PublishItemRowProps) {
 
         {/* Where it lives, as an address. */}
         {item.publicUrl ? (
-          <div
-            className="text-[10px] text-ink-muted truncate mt-0.5 font-mono"
-            title={item.publicUrl}
-          >
-            {displayAddress(item.publicUrl)}
+          <div className="mt-0.5 flex items-center gap-1 font-mono text-[10px] text-ink-muted">
+            {/* Only a live address opens: a draft's would be a missing page. */}
+            {item.state === "published" ? (
+              <a
+                href={item.publicUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-w-0 truncate hover:text-ink hover:underline"
+                title={`Open ${displayAddress(item.publicUrl)}`}
+              >
+                {displayAddress(item.publicUrl)}
+              </a>
+            ) : (
+              <span className="min-w-0 truncate" title={item.publicUrl}>
+                {displayAddress(item.publicUrl)}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => copyAddress(item.publicUrl as string)}
+              className="shrink-0 rounded p-0.5 hover:bg-wash-2 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              title="Copy address"
+              aria-label="Copy address"
+            >
+              <Copy className="h-3 w-3" aria-hidden />
+            </button>
           </div>
         ) : (
           <p className="mt-0.5 text-[10px] text-ink-brand">
