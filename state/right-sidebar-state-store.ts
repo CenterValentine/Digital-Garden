@@ -26,7 +26,7 @@ export type RightSidebarTab =
   | "templateFields"
   // The panel an extension's content viewer claims (the reader's Book tab).
   | "extension"
-  // The left view's own panel (publishing's section details). Its own tab, so an
+  // The left view's own panel (the calendar inspector). Its own tab, so an
   // open book can't hide it.
   | "view";
 

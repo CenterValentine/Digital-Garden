@@ -2,7 +2,7 @@
 
 /**
  * The site map: each site by its address, its sections, and what is live in
- * them. A section's details open in the right sidebar; an article opens its note.
+ * them. A section opens a dialog to edit it; an article opens its note.
  */
 
 import { useEffect, useState } from "react";
@@ -13,6 +13,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { absoluteAddress, displayAddress } from "../../lib/client-api";
 import type { SiteMapSite } from "../../lib/site-map";
 import { usePublishTreeStore } from "../../state/publish-tree-store";
+import { EditSectionDialog } from "../dialogs/EditSectionDialog";
 import { CreatePublicPathDialog } from "../dialogs/CreatePublicPathDialog";
 import { copyAddress, openAddress, useRowMenu } from "./RowMenu";
 import { SectionRow } from "./SectionRow";
@@ -28,6 +29,7 @@ export function PublishingViewMode() {
 
   return (
     <div className="flex h-full flex-col">
+      <EditSectionDialog />
       <div className="flex shrink-0 items-center justify-between border-b border-(--edge) px-3 py-2">
         <p className="text-xs uppercase tracking-[0.18em] text-ink-muted">Publishing</p>
         <div className="flex items-center gap-1">

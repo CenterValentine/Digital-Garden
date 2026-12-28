@@ -6,11 +6,9 @@ import { cn } from "@/lib/core/utils";
 import { useWorkspaceStore } from "@/extensions/workplaces/state/workspace-store";
 import { useMobileUiStore } from "@/state/mobile-ui-store";
 import { revealContextSubTab } from "@/state/context-rail-store";
-import { useRightSidebarStateStore } from "@/state/right-sidebar-state-store";
 import { summarize, type SiteMapArticle, type SiteMapSection, type SiteMapSite } from "../../lib/site-map";
 import { usePublishTreeStore } from "../../state/publish-tree-store";
 import { PUBLISH_STATE_ICON } from "../icons/state-icon-map";
-import { editSection, openSectionDetails } from "../sidebar/SectionDetails";
 import { CreatePublicPathDialog } from "../dialogs/CreatePublicPathDialog";
 import { copyAddress, openAddress, useRowMenu, type RowMenuItem } from "./RowMenu";
 
@@ -24,14 +22,15 @@ interface SectionRowProps {
 
 export function SectionRow({ site, section }: SectionRowProps) {
   const expanded = usePublishTreeStore((s) => s.expandedPathIds.has(section.id));
-  const selected = usePublishTreeStore((s) => s.selectedPathId === section.id);
+  const selected = usePublishTreeStore((s) => s.editPathId === section.id);
   const setPathExpanded = usePublishTreeStore((s) => s.setPathExpanded);
+  const setEditPathId = usePublishTreeStore((s) => s.setEditPathId);
   const [creating, setCreating] = useState(false);
   const hasContents = section.sections.length + section.articles.length > 0;
   const { publicUrl } = section;
 
   const items: RowMenuItem[] = [
-    { label: "Edit", icon: Pencil, onSelect: () => editSection(section.id) },
+    { label: "Edit", icon: Pencil, onSelect: () => setEditPathId(section.id) },
     { label: "New section inside", icon: FolderPlus, onSelect: () => setCreating(true) },
   ];
   if (publicUrl !== null) {
@@ -60,10 +59,10 @@ export function SectionRow({ site, section }: SectionRowProps) {
           // The path alone says where it is; the name is one hover away.
           title={section.title}
           aria-label={`${section.title}, /${section.slug}, ${summarize(section)}`}
-          aria-current={selected || undefined}
+          aria-haspopup="dialog"
           onClick={() => {
             if (hasContents) setPathExpanded(section.id, true);
-            openSectionDetails(section.id);
+            setEditPathId(section.id);
           }}
         >
           <span className="min-w-0 flex-1 truncate font-mono text-ink">/{section.slug}</span>
@@ -100,9 +99,6 @@ function ArticleRow({ article }: { article: SiteMapArticle }) {
 
   function open(publishTab: boolean) {
     const { contentNodeId } = article;
-    const sidebar = useRightSidebarStateStore.getState();
-    sidebar.setViewPanelOpen(false);
-    usePublishTreeStore.getState().setSelectedPathId(null);
     useMobileUiStore.getState().closeDrawer();
     if (publishTab) {
       revealContextSubTab(contentNodeId, "publish");

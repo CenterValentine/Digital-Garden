@@ -83,8 +83,7 @@ export function RightSidebar({
   // An extension viewer (e.g. the reader) can claim the sidebar for the
   // content it renders; its panel then leads the rail as the "extension" tab.
   const claimedPanel = useClaimedContentSidebarPanel(selectedContentId);
-  // The left view's own panel (publishing's section details, the calendar
-  // inspector). It joins the rail while that view is active.
+  // The left view's own panel (the calendar inspector). It joins the rail while that view is active.
   const hasViewPanel = Boolean(useExtensionRightSidebarPanel(activeView));
   const viewPanelOpen = useRightSidebarStateStore((state) => state.viewPanelOpen) && hasViewPanel;
   const setViewPanelOpen = useRightSidebarStateStore((state) => state.setViewPanelOpen);
