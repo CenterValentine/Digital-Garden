@@ -118,6 +118,8 @@ export const MIGRATED_REGIONS: readonly string[] = [
   "components/settings/sites/NewSiteForm.tsx",
   "components/settings/sites/SiteCard.tsx",
   "components/settings/sites/SiteCrawlerSettings.tsx",
+  "components/settings/sites/SiteCreditSetting.tsx",
+  "components/client/ui/switch.tsx",
   // The thinketh top bars: the default bar and the IDE bar's lockup.
   "components/client/nav/NavBar.tsx",
   "components/client/logo/NotesLogo.tsx",

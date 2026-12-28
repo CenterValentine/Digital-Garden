@@ -19,14 +19,19 @@ export function SiteCreditSetting({ tenantId }: { tenantId: string }) {
         description="A small credit at the foot of published content. Custom domains never show it."
         htmlFor={`${tenantId}-credit`}
       >
-        <SavedIndicator status={status} error={error} />
-        <Switch
-          id={`${tenantId}-credit`}
-          checked={siteShowsCredit(stored)}
-          onCheckedChange={(next) =>
-            void track(setSiteAppearanceSettings({ sites: { [tenantId]: { credit: next } } }))
-          }
-        />
+        <div className="flex items-center gap-3">
+          {/* A held slot, so "Saved" neither touches the switch nor reflows the text. */}
+          <span className="flex min-w-16 justify-end">
+            <SavedIndicator status={status} error={error} />
+          </span>
+          <Switch
+            id={`${tenantId}-credit`}
+            checked={siteShowsCredit(stored)}
+            onCheckedChange={(next) =>
+              void track(setSiteAppearanceSettings({ sites: { [tenantId]: { credit: next } } }))
+            }
+          />
+        </div>
       </SettingRow>
     </div>
   );
