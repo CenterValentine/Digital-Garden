@@ -16,9 +16,9 @@ interface PublishTreeState {
   expandedPathIds: Set<string>;
   setPathExpanded: (id: string, expanded: boolean) => void;
 
-  /** The section whose details show in the right sidebar. */
-  selectedPathId: string | null;
-  setSelectedPathId: (id: string | null) => void;
+  /** The section open in the edit dialog. */
+  editPathId: string | null;
+  setEditPathId: (id: string | null) => void;
 }
 
 let latestLoad = 0;
@@ -52,8 +52,8 @@ export const usePublishTreeStore = create<PublishTreeState>()(
           return { expandedPathIds: next };
         }),
 
-      selectedPathId: null,
-      setSelectedPathId: (id) => set({ selectedPathId: id }),
+      editPathId: null,
+      setEditPathId: (id) => set({ editPathId: id }),
     }),
     {
       name: "publishing-tree-state",

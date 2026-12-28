@@ -119,4 +119,4 @@ export function listReservedSlugs(): string[] {
  * Human-readable rejection message returned by the API + shown by the UI.
  */
 export const RESERVED_SLUG_MESSAGE =
-  "That slug is reserved for system use. Try a different one.";
+  "That address is reserved. Try a different one.";

@@ -24,10 +24,14 @@ export type RightSidebarTab =
   | "modelContext"
   // A file produced from a document template: edit its values, re-render.
   | "templateFields"
-  | "extension";
+  // The panel an extension's content viewer claims (the reader's Book tab).
+  | "extension"
+  // The left view's own panel (the calendar inspector). Its own tab, so an
+  // open book can't hide it.
+  | "view";
 
-// Outline leads the rail (2026-07-16); "backlinks"/"tags" remain in the union
-// only so persisted per-content values from before the Context merge still
+// Outline leads the rail (2026-07-16); "backlinks"/"tags"/"publish" remain in the union
+// only so persisted per-content values from before they joined the Context tab still
 // parse — resolveRightSidebarTab falls them back to an available tab.
 export const DEFAULT_RIGHT_SIDEBAR_TAB: RightSidebarTab = "outline";
 
@@ -74,6 +78,9 @@ export function resolveRightSidebarTab(
   availableTabs: RightSidebarTab[]
 ): RightSidebarTab {
   const fallback = availableTabs[0] ?? DEFAULT_RIGHT_SIDEBAR_TAB;
+
+  // Publish moved into the Context tab (2026-12-28); saved choices still say "publish".
+  if (savedTab === "publish") savedTab = "context";
 
   if (!savedTab) {
     return fallback;

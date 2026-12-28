@@ -37,7 +37,8 @@ export function PublicPathListing({ publicPath, showBackLink = true, basePath = 
   const { items } = publicPath;
 
   return (
-    <main className="max-w-3xl mx-auto px-6 py-20">
+    // Not a <main>: the root layout has one, and public pages zero its top padding.
+    <div className={`max-w-3xl mx-auto px-6 pb-20 ${showBackLink ? "pt-20" : ""}`}>
       {showBackLink ? (
         <Link
           href="/"
@@ -64,7 +65,7 @@ export function PublicPathListing({ publicPath, showBackLink = true, basePath = 
           ))}
         </div>
       )}
-    </main>
+    </div>
   );
 }
 

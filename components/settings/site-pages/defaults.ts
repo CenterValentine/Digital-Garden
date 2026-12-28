@@ -127,6 +127,6 @@ export function routeInfo(
   return {
     url: `/${s}`,
     status: "unwired",
-    note: `Site Pages can't show at /${s}. They work at ${Object.keys(PERSONAL_ROUTES).map((r) => `/${r}`).join(", ")}. For articles, use a note’s Publish tab instead.`,
+    note: `Site Pages can't show at /${s}. They work at ${Object.keys(PERSONAL_ROUTES).map((r) => `/${r}`).join(", ")}. For articles, open a note’s Context tab and choose Publish.`,
   };
 }

@@ -631,7 +631,7 @@ export function SitePagesComposer() {
             </h2>
             <p>
               Site Pages only appear on your personal site. To put articles on{" "}
-              {siteAddress || "this site"}, open a note&apos;s Publish tab, choose
+              {siteAddress || "this site"}, open a note&apos;s Context tab, choose
               Publish, and pick a section or name a new one.
             </p>
             {working && (

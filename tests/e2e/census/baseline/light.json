@@ -37817,146 +37817,35 @@
     "color-contrast": 3
    },
    "entries": {
-    "main>code::mysite.com": {
-     "text": "mysite.com",
-     "fg": "#6a6a7b",
+    "main>header>button::Open Publishing": {
+     "text": "Open Publishing",
+     "fg": "#171717",
      "bg": "#ffffff",
-     "ratio": 5.3,
-     "lc": 76.4,
-     "px": 12,
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 14,
      "weight": 400,
      "flags": []
     },
-    "main>em::Hosts": {
-     "text": "Hosts",
-     "fg": "#6a6a7b",
-     "bg": "#ffffff",
-     "ratio": 5.3,
-     "lc": 76.4,
-     "px": 12,
-     "weight": 400,
-     "flags": []
-    },
-    "main>form>button::Create site": {
-     "text": "Create site",
-     "fg": "#969992",
-     "bg": "#465e73",
-     "ratio": 2.34,
-     "lc": -27,
-     "px": 14,
-     "weight": 500,
-     "flags": [
-      "disabled",
-      "opacity"
-     ]
-    },
-    "main>form>input::My second garden": {
-     "text": "My second garden",
-     "fg": "#858585",
-     "bg": "#f2f2f2",
-     "ratio": 3.3,
-     "lc": 56.8,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "placeholder",
-      "sampled"
-     ]
-    },
-    "main>form>input::my-second-garden": {
-     "text": "my-second-garden",
-     "fg": "#858585",
-     "bg": "#f2f2f2",
-     "ratio": 3.3,
-     "lc": 56.8,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "placeholder",
-      "sampled"
-     ]
-    },
-    "main>form>label::Display name": {
-     "text": "Display name",
-     "fg": "#171717",
-     "bg": "#ffffff",
-     "ratio": 17.93,
-     "lc": 104.7,
-     "px": 14,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>form>label::Slug": {
-     "text": "Slug",
-     "fg": "#171717",
-     "bg": "#ffffff",
-     "ratio": 17.93,
-     "lc": 104.7,
-     "px": 14,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>form>p::Lowercase letters, numbers, hyphens. Used in URL": {
-     "text": "Lowercase letters, numbers, hyphens. Used in URLs.",
-     "fg": "#6a6a7b",
-     "bg": "#ffffff",
-     "ratio": 5.3,
-     "lc": 76.4,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>form>span::(optional — auto-derived from name)": {
-     "text": "(optional — auto-derived from name)",
-     "fg": "#6a6a7b",
-     "bg": "#ffffff",
-     "ratio": 5.3,
-     "lc": 76.4,
-     "px": 14,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>h1::Sites & Domains": {
+    "main>header>h1::Sites & Domains": {
      "text": "Sites & Domains",
      "fg": "#171717",
      "bg": "#ffffff",
-     "ratio": 17.93,
+     "ratio": 17.92,
      "lc": 104.7,
      "px": 24,
      "weight": 600,
      "flags": []
     },
-    "main>h2::Create a new site": {
-     "text": "Create a new site",
-     "fg": "#171717",
+    "main>header>p::Each site has its own web address. Its sections ": {
+     "text": "Each site has its own web address. Its sections and articles",
+     "fg": "#6a6a7b",
      "bg": "#ffffff",
-     "ratio": 17.93,
-     "lc": 104.7,
-     "px": 18,
-     "weight": 600,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>h2::Your sites": {
-     "text": "Your sites",
-     "fg": "#171717",
-     "bg": "#ffffff",
-     "ratio": 17.93,
-     "lc": 104.7,
-     "px": 18,
-     "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 14,
+     "weight": 400,
+     "flags": []
     },
     "main>nav\"Settings\">button\"Back\">span::Back": {
      "text": "Back",
@@ -38390,37 +38279,112 @@
       "sampled"
      ]
     },
-    "main>p::Need a custom domain (e.g. )? Expand a site's se": {
-     "text": "Need a custom domain (e.g. )? Expand a site's section to add",
-     "fg": "#6a6a7b",
+    "main>section\"New site\">form>button::Create site": {
+     "text": "Create site",
+     "fg": "#969992",
+     "bg": "#465e73",
+     "ratio": 2.33,
+     "lc": -27,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "disabled",
+      "opacity"
+     ]
+    },
+    "main>section\"New site\">form>input::My recipes": {
+     "text": "My recipes",
+     "fg": "#5b6472",
      "bg": "#ffffff",
-     "ratio": 5.3,
-     "lc": 76.4,
+     "ratio": 5.98,
+     "lc": 79.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "placeholder"
+     ]
+    },
+    "main>section\"New site\">form>input::my-recipes": {
+     "text": "my-recipes",
+     "fg": "#5b6472",
+     "bg": "#ffffff",
+     "ratio": 5.98,
+     "lc": 79.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "placeholder"
+     ]
+    },
+    "main>section\"New site\">form>label::Name": {
+     "text": "Name",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>section\"New site\">form>label::Web address": {
+     "text": "Web address",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>section\"New site\">form>p::Follows the name. Spaces become hyphens.": {
+     "text": "Follows the name. Spaces become hyphens.",
+     "fg": "#5b6472",
+     "bg": "#ffffff",
+     "ratio": 5.98,
+     "lc": 79.9,
      "px": 12,
      "weight": 400,
      "flags": []
     },
-    "main>p::Sites are publishing destinations for your conte": {
-     "text": "Sites are publishing destinations for your content. Each not",
-     "fg": "#6a6a7b",
+    "main>section\"New site\">form>section\"Your web addresses\">h3::Your web addresses": {
+     "text": "Your web addresses",
+     "fg": "#5b6472",
      "bg": "#ffffff",
-     "ratio": 5.3,
-     "lc": 76.4,
-     "px": 14,
-     "weight": 400,
+     "ratio": 5.98,
+     "lc": 79.9,
+     "px": 12,
+     "weight": 600,
      "flags": []
     },
-    "main>p::You don't have any sites yet. Create one above t": {
-     "text": "You don't have any sites yet. Create one above to start publ",
-     "fg": "#6a6a7b",
+    "main>section\"New site\">h2::New site": {
+     "text": "New site",
+     "fg": "#171717",
+     "bg": "#f3f3f5",
+     "ratio": 16.17,
+     "lc": 97.6,
+     "px": 16,
+     "weight": 600,
+     "flags": []
+    },
+    "section\"New site\">form>section\"Your web addresses\">ul>span::New": {
+     "text": "New",
+     "fg": "#297838",
      "bg": "#ffffff",
-     "ratio": 5.3,
-     "lc": 76.4,
+     "ratio": 5.47,
+     "lc": 77,
+     "px": 11,
+     "weight": 500,
+     "flags": []
+    },
+    "section\"New site\">form>section\"Your web addresses\">ul>span::…": {
+     "text": "…",
+     "fg": "#297838",
+     "bg": "#ffffff",
+     "ratio": 5.47,
+     "lc": 77,
      "px": 14,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "weight": 500,
+     "flags": []
     }
    }
   },

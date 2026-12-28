@@ -1,0 +1,109 @@
+/* Motion for the "Grown in thinketh" colophon. CSS only, so the component stays
+   on the server. Every effect is switched off by prefers-reduced-motion. */
+.link {
+  --gold: #8a6a1c;
+  --gold-bright: #c9971f;
+  --ink: #1f2937;
+  color: var(--gold);
+}
+:global(.dark) .link {
+  --gold: #d4af57;
+  --gold-bright: #ffe9a8;
+  --ink: #faf6e8;
+}
+
+/* Side rules reach outward. */
+.rule {
+  height: 1px;
+  width: 3.5rem;
+  opacity: 0.45;
+  transform: scaleX(0.7);
+  transition: transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 700ms;
+}
+.ruleLeft { transform-origin: right; background: linear-gradient(to right, transparent, currentColor); }
+.ruleRight { transform-origin: left; background: linear-gradient(to left, transparent, currentColor); }
+
+.emblem { position: relative; display: flex; width: 3.5rem; height: 3.5rem; flex: none; align-items: center; justify-content: center; }
+
+/* A warm light that blooms behind the trunk. */
+.glow {
+  position: absolute;
+  inset: -55%;
+  border-radius: 9999px;
+  background: radial-gradient(circle, var(--gold-bright) 0%, transparent 62%);
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 700ms, transform 900ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* One ring travels out into the page, like a new year of growth. */
+.ripple {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--gold-bright);
+  border-radius: 9999px;
+  opacity: 0;
+}
+
+.rings { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ring { transform-origin: 50% 50%; transition: transform 1400ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+.tree { position: relative; display: flex; width: 2.375rem; height: 2.375rem; align-items: center; justify-content: center; border-radius: 9999px; background: #0a0908; transition: transform 600ms cubic-bezier(0.3, 1.6, 0.4, 1), box-shadow 600ms; }
+
+/* The name catches a sweep of light. */
+.name {
+  background: linear-gradient(105deg, var(--ink) 40%, var(--gold-bright) 50%, var(--ink) 60%);
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.link:hover .rule,
+.link:focus-visible .rule { transform: scaleX(1); opacity: 0.9; }
+.link:hover .glow,
+.link:focus-visible .glow { opacity: 0.28; transform: scale(1); }
+.link:hover .tree,
+.link:focus-visible .tree { transform: scale(1.05); box-shadow: 0 0 14px -2px var(--gold-bright); }
+.link:hover .outer,
+.link:focus-visible .outer { transform: rotate(150deg) scale(1.08); }
+.link:hover .middle,
+.link:focus-visible .middle { transform: rotate(-110deg) scale(1.04); }
+.link:hover .ripple,
+.link:focus-visible .ripple { animation: ripple 1400ms cubic-bezier(0.2, 0.7, 0.3, 1); }
+.link:hover .name,
+.link:focus-visible .name { animation: sweep 1300ms ease-in-out; }
+
+@keyframes ripple {
+  from { opacity: 0.7; transform: scale(0.85); }
+  to { opacity: 0; transform: scale(2); }
+}
+@keyframes sweep {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+/* Where the browser supports it, the rings grow in as the footer scrolls into
+   view — so touch screens, which have no hover, see some life too. */
+@supports (animation-timeline: view()) {
+  .grow {
+    stroke-dasharray: 1;
+    animation: grow linear both;
+    animation-timeline: view();
+    animation-range: entry 10% entry 100%;
+  }
+}
+@keyframes grow {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rule, .glow, .ring, .tree { transition: none; }
+  .ripple, .name, .grow { animation: none !important; }
+  .grow { stroke-dasharray: none; }
+  .link:hover .outer, .link:hover .middle,
+  .link:focus-visible .outer, .link:focus-visible .middle,
+  .link:hover .tree, .link:focus-visible .tree { transform: none; }
+}

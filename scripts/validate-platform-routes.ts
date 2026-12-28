@@ -10,9 +10,9 @@
  * NoteTrellis contact page at /contact before this rule).
  */
 import assert from "node:assert/strict";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { showsThinkethColophon } from "../lib/domain/platform/site-brand";
+import { showsThinkethColophon, siteShowsCredit } from "../lib/domain/platform/site-brand";
 import {
   PLATFORM_INTERNAL_PREFIX,
   PLATFORM_PAGES,
@@ -111,6 +111,19 @@ check("'Grown in thinketh' shows on free sites only (D1)", () => {
   assert.equal(c(`maya.${APEX}.evil.com`), false, "a lookalike host is not a free site");
   assert.equal(c(`evil${APEX}`), false, "a suffix without the dot is not a subdomain");
   assert.equal(c(`maya.${APEX}`, false, null), false, "self-hosted (no PLATFORM_DOMAIN): no thinketh brand");
+});
+
+check("the owner can switch the colophon off, and it is on until they do", () => {
+  assert.equal(siteShowsCredit(undefined), true, "a site with nothing saved shows it");
+  assert.equal(siteShowsCredit({}), true);
+  assert.equal(siteShowsCredit({ credit: true }), true);
+  assert.equal(siteShowsCredit({ credit: false }), false);
+  const read = (file: string) => readFileSync(path.join(process.cwd(), file), "utf8");
+  for (const layout of ["app/(public)/layout.tsx", "app/u/[slug]/layout.tsx"]) {
+    assert.ok(read(layout).includes("readShowsCredit("), `${layout} asks for the owner's switch`);
+  }
+  // A section missing from the save list flips back after the next fetch.
+  assert.ok(read("state/settings-store.ts").includes("siteAppearance: current.siteAppearance"), "the whole-snapshot save keeps the switch");
 });
 
 console.log(`\n${checks} checks passed.`);

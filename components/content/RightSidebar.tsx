@@ -83,8 +83,7 @@ export function RightSidebar({
   // An extension viewer (e.g. the reader) can claim the sidebar for the
   // content it renders; its panel then leads the rail as the "extension" tab.
   const claimedPanel = useClaimedContentSidebarPanel(selectedContentId);
-  // The left view's own panel (publishing's section details, the calendar
-  // inspector). It joins the rail while that view is active.
+  // The left view's own panel (the calendar inspector). It joins the rail while that view is active.
   const hasViewPanel = Boolean(useExtensionRightSidebarPanel(activeView));
   const viewPanelOpen = useRightSidebarStateStore((state) => state.viewPanelOpen) && hasViewPanel;
   const setViewPanelOpen = useRightSidebarStateStore((state) => state.setViewPanelOpen);
@@ -103,7 +102,8 @@ export function RightSidebar({
     if (isVirtualContent) {
       // No ContentNode behind it, so no context/tags/links tabs — but chat
       // works (unbound; the extension reports what's open via `aiContext`).
-      const tabs: RightSidebarTab[] = claimedPanel || hasViewPanel ? ["extension"] : [];
+      const tabs: RightSidebarTab[] = claimedPanel ? ["extension"] : [];
+      if (hasViewPanel) tabs.push("view");
       if (!excludeTabs?.includes("chat" as RightSidebarTab)) tabs.push("chat" as RightSidebarTab);
       return tabs;
     }
@@ -128,8 +128,9 @@ export function RightSidebar({
     }
     if (claimedPanel && !tabs.includes("extension")) {
       tabs.unshift("extension");
-    } else if (hasViewPanel) {
-      tabs.push("extension");
+    }
+    if (hasViewPanel) {
+      tabs.push("view");
     }
 
     return tabs;
@@ -141,7 +142,7 @@ export function RightSidebar({
   // can no longer overwrite the user's saved tab (e.g. chat) and "stick" on a
   // fallback. Everything here resolves live; nothing writes to the store.
   const activeTab = useMemo(() => {
-    if (viewPanelOpen && !claimedPanel) return "extension";
+    if (viewPanelOpen) return "view";
     if (
       selectedBlockId &&
       selectedBlockId !== dismissedBlockId &&
@@ -158,10 +159,10 @@ export function RightSidebar({
   }, [availableTabs, claimedPanel, dismissedBlockId, lastEngagedTab, savedTab, selectedBlockId, viewPanelOpen]);
 
   const handleTabChange = (tab: RightSidebarTab) => {
-    // The view-driven extension tab isn't a per-content choice; a claimed
-    // content panel is, so it persists like any other tab.
-    setViewPanelOpen(tab === "extension" && !claimedPanel);
-    if (tab === "extension" && !claimedPanel) return;
+    // The left view's panel isn't a per-content choice; a claimed content
+    // panel is, so it persists like any other tab.
+    setViewPanelOpen(tab === "view");
+    if (tab === "view") return;
     if (!selectedContentId) return;
     // If the user picks a tab while a block is selected, their choice wins over
     // the live Properties override (until they select a different block).

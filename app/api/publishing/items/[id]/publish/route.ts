@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/infrastructure/auth/middleware";
 import { prisma } from "@/lib/database/client";
+import { addressConflict } from "@/lib/domain/tenancy/publish-destination";
 import { logger } from "@/lib/core/logger";
 import { withRouteTrace } from "@/lib/core/logger/route-trace";
 import { withSpan } from "@/lib/core/logger/span";
@@ -92,6 +93,20 @@ export async function POST(
               { error: "Its section belongs to a different site. Move it to a section first." },
               { status: 422 },
             );
+          }
+
+          // A section may have taken the address while this was a draft. An
+          // update to a live article changes no address, so it always goes through.
+          const conflict =
+            item.state === "published" ? null : await addressConflict(item.pathId, item.slug, id);
+          if (conflict) {
+            logger.warn({
+              layer: "content",
+              event: "publishing_publish:rejected",
+              summary: "address already used",
+              attrs: { public_item_id: id, path_id: item.pathId, slug: item.slug },
+            });
+            return NextResponse.json({ error: conflict }, { status: 409 });
           }
 
           // Prefer working revision body; fall back to live ContentNode note payload; then empty doc.

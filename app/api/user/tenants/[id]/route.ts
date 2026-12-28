@@ -59,7 +59,7 @@ export async function PATCH(
           const trimmed = body.displayName.trim();
           if (!trimmed) {
             return NextResponse.json(
-              { error: "displayName cannot be empty" },
+              { error: "Give the site a name." },
               { status: 400 },
             );
           }
@@ -72,7 +72,7 @@ export async function PATCH(
             return NextResponse.json(
               {
                 error:
-                  "Slug must be lowercase alphanumeric and hyphens, 1–120 chars, no leading/trailing hyphen.",
+                  "A web address can only use a–z, 0–9 and hyphens, and can't start or end with a hyphen.",
               },
               { status: 400 },
             );
@@ -99,7 +99,7 @@ export async function PATCH(
             });
             if (conflict) {
               return NextResponse.json(
-                { error: "That slug is already taken" },
+                { error: "That address is already taken." },
                 { status: 409 },
               );
             }
@@ -188,7 +188,7 @@ export async function DELETE(
           return NextResponse.json(
             {
               error:
-                "Cannot delete your primary site. Set a different site as primary first.",
+                "This is your main site. Make another site the main one first.",
             },
             { status: 409 },
           );
@@ -199,7 +199,7 @@ export async function DELETE(
         if (tenant._count.publicItems > 0) {
           return NextResponse.json(
             {
-              error: `Cannot delete: this site has ${tenant._count.publicItems} published item${tenant._count.publicItems === 1 ? "" : "s"}. Unpublish or archive them first.`,
+              error: `This site still has ${tenant._count.publicItems} article${tenant._count.publicItems === 1 ? "" : "s"}. Move or delete them first.`,
             },
             { status: 409 },
           );
@@ -207,7 +207,7 @@ export async function DELETE(
         if (tenant._count.publicPaths > 0) {
           return NextResponse.json(
             {
-              error: `Cannot delete: this site has ${tenant._count.publicPaths} path${tenant._count.publicPaths === 1 ? "" : "s"}. Delete them first.`,
+              error: `This site still has ${tenant._count.publicPaths} section${tenant._count.publicPaths === 1 ? "" : "s"}. Delete them first.`,
             },
             { status: 409 },
           );
@@ -215,7 +215,7 @@ export async function DELETE(
         if (tenant._count.hosts > 0) {
           return NextResponse.json(
             {
-              error: `Cannot delete: this site has ${tenant._count.hosts} custom hostname${tenant._count.hosts === 1 ? "" : "s"} attached. Remove them first.`,
+              error: `This site still has ${tenant._count.hosts} domain${tenant._count.hosts === 1 ? "" : "s"} connected. Remove them first.`,
             },
             { status: 409 },
           );

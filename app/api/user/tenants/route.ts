@@ -86,7 +86,7 @@ export async function POST(req: NextRequest) {
         attrs: { reason: "validation_error" },
       });
       return NextResponse.json(
-        { error: "displayName is required" },
+        { error: "Give the site a name." },
         { status: 400 },
       );
     }
@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "Slug must be lowercase alphanumeric and hyphens, 1–120 chars, no leading/trailing hyphen.",
+            "A web address can only use a–z, 0–9 and hyphens, and can't start or end with a hyphen.",
         },
         { status: 400 },
       );
@@ -142,7 +142,7 @@ export async function POST(req: NextRequest) {
             attrs: { reason: "slug_conflict", slug: baseSlug },
           });
           return NextResponse.json(
-            { error: "That slug is already taken" },
+            { error: "That address is already taken." },
             { status: 409 },
           );
         }

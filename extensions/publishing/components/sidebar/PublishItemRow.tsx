@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { ExternalLink, Loader2, CalendarClock, X } from "lucide-react";
+import { ExternalLink, Loader2, CalendarClock, Copy, X } from "lucide-react";
 import { PublishItemMenu } from "./PublishItemMenu";
+import { copyAddress } from "../view-mode/RowMenu";
 import { toast } from "sonner";
 import { cn } from "@/lib/core/utils";
 import {
@@ -107,7 +108,7 @@ export function PublishItemRow({ item, onRefresh }: PublishItemRowProps) {
   const misplaced = isMisplaced(item);
 
   return (
-    <div className="group flex items-start gap-2 px-3 py-2 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors">
+    <div className="group flex items-start gap-2 px-3 py-2 hover:bg-wash-1 transition-colors">
       {/* State icon */}
       <div className="shrink-0 mt-0.5">
         {pendingChanges && item.state === "published" ? (
@@ -129,11 +130,11 @@ export function PublishItemRow({ item, onRefresh }: PublishItemRowProps) {
       <div className="flex-1 min-w-0">
         {/* Title + options button */}
         <div className="flex items-start justify-between gap-1">
-          <span className="text-xs text-gray-700 dark:text-gray-200 truncate">
+          <span className="text-xs text-ink truncate">
             {item.publicTitle ?? item.slug}
           </span>
           {isActing ? (
-            <Loader2 className="w-3 h-3 animate-spin text-gray-300 dark:text-gray-500 shrink-0" />
+            <Loader2 className="w-3 h-3 animate-spin text-ink-muted shrink-0" />
           ) : (
             <PublishItemMenu item={item} onRefresh={onRefresh} />
           )}
@@ -141,14 +142,35 @@ export function PublishItemRow({ item, onRefresh }: PublishItemRowProps) {
 
         {/* Where it lives, as an address. */}
         {item.publicUrl ? (
-          <div
-            className="text-[10px] text-gray-500 dark:text-gray-400 truncate mt-0.5 font-mono"
-            title={item.publicUrl}
-          >
-            {displayAddress(item.publicUrl)}
+          <div className="mt-0.5 flex items-center gap-1 font-mono text-[10px] text-ink-muted">
+            {/* Only a live address opens: a draft's would be a missing page. */}
+            {item.state === "published" ? (
+              <a
+                href={item.publicUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-w-0 truncate hover:text-ink hover:underline"
+                title={`Open ${displayAddress(item.publicUrl)}`}
+              >
+                {displayAddress(item.publicUrl)}
+              </a>
+            ) : (
+              <span className="min-w-0 truncate" title={item.publicUrl}>
+                {displayAddress(item.publicUrl)}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => copyAddress(item.publicUrl as string)}
+              className="shrink-0 rounded p-0.5 hover:bg-wash-2 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              title="Copy address"
+              aria-label="Copy address"
+            >
+              <Copy className="h-3 w-3" aria-hidden />
+            </button>
           </div>
         ) : (
-          <p className="mt-0.5 text-[10px] text-amber-700 dark:text-amber-400">
+          <p className="mt-0.5 text-[10px] text-ink-brand">
             Not reachable: its section is on a different site. Use the menu to
             move it to a section.
           </p>
@@ -163,14 +185,14 @@ export function PublishItemRow({ item, onRefresh }: PublishItemRowProps) {
           </span>
           {item.state === "published" && item.lastPublishedAt && (
             <span
-              className="text-[10px] text-gray-400 dark:text-gray-500"
+              className="text-[10px] text-ink-muted"
               title={new Date(item.lastPublishedAt).toLocaleString()}
             >
               · {relativeTime(item.lastPublishedAt)}
             </span>
           )}
           {item.scheduledFor && (
-            <span className="text-[10px] text-sky-500">
+            <span className="text-[10px] text-ink">
               · {new Date(item.scheduledFor).toLocaleDateString()}
             </span>
           )}
@@ -189,7 +211,7 @@ export function PublishItemRow({ item, onRefresh }: PublishItemRowProps) {
             <button
               onClick={handlePublish}
               disabled={isActing}
-              className="rounded px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors disabled:opacity-40"
+              className="rounded px-1.5 py-0.5 text-[10px] font-medium text-ink-accent hover:bg-wash-2 transition-colors disabled:opacity-40"
             >
               Publish now
             </button>
@@ -198,7 +220,7 @@ export function PublishItemRow({ item, onRefresh }: PublishItemRowProps) {
             <button
               onClick={() => { setShowScheduler((v) => !v); setScheduledValue(""); }}
               disabled={isActing}
-              className="flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-medium text-sky-500 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-500/10 hover:text-sky-600 dark:hover:text-sky-300 transition-colors disabled:opacity-40"
+              className="flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-medium text-ink hover:bg-wash-2 transition-colors disabled:opacity-40"
             >
               <CalendarClock className="w-2.5 h-2.5" />
               Schedule
@@ -212,8 +234,8 @@ export function PublishItemRow({ item, onRefresh }: PublishItemRowProps) {
                 className={cn(
                   "rounded px-1.5 py-0.5 text-[10px] font-medium transition-colors disabled:opacity-40",
                   pendingChanges
-                    ? "text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-500/10 hover:text-amber-700 dark:hover:text-amber-300"
-                    : "text-gray-400 dark:text-gray-500 hover:bg-gray-100 dark:hover:bg-white/5 hover:text-gray-600 dark:hover:text-gray-300"
+                    ? "text-ink-brand hover:bg-wash-2"
+                    : "text-ink-muted hover:bg-wash-2 hover:text-ink"
                 )}
               >
                 {pendingChanges ? "Update" : "Re-publish"}
@@ -221,7 +243,7 @@ export function PublishItemRow({ item, onRefresh }: PublishItemRowProps) {
               <button
                 onClick={handleUnpublish}
                 disabled={isActing}
-                className="rounded px-1.5 py-0.5 text-[10px] font-medium text-gray-400 dark:text-gray-500 hover:bg-gray-100 dark:hover:bg-white/5 hover:text-gray-600 dark:hover:text-gray-300 transition-colors disabled:opacity-40"
+                className="rounded px-1.5 py-0.5 text-[10px] font-medium text-ink-muted hover:bg-wash-2 hover:text-ink transition-colors disabled:opacity-40"
               >
                 Unpublish
               </button>
@@ -230,7 +252,7 @@ export function PublishItemRow({ item, onRefresh }: PublishItemRowProps) {
                   href={item.publicUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-medium text-gray-400 dark:text-gray-500 hover:bg-gray-100 dark:hover:bg-white/5 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+                  className="flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-medium text-ink-muted hover:bg-wash-2 hover:text-ink transition-colors"
                 >
                   <ExternalLink className="w-2.5 h-2.5" />
                   View
@@ -247,18 +269,18 @@ export function PublishItemRow({ item, onRefresh }: PublishItemRowProps) {
               type="datetime-local"
               value={scheduledValue}
               onChange={(e) => setScheduledValue(e.target.value)}
-              className="flex-1 rounded border border-gray-200 dark:border-white/10 px-1.5 py-0.5 text-[10px] text-gray-700 dark:text-gray-200 bg-white dark:bg-white/5 focus:outline-none focus:border-sky-400 dark:focus:border-sky-500/50"
+              className="flex-1 rounded border border-(--edge) px-1.5 py-0.5 text-[10px] surface-base focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
             <button
               onClick={handleSchedule}
               disabled={!scheduledValue || isActing}
-              className="rounded px-1.5 py-0.5 text-[10px] font-medium text-sky-600 dark:text-sky-300 bg-sky-50 dark:bg-sky-500/10 hover:bg-sky-100 dark:hover:bg-sky-500/20 transition-colors disabled:opacity-40"
+              className="rounded px-1.5 py-0.5 text-[10px] font-medium bg-primary-fill text-primary-foreground hover:brightness-90 transition-colors disabled:opacity-40"
             >
               Set
             </button>
             <button
               onClick={() => { setShowScheduler(false); setScheduledValue(""); }}
-              className="rounded p-0.5 text-gray-300 dark:text-gray-500 hover:text-gray-500 dark:hover:text-gray-300 transition-colors"
+              className="rounded p-0.5 text-ink-muted hover:text-ink transition-colors"
             >
               <X className="w-3 h-3" />
             </button>

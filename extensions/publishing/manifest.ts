@@ -6,8 +6,6 @@ export const PUBLISHING_VIEW_ID = "publishing-view";
 export const publishingExtensionManifest: ExtensionManifest = {
   id: PUBLISHING_EXTENSION_ID,
   label: "Publishing",
-  // Site map (lucide Network): one box above two.
-  rightSidebarSvgPath: "M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4",
   description: "Publish notes publicly as blog posts, projects, and portfolio pages.",
   iconName: "Globe",
   enabledByDefault: true,
@@ -22,7 +20,7 @@ export const publishingExtensionManifest: ExtensionManifest = {
       order: 80,
     },
   ],
-  surfaces: ["left-sidebar", "right-sidebar", "shell"],
+  surfaces: ["left-sidebar", "shell"],
   settings: {
     path: "/settings/extensions/publishing",
     label: "Publishing",

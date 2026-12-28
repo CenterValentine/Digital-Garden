@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { getCurrentTenant, normalizeHost } from "@/lib/domain/tenancy";
 import { showsThinkethColophon, tenantSiteMetadata } from "@/lib/domain/platform/site-brand";
+import { readShowsCredit } from "@/lib/domain/platform/site-credit";
 import { ThinkethColophon } from "@/components/public/ThinkethColophon";
 import { MermaidHydrate } from "@/components/public/MermaidHydrate";
 import { PublicThemeToggle } from "@/components/public/PublicThemeToggle";
@@ -188,11 +189,15 @@ export default async function PublicLayout({
   // why we apply this now while CSP enforcement (M-2) is still pending.
   const headerList = await headers();
   const nonce = headerList.get("x-nonce") ?? undefined;
-  const colophon = showsThinkethColophon({
+  let colophon = showsThinkethColophon({
     host: normalizeHost(headerList.get("host")),
     viaSubpath: false,
     platformDomain: process.env.PLATFORM_DOMAIN?.trim().toLowerCase(),
   });
+  if (colophon) {
+    const ctx = await getCurrentTenant();
+    if (ctx) colophon = await readShowsCredit(ctx.tenant);
+  }
   return (
     // public-route class is used in globals.css to suppress the app nav
     // and remove the default pt-20 padding applied by the root layout.

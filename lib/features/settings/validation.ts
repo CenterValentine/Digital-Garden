@@ -488,6 +488,16 @@ const agentAccessSettingsSchema = z
   })
   .optional();
 
+// How each published site looks, keyed by tenant id. A missing field means its
+// default (lib/domain/platform/site-brand.ts). JSON column, so no migration.
+const siteAppearanceSettingsSchema = z
+  .object({
+    sites: z
+      .record(z.string(), z.object({ credit: z.boolean().optional() }))
+      .optional(),
+  })
+  .optional();
+
 // Complete Settings Schema
 export const userSettingsSchema = z.object({
   version: z.number().default(1),
@@ -507,6 +517,7 @@ export const userSettingsSchema = z.object({
   research: researchSettingsSchema,
   links: linksSettingsSchema,
   agentAccess: agentAccessSettingsSchema,
+  siteAppearance: siteAppearanceSettingsSchema,
 });
 
 export type UserSettings = z.infer<typeof userSettingsSchema>;
@@ -833,4 +844,5 @@ export const DEFAULT_SETTINGS: UserSettings = {
     arrangement: DEFAULT_ARRANGEMENT,
   },
   agentAccess: { sites: {} },
+  siteAppearance: { sites: {} },
 };

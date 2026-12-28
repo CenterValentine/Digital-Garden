@@ -54,7 +54,8 @@ export async function DefaultTenantIndex({
 
   return (
     <div className="public-route min-h-screen bg-[#0a0a0a] text-white">
-      <main className="max-w-3xl mx-auto px-6 py-20">
+      {/* Not a <main>: the root layout has one, and public pages zero its top padding. */}
+      <div className="max-w-3xl mx-auto px-6 py-20">
         <header className="mb-16">
           <h1 className="text-4xl font-bold tracking-tight mb-3">
             {tenant.displayName}
@@ -140,7 +141,7 @@ export async function DefaultTenantIndex({
             Sign in
           </Link>
         </footer>
-      </main>
+      </div>
     </div>
   );
 }

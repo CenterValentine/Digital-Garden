@@ -57,21 +57,21 @@ export function PublishingDialog({
   }, [onClose]);
 
   const panelClasses = cn(
-    "relative z-10 w-full mx-4 rounded-xl bg-zinc-900 border border-white/10 shadow-2xl",
+    "relative z-10 w-full mx-4 rounded-xl surface-overlay border border-(--edge) shadow-2xl",
     SIZE_CLASS[size],
   );
 
   const header = (
-    <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b border-white/5">
+    <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b border-(--edge)">
       <div className="flex items-center gap-2">
         {titleIcon}
-        <span className="text-sm font-medium text-white">{title}</span>
+        <span className="text-sm font-medium text-ink">{title}</span>
       </div>
       {showCloseButton && (
         <button
           type="button"
           onClick={onClose}
-          className="p-1 rounded-md text-white/30 hover:text-white/70 transition-colors"
+          className="p-1 rounded-md text-ink-muted hover:text-ink transition-colors"
           aria-label="Close dialog"
         >
           <X className="w-4 h-4" />
@@ -85,6 +85,7 @@ export function PublishingDialog({
   return createPortal(
     <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center">
       <div
+        /* theme-exempt: a scrim dims the page in every palette */
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
         onClick={onClose}
       />
