@@ -301,42 +301,38 @@ export function PublishDialog({ contentNodeId, contentTitle, onClose, onChanged 
                     />
                   )}
 
-                  {/* Open when there is no title, so the missing one is visible. */}
-                  <details open={!contentTitle?.trim()}>
-                    <summary className="cursor-pointer text-xs font-medium text-ink">More options</summary>
-                    <div className="mt-3 space-y-4">
-                      <div>
-                        <label htmlFor={`${id}-title`} className={labelCls}>
-                          Public title
-                        </label>
-                        <input
-                          id={`${id}-title`}
-                          className={fieldCls}
-                          value={title}
-                          onChange={(e) => setTitle(e.target.value)}
-                          maxLength={255}
-                        />
-                        {!title.trim() && <p className={errorCls}>Add a title.</p>}
-                      </div>
-                      <div>
-                        <label htmlFor={`${id}-type`} className={labelCls}>
-                          Type
-                        </label>
-                        <select
-                          id={`${id}-type`}
-                          className={fieldCls}
-                          value={payloadType}
-                          onChange={(e) => setPayloadType(e.target.value)}
-                        >
-                          {CONTENT_TYPES.map((t) => (
-                            <option key={t.value} value={t.value}>
-                              {t.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                  <div className="space-y-4">
+                    <div>
+                      <label htmlFor={`${id}-title`} className={labelCls}>
+                        Public title
+                      </label>
+                      <input
+                        id={`${id}-title`}
+                        className={fieldCls}
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        maxLength={255}
+                      />
+                      {!title.trim() && <p className={errorCls}>Add a title.</p>}
                     </div>
-                  </details>
+                    <div>
+                      <label htmlFor={`${id}-type`} className={labelCls}>
+                        Type
+                      </label>
+                      <select
+                        id={`${id}-type`}
+                        className={fieldCls}
+                        value={payloadType}
+                        onChange={(e) => setPayloadType(e.target.value)}
+                      >
+                        {CONTENT_TYPES.map((t) => (
+                          <option key={t.value} value={t.value}>
+                            {t.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
