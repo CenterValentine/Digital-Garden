@@ -134,7 +134,7 @@ function SiteBlock({ site }: { site: SiteMapSite }) {
                   <Plus className="h-4 w-4" aria-hidden />
                 </button>
               </TooltipTrigger>
-              <TooltipContent side="bottom">New section</TooltipContent>
+              <TooltipContent side="bottom" className="border border-(--edge) surface-chrome text-ink shadow-md">New section</TooltipContent>
             </Tooltip>
           </TooltipProvider>
           {menu}
