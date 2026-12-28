@@ -3,9 +3,7 @@ date: 2026-12-27
 branch: feat/thinketh-logo
 ---
 
-# Both top bars draw the home page's logo, with no medallion
-
-The IDE bar showed a gold-ring medallion around a circle-clipped drawing, and the default bar showed the engraving on a round dark tile. The home page draws neither: it shows the engraving bare, a serif wordmark over a small mono tagline, and a thin horizon line the tree stands on. Both bars now render one shared `ThinkethLockup` (`components/client/logo/ThinkethLockup.tsx` + `thinketh-lockup.css`), so they cannot drift from the home page or from each other.
+**December 27, 2026** *(branch `feat/thinketh-logo`; no migration, no TipTap change, no Hocuspocus redeploy; no desktop rebuild; `default-nav:check` rules C, E and G extended)* — both top bars now draw the home page's logo, with no medallion. The IDE bar showed a gold-ring medallion around a circle-clipped drawing, and the default bar showed the engraving on a round dark tile. The home page draws neither: it shows the engraving bare, a serif wordmark over a small mono tagline, and a thin horizon line the tree stands on. Both bars now render one shared `ThinkethLockup` (`components/client/logo/ThinkethLockup.tsx` + `thinketh-lockup.css`), so they cannot drift from the home page or from each other.
 
 **How the tree follows the theme.** The engraving is cream line art on transparent, drawn for dark pages, and its shading is its alpha channel (about 98% of its visible pixels are partial alpha, in one narrow cream band; measured with sharp). So it is painted as a CSS mask filled with `currentColor` instead of shown as an image: it takes the bar's ink role and follows the chosen Look and light/dark mode, with no tile behind it and no `dark:` variants. The mask is Next's optimised rendition (3 to 5 KB, via `getImageProps`) rather than the ~770 KB original, and is preloaded. The horizon line is the palette's brand ramp (`--gold-primary`) at 70%, drawn over the bar's own bottom border under the logo.
 
