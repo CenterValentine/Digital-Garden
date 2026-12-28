@@ -24,7 +24,11 @@ export type RightSidebarTab =
   | "modelContext"
   // A file produced from a document template: edit its values, re-render.
   | "templateFields"
-  | "extension";
+  // The panel an extension's content viewer claims (the reader's Book tab).
+  | "extension"
+  // The left view's own panel (publishing's section details). Its own tab, so an
+  // open book can't hide it.
+  | "view";
 
 // Outline leads the rail (2026-07-16); "backlinks"/"tags" remain in the union
 // only so persisted per-content values from before the Context merge still

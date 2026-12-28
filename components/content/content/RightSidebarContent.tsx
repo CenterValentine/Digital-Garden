@@ -83,7 +83,7 @@ export function RightSidebarContent({ activeTab }: RightSidebarContentProps) {
     );
   }
 
-  if (activeTab === "extension" && ExtensionRightSidebarPanel) {
+  if (activeTab === "view" && ExtensionRightSidebarPanel) {
     return (
       <div className="flex-1 overflow-hidden">
         {createElement(ExtensionRightSidebarPanel)}
