@@ -75,6 +75,11 @@ export default function SitesSettingsPage() {
     void loadSites();
   }, [loadSites]);
 
+  // "New site" in the Publishing panel links to ?new.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has("new")) document.getElementById("site-name")?.focus();
+  }, []);
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isCreatingRef.current) return;
