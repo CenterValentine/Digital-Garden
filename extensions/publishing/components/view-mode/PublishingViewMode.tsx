@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Copy, ExternalLink, FolderPlus, Globe, Loader2, Plus, RefreshCw, Settings, TriangleAlert } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/client/ui/tooltip";
 import { absoluteAddress, displayAddress } from "../../lib/client-api";
 import type { SiteMapSite } from "../../lib/site-map";
 import { usePublishTreeStore } from "../../state/publish-tree-store";
@@ -121,6 +122,21 @@ function SiteBlock({ site }: { site: SiteMapSite }) {
         {/* On this line, so the address above keeps the full width. */}
         <div className="flex items-center gap-2">
           <p className="min-w-0 flex-1 truncate text-[11px] text-ink-muted">{site.name}</p>
+          <TooltipProvider delayDuration={200}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={() => setCreating(true)}
+                  aria-label={`New section in ${site.name}`}
+                  className="shrink-0 rounded p-1 text-ink-accent hover:bg-wash-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                >
+                  <Plus className="h-4 w-4" aria-hidden />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">New section</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
           {menu}
         </div>
         {site.pendingHosts.map((host) => (
@@ -141,13 +157,7 @@ function SiteBlock({ site }: { site: SiteMapSite }) {
           <SectionRow key={section.id} site={site} section={section} />
         ))}
       </ul>
-      <button
-        type="button"
-        onClick={() => setCreating(true)}
-        className="mx-3 mt-2 flex items-center gap-1 rounded-md border border-(--edge) px-2 py-1 text-xs font-medium text-ink-accent hover:bg-wash-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <Plus className="h-3.5 w-3.5" aria-hidden /> New section
-      </button>
+      {site.sections.length === 0 && <p className="px-3 pt-2 text-xs text-ink-muted">No sections yet.</p>}
     </section>
   );
 }
