@@ -7,8 +7,9 @@ import type { Metadata } from "next";
  * carry the tenant's display name, never "thinketh". The "Grown in thinketh"
  * colophon appears only where the site lives on thinketh's own address: a
  * free `yourname.thinketh.is` subdomain or a `thinketh.is/u/yourname` path.
- * Custom domains (davidvalentine.org) stay unbranded; a per-site switch for
- * them comes with billing. Pure — no Prisma, no headers.
+ * Custom domains (davidvalentine.org) stay unbranded. On thinketh's addresses
+ * the site's owner can switch the credit off (Settings → Sites & Domains); it is
+ * on until they do. Pure — no Prisma, no headers.
  */
 
 export function tenantSiteMetadata(displayName: string): Metadata {
@@ -33,4 +34,9 @@ export function showsThinkethColophon({
   if (!platformDomain) return false; // self-hosted: no thinketh brand at all
   if (viaSubpath) return host === platformDomain;
   return !!host && host.endsWith(`.${platformDomain}`) && host !== `www.${platformDomain}`;
+}
+
+/** The owner's switch for one site. Only an explicit "off" hides the credit. */
+export function siteShowsCredit(look: { credit?: boolean } | undefined): boolean {
+  return look?.credit !== false;
 }

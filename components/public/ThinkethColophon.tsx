@@ -1,8 +1,8 @@
 /**
  * "Grown in thinketh" — the small credit at the foot of a free published site
  * (yourname.thinketh.is or thinketh.is/u/yourname). Who sees it is decided by
- * `showsThinkethColophon` (lib/domain/platform/site-brand.ts); custom domains
- * never do. Server component; follows the public page's light/dark theme.
+ * `showsThinkethColophon` (lib/domain/platform/site-brand.ts) and the owner's
+ * switch (site-credit.ts); custom domains never do. Server component; follows the public page's light/dark theme.
  *
  * Set as a printer's colophon rather than a button, on one line: a rule, the tree
  * inside its growth rings, the name, a rule. Hover and focus effects live in the

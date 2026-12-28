@@ -21,3 +21,10 @@ The Publishing panel is easier to scan: each site has its own band, top-level se
 - Every site and section menu (⋯ or right-click) has New section and Publish content; sites have no separate + button. Publish content reuses `ContentTreePicker` with only notes eligible, then opens the usual publish dialog.
 - An article's address under Context → Publish opens when live and has its own copy button; "Copy public URL" left the menu.
 - The publish dialog shows Public title and Type without a disclosure.
+
+## The "Grown in thinketh" credit
+
+Redrawn as a one-line colophon with hover motion, and each site's owner can now switch it
+off (Settings → Sites & Domains). On until they do; custom domains never show it. Also
+fixed: the `/u/<slug>` layout's site lookup threw without a trace and was silently
+swallowed, which affected its tab title.

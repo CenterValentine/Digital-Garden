@@ -23,6 +23,7 @@ import {
 import { absoluteAddress, displayAddress } from "@/extensions/publishing/lib/client-api";
 import { HostManagement } from "./HostManagement";
 import { SiteCrawlerSettings } from "./SiteCrawlerSettings";
+import { SiteCreditSetting } from "./SiteCreditSetting";
 import type { SiteRow } from "./types";
 
 interface SiteCardProps {
@@ -169,6 +170,7 @@ export function SiteCard({ site, isMain, platformDomain, onChanged }: SiteCardPr
       <div className="divide-y divide-(--edge)/35">
         {section("domain", "Your own domain", <HostManagement tenantId={site.id} />)}
         {section("crawlers", "Search & AI", <SiteCrawlerSettings tenantId={site.id} />)}
+        {platformDomain && <SiteCreditSetting tenantId={site.id} />}
       </div>
       {platformDomain && (
         <p className={cn(helpCls, "border-t border-(--edge)/35 px-4 py-2")}>

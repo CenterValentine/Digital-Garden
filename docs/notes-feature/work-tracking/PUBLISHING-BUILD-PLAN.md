@@ -49,3 +49,18 @@
 - **memguard** for typecheck, lint, gates and dev servers. Blank `VERCEL_API_TOKEN` on local test servers so the domain form can't touch real domains.
 - **Migrations** are owner-run; hand over a script. Supporting panels go in the right sidebar, never a second one.
 - **Test off `localhost` thinking:** every subdomain resolves there, which is how dead addresses shipped in #392.
+
+## Next layer: design theme center (its own PR, after #397)
+
+The owner's brief, 2026-12-28. Not designed yet; start with a consultation.
+
+- One place where a user, or AI on their behalf, styles their published pages with CSS.
+- Background images, and designed HTML backgrounds, applied securely.
+- The "Grown in thinketh" colophon (gold growth rings, fading rules, italic serif, quiet
+  hover motion; `components/public/ThinkethColophon.tsx`) is the direction for a
+  published-page theme.
+- Per-site appearance already has a home: the `siteAppearance.sites[tenantId]` user
+  setting (no migration), today holding only the colophon switch.
+- Security is the design problem: user CSS and HTML run on pages strangers visit, and
+  every thinketh subdomain shares a parent domain. Settle sanitizing, scoping, CSP and
+  sandboxing before any editor UI.

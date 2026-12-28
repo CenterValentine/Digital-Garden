@@ -6,20 +6,37 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { normalizeHost, resolveTenantBySlug } from "@/lib/domain/tenancy";
+import { ensureTraceContext } from "@/lib/domain/tenancy/resolve-tenant";
 import { showsThinkethColophon, tenantSiteMetadata } from "@/lib/domain/platform/site-brand";
+import { readShowsCredit } from "@/lib/domain/platform/site-credit";
 import { ThinkethColophon } from "@/components/public/ThinkethColophon";
 
+/** A layout runs outside any trace, and the lookup's span throws without one. */
+function findSite(slug: string) {
+  return ensureTraceContext(() => resolveTenantBySlug(slug)).catch(() => null);
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const tenant = await resolveTenantBySlug((await params).slug).catch(() => null);
+  const tenant = await findSite((await params).slug);
   return tenant ? tenantSiteMetadata(tenant.displayName) : {};
 }
 
-export default async function SubpathSiteLayout({ children }: { children: React.ReactNode }) {
-  const colophon = showsThinkethColophon({
+export default async function SubpathSiteLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode;
+  params: Promise<{ slug: string }>;
+}) {
+  let colophon = showsThinkethColophon({
     host: normalizeHost((await headers()).get("host")),
     viaSubpath: true,
     platformDomain: process.env.PLATFORM_DOMAIN?.trim().toLowerCase(),
   });
+  if (colophon) {
+    const tenant = await findSite((await params).slug);
+    if (tenant) colophon = await readShowsCredit(tenant);
+  }
   return (
     <>
       {children}
