@@ -7,11 +7,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Loader2, Plus, RefreshCw, TriangleAlert } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Copy, ExternalLink, FolderPlus, Loader2, Plus, RefreshCw, Settings, TriangleAlert } from "lucide-react";
 import { absoluteAddress, displayAddress } from "../../lib/client-api";
 import type { SiteMapSite } from "../../lib/site-map";
 import { usePublishTreeStore } from "../../state/publish-tree-store";
 import { CreatePublicPathDialog } from "../dialogs/CreatePublicPathDialog";
+import { copyAddress, openAddress, useRowMenu } from "./RowMenu";
 import { SectionRow } from "./SectionRow";
 
 export function PublishingViewMode() {
@@ -38,7 +40,7 @@ export function PublishingViewMode() {
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto pb-4">
+      <div className="min-h-0 flex-1 overflow-y-auto">
         {failed && (
           <p role="alert" className="px-3 py-2 text-xs text-ink-danger">
             Your sites couldn&apos;t be loaded.{" "}
@@ -68,18 +70,26 @@ export function PublishingViewMode() {
 
 function SiteBlock({ site }: { site: SiteMapSite }) {
   const [creating, setCreating] = useState(false);
+  const router = useRouter();
   const url = absoluteAddress(site.publicUrl ?? "");
+  const { rowProps, menu } = useRowMenu(site.name, [
+    { label: "New section", icon: FolderPlus, onSelect: () => setCreating(true) },
+    { label: "Copy address", icon: Copy, onSelect: () => copyAddress(url) },
+    { label: "Open in browser", icon: ExternalLink, onSelect: () => openAddress(url) },
+    { label: "Site settings", icon: Settings, onSelect: () => router.push("/settings/sites") },
+  ]);
 
   return (
-    <section className="pt-3" aria-label={site.name}>
+    <section className="pb-5" aria-label={site.name}>
       {creating && <CreatePublicPathDialog site={site} onClose={() => setCreating(false)} />}
-      <div className="px-3 pb-1">
-        <div className="flex items-baseline justify-between gap-2">
+      {/* Stays in view while its sections scroll, so you always see whose they are. */}
+      <div className="group sticky top-0 z-10 border-b border-(--edge) surface-chrome py-2 pl-3 pr-2" {...rowProps}>
+        <div className="flex items-center gap-2">
           <a
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className="min-w-0 truncate text-sm font-medium text-ink hover:underline"
+            className="min-w-0 flex-1 truncate text-sm font-semibold text-ink hover:underline"
             title={`Open ${displayAddress(url)}`}
           >
             {displayAddress(url).replace(/\/$/, "")}
@@ -90,7 +100,11 @@ function SiteBlock({ site }: { site: SiteMapSite }) {
             </span>
           )}
         </div>
-        <p className="truncate text-[11px] text-ink-muted">{site.name}</p>
+        {/* On this line, so the address above keeps the full width. */}
+        <div className="flex items-center gap-2">
+          <p className="min-w-0 flex-1 truncate text-[11px] text-ink-muted">{site.name}</p>
+          {menu}
+        </div>
         {site.pendingHosts.map((host) => (
           <p key={host} className="mt-1 flex items-start gap-1 text-[11px] text-ink-brand">
             <TriangleAlert className="mt-px h-3 w-3 shrink-0" aria-hidden />
@@ -103,15 +117,16 @@ function SiteBlock({ site }: { site: SiteMapSite }) {
           </p>
         ))}
       </div>
-      <ul>
+      {/* A thin line between top-level sections; the ones inside share a line down the side. */}
+      <ul className="divide-y divide-(--edge)/35 *:py-0.5">
         {site.sections.map((section) => (
-          <SectionRow key={section.id} site={site} section={section} depth={0} />
+          <SectionRow key={section.id} site={site} section={section} />
         ))}
       </ul>
       <button
         type="button"
         onClick={() => setCreating(true)}
-        className="mx-1 flex items-center gap-1 rounded-sm px-2 py-1 text-xs text-ink-muted hover:bg-wash-1"
+        className="mx-3 mt-2 flex items-center gap-1 rounded-md border border-(--edge) px-2 py-1 text-xs font-medium text-ink-accent hover:bg-wash-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Plus className="h-3.5 w-3.5" aria-hidden /> New section
       </button>

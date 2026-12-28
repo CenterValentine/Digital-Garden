@@ -148,6 +148,7 @@ check("the site map counts by status, nested sections included", () => {
     id: "s", parentId: null, title: "", slug: "s", description: null, publicUrl: "/s", sections, articles,
   });
   assert.equal(summarize(section([])), "Empty");
+  assert.equal(summarize(section([], [section([])])), "1 section");
   assert.equal(
     summarize(section([article("published"), article("draft")], [section([article("published"), article("published", null)])])),
     "2 live, 1 draft, 1 not reachable",

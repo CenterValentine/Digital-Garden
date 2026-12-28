@@ -109,7 +109,7 @@ export const MIGRATED_REGIONS: readonly string[] = [
   "extensions/publishing/components/sidebar/PublishTab.tsx",
   "extensions/publishing/components/sidebar/SectionDetails.tsx",
   "extensions/publishing/components/toolbar/PublishStatusPill.tsx",
-  "extensions/publishing/components/view-mode/PublishingPathContextMenu.tsx",
+  "extensions/publishing/components/view-mode/RowMenu.tsx",
   "extensions/publishing/components/view-mode/PublishingViewMode.tsx",
   "extensions/publishing/components/view-mode/SectionRow.tsx",
   // The thinketh top bars: the default bar and the IDE bar's lockup.

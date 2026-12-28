@@ -53,7 +53,7 @@ export function findSection(
   return null;
 }
 
-/** "4 live, 1 draft" for a section and the sections inside it. */
+/** "4 live, 1 draft" for a section and the sections inside it, or "2 sections" while they hold nothing. */
 export function summarize(section: SiteMapSection): string {
   const count = { live: 0, draft: 0, other: 0, unreachable: 0 };
   const add = (s: SiteMapSection) => {
@@ -72,5 +72,7 @@ export function summarize(section: SiteMapSection): string {
     count.other && `${count.other} not live`,
     count.unreachable && `${count.unreachable} not reachable`,
   ].filter(Boolean);
-  return parts.length > 0 ? parts.join(", ") : "Empty";
+  if (parts.length > 0) return parts.join(", ");
+  const inside = section.sections.length;
+  return inside > 0 ? `${inside} section${inside === 1 ? "" : "s"}` : "Empty";
 }
