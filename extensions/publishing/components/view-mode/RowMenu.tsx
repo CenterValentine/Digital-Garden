@@ -16,7 +16,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/client/ui/dropdown-menu";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/client/ui/tooltip";
 import { cn } from "@/lib/core/utils";
 import { absoluteAddress } from "../../lib/client-api";
 
@@ -38,15 +37,8 @@ export function openAddress(publicUrl: string): void {
   window.open(absoluteAddress(publicUrl), "_blank", "noopener");
 }
 
-/** A button that is always shown, in place of the hover-only "⋯". */
-export interface MenuTrigger {
-  icon: LucideIcon;
-  label: string;
-  tooltip: string;
-}
-
 /** Spread `rowProps` on the row (with the `group` class) and render `menu` inside it. */
-export function useRowMenu(title: string, items: RowMenuItem[], trigger?: MenuTrigger) {
+export function useRowMenu(title: string, items: RowMenuItem[]) {
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
@@ -58,53 +50,34 @@ export function useRowMenu(title: string, items: RowMenuItem[], trigger?: MenuTr
     },
   };
 
-  const Icon = trigger?.icon ?? MoreHorizontal;
-  const button = (
-  <button
-    ref={buttonRef}
-    type="button"
-    aria-label={trigger?.label ?? `Actions for ${title}`}
-    aria-haspopup="menu"
-    aria-expanded={at !== null}
-    title={trigger ? undefined : "Actions"}
-    // Pressing outside an open menu closes it, so the click must not reopen it.
-    onPointerDown={() => {
-      wasOpen.current = at !== null;
-    }}
-    onClick={(e) => {
-      const closing = wasOpen.current;
-      wasOpen.current = false;
-      if (closing) return;
-      const box = e.currentTarget.getBoundingClientRect();
-      setAt({ x: box.left, y: box.bottom });
-    }}
-    className={cn(
-      "shrink-0 rounded p-1 hover:bg-wash-1",
-      "focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-      trigger
-        ? "text-ink-accent"
-        : "text-ink-muted opacity-0 hover:text-ink group-hover:opacity-100 focus:opacity-100 pointer-coarse:opacity-100",
-      at && "opacity-100",
-    )}
-  >
-    <Icon className={trigger ? "h-4 w-4" : "h-3.5 w-3.5"} aria-hidden />
-  </button>
-  );
-
   const menu = (
     <>
-      {trigger ? (
-        <TooltipProvider delayDuration={200}>
-          <Tooltip>
-            <TooltipTrigger asChild>{button}</TooltipTrigger>
-            <TooltipContent side="bottom" className="border border-(--edge) surface-chrome text-ink shadow-md">
-              {trigger.tooltip}
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      ) : (
-        button
-      )}
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label={`Actions for ${title}`}
+        aria-haspopup="menu"
+        aria-expanded={at !== null}
+        title="Actions"
+        // Pressing outside an open menu closes it, so the click must not reopen it.
+        onPointerDown={() => {
+          wasOpen.current = at !== null;
+        }}
+        onClick={(e) => {
+          const closing = wasOpen.current;
+          wasOpen.current = false;
+          if (closing) return;
+          const box = e.currentTarget.getBoundingClientRect();
+          setAt({ x: box.left, y: box.bottom });
+        }}
+        className={cn(
+          "shrink-0 rounded p-1 text-ink-muted opacity-0 hover:text-ink group-hover:opacity-100 focus:opacity-100",
+          "focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring pointer-coarse:opacity-100",
+          at && "opacity-100",
+        )}
+      >
+        <MoreHorizontal className="h-3.5 w-3.5" aria-hidden />
+      </button>
       {at && (
         <DropdownMenu open modal={false} onOpenChange={(open) => !open && setAt(null)}>
           {/* The menu hangs from this point. On the body, because a panel can shift fixed children. */}
@@ -117,7 +90,7 @@ export function useRowMenu(title: string, items: RowMenuItem[], trigger?: MenuTr
           <DropdownMenuContent
             align="start"
             sideOffset={2}
-            aria-label={trigger?.label ?? `Actions for ${title}`}
+            aria-label={`Actions for ${title}`}
             onContextMenu={(e) => e.preventDefault()}
             onCloseAutoFocus={(e) => {
               e.preventDefault();
@@ -129,13 +102,13 @@ export function useRowMenu(title: string, items: RowMenuItem[], trigger?: MenuTr
             <DropdownMenuLabel className="max-w-[240px] truncate px-2.5 py-1 text-xs font-medium text-ink-muted">
               {title}
             </DropdownMenuLabel>
-            {items.map(({ label, icon: ItemIcon, onSelect }) => (
+            {items.map(({ label, icon: Icon, onSelect }) => (
               <DropdownMenuItem
                 key={label}
                 onSelect={onSelect}
                 className="flex cursor-pointer items-center gap-2 rounded-sm px-2.5 py-1 text-sm text-ink focus:bg-primary-fill/10 focus:text-ink-accent"
               >
-                <ItemIcon className="h-4 w-4 shrink-0 opacity-70" aria-hidden />
+                <Icon className="h-4 w-4 shrink-0 opacity-70" aria-hidden />
                 {label}
               </DropdownMenuItem>
             ))}

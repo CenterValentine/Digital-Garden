@@ -8,17 +8,15 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Copy, ExternalLink, FilePlus2, FolderPlus, Globe, Loader2, Plus, RefreshCw, Settings, TriangleAlert } from "lucide-react";
-import { ContentTreePicker, useWorkspaceViewOptions } from "@/components/content/pickers/ContentTreePicker";
+import { Copy, ExternalLink, FolderPlus, Globe, Loader2, RefreshCw, Settings, TriangleAlert } from "lucide-react";
 import { absoluteAddress, displayAddress } from "../../lib/client-api";
 import type { SiteMapSite } from "../../lib/site-map";
-import { usePublishStore } from "../../state/publish-store";
 import { usePublishTreeStore } from "../../state/publish-tree-store";
-import { PublishDialog } from "../dialogs/PublishDialog";
 import { EditSectionDialog } from "../dialogs/EditSectionDialog";
 import { CreatePublicPathDialog } from "../dialogs/CreatePublicPathDialog";
 import { copyAddress, openAddress, useRowMenu } from "./RowMenu";
-import { openNote, SectionRow } from "./SectionRow";
+import { SectionRow } from "./SectionRow";
+import { usePublishContent } from "./use-publish-content";
 
 export function PublishingViewMode() {
   const sites = usePublishTreeStore((s) => s.sites);
@@ -91,28 +89,15 @@ export function PublishingViewMode() {
   );
 }
 
-// Module-level: the picker reloads its tree when this set changes identity.
-const NOTES_ONLY: ReadonlySet<string> = new Set(["note"]);
-
 function SiteBlock({ site }: { site: SiteMapSite }) {
   const [creating, setCreating] = useState(false);
   const router = useRouter();
   const url = absoluteAddress(site.publicUrl ?? "");
-  const addRef = useRef<HTMLSpanElement>(null);
-  const [pickerAnchor, setPickerAnchor] = useState<HTMLElement | null>(null);
-  const [note, setNote] = useState<{ id: string; title: string } | null>(null);
-  const { views, defaultViewId } = useWorkspaceViewOptions();
-  const addItems = [
-    { label: "New section", icon: FolderPlus, onSelect: () => setCreating(true) },
-    { label: "Publish content", icon: FilePlus2, onSelect: () => setPickerAnchor(addRef.current) },
-  ];
-  const { menu: addMenu } = useRowMenu(site.name, addItems, {
-    icon: Plus,
-    label: `Add to ${site.name}`,
-    tooltip: "Add",
-  });
+  const bandRef = useRef<HTMLDivElement>(null);
+  const publish = usePublishContent(bandRef, site.id);
   const { rowProps, menu } = useRowMenu(site.name, [
-    ...addItems,
+    { label: "New section", icon: FolderPlus, onSelect: () => setCreating(true) },
+    publish.item,
     { label: "Copy address", icon: Copy, onSelect: () => copyAddress(url) },
     { label: "Open in browser", icon: ExternalLink, onSelect: () => openAddress(url) },
     { label: "Site settings", icon: Settings, onSelect: () => router.push("/settings/sites") },
@@ -121,36 +106,9 @@ function SiteBlock({ site }: { site: SiteMapSite }) {
   return (
     <section className="pb-5" aria-label={site.name}>
       {creating && <CreatePublicPathDialog site={site} onClose={() => setCreating(false)} />}
-      {pickerAnchor && (
-        <ContentTreePicker
-          anchorEl={pickerAnchor}
-          eligibleTypes={NOTES_ONLY}
-          views={views}
-          defaultViewId={defaultViewId}
-          searchPlaceholder="Choose a note to publish…"
-          onPick={(target) => {
-            setPickerAnchor(null);
-            setNote({ id: target.id, title: target.title });
-          }}
-          onClose={() => setPickerAnchor(null)}
-        />
-      )}
-      {note && (
-        <PublishDialog
-          contentNodeId={note.id}
-          contentTitle={note.title}
-          siteId={site.id}
-          onClose={() => setNote(null)}
-          onChanged={async () => {
-            usePublishTreeStore.getState().refresh();
-            usePublishStore.getState().touchLinkedItems();
-          }}
-          // The list of problems lives with the note, so go there.
-          onNeedsReview={() => openNote(note.id, note.title, true)}
-        />
-      )}
+      {publish.element}
       {/* Stays in view while its sections scroll, so you always see whose they are. */}
-      <div className="group sticky top-0 z-10 border-b border-(--edge) surface-chrome py-2 pl-3 pr-2" {...rowProps}>
+      <div ref={bandRef} className="group sticky top-0 z-10 border-b border-(--edge) surface-chrome py-2 pl-3 pr-2" {...rowProps}>
         <div className="flex items-center gap-2">
           <a
             href={url}
@@ -170,9 +128,6 @@ function SiteBlock({ site }: { site: SiteMapSite }) {
         {/* On this line, so the address above keeps the full width. */}
         <div className="flex items-center gap-2">
           <p className="min-w-0 flex-1 truncate text-[11px] text-ink-muted">{site.name}</p>
-          <span ref={addRef} className="flex">
-            {addMenu}
-          </span>
           {menu}
         </div>
         {site.pendingHosts.map((host) => (

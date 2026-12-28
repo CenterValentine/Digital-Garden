@@ -73,8 +73,8 @@ interface PublishDialogProps {
   onClose: () => void;
   /** Reload the note's publications. */
   onChanged: () => Promise<void>;
-  /** Start on this site, when the dialog is opened from it. */
-  siteId?: string;
+  /** The site, and section if any, the dialog was opened from. */
+  from?: { siteId: string; sectionId?: string };
   /** The draft was saved but not published: show where to finish. */
   onNeedsReview?: () => void;
 }
@@ -84,7 +84,7 @@ export function PublishDialog({
   contentTitle,
   onClose,
   onChanged,
-  siteId,
+  from,
   onNeedsReview,
 }: PublishDialogProps) {
   const id = useId();
@@ -108,7 +108,10 @@ export function PublishDialog({
     void load();
   }, [load]);
 
-  const placement = chosen ?? (sites && firstPlacement(siteId ? sites.filter((s) => s.id === siteId) : sites));
+  const opening: Placement | null = from?.sectionId
+    ? { siteId: from.siteId, parentId: from.sectionId, add: [], end: null }
+    : sites && firstPlacement(from ? sites.filter((s) => s.id === from.siteId) : sites);
+  const placement = chosen ?? opening;
   const site = sites?.find((s) => s.id === placement?.siteId);
   const plan = site && placement ? planLocation(site, placement, ARTICLE, slugify(title)) : null;
   const naming = Boolean(plan && (adding || plan.add.length > 0 || !plan.parent));

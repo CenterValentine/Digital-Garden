@@ -18,6 +18,6 @@ The Publishing panel is easier to scan: each site has its own band, top-level se
 
 ## Publishing from the panel
 
-- A site's **+** opens a menu: New section, or Publish content. Publish content reuses `ContentTreePicker` with only notes eligible, then opens the usual publish dialog.
+- Every site and section menu (⋯ or right-click) has New section and Publish content; sites have no separate + button. Publish content reuses `ContentTreePicker` with only notes eligible, then opens the usual publish dialog.
 - An article's address under Context → Publish opens when live and has its own copy button; "Copy public URL" left the menu.
 - The publish dialog shows Public title and Type without a disclosure.

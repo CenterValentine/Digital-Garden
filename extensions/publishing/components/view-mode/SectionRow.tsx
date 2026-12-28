@@ -1,16 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ChevronRight, Copy, ExternalLink, FileText, FolderPlus, Globe, Pencil } from "lucide-react";
 import { cn } from "@/lib/core/utils";
-import { useWorkspaceStore } from "@/extensions/workplaces/state/workspace-store";
-import { useMobileUiStore } from "@/state/mobile-ui-store";
-import { revealContextSubTab } from "@/state/context-rail-store";
 import { summarize, type SiteMapArticle, type SiteMapSection, type SiteMapSite } from "../../lib/site-map";
 import { usePublishTreeStore } from "../../state/publish-tree-store";
 import { PUBLISH_STATE_ICON } from "../icons/state-icon-map";
 import { CreatePublicPathDialog } from "../dialogs/CreatePublicPathDialog";
+import { openNote } from "./open-note";
 import { copyAddress, openAddress, useRowMenu, type RowMenuItem } from "./RowMenu";
+import { usePublishContent } from "./use-publish-content";
 
 const rowCls = "group mx-1 flex items-center gap-1 rounded-sm pr-1 text-xs hover:bg-wash-1";
 const focusCls = "focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
@@ -28,10 +27,13 @@ export function SectionRow({ site, section }: SectionRowProps) {
   const [creating, setCreating] = useState(false);
   const hasContents = section.sections.length + section.articles.length > 0;
   const { publicUrl } = section;
+  const rowRef = useRef<HTMLDivElement>(null);
+  const publish = usePublishContent(rowRef, site.id, section.id);
 
   const items: RowMenuItem[] = [
     { label: "Edit", icon: Pencil, onSelect: () => setEditPathId(section.id) },
     { label: "New section inside", icon: FolderPlus, onSelect: () => setCreating(true) },
+    publish.item,
   ];
   if (publicUrl !== null) {
     items.push(
@@ -43,7 +45,7 @@ export function SectionRow({ site, section }: SectionRowProps) {
 
   return (
     <li>
-      <div className={cn(rowCls, "pl-1", selected && "surface-selected")} {...rowProps}>
+      <div ref={rowRef} className={cn(rowCls, "pl-1", selected && "surface-selected")} {...rowProps}>
         <button
           type="button"
           className={cn("shrink-0 rounded p-1 text-ink-muted", focusCls, !hasContents && "invisible")}
@@ -70,6 +72,7 @@ export function SectionRow({ site, section }: SectionRowProps) {
         </button>
         {menu}
       </div>
+      {publish.element}
       {creating && <CreatePublicPathDialog site={site} parent={section} onClose={() => setCreating(false)} />}
       {expanded && hasContents && (
         // The line runs down from the arrow, so what is inside reads as one group.
@@ -84,13 +87,6 @@ export function SectionRow({ site, section }: SectionRowProps) {
       )}
     </li>
   );
-}
-
-/** Open a note, on its Publish view when asked. */
-export function openNote(contentNodeId: string, title: string, publishTab: boolean): void {
-  useMobileUiStore.getState().closeDrawer();
-  if (publishTab) revealContextSubTab(contentNodeId, "publish");
-  void useWorkspaceStore.getState().requestOpenContent(contentNodeId, { title });
 }
 
 function ArticleRow({ article }: { article: SiteMapArticle }) {
