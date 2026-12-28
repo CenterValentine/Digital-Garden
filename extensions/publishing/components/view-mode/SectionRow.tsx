@@ -10,7 +10,7 @@ import { useRightSidebarStateStore } from "@/state/right-sidebar-state-store";
 import { summarize, type SiteMapArticle, type SiteMapSection, type SiteMapSite } from "../../lib/site-map";
 import { usePublishTreeStore } from "../../state/publish-tree-store";
 import { PUBLISH_STATE_ICON } from "../icons/state-icon-map";
-import { openSectionDetails } from "../sidebar/SectionDetails";
+import { editSection, openSectionDetails } from "../sidebar/SectionDetails";
 import { CreatePublicPathDialog } from "../dialogs/CreatePublicPathDialog";
 import { copyAddress, openAddress, useRowMenu, type RowMenuItem } from "./RowMenu";
 
@@ -31,7 +31,7 @@ export function SectionRow({ site, section }: SectionRowProps) {
   const { publicUrl } = section;
 
   const items: RowMenuItem[] = [
-    { label: "Edit", icon: Pencil, onSelect: () => openSectionDetails(section.id) },
+    { label: "Edit", icon: Pencil, onSelect: () => editSection(section.id) },
     { label: "New section inside", icon: FolderPlus, onSelect: () => setCreating(true) },
   ];
   if (publicUrl !== null) {

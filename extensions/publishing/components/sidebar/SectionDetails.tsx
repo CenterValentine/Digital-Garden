@@ -5,7 +5,7 @@
  * description. Shown in the right sidebar through `rightSidebarPanel`.
  */
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Copy, ExternalLink, FolderPlus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useMobileUiStore } from "@/state/mobile-ui-store";
@@ -47,6 +47,12 @@ export function openSectionDetails(sectionId: string): void {
   if (openDrawer) setOpenDrawer("right");
 }
 
+/** Show them ready to type in, so it is clear something happened even if they were already open. */
+export function editSection(sectionId: string): void {
+  usePublishTreeStore.getState().setEditPathId(sectionId);
+  openSectionDetails(sectionId);
+}
+
 export function SectionDetails() {
   const sites = usePublishTreeStore((s) => s.sites);
   const selectedPathId = usePublishTreeStore((s) => s.selectedPathId);
@@ -72,6 +78,22 @@ function SectionForm({ site, section }: { site: SiteMapSite; section: SiteMapSec
   const [error, setError] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [creating, setCreating] = useState(false);
+
+  const nameRef = useRef<HTMLInputElement>(null);
+  const wantsCursor = usePublishTreeStore((s) => s.editPathId === section.id);
+  useEffect(() => {
+    const name = nameRef.current;
+    if (!wantsCursor || !name) return;
+    // Scroll this panel only: a plain focus() can also shift the panels around it.
+    const panel = name.closest(".overflow-y-auto");
+    if (panel) {
+      const top = name.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+      if (top < 0 || top > panel.clientHeight - 48) panel.scrollTop += top - panel.clientHeight / 3;
+    }
+    name.focus({ preventScroll: true });
+    name.select();
+    usePublishTreeStore.getState().setEditPathId(null);
+  }, [wantsCursor]);
 
   const url = section.publicUrl === null ? null : absoluteAddress(section.publicUrl);
   const thing: PlacedThing = { kind: "section", id: section.id };
@@ -202,7 +224,7 @@ function SectionForm({ site, section }: { site: SiteMapSite; section: SiteMapSec
       <form onSubmit={handleSave} className="mt-5 space-y-4">
         <div>
           <label htmlFor={`${id}-title`} className={labelCls}>Name</label>
-          <input id={`${id}-title`} className={fieldCls} value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input ref={nameRef} id={`${id}-title`} className={fieldCls} value={title} onChange={(e) => setTitle(e.target.value)} />
         </div>
         <PathField
           sites={[site]}

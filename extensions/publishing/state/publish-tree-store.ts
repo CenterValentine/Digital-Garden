@@ -19,6 +19,9 @@ interface PublishTreeState {
   /** The section whose details show in the right sidebar. */
   selectedPathId: string | null;
   setSelectedPathId: (id: string | null) => void;
+  /** The section whose form should take the cursor. The form clears it. */
+  editPathId: string | null;
+  setEditPathId: (id: string | null) => void;
 }
 
 let latestLoad = 0;
@@ -54,6 +57,8 @@ export const usePublishTreeStore = create<PublishTreeState>()(
 
       selectedPathId: null,
       setSelectedPathId: (id) => set({ selectedPathId: id }),
+      editPathId: null,
+      setEditPathId: (id) => set({ editPathId: id }),
     }),
     {
       name: "publishing-tree-state",
