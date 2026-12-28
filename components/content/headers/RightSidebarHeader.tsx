@@ -43,8 +43,6 @@ const TAB_SVG_PATHS: Record<string, string> = {
   // Calendar: a left view's panel whose extension names no icon of its own.
   view:
     "M8 2v4M16 2v4M3 10h18M5 6h14a2 2 0 012 2v11a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2z",
-  publish:
-    "M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9",
   // Desk lamp (lucide LampDesk) — studio's study-room identity; the old
   // sparkles glyph was overloaded across AI surfaces.
   studio:
@@ -71,7 +69,6 @@ const TAB_TITLES: Record<string, string> = {
   tags: "Tags",
   chat: "AI Chat",
   properties: "Block Properties",
-  publish: "Publish",
   studio: "Studio",
   context: "Context",
   comments: "Comments",

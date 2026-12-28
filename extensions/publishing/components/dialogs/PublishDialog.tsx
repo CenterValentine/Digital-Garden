@@ -182,14 +182,14 @@ export function PublishDialog({ contentNodeId, contentTitle, onClose, onChanged 
     }
   }
 
-  /** The draft is saved by now, so a failure here leaves it in the Publish tab. */
+  /** The draft is saved by now, so a failure here leaves it in the Publish view. */
   async function publishDraft(itemId: string, url: string) {
     let outcome: Awaited<ReturnType<typeof validateAndPublish>>;
     try {
       outcome = await validateAndPublish(itemId);
     } catch {
       await onChanged();
-      toast.error("Saved as a draft, but it couldn't be published. Try Publish now in the Publish tab.");
+      toast.error("Saved as a draft, but it couldn't be published. Try Publish now under Context → Publish.");
       onClose();
       return;
     }

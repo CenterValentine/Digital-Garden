@@ -1,23 +1,22 @@
 /**
  * Context sidebar tab — the per-node context HUB (restructured 2026-07-16).
  *
- * One tab, three sub-tabs: Links (backlinks), Tags, and AI (the agentic
- * metadata doc). Layout mirrors the inbox left-panel navigator — a row of
+ * One tab, four sub-tabs: AI (the agentic metadata doc), Links (backlinks),
+ * Tags, and Publish (where this content is public). Layout mirrors the inbox left-panel navigator — a row of
  * rounded icon buttons inside a bordered header (no section title above it),
- * with the active sub-tab's label BENEATH the divider line. All three
+ * with the active sub-tab's label BENEATH the divider line. The
  * sub-tabs are CORE surfaces — the AI context layer graduated out of the
  * studio extension (FOLDER-CONTEXT-CAPSULE-PLAN Phase 0/3), so none of them
  * follow extension enablement.
  *
- * A fourth, "Written by", appears only for a note an AI chat has written, and
+ * One more, "Written by", appears only for a note an AI chat has written, and
  * only to its owner (chat provenance; the admin switch can hide it). It is the
  * Details view the breadcrumb chip and the toolbar mark open.
  */
 
 "use client";
 
-import { useState } from "react";
-import { BrainCircuit, Link as LinkIcon, MessageSquare, Tag as TagIcon } from "lucide-react";
+import { BrainCircuit, Globe, Link as LinkIcon, MessageSquare, Tag as TagIcon } from "lucide-react";
 import { cn } from "@/lib/core/utils";
 import { useContentStore } from "@/state/content-store";
 import { BacklinksPanel } from "@/components/content/BacklinksPanel";
@@ -25,9 +24,9 @@ import { TagsPanel } from "@/components/content/TagsPanel";
 import { ChatProvenanceDetails } from "@/components/content/chat-provenance/ChatProvenanceDetails";
 import { useChatProvenance } from "@/components/content/chat-provenance/useChatProvenance";
 import { useChatProvenanceStore } from "@/state/chat-provenance-store";
+import { PublishTab } from "@/extensions/publishing/components/sidebar/PublishTab";
+import { useContextRailStore, type ContextSubTab } from "@/state/context-rail-store";
 import { ContextAiPanel } from "./ContextAiPanel";
-
-type ContextSubTab = "links" | "tags" | "ai" | "chat";
 
 // AI Context leads (user direction 2026-07-16). BrainCircuit, not sparkles:
 // sparkles is reserved for generate ACTIONS, never surface identity.
@@ -42,11 +41,14 @@ const SUB_TABS: Array<{
   { id: "ai", label: "AI Context", icon: BrainCircuit, iconClassName: "h-5 w-5" },
   { id: "links", label: "Links", icon: LinkIcon, iconClassName: "h-4 w-4" },
   { id: "tags", label: "Tags", icon: TagIcon, iconClassName: "h-4 w-4" },
+  { id: "publish", label: "Publish", icon: Globe, iconClassName: "h-4 w-4" },
   { id: "chat", label: "Written by", icon: MessageSquare, iconClassName: "h-4 w-4" },
 ];
 
 /** Content types whose backlinks panel is meaningful (old Links tab scope). */
 const LINKS_CONTENT_TYPES = new Set(["note", "external"]);
+/** Content types that can be published. */
+const PUBLISH_CONTENT_TYPES = new Set(["note", "file", "html", "code"]);
 /**
  * Content types with an agentic metadata doc (Phase 2 scope). "data" was
  * missing although the source resolver, the engine and the MCP write tool
@@ -66,12 +68,14 @@ const AI_CONTENT_TYPES = new Set([
 export function ContextTab() {
   const selectedContentId = useContentStore((s) => s.selectedContentId);
   const selectedContentType = useContentStore((s) => s.selectedContentType);
+  const selectedContentTitle = useContentStore((s) =>
+    s.selectedContentId ? (s.tabs[`tab:${s.selectedContentId}`]?.title ?? null) : null
+  );
   // Which chats wrote this note (empty, and so no sub-tab, unless the owner-only
   // endpoint says there are some and the admin switch is on), and whether the
   // chip or the toolbar mark just asked to see them.
   const chat = useChatProvenance(selectedContentId);
   const detailsFor = useChatProvenanceStore((s) => s.detailsFor);
-  const dismissDetails = useChatProvenanceStore((s) => s.dismissDetails);
 
   const available: ContextSubTab[] = [];
   if (selectedContentType && LINKS_CONTENT_TYPES.has(selectedContentType)) {
@@ -83,14 +87,18 @@ export function ContextTab() {
   if (selectedContentType && AI_CONTENT_TYPES.has(selectedContentType)) {
     available.push("ai");
   }
+  if (selectedContentType && PUBLISH_CONTENT_TYPES.has(selectedContentType)) {
+    available.push("publish");
+  }
   if (chat.rows.length > 0) {
     available.push("chat");
   }
 
   // Default: the AI doc when it exists for this content, else the first
-  // available. User choice sticks for the mount; falls back live if the
+  // available. User choice sticks for the session; falls back live if the
   // content type stops supporting it.
-  const [chosen, setChosen] = useState<ContextSubTab | null>(null);
+  const chosen = useContextRailStore((s) => s.chosen);
+  const choose = useContextRailStore((s) => s.choose);
   // A "Details" request from the chip wins until the person picks a sub-tab.
   const wantsChatDetails = detailsFor === selectedContentId && available.includes("chat");
   const activeSubTab: ContextSubTab = wantsChatDetails
@@ -121,10 +129,7 @@ export function ContextTab() {
                 <button
                   key={id}
                   type="button"
-                  onClick={() => {
-                    dismissDetails();
-                    setChosen(id);
-                  }}
+                  onClick={() => choose(id)}
                   aria-label={label}
                   aria-current={isActive ? "page" : undefined}
                   title={label}
@@ -154,6 +159,9 @@ export function ContextTab() {
         )}
         {activeSubTab === "tags" && <TagsPanel contentId={selectedContentId} />}
         {activeSubTab === "ai" && <ContextAiPanel />}
+        {activeSubTab === "publish" && (
+          <PublishTab contentId={selectedContentId} contentTitle={selectedContentTitle} />
+        )}
         {activeSubTab === "chat" && (
           <div className="h-full overflow-y-auto">
             <ChatProvenanceDetails contentId={selectedContentId} />

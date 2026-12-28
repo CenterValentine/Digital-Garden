@@ -255,16 +255,7 @@ const TOOL_REGISTRY: ToolDefinition[] = [
     order: 40,
     tabKey: "chat",
   },
-  {
-    id: "publish-tab",
-    label: "Publish",
-    iconName: "Globe",
-    surfaces: ["sidebar-tab"],
-    contentTypes: ["note", "file", "html", "code"],
-    order: 50,
-    tabKey: "publish",
-  },
-  // Context hub: links + tags + AI metadata sub-tabs — all core surfaces
+  // Context hub: AI metadata, links, tags and publish sub-tabs — all core surfaces
   // (components/content/ai-context/ContextTab.tsx). The AI context layer
   // graduated out of the studio extension, so nothing here follows studio
   // enablement; per-node governance is contextMode.

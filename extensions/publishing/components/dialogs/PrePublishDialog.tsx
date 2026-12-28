@@ -73,7 +73,7 @@ export function PrePublishDialog({ onRefresh }: { onRefresh: () => void }) {
       <div className="px-4 py-3">
           <p className="text-xs text-ink-muted mb-3">
             {isBlocked
-              ? "Fix this, then choose Publish now in the Publish tab."
+              ? "Fix this, then choose Publish now under Context → Publish."
               : "This item has warnings. You can still publish, but consider fixing these first."}
           </p>
 

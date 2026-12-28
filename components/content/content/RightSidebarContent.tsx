@@ -24,7 +24,6 @@ import {
   useClaimedContentSidebarPanel,
   useExtensionRightSidebarPanel,
 } from "@/lib/extensions/client-registry";
-import { PublishTab } from "@/extensions/publishing/components/sidebar/PublishTab";
 import { StudioTab } from "@/extensions/studio/components/StudioTab";
 import { ContextTab } from "@/components/content/ai-context/ContextTab";
 import { DataSchemaRail } from "@/components/content/data/DataSchemaRail";
@@ -41,9 +40,6 @@ interface RightSidebarContentProps {
 export function RightSidebarContent({ activeTab }: RightSidebarContentProps) {
   const selectedContentId = useContentStore((s) => s.selectedContentId);
   const chatAsk = useChatAskStore((s) => s.ask);
-  const selectedContentTitle = useContentStore((s) =>
-    s.selectedContentId ? (s.tabs[`tab:${s.selectedContentId}`]?.title ?? null) : null
-  );
   const outline = useOutlineStore((state) =>
     state.getViewState(selectedContentId).outline
   );
@@ -93,7 +89,7 @@ export function RightSidebarContent({ activeTab }: RightSidebarContentProps) {
 
   return (
     <div className="flex-1 overflow-hidden">
-      {/* Links + Tags live inside the Context tab's subrail since 2026-07-16. */}
+      {/* Links, Tags and Publish live inside the Context tab's subrail. */}
       {activeTab === "outline" &&
         (isChat ? (
           <ChatOutlinePanel
@@ -117,9 +113,6 @@ export function RightSidebarContent({ activeTab }: RightSidebarContentProps) {
         />
       )}
       {activeTab === "properties" && <PropertiesPanel />}
-      {activeTab === "publish" && (
-        <PublishTab contentId={selectedContentId} contentTitle={selectedContentTitle} />
-      )}
       {activeTab === "studio" && <StudioTab />}
       {activeTab === "context" && <ContextTab />}
       {activeTab === "comments" && <CommentsTab contentId={selectedContentId} />}

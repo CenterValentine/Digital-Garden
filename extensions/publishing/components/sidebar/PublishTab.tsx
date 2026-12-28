@@ -74,34 +74,20 @@ export function PublishTab({ contentId, contentTitle }: PublishTabProps) {
         />
       )}
 
-      {/* Header — structure mirrors the People companion panel
-          (components/content/people/PeoplePanel.tsx) so the right-sidebar
-          surfaces feel like siblings. Heading + subtitle on the left,
-          action buttons on the right. */}
-      <div className="border-b border-(--edge) px-3 py-3 shrink-0">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-ink">
-              {linkedItems.length > 0 ? "Published as" : "Publish"}
-            </h3>
-            <p className="mt-1 text-xs text-ink-muted">
-              {linkedItems.length > 0
-                ? "Where this content lives publicly"
-                : "Publish this content to a site"}
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            <button
-              onClick={() => setShowCreateDialog(true)}
-              className="rounded p-1.5 text-ink-muted transition-colors hover:bg-wash-1 hover:text-ink"
-              title={linkedItems.length > 0 ? "Publish to another section" : "Publish"}
-              aria-label={linkedItems.length > 0 ? "Publish to another section" : "Publish"}
-            >
-              <Plus className="h-4 w-4" />
-            </button>
-          </div>
+      {/* The Context tab names this view; an unpublished note has its own button below. */}
+      {linkedItems.length > 0 && (
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-(--edge) px-3 pb-2 pt-1">
+          <p className="text-xs text-ink-muted">Where this content lives publicly</p>
+          <button
+            onClick={() => setShowCreateDialog(true)}
+            className="shrink-0 rounded p-1.5 text-ink-muted transition-colors hover:bg-wash-1 hover:text-ink"
+            title="Publish to another section"
+            aria-label="Publish to another section"
+          >
+            <Plus className="h-4 w-4" />
+          </button>
         </div>
-      </div>
+      )}
 
       {/* Body */}
       <div className="flex-1 overflow-y-auto min-h-0">

@@ -5,7 +5,7 @@ import { ChevronRight, Copy, ExternalLink, FileText, FolderPlus, Globe, Pencil }
 import { cn } from "@/lib/core/utils";
 import { useWorkspaceStore } from "@/extensions/workplaces/state/workspace-store";
 import { useMobileUiStore } from "@/state/mobile-ui-store";
-import { useRightPanelCollapseStore } from "@/state/right-panel-collapse-store";
+import { revealContextSubTab } from "@/state/context-rail-store";
 import { useRightSidebarStateStore } from "@/state/right-sidebar-state-store";
 import { summarize, type SiteMapArticle, type SiteMapSection, type SiteMapSite } from "../../lib/site-map";
 import { usePublishTreeStore } from "../../state/publish-tree-store";
@@ -105,8 +105,7 @@ function ArticleRow({ article }: { article: SiteMapArticle }) {
     usePublishTreeStore.getState().setSelectedPathId(null);
     useMobileUiStore.getState().closeDrawer();
     if (publishTab) {
-      sidebar.setActiveTab(contentNodeId, "publish");
-      useRightPanelCollapseStore.getState().setCollapsed(false);
+      revealContextSubTab(contentNodeId, "publish");
     }
     void useWorkspaceStore.getState().requestOpenContent(contentNodeId, { title: article.title });
   }
@@ -128,7 +127,7 @@ function ArticleRow({ article }: { article: SiteMapArticle }) {
       <div className={cn(rowCls, "pl-7")} {...rowProps}>
         <button
           type="button"
-          // Move, which repairs an unreachable article, is in the note's Publish tab.
+          // Move, which repairs an unreachable article, is in the note's Publish view.
           onClick={() => open(publicUrl === null)}
           className={cn("flex min-w-0 flex-1 items-center gap-1 rounded-sm py-1 text-left", focusCls)}
           title="Open the note"
