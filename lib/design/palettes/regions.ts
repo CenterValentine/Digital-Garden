@@ -112,6 +112,12 @@ export const MIGRATED_REGIONS: readonly string[] = [
   "extensions/publishing/components/view-mode/RowMenu.tsx",
   "extensions/publishing/components/view-mode/PublishingViewMode.tsx",
   "extensions/publishing/components/view-mode/SectionRow.tsx",
+  // Settings → Sites & Domains
+  "app/(authenticated)/settings/sites/page.tsx",
+  "components/settings/sites/HostManagement.tsx",
+  "components/settings/sites/NewSiteForm.tsx",
+  "components/settings/sites/SiteCard.tsx",
+  "components/settings/sites/SiteCrawlerSettings.tsx",
   // The thinketh top bars: the default bar and the IDE bar's lockup.
   "components/client/nav/NavBar.tsx",
   "components/client/logo/NotesLogo.tsx",

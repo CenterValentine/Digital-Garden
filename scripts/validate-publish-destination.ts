@@ -20,7 +20,7 @@ import {
   withFreeName,
   type Placement,
 } from "../extensions/publishing/lib/location";
-import { slugify, tidyPath } from "../extensions/publishing/lib/slug";
+import { slugify, tidyAddressName, tidyPath } from "../extensions/publishing/lib/slug";
 import { summarize, type SiteMapArticle, type SiteMapSection, type SiteMapSite } from "../extensions/publishing/lib/site-map";
 import { rendersSitePages, sectionPath, siteOrigin } from "../lib/domain/tenancy/site-address";
 
@@ -176,6 +176,9 @@ check("a path is tidied as it is typed", () => {
   assert.equal(tidyPath("http://learn.localhost:3015/a"), "/a");
   assert.equal(tidyPath("//Café  Crème--x/"), "/cafe-creme-x/");
   assert.equal(tidyPath(""), "/");
+  assert.equal(tidyAddressName("Creating a new site"), "creating-a-new-site");
+  assert.equal(tidyAddressName("https://My Recipes.thinketh.is/a"), "my-recipes");
+  assert.equal(tidyAddressName(" -Café & Co "), "cafe-co-");
   assert.equal(slugify("Soil - the café"), "soil-the-cafe");
 });
 check("a typed path that exists means inside it; the rest is new", () => {

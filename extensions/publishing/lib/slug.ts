@@ -29,6 +29,23 @@ export function tidyPath(input: string): string {
   return `/${path}`.replace(/-+/g, "-").replace(/\/-+/g, "/").replace(/\/+/g, "/");
 }
 
+/**
+ * The first part of a web address as it is being typed: "My Recipes" is
+ * "my-recipes", and a pasted "recipes.thinketh.is" is "recipes". A hyphen at
+ * the end stays, because more may follow it. 63 is the longest DNS allows.
+ */
+export function tidyAddressName(input: string): string {
+  return plain(input)
+    .trimStart()
+    .replace(/^https?:\/\//, "")
+    .replace(/[./:?#].*$/, "")
+    .replace(/[\s_]+/g, "-")
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-+/g, "-")
+    .replace(/^-/, "")
+    .slice(0, 63);
+}
+
 /** The parts of a path: "/writing/essays" is ["writing", "essays"]. */
 export function readSegments(path: string): string[] {
   return path
