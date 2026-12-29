@@ -1,6 +1,6 @@
 # Published themes: plan
 
-**Status:** plan reviewed by the owner on 2026-12-28, revised the same day for navigation, logo, motion and light/dark. The fixes in section 9 shipped in [#403](https://github.com/CenterValentine/Digital-Garden/pull/403). Phase 1 is under way.
+**Status:** plan reviewed by the owner on 2026-12-28, revised the same day for navigation, logo, motion and light/dark. The fixes in section 9 shipped in [#403](https://github.com/CenterValentine/Digital-Garden/pull/403). Phases 1 and 2 are built on `feat/published-site-frame` (not pushed) and awaiting the owner's review.
 
 A published theme brings art and design into publishing. It changes how a site's pages look, how a visitor moves around them, and how they move.
 
@@ -345,6 +345,11 @@ Nothing like this exists for published pages today. The database has an unused t
 **Phase 4: designed CSS and HTML.** Extra CSS, the author's own top band, moving art and HTML backgrounds. The policy in fix 3 must be enforcing by then, and the cleaner gets the same attack check as articles.
 
 **Phase 5: AI.** The MCP tools in section 8, and the same tools in the garden's own chat. It comes after phase 4 so that an AI starts with the full freedom of a designer, not only the controls.
+
+**Built (2026-12-28), and what differs from the above:**
+- "+ Description" is on the note title only, because only the note editor has a shared title header. Folders, files and other items add it in Overview.
+- A live article with no introduction asks before adding the note's description when it is re-published, and asks once per description.
+- Not built yet: showing the description to AI in search results.
 
 ## 11. Database changes
 
