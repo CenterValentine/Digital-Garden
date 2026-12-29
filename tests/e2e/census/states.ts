@@ -9,6 +9,7 @@
  * Adding a state changes the baseline: run `pnpm census:update` and commit.
  */
 import type { Page } from "@playwright/test";
+import type { ConnectionView } from "@/lib/features/ai-connections/types";
 import { EXTENSION_IDS } from "@/lib/extensions/manifests";
 import type { CensusSession } from "./shared";
 
@@ -69,10 +70,14 @@ const CALENDAR_LOADED = "text=/^Visible$/";
 // A user with no AI connection only ever sees Scribe's setup card. To measure
 // the chat itself, the connections REQUEST is answered with a gateway that
 // lists a few catalog models. Nothing is sent to a model: only colors are read.
-const SCRIBE_GATEWAY = {
+// Typed as the app's own wire shape: the settings page renders this list too,
+// and a missing field (`kind`) crashes it.
+const SCRIBE_GATEWAY: ConnectionView = {
   id: "00000000-0000-4000-8000-000000000001",
-  label: "Census gateway",
+  kind: "gateway",
   presetId: "vercel-gateway",
+  label: "Census gateway",
+  baseURL: null,
   adapterKind: "vercel-gateway",
   models: [
     ["google/gemini-2.5-flash", "Gemini 2.5 Flash"],
@@ -80,6 +85,12 @@ const SCRIBE_GATEWAY = {
     ["deepseek/deepseek-v4-pro", "DeepSeek V4 Pro"],
     ["anthropic/claude-opus-4", "Claude Opus 4"],
   ].map(([id, name]) => ({ id, name, contextWindow: 1_000_000, capabilities: ["tools", "reasoning"] })),
+  isPinned: false,
+  pinOrder: null,
+  preferRouteVia: null,
+  hasKey: true,
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-01T00:00:00.000Z",
 };
 
 const withScribeGateway = (page: Page) =>
@@ -289,7 +300,8 @@ export const CENSUS_STATES: CensusStateDef[] = [
     act: async (page) => {
       await withScribeGateway(page);
       await page.reload();
-      await page.getByText("Claude Sonnet 4").first().waitFor({ timeout: 30_000 });
+      // Only the Scribe section says this; model names also sit in hidden dropdown options above it.
+      await page.getByText("These are the models on your").waitFor({ timeout: 30_000 });
     },
   },
   ...EXTENSION_IDS.map<CensusStateDef>((id) => ({
