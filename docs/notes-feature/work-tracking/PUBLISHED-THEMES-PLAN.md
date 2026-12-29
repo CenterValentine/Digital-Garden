@@ -42,6 +42,18 @@ One record with two complete halves, light and dark:
 
 Starting themes: **Today** (unchanged, and the default), **Classic**, **Thinketh** and **Growth Rings**. No existing site changes until its owner applies a theme.
 
+### New themes and versions are different things
+
+| | Making a new theme | Changing a theme |
+|---|---|---|
+| **For** | A different design | The same design, improved |
+| **How** | Copy a theme the author names, starting or saved, and give it a new name | Edit it. Publishing saves a version by itself |
+| **Going back** | Switch to the other theme | Undo, or pick an earlier version |
+
+- The author, or the AI, always says **which** theme to copy. It can be a starting theme or any theme the owner has saved, on any of their sites.
+- A copy takes the design. It doesn't take the version history, or anything that belongs to the site: logo, links and Home.
+- Starting themes can't be edited. Changing one makes a copy first.
+
 ### Pages a theme covers
 
 A theme styles three kinds of page, and every preview shows all three:
@@ -120,6 +132,14 @@ An ordinary link the author means as home, without the tag, gets the warning wit
 The server fills the parts in on every page, so an AI never has to copy section names into its HTML, and they can't go stale. Ordinary links are fine beside them.
 
 **The logo is also a CSS variable.** `--site-logo` holds the image and `--site-logo-ratio` its shape, so it can be a mask, a watermark or part of the background as well as a picture in the band. A site may have one logo for light and one for dark. It is uploaded once, for the site, and every theme can use it.
+
+| In CSS | Good for | Limits |
+|---|---|---|
+| `background-image: var(--site-logo)` | A watermark, a pattern, part of the background | Keeps the logo's own colors |
+| `mask-image: var(--site-logo)` with a background color | A one-color logo that follows the theme's light and dark colors | Uses only the logo's shape, so it needs a transparent background. A JPG becomes a solid block, and the author is warned |
+| `<site-logo>` in the band | The ordinary case | CSS can size, move and animate the whole logo, not the shapes inside it |
+
+SVG is the best format, then PNG or WebP with a transparent background. The theme decides the display size and `--site-logo-ratio` keeps the proportions.
 
 **Breadcrumbs** show the whole trail, parents included, on articles and sections alike. A theme chooses their separator, letter case, font and color, and whether they sit in the band, above the title, or nowhere.
 
@@ -214,6 +234,7 @@ The last one is the guarantee. The first two are there to be helpful. The result
 - **The top band's HTML** is cleaned like an article and placed in the page, because its links have to work. Its CSS is limited to the band.
 - **HTML backgrounds** are cleaned like published articles (`lib/domain/content/published-html-sanitizer.ts`), then shown in a sealed frame: no scripts, no clicks, no access to the page.
 - **Images and the logo** are uploaded to the site's own storage. `url()` accepts only those and `--site-logo`. An SVG logo goes through `lib/domain/content/svg-sanitizer.ts`.
+- **Theme images are served from the page's own address**, not through the public file links (`/f/…`). Those redirect to the storage service, and browsers refuse a redirected image as a CSS mask (tested in Chromium on 2026-12-28: background works, mask is blocked). They are sent with headers that stop a file opened on its own from running anything, and kept under 4 MB, below the hosting limit for one response.
 - **The page's policy** (fix 3 in section 9) is the backstop if something still gets through.
 
 ## 7. Page sizes: what an AI needs to know
@@ -241,9 +262,15 @@ New permission: **Site themes**. It is separate because it changes a public site
 | Tool | Does |
 |---|---|
 | `garden_theme_read` | The site's theme, saved themes, the contract, page sizes, current warnings, and the site's own parts: logo, name, links and sections |
-| `garden_theme_write` | Saves a draft. Returns warnings and anything removed |
+| `garden_theme_create` | Makes a new theme from a copy. The theme to copy is required, and so is a new name |
+| `garden_theme_write` | Changes a theme by saving a draft. Returns warnings and anything removed |
+| `garden_theme_image` | Adds a logo (light or dark) or background image to the draft: SVG text, image data up to 2 MB, a web address the server downloads, or a file already in the garden |
 | `garden_theme_preview` | Screenshots of the draft: a real article, a directory page and the front page, on desktop, tablet and phone. Light and dark sit side by side in one image, so a full look is nine images, not eighteen. Any one can be asked for alone at full size, or beside the live theme to see what changed |
 | `garden_theme_publish` | Makes the draft live |
+
+**Copying is for new designs, not for versions.** AIs tend to save "Theme v2" or "backup" copies before a change. The tool says that versions are kept automatically, and the server refuses a copy whose name only adds a version word, a number or a date to the original's name, pointing to `garden_theme_write` instead. Writing to a starting theme is refused too, pointing to `garden_theme_create`.
+
+**Uploading a logo is new work.** MCP can already put an image file in the garden (`garden_upload_file`), but nothing can make it a site's logo. An image given to the theme tool is copied into the site's theme images, so moving or deleting the original can't break the site, and no other file becomes public. A new logo waits in the draft: it shows in the previews, goes live with Publish, and is covered by Undo.
 
 **The AI looks before it publishes.** `garden_theme_publish` only accepts a draft whose current version has been previewed on all three pages, at all three sizes, in light and dark. The server enforces this, so it doesn't rely on the AI following instructions. If the draft changes, it must be previewed again.
 
