@@ -50,6 +50,7 @@ pnpm private:content:check  # CI gate: private (commented-out) content — strip
 pnpm ai:matrix        # Regenerate docs/notes-feature/core/AI-CAPABILITY-MATRIX.md from the real provider/model tables
 pnpm ai:matrix:check  # CI gate: the committed capability matrix matches the code (run ai:matrix after model/provider changes)
 pnpm publishing:schema:check  # CI gate: validate every publishing block has Server* variant + correct registerBlock type
+pnpm publishing:safety:check  # CI gate: attacks every field of every block through the real public renderer (sanitizer, page policy, cover URLs, editor previews); a new top-level app route must be listed in lib/domain/platform/published-policy.ts
 pnpm publishing:audit:defaults  # Static drift detector: Zod defaults vs renderHTML fallbacks across publishing blocks
 pnpm publishing:audit:themes  # Static theme-coverage audit: flags `.public-prose .block-*` rules with extreme colors (white-ish / dark-ish) that lack a `.dark` companion. Triage required — theme-stable surfaces (pricing, testimonial, etc.) are intentional false positives.
 pnpm ai:pricing:check # CI gate: every reachable model id has a price row or an explicit unpriced-allowlist entry + cost-calculator fixtures (lib/features/ai-connections/usage/pricing.ts)
@@ -521,6 +522,7 @@ Full guide (block inventory, per-step checklist, footguns, template, CI gates re
 ### Key rules (expanded in the guide)
 
 - **Always use `dataAttr("camelKey")`** in `addAttributes()` — hand-rolling attribute access has silently dropped attrs in production (see `hero-image.ts`).
+- **Links and styles go through the shared sanitizers.** Published HTML is cleaned once, in `lib/domain/publishing/render-html.ts`; a new inline style property must be allowed in `published-html-sanitizer.ts` or it is dropped. Editor previews use `setPreviewHtml`, never `innerHTML`. Inline `onclick`/`onerror` handlers don't work; put behavior in `PublicPageScript.tsx`.
 - **`renderHTML` reads kebab keys**: `HTMLAttributes["data-cta-text"]`, not `HTMLAttributes["ctaText"]`.
 - **No collab registration step needed**: publishing blocks flow into `getCollaborationServerExtensions()` automatically via `getExtensionServerEditorExtensions()` → `publishingExtensionServerRuntime`. Unlike editor-level TipTap extensions, no manual entry in `lib/domain/collaboration/extensions.ts` is required.
 - **Hocuspocus must be redeployed after merge**: it's a separate Cloud Run service (Docker image snapshot). Vercel does not redeploy it. Without a redeploy, unknown block types are serialized as `unsupportedBlock` placeholders, corrupting collaborative documents.

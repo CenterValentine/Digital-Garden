@@ -52,6 +52,7 @@ interface SettingsStore extends UserSettings {
   setResearchSettings: (research: Partial<NonNullable<UserSettings["research"]>>) => Promise<void>;
   setLinksSettings: (links: Partial<NonNullable<UserSettings["links"]>>) => Promise<void>;
   setAgentAccessSettings: (agentAccess: NonNullable<UserSettings["agentAccess"]>) => Promise<void>;
+  setSiteAppearanceSettings: (siteAppearance: NonNullable<UserSettings["siteAppearance"]>) => Promise<void>;
 }
 
 export const useSettingsStore = create<SettingsStore>()(
@@ -128,6 +129,7 @@ export const useSettingsStore = create<SettingsStore>()(
               research: current.research,
               links: current.links,
               agentAccess: current.agentAccess,
+              siteAppearance: current.siteAppearance,
             };
 
         set({ isSyncing: true, error: null });
@@ -355,6 +357,17 @@ export const useSettingsStore = create<SettingsStore>()(
         });
         // Scoped, like links: the server deep-merges this site's signals into the map.
         await get().saveToBackend({ agentAccess } as Partial<UserSettings>);
+      },
+
+      setSiteAppearanceSettings: async (siteAppearance) => {
+        set((state) => {
+          const sites = { ...state.siteAppearance?.sites };
+          for (const [tenantId, look] of Object.entries(siteAppearance.sites ?? {})) {
+            sites[tenantId] = { ...sites[tenantId], ...look };
+          }
+          return { siteAppearance: { ...state.siteAppearance, sites }, hasPendingChanges: true };
+        });
+        await get().saveToBackend({ siteAppearance } as Partial<UserSettings>);
       },
     }),
     {

@@ -18,6 +18,7 @@ import { registerBlock } from "@/lib/domain/blocks/registry";
 import { blockIdAttr } from "@/lib/domain/blocks/data-attr";
 import { createBlockNodeView } from "@/lib/domain/blocks/node-view-factory";
 import { dataAttr } from "@/lib/domain/blocks/data-attr";
+import { setPreviewHtml } from "@/lib/domain/blocks/preview-html";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -157,25 +158,25 @@ export const Gallery = Node.create({
       renderContent(node, contentDom) {
         contentDom.className = "block-gallery-editor";
         const items = parseItems(node.attrs.items as string);
-        contentDom.innerHTML = editorHtml(
+        setPreviewHtml(contentDom, editorHtml(
           items,
           node.attrs.columns as number,
           node.attrs.layout as string,
           node.attrs.gap as string,
           node.attrs.hoverEffect as string,
           node.attrs.fullWidth as boolean
-        );
+        ));
       },
       updateContent(node, contentDom) {
         const items = parseItems(node.attrs.items as string);
-        contentDom.innerHTML = editorHtml(
+        setPreviewHtml(contentDom, editorHtml(
           items,
           node.attrs.columns as number,
           node.attrs.layout as string,
           node.attrs.gap as string,
           node.attrs.hoverEffect as string,
           node.attrs.fullWidth as boolean
-        );
+        ));
         return true;
       },
     });

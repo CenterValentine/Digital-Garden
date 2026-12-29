@@ -14,6 +14,7 @@ import { registerBlock } from "@/lib/domain/blocks/registry";
 import { blockIdAttr } from "@/lib/domain/blocks/data-attr";
 import { createBlockNodeView } from "@/lib/domain/blocks/node-view-factory";
 import { dataAttr } from "@/lib/domain/blocks/data-attr";
+import { setPreviewHtml } from "@/lib/domain/blocks/preview-html";
 
 const HEIGHTS = ["xs", "sm", "md", "lg", "xl", "2xl"] as const;
 const HEIGHT_PX: Record<string, number> = { xs: 16, sm: 32, md: 48, lg: 64, xl: 96, "2xl": 128 };
@@ -70,12 +71,12 @@ export const Spacer = Node.create({
         contentDom.style.display = "flex";
         contentDom.style.alignItems = "center";
         contentDom.style.justifyContent = "center";
-        contentDom.innerHTML = `<p style="margin:0;font-size:11px;color:#d1d5db;user-select:none">${node.attrs.height} spacer · ${px}px</p>`;
+        setPreviewHtml(contentDom, `<p style="margin:0;font-size:11px;color:#d1d5db;user-select:none">${node.attrs.height} spacer · ${px}px</p>`);
       },
       updateContent(node, contentDom) {
         const px = HEIGHT_PX[node.attrs.height as string] ?? 48;
         contentDom.style.height = `${px}px`;
-        contentDom.innerHTML = `<p style="margin:0;font-size:11px;color:#d1d5db;user-select:none">${node.attrs.height} spacer · ${px}px</p>`;
+        setPreviewHtml(contentDom, `<p style="margin:0;font-size:11px;color:#d1d5db;user-select:none">${node.attrs.height} spacer · ${px}px</p>`);
         return true;
       },
     });

@@ -1,5 +1,5 @@
 /**
- * PATCH  /api/publishing/paths/[id]  — update title, slug, description, icon
+ * PATCH  /api/publishing/paths/[id]  — update title, address (slug and parent), description, icon
  * DELETE /api/publishing/paths/[id]  — delete (rejects if path has items or children)
  */
 
@@ -11,12 +11,17 @@ import { withRouteTrace } from "@/lib/core/logger/route-trace";
 import { withSpan } from "@/lib/core/logger/span";
 import { spanPayload } from "@/lib/core/logger/span-payload";
 import { revalidatePath } from "next/cache";
+import { TenantAuthError } from "@/lib/domain/tenancy/api";
 import { invalidateTenantCache } from "@/lib/domain/tenancy/cache";
 import {
   clearRedirectFrom,
+  createSectionsWithin,
+  isInsideSection,
   leaveRedirect,
   loadSectionPath,
-  sectionAt,
+  readNewSections,
+  resolveSectionTenantId,
+  sectionAddressConflict,
 } from "@/lib/domain/tenancy/publish-destination";
 import { INVALID_SLUG_ERROR, isValidSlug } from "@/extensions/publishing/lib/slug";
 
@@ -49,6 +54,10 @@ export async function PATCH(req: NextRequest, { params }: Params) {
         const body = (await req.json()) as {
           title?: string;
           slug?: string;
+          /** Move it inside this section, or to the top of its site (null). */
+          parentId?: string | null;
+          /** Missing sections to create on the way, outermost first, inside the parent. */
+          within?: { slug: string; title: string }[];
           description?: string | null;
           icon?: string | null;
         };
@@ -65,34 +74,62 @@ export async function PATCH(req: NextRequest, { params }: Params) {
         };
         const { tenantId } = path;
         const slug = body.slug ?? path.slug;
-        const moved = slug !== path.slug;
+        const parentId = body.parentId === undefined ? path.parentId : body.parentId;
+        const within = readNewSections(body.within);
+        if (within === null) return reject(INVALID_SLUG_ERROR, 400);
+        const newParent = parentId !== path.parentId;
+        const moved = slug !== path.slug || newParent || within.length > 0;
         if (body.title !== undefined && !body.title.trim()) return reject("Add a name.", 400);
         if (moved && !isValidSlug(slug)) return reject(INVALID_SLUG_ERROR, 400);
+        if (moved && !tenantId) return reject("This section isn't on a site.", 422);
+        if (newParent && parentId) {
+          try {
+            await resolveSectionTenantId(session.user.id, parentId, tenantId);
+          } catch (err) {
+            if (err instanceof TenantAuthError) return reject(err.message, err.status);
+            throw err;
+          }
+          if (await isInsideSection(parentId, id)) {
+            return reject("A section can't go inside itself.", 400);
+          }
+        }
         if (moved && tenantId) {
-          const taken = await sectionAt({ tenantId, parentId: path.parentId, slug }, id);
-          if (taken) return reject(`The section "${taken.title}" already uses that address.`, 409);
+          const next = { tenantId, parentId, slug: within[0]?.slug ?? slug };
+          const conflict = await sectionAddressConflict(next, within.length > 0 ? undefined : id);
+          if (conflict) return reject(conflict, 409);
         }
 
         // One redirect covers the section and everything under it, so links to
         // its articles and nested sections keep working.
         const oldAddress = moved ? await loadSectionPath(id) : null;
+        const parentPath = parentId ? await loadSectionPath(parentId) : "";
         const { updated, redirected } = await prisma.$transaction(async (tx) => {
           let redirected: boolean | null = null;
-          if (tenantId && oldAddress) {
-            const newAddress = `${oldAddress.slice(0, -path.slug.length)}${slug}`;
-            await clearRedirectFrom(tx, tenantId, newAddress);
-            redirected = await leaveRedirect(tx, {
+          let newParentId = parentId;
+          if (moved && tenantId) {
+            const parent = await createSectionsWithin(tx, {
               ownerId: path.ownerId,
               tenantId,
-              from: oldAddress,
-              pathId: id,
+              parentId,
+              parentPath: parentPath ?? "",
+              sections: within,
             });
+            newParentId = parent.id;
+            await clearRedirectFrom(tx, tenantId, `${parent.path}/${slug}`);
+            if (oldAddress) {
+              redirected = await leaveRedirect(tx, {
+                ownerId: path.ownerId,
+                tenantId,
+                from: oldAddress,
+                pathId: id,
+              });
+            }
           }
           const updated = await tx.publicPath.update({
             where: { id },
             data: {
               ...(body.title !== undefined && { title: body.title }),
-              ...(moved && { slug }),
+              ...(moved && { slug, parentId: newParentId }),
               ...(body.description !== undefined && { description: body.description }),
               ...(body.icon !== undefined && { icon: body.icon }),
             },

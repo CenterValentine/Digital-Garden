@@ -96,38 +96,6 @@ export async function validateItem(
   return res.json();
 }
 
-export interface PublicPathSummary {
-  id: string;
-  slug: string;
-  title: string;
-  description: string | null;
-  parentId: string | null;
-  children?: PublicPathSummary[];
-  tenantId: string | null;
-  itemCount: number;
-  /** The section's public address; "/field-guide" on a single-site install. */
-  publicUrl: string | null;
-}
-
-function flattenPaths(nodes: PublicPathSummary[], prefix = ""): PublicPathSummary[] {
-  const result: PublicPathSummary[] = [];
-  for (const node of nodes) {
-    const displayTitle = prefix ? `${prefix} / ${node.title}` : node.title;
-    result.push({ ...node, title: displayTitle, children: undefined });
-    if (node.children?.length) {
-      result.push(...flattenPaths(node.children, displayTitle));
-    }
-  }
-  return result;
-}
-
-export async function fetchPublicPaths(): Promise<PublicPathSummary[]> {
-  const res = await fetch("/api/publishing/paths");
-  if (!res.ok) throw new Error(`Failed to load paths: ${res.status}`);
-  const roots: PublicPathSummary[] = await res.json();
-  return flattenPaths(roots);
-}
-
 /** An address as people read it: no scheme. */
 export function displayAddress(url: string): string {
   return url.replace(/^https?:\/\//, "");
@@ -138,12 +106,22 @@ export function absoluteAddress(url: string): string {
   return new URL(url, window.location.origin).href;
 }
 
-/** Create a section on a site, or inside another section. Returns its id. */
+/** A section to create on the way to another one. */
+export interface NewSectionBody {
+  slug: string;
+  title: string;
+}
+
+/**
+ * Create a section on a site, or inside another section. Missing sections on
+ * the way (`within`, outermost first) are created with it. Returns its id.
+ */
 export async function createSection(body: {
   title: string;
   slug: string;
   tenantId: string;
-  parentId?: string;
+  parentId?: string | null;
+  within?: NewSectionBody[];
   description?: string;
 }): Promise<string> {
   const res = await fetch("/api/publishing/paths", {
@@ -154,6 +132,16 @@ export async function createSection(body: {
   const data = (await res.json().catch(() => ({}))) as { id?: string; error?: string };
   if (!res.ok || !data.id) throw new Error(data.error ?? "The section couldn't be created.");
   return data.id;
+}
+
+/** Create the missing sections of a location, outermost first. Returns the innermost one's id. */
+export function createMissingSections(
+  tenantId: string,
+  parentId: string | null,
+  sections: NewSectionBody[],
+): Promise<string> {
+  const { slug, title } = sections[sections.length - 1];
+  return createSection({ tenantId, parentId, slug, title, within: sections.slice(0, -1) });
 }
 
 /**
@@ -186,7 +174,15 @@ export async function checkReachable(publicItemId: string): Promise<boolean | nu
  */
 export async function updatePublicPath(
   id: string,
-  body: { title?: string; slug?: string; description?: string | null; icon?: string | null }
+  body: {
+    title?: string;
+    slug?: string;
+    /** Move it inside this section, or to the top of its site (null). */
+    parentId?: string | null;
+    within?: NewSectionBody[];
+    description?: string | null;
+    icon?: string | null;
+  },
 ): Promise<{ redirected: boolean | null }> {
   const res = await fetch(`/api/publishing/paths/${id}`, {
     method: "PATCH",

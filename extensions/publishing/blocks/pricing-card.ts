@@ -26,6 +26,7 @@ import {
   BACKGROUND_SCHEMA_SHAPE,
   backgroundAttrs,
 } from "../lib/background-attrs";
+import { setPreviewHtml } from "@/lib/domain/blocks/preview-html";
 
 function parseFeatures(raw: string): string[] {
   try { return JSON.parse(raw) as string[]; } catch { return []; }
@@ -159,18 +160,18 @@ export const PricingCard = Node.create({
       blockType: "pricingCard", label: "Pricing Card", iconName: "CreditCard", atom: true,
       renderContent(node, contentDom) {
         contentDom.className = "block-pricing-editor";
-        contentDom.innerHTML = editorHtml(
+        setPreviewHtml(contentDom, editorHtml(
           node.attrs.tierName as string, node.attrs.price as string, node.attrs.period as string,
           node.attrs.description as string, parseFeatures(node.attrs.features as string),
           node.attrs.ctaLabel as string, node.attrs.highlighted as boolean,
-        );
+        ));
       },
       updateContent(node, contentDom) {
-        contentDom.innerHTML = editorHtml(
+        setPreviewHtml(contentDom, editorHtml(
           node.attrs.tierName as string, node.attrs.price as string, node.attrs.period as string,
           node.attrs.description as string, parseFeatures(node.attrs.features as string),
           node.attrs.ctaLabel as string, node.attrs.highlighted as boolean,
-        );
+        ));
         return true;
       },
     });

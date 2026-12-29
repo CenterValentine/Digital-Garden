@@ -107,7 +107,7 @@ const REGISTRY: Declared[] = [
 
   // ── Purely local timers: no network, exempt ────────────────────────────────
   {
-    file: "app/(public)/layout.tsx",
+    file: "components/public/PublicPageScript.tsx",
     policy: "ui-only",
     networkUnrelated: true,
     note:
@@ -405,8 +405,6 @@ const REVIEWED_RECURRING_TIMEOUTS: Record<string, string> = {
     "fetchOnce — server-side retry with backoff, bounded by attempt count.",
   "lib/domain/ai/image/generate.ts":
     "json — false positive; a poll-for-result loop bounded by a deadline, server-side.",
-  "lib/domain/tenancy/use-user-tenants.ts":
-    "fetchUserTenants — false positive. The setTimeout is `inflight = null` at delay 0, an in-flight dedup reset.",
   "extensions/workplaces/state/workspace-store.ts":
     "fetchWorkspaceMutation — false positive. The setTimeout is an AbortController request timeout.",
   "extensions/flashcards/components/FlashcardReviewOverlay.tsx":

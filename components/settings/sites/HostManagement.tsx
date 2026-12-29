@@ -48,10 +48,9 @@ type HostsResponse = {
 
 interface HostManagementProps {
   tenantId: string;
-  tenantSlug: string;
 }
 
-export function HostManagement({ tenantId, tenantSlug }: HostManagementProps) {
+export function HostManagement({ tenantId }: HostManagementProps) {
   const [hosts, setHosts] = useState<HostRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [newHost, setNewHost] = useState("");
@@ -61,7 +60,6 @@ export function HostManagement({ tenantId, tenantSlug }: HostManagementProps) {
   // Phase 12 permission state. Default to false so the form stays hidden
   // until the server confirms permission — fails-closed during loading.
   const [canClaim, setCanClaim] = useState(false);
-  const [platformDomain, setPlatformDomain] = useState<string | null>(null);
 
   const loadHosts = useCallback(async () => {
     setIsLoading(true);
@@ -71,9 +69,8 @@ export function HostManagement({ tenantId, tenantSlug }: HostManagementProps) {
       const data = (await res.json()) as HostsResponse;
       setHosts(data.hosts);
       setCanClaim(data.canClaimCustomHosts === true);
-      setPlatformDomain(data.platformDomain ?? null);
     } catch (err) {
-      toast.error("Failed to load hosts", {
+      toast.error("Domains couldn't be loaded", {
         description: err instanceof Error ? err.message : "Please try again",
       });
     } finally {
@@ -104,12 +101,12 @@ export function HostManagement({ tenantId, tenantSlug }: HostManagementProps) {
       }
       setNewHost("");
       await loadHosts();
-      toast.success("Hostname added", {
-        description: "Configure the DNS records shown to complete verification.",
+      toast.success("Domain added", {
+        description: "Add the DNS records shown here to finish.",
         icon: <Check className="h-4 w-4" />,
       });
     } catch (err) {
-      toast.error("Failed to add hostname", {
+      toast.error("The domain couldn't be added", {
         description: err instanceof Error ? err.message : "Please try again",
       });
     } finally {
@@ -136,15 +133,15 @@ export function HostManagement({ tenantId, tenantSlug }: HostManagementProps) {
       const updated = (await res.json()) as HostRow;
       await loadHosts();
       if (updated.verifiedAt) {
-        toast.success(`${host} verified`, { icon: <Check className="h-4 w-4" /> });
+        toast.success(`${host} is connected`, { icon: <Check className="h-4 w-4" /> });
       } else {
-        toast.info(`${host} still pending`, {
+        toast.info(`${host} isn't connected yet`, {
           description:
-            "DNS records may take a few minutes to propagate. Try again shortly.",
+            "DNS changes can take a few minutes. Try again shortly.",
         });
       }
     } catch (err) {
-      toast.error("Verification check failed", {
+      toast.error("The check didn't work", {
         description: err instanceof Error ? err.message : "Please try again",
       });
     } finally {
@@ -168,7 +165,7 @@ export function HostManagement({ tenantId, tenantSlug }: HostManagementProps) {
       await loadHosts();
       toast.success(`Removed ${host}`, { icon: <Check className="h-4 w-4" /> });
     } catch (err) {
-      toast.error("Failed to remove hostname", {
+      toast.error("The domain couldn't be removed", {
         description: err instanceof Error ? err.message : "Please try again",
       });
     }
@@ -182,51 +179,35 @@ export function HostManagement({ tenantId, tenantSlug }: HostManagementProps) {
   };
 
   return (
-    <div className="mt-4 pl-6 border-l border-black/5 dark:border-white/5 space-y-3">
-      {/* Always-shown info card: where this site is reachable for free. */}
-      {platformDomain && (
-        <div className="rounded-md border border-black/8 dark:border-white/8 bg-wash-1 p-3 space-y-1.5">
-          <div className="text-[11px] uppercase tracking-wider text-ink">
-            Your site is reachable at
-          </div>
-          <div className="flex items-center gap-2 text-xs">
-            <Globe className="h-3 w-3 text-ink shrink-0" />
-            <code className="font-mono text-ink">
-              {tenantSlug}.{platformDomain}
-            </code>
-            <span className="text-ink">— free, no setup required</span>
-          </div>
-        </div>
-      )}
-
+    <div className="space-y-3">
       {/* Existing hosts list */}
       {isLoading ? (
-        <p className="text-xs text-ink">Loading hosts…</p>
+        <p className="text-xs text-ink-muted">Loading…</p>
       ) : hosts.length === 0 ? (
-        <p className="text-xs text-ink">No custom hostnames yet.</p>
+        <p className="text-xs text-ink-muted">No domain connected yet.</p>
       ) : (
         <ul className="space-y-2">
           {hosts.map((h) => (
             <li
               key={h.host}
-              className="rounded-md border border-black/8 dark:border-white/8 bg-wash-1 p-3 space-y-2"
+              className="rounded-md border border-(--edge) p-3 space-y-2"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2 min-w-0">
-                  <Globe className="h-3 w-3 text-ink shrink-0" />
+                  <Globe className="h-3 w-3 text-ink-muted shrink-0" />
                   <span className="font-mono text-sm truncate">{h.host}</span>
                   {h.verifiedAt ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 text-ink-accent text-xs px-2 py-0.5 shrink-0">
-                      <Check className="h-3 w-3" /> Verified
+                    <span className="inline-flex items-center gap-1 rounded-full border border-current text-ink-accent text-xs px-2 py-0.5 shrink-0">
+                      <Check className="h-3 w-3" /> Connected
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-300 text-xs px-2 py-0.5 shrink-0">
-                      Pending
+                    <span className="inline-flex items-center gap-1 rounded-full border border-current text-ink-brand text-xs px-2 py-0.5 shrink-0">
+                      Waiting for DNS
                     </span>
                   )}
                   {h.isPrimary && (
-                    <span className="inline-flex items-center rounded-full bg-wash-1 text-ink text-xs px-2 py-0.5 shrink-0">
-                      Primary host
+                    <span className="inline-flex items-center rounded-full border border-current text-ink-muted text-xs px-2 py-0.5 shrink-0">
+                      Main address
                     </span>
                   )}
                 </div>
@@ -236,7 +217,7 @@ export function HostManagement({ tenantId, tenantSlug }: HostManagementProps) {
                       type="button"
                       onClick={() => void handleVerify(h.host)}
                       disabled={verifyingHost === h.host}
-                      className="text-xs text-ink-accent hover:text-sky-200 px-2 py-1 rounded hover:bg-sky-500/10 disabled:opacity-40 flex items-center gap-1"
+                      className="text-xs text-ink-accent px-2 py-1 rounded hover:bg-wash-1 disabled:opacity-40 flex items-center gap-1"
                     >
                       {verifyingHost === h.host ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
@@ -249,8 +230,8 @@ export function HostManagement({ tenantId, tenantSlug }: HostManagementProps) {
                   <button
                     type="button"
                     onClick={() => void handleRemove(h.host)}
-                    className="text-ink hover:text-rose-400 p-1 rounded"
-                    aria-label="Remove hostname"
+                    className="text-ink-muted hover:text-ink-danger p-1 rounded"
+                    aria-label={`Remove ${h.host}`}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -258,8 +239,8 @@ export function HostManagement({ tenantId, tenantSlug }: HostManagementProps) {
               </div>
 
               {!h.verifiedAt && h.vercelConfigData?.dnsInstructions && (
-                <div className="text-xs space-y-2 pt-2 border-t border-black/5 dark:border-white/5">
-                  <div className="text-ink">
+                <div className="text-xs space-y-2 pt-2 border-t border-(--edge)/35">
+                  <div className="text-ink-muted">
                     Add these DNS records at your registrar:
                   </div>
                   {h.vercelConfigData.dnsInstructions.map((dns, i) => (
@@ -268,12 +249,12 @@ export function HostManagement({ tenantId, tenantSlug }: HostManagementProps) {
                         <span className="font-mono bg-wash-1 px-1.5 py-0.5 rounded text-ink">
                           {dns.recordType}
                         </span>
-                        <span className="font-mono text-ink">
+                        <span className="font-mono text-ink-muted">
                           name: {dns.recordName}
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-ink text-[11px]">value:</span>
+                        <span className="text-ink-muted text-[11px]">value:</span>
                         <code className="flex-1 font-mono bg-wash-1 px-2 py-1 rounded text-[11px] text-ink">
                           {dns.recordValue}
                         </code>
@@ -282,13 +263,13 @@ export function HostManagement({ tenantId, tenantSlug }: HostManagementProps) {
                           onClick={() =>
                             copyToClipboard(dns.recordValue, dns.recordType)
                           }
-                          className="text-ink hover:text-ink p-1"
+                          className="text-ink-muted hover:text-ink p-1"
                           aria-label="Copy value"
                         >
                           <Copy className="h-3 w-3" />
                         </button>
                       </div>
-                      <p className="text-[11px] text-ink">{dns.rationale}</p>
+                      <p className="text-[11px] text-ink-muted">{dns.rationale}</p>
                     </div>
                   ))}
                 </div>
@@ -300,33 +281,29 @@ export function HostManagement({ tenantId, tenantSlug }: HostManagementProps) {
 
       {/* Custom domain section — gated by canClaimCustomHosts. */}
       <div className="pt-2 space-y-2">
-        <div className="text-[11px] uppercase tracking-wider text-ink">
-          Custom domain
-        </div>
+        <p className="text-xs text-ink-muted">Connect a domain you already own, such as mysite.com.</p>
         {canClaim ? (
           <form onSubmit={handleAdd} className="flex gap-2">
             <input
               type="text"
+              aria-label="Domain"
               placeholder="mysite.com"
               value={newHost}
               onChange={(e) => setNewHost(e.target.value)}
-              className="flex-1 rounded-md border border-black/10 dark:border-white/10 bg-wash-1 px-3 py-1.5 text-sm font-mono placeholder:text-black/20 text-ink"
+              className="flex-1 rounded-md border border-(--edge) surface-base px-3 py-1.5 text-sm font-mono placeholder:text-ink-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
             <button
               type="submit"
               disabled={isAdding || !newHost.trim()}
-              className="px-3 py-1.5 rounded-md text-xs font-medium bg-sky-500/20 text-ink-accent hover:bg-sky-500/30 disabled:opacity-40"
+              className="rounded-md border border-(--edge) px-3 py-1.5 text-sm text-ink hover:bg-wash-1 disabled:opacity-50"
             >
-              {isAdding ? "Adding…" : "Add hostname"}
+              {isAdding ? "Connecting…" : "Connect"}
             </button>
           </form>
         ) : (
-          <p className="text-xs text-ink leading-relaxed">
-            Custom domains aren&apos;t enabled for your account. Your site
-            works fine at the subdomain and subpath URLs above — those are
-            permanent and don&apos;t require any DNS setup. Ask the platform
-            owner to enable custom domains for your account if you want to
-            connect a domain you already own.
+          <p className="text-xs text-ink-muted leading-relaxed">
+            Connecting your own domain isn&apos;t turned on for your account. Ask the owner of this
+            platform to turn it on.
           </p>
         )}
       </div>

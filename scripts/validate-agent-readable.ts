@@ -239,7 +239,11 @@ check(/label="Override for this path"/.test(ui) && /info="Use different rules fo
 const overridesSchema = /overrides: z\s*\.array\(\s*z\.object\(\{([\s\S]*?)\}\),?\s*\)\s*\.max\(20\)\s*\.optional\(\)/.exec(validation);
 check(overridesSchema !== null && /path: z\.string\(\)\.max\(200\)/.test(overridesSchema[1]), "the settings schema bounds the override list (20) and each path (200)");
 check(/isValidPath\(row\.path\)/.test(ui) && /SIGNAL_KEYS\.some\(\(key\) => row\[key\] !== "inherit"\)/.test(ui), "the UI saves only rows with a usable path and at least one choice");
-check(/<SiteCrawlerSettings\s+tenantId=\{site\.id\}/.test(read("app/(authenticated)/settings/sites/page.tsx")), "the Sites page shows the settings for each site");
+check(
+  /\.map\(\(site\) => \([\s\S]{0,200}<SiteCard\b[\s\S]{0,200}site=\{site\}/.test(read("app/(authenticated)/settings/sites/page.tsx")) &&
+    /<SiteCrawlerSettings\s+tenantId=\{site\.id\}/.test(read("components/settings/sites/SiteCard.tsx")),
+  "the Sites page shows the settings for each site",
+);
 
 if (failures > 0) {
   console.error(`\nagent-readable:check — ${failures} failure(s)`);

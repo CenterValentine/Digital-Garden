@@ -17,6 +17,7 @@ import { registerBlock } from "@/lib/domain/blocks/registry";
 import { blockIdAttr } from "@/lib/domain/blocks/data-attr";
 import { createBlockNodeView } from "@/lib/domain/blocks/node-view-factory";
 import { dataAttr } from "@/lib/domain/blocks/data-attr";
+import { setPreviewHtml } from "@/lib/domain/blocks/preview-html";
 
 export interface SkillItem {
   label: string;
@@ -112,10 +113,10 @@ export const SkillBadges = Node.create({
       blockType: "skillBadges", label: "Skill Badges", iconName: "Tags", atom: true,
       renderContent(node, contentDom) {
         contentDom.className = "block-skill-badges-editor";
-        contentDom.innerHTML = editorHtml(parseItems(node.attrs.items as string), node.attrs.label as string, node.attrs.variant as string);
+        setPreviewHtml(contentDom, editorHtml(parseItems(node.attrs.items as string), node.attrs.label as string, node.attrs.variant as string));
       },
       updateContent(node, contentDom) {
-        contentDom.innerHTML = editorHtml(parseItems(node.attrs.items as string), node.attrs.label as string, node.attrs.variant as string);
+        setPreviewHtml(contentDom, editorHtml(parseItems(node.attrs.items as string), node.attrs.label as string, node.attrs.variant as string));
         return true;
       },
     });

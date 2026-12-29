@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/infrastructure/auth/middleware";
 import { prisma } from "@/lib/database/client";
+import { addressConflict } from "@/lib/domain/tenancy/publish-destination";
 import { logger } from "@/lib/core/logger";
 import { withRouteTrace } from "@/lib/core/logger/route-trace";
 import { withSpan } from "@/lib/core/logger/span";
@@ -140,6 +141,11 @@ export async function POST(
               severity: "error",
             });
           }
+
+          // Rule: nothing else lives at its address
+          const conflict =
+            item.state === "published" ? null : await addressConflict(item.pathId, item.slug, id);
+          if (conflict) issues.push({ code: "address-taken", message: conflict, severity: "error" });
 
           // Rule: validate block JSON attrs
           if (bodyJson) {

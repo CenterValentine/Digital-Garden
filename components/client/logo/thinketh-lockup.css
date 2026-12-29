@@ -1,0 +1,138 @@
+/*
+ * The thinketh lockup, drawn like the home page's logo (`.th-nav-logo` in
+ * components/platform/thinketh.css): the engraving bare, a serif wordmark over a small mono
+ * tagline, and a thin horizon line the tree stands on. Both app top bars use it
+ * (NavBar for the utility pages, NotesLogo for the IDE), so they cannot drift apart.
+ *
+ * No colour is fixed here. The engraving is cream line art whose shading lives in its alpha
+ * channel, so it is painted as a mask filled with `currentColor`: the bar's ink colours it,
+ * and it follows the chosen Look and the light/dark mode like any text, instead of being
+ * cream on a tile. The horizon line is the palette's brand ramp (`--gold-primary`). Every
+ * selector starts with `.th-lockup`, so nothing here can reach another page
+ * (scripts/validate-default-nav.ts, rules C and G, enforce both).
+ *
+ * The link that wraps it must be a flex box that stretches to the bar's height
+ * (`align-self: stretch`), so the tree and the line sit on the bar's bottom edge.
+ */
+
+.th-lockup {
+  /* the engraving's box, and the clearance between the text and the horizon line */
+  --th-lockup-tree: 60px;
+  --th-lockup-clear: 13px;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  color: inherit;
+}
+.th-lockup-compact {
+  --th-lockup-tree: 46px;
+  --th-lockup-clear: 9px;
+}
+
+/* the horizon: it overlays the bar's own 1px bottom border, under the logo only */
+.th-lockup-line {
+  position: absolute;
+  left: -12px;
+  right: -48px;
+  bottom: -1px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--gold-primary) 70%, transparent) 22%,
+    color-mix(in srgb, var(--gold-primary) 70%, transparent) 62%,
+    transparent 100%
+  );
+}
+
+.th-lockup-tree {
+  position: relative;
+  flex: none;
+  width: var(--th-lockup-tree);
+  height: var(--th-lockup-tree);
+  background-color: currentColor;
+  opacity: 0.95;
+  -webkit-mask: var(--th-lockup-art) center bottom / contain no-repeat;
+  mask: var(--th-lockup-art) center bottom / contain no-repeat;
+}
+
+.th-lockup-name {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--th-lockup-clear);
+}
+.th-lockup-word {
+  font-family: var(--font-newsreader), Georgia, serif;
+  font-weight: 500;
+  font-size: 20px;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+}
+.th-lockup-tag {
+  margin-top: 2px;
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 9px;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+/*
+ * Narrower bars drop the tagline, then the name. They are hidden visually, never
+ * `display: none`: the link's accessible name is its text (WCAG 2.5.3, and a link whose only
+ * other content is an aria-hidden drawing would have no name at all). The default bar needs
+ * its room back sooner than the IDE's, because it carries links.
+ */
+@media (max-width: 860px) {
+  .th-lockup-bar .th-lockup-tag {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+@media (max-width: 767px) {
+  .th-lockup-compact .th-lockup-tag {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+@media (max-width: 639px) {
+  .th-lockup-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
+/* Windows high contrast replaces backgrounds, which would erase a mask painted with one. */
+@media (forced-colors: active) {
+  .th-lockup-tree {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+  .th-lockup-line {
+    background: CanvasText;
+    opacity: 0.5;
+  }
+}

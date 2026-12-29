@@ -1,6 +1,7 @@
-import Link from "next/link";
 import type { Prisma } from "@/lib/database/generated/prisma";
 import { ExternalLink } from "lucide-react";
+import { WayBack, type ItemPlace } from "./WayBack";
+import { coverStyle } from "@/lib/domain/content/cover-image";
 
 type BookmarkItem = Prisma.PublicItemGetPayload<{
   include: {
@@ -10,10 +11,11 @@ type BookmarkItem = Prisma.PublicItemGetPayload<{
   };
 }>;
 
-export function BookmarkRenderer({ item }: { item: BookmarkItem }) {
+export function BookmarkRenderer({ item, place }: { item: BookmarkItem; place: ItemPlace }) {
   const payload = item.bookmarkPayload;
   if (!payload) return null;
 
+  const cover = coverStyle(payload.ogImageUrl);
   const displayTitle = payload.ogTitle ?? item.publicTitle ?? item.slug;
   const domain = (() => {
     try {
@@ -25,13 +27,7 @@ export function BookmarkRenderer({ item }: { item: BookmarkItem }) {
 
   return (
     <main className="max-w-2xl mx-auto px-6 py-20">
-      <nav className="mb-8 text-xs text-black/45 dark:text-white/30">
-        <Link href="/" className="hover:text-black/70 dark:hover:text-white/60 transition-colors">Home</Link>
-        <span className="mx-1.5">/</span>
-        <Link href={`/${item.path.slug}`} className="hover:text-black/70 dark:hover:text-white/60 transition-colors">
-          {item.path.title}
-        </Link>
-      </nav>
+      <WayBack place={place} sectionTitle={item.path.title} />
 
       <a
         href={payload.url}
@@ -39,14 +35,10 @@ export function BookmarkRenderer({ item }: { item: BookmarkItem }) {
         rel="noopener noreferrer"
         className="block group rounded-2xl border border-black/10 dark:border-white/10 overflow-hidden hover:border-black/20 dark:hover:border-white/20 transition-colors bg-black/3 dark:bg-white/3"
       >
-        {payload.ogImageUrl && (
+        {cover && (
           <div
             className="w-full h-48 bg-black/5 dark:bg-white/5"
-            style={{
-              backgroundImage: `url(${payload.ogImageUrl})`,
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-            }}
+            style={cover}
           />
         )}
         <div className="p-6">

@@ -18,6 +18,7 @@ import { registerBlock } from "@/lib/domain/blocks/registry";
 import { blockIdAttr } from "@/lib/domain/blocks/data-attr";
 import { createBlockNodeView } from "@/lib/domain/blocks/node-view-factory";
 import { dataAttr } from "@/lib/domain/blocks/data-attr";
+import { setPreviewHtml } from "@/lib/domain/blocks/preview-html";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -194,20 +195,20 @@ export const Timeline = Node.create({
       atom: true,
       renderContent(node, contentDom) {
         contentDom.className = "block-timeline-editor";
-        contentDom.innerHTML = editorHtml(
+        setPreviewHtml(contentDom, editorHtml(
           parseItems(node.attrs.items as string),
           node.attrs.variant as string,
           node.attrs.dateFormat as string,
           node.attrs.customDateFormat as string | undefined,
-        );
+        ));
       },
       updateContent(node, contentDom) {
-        contentDom.innerHTML = editorHtml(
+        setPreviewHtml(contentDom, editorHtml(
           parseItems(node.attrs.items as string),
           node.attrs.variant as string,
           node.attrs.dateFormat as string,
           node.attrs.customDateFormat as string | undefined,
-        );
+        ));
         return true;
       },
     });

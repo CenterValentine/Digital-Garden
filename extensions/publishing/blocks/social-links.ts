@@ -17,6 +17,7 @@ import { registerBlock } from "@/lib/domain/blocks/registry";
 import { blockIdAttr } from "@/lib/domain/blocks/data-attr";
 import { createBlockNodeView } from "@/lib/domain/blocks/node-view-factory";
 import { dataAttr } from "@/lib/domain/blocks/data-attr";
+import { setPreviewHtml } from "@/lib/domain/blocks/preview-html";
 
 export interface SocialLink {
   platform: string;
@@ -165,10 +166,10 @@ export const SocialLinks = Node.create({
       blockType: "socialLinks", label: "Social Links", iconName: "Share2", atom: true,
       renderContent(node, contentDom) {
         contentDom.className = "block-social-links-editor";
-        contentDom.innerHTML = editorHtml(parseLinks(node.attrs.links as string), node.attrs.variant as string, node.attrs.size as string, node.attrs.align as string);
+        setPreviewHtml(contentDom, editorHtml(parseLinks(node.attrs.links as string), node.attrs.variant as string, node.attrs.size as string, node.attrs.align as string));
       },
       updateContent(node, contentDom) {
-        contentDom.innerHTML = editorHtml(parseLinks(node.attrs.links as string), node.attrs.variant as string, node.attrs.size as string, node.attrs.align as string);
+        setPreviewHtml(contentDom, editorHtml(parseLinks(node.attrs.links as string), node.attrs.variant as string, node.attrs.size as string, node.attrs.align as string));
         return true;
       },
     });

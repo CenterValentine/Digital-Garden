@@ -164,11 +164,8 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Per-request nonce from the proxy. Inert until the M-2 CSP rollout
-  // adds `script-src 'nonce-{value}' 'strict-dynamic'` to the response
-  // headers — at which point this attribute is what keeps the theme
-  // script executing under strict CSP. Browsers ignore the attribute
-  // when no referencing CSP is present, so this is safe to land now.
+  // Per-request nonce from the proxy. Published pages name it in their policy
+  // (lib/domain/platform/published-policy.ts); elsewhere browsers ignore it.
   const nonce = (await headers()).get("x-nonce") ?? undefined;
 
   return (

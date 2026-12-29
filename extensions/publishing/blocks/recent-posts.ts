@@ -22,6 +22,7 @@ import { registerBlock } from "@/lib/domain/blocks/registry";
 import { blockIdAttr } from "@/lib/domain/blocks/data-attr";
 import { createBlockNodeView } from "@/lib/domain/blocks/node-view-factory";
 import { dataAttr } from "@/lib/domain/blocks/data-attr";
+import { setPreviewHtml } from "@/lib/domain/blocks/preview-html";
 
 // ─── Schema ──────────────────────────────────────────────────────────────────
 
@@ -126,18 +127,18 @@ export const RecentPosts = Node.create({
       atom: true,
       renderContent(node, contentDom) {
         contentDom.className = "block-recent-posts-editor";
-        contentDom.innerHTML = editorHtml(
+        setPreviewHtml(contentDom, editorHtml(
           node.attrs.count as number,
           node.attrs.layout as string,
           node.attrs.pathSlug as string,
-        );
+        ));
       },
       updateContent(node, contentDom) {
-        contentDom.innerHTML = editorHtml(
+        setPreviewHtml(contentDom, editorHtml(
           node.attrs.count as number,
           node.attrs.layout as string,
           node.attrs.pathSlug as string,
-        );
+        ));
         return true;
       },
     });
