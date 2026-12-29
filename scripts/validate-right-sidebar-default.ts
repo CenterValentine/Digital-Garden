@@ -42,20 +42,23 @@ const { defaultRightSidebarTab, useRightSidebarStateStore } = await import(
   "../state/right-sidebar-state-store"
 );
 
-const NOTE_TABS: RightSidebarTab[] = ["outline", "context", "chat", "studio"];
+const NOTE_TABS: RightSidebarTab[] = ["context", "chat", "comments", "studio"];
 const FILE_TABS: RightSidebarTab[] = ["context", "chat"];
 
 check("untouched content opens on the last engaged rail", () => {
   assert.equal(defaultRightSidebarTab(null, "chat", NOTE_TABS), "chat");
 });
 check("a content's own saved tab still wins", () => {
-  assert.equal(defaultRightSidebarTab("context", "chat", NOTE_TABS), "context");
+  assert.equal(defaultRightSidebarTab("comments", "chat", NOTE_TABS), "comments");
 });
 check("a remembered rail this content doesn't offer falls back to the first", () => {
-  assert.equal(defaultRightSidebarTab(null, "outline", FILE_TABS), "context");
+  assert.equal(defaultRightSidebarTab(null, "comments", FILE_TABS), "context");
 });
 check("nothing engaged yet → the first tab, as before", () => {
-  assert.equal(defaultRightSidebarTab(null, null, NOTE_TABS), "outline");
+  assert.equal(defaultRightSidebarTab(null, null, NOTE_TABS), "context");
+});
+check("a saved Outline tab opens Context, where the outline now lives", () => {
+  assert.equal(defaultRightSidebarTab("outline", "chat", NOTE_TABS), "context");
 });
 
 const store = useRightSidebarStateStore.getState();
