@@ -379,11 +379,11 @@ export function StorageProvidersTab() {
             <h4 className="text-sm font-semibold text-yellow-800 dark:text-yellow-300">
               Warning: Changing Storage Provider
             </h4>
-            <p className="text-sm text-ink-muted mt-2">
+            <p className="text-sm text-ink mt-2">
               Changing your default provider only affects <strong>new uploads</strong>.
               Existing files remain in their current provider.
             </p>
-            <p className="text-sm text-ink-muted mt-2 font-semibold">
+            <p className="text-sm text-ink mt-2 font-semibold">
               Manual migration is not currently supported. Switching is final.
             </p>
           </div>
