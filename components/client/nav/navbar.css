@@ -6,7 +6,8 @@
  * page and hides this very bar (`body:has(.thinketh) .notes-route-hides-default-nav`).
  * The pages that still show this bar follow the app's light/dark theme, so its
  * colours come from the app tokens (--card, --foreground, --border) and flip with
- * the theme on their own. Only the type, the mark and the rhythm are thinketh's.
+ * the theme on their own. Only the type and the rhythm are thinketh's; the logo is the
+ * shared lockup (components/client/logo/ThinkethLockup.tsx).
  * Every selector starts with `.th-bar`, so nothing here can reach another page.
  *
  * Footprint: the markup keeps `fixed`, 72px and z-100, so <main>'s pt-20 clears
@@ -24,47 +25,19 @@
   font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 
-/* brand */
+/* brand: the shared lockup (components/client/logo/thinketh-lockup.css) draws the logo; this
+   link only has to be a flex box as tall as the bar, so the tree and the horizon line sit on
+   the bar's bottom edge. */
 .th-bar-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
+  display: flex;
+  align-self: stretch;
   flex-shrink: 0;
   color: inherit;
   text-decoration: none;
   border-radius: 6px;
 }
-/* The thinketh tree is cream line art on transparent, drawn for dark pages. This bar
-   follows the Look and the light/dark mode, so the tree sits on the marketing site's
-   night tile and stays legible on every palette. That tile is the engraving's own
-   ground, part of the asset rather than a theme colour, and the only literal colour
-   in this file (scripts/validate-default-nav.ts, rule G, allows exactly this one). */
-.th-bar-mark {
-  box-sizing: border-box;
-  width: 44px;
-  height: 44px;
-  padding: 5px;
-  border-radius: 50%;
-  background: #0a0908;
-  object-fit: contain;
-}
-.th-bar-name {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  line-height: 1;
-}
-.th-bar-word {
-  font-family: var(--font-newsreader), Georgia, serif;
-  font-size: 22px;
-  font-weight: 400;
-  letter-spacing: -0.01em;
-}
-.th-bar-tag {
-  font-size: 9.5px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--foreground) 76%, var(--card));
+.th-bar a.th-bar-brand:focus-visible {
+  outline-offset: -2px;
 }
 
 /* links */
@@ -147,16 +120,9 @@
   outline-offset: 3px;
 }
 
-/* narrower: drop the tagline, then the name, then Home (the mark already goes home) */
-@media (max-width: 860px) {
-  .th-bar-tag {
-    display: none;
-  }
-}
+/* narrower: the lockup drops its own tagline and name (visually, never display:none), then
+   Home goes (the tree already goes home) */
 @media (max-width: 640px) {
-  .th-bar-name {
-    display: none;
-  }
   .th-bar-link {
     font-size: 11px;
     letter-spacing: 0.08em;
