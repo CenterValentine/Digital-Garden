@@ -20,10 +20,11 @@ import {
   useRowMenu,
   type RowMenuItem,
 } from "@/extensions/publishing/components/view-mode/RowMenu";
+import { rendersSitePages } from "@/lib/domain/tenancy/site-address";
 import { absoluteAddress, displayAddress } from "@/extensions/publishing/lib/client-api";
 import { HostManagement } from "./HostManagement";
 import { SiteCrawlerSettings } from "./SiteCrawlerSettings";
-import { SiteCreditSetting } from "./SiteCreditSetting";
+import { SiteCreditSetting, SiteThemeSwitchSetting } from "./SiteLookSettings";
 import type { SiteRow } from "./types";
 
 interface SiteCardProps {
@@ -170,6 +171,8 @@ export function SiteCard({ site, isMain, platformDomain, onChanged }: SiteCardPr
       <div className="divide-y divide-(--edge)/35">
         {section("domain", "Your own domain", <HostManagement tenantId={site.id} />)}
         {section("crawlers", "Search & AI", <SiteCrawlerSettings tenantId={site.id} />)}
+        {/* The personal site's own header already has a Day/Night button. */}
+        {!rendersSitePages(site) && <SiteThemeSwitchSetting tenantId={site.id} />}
         {platformDomain && <SiteCreditSetting tenantId={site.id} />}
       </div>
       {platformDomain && (

@@ -12,7 +12,9 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { showsThinkethColophon, siteShowsCredit } from "../lib/domain/platform/site-brand";
+import vm from "node:vm";
+import { showsThinkethColophon, siteOffersThemeSwitch, siteShowsCredit } from "../lib/domain/platform/site-brand";
+import { siteThemeKey, siteThemeScript } from "../lib/features/theme/site-theme";
 import {
   PLATFORM_INTERNAL_PREFIX,
   PLATFORM_PAGES,
@@ -119,11 +121,47 @@ check("the owner can switch the colophon off, and it is on until they do", () =>
   assert.equal(siteShowsCredit({ credit: true }), true);
   assert.equal(siteShowsCredit({ credit: false }), false);
   const read = (file: string) => readFileSync(path.join(process.cwd(), file), "utf8");
-  for (const layout of ["app/(public)/layout.tsx", "app/u/[slug]/layout.tsx"]) {
-    assert.ok(read(layout).includes("readShowsCredit("), `${layout} asks for the owner's switch`);
+  for (const page of ["app/(public)/layout.tsx", "app/u/[slug]/layout.tsx", "app/page.tsx"]) {
+    assert.ok(read(page).includes("<PublishedFrame"), `${page} uses the frame that asks for the owner's switches`);
   }
   // A section missing from the save list flips back after the next fetch.
   assert.ok(read("state/settings-store.ts").includes("siteAppearance: current.siteAppearance"), "the whole-snapshot save keeps the switch");
+});
+
+check("a published page follows the device, unless its owner offers a button and the visitor used it", () => {
+  assert.equal(siteOffersThemeSwitch(undefined), false, "no button until the owner asks for one");
+  assert.equal(siteOffersThemeSwitch({ themeSwitch: true }), true);
+
+  const key = siteThemeKey("site-a");
+  const appIsDark = JSON.stringify({ state: { ui: { theme: "dark" } } });
+  const paint = (deviceDark: boolean, themeKey: string | null, stored: Record<string, string>) => {
+    const classes = new Set<string>(["dark"]); // what the app's own script may have left
+    const attributes: Record<string, string> = {};
+    const window = {
+      localStorage: { getItem: (name: string) => stored[name] ?? null },
+      matchMedia: () => ({ matches: deviceDark }),
+    };
+    vm.runInNewContext(siteThemeScript(themeKey), {
+      window,
+      document: {
+        documentElement: {
+          classList: { add: (c: string) => classes.add(c), remove: (c: string) => classes.delete(c) },
+          setAttribute: (name: string, value: string) => (attributes[name] = value),
+        },
+      },
+    });
+    assert.ok("data-site-theme" in attributes, "the app's theme provider is told to stay out");
+    assert.equal(attributes["data-theme"] === "dark", classes.has("dark"), "class and attribute agree");
+    return classes.has("dark") ? "dark" : "light";
+  };
+  assert.equal(paint(false, null, {}), "light");
+  assert.equal(paint(true, null, {}), "dark");
+  assert.equal(paint(false, null, { "notes:settings": appIsDark }), "light", "the app's own setting never reaches a site");
+  assert.equal(paint(false, null, { [key]: "dark" }), "light", "a choice made while there was a button is ignored without one");
+  assert.equal(paint(false, key, { [key]: "dark" }), "dark");
+  assert.equal(paint(true, key, { [key]: "light" }), "light");
+  assert.equal(paint(true, key, { [siteThemeKey("site-b")]: "light" }), "dark", "a choice stays on its own site");
+  assert.equal(paint(true, key, { [key]: "<script>" }), "dark", "an unknown value follows the device");
 });
 
 console.log(`\n${checks} checks passed.`);

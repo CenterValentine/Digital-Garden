@@ -31,6 +31,7 @@ import { platformMetadata } from "@/lib/domain/platform/metadata";
 import { tenantSiteMetadata } from "@/lib/domain/platform/site-brand";
 import { PersonalHome } from "@/components/home/PersonalHome";
 import { DefaultTenantIndex } from "@/components/home/DefaultTenantIndex";
+import { PublishedFrame } from "@/components/public/PublishedFrame";
 
 export const revalidate = 60;
 
@@ -78,7 +79,11 @@ export default async function Home() {
   }
 
   // Branch 3: generic per-tenant landing.
-  return <DefaultTenantIndex tenant={tenant} />;
+  return (
+    <PublishedFrame site={tenant} viaSubpath={false}>
+      <DefaultTenantIndex tenant={tenant} />
+    </PublishedFrame>
+  );
 }
 
 function UnconfiguredLanding() {

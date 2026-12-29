@@ -36,7 +36,18 @@ export function showsThinkethColophon({
   return !!host && host.endsWith(`.${platformDomain}`) && host !== `www.${platformDomain}`;
 }
 
+/** One site's entry in the owner's `siteAppearance` setting. */
+export interface SiteLook {
+  credit?: boolean;
+  themeSwitch?: boolean;
+}
+
 /** The owner's switch for one site. Only an explicit "off" hides the credit. */
-export function siteShowsCredit(look: { credit?: boolean } | undefined): boolean {
+export function siteShowsCredit(look: SiteLook | undefined): boolean {
   return look?.credit !== false;
+}
+
+/** Published pages follow the visitor's device; the button is there only if the owner asks. */
+export function siteOffersThemeSwitch(look: SiteLook | undefined): boolean {
+  return look?.themeSwitch === true;
 }

@@ -493,7 +493,7 @@ const agentAccessSettingsSchema = z
 const siteAppearanceSettingsSchema = z
   .object({
     sites: z
-      .record(z.string(), z.object({ credit: z.boolean().optional() }))
+      .record(z.string(), z.object({ credit: z.boolean().optional(), themeSwitch: z.boolean().optional() }))
       .optional(),
   })
   .optional();

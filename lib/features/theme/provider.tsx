@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { DEFAULT_PALETTE_ID } from "@/lib/design/palettes";
+import { SITE_THEME_ATTRIBUTE, SITE_THEME_RELEASE } from "./site-theme";
 import { usePalettePreference, useResolvedTheme, useThemePreference } from "./useResolvedTheme";
 
 /**
@@ -13,6 +14,9 @@ import { usePalettePreference, useResolvedTheme, useThemePreference } from "./us
  *   - the backend `SettingsInitializer` fetches a different preference,
  *   - the OS color-scheme flips (only relevant when preference === "system").
  *
+ * A published page decides light/dark for itself (site-theme.ts). While one is
+ * showing this stays out of the way, and takes over again when it is left.
+ *
  * It also applies `data-palette` (the look), independent of light/dark.
  *
  * Does not render its own element — children pass through untouched.
@@ -22,14 +26,22 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const preference = useThemePreference();
   const palette = usePalettePreference();
 
+  const [released, setReleased] = useState(0);
+  useEffect(() => {
+    const onRelease = () => setReleased((count) => count + 1);
+    window.addEventListener(SITE_THEME_RELEASE, onRelease);
+    return () => window.removeEventListener(SITE_THEME_RELEASE, onRelease);
+  }, []);
+
   useEffect(() => {
     if (typeof document === "undefined") return;
     const root = document.documentElement;
+    if (root.hasAttribute(SITE_THEME_ATTRIBUTE)) return;
     if (resolved === "dark") root.classList.add("dark");
     else root.classList.remove("dark");
     root.setAttribute("data-theme", resolved);
     root.setAttribute("data-theme-pref", preference);
-  }, [resolved, preference]);
+  }, [resolved, preference, released]);
 
   // The palette is its own axis beside light/dark. The default is "no
   // attribute", matching what the pre-hydration script leaves behind.

@@ -4238,9 +4238,8 @@ mark {
 }
 
 /* ─── Public theme toggle (visitor-facing) ────────────────────────────────
-   A small floating control that lets visitors cycle the publisher's
-   theme (light → system → dark). Reads + writes localStorage's
-   notes:settings key so the choice persists across page loads. */
+   A small floating control that lets visitors cycle a site's light → system
+   → dark. Only there when the site's owner turned it on. */
 
 .public-theme-toggle {
   position: fixed;
