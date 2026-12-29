@@ -65,6 +65,41 @@ const TREE_COUNT = "text=/^3 files$/";
 // the calendar list renders after /api/calendar/sources resolves (CalendarSettingsPage.tsx)
 const CALENDAR_LOADED = "text=/^Visible$/";
 
+// ── Scribe ──────────────────────────────────────────────────────────────
+// A user with no AI connection only ever sees Scribe's setup card. To measure
+// the chat itself, the connections REQUEST is answered with a gateway that
+// lists a few catalog models. Nothing is sent to a model: only colors are read.
+const SCRIBE_GATEWAY = {
+  id: "00000000-0000-4000-8000-000000000001",
+  label: "Census gateway",
+  presetId: "vercel-gateway",
+  adapterKind: "vercel-gateway",
+  models: [
+    ["google/gemini-2.5-flash", "Gemini 2.5 Flash"],
+    ["anthropic/claude-sonnet-4", "Claude Sonnet 4"],
+    ["deepseek/deepseek-v4-pro", "DeepSeek V4 Pro"],
+    ["anthropic/claude-opus-4", "Claude Opus 4"],
+  ].map(([id, name]) => ({ id, name, contextWindow: 1_000_000, capabilities: ["tools", "reasoning"] })),
+};
+
+const withScribeGateway = (page: Page) =>
+  page.route(
+    (url) => url.pathname === "/api/ai/connections",
+    (route) => route.fulfill({ json: { success: true, data: { items: [SCRIBE_GATEWAY] } } }),
+  );
+
+const openScribe = (page: Page) => page.getByRole("button", { name: "Scribe", exact: true }).click();
+
+/** The sheet on a ready chat: history loaded (composer editable) and the new session listed. */
+async function openScribeChat(page: Page) {
+  await withScribeGateway(page);
+  await openScribe(page);
+  const sheet = page.getByRole("dialog", { name: "Scribe" });
+  await sheet.getByText("What are you looking for?").waitFor({ timeout: 20_000 });
+  await sheet.locator('[role="textbox"][contenteditable="true"]').waitFor({ timeout: 20_000 });
+  await sheet.getByText("Untitled session").waitFor({ timeout: 20_000 });
+}
+
 const rowNamed = (page: Page, title: string) =>
   page.locator(TREE_ROW).filter({ hasText: title }).first();
 
@@ -198,6 +233,40 @@ export const CENSUS_STATES: CensusStateDef[] = [
       await page.locator('input[placeholder="from"]').first().waitFor({ timeout: 5000 });
     },
   },
+  // The Scribe sheet, over the IDE (it has no route of its own).
+  {
+    name: "ide:scribe-setup",
+    route: "(authenticated)/content",
+    path: () => "/content",
+    ready: TREE_ROW,
+    settle: TREE_COUNT,
+    act: async (page) => {
+      await openScribe(page);
+      const sheet = page.getByRole("dialog", { name: "Scribe" });
+      await sheet.getByText("Scribe needs a Vercel AI Gateway connection").waitFor({ timeout: 20_000 });
+      await sheet.getByText("No sessions yet.").waitFor({ timeout: 20_000 });
+    },
+  },
+  {
+    name: "ide:scribe",
+    route: "(authenticated)/content",
+    path: () => "/content",
+    ready: TREE_ROW,
+    settle: TREE_COUNT,
+    act: openScribeChat,
+  },
+  {
+    name: "ide:scribe-levels",
+    route: "(authenticated)/content",
+    path: () => "/content",
+    ready: TREE_ROW,
+    settle: TREE_COUNT,
+    act: async (page) => {
+      await openScribeChat(page);
+      await page.locator('button[aria-haspopup="listbox"][title*="Click to pick another"]').click();
+      await page.getByRole("listbox", { name: "Standard models" }).waitFor({ timeout: 5000 });
+    },
+  },
   { name: "ide-focus", route: "(authenticated)/content/focus/[id]", path: (s) => `/content/focus/${s.noteId}`, ready: EDITOR,
     staysBusy: "the right-panel loader (RightSidebar.tsx) never resolves on this route; not yet established whether that is the harness or the app" },
   { name: "inbox", route: "(authenticated)/inbox", path: () => "/inbox", // /inbox redirects to /content with the inbox view open (app/(authenticated)/inbox/page.tsx)
@@ -212,6 +281,17 @@ export const CENSUS_STATES: CensusStateDef[] = [
     path: () => `/settings/${p}`,
     ...(p === "calendar" ? { settle: CALENDAR_LOADED } : {}),
   })),
+  // Scribe's model ladder, which the plain settings/ai state shows empty.
+  {
+    name: "settings/ai:scribe-models",
+    route: "(authenticated)/settings/ai",
+    path: () => "/settings/ai",
+    act: async (page) => {
+      await withScribeGateway(page);
+      await page.reload();
+      await page.getByText("Claude Sonnet 4").first().waitFor({ timeout: 30_000 });
+    },
+  },
   ...EXTENSION_IDS.map<CensusStateDef>((id) => ({
     name: `settings/extensions/${id}`,
     route: "(authenticated)/settings/extensions/[id]",
