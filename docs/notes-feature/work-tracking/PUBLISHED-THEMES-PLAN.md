@@ -22,7 +22,7 @@ A published theme brings art and design into publishing. It changes how a site's
 | Problems found | Warn, don't block (security is handled separately, section 6) |
 | Extra CSS and designed HTML | Any theme author may write them. Safety comes from cleaning them before they reach a page |
 | AI | May save themes, look at screenshots, and finish publishing on its own |
-| Introduction | A note gets a description, which becomes the visible introduction |
+| Description | Every item can have one, for its owner or team as much as for readers. Publishing can use it as the visible introduction. The app calls it **Description**; "introduction" is only the word for how it reads on a published page |
 | Interactive HTML | Later, as its own window. Ticket: [#402](https://github.com/CenterValentine/Digital-Garden/issues/402) |
 
 Body text, lists and page layout were on in the survey but not named in the owner's list, so they are assumed in.
@@ -325,8 +325,18 @@ Nothing like this exists for published pages today. The database has an unused t
 - 1d. One shared list for directory and front pages, with sections inside sections, and its arrangements.
 - 1e. The four starting themes, on all three kinds of page.
 
-**Phase 2: introduction and tags.**
-- **Description:** one plain-text field on the note, editable in the note and in the Publish dialog. It appears as the introduction, on article cards and when a link is shared. Publishing keeps a copy, so later edits stay private until you update the article.
+**Phase 2: descriptions and tags.**
+- **Decided:** an article that's already published shows an introduction only after its owner adds a description and updates the article.
+- **Description:** one short plain-text field on any item, up to 280 characters (the limit databases already use). It isn't a publishing feature: it can be a note to yourself or your team.
+  - **Adding one:** **+ Description** sits to the right of the title. It appears when the title area is hovered or focused, and stays visible while the title is being edited, which is also how phones reach it. It must not move the title, and clicking it while renaming saves the new title first. It goes away once there is a description.
+  - **Showing it:** directly under the title and above the path line, the same order as a published page. Click it to edit. Saving it blank removes it.
+  - **Space:** nothing is rendered when it's empty, so there is no gap. Otherwise it is only as tall as its text, up to two lines (one in small panes and on phones), then "…". The title area doesn't scroll away with the note, so an unlimited description would cost reading space all the time. The field grows with the text while editing, where all of it is visible.
+  - **Side rail:** see Overview below. Never in between the rail's own rows.
+  - **Databases and saved links** already have descriptions. Use those; no item ends up with two. The AI Context summary stays separate, since AI writes that one.
+  - **Going public:** a description may be internal, so it never becomes public unnoticed. The Publish window shows it as the introduction, filled in, and the owner can reword or clear it for readers without changing their own. An update that would change the public text shows it first.
+  - **Published use:** the introduction under the title, article cards, and shared links. `BlogPostPayload.excerpt` already renders in these places and nothing fills it. Other content types need the same.
+- **Chore: headings move into Context.** The Outline tab stops being a tab of its own. Notes show their headings and chats their outline inside the Context tab. Outline is the rail's default tab today (`DEFAULT_RIGHT_SIDEBAR_TAB`), so saved tab choices must move to Context.
+  - **Proposed: one Overview view** holds the description at the top and the headings below, first in the icon row and open by default. Headings stay as quick to reach as today, and the description gets a home in the rail without an icon of its own. Items without headings show only the description. This puts AI Context second.
 - It also helps AI: search results can show the description instead of reading the whole note, which costs less.
 - **Tags:** published tags exist in the database, but nothing in the app sets them. None of the 84 published items has any, while 2 of the 83 live notes have ordinary tags. The Publish dialog will show the note's own tags and let the owner choose which are public. Tags are never made public automatically.
 
@@ -368,5 +378,4 @@ Phase 1 needs none: the chosen starting theme and the Home setting fit in the pe
 
 ## 14. Open questions
 
-1. **Should the introduction appear on articles already published?** Recommended: only after the owner adds a description and updates the article.
-2. **Which arrangement should the starting themes use?** Recommended: Today keeps none, Classic and Thinketh use Line, Growth Rings uses Masthead.
+1. **Which arrangement should the starting themes use?** Recommended: Today keeps none, Classic and Thinketh use Line, Growth Rings uses Masthead.
