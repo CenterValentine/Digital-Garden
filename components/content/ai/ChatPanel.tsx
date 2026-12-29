@@ -1578,7 +1578,13 @@ function HeaderTitle({
       >
         <ProviderIcon providerId={providerId} className="h-3 w-3" />
       </span>
-      <span className="font-medium truncate" style={{ color: theme.brandColor }}>
+      {/* A `label` means Scribe: its ground is not the one the provider's brand
+          color was tuned for (4.3:1 in dark), so the name stays in ink and the
+          icon alone carries the provider's color. */}
+      <span
+        className="font-medium truncate"
+        style={label ? undefined : { color: theme.brandColor }}
+      >
         {modelName}
       </span>
     </div>
