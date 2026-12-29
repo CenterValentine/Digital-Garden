@@ -1,6 +1,8 @@
 import type { Prisma } from "@/lib/database/generated/prisma";
 import type { JSONContent } from "@tiptap/core";
 import { TipTapContent } from "../TipTapContent";
+import { Breadcrumbs } from "../Breadcrumbs";
+import type { Crumb } from "@/lib/domain/publishing/site-nav";
 import { coverStyle } from "@/lib/domain/content/cover-image";
 
 type PageItem = Prisma.PublicItemGetPayload<{
@@ -11,24 +13,26 @@ type PageItem = Prisma.PublicItemGetPayload<{
   };
 }>;
 
-export function PageRenderer({ item }: { item: PageItem }) {
+export function PageRenderer({ item, crumbs }: { item: PageItem; crumbs: Crumb[] }) {
   const title = item.publicTitle ?? item.slug;
   const revision = item.publishedRevision;
   const payload = item.pagePayload;
   const cover = coverStyle(payload?.coverImageUrl, payload?.coverPosition);
 
   return (
-    <article className="max-w-2xl mx-auto px-6 py-20">
+    <article className="max-w-2xl mx-auto px-6 py-20 pub-page">
+      <Breadcrumbs crumbs={crumbs} />
+
       {/* Cover image */}
       {cover && (
         <div
-          className="w-full h-56 mb-10 rounded-xl overflow-hidden bg-black/5 dark:bg-white/5"
+          className="w-full h-56 mb-10 rounded-xl overflow-hidden bg-(--pub-well)"
           style={cover}
         />
       )}
 
       <header className="mb-10">
-        <h1 className="text-4xl font-bold text-gray-900 dark:text-white leading-tight">{title}</h1>
+        <h1 className="text-4xl font-bold pub-title leading-tight">{title}</h1>
       </header>
 
       {revision && (

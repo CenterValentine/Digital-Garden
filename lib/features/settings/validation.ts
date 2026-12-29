@@ -6,6 +6,7 @@
  */
 
 import { DEFAULT_PALETTE_ID } from "@/lib/design/palettes";
+import { THEME_IDS } from "@/lib/domain/publishing/themes/types";
 import { z } from "zod";
 import {
   AI_OPEN_VALUES,
@@ -493,7 +494,21 @@ const agentAccessSettingsSchema = z
 const siteAppearanceSettingsSchema = z
   .object({
     sites: z
-      .record(z.string(), z.object({ credit: z.boolean().optional(), themeSwitch: z.boolean().optional() }))
+      .record(
+        z.string(),
+        z.object({
+          credit: z.boolean().optional(),
+          themeSwitch: z.boolean().optional(),
+          theme: z.enum(THEME_IDS).optional(),
+          home: z
+            .object({
+              kind: z.enum(["front", "section", "item", "url"]),
+              id: z.string().max(64).optional(),
+              url: z.string().max(500).optional(),
+            })
+            .optional(),
+        }),
+      )
       .optional(),
   })
   .optional();

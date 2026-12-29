@@ -19,6 +19,9 @@ import { loadSectionPaths } from "@/lib/domain/tenancy/publish-destination";
 import Link from "next/link";
 import { prisma } from "@/lib/database/client";
 import type { ResolvedTenant } from "@/lib/domain/tenancy";
+import { EntryList } from "@/components/public/EntryList";
+import { siteTheme } from "@/lib/domain/platform/site-brand";
+import { readSiteLook } from "@/lib/domain/platform/site-look";
 
 export async function DefaultTenantIndex({
   tenant,
@@ -28,7 +31,8 @@ export async function DefaultTenantIndex({
   /** Prefix for links, when the site is served under a subpath (/u/<slug>). */
   basePath?: string;
 }) {
-  const [sectionPathOf, paths, recentItems] = await Promise.all([
+  const [look, sectionPathOf, paths, recentItems] = await Promise.all([
+    readSiteLook(tenant),
     loadSectionPaths(tenant.tenantId),
     prisma.publicPath.findMany({
       where: { tenantId: tenant.tenantId, parentId: null },
@@ -36,10 +40,11 @@ export async function DefaultTenantIndex({
         _count: {
           select: {
             items: { where: { state: "published", deletedAt: null } },
+            children: true,
           },
         },
       },
-      orderBy: { title: "asc" },
+      orderBy: [{ displayOrder: "asc" }, { title: "asc" }],
     }),
     prisma.publicItem.findMany({
       where: { tenantId: tenant.tenantId, state: "published", deletedAt: null },
@@ -59,91 +64,73 @@ export async function DefaultTenantIndex({
     }),
   ]);
 
+  // The plain rows are the "cards" arrangement's front page; the others shape
+  // the recent articles the way they shape a directory.
+  const arrangement = siteTheme(look).directory;
+
   return (
     // Not a <main>: the root layout has one, and public pages zero its top padding.
-    <div className="max-w-3xl mx-auto px-6 py-20">
+    <div className="pub-page pub-directory max-w-3xl mx-auto px-6 py-20">
       <header className="mb-16">
-        <h1 className="text-4xl font-bold tracking-tight mb-3">
+        <h1 className="pub-title pub-front-title text-4xl font-bold tracking-tight mb-3">
           {tenant.displayName}
         </h1>
-        <p className="text-lg text-black/60 dark:text-white/50">
+        <p className="pub-front-intro text-lg text-(--pub-muted)">
           Published notes, essays, and ideas.
         </p>
       </header>
 
       {paths.length > 0 && (
         <section className="mb-16">
-          <h2 className="text-xs uppercase tracking-wider text-black/55 dark:text-white/50 mb-6">
-            Sections
-          </h2>
-          <div className="space-y-3">
-            {paths.map((path) => (
-              <Link
-                key={path.id}
-                href={`${basePath}/${path.slug}`}
-                className="group flex items-center justify-between rounded-xl border border-black/8 dark:border-white/8 bg-black/3 dark:bg-white/3 px-5 py-4 hover:border-black/15 dark:hover:border-white/15 hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-              >
-                <div>
-                  <div className="text-base font-medium">{path.title}</div>
-                  {path.description && (
-                    <div className="text-sm text-black/55 dark:text-white/50 mt-0.5">
-                      {path.description}
-                    </div>
-                  )}
-                </div>
-                <span className="text-sm text-black/55 dark:text-white/50 group-hover:text-black/70 dark:group-hover:text-white/60 transition-colors tabular-nums">
-                  {path._count.items}
-                </span>
-              </Link>
-            ))}
-          </div>
+          <h2 className="pub-section-label">Sections</h2>
+          <EntryList
+            compact
+            entries={paths.map((path) => ({
+              key: path.id,
+              href: `${basePath}/${path.slug}`,
+              title: path.title,
+              intro: path.description,
+              count:
+                path._count.items === 0 && path._count.children > 0
+                  ? `${path._count.children} ${path._count.children === 1 ? "section" : "sections"}`
+                  : String(path._count.items),
+            }))}
+          />
         </section>
       )}
 
       {recentItems.length > 0 && (
         <section>
-          <h2 className="text-xs uppercase tracking-wider text-black/55 dark:text-white/50 mb-6">
-            Recent
-          </h2>
-          <div className="space-y-3">
-            {recentItems.map((item) => (
-              <Link
-                key={item.id}
-                href={`${basePath}${sectionPathOf(item.pathId, item.path.slug)}/${item.slug}`}
-                className="group flex flex-col gap-1 rounded-xl border border-black/8 dark:border-white/8 bg-black/3 dark:bg-white/3 px-5 py-4 hover:border-black/15 dark:hover:border-white/15 hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-              >
-                <div className="text-sm font-medium">
-                  {item.publicTitle ?? item.slug}
-                </div>
-                {item.blogPostPayload?.excerpt && (
-                  <div className="text-xs text-black/55 dark:text-white/50 line-clamp-1">
-                    {item.blogPostPayload.excerpt}
-                  </div>
-                )}
-                <div className="text-xs text-black/55 dark:text-white/50 mt-0.5">
-                  {item.path.title}
-                </div>
-              </Link>
-            ))}
-          </div>
+          <h2 className="pub-section-label">Recent</h2>
+          <EntryList
+            items
+            compact={arrangement === "cards" || arrangement === "index"}
+            entries={recentItems.map((item) => ({
+              key: item.id,
+              href: `${basePath}${sectionPathOf(item.pathId, item.path.slug)}/${item.slug}`,
+              title: item.publicTitle ?? item.slug,
+              intro: item.blogPostPayload?.excerpt,
+              kind: item.path.title,
+            }))}
+          />
         </section>
       )}
 
       {paths.length === 0 && recentItems.length === 0 && (
         <div className="py-16 text-center">
-          <p className="text-black/55 dark:text-white/50 text-sm">Nothing published yet.</p>
-          <p className="text-black/55 dark:text-white/50 text-xs mt-2">
+          <p className="text-(--pub-subtle) text-sm">Nothing published yet.</p>
+          <p className="text-(--pub-subtle) text-xs mt-2">
             The owner of this site hasn&apos;t published anything yet.
           </p>
         </div>
       )}
 
       {basePath ? null : (
-        <footer className="mt-24 pt-8 border-t border-black/8 dark:border-white/8 flex items-center justify-between">
-          <span className="text-xs text-black/55 dark:text-white/50">{tenant.displayName}</span>
+        <footer className="mt-24 pt-8 border-t border-(--pub-line) flex items-center justify-between">
+          <span className="text-xs text-(--pub-subtle)">{tenant.displayName}</span>
           <Link
             href="/sign-in"
-            className="text-xs text-black/55 dark:text-white/50 hover:text-black/70 dark:hover:text-white/60 transition-colors"
+            className="text-xs text-(--pub-subtle) hover:text-(--pub-soft) transition-colors"
           >
             Sign in
           </Link>

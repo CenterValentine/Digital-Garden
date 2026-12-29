@@ -1,7 +1,8 @@
 import type { Prisma } from "@/lib/database/generated/prisma";
 import type { JSONContent } from "@tiptap/core";
 import { TipTapContent } from "../TipTapContent";
-import { WayBack, type ItemPlace } from "./WayBack";
+import { Breadcrumbs } from "../Breadcrumbs";
+import type { Crumb } from "@/lib/domain/publishing/site-nav";
 import { coverStyle } from "@/lib/domain/content/cover-image";
 
 type CaseStudyItem = Prisma.PublicItemGetPayload<{
@@ -16,46 +17,46 @@ function formatDate(date: Date) {
   return date.toLocaleDateString("en-US", { year: "numeric", month: "short" });
 }
 
-export function CaseStudyRenderer({ item, place }: { item: CaseStudyItem; place: ItemPlace }) {
+export function CaseStudyRenderer({ item, crumbs }: { item: CaseStudyItem; crumbs: Crumb[] }) {
   const title = item.publicTitle ?? item.slug;
   const revision = item.publishedRevision;
   const payload = item.caseStudyPayload;
   const cover = coverStyle(payload?.coverImageUrl, payload?.coverPosition);
 
   return (
-    <article className="max-w-2xl mx-auto px-6 py-20">
-      <WayBack place={place} sectionTitle={item.path.title} />
+    <article className="max-w-2xl mx-auto px-6 py-20 pub-page">
+      <Breadcrumbs crumbs={crumbs} />
 
       {cover && (
         <div
-          className="w-full h-72 mb-10 rounded-xl overflow-hidden bg-black/5 dark:bg-white/5"
+          className="w-full h-72 mb-10 rounded-xl overflow-hidden bg-(--pub-well)"
           style={cover}
         />
       )}
 
       <header className="mb-10">
-        <span className="inline-block px-2 py-0.5 rounded-full text-[11px] bg-black/8 dark:bg-white/8 text-black/60 dark:text-white/50 border border-black/10 dark:border-white/10 uppercase tracking-wide mb-4">
+        <span className="inline-block px-2 py-0.5 rounded-full text-[11px] bg-(--pub-chip) text-(--pub-muted) border border-(--pub-line-mid) uppercase tracking-wide mb-4">
           Case Study
         </span>
 
-        <h1 className="text-4xl font-bold text-gray-900 dark:text-white leading-tight mb-4">{title}</h1>
+        <h1 className="text-4xl font-bold pub-title leading-tight mb-4">{title}</h1>
 
         {payload?.outcome && (
-          <p className="text-lg text-black/70 dark:text-white/60 leading-relaxed mb-5">{payload.outcome}</p>
+          <p className="text-lg text-(--pub-soft) leading-relaxed mb-5">{payload.outcome}</p>
         )}
 
         {/* Meta row */}
-        <div className="grid grid-cols-2 gap-4 py-5 border-t border-b border-black/8 dark:border-white/8 mt-5 mb-5">
+        <div className="grid grid-cols-2 gap-4 py-5 border-t border-b border-(--pub-line) mt-5 mb-5">
           {payload?.clientName && (
             <div>
-              <p className="text-[10px] uppercase tracking-widest text-black/45 dark:text-white/30 mb-1">Client</p>
-              <p className="text-sm text-black/75 dark:text-white/70">{payload.clientName}</p>
+              <p className="text-[10px] uppercase tracking-widest text-(--pub-faint) mb-1">Client</p>
+              <p className="text-sm text-(--pub-soft)">{payload.clientName}</p>
             </div>
           )}
           {(payload?.startedAt || payload?.completedAt) && (
             <div>
-              <p className="text-[10px] uppercase tracking-widest text-black/45 dark:text-white/30 mb-1">Timeline</p>
-              <p className="text-sm text-black/75 dark:text-white/70">
+              <p className="text-[10px] uppercase tracking-widest text-(--pub-faint) mb-1">Timeline</p>
+              <p className="text-sm text-(--pub-soft)">
                 {payload.startedAt ? formatDate(payload.startedAt) : "—"}
                 {" → "}
                 {payload.completedAt ? formatDate(payload.completedAt) : "Present"}
@@ -69,7 +70,7 @@ export function CaseStudyRenderer({ item, place }: { item: CaseStudyItem; place:
             {payload.technologies.map((tech) => (
               <span
                 key={tech}
-                className="px-2.5 py-1 rounded-md text-xs bg-indigo-500/10 text-indigo-300 border border-indigo-500/20"
+                className="px-2.5 py-1 rounded-md text-xs pub-tech bg-indigo-500/10 text-indigo-300 border border-indigo-500/20"
               >
                 {tech}
               </span>
@@ -82,7 +83,7 @@ export function CaseStudyRenderer({ item, place }: { item: CaseStudyItem; place:
             {item.publicTags.map((tag) => (
               <span
                 key={tag}
-                className="px-2 py-0.5 rounded-full text-[11px] bg-black/8 dark:bg-white/8 text-black/60 dark:text-white/50 border border-black/10 dark:border-white/10"
+                className="px-2 py-0.5 rounded-full text-[11px] bg-(--pub-chip) text-(--pub-muted) border border-(--pub-line-mid)"
               >
                 {tag}
               </span>

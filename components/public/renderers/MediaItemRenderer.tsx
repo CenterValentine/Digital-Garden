@@ -1,5 +1,6 @@
 import type { Prisma } from "@/lib/database/generated/prisma";
-import { WayBack, type ItemPlace } from "./WayBack";
+import { Breadcrumbs } from "../Breadcrumbs";
+import type { Crumb } from "@/lib/domain/publishing/site-nav";
 
 type MediaItem = Prisma.PublicItemGetPayload<{
   include: {
@@ -8,18 +9,18 @@ type MediaItem = Prisma.PublicItemGetPayload<{
   };
 }>;
 
-export function MediaItemRenderer({ item, place }: { item: MediaItem; place: ItemPlace }) {
+export function MediaItemRenderer({ item, crumbs }: { item: MediaItem; crumbs: Crumb[] }) {
   const title = item.publicTitle ?? item.slug;
   const payload = item.mediaItemPayload;
 
   return (
-    <main className="max-w-4xl mx-auto px-6 py-20">
-      <WayBack place={place} sectionTitle={item.path.title} />
+    <main className="max-w-4xl mx-auto px-6 py-20 pub-page">
+      <Breadcrumbs crumbs={crumbs} />
 
       <header className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">{title}</h1>
+        <h1 className="text-3xl font-bold pub-title mb-2">{title}</h1>
         {payload?.caption && (
-          <p className="text-black/60 dark:text-white/50 text-sm">{payload.caption}</p>
+          <p className="text-(--pub-muted) text-sm">{payload.caption}</p>
         )}
       </header>
 
@@ -36,7 +37,7 @@ export function MediaItemRenderer({ item, place }: { item: MediaItem; place: Ite
           {payload.mediaContentIds.map((id) => (
             <div
               key={id}
-              className="aspect-video rounded-lg bg-black/5 dark:bg-white/5 border border-black/8 dark:border-white/8 flex items-center justify-center text-black/35 dark:text-white/20 text-xs"
+              className="aspect-video rounded-lg bg-(--pub-well) border border-(--pub-line) flex items-center justify-center text-black/35 dark:text-white/20 text-xs"
             >
               {id.slice(0, 8)}…
             </div>
@@ -45,7 +46,7 @@ export function MediaItemRenderer({ item, place }: { item: MediaItem; place: Ite
       )}
 
       {payload?.credit && (
-        <p className="mt-4 text-xs text-black/45 dark:text-white/30">Credit: {payload.credit}</p>
+        <p className="mt-4 text-xs text-(--pub-faint)">Credit: {payload.credit}</p>
       )}
     </main>
   );

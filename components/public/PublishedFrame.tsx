@@ -5,10 +5,12 @@
  *
  * `public-route` is what hides the app's own menu bar (globals.css).
  */
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { headers } from "next/headers";
 import { normalizeHost, rendersSitePages, type ResolvedTenant } from "@/lib/domain/tenancy";
-import { showsThinkethColophon, siteOffersThemeSwitch, siteShowsCredit } from "@/lib/domain/platform/site-brand";
+import { showsThinkethColophon, siteOffersThemeSwitch, siteShowsCredit, siteTheme } from "@/lib/domain/platform/site-brand";
+import { themeCss } from "@/lib/domain/publishing/themes/css";
+import { SITE_LOGO, SiteBand } from "./band/SiteBand";
 import { readSiteLook } from "@/lib/domain/platform/site-look";
 import { siteThemeKey, siteThemeScript } from "@/lib/features/theme/site-theme";
 import { MermaidHydrate } from "./MermaidHydrate";
@@ -43,8 +45,20 @@ export async function PublishedFrame({
   const ownsTheme = !viaSubpath && site !== null && rendersSitePages(site);
   const themeKey = site && siteOffersThemeSwitch(look) ? siteThemeKey(site.tenantId) : null;
 
+  const theme = siteTheme(look);
+  const css = themeCss(theme);
+  // The personal site's pages carry their own header.
+  const band = ownsTheme || !site ? "none" : theme.band;
+
   return (
-    <div className="public-route min-h-screen bg-white text-gray-900 dark:bg-[#0a0a0a] dark:text-white">
+    <div
+      className="public-route min-h-screen"
+      data-pub-theme={theme.id}
+      data-pub-band={band}
+      data-pub-arrangement={theme.directory}
+      style={{ "--site-logo": `url(${SITE_LOGO})`, "--site-logo-ratio": "1" } as CSSProperties}
+    >
+      {css ? <style nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: css }} /> : null}
       {ownsTheme ? null : (
         <>
           {/* The browser clears the nonce attribute, so hydration sees a difference. */}
@@ -56,6 +70,14 @@ export async function PublishedFrame({
           <SiteTheme storageKey={themeKey} />
         </>
       )}
+      {site && band !== "none" ? (
+        <SiteBand
+          site={site}
+          look={look}
+          basePath={viaSubpath ? `/u/${site.slug}` : ""}
+          arrangement={band}
+        />
+      ) : null}
       {children}
       {credit ? <ThinkethColophon /> : null}
       {!ownsTheme && themeKey ? <PublicThemeToggle storageKey={themeKey} /> : null}

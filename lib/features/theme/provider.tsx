@@ -48,9 +48,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (typeof document === "undefined") return;
     const root = document.documentElement;
+    // A published page keeps the app's look off; it comes back on the way out.
+    if (root.hasAttribute(SITE_THEME_ATTRIBUTE)) return;
     if (palette === DEFAULT_PALETTE_ID) root.removeAttribute("data-palette");
     else root.setAttribute("data-palette", palette);
-  }, [palette]);
+  }, [palette, released]);
 
   return <>{children}</>;
 }

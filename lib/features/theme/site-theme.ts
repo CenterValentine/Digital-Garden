@@ -45,6 +45,8 @@ export function applySiteTheme(key: string | null): void {
   root.setAttribute("data-theme", dark ? "dark" : "light");
   root.setAttribute("data-theme-pref", choice);
   root.setAttribute(SITE_THEME_ATTRIBUTE, "");
+  // The app's chosen look belongs to whoever is signed in, not to this site.
+  root.removeAttribute("data-palette");
 }
 
 export function chooseSiteTheme(key: string, choice: SiteThemeChoice): void {
@@ -84,5 +86,6 @@ if(dark)root.classList.add("dark");else root.classList.remove("dark");
 root.setAttribute("data-theme",dark?"dark":"light");
 root.setAttribute("data-theme-pref",choice);
 root.setAttribute(${JSON.stringify(SITE_THEME_ATTRIBUTE)},"");
+root.removeAttribute("data-palette");
 }catch(_){}})(${JSON.stringify(key)});`;
 }

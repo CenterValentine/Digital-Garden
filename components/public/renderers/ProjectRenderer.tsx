@@ -1,7 +1,8 @@
 import type { Prisma } from "@/lib/database/generated/prisma";
 import type { JSONContent } from "@tiptap/core";
 import { TipTapContent } from "../TipTapContent";
-import { WayBack, type ItemPlace } from "./WayBack";
+import { Breadcrumbs } from "../Breadcrumbs";
+import type { Crumb } from "@/lib/domain/publishing/site-nav";
 import { coverStyle } from "@/lib/domain/content/cover-image";
 
 type ProjectItem = Prisma.PublicItemGetPayload<{
@@ -12,43 +13,43 @@ type ProjectItem = Prisma.PublicItemGetPayload<{
   };
 }>;
 
-export function ProjectRenderer({ item, place }: { item: ProjectItem; place: ItemPlace }) {
+export function ProjectRenderer({ item, crumbs }: { item: ProjectItem; crumbs: Crumb[] }) {
   const title = item.publicTitle ?? item.slug;
   const revision = item.publishedRevision;
   const payload = item.projectPayload;
   const cover = coverStyle(payload?.coverImageUrl, payload?.coverPosition);
 
   return (
-    <article className="max-w-2xl mx-auto px-6 py-20">
-      <WayBack place={place} sectionTitle={item.path.title} />
+    <article className="max-w-2xl mx-auto px-6 py-20 pub-page">
+      <Breadcrumbs crumbs={crumbs} />
 
       {cover && (
         <div
-          className="w-full h-72 mb-10 rounded-xl overflow-hidden bg-black/5 dark:bg-white/5"
+          className="w-full h-72 mb-10 rounded-xl overflow-hidden bg-(--pub-well)"
           style={cover}
         />
       )}
 
       <header className="mb-10">
         <div className="flex items-center gap-3 mb-4">
-          <span className="px-2 py-0.5 rounded-full text-[11px] bg-black/8 dark:bg-white/8 text-black/60 dark:text-white/50 border border-black/10 dark:border-white/10 uppercase tracking-wide">
+          <span className="px-2 py-0.5 rounded-full text-[11px] bg-(--pub-chip) text-(--pub-muted) border border-(--pub-line-mid) uppercase tracking-wide">
             Project
           </span>
           {payload?.status && payload.status !== "active" && (
-            <span className="px-2 py-0.5 rounded-full text-[11px] bg-black/5 dark:bg-white/5 text-black/45 dark:text-white/30 border border-black/10 dark:border-white/10 capitalize">
+            <span className="px-2 py-0.5 rounded-full text-[11px] bg-(--pub-well) text-(--pub-faint) border border-(--pub-line-mid) capitalize">
               {payload.status.replace(/_/g, " ")}
             </span>
           )}
         </div>
 
-        <h1 className="text-4xl font-bold text-gray-900 dark:text-white leading-tight mb-4">{title}</h1>
+        <h1 className="text-4xl font-bold pub-title leading-tight mb-4">{title}</h1>
 
         {item.publicTags.length > 0 && (
           <div className="flex flex-wrap gap-2 mb-5">
             {item.publicTags.map((tag) => (
               <span
                 key={tag}
-                className="px-2 py-0.5 rounded-full text-[11px] bg-black/8 dark:bg-white/8 text-black/60 dark:text-white/50 border border-black/10 dark:border-white/10"
+                className="px-2 py-0.5 rounded-full text-[11px] bg-(--pub-chip) text-(--pub-muted) border border-(--pub-line-mid)"
               >
                 {tag}
               </span>
@@ -61,7 +62,7 @@ export function ProjectRenderer({ item, place }: { item: ProjectItem; place: Ite
             {payload.technologies.map((tech) => (
               <span
                 key={tech}
-                className="px-2.5 py-1 rounded-md text-xs bg-indigo-500/10 text-indigo-300 border border-indigo-500/20"
+                className="px-2.5 py-1 rounded-md text-xs pub-tech bg-indigo-500/10 text-indigo-300 border border-indigo-500/20"
               >
                 {tech}
               </span>
@@ -75,7 +76,7 @@ export function ProjectRenderer({ item, place }: { item: ProjectItem; place: Ite
               href={payload.liveUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-gray-900 text-white dark:bg-white dark:text-black text-sm font-medium hover:bg-gray-900/90 dark:hover:bg-white/90 transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg pub-button bg-gray-900 text-white dark:bg-white dark:text-black text-sm font-medium hover:bg-gray-900/90 dark:hover:bg-white/90 transition-colors"
             >
               View live
             </a>
@@ -85,7 +86,7 @@ export function ProjectRenderer({ item, place }: { item: ProjectItem; place: Ite
               href={payload.repoUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-black/8 dark:bg-white/8 text-black/75 dark:text-white/70 border border-black/10 dark:border-white/10 text-sm hover:bg-black/12 dark:hover:bg-white/12 transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-(--pub-chip) text-(--pub-soft) border border-(--pub-line-mid) text-sm hover:bg-(--pub-chip) transition-colors"
             >
               Source code
             </a>

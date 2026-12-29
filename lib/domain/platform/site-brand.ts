@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { STARTING_THEMES } from "@/lib/domain/publishing/themes/starting";
+import type { PublishedTheme, ThemeId } from "@/lib/domain/publishing/themes/types";
 
 /**
  * How a published site is branded (THINKETH-REBRAND-PLAN.md R7, D1).
@@ -40,6 +42,24 @@ export function showsThinkethColophon({
 export interface SiteLook {
   credit?: boolean;
   themeSwitch?: boolean;
+  /** The starting theme its pages wear. */
+  theme?: ThemeId;
+  home?: SiteHome;
+}
+
+/**
+ * Where "home" goes on a published site. The owner's choice, never assumed to
+ * be thinketh. A section or article is kept by id, so renaming it keeps the
+ * link; if it is gone, home is the front page again.
+ */
+export interface SiteHome {
+  kind: "front" | "section" | "item" | "url";
+  id?: string;
+  url?: string;
+}
+
+export function siteTheme(look: SiteLook | undefined): PublishedTheme {
+  return STARTING_THEMES[look?.theme ?? "today"] ?? STARTING_THEMES.today;
 }
 
 /** The owner's switch for one site. Only an explicit "off" hides the credit. */

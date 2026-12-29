@@ -1,9 +1,14 @@
 /**
- * PublicPathListing — lists published items under a PublicPath.
+ * A directory page: what is in one section, and the sections inside it.
  */
 
-import Link from "next/link";
+import { prisma } from "@/lib/database/client";
 import { coverStyle } from "@/lib/domain/content/cover-image";
+import { siteTheme } from "@/lib/domain/platform/site-brand";
+import { readSiteLook } from "@/lib/domain/platform/site-look";
+import { loadCrumbs } from "@/lib/domain/publishing/site-nav";
+import { Breadcrumbs } from "../Breadcrumbs";
+import { EntryList, type Entry } from "../EntryList";
 
 interface PublicItemCard {
   id: string;
@@ -12,15 +17,16 @@ interface PublicItemCard {
   payloadType: string;
   publicTags: string[];
   firstPublishedAt: Date | null;
-  path: { slug: string; title: string };
   blogPostPayload: { excerpt: string | null; coverImageUrl: string | null } | null;
 }
 
 interface PathData {
-  id: string | null;
+  id: string;
+  ownerId: string;
+  tenantId: string | null;
+  parentId: string | null;
   title: string;
   description?: string | null;
-  slug: string;
   /** Its path on the site, parents included. */
   fullPath: string;
   items: PublicItemCard[];
@@ -34,95 +40,105 @@ interface Props {
   basePath?: string;
 }
 
-export function PublicPathListing({ publicPath, showBackLink = true, basePath = "" }: Props) {
-  const { items } = publicPath;
+const PUBLISHED = { state: "published", deletedAt: null } as const;
+
+export async function PublicPathListing({ publicPath, showBackLink = true, basePath = "" }: Props) {
+  const tenantId = publicPath.tenantId;
+  const look = tenantId ? await readSiteLook({ ownerId: publicPath.ownerId, tenantId }) : undefined;
+  const [crumbs, inside] = await Promise.all([
+    showBackLink && tenantId
+      ? loadCrumbs({ tenantId, look, sectionId: publicPath.parentId, basePath })
+      : [],
+    prisma.publicPath.findMany({
+      where: { parentId: publicPath.id, tenantId },
+      orderBy: [{ displayOrder: "asc" }, { title: "asc" }],
+      include: {
+        _count: { select: { items: { where: PUBLISHED }, children: true } },
+        items: {
+          where: PUBLISHED,
+          orderBy: { lastPublishedAt: "desc" },
+          take: 10,
+          select: {
+            id: true,
+            slug: true,
+            publicTitle: true,
+            payloadType: true,
+            publicTags: true,
+            firstPublishedAt: true,
+            blogPostPayload: { select: { excerpt: true, coverImageUrl: true } },
+          },
+        },
+      },
+    }),
+  ]);
+
+  const here = `${basePath}${publicPath.fullPath}`;
+  const entry = (item: PublicItemCard, path: string): Entry => ({
+    key: item.id,
+    href: `${path}/${item.slug}`,
+    title: item.publicTitle ?? item.slug,
+    intro: item.blogPostPayload?.excerpt,
+    kind: item.payloadType.replace(/_/g, " "),
+    date: item.firstPublishedAt,
+    tags: item.publicTags,
+    cover: coverStyle(item.blogPostPayload?.coverImageUrl),
+  });
+  const grouped = siteTheme(look).directory === "index";
 
   return (
     // Not a <main>: the root layout has one, and public pages zero its top padding.
-    <div className={`max-w-3xl mx-auto px-6 pb-20 ${showBackLink ? "pt-20" : ""}`}>
-      {showBackLink ? (
-        <Link
-          href={basePath || "/"}
-          className="inline-flex items-center gap-2 text-[11px] uppercase tracking-widest rounded-full px-4 py-2 mb-12 transition-colors font-medium"
-          style={{ background: "rgba(227,164,74,0.18)", color: "#e3a44a", border: "1px solid rgba(227,164,74,0.45)" }}
-        >
-          ← Back to the garden
-        </Link>
-      ) : null}
+    <div className={`pub-page pub-directory max-w-3xl mx-auto px-6 pb-20 ${showBackLink ? "pt-20" : ""}`}>
+      <Breadcrumbs crumbs={crumbs} />
 
       <header className="mb-12">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-3">{publicPath.title}</h1>
-        {publicPath.description && (
-          <p className="text-lg text-black/60 dark:text-white/50">{publicPath.description}</p>
-        )}
+        <h1 className="pub-title text-3xl font-bold mb-3">{publicPath.title}</h1>
+        {publicPath.description && <p className="text-lg text-(--pub-muted)">{publicPath.description}</p>}
       </header>
 
-      {items.length === 0 ? (
-        <p className="text-black/45 dark:text-white/30 text-sm">No published content yet.</p>
-      ) : (
-        <div className="space-y-6">
-          {items.map((item) => (
-            <ItemCard key={item.id} item={item} href={`${basePath}${publicPath.fullPath}/${item.slug}`} />
-          ))}
-        </div>
-      )}
+      {inside.length > 0 && !grouped ? (
+        <section className="mb-12">
+          <h2 className="pub-section-label">Sections</h2>
+          <EntryList
+            compact
+            entries={inside.map((section) => ({
+              key: section.id,
+              href: `${here}/${section.slug}`,
+              title: section.title,
+              intro: section.description,
+              count: countLabel(section._count.items, section._count.children),
+            }))}
+          />
+        </section>
+      ) : null}
+
+      {publicPath.items.length === 0 && inside.length === 0 ? (
+        <p className="text-(--pub-faint) text-sm">No published content yet.</p>
+      ) : publicPath.items.length > 0 ? (
+        <EntryList items entries={publicPath.items.map((item) => entry(item, here))} />
+      ) : null}
+
+      {grouped
+        ? inside.map((section) => (
+            <section key={section.id} className="mt-12">
+              <h2 className="pub-section-label">
+                <a href={`${here}/${section.slug}`}>{section.title}</a>
+              </h2>
+              {section.items.length > 0 ? (
+                <EntryList items entries={section.items.map((item) => entry(item, `${here}/${section.slug}`))} />
+              ) : (
+                <p className="text-(--pub-faint) text-sm">
+                  {section._count.children > 0 ? "See the sections inside." : "Nothing here yet."}
+                </p>
+              )}
+            </section>
+          ))
+        : null}
     </div>
   );
 }
 
-function ItemCard({ item, href }: { item: PublicItemCard; href: string }) {
-  const title = item.publicTitle ?? item.slug;
-  const { blogPostPayload } = item;
-  const cover = coverStyle(blogPostPayload?.coverImageUrl);
-
-  return (
-    <a
-      href={href}
-      className="group flex flex-col gap-3 rounded-xl border border-black/8 dark:border-white/8 bg-black/3 dark:bg-white/3 p-6 hover:border-black/15 dark:hover:border-white/15 hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-    >
-      {cover && (
-        <div
-          className="w-full h-40 rounded-lg overflow-hidden bg-black/5 dark:bg-white/5"
-          style={cover}
-        />
-      )}
-
-      <div>
-        <p className="text-[11px] uppercase tracking-wider text-black/45 dark:text-white/30 mb-1.5">
-          {item.payloadType.replace(/_/g, " ")}
-        </p>
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-white group-hover:text-black/90 dark:group-hover:text-white/90 leading-snug">
-          {title}
-        </h2>
-        {blogPostPayload?.excerpt && (
-          <p className="mt-1.5 text-sm text-black/60 dark:text-white/50 line-clamp-2 leading-relaxed">
-            {blogPostPayload.excerpt}
-          </p>
-        )}
-      </div>
-
-      <div className="flex items-center gap-3 flex-wrap">
-        {item.firstPublishedAt && (
-          <time
-            dateTime={item.firstPublishedAt.toISOString()}
-            className="text-xs text-black/45 dark:text-white/30"
-          >
-            {item.firstPublishedAt.toLocaleDateString("en-US", {
-              year: "numeric",
-              month: "short",
-              day: "numeric",
-            })}
-          </time>
-        )}
-        {item.publicTags.map((tag) => (
-          <span
-            key={tag}
-            className="px-2 py-0.5 rounded-full text-[11px] bg-black/8 dark:bg-white/8 text-black/55 dark:text-white/40 border border-black/8 dark:border-white/8"
-          >
-            {tag}
-          </span>
-        ))}
-      </div>
-    </a>
-  );
+/** A section that only holds sections shouldn't read as empty. */
+function countLabel(items: number, sections: number): string {
+  if (items === 0 && sections > 0) return `${sections} ${sections === 1 ? "section" : "sections"}`;
+  return String(items);
 }

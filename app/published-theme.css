@@ -1,0 +1,374 @@
+/*
+ * Published pages (PUBLISHED-THEMES-PLAN).
+ *
+ * A theme is nothing but values for the --pub-* variables below. The defaults
+ * ARE the "Today" theme; a site that picks another theme gets overrides on
+ * `.public-route` (lib/domain/publishing/themes/css.ts), and the few things a
+ * variable can't say are under [data-pub-theme] further down.
+ */
+
+/* The second selector matters: designed blocks are not themed, so inside one
+   every variable goes back to these defaults. */
+:root,
+.public-prose :is([data-block-type="accordion"], [data-block-type="bookmarkCard"], [data-block-type="ctaBanner"], [data-block-type="faqAccordion"], [data-block-type="featureList"], [data-block-type="gallery"], [data-block-type="heroImage"], [data-block-type="logoStrip"], [data-block-type="metricsStrip"], [data-block-type="newsletterSignup"], [data-block-type="personCard"], [data-block-type="postCard"], [data-block-type="pricingCard"], [data-block-type="processSteps"], [data-block-type="projectCard"], [data-block-type="recentPosts"], [data-block-type="skillBadges"], [data-block-type="socialLinks"], [data-block-type="spacer"], [data-block-type="statBlock"], [data-block-type="statsTable"], [data-block-type="tagCloud"], [data-block-type="testimonialCard"], [data-block-type="timeline"], [data-block-type="videoEmbed"]) {
+  --pub-strong: initial;
+  --pub-bg: #ffffff;
+  --pub-ink: var(--color-gray-900);
+  --pub-title: var(--color-gray-900);
+  --pub-heading: #111827;
+  --pub-body: rgba(0, 0, 0, 0.82);
+  --pub-soft: color-mix(in srgb, #000 70%, transparent);
+  --pub-muted: color-mix(in srgb, #000 60%, transparent);
+  --pub-subtle: color-mix(in srgb, #000 55%, transparent);
+  --pub-faint: color-mix(in srgb, #000 45%, transparent);
+  --pub-card: color-mix(in srgb, #000 3%, transparent);
+  --pub-card-hover: color-mix(in srgb, #000 5%, transparent);
+  --pub-well: color-mix(in srgb, #000 5%, transparent);
+  --pub-chip: color-mix(in srgb, #000 8%, transparent);
+  --pub-line: color-mix(in srgb, #000 8%, transparent);
+  --pub-line-mid: color-mix(in srgb, #000 10%, transparent);
+  --pub-line-strong: color-mix(in srgb, #000 15%, transparent);
+  --pub-link: #2563eb;
+  --pub-link-hover: #1d4ed8;
+  --pub-quote-line: rgba(0, 0, 0, 0.15);
+  --pub-quote-ink: rgba(0, 0, 0, 0.65);
+  --pub-code-bg: rgba(0, 0, 0, 0.06);
+  --pub-code-ink: rgba(0, 0, 0, 0.85);
+  --pub-pre-bg: rgba(0, 0, 0, 0.04);
+  --pub-pre-line: rgba(0, 0, 0, 0.08);
+  --pub-rule: rgba(0, 0, 0, 0.1);
+  --pub-table-line: rgba(0, 0, 0, 0.12);
+  --pub-th-bg: rgba(0, 0, 0, 0.04);
+  --pub-th-ink: #111827;
+}
+.dark,
+.dark .public-prose :is([data-block-type="accordion"], [data-block-type="bookmarkCard"], [data-block-type="ctaBanner"], [data-block-type="faqAccordion"], [data-block-type="featureList"], [data-block-type="gallery"], [data-block-type="heroImage"], [data-block-type="logoStrip"], [data-block-type="metricsStrip"], [data-block-type="newsletterSignup"], [data-block-type="personCard"], [data-block-type="postCard"], [data-block-type="pricingCard"], [data-block-type="processSteps"], [data-block-type="projectCard"], [data-block-type="recentPosts"], [data-block-type="skillBadges"], [data-block-type="socialLinks"], [data-block-type="spacer"], [data-block-type="statBlock"], [data-block-type="statsTable"], [data-block-type="tagCloud"], [data-block-type="testimonialCard"], [data-block-type="timeline"], [data-block-type="videoEmbed"]) {
+  --pub-bg: #0a0a0a;
+  --pub-ink: #ffffff;
+  --pub-title: #ffffff;
+  --pub-heading: #ffffff;
+  --pub-body: rgba(255, 255, 255, 0.82);
+  --pub-soft: color-mix(in srgb, #fff 60%, transparent);
+  --pub-muted: color-mix(in srgb, #fff 50%, transparent);
+  --pub-subtle: color-mix(in srgb, #fff 50%, transparent);
+  --pub-faint: color-mix(in srgb, #fff 30%, transparent);
+  --pub-card: color-mix(in srgb, #fff 3%, transparent);
+  --pub-card-hover: color-mix(in srgb, #fff 5%, transparent);
+  --pub-well: color-mix(in srgb, #fff 5%, transparent);
+  --pub-chip: color-mix(in srgb, #fff 8%, transparent);
+  --pub-line: color-mix(in srgb, #fff 8%, transparent);
+  --pub-line-mid: color-mix(in srgb, #fff 10%, transparent);
+  --pub-line-strong: color-mix(in srgb, #fff 15%, transparent);
+  --pub-link: rgba(147, 197, 253, 0.9);
+  --pub-link-hover: rgba(147, 197, 253, 1);
+  --pub-quote-line: rgba(255, 255, 255, 0.15);
+  --pub-quote-ink: rgba(255, 255, 255, 0.55);
+  --pub-code-bg: rgba(255, 255, 255, 0.06);
+  --pub-code-ink: rgba(255, 255, 255, 0.9);
+  --pub-pre-bg: rgba(255, 255, 255, 0.05);
+  --pub-pre-line: rgba(255, 255, 255, 0.08);
+  --pub-rule: rgba(255, 255, 255, 0.1);
+  --pub-table-line: rgba(255, 255, 255, 0.1);
+  --pub-th-bg: rgba(255, 255, 255, 0.04);
+  --pub-th-ink: #ffffff;
+}
+
+.public-route {
+  background-color: var(--pub-bg);
+  color: var(--pub-ink);
+  font-family: var(--pub-font-body, inherit);
+}
+.pub-title {
+  color: var(--pub-title);
+  font-family: var(--pub-font-heading, inherit);
+}
+
+/* …and keep the fonts they use today. */
+.public-route[data-pub-theme]:not([data-pub-theme="today"]) .public-prose :is([data-block-type="accordion"], [data-block-type="bookmarkCard"], [data-block-type="ctaBanner"], [data-block-type="faqAccordion"], [data-block-type="featureList"], [data-block-type="gallery"], [data-block-type="heroImage"], [data-block-type="logoStrip"], [data-block-type="metricsStrip"], [data-block-type="newsletterSignup"], [data-block-type="personCard"], [data-block-type="postCard"], [data-block-type="pricingCard"], [data-block-type="processSteps"], [data-block-type="projectCard"], [data-block-type="recentPosts"], [data-block-type="skillBadges"], [data-block-type="socialLinks"], [data-block-type="spacer"], [data-block-type="statBlock"], [data-block-type="statsTable"], [data-block-type="tagCloud"], [data-block-type="testimonialCard"], [data-block-type="timeline"], [data-block-type="videoEmbed"]),
+.public-route[data-pub-theme]:not([data-pub-theme="today"]) .public-prose :is([data-block-type="accordion"], [data-block-type="bookmarkCard"], [data-block-type="ctaBanner"], [data-block-type="faqAccordion"], [data-block-type="featureList"], [data-block-type="gallery"], [data-block-type="heroImage"], [data-block-type="logoStrip"], [data-block-type="metricsStrip"], [data-block-type="newsletterSignup"], [data-block-type="personCard"], [data-block-type="postCard"], [data-block-type="pricingCard"], [data-block-type="processSteps"], [data-block-type="projectCard"], [data-block-type="recentPosts"], [data-block-type="skillBadges"], [data-block-type="socialLinks"], [data-block-type="spacer"], [data-block-type="statBlock"], [data-block-type="statsTable"], [data-block-type="tagCloud"], [data-block-type="testimonialCard"], [data-block-type="timeline"], [data-block-type="videoEmbed"]) :is(h1, h2, h3, h4) {
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ── Top band ─────────────────────────────────────────────────────────── */
+.pub-band {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--pub-line);
+  font-size: 0.875rem;
+}
+.pub-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  font-family: var(--pub-font-heading, inherit);
+  font-weight: 600;
+  color: var(--pub-title);
+}
+.pub-home img { width: 28px; height: 28px; flex: none; }
+.pub-home span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pub-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.25rem; }
+.pub-links a {
+  color: var(--pub-muted);
+  padding: 0.25rem 0;
+  border-bottom: 2px solid transparent;
+  transition: color 200ms, border-color 200ms;
+}
+.pub-links a:hover { color: var(--pub-title); }
+.pub-links a[aria-current] { color: var(--pub-title); border-bottom-color: var(--pub-link); }
+.pub-band a:focus-visible,
+.pub-menu summary:focus-visible { outline: 2px solid var(--pub-link); outline-offset: 3px; }
+
+.pub-menu { display: none; position: relative; }
+.pub-menu summary {
+  cursor: pointer;
+  list-style: none;
+  border: 1px solid var(--pub-line-strong);
+  border-radius: 8px;
+  padding: 0.35rem 0.75rem;
+  color: var(--pub-title);
+}
+.pub-menu summary::-webkit-details-marker { display: none; }
+.pub-menu .pub-links {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.5rem);
+  z-index: 40;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 12rem;
+  padding: 0.5rem 0.9rem;
+  background: var(--pub-bg);
+  border: 1px solid var(--pub-line-strong);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+}
+@media (max-width: 640px) {
+  .pub-band > .pub-links { display: none; }
+  .pub-menu { display: block; }
+}
+/* One or two short links always fit. */
+@media (max-width: 640px) {
+  .pub-band[data-few] > .pub-links { display: flex; }
+  .pub-band[data-few] .pub-menu { display: none; }
+}
+
+.pub-band--masthead {
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 2.5rem;
+  text-align: center;
+}
+.pub-band--masthead .pub-home { flex-direction: column; font-size: 1.875rem; font-weight: 500; }
+.pub-band--masthead .pub-home img { width: 52px; height: 52px; }
+.pub-band--masthead .pub-home span { white-space: normal; }
+.pub-band--masthead > .pub-links { justify-content: center; }
+
+.pub-band-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: color-mix(in srgb, var(--pub-bg) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--pub-line);
+}
+.pub-band-bar .pub-band { border-bottom: 0; padding-block: 0.75rem; }
+/* The masthead already says the site's name in large type. */
+.public-route[data-pub-band="masthead"] .pub-front-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ── Breadcrumbs ──────────────────────────────────────────────────────── */
+.pub-crumbs {
+  margin-bottom: 2rem;
+  font-size: 0.75rem;
+  color: var(--pub-faint);
+}
+.pub-crumbs ol { display: flex; flex-wrap: wrap; row-gap: 0.25rem; }
+.pub-crumbs li + li::before { content: "/"; margin: 0 0.375rem; }
+.pub-crumbs a { transition: color 150ms; }
+.pub-crumbs a:hover { color: var(--pub-muted); }
+
+/* ── Entries: one list for the front page and directory pages ─────────── */
+.pub-list { display: flex; flex-direction: column; gap: 1.5rem; }
+.pub-list--compact { gap: 0.75rem; }
+.pub-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  border: 1px solid var(--pub-line);
+  border-radius: var(--pub-radius, 0.75rem);
+  background: var(--pub-card);
+  transition: background-color 200ms, border-color 200ms, transform 200ms;
+}
+.pub-entry:hover { background: var(--pub-card-hover); border-color: var(--pub-line-strong); }
+.pub-entry:focus-visible { outline: 2px solid var(--pub-link); outline-offset: 2px; }
+.pub-entry--compact { gap: 0.25rem; padding: 1rem 1.25rem; }
+.pub-entry--counted { flex-direction: row; align-items: center; justify-content: space-between; gap: 1rem; }
+.pub-entry-cover {
+  height: 10rem;
+  width: 100%;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background-color: var(--pub-well);
+}
+.pub-entry-kind {
+  margin-bottom: 0.375rem;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--pub-faint);
+}
+.pub-entry-title {
+  font-family: var(--pub-font-heading, inherit);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.375;
+  color: var(--pub-title);
+}
+.pub-entry--compact .pub-entry-title { font-size: 0.875rem; font-weight: 500; line-height: 1.5; }
+.pub-entry--counted .pub-entry-title { font-size: 1rem; }
+.pub-entry-intro {
+  margin-top: 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--pub-muted);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.pub-entry--compact .pub-entry-intro { margin-top: 0; font-size: 0.75rem; color: var(--pub-subtle); -webkit-line-clamp: 1; }
+.pub-entry--counted .pub-entry-intro { margin-top: 0.125rem; font-size: 0.875rem; }
+.pub-entry-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.75rem;
+  color: var(--pub-faint);
+}
+.pub-entry-count { font-size: 0.875rem; color: var(--pub-subtle); font-variant-numeric: tabular-nums; }
+.pub-tag {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 11px;
+  background: var(--pub-chip);
+  border: 1px solid var(--pub-line);
+  color: var(--pub-muted);
+}
+
+/* List: title and date on one line. */
+[data-pub-arrangement="list"] .pub-list { gap: 0; }
+[data-pub-arrangement="list"] .pub-entry:not(.pub-entry--counted) {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 0.5rem;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: transparent;
+}
+[data-pub-arrangement="list"] .pub-entry:hover { background: var(--pub-card-hover); }
+[data-pub-arrangement="list"] .pub-entry:not(.pub-entry--counted) :is(.pub-entry-cover, .pub-entry-intro, .pub-entry-kind, .pub-tag) { display: none; }
+[data-pub-arrangement="list"] .pub-entry:not(.pub-entry--counted) .pub-entry-meta { flex: none; flex-wrap: nowrap; }
+
+/* Magazine: the first article large, the rest in two columns. */
+@media (min-width: 640px) {
+  [data-pub-arrangement="magazine"] .pub-list--items { display: grid; grid-template-columns: 1fr 1fr; }
+  [data-pub-arrangement="magazine"] .pub-list--items > :first-child { grid-column: 1 / -1; }
+}
+[data-pub-arrangement="magazine"] .pub-list--items > :first-child { padding: 2rem; }
+[data-pub-arrangement="magazine"] .pub-list--items > :first-child .pub-entry-cover { height: 18rem; }
+[data-pub-arrangement="magazine"] .pub-list--items > :first-child .pub-entry-title { font-size: 1.75rem; }
+[data-pub-arrangement="magazine"] .pub-list--items > :first-child .pub-entry-intro { -webkit-line-clamp: 4; }
+
+.pub-section-label {
+  margin-bottom: 1.5rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--pub-subtle);
+}
+
+.public-route:not([data-pub-band="none"]) .pub-page { padding-top: 2.5rem; }
+/* Magazine's two columns need more room than a column of text. */
+.public-route[data-pub-arrangement="magazine"] .pub-directory { max-width: 60rem; }
+/* Project chips and buttons keep their own colors only in "today". */
+.public-route[data-pub-theme]:not([data-pub-theme="today"]) .pub-tech {
+  background: var(--pub-chip);
+  color: var(--pub-link);
+  border-color: var(--pub-line);
+}
+.public-route[data-pub-theme]:not([data-pub-theme="today"]) .pub-button {
+  background: var(--pub-title);
+  color: var(--pub-bg);
+}
+
+/* ── What a variable can't say: the starting themes' ornaments ────────── */
+.public-route:not([data-pub-theme="today"])[data-pub-theme] .public-prose .callout {
+  margin: 1.5em 0;
+  padding: 0.9em 1.1em;
+  border: 1px solid var(--pub-line);
+  border-left: 3px solid var(--pub-link);
+  border-radius: 8px;
+  background: var(--pub-card);
+}
+.public-route:not([data-pub-theme="today"])[data-pub-theme] .public-prose .callout-title { font-weight: 600; color: var(--pub-title); }
+.public-route:not([data-pub-theme="today"])[data-pub-theme] .public-prose .callout-content > :first-child { margin-top: 0.25em; }
+.public-route:not([data-pub-theme="today"])[data-pub-theme] .public-prose .callout-content > :last-child { margin-bottom: 0; }
+.public-route:is([data-pub-theme="classic"], [data-pub-theme="thinketh"]) .public-prose .callout-warning { border-left-color: #d97706; }
+.public-route:is([data-pub-theme="classic"], [data-pub-theme="thinketh"]) .public-prose .callout-danger { border-left-color: #dc2626; }
+.public-route[data-pub-theme="growth-rings"] .public-prose .callout-warning { border-left-color: #b45309; }
+.public-route[data-pub-theme="growth-rings"] .public-prose .callout-danger { border-left-color: #b91c1c; }
+
+/* Growth Rings: rings behind the page's corners, and between its parts. */
+.public-route[data-pub-theme="growth-rings"] {
+  --pub-radius: 1.25rem;
+  background-image:
+    repeating-radial-gradient(circle at 100% 0, transparent 0 26px, color-mix(in srgb, var(--pub-link) 11%, transparent) 26px 27px),
+    repeating-radial-gradient(circle at 0 100%, transparent 0 34px, color-mix(in srgb, var(--pub-link) 8%, transparent) 34px 35px);
+  background-size: 26rem 26rem, 30rem 30rem;
+  background-position: top right, bottom left;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+@media (max-width: 640px) {
+  /* No sides on a phone: the art stays at the top, and fainter. */
+  .public-route[data-pub-theme="growth-rings"] { background-size: 11rem 11rem, 0 0; }
+}
+.public-route[data-pub-theme="growth-rings"] .public-prose hr {
+  border: 0;
+  height: 30px;
+  margin: 2.5em auto;
+  background: repeating-radial-gradient(circle, transparent 0 4px, var(--pub-link) 4px 5px);
+  width: 30px;
+  border-radius: 999px;
+  opacity: 0.7;
+  transition: transform 400ms ease;
+}
+.public-route[data-pub-theme="growth-rings"] .public-prose hr:hover { transform: rotate(90deg) scale(1.15); }
+.public-route[data-pub-theme="growth-rings"] .pub-entry:hover { transform: translateY(-2px); }
+.public-route[data-pub-theme="growth-rings"] .pub-title,
+.public-route[data-pub-theme="growth-rings"] .pub-entry-title { font-weight: 600; letter-spacing: -0.01em; }
+
+/* Motion: a visitor who asks for less gets none, whatever a theme does. */
+@media (prefers-reduced-motion: reduce) {
+  .public-route[data-pub-theme] *,
+  .public-route[data-pub-theme] *::before,
+  .public-route[data-pub-theme] *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

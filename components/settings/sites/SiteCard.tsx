@@ -25,6 +25,7 @@ import { absoluteAddress, displayAddress } from "@/extensions/publishing/lib/cli
 import { HostManagement } from "./HostManagement";
 import { SiteCrawlerSettings } from "./SiteCrawlerSettings";
 import { SiteCreditSetting, SiteThemeSwitchSetting } from "./SiteLookSettings";
+import { SiteHomeSetting, SiteThemePicker } from "./SiteThemeSettings";
 import type { SiteRow } from "./types";
 
 interface SiteCardProps {
@@ -171,6 +172,8 @@ export function SiteCard({ site, isMain, platformDomain, onChanged }: SiteCardPr
       <div className="divide-y divide-(--edge)/35">
         {section("domain", "Your own domain", <HostManagement tenantId={site.id} />)}
         {section("crawlers", "Search & AI", <SiteCrawlerSettings tenantId={site.id} />)}
+        <SiteThemePicker tenantId={site.id} />
+        {!rendersSitePages(site) && <SiteHomeSetting tenantId={site.id} />}
         {/* The personal site's own header already has a Day/Night button. */}
         {!rendersSitePages(site) && <SiteThemeSwitchSetting tenantId={site.id} />}
         {platformDomain && <SiteCreditSetting tenantId={site.id} />}
