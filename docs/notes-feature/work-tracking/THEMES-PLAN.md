@@ -107,6 +107,8 @@ The ban starts in each region when that region's migration PR lands: a list of m
 ### Step 3: Region migrations (default census rules)
 
 - One region per PR, largest first (`components/content` has 1,277 `dark:` uses). Codemod the mechanical pairs; decide the ambiguous ones per site and show them in the diff. Turn on the lint ban for that region.
+- Done: IDE chrome (3a-3d, #394). Done: settings pages (3e-1): solid sidebar headings, the mechanical pass over 46 files, hand fixes for tinted chips and fill buttons, Browser Bookmarks' inactive sections as real disabled fieldsets. Under Thinketh the settings must-fix list went from 299 to about 51.
+- Next regions, in the order the audit points: the global **placeholder role** (own PR on `main`); a Classic `census:raise` that fixes `on-gold` (`#465E73` is 2.99:1 on Classic's gold) and drops the gate's Classic exemption for ramp fills; the **site-pages composer** (dark-designed: its text and backgrounds change together); the remaining settings groups the tool can't decide (about 140); the editor body (link, callouts, code blocks); the app shell and top bar; AI chat.
 
 ### Step 4: Thinketh palettes
 
@@ -114,7 +116,8 @@ The ban starts in each region when that region's migration PR lands: a list of m
 - Done: Settings → Appearance → Look: a family choice (Classic, Thinketh) and, for Thinketh, an accent choice. Opt-in; the default stays Classic.
 - Done: the census palette axis (see Regression process → Auditing another look).
 - Next: a **block gallery** census state. The census note holds only basic editor content (headings, lists, a table, a link, inline and block code, a quote, a divider, callouts); the custom blocks (section header, card panel, tabs, columns, pull quote, the input blocks, stopwatch, habit tracker, Excalidraw, Mermaid, note window, and so on) are not measured under any look. Add a second fixture note with one of each, so the first audit is the whole picture. It is a new state, so it rebaselines.
-- Next: run the audit under Thinketh, migrate what it finds (each PR re-audits), and when it reads clean make Thinketh the default for new accounts (stamped at account creation, see BACKLOG). Existing users get a one-time "try the new look" prompt.
+- Done: the first Thinketh audit (Brass, 60 screens, light and dark): 540 must-fix, 324 of them product UI. 299 were on settings pages (one color pair, the dark sidebar headings, was 165 of them); 216 are on `/design-system`, which is a decision for the owner (product page or developer showcase).
+- Next: re-audit after each region PR, migrate what remains, and when it reads clean make Thinketh the default for new accounts (stamped at account creation, see BACKLOG). Existing users get a one-time "try the new look" prompt.
 
 ### Later
 
