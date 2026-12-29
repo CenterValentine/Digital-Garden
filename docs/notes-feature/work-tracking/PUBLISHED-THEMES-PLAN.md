@@ -263,10 +263,12 @@ New permission: **Site themes**. It is separate because it changes a public site
 |---|---|
 | `garden_theme_read` | The site's theme, saved themes, the contract, page sizes, current warnings, and the site's own parts: logo, name, links and sections |
 | `garden_theme_create` | Makes a new theme from a copy. The theme to copy is required, and so is a new name |
-| `garden_theme_write` | Changes a theme by saving a draft. Returns warnings and anything removed |
+| `garden_theme_write` | Changes or completely rewrites a theme, as a draft. Returns warnings, anything removed, and the preview link |
 | `garden_theme_image` | Adds a logo (light or dark) or background image to the draft: SVG text, image data up to 2 MB, a web address the server downloads, or a file already in the garden |
-| `garden_theme_preview` | Screenshots of the draft: a real article, a directory page and the front page, on desktop, tablet and phone. Light and dark sit side by side in one image, so a full look is nine images, not eighteen. Any one can be asked for alone at full size, or beside the live theme to see what changed |
+| `garden_theme_preview` | The preview link, and screenshots of the draft: a real article, a directory page and the front page, on desktop, tablet and phone. Light and dark sit side by side in one image, so a full look is nine images, not eighteen. Any one can be asked for alone at full size, or beside the live theme to see what changed |
 | `garden_theme_publish` | Makes the draft live |
+
+**Writing works three ways.** Name only the parts to change and the rest stays; send a whole theme to replace everything, including its CSS and top band; or replace exact text inside the CSS or HTML, so a small fix doesn't resend all of it. Every way needs the version the AI last read, and is refused if the owner has changed the draft since. The live theme is never touched until Publish.
 
 **Copying is for new designs, not for versions.** AIs tend to save "Theme v2" or "backup" copies before a change. The tool says that versions are kept automatically, and the server refuses a copy whose name only adds a version word, a number or a date to the original's name, pointing to `garden_theme_write` instead. Writing to a starting theme is refused too, pointing to `garden_theme_create`.
 
@@ -278,6 +280,23 @@ New permission: **Site themes**. It is separate because it changes a public site
 - **Every publish is saved as a version**, and the owner can undo it with one click. The owner sees that an AI made the change.
 - **If screenshots aren't available,** the AI can still save a draft, and the owner applies it from the Design dialog.
 - **Production screenshots need a service switched on:** the home-server browser or the Vercel Sandbox option that Live Demos uses. Check which is on before phase 5. The sandbox costs money.
+
+### Preview links
+
+The owner and the AI look at the same draft through the same link: `thinketh.is/preview/<private code>/field-guide`.
+
+- **It shows the real site** with the draft theme and draft logo. Links stay inside the preview, so the whole site can be walked through. It is live HTML, so hover effects, motion and phone layouts can be tried, which screenshots can't show.
+- **It follows the draft.** Refreshing shows the latest save, and one link lasts through a whole round of changes.
+- **It shows only what is already published**, in the new design. Draft articles are never revealed.
+- **Anyone with the link can open it**, so the owner can ask for an opinion, and an AI with a browser needs no sign-in. The code can't be guessed. It lasts 7 days, renewed by each change, and the owner can switch it off.
+- **Search engines are told to ignore it**, and other sites are never told its address.
+- **A small label says "Preview, not live yet"** and names the theme. A theme can't restyle or hide it.
+- **The draft is cleaned first**, exactly like a live theme, so a preview is as safe as the real page.
+- **It works before a site's own address does**, because it always uses thinketh.is.
+
+Opening the link doesn't count as the look an AI must take before publishing, because the server can't tell what was seen. Only the screenshots count. If those aren't available, the owner opens the link and publishes.
+
+Nothing like this exists for published pages today. The database has an unused table for previewing single articles, which doesn't fit a whole site. Live Demos has private draft links, whose code format can be reused.
 
 ## 9. Fixes first (shipped in #403)
 
@@ -310,7 +329,7 @@ New permission: **Site themes**. It is separate because it changes a public site
 - It also helps AI: search results can show the description instead of reading the whole note, which costs less.
 - **Tags:** published tags exist in the database, but nothing in the app sets them. None of the 84 published items has any, while 2 of the 83 live notes have ordinary tags. The Publish dialog will show the note's own tags and let the owner choose which are public. Tags are never made public automatically.
 
-**Phase 3: Design dialog.** Opens from a site's ⋯ menu, preview left and controls right. The preview switches between an article, a directory page and the front page, and between before and after. Pick, adjust, see warnings, apply, undo. Includes background layers, images, the logo, and the order of the links.
+**Phase 3: Design dialog.** Opens from a site's ⋯ menu, preview left and controls right. The preview switches between an article, a directory page and the front page, and between before and after. **Open full preview** opens the preview link, and **Copy preview link** shares it. Pick, adjust, see warnings, apply, undo. Includes background layers, images, the logo, and the order of the links.
 
 **Phase 4: designed CSS and HTML.** Extra CSS, the author's own top band, moving art and HTML backgrounds. The policy in fix 3 must be enforcing by then, and the cleaner gets the same attack check as articles.
 
@@ -321,7 +340,7 @@ New permission: **Site themes**. It is separate because it changes a public site
 Two migrations, both run by the owner:
 
 - **Phase 2:** a description on `ContentNode`, so any kind of item can have one.
-- **Phase 3:** saved themes and their versions, following Live Demos' saved releases, the active version on each site, and the site's logo and links.
+- **Phase 3:** saved themes and their versions, preview links, following Live Demos' saved releases, the active version on each site, and the site's logo and links.
 
 Phase 1 needs none: the chosen starting theme and the Home setting fit in the per-site appearance setting that holds the credit switch and the light/dark switch.
 
@@ -333,6 +352,8 @@ Phase 1 needs none: the chosen starting theme and the Home setting fit in the pe
 | Live Demos `lib/preflight.ts` | The shape of warnings |
 | Live Demos `server/render.ts` | Screenshots |
 | Live Demos releases | Versions and undo |
+| Live Demos `lib/token.ts` | Preview link codes |
+| The `basePath` that `/u/` sites use | Keeping links inside a preview |
 | `lib/domain/mcp/tools/demos.ts` | Tool structure, refusing to overwrite a newer edit |
 | `lib/domain/ai/image/` | Generated backgrounds |
 | Live Demos' separate domain | Interactive HTML, later |
