@@ -196,8 +196,8 @@ export default function SitesSettingsPage() {
           primary site.
         </p>
         {platformDomain && (
-          <div className="mt-4 rounded-md border border-sky-500/30 bg-sky-500/5 p-3 text-xs text-sky-900/80 dark:text-sky-100/80">
-            <div className="text-sky-800 dark:text-sky-200">
+          <div className="mt-4 rounded-md border border-sky-500/30 bg-sky-500/5 p-3 text-xs text-ink-accent">
+            <div className="text-ink-accent">
               Every site is reachable at{" "}
               <code className="font-mono">your-slug.{platformDomain}</code>{" "}
               automatically. Want to use a domain you already own (e.g.{" "}
@@ -224,7 +224,7 @@ export default function SitesSettingsPage() {
             <input
               id="site-name"
               type="text"
-              className="w-full rounded-md border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 px-3 py-2 text-sm"
+              className="w-full rounded-md border border-black/10 dark:border-white/10 bg-wash-1 px-3 py-2 text-sm"
               placeholder="My second garden"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
@@ -238,7 +238,7 @@ export default function SitesSettingsPage() {
             <input
               id="site-slug"
               type="text"
-              className="w-full rounded-md border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 px-3 py-2 text-sm font-mono"
+              className="w-full rounded-md border border-black/10 dark:border-white/10 bg-wash-1 px-3 py-2 text-sm font-mono"
               placeholder="my-second-garden"
               value={newSlug}
               onChange={(e) => setNewSlug(e.target.value)}
@@ -281,7 +281,7 @@ export default function SitesSettingsPage() {
                       <div className="flex items-center gap-2">
                         <input
                           type="text"
-                          className="flex-1 rounded-md border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 px-2 py-1 text-sm"
+                          className="flex-1 rounded-md border border-black/10 dark:border-white/10 bg-wash-1 px-2 py-1 text-sm"
                           value={editingName}
                           onChange={(e) => setEditingName(e.target.value)}
                           autoFocus
@@ -296,7 +296,7 @@ export default function SitesSettingsPage() {
                         <button
                           type="button"
                           onClick={() => void handleRename(site.id)}
-                          className="text-emerald-400 hover:text-emerald-300"
+                          className="text-ink-accent hover:text-emerald-300"
                           aria-label="Save"
                         >
                           <Check className="h-4 w-4" />
@@ -307,7 +307,7 @@ export default function SitesSettingsPage() {
                             setEditingId(null);
                             setEditingName("");
                           }}
-                          className="text-black/40 dark:text-white/40 hover:text-black/60 dark:hover:text-white/60"
+                          className="text-ink hover:text-ink"
                           aria-label="Cancel"
                         >
                           <X className="h-4 w-4" />
@@ -323,7 +323,7 @@ export default function SitesSettingsPage() {
                             </span>
                           )}
                           {site.isPersonal && !isPrimary && (
-                            <span className="inline-flex items-center rounded-full bg-black/5 dark:bg-white/5 text-black/40 dark:text-white/40 text-xs px-2 py-0.5">
+                            <span className="inline-flex items-center rounded-full bg-wash-1 text-ink text-xs px-2 py-0.5">
                               Personal
                             </span>
                           )}
@@ -332,7 +332,7 @@ export default function SitesSettingsPage() {
                           {site.slug}
                         </div>
                         {platformDomain && (
-                          <div className="text-[11px] text-black/30 dark:text-white/30 font-mono mt-1">
+                          <div className="text-[11px] text-ink font-mono mt-1">
                             {site.slug}.{platformDomain}
                           </div>
                         )}
@@ -348,7 +348,7 @@ export default function SitesSettingsPage() {
                             hostsExpandedId === site.id ? null : site.id,
                           )
                         }
-                        className="text-xs text-black/60 dark:text-white/60 hover:text-black/90 dark:hover:text-white/90 px-2 py-1 rounded hover:bg-black/5 dark:hover:bg-white/5 flex items-center gap-1"
+                        className="text-xs text-ink hover:text-ink px-2 py-1 rounded hover:bg-wash-1 flex items-center gap-1"
                       >
                         {hostsExpandedId === site.id ? (
                           <ChevronDown className="h-3 w-3" />
@@ -364,7 +364,7 @@ export default function SitesSettingsPage() {
                             crawlersExpandedId === site.id ? null : site.id,
                           )
                         }
-                        className="text-xs text-black/60 dark:text-white/60 hover:text-black/90 dark:hover:text-white/90 px-2 py-1 rounded hover:bg-black/5 dark:hover:bg-white/5 flex items-center gap-1"
+                        className="text-xs text-ink hover:text-ink px-2 py-1 rounded hover:bg-wash-1 flex items-center gap-1"
                       >
                         {crawlersExpandedId === site.id ? (
                           <ChevronDown className="h-3 w-3" />
@@ -377,7 +377,7 @@ export default function SitesSettingsPage() {
                         <button
                           type="button"
                           onClick={() => void handleSetPrimary(site.id)}
-                          className="text-xs text-black/60 dark:text-white/60 hover:text-black/90 dark:hover:text-white/90 px-2 py-1 rounded hover:bg-black/5 dark:hover:bg-white/5"
+                          className="text-xs text-ink hover:text-ink px-2 py-1 rounded hover:bg-wash-1"
                         >
                           Set as primary
                         </button>
@@ -388,7 +388,7 @@ export default function SitesSettingsPage() {
                           setEditingId(site.id);
                           setEditingName(site.displayName);
                         }}
-                        className="text-black/40 dark:text-white/40 hover:text-black/70 dark:hover:text-white/70"
+                        className="text-ink hover:text-ink"
                         aria-label="Rename"
                       >
                         <Pencil className="h-4 w-4" />
@@ -397,7 +397,7 @@ export default function SitesSettingsPage() {
                         <button
                           type="button"
                           onClick={() => void handleDelete(site)}
-                          className="text-black/40 dark:text-white/40 hover:text-rose-400"
+                          className="text-ink hover:text-rose-400"
                           aria-label="Delete"
                           title="Delete site (must have no items, paths, or hosts)"
                         >

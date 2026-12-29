@@ -94,14 +94,14 @@ export default function APIKeysSettingsPage() {
                   Created {key.createdAt.toLocaleDateString()} • Last used{" "}
                   {key.lastUsedAt.toLocaleDateString()}
                 </div>
-                <div className="text-xs text-gray-500 dark:text-gray-400 mt-1 font-mono">
+                <div className="text-xs text-ink-muted mt-1 font-mono">
                   {key.maskedKey}
                 </div>
               </div>
               <div className="flex gap-2">
                 <button
                   onClick={() => handleCopyKey(key.id)}
-                  className="p-2 hover:bg-black/[0.03] dark:bg-white/5 rounded transition-colors"
+                  className="p-2 hover:bg-wash-1 dark:bg-white/5 rounded transition-colors"
                   title="Copy key"
                 >
                   <svg
@@ -121,7 +121,7 @@ export default function APIKeysSettingsPage() {
                 </button>
                 <button
                   onClick={() => handleDeleteKey(key.id)}
-                  className="p-2 hover:bg-red-500/10 text-red-400 rounded transition-colors"
+                  className="p-2 hover:bg-red-500/10 text-destructive rounded transition-colors"
                   title="Delete key"
                 >
                   <svg
@@ -147,7 +147,7 @@ export default function APIKeysSettingsPage() {
 
         <button
           onClick={() => setShowGenerateDialog(true)}
-          className="mt-4 px-4 py-2 text-sm rounded-lg bg-primary-fill hover:bg-primary-fill/90 transition-colors font-medium"
+          className="mt-4 px-4 py-2 text-sm rounded-lg bg-primary-fill text-primary-foreground hover:bg-primary-fill/90 transition-colors font-medium"
         >
           + Generate New API Key
         </button>
@@ -171,13 +171,13 @@ export default function APIKeysSettingsPage() {
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="text-blue-400 flex-shrink-0 mt-0.5"
+            className="text-blue-700 dark:text-blue-200 flex-shrink-0 mt-0.5"
           >
             <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
             <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
           </svg>
           <div>
-            <h4 className="text-sm font-semibold text-blue-400">API Documentation</h4>
+            <h4 className="text-sm font-semibold text-ink">API Documentation</h4>
             <p className="text-sm text-gray-700 dark:text-gray-300 mt-1">
               Learn how to use the API in our{" "}
               <Link
@@ -217,14 +217,14 @@ export default function APIKeysSettingsPage() {
                   placeholder="Key name (e.g., 'My Automation Script')"
                   value={keyName}
                   onChange={(e) => setKeyName(e.target.value)}
-                  className="w-full px-4 py-2 bg-black/20 border border-black/10 dark:border-white/10 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-primary"
+                  className="w-full px-4 py-2 bg-wash-2 border border-black/10 dark:border-white/10 rounded-lg text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary"
                 />
 
                 <div className="flex gap-2 mt-4">
                   <button
                     onClick={handleGenerateKey}
                     disabled={!keyName}
-                    className="flex-1 px-4 py-2 text-sm rounded-lg bg-primary-fill hover:bg-primary-fill/90 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex-1 px-4 py-2 text-sm rounded-lg bg-primary-fill text-primary-foreground hover:bg-primary-fill/90 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Generate Key
                   </button>
@@ -233,7 +233,7 @@ export default function APIKeysSettingsPage() {
                       setShowGenerateDialog(false);
                       setKeyName("");
                     }}
-                    className="px-4 py-2 text-sm rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/[0.03] dark:bg-white/5 transition-colors"
+                    className="px-4 py-2 text-sm rounded-lg border border-black/10 dark:border-white/10 hover:bg-wash-1 dark:bg-white/5 transition-colors"
                   >
                     Cancel
                   </button>
@@ -277,7 +277,7 @@ export default function APIKeysSettingsPage() {
 
                     <button
                       onClick={() => handleCopyToClipboard(generatedKey)}
-                      className="mt-3 w-full px-4 py-2 text-sm rounded-lg bg-primary-fill hover:bg-primary-fill/90 transition-colors font-medium flex items-center justify-center gap-2"
+                      className="mt-3 w-full px-4 py-2 text-sm rounded-lg bg-primary-fill text-primary-foreground hover:bg-primary-fill/90 transition-colors font-medium flex items-center justify-center gap-2"
                     >
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
@@ -302,7 +302,7 @@ export default function APIKeysSettingsPage() {
                         setKeyName("");
                         setGeneratedKey("");
                       }}
-                      className="mt-2 w-full px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-white transition-colors"
+                      className="mt-2 w-full px-4 py-2 text-sm text-ink-muted hover:text-white transition-colors"
                     >
                       Done
                     </button>

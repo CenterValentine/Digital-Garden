@@ -31,8 +31,8 @@ export function SavedIndicator({
       className={cn(
         "inline-flex items-center gap-1.5 text-xs font-medium",
         status === "saving" && "text-muted-foreground",
-        status === "saved" && "text-emerald-600 dark:text-emerald-400",
-        status === "error" && "text-red-600 dark:text-red-400",
+        status === "saved" && "text-ink-accent",
+        status === "error" && "text-destructive",
         className
       )}
     >

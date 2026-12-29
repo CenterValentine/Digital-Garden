@@ -80,18 +80,18 @@ export default function StudioSettingsDialog() {
   return (
     <div className="space-y-8">
       <div className="flex items-start gap-3">
-        <LampDesk className="mt-0.5 h-5 w-5 shrink-0 text-gold-primary" />
+        <LampDesk className="mt-0.5 h-5 w-5 shrink-0 text-ink-brand" />
         <div className="space-y-1">
-          <p className="text-sm text-gray-600 dark:text-gray-400">
+          <p className="text-sm text-ink-muted">
             Folder Studio turns folders into agentic hubs: grounded chat,
             generated artifacts, and per-note AI context. Configure how
             context stays fresh and the defaults artifacts start from.
           </p>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
+          <p className="text-xs text-ink-muted">
             Which models power Studio lives in{" "}
             <Link
               href="/settings/ai"
-              className="text-gold-primary underline underline-offset-2 hover:text-gold-primary/80"
+              className="text-ink-brand underline underline-offset-2 hover:text-ink-brand"
             >
               AI settings → Feature Routing
             </Link>
@@ -101,7 +101,7 @@ export default function StudioSettingsDialog() {
       </div>
 
       <section className="space-y-3">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+        <h3 className="text-sm font-semibold uppercase tracking-wider text-ink-muted">
           AI context auto-update
         </h3>
         <div className="space-y-2">
@@ -118,13 +118,13 @@ export default function StudioSettingsDialog() {
                   "flex w-full flex-col gap-1 rounded-md border p-3 text-left transition-colors",
                   selected
                     ? "border-gold-primary bg-gold-primary/10 dark:bg-gold-primary/15"
-                    : "border-black/10 bg-black/[0.02] hover:bg-black/[0.04] dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10",
+                    : "border-black/10 bg-wash-1 hover:bg-wash-1 dark:border-white/10",
                 ].join(" ")}
               >
-                <span className="text-sm font-medium text-gray-900 dark:text-white">
+                <span className="text-sm font-medium text-ink">
                   {opt.label}
                 </span>
-                <span className="text-xs text-gray-600 dark:text-gray-400">
+                <span className="text-xs text-ink-muted">
                   {opt.description}
                 </span>
               </button>
@@ -148,7 +148,7 @@ export default function StudioSettingsDialog() {
             className="w-full"
           />
         </label>
-        <p className="text-xs text-gray-500 dark:text-gray-400">
+        <p className="text-xs text-ink-muted">
           Hard ceiling on background context updates per day (one call ≈ one
           batch of up to 8 notes, or one folder roll-up). Leftover work stays
           queued and resumes after midnight UTC. The Generate button on a
@@ -157,10 +157,10 @@ export default function StudioSettingsDialog() {
       </section>
 
       <section className="space-y-4">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+        <h3 className="text-sm font-semibold uppercase tracking-wider text-ink-muted">
           Artifact defaults
         </h3>
-        <p className="text-xs text-gray-500 dark:text-gray-400">
+        <p className="text-xs text-ink-muted">
           Starting points for Studio tools — the variant sheet on each tool
           tile overrides these per run.
         </p>
@@ -172,7 +172,7 @@ export default function StudioSettingsDialog() {
             onChange={(e) =>
               void setStudioSettings({ reportDefaultVariant: e.target.value })
             }
-            className="w-full rounded-md border border-black/15 bg-white px-3 py-2 text-gray-900 outline-none focus:border-gold-primary dark:border-white/20 dark:bg-gray-900/95 dark:text-gray-100"
+            className="w-full rounded-md border border-black/15 bg-white px-3 py-2 text-ink outline-none focus:border-gold-primary dark:border-white/20 dark:bg-gray-900/95"
           >
             {REPORT_VARIANT_OPTIONS.map((v) => (
               <option key={v.id} value={v.id}>
@@ -217,20 +217,20 @@ export default function StudioSettingsDialog() {
                     "flex flex-col gap-1 rounded-md border p-3 text-left transition-colors",
                     selected
                       ? "border-gold-primary bg-gold-primary/10 dark:bg-gold-primary/15"
-                      : "border-black/10 bg-black/[0.02] hover:bg-black/[0.04] dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10",
+                      : "border-black/10 bg-wash-1 hover:bg-wash-1 dark:border-white/10",
                   ].join(" ")}
                 >
-                  <span className="text-sm font-medium text-gray-900 dark:text-white">
+                  <span className="text-sm font-medium text-ink">
                     {opt.label}
                   </span>
-                  <span className="text-xs text-gray-600 dark:text-gray-400">
+                  <span className="text-xs text-ink-muted">
                     {opt.description}
                   </span>
                 </button>
               );
             })}
           </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
+          <p className="text-xs text-ink-muted">
             Audio overviews use your text-to-speech voice from AI settings.
           </p>
         </div>

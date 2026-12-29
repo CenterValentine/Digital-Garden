@@ -127,7 +127,7 @@ function PathOverrides({ tenantId }: { tenantId: string }) {
               </button>
             </div>
             {row.path !== "" && !isValidPath(row.path) ? (
-              <p className="text-xs text-red-500">Start with a / and leave out spaces, for example /drafts.</p>
+              <p className="text-xs text-destructive">Start with a / and leave out spaces, for example /drafts.</p>
             ) : null}
             <div className="grid gap-2 sm:grid-cols-3">
               {SIGNAL_KEYS.map((key) => (
@@ -217,9 +217,9 @@ export function SiteCrawlerSettings({ tenantId }: { tenantId: string }) {
                 return (
                   <li key={crawler.agent} className="flex items-center gap-2 text-xs">
                     {allowed ? (
-                      <Check className="h-3 w-3 text-emerald-500" aria-label="Allowed" />
+                      <Check className="h-3 w-3 text-ink-accent" aria-label="Allowed" />
                     ) : (
-                      <X className="h-3 w-3 text-red-500" aria-label="Blocked" />
+                      <X className="h-3 w-3 text-destructive" aria-label="Blocked" />
                     )}
                     <span className="font-mono">{crawler.agent}</span>
                     <span className="text-muted-foreground">{crawler.vendor}</span>

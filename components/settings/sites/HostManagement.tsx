@@ -185,38 +185,38 @@ export function HostManagement({ tenantId, tenantSlug }: HostManagementProps) {
     <div className="mt-4 pl-6 border-l border-black/5 dark:border-white/5 space-y-3">
       {/* Always-shown info card: where this site is reachable for free. */}
       {platformDomain && (
-        <div className="rounded-md border border-black/8 dark:border-white/8 bg-black/3 dark:bg-white/3 p-3 space-y-1.5">
-          <div className="text-[11px] uppercase tracking-wider text-black/40 dark:text-white/40">
+        <div className="rounded-md border border-black/8 dark:border-white/8 bg-wash-1 p-3 space-y-1.5">
+          <div className="text-[11px] uppercase tracking-wider text-ink">
             Your site is reachable at
           </div>
           <div className="flex items-center gap-2 text-xs">
-            <Globe className="h-3 w-3 text-black/30 dark:text-white/30 shrink-0" />
-            <code className="font-mono text-black/80 dark:text-white/80">
+            <Globe className="h-3 w-3 text-ink shrink-0" />
+            <code className="font-mono text-ink">
               {tenantSlug}.{platformDomain}
             </code>
-            <span className="text-black/30 dark:text-white/30">— free, no setup required</span>
+            <span className="text-ink">— free, no setup required</span>
           </div>
         </div>
       )}
 
       {/* Existing hosts list */}
       {isLoading ? (
-        <p className="text-xs text-black/30 dark:text-white/30">Loading hosts…</p>
+        <p className="text-xs text-ink">Loading hosts…</p>
       ) : hosts.length === 0 ? (
-        <p className="text-xs text-black/30 dark:text-white/30">No custom hostnames yet.</p>
+        <p className="text-xs text-ink">No custom hostnames yet.</p>
       ) : (
         <ul className="space-y-2">
           {hosts.map((h) => (
             <li
               key={h.host}
-              className="rounded-md border border-black/8 dark:border-white/8 bg-black/3 dark:bg-white/3 p-3 space-y-2"
+              className="rounded-md border border-black/8 dark:border-white/8 bg-wash-1 p-3 space-y-2"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2 min-w-0">
-                  <Globe className="h-3 w-3 text-black/30 dark:text-white/30 shrink-0" />
+                  <Globe className="h-3 w-3 text-ink shrink-0" />
                   <span className="font-mono text-sm truncate">{h.host}</span>
                   {h.verifiedAt ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 text-emerald-300 text-xs px-2 py-0.5 shrink-0">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 text-ink-accent text-xs px-2 py-0.5 shrink-0">
                       <Check className="h-3 w-3" /> Verified
                     </span>
                   ) : (
@@ -225,7 +225,7 @@ export function HostManagement({ tenantId, tenantSlug }: HostManagementProps) {
                     </span>
                   )}
                   {h.isPrimary && (
-                    <span className="inline-flex items-center rounded-full bg-black/5 dark:bg-white/5 text-black/40 dark:text-white/40 text-xs px-2 py-0.5 shrink-0">
+                    <span className="inline-flex items-center rounded-full bg-wash-1 text-ink text-xs px-2 py-0.5 shrink-0">
                       Primary host
                     </span>
                   )}
@@ -236,7 +236,7 @@ export function HostManagement({ tenantId, tenantSlug }: HostManagementProps) {
                       type="button"
                       onClick={() => void handleVerify(h.host)}
                       disabled={verifyingHost === h.host}
-                      className="text-xs text-sky-300 hover:text-sky-200 px-2 py-1 rounded hover:bg-sky-500/10 disabled:opacity-40 flex items-center gap-1"
+                      className="text-xs text-ink-accent hover:text-sky-200 px-2 py-1 rounded hover:bg-sky-500/10 disabled:opacity-40 flex items-center gap-1"
                     >
                       {verifyingHost === h.host ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
@@ -249,7 +249,7 @@ export function HostManagement({ tenantId, tenantSlug }: HostManagementProps) {
                   <button
                     type="button"
                     onClick={() => void handleRemove(h.host)}
-                    className="text-black/40 dark:text-white/40 hover:text-rose-400 p-1 rounded"
+                    className="text-ink hover:text-rose-400 p-1 rounded"
                     aria-label="Remove hostname"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -259,22 +259,22 @@ export function HostManagement({ tenantId, tenantSlug }: HostManagementProps) {
 
               {!h.verifiedAt && h.vercelConfigData?.dnsInstructions && (
                 <div className="text-xs space-y-2 pt-2 border-t border-black/5 dark:border-white/5">
-                  <div className="text-black/50 dark:text-white/50">
+                  <div className="text-ink">
                     Add these DNS records at your registrar:
                   </div>
                   {h.vercelConfigData.dnsInstructions.map((dns, i) => (
                     <div key={i} className="space-y-1">
                       <div className="grid grid-cols-[max-content_1fr_max-content] gap-2 items-center">
-                        <span className="font-mono bg-black/5 dark:bg-white/5 px-1.5 py-0.5 rounded text-black/70 dark:text-white/70">
+                        <span className="font-mono bg-wash-1 px-1.5 py-0.5 rounded text-ink">
                           {dns.recordType}
                         </span>
-                        <span className="font-mono text-black/60 dark:text-white/60">
+                        <span className="font-mono text-ink">
                           name: {dns.recordName}
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-black/40 dark:text-white/40 text-[11px]">value:</span>
-                        <code className="flex-1 font-mono bg-black/5 dark:bg-white/5 px-2 py-1 rounded text-[11px] text-black/80 dark:text-white/80">
+                        <span className="text-ink text-[11px]">value:</span>
+                        <code className="flex-1 font-mono bg-wash-1 px-2 py-1 rounded text-[11px] text-ink">
                           {dns.recordValue}
                         </code>
                         <button
@@ -282,13 +282,13 @@ export function HostManagement({ tenantId, tenantSlug }: HostManagementProps) {
                           onClick={() =>
                             copyToClipboard(dns.recordValue, dns.recordType)
                           }
-                          className="text-black/40 dark:text-white/40 hover:text-black/70 dark:hover:text-white/70 p-1"
+                          className="text-ink hover:text-ink p-1"
                           aria-label="Copy value"
                         >
                           <Copy className="h-3 w-3" />
                         </button>
                       </div>
-                      <p className="text-[11px] text-black/40 dark:text-white/40">{dns.rationale}</p>
+                      <p className="text-[11px] text-ink">{dns.rationale}</p>
                     </div>
                   ))}
                 </div>
@@ -300,7 +300,7 @@ export function HostManagement({ tenantId, tenantSlug }: HostManagementProps) {
 
       {/* Custom domain section — gated by canClaimCustomHosts. */}
       <div className="pt-2 space-y-2">
-        <div className="text-[11px] uppercase tracking-wider text-black/40 dark:text-white/40">
+        <div className="text-[11px] uppercase tracking-wider text-ink">
           Custom domain
         </div>
         {canClaim ? (
@@ -310,18 +310,18 @@ export function HostManagement({ tenantId, tenantSlug }: HostManagementProps) {
               placeholder="mysite.com"
               value={newHost}
               onChange={(e) => setNewHost(e.target.value)}
-              className="flex-1 rounded-md border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 px-3 py-1.5 text-sm font-mono placeholder:text-black/20 dark:text-white/20"
+              className="flex-1 rounded-md border border-black/10 dark:border-white/10 bg-wash-1 px-3 py-1.5 text-sm font-mono placeholder:text-black/20 text-ink"
             />
             <button
               type="submit"
               disabled={isAdding || !newHost.trim()}
-              className="px-3 py-1.5 rounded-md text-xs font-medium bg-sky-500/20 text-sky-300 hover:bg-sky-500/30 disabled:opacity-40"
+              className="px-3 py-1.5 rounded-md text-xs font-medium bg-sky-500/20 text-ink-accent hover:bg-sky-500/30 disabled:opacity-40"
             >
               {isAdding ? "Adding…" : "Add hostname"}
             </button>
           </form>
         ) : (
-          <p className="text-xs text-black/40 dark:text-white/40 leading-relaxed">
+          <p className="text-xs text-ink leading-relaxed">
             Custom domains aren&apos;t enabled for your account. Your site
             works fine at the subdomain and subpath URLs above — those are
             permanent and don&apos;t require any DNS setup. Ask the platform

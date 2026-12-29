@@ -51,7 +51,7 @@ export function SettingSection({
           <h2
             className={cn(
               "text-base font-semibold",
-              intent === "danger" && "text-red-600 dark:text-red-400"
+              intent === "danger" && "text-destructive"
             )}
           >
             {title}

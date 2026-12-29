@@ -135,7 +135,7 @@ export function StorageProvidersTab() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="text-gray-400">Loading storage providers...</div>
+        <div className="text-ink-muted">Loading storage providers...</div>
       </div>
     );
   }
@@ -160,11 +160,11 @@ export function StorageProvidersTab() {
                 <h3 className="text-lg font-semibold">
                   {defaultProvider.displayName}
                 </h3>
-                <span className="px-2 py-1 text-xs rounded-full bg-green-500/20 text-green-400 border border-green-500/30">
+                <span className="px-2 py-1 text-xs rounded-full bg-green-500/20 text-ink-accent border border-green-500/30">
                   Default
                 </span>
                 {defaultProvider.isActive && (
-                  <span className="px-2 py-1 text-xs rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/30">
+                  <span className="px-2 py-1 text-xs rounded-full bg-blue-500/20 text-ink-accent border border-blue-500/30">
                     Active
                   </span>
                 )}
@@ -176,28 +176,28 @@ export function StorageProvidersTab() {
               <div className="mt-4 space-y-2 text-sm">
                 {defaultProvider.config?.bucket && (
                   <div className="flex justify-between">
-                    <span className="text-gray-400">Bucket:</span>
-                    <code className="text-gray-300">{defaultProvider.config.bucket}</code>
+                    <span className="text-ink-muted">Bucket:</span>
+                    <code className="text-ink-muted">{defaultProvider.config.bucket}</code>
                   </div>
                 )}
                 {defaultProvider.config?.region && (
                   <div className="flex justify-between">
-                    <span className="text-gray-400">Region:</span>
-                    <code className="text-gray-300">{defaultProvider.config.region}</code>
+                    <span className="text-ink-muted">Region:</span>
+                    <code className="text-ink-muted">{defaultProvider.config.region}</code>
                   </div>
                 )}
                 {defaultProvider.config?.endpoint && (
                   <div className="flex justify-between">
-                    <span className="text-gray-400">Endpoint:</span>
-                    <code className="text-gray-300 text-xs">{maskSensitiveValue(defaultProvider.config.endpoint, 15)}</code>
+                    <span className="text-ink-muted">Endpoint:</span>
+                    <code className="text-ink-muted text-xs">{maskSensitiveValue(defaultProvider.config.endpoint, 15)}</code>
                   </div>
                 )}
                 <div className="flex justify-between">
-                  <span className="text-gray-400">Provider:</span>
-                  <code className="text-gray-300 uppercase">{defaultProvider.provider}</code>
+                  <span className="text-ink-muted">Provider:</span>
+                  <code className="text-ink-muted uppercase">{defaultProvider.provider}</code>
                 </div>
                 {!defaultProvider.config && (
-                  <p className="text-xs text-gray-500 italic mt-2">
+                  <p className="text-xs text-ink-muted italic mt-2">
                     Configuration details hidden for security
                   </p>
                 )}
@@ -206,7 +206,7 @@ export function StorageProvidersTab() {
 
             <button
               onClick={() => handleEditProvider(defaultProvider.id)}
-              className="px-4 py-2 text-sm rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+              className="px-4 py-2 text-sm rounded-lg border border-black/10 dark:border-white/10 hover:bg-wash-1 transition-colors"
             >
               Edit Configuration
             </button>
@@ -217,7 +217,7 @@ export function StorageProvidersTab() {
       {/* Other Providers */}
       {otherProviders.length > 0 && (
         <div className="space-y-3">
-          <h3 className="text-sm font-medium text-gray-400">Other Providers</h3>
+          <h3 className="text-sm font-medium text-ink-muted">Other Providers</h3>
           {otherProviders.map((provider) => (
             <div
               key={provider.id}
@@ -232,7 +232,7 @@ export function StorageProvidersTab() {
                   <div className="flex items-center gap-3">
                     <h4 className="font-medium">{provider.displayName}</h4>
                     {!provider.isActive && (
-                      <span className="px-2 py-1 text-xs rounded-full bg-gray-500/20 text-gray-400 border border-gray-500/30">
+                      <span className="px-2 py-1 text-xs rounded-full bg-gray-500/20 text-ink-muted border border-gray-500/30">
                         Inactive
                       </span>
                     )}
@@ -244,13 +244,13 @@ export function StorageProvidersTab() {
                 <div className="flex gap-2">
                   <button
                     onClick={() => handleSetDefault(provider.id)}
-                    className="px-3 py-1 text-xs rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                    className="px-3 py-1 text-xs rounded-lg border border-black/10 dark:border-white/10 hover:bg-wash-1 transition-colors"
                   >
                     Set Default
                   </button>
                   <button
                     onClick={() => handleDeleteProvider(provider.id)}
-                    className="px-3 py-1 text-xs rounded-lg border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-colors"
+                    className="px-3 py-1 text-xs rounded-lg border border-red-500/30 text-destructive hover:bg-red-500/10 transition-colors"
                   >
                     Delete
                   </button>
@@ -277,7 +277,7 @@ export function StorageProvidersTab() {
 
           <button
             onClick={handleAddProvider}
-            className="px-4 py-2 text-sm rounded-lg bg-primary-fill hover:bg-primary-fill/90 transition-colors font-medium"
+            className="px-4 py-2 text-sm rounded-lg bg-primary-fill text-primary-foreground hover:bg-primary-fill/90 transition-colors font-medium"
           >
             + Add Provider
           </button>
@@ -312,7 +312,7 @@ export function StorageProvidersTab() {
                 onClick={() => {
                   setSelectedProvider(provider as "r2" | "s3" | "vercel");
                 }}
-                className="w-full p-4 text-left border border-black/10 dark:border-white/10 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                className="w-full p-4 text-left border border-black/10 dark:border-white/10 rounded-lg hover:bg-wash-1 transition-colors"
               >
                 <div className="flex items-center justify-between">
                   <div>
@@ -333,7 +333,7 @@ export function StorageProvidersTab() {
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    className="text-gray-400"
+                    className="text-ink-muted"
                   >
                     <path d="m9 18 6-6-6-6" />
                   </svg>
@@ -344,7 +344,7 @@ export function StorageProvidersTab() {
 
           <button
             onClick={() => setShowAddProvider(false)}
-            className="mt-4 px-4 py-2 text-sm text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
+            className="mt-4 px-4 py-2 text-sm text-ink-muted hover:text-ink transition-colors"
           >
             Cancel
           </button>
@@ -369,21 +369,21 @@ export function StorageProvidersTab() {
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="text-yellow-400 flex-shrink-0 mt-0.5"
+            className="text-yellow-800 dark:text-yellow-300 flex-shrink-0 mt-0.5"
           >
             <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
             <path d="M12 9v4" />
             <path d="M12 17h.01" />
           </svg>
           <div className="flex-1">
-            <h4 className="text-sm font-semibold text-yellow-400">
+            <h4 className="text-sm font-semibold text-yellow-800 dark:text-yellow-300">
               Warning: Changing Storage Provider
             </h4>
-            <p className="text-sm text-gray-300 mt-2">
+            <p className="text-sm text-ink-muted mt-2">
               Changing your default provider only affects <strong>new uploads</strong>.
               Existing files remain in their current provider.
             </p>
-            <p className="text-sm text-gray-300 mt-2 font-semibold">
+            <p className="text-sm text-ink-muted mt-2 font-semibold">
               Manual migration is not currently supported. Switching is final.
             </p>
           </div>
@@ -411,7 +411,7 @@ export function StorageProvidersTab() {
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className="text-yellow-400 flex-shrink-0"
+                className="text-yellow-800 dark:text-yellow-300 flex-shrink-0"
               >
                 <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
                 <path d="M12 9v4" />
@@ -423,7 +423,7 @@ export function StorageProvidersTab() {
                   You are about to change your default storage provider.
                 </p>
 
-                <ul className="mt-4 space-y-2 text-sm text-gray-300">
+                <ul className="mt-4 space-y-2 text-sm text-ink-muted">
                   <li className="flex gap-2">
                     <span>•</span>
                     <span>New uploads will go to the new provider</span>
@@ -441,7 +441,7 @@ export function StorageProvidersTab() {
                 <div className="mt-6 flex gap-3">
                   <button
                     onClick={() => setShowWarning(false)}
-                    className="flex-1 px-4 py-2 text-sm rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                    className="flex-1 px-4 py-2 text-sm rounded-lg border border-black/10 dark:border-white/10 hover:bg-wash-1 transition-colors"
                   >
                     Cancel
                   </button>

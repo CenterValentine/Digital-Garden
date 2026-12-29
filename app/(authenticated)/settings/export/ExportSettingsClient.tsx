@@ -182,7 +182,7 @@ export function ExportSettingsClient({ initialSettings }: Props) {
         title="Automated Backup"
         description="Scheduled backups to cloud storage."
         action={
-          <span className="rounded-full bg-primary-fill/20 px-2 py-0.5 text-xs text-primary">
+          <span className="rounded-full bg-primary-fill/20 px-2 py-0.5 text-xs text-ink">
             Soon
           </span>
         }
@@ -195,15 +195,15 @@ export function ExportSettingsClient({ initialSettings }: Props) {
       </SettingSection>
 
       <div className="flex gap-3 rounded-xl border border-blue-500/30 bg-blue-500/10 p-4">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-700 dark:text-blue-400" aria-hidden />
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-700 dark:text-blue-200" aria-hidden />
         <div>
-          <p className="mb-1 text-sm font-semibold text-blue-700 dark:text-blue-400">
+          <p className="mb-1 text-sm font-semibold text-ink">
             About metadata sidecars
           </p>
           <p className="text-sm text-muted-foreground">
             When exporting to Markdown with metadata enabled, each note
             includes a{" "}
-            <code className="rounded bg-black/10 px-1 py-0.5 dark:bg-white/10">
+            <code className="rounded bg-wash-1 px-1 py-0.5">
               .meta.json
             </code>{" "}
             file. This preserves semantic information like tag colors,
