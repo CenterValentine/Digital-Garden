@@ -14,6 +14,7 @@
  * For now, every non-David tenant gets this default rendering.
  */
 
+import { loadSectionPaths } from "@/lib/domain/tenancy/publish-destination";
 import Link from "next/link";
 import { prisma } from "@/lib/database/client";
 import type { ResolvedTenant } from "@/lib/domain/tenancy";
@@ -23,7 +24,8 @@ export async function DefaultTenantIndex({
 }: {
   tenant: ResolvedTenant;
 }) {
-  const [paths, recentItems] = await Promise.all([
+  const [sectionPathOf, paths, recentItems] = await Promise.all([
+    loadSectionPaths(tenant.tenantId),
     prisma.publicPath.findMany({
       where: { tenantId: tenant.tenantId, parentId: null },
       include: {
@@ -44,6 +46,7 @@ export async function DefaultTenantIndex({
         payloadType: true,
         firstPublishedAt: true,
         lastPublishedAt: true,
+        pathId: true,
         path: { select: { slug: true, title: true } },
         blogPostPayload: { select: { excerpt: true } },
       },
@@ -54,7 +57,8 @@ export async function DefaultTenantIndex({
 
   return (
     <div className="public-route min-h-screen bg-[#0a0a0a] text-white">
-      <main className="max-w-3xl mx-auto px-6 py-20">
+      {/* Not a <main>: the root layout has one, and public pages zero its top padding. */}
+      <div className="max-w-3xl mx-auto px-6 py-20">
         <header className="mb-16">
           <h1 className="text-4xl font-bold tracking-tight mb-3">
             {tenant.displayName}
@@ -102,7 +106,7 @@ export async function DefaultTenantIndex({
               {recentItems.map((item) => (
                 <Link
                   key={item.id}
-                  href={`/${item.path.slug}/${item.slug}`}
+                  href={`${sectionPathOf(item.pathId, item.path.slug)}/${item.slug}`}
                   className="group flex flex-col gap-1 rounded-xl border border-white/8 bg-white/3 px-5 py-4 hover:border-white/15 hover:bg-white/5 transition-colors"
                 >
                   <div className="text-sm font-medium">
@@ -140,7 +144,7 @@ export async function DefaultTenantIndex({
             Sign in
           </Link>
         </footer>
-      </main>
+      </div>
     </div>
   );
 }

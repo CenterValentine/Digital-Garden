@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Prisma } from "@/lib/database/generated/prisma";
 import type { JSONContent } from "@tiptap/core";
 import { TipTapContent } from "../TipTapContent";
+import type { ItemPlace } from "./WayBack";
 
 type ProfileSectionItem = Prisma.PublicItemGetPayload<{
   include: {
@@ -12,7 +13,7 @@ type ProfileSectionItem = Prisma.PublicItemGetPayload<{
   };
 }>;
 
-export function ProfileSectionRenderer({ item }: { item: ProfileSectionItem }) {
+export function ProfileSectionRenderer({ item, place }: { item: ProfileSectionItem; place: ItemPlace }) {
   const title = item.publicTitle ?? item.slug;
   const revision = item.publishedRevision;
   const payload = item.profileSectionPayload;
@@ -21,7 +22,7 @@ export function ProfileSectionRenderer({ item }: { item: ProfileSectionItem }) {
   return (
     <main className="max-w-3xl mx-auto px-6 py-20">
       <nav className="mb-10 text-xs text-black/45 dark:text-white/30">
-        <Link href="/" className="hover:text-black/70 dark:hover:text-white/60 transition-colors">Home</Link>
+        <Link href={place.home} className="hover:text-black/70 dark:hover:text-white/60 transition-colors">Home</Link>
         <span className="mx-1.5">/</span>
         <span className="text-black/60 dark:text-white/50">{title}</span>
       </nav>

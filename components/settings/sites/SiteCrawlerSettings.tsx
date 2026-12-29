@@ -102,7 +102,7 @@ function PathOverrides({ tenantId }: { tenantId: string }) {
     >
       <div className="space-y-3">
         {rows.map((row) => (
-          <div key={row.key} className="space-y-2 rounded-md border border-black/10 p-3 dark:border-white/10">
+          <div key={row.key} className="space-y-2 rounded-md border border-(--edge) p-3">
             <div className="flex items-center gap-2">
               <input
                 aria-label="Path"
@@ -111,7 +111,7 @@ function PathOverrides({ tenantId }: { tenantId: string }) {
                 placeholder="/drafts"
                 onChange={(event) => update(row.key, { path: event.target.value.trim() }, false)}
                 onBlur={() => persist(rows)}
-                className="w-full rounded-md border border-border bg-background px-2 py-1 font-mono text-sm"
+                className="w-full rounded-md border border-(--edge) surface-base px-2 py-1 font-mono text-sm"
               />
               <button
                 type="button"
@@ -121,22 +121,22 @@ function PathOverrides({ tenantId }: { tenantId: string }) {
                   setRows(next);
                   persist(next);
                 }}
-                className="rounded-md p-1.5 text-muted-foreground hover:text-foreground"
+                className="rounded-md p-1.5 text-ink-muted hover:text-ink"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
             </div>
             {row.path !== "" && !isValidPath(row.path) ? (
-              <p className="text-xs text-red-500">Start with a / and leave out spaces, for example /drafts.</p>
+              <p className="text-xs text-ink-danger">Start with a / and leave out spaces, for example /drafts.</p>
             ) : null}
             <div className="grid gap-2 sm:grid-cols-3">
               {SIGNAL_KEYS.map((key) => (
-                <label key={key} className="space-y-1 text-xs text-muted-foreground">
+                <label key={key} className="space-y-1 text-xs text-ink-muted">
                   {SIGNAL_LABELS[key]}
                   <select
                     value={row[key]}
                     onChange={(event) => update(row.key, { [key]: event.target.value as Choice }, true)}
-                    className="block w-full rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground"
+                    className="block w-full rounded-md border border-(--edge) surface-base px-2 py-1 text-sm text-ink"
                   >
                     {(Object.keys(CHOICE_LABELS) as Choice[]).map((choice) => (
                       <option key={choice} value={choice}>
@@ -157,7 +157,7 @@ function PathOverrides({ tenantId }: { tenantId: string }) {
               setRows([...rows, { key: nextKey, path: "", search: "inherit", aiInput: "inherit", aiTrain: "inherit" }]);
               setNextKey(nextKey + 1);
             }}
-            className="inline-flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-sm disabled:opacity-60"
+            className="inline-flex items-center gap-1 rounded-md border border-(--edge) px-3 py-1.5 text-sm disabled:opacity-60"
           >
             <Plus className="h-3.5 w-3.5" /> Add a path
           </button>
@@ -175,9 +175,9 @@ export function SiteCrawlerSettings({ tenantId }: { tenantId: string }) {
   const signals = normalizeSignals(stored);
 
   return (
-    <div className="space-y-4 rounded-lg border border-black/10 p-4 dark:border-white/10">
+    <div className="space-y-4">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-ink-muted">
           What this site asks of search engines and AI crawlers.
         </p>
         <SavedIndicator status={status} error={error} />
@@ -204,7 +204,7 @@ export function SiteCrawlerSettings({ tenantId }: { tenantId: string }) {
       <PathOverrides tenantId={tenantId} />
 
       <details className="text-sm">
-        <summary className="cursor-pointer text-muted-foreground">Crawlers (advanced)</summary>
+        <summary className="cursor-pointer text-ink-muted">Crawlers (advanced)</summary>
         <div className="mt-3 space-y-2">
           <SettingRow
             label="Per-crawler list"
@@ -217,12 +217,12 @@ export function SiteCrawlerSettings({ tenantId }: { tenantId: string }) {
                 return (
                   <li key={crawler.agent} className="flex items-center gap-2 text-xs">
                     {allowed ? (
-                      <Check className="h-3 w-3 text-emerald-500" aria-label="Allowed" />
+                      <Check className="h-3 w-3 text-ink-accent" aria-label="Allowed" />
                     ) : (
-                      <X className="h-3 w-3 text-red-500" aria-label="Blocked" />
+                      <X className="h-3 w-3 text-ink-danger" aria-label="Blocked" />
                     )}
                     <span className="font-mono">{crawler.agent}</span>
-                    <span className="text-muted-foreground">{crawler.vendor}</span>
+                    <span className="text-ink-muted">{crawler.vendor}</span>
                   </li>
                 );
               })}
@@ -231,7 +231,7 @@ export function SiteCrawlerSettings({ tenantId }: { tenantId: string }) {
         </div>
       </details>
 
-      <p className="text-xs text-muted-foreground">
+      <p className="text-xs text-ink-muted">
         These settings are requests that reputable crawlers honour. They can&apos;t stop a crawler
         that ignores the rules. Assistants that fetch a page because someone asked them to (such as
         ChatGPT-User or Perplexity-User) may not follow robots.txt at all.

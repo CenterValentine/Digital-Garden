@@ -18,6 +18,7 @@ import { registerBlock } from "@/lib/domain/blocks/registry";
 import { blockIdAttr } from "@/lib/domain/blocks/data-attr";
 import { createBlockNodeView } from "@/lib/domain/blocks/node-view-factory";
 import { dataAttr } from "@/lib/domain/blocks/data-attr";
+import { setPreviewHtml } from "@/lib/domain/blocks/preview-html";
 
 export interface LogoItem {
   src: string;
@@ -116,10 +117,10 @@ export const LogoStrip = Node.create({
       blockType: "logoStrip", label: "Logo Strip", iconName: "Image", atom: true,
       renderContent(node, contentDom) {
         contentDom.className = "block-logo-strip-editor";
-        contentDom.innerHTML = editorHtml(parseItems(node.attrs.items as string), node.attrs.label as string, node.attrs.variant as string);
+        setPreviewHtml(contentDom, editorHtml(parseItems(node.attrs.items as string), node.attrs.label as string, node.attrs.variant as string));
       },
       updateContent(node, contentDom) {
-        contentDom.innerHTML = editorHtml(parseItems(node.attrs.items as string), node.attrs.label as string, node.attrs.variant as string);
+        setPreviewHtml(contentDom, editorHtml(parseItems(node.attrs.items as string), node.attrs.label as string, node.attrs.variant as string));
         return true;
       },
     });

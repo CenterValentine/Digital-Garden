@@ -22,6 +22,7 @@ import { registerBlock } from "@/lib/domain/blocks/registry";
 import { blockIdAttr } from "@/lib/domain/blocks/data-attr";
 import { createBlockNodeView } from "@/lib/domain/blocks/node-view-factory";
 import { dataAttr } from "@/lib/domain/blocks/data-attr";
+import { setPreviewHtml } from "@/lib/domain/blocks/preview-html";
 
 const { schema: heroSchema, defaults: heroDefaults } = createBlockSchema("heroImage", {
   src: z.string().default("").describe("Image URL").meta({ uploadType: "image" }),
@@ -129,10 +130,10 @@ export const HeroImage = Node.create({
       atom: true,
       renderContent(node, contentDom) {
         contentDom.className = "block-hero-editor";
-        contentDom.innerHTML = buildEditorHtml(node.attrs as Record<string, string | number>);
+        setPreviewHtml(contentDom, buildEditorHtml(node.attrs as Record<string, string | number>));
       },
       updateContent(node, contentDom) {
-        contentDom.innerHTML = buildEditorHtml(node.attrs as Record<string, string | number>);
+        setPreviewHtml(contentDom, buildEditorHtml(node.attrs as Record<string, string | number>));
         return true;
       },
     });

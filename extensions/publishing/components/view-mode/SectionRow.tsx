@@ -1,48 +1,54 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { useRef, useState } from "react";
+import { ChevronRight, Copy, ExternalLink, FileText, FolderPlus, Globe, Pencil } from "lucide-react";
 import { cn } from "@/lib/core/utils";
-import { useWorkspaceStore } from "@/extensions/workplaces/state/workspace-store";
-import { useMobileUiStore } from "@/state/mobile-ui-store";
-import { useRightPanelCollapseStore } from "@/state/right-panel-collapse-store";
-import { useRightSidebarStateStore } from "@/state/right-sidebar-state-store";
 import { summarize, type SiteMapArticle, type SiteMapSection, type SiteMapSite } from "../../lib/site-map";
 import { usePublishTreeStore } from "../../state/publish-tree-store";
 import { PUBLISH_STATE_ICON } from "../icons/state-icon-map";
-import { openSectionDetails } from "../sidebar/SectionDetails";
-import { PublishingPathContextMenu } from "./PublishingPathContextMenu";
+import { CreatePublicPathDialog } from "../dialogs/CreatePublicPathDialog";
+import { openNote } from "./open-note";
+import { copyAddress, openAddress, useRowMenu, type RowMenuItem } from "./RowMenu";
+import { usePublishContent } from "./use-publish-content";
 
-const rowCls = "mx-1 flex items-center gap-1 rounded-sm pr-2 text-xs";
-const hoverCls = "hover:bg-gray-100 dark:hover:bg-white/10";
-const indent = (depth: number) => ({ paddingLeft: `${0.25 + depth * 0.75}rem` });
+const rowCls = "group mx-1 flex items-center gap-1 rounded-sm pr-1 text-xs hover:bg-wash-1";
+const focusCls = "focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 
 interface SectionRowProps {
   site: SiteMapSite;
   section: SiteMapSection;
-  depth: number;
 }
 
-export function SectionRow({ site, section, depth }: SectionRowProps) {
+export function SectionRow({ site, section }: SectionRowProps) {
   const expanded = usePublishTreeStore((s) => s.expandedPathIds.has(section.id));
-  const selected = usePublishTreeStore((s) => s.selectedPathId === section.id);
+  const selected = usePublishTreeStore((s) => s.editPathId === section.id);
   const setPathExpanded = usePublishTreeStore((s) => s.setPathExpanded);
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const setEditPathId = usePublishTreeStore((s) => s.setEditPathId);
+  const [creating, setCreating] = useState(false);
   const hasContents = section.sections.length + section.articles.length > 0;
+  const { publicUrl } = section;
+  const rowRef = useRef<HTMLDivElement>(null);
+  const publish = usePublishContent(rowRef, site.id, section.id);
+
+  const items: RowMenuItem[] = [
+    { label: "Edit", icon: Pencil, onSelect: () => setEditPathId(section.id) },
+    { label: "New section inside", icon: FolderPlus, onSelect: () => setCreating(true) },
+    publish.item,
+  ];
+  if (publicUrl !== null) {
+    items.push(
+      { label: "Copy address", icon: Copy, onSelect: () => copyAddress(publicUrl) },
+      { label: "Open in browser", icon: ExternalLink, onSelect: () => openAddress(publicUrl) },
+    );
+  }
+  const { rowProps, menu } = useRowMenu(section.title, items);
 
   return (
     <li>
-      <div
-        className={cn(rowCls, hoverCls, selected && "bg-gray-200 dark:bg-white/15")}
-        style={indent(depth)}
-        onContextMenu={(e) => {
-          e.preventDefault();
-          setMenu({ x: e.clientX, y: e.clientY });
-        }}
-      >
+      <div ref={rowRef} className={cn(rowCls, "pl-1", selected && "surface-selected")} {...rowProps}>
         <button
           type="button"
-          className={cn("shrink-0 rounded p-1 text-gray-600 dark:text-gray-300", !hasContents && "invisible")}
+          className={cn("shrink-0 rounded p-1 text-ink-muted", focusCls, !hasContents && "invisible")}
           aria-expanded={expanded}
           aria-label={`${expanded ? "Collapse" : "Expand"} ${section.title}`}
           onClick={() => setPathExpanded(section.id, !expanded)}
@@ -51,30 +57,31 @@ export function SectionRow({ site, section, depth }: SectionRowProps) {
         </button>
         <button
           type="button"
-          className="min-w-0 flex-1 py-1 text-left"
-          aria-current={selected || undefined}
+          className={cn("flex min-w-0 flex-1 items-baseline gap-2 rounded-sm py-1.5 text-left", focusCls)}
+          // The path alone says where it is; the name is one hover away.
+          title={section.title}
+          aria-label={`${section.title}, /${section.slug}, ${summarize(section)}`}
+          aria-haspopup="dialog"
           onClick={() => {
             if (hasContents) setPathExpanded(section.id, true);
-            openSectionDetails(section.id);
+            setEditPathId(section.id);
           }}
         >
-          <span className="flex items-baseline gap-1.5">
-            <span className="truncate font-medium text-gray-900 dark:text-gray-100">{section.title}</span>
-            <span className="truncate font-mono text-[11px] text-gray-600 dark:text-gray-300">/{section.slug}</span>
-          </span>
-          <span className="block truncate text-[11px] text-gray-600 dark:text-gray-300">{summarize(section)}</span>
+          <span className="min-w-0 flex-1 truncate font-mono text-ink">/{section.slug}</span>
+          <span className="max-w-[50%] shrink-0 truncate text-[11px] text-ink-muted">{summarize(section)}</span>
         </button>
+        {menu}
       </div>
-      {menu && (
-        <PublishingPathContextMenu site={site} section={section} position={menu} onClose={() => setMenu(null)} />
-      )}
+      {publish.element}
+      {creating && <CreatePublicPathDialog site={site} parent={section} onClose={() => setCreating(false)} />}
       {expanded && hasContents && (
-        <ul>
+        // The line runs down from the arrow, so what is inside reads as one group.
+        <ul className="ml-[1.0625rem] border-l border-(--edge)">
           {section.sections.map((child) => (
-            <SectionRow key={child.id} site={site} section={child} depth={depth + 1} />
+            <SectionRow key={child.id} site={site} section={child} />
           ))}
           {section.articles.map((article) => (
-            <ArticleRow key={article.id} article={article} depth={depth + 1} />
+            <ArticleRow key={article.id} article={article} />
           ))}
         </ul>
       )}
@@ -82,48 +89,52 @@ export function SectionRow({ site, section, depth }: SectionRowProps) {
   );
 }
 
-function ArticleRow({ article, depth }: { article: SiteMapArticle; depth: number }) {
+function ArticleRow({ article }: { article: SiteMapArticle }) {
+  const { publicUrl } = article;
   const live = article.state === "published";
   const [status, color] =
-    article.publicUrl === null
-      ? ["Not reachable", "text-amber-800 dark:text-amber-300"]
+    publicUrl === null
+      ? ["Not reachable", "text-ink-brand"]
       : [
           PUBLISH_STATE_ICON[article.state].label,
-          live ? "text-emerald-800 dark:text-emerald-300" : "text-gray-600 dark:text-gray-300",
+          live ? "text-ink-accent" : "text-ink-muted",
         ];
 
-  function open() {
-    const { contentNodeId } = article;
-    const sidebar = useRightSidebarStateStore.getState();
-    sidebar.setViewPanelOpen(false);
-    usePublishTreeStore.getState().setSelectedPathId(null);
-    useMobileUiStore.getState().closeDrawer();
-    if (article.publicUrl === null) {
-      // Move, which repairs it, is in the note's Publish tab.
-      sidebar.setActiveTab(contentNodeId, "publish");
-      useRightPanelCollapseStore.getState().setCollapsed(false);
-    }
-    void useWorkspaceStore.getState().requestOpenContent(contentNodeId, { title: article.title });
+  const open = (publishTab: boolean) => openNote(article.contentNodeId, article.title, publishTab);
+
+  const items: RowMenuItem[] = [
+    { label: "Open the note", icon: FileText, onSelect: () => open(false) },
+    { label: "Publish settings", icon: Globe, onSelect: () => open(true) },
+  ];
+  if (publicUrl !== null && live) {
+    items.push(
+      { label: "Copy address", icon: Copy, onSelect: () => copyAddress(publicUrl) },
+      { label: "Open in browser", icon: ExternalLink, onSelect: () => openAddress(publicUrl) },
+    );
   }
+  const { rowProps, menu } = useRowMenu(article.title, items);
 
   return (
     <li>
-      <button
-        type="button"
-        onClick={open}
-        className={cn(rowCls, hoverCls, "w-[calc(100%-0.5rem)] py-1 text-left")}
-        style={{ paddingLeft: `${1.75 + (depth - 1) * 0.75}rem` }}
-        title="Open the note"
-      >
-        <span className="min-w-0 flex-1 truncate text-gray-900 dark:text-gray-100">{article.title}</span>
-        <span className={cn("flex shrink-0 items-center gap-1 text-[11px]", color)}>
-          <span
-            className={cn("h-1.5 w-1.5 rounded-full border border-current", live && "bg-current")}
-            aria-hidden
-          />
-          {status}
-        </span>
-      </button>
+      <div className={cn(rowCls, "pl-7")} {...rowProps}>
+        <button
+          type="button"
+          // Move, which repairs an unreachable article, is in the note's Publish view.
+          onClick={() => open(publicUrl === null)}
+          className={cn("flex min-w-0 flex-1 items-center gap-1 rounded-sm py-1 text-left", focusCls)}
+          title="Open the note"
+        >
+          <span className="min-w-0 flex-1 truncate text-ink">{article.title}</span>
+          <span className={cn("flex shrink-0 items-center gap-1 text-[11px]", color)}>
+            <span
+              className={cn("h-1.5 w-1.5 rounded-full border border-current", live && "bg-current")}
+              aria-hidden
+            />
+            {status}
+          </span>
+        </button>
+        {menu}
+      </div>
     </li>
   );
 }

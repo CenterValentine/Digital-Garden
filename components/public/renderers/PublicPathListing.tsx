@@ -3,6 +3,7 @@
  */
 
 import Link from "next/link";
+import { coverStyle } from "@/lib/domain/content/cover-image";
 
 interface PublicItemCard {
   id: string;
@@ -37,10 +38,11 @@ export function PublicPathListing({ publicPath, showBackLink = true, basePath = 
   const { items } = publicPath;
 
   return (
-    <main className="max-w-3xl mx-auto px-6 py-20">
+    // Not a <main>: the root layout has one, and public pages zero its top padding.
+    <div className={`max-w-3xl mx-auto px-6 pb-20 ${showBackLink ? "pt-20" : ""}`}>
       {showBackLink ? (
         <Link
-          href="/"
+          href={basePath || "/"}
           className="inline-flex items-center gap-2 text-[11px] uppercase tracking-widest rounded-full px-4 py-2 mb-12 transition-colors font-medium"
           style={{ background: "rgba(227,164,74,0.18)", color: "#e3a44a", border: "1px solid rgba(227,164,74,0.45)" }}
         >
@@ -64,27 +66,24 @@ export function PublicPathListing({ publicPath, showBackLink = true, basePath = 
           ))}
         </div>
       )}
-    </main>
+    </div>
   );
 }
 
 function ItemCard({ item, href }: { item: PublicItemCard; href: string }) {
   const title = item.publicTitle ?? item.slug;
   const { blogPostPayload } = item;
+  const cover = coverStyle(blogPostPayload?.coverImageUrl);
 
   return (
     <a
       href={href}
       className="group flex flex-col gap-3 rounded-xl border border-black/8 dark:border-white/8 bg-black/3 dark:bg-white/3 p-6 hover:border-black/15 dark:hover:border-white/15 hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
     >
-      {blogPostPayload?.coverImageUrl && (
+      {cover && (
         <div
           className="w-full h-40 rounded-lg overflow-hidden bg-black/5 dark:bg-white/5"
-          style={{
-            backgroundImage: `url(${blogPostPayload.coverImageUrl})`,
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-          }}
+          style={cover}
         />
       )}
 

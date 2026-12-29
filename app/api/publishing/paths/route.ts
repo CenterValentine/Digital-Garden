@@ -14,10 +14,12 @@ import { resolveWritableTenantId, TenantAuthError } from "@/lib/domain/tenancy/a
 import { invalidateTenantCache } from "@/lib/domain/tenancy/cache";
 import {
   clearRedirectFrom,
+  createSectionsWithin,
   loadSectionPath,
   loadSiteAddresses,
+  readNewSections,
   resolveSectionTenantId,
-  sectionAt,
+  sectionAddressConflict,
 } from "@/lib/domain/tenancy/publish-destination";
 import { INVALID_SLUG_ERROR, isValidSlug } from "@/extensions/publishing/lib/slug";
 
@@ -110,8 +112,12 @@ export async function POST(req: NextRequest) {
       // Optional. Defaults to the parent's site, or the user's primary
       // tenant for a top-level path.
       tenantId?: string;
+      // Missing sections to create on the way, outermost first. The first
+      // goes inside `parentId`, and the new section inside the last.
+      within?: { slug: string; title: string }[];
     };
     const { slug, title, parentId, description, icon, tenantId } = body;
+    const within = readNewSections(body.within);
 
     if (!slug || !title) {
       logger.warn({
@@ -122,7 +128,7 @@ export async function POST(req: NextRequest) {
       });
       return NextResponse.json({ error: "slug and title required" }, { status: 400 });
     }
-    if (!isValidSlug(slug)) {
+    if (!isValidSlug(slug) || within === null) {
       logger.warn({
         layer: "content",
         event: "publishing_path_create:rejected",
@@ -156,30 +162,38 @@ export async function POST(req: NextRequest) {
           throw err;
         }
 
-        const taken = await sectionAt({ tenantId: destTenantId, parentId: parentId ?? null, slug });
-        if (taken) {
+        const conflict = await sectionAddressConflict({
+          tenantId: destTenantId,
+          parentId: parentId ?? null,
+          slug: within[0]?.slug ?? slug,
+        });
+        if (conflict) {
           logger.warn({
             layer: "content",
             event: "publishing_path_create:rejected",
-            summary: "address already used by a section",
+            summary: "address already used",
             attrs: { slug, parent_id: parentId ?? "root" },
           });
-          return NextResponse.json(
-            { error: `The section "${taken.title}" already uses that address.` },
-            { status: 409 },
-          );
+          return NextResponse.json({ error: conflict }, { status: 409 });
         }
 
         const parentPath = parentId ? await loadSectionPath(parentId) : "";
         const path = await prisma.$transaction(async (tx) => {
-          if (parentPath !== null) await clearRedirectFrom(tx, destTenantId, `${parentPath}/${slug}`);
+          const parent = await createSectionsWithin(tx, {
+            ownerId: session.user.id,
+            tenantId: destTenantId,
+            parentId: parentId ?? null,
+            parentPath: parentPath ?? "",
+            sections: within,
+          });
+          await clearRedirectFrom(tx, destTenantId, `${parent.path}/${slug}`);
           return tx.publicPath.create({
             data: {
               ownerId: session.user.id,
               tenantId: destTenantId,
               slug,
               title,
-              parentId: parentId ?? null,
+              parentId: parent.id,
               description: description ?? null,
               icon: icon ?? null,
             },

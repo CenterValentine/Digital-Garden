@@ -6286,12 +6286,18 @@ mark {
 }
 .public-prose th,
 .public-prose td {
-  border: 1px solid rgba(255,255,255,0.1);
+  border: 1px solid rgba(0,0,0,0.12);
   padding: 0.6em 0.9em;
   text-align: left;
 }
-.public-prose th { background: rgba(255,255,255,0.04); font-weight: 600; color: #fff; }
-.public-prose strong { color: #fff; font-weight: 600; }
+/* :where() adds no weight, so a block's own table and text colors still win. */
+:where(.dark) .public-prose th,
+:where(.dark) .public-prose td { border-color: rgba(255,255,255,0.1); }
+.public-prose th { background: rgba(0,0,0,0.04); font-weight: 600; color: #111827; }
+:where(.dark) .public-prose th { background: rgba(255,255,255,0.04); color: #fff; }
+/* Inherits, so bold text also reads on a block with its own surface. */
+.public-prose strong { color: inherit; font-weight: 600; }
+:where(.dark) .public-prose strong { color: #fff; }
 .public-prose em { font-style: italic; }
 .public-prose img { max-width: 100%; border-radius: 8px; margin: 1em 0; }
 

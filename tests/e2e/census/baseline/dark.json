@@ -3129,11 +3129,11 @@
     },
     "nav\"Main\">span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#b9b398",
      "bg": "#2d4a4b",
-     "ratio": 6.55,
-     "lc": -69.9,
-     "px": 9,
+     "ratio": 4.54,
+     "lc": -49.4,
+     "px": 9.5,
      "weight": 400,
      "flags": []
     },
@@ -3143,8 +3143,8 @@
      "bg": "#2d4a4b",
      "ratio": 6.55,
      "lc": -69.9,
-     "px": 20,
-     "weight": 500,
+     "px": 22,
+     "weight": 400,
      "flags": []
     }
    }
@@ -3418,11 +3418,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -3442,12 +3442,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -4662,11 +4662,11 @@
     },
     "nav\"Main\">span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#b9b398",
      "bg": "#2d4a4b",
-     "ratio": 6.55,
-     "lc": -69.9,
-     "px": 9,
+     "ratio": 4.54,
+     "lc": -49.4,
+     "px": 9.5,
      "weight": 400,
      "flags": []
     },
@@ -4686,8 +4686,8 @@
      "bg": "#2d4a4b",
      "ratio": 6.55,
      "lc": -69.9,
-     "px": 20,
-     "weight": 500,
+     "px": 22,
+     "weight": 400,
      "flags": []
     }
    }
@@ -4804,11 +4804,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -4828,12 +4828,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -5761,11 +5761,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -5785,12 +5785,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -6391,11 +6391,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -6415,12 +6415,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -7440,11 +7440,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#314250",
-     "ratio": 7.09,
-     "lc": -71.6,
-     "px": 9,
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "unmeasurable:backdrop"
@@ -7464,12 +7464,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#314250",
-     "ratio": 7.09,
-     "lc": -71.6,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "unmeasurable:backdrop"
      ]
@@ -8142,11 +8142,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -8166,12 +8166,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -8448,11 +8448,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -8472,12 +8472,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -9074,11 +9074,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -9098,12 +9098,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -9350,11 +9350,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -9374,12 +9374,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -9753,11 +9753,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#314250",
-     "ratio": 7.09,
-     "lc": -71.6,
-     "px": 9,
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "unmeasurable:backdrop"
@@ -9777,12 +9777,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#314250",
-     "ratio": 7.09,
-     "lc": -71.6,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "unmeasurable:backdrop"
      ]
@@ -10121,11 +10121,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -10145,12 +10145,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -10851,11 +10851,11 @@
     },
     "nav\"Main\">span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#b9b398",
      "bg": "#2d4a4b",
-     "ratio": 6.55,
-     "lc": -69.9,
-     "px": 9,
+     "ratio": 4.54,
+     "lc": -49.4,
+     "px": 9.5,
      "weight": 400,
      "flags": []
     },
@@ -10875,8 +10875,8 @@
      "bg": "#2d4a4b",
      "ratio": 6.55,
      "lc": -69.9,
-     "px": 20,
-     "weight": 500,
+     "px": 22,
+     "weight": 400,
      "flags": []
     }
    }
@@ -11419,11 +11419,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -11443,12 +11443,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -12182,11 +12182,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -12206,12 +12206,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -13017,11 +13017,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -13041,12 +13041,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -14958,11 +14958,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -14982,12 +14982,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -16899,11 +16899,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -16923,12 +16923,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -18596,11 +18596,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -18620,12 +18620,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -19113,11 +19113,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -19137,12 +19137,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -20338,11 +20338,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -20362,12 +20362,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -21055,11 +21055,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -21079,12 +21079,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -21760,11 +21760,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -21784,12 +21784,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -22662,11 +22662,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -22686,12 +22686,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -23787,11 +23787,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -23811,12 +23811,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -24504,11 +24504,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -24528,12 +24528,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -25104,11 +25104,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -25128,12 +25128,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -25922,11 +25922,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -25946,12 +25946,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -26510,11 +26510,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -26534,12 +26534,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -27161,11 +27161,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -27185,12 +27185,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -27720,11 +27720,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -27744,12 +27744,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -28794,11 +28794,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -28818,12 +28818,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -30024,11 +30024,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -30048,12 +30048,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -30713,11 +30713,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -30737,12 +30737,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -31391,11 +31391,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -31415,12 +31415,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -32028,11 +32028,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -32052,12 +32052,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -32854,11 +32854,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -32878,12 +32878,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -34359,11 +34359,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -34383,12 +34383,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -34924,11 +34924,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -34948,12 +34948,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -35817,11 +35817,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -35841,12 +35841,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -37029,11 +37029,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -37053,12 +37053,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -37768,11 +37768,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -37792,12 +37792,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -37819,114 +37819,17 @@
     "color-contrast": 3
    },
    "entries": {
-    "main>code::mysite.com": {
-     "text": "mysite.com",
-     "fg": "#b9dbdb",
+    "main>header>button::Open Publishing": {
+     "text": "Open Publishing",
+     "fg": "#f1e5c6",
      "bg": "#465e73",
-     "ratio": 4.57,
-     "lc": -61.1,
-     "px": 12,
+     "ratio": 5.39,
+     "lc": -71.8,
+     "px": 14,
      "weight": 400,
      "flags": []
     },
-    "main>em::Hosts": {
-     "text": "Hosts",
-     "fg": "#b9dbdb",
-     "bg": "#465e73",
-     "ratio": 4.57,
-     "lc": -61.1,
-     "px": 12,
-     "weight": 400,
-     "flags": []
-    },
-    "main>form>button::Create site": {
-     "text": "Create site",
-     "fg": "#93c29c",
-     "bg": "#268539",
-     "ratio": 2.32,
-     "lc": -33,
-     "px": 14,
-     "weight": 500,
-     "flags": [
-      "disabled",
-      "opacity"
-     ]
-    },
-    "main>form>input::My second garden": {
-     "text": "My second garden",
-     "fg": "#908f84",
-     "bg": "#3b4b59",
-     "ratio": 2.76,
-     "lc": -29,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "placeholder",
-      "sampled"
-     ]
-    },
-    "main>form>input::my-second-garden": {
-     "text": "my-second-garden",
-     "fg": "#908f84",
-     "bg": "#3b4b59",
-     "ratio": 2.76,
-     "lc": -29,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "placeholder",
-      "sampled"
-     ]
-    },
-    "main>form>label::Display name": {
-     "text": "Display name",
-     "fg": "#e5d4b0",
-     "bg": "#314250",
-     "ratio": 7.1,
-     "lc": -71.6,
-     "px": 14,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>form>label::Slug": {
-     "text": "Slug",
-     "fg": "#e5d4b0",
-     "bg": "#314250",
-     "ratio": 7.1,
-     "lc": -71.6,
-     "px": 14,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>form>p::Lowercase letters, numbers, hyphens. Used in URL": {
-     "text": "Lowercase letters, numbers, hyphens. Used in URLs.",
-     "fg": "#b9dbdb",
-     "bg": "#304150",
-     "ratio": 7.12,
-     "lc": -71.2,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>form>span::(optional — auto-derived from name)": {
-     "text": "(optional — auto-derived from name)",
-     "fg": "#b9dbdb",
-     "bg": "#304150",
-     "ratio": 7.12,
-     "lc": -71.2,
-     "px": 14,
-     "weight": 500,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>h1::Sites & Domains": {
+    "main>header>h1::Sites & Domains": {
      "text": "Sites & Domains",
      "fg": "#e5d4b0",
      "bg": "#465e73",
@@ -37936,29 +37839,15 @@
      "weight": 600,
      "flags": []
     },
-    "main>h2::Create a new site": {
-     "text": "Create a new site",
-     "fg": "#e5d4b0",
-     "bg": "#314250",
-     "ratio": 7.1,
-     "lc": -71.6,
-     "px": 18,
-     "weight": 600,
-     "flags": [
-      "sampled"
-     ]
-    },
-    "main>h2::Your sites": {
-     "text": "Your sites",
-     "fg": "#e5d4b0",
-     "bg": "#314250",
-     "ratio": 7.1,
-     "lc": -71.6,
-     "px": 18,
-     "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+    "main>header>p::Each site has its own web address. Its sections ": {
+     "text": "Each site has its own web address. Its sections and articles",
+     "fg": "#b9dbdb",
+     "bg": "#465e73",
+     "ratio": 4.57,
+     "lc": -61.1,
+     "px": 14,
+     "weight": 400,
+     "flags": []
     },
     "main>nav\"Settings\">button\"Back\">span::Back": {
      "text": "Back",
@@ -38358,11 +38247,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -38382,47 +38271,122 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
     },
-    "main>p::Need a custom domain (e.g. )? Expand a site's se": {
-     "text": "Need a custom domain (e.g. )? Expand a site's section to add",
-     "fg": "#b9dbdb",
+    "main>section\"New site\">form>button::Create site": {
+     "text": "Create site",
+     "fg": "#93c29c",
+     "bg": "#268539",
+     "ratio": 2.32,
+     "lc": -33,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "disabled",
+      "opacity"
+     ]
+    },
+    "main>section\"New site\">form>input::My recipes": {
+     "text": "My recipes",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 4.57,
-     "lc": -61.1,
+     "ratio": 4.51,
+     "lc": -60.3,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "placeholder"
+     ]
+    },
+    "main>section\"New site\">form>input::my-recipes": {
+     "text": "my-recipes",
+     "fg": "#e1d2af",
+     "bg": "#465e73",
+     "ratio": 4.51,
+     "lc": -60.3,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "placeholder"
+     ]
+    },
+    "main>section\"New site\">form>label::Name": {
+     "text": "Name",
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>section\"New site\">form>label::Web address": {
+     "text": "Web address",
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>section\"New site\">form>p::Follows the name. Spaces become hyphens.": {
+     "text": "Follows the name. Spaces become hyphens.",
+     "fg": "#cdbf9d",
+     "bg": "#2d4a4b",
+     "ratio": 5.26,
+     "lc": -57.1,
      "px": 12,
      "weight": 400,
      "flags": []
     },
-    "main>p::Sites are publishing destinations for your conte": {
-     "text": "Sites are publishing destinations for your content. Each not",
-     "fg": "#b9dbdb",
-     "bg": "#465e73",
-     "ratio": 4.57,
-     "lc": -61.1,
-     "px": 14,
-     "weight": 400,
+    "main>section\"New site\">form>section\"Your web addresses\">h3::Your web addresses": {
+     "text": "Your web addresses",
+     "fg": "#cdbf9d",
+     "bg": "#2d4a4b",
+     "ratio": 5.26,
+     "lc": -57.1,
+     "px": 12,
+     "weight": 600,
      "flags": []
     },
-    "main>p::You don't have any sites yet. Create one above t": {
-     "text": "You don't have any sites yet. Create one above to start publ",
-     "fg": "#b9dbdb",
-     "bg": "#304150",
-     "ratio": 7.12,
-     "lc": -71.2,
+    "main>section\"New site\">h2::New site": {
+     "text": "New site",
+     "fg": "#e5d4b0",
+     "bg": "#3d556a",
+     "ratio": 5.31,
+     "lc": -65.2,
+     "px": 16,
+     "weight": 600,
+     "flags": []
+    },
+    "section\"New site\">form>section\"Your web addresses\">ul>span::New": {
+     "text": "New",
+     "fg": "#9be3a6",
+     "bg": "#2d4a4b",
+     "ratio": 6.35,
+     "lc": -68.1,
+     "px": 11,
+     "weight": 500,
+     "flags": []
+    },
+    "section\"New site\">form>section\"Your web addresses\">ul>span::…": {
+     "text": "…",
+     "fg": "#9be3a6",
+     "bg": "#2d4a4b",
+     "ratio": 6.35,
+     "lc": -68.1,
      "px": 14,
-     "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "weight": 500,
+     "flags": []
     }
    }
   },
@@ -38849,11 +38813,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -38873,12 +38837,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -39511,11 +39475,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -39535,12 +39499,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -40076,11 +40040,11 @@
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 9,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 9.5,
      "weight": 400,
      "flags": [
       "sampled"
@@ -40100,12 +40064,12 @@
     },
     "main>nav>span::thinketh": {
      "text": "thinketh",
-     "fg": "#e5d4b0",
+     "fg": "#f1e5c6",
      "bg": "#304150",
-     "ratio": 7.19,
-     "lc": -71.9,
-     "px": 20,
-     "weight": 500,
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 22,
+     "weight": 400,
      "flags": [
       "sampled"
      ]

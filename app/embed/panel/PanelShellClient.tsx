@@ -50,7 +50,7 @@ import { isAllowedEmbedMessageOrigin } from "@/lib/domain/browser-extension/embe
 // extension's right-sidebar surface) don't belong in the compact co-browse strip
 // — shown but DISABLED (dimmed + inert), like Studio, rather than cut (cutting
 // left an odd gap). Module constant so the tab memo/props stay referentially stable.
-const PANEL_DISABLED_SIDEBAR_TABS = [STUDIO_TAB_KEY, "extension"];
+const PANEL_DISABLED_SIDEBAR_TABS = [STUDIO_TAB_KEY, "extension", "view"];
 // The sidebar strip is drag-resizable but CLAMPED so it never starves the
 // workspace or gets too cramped to use. Fraction of the split's height.
 const SIDEBAR_MIN_FRAC = 0.22;

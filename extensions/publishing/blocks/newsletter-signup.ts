@@ -25,6 +25,7 @@ import {
   backgroundAttrs,
 } from "../lib/background-attrs";
 import { createBlockNodeView } from "@/lib/domain/blocks/node-view-factory";
+import { setPreviewHtml } from "@/lib/domain/blocks/preview-html";
 
 // ─── Schema ──────────────────────────────────────────────────────────────────
 
@@ -159,24 +160,24 @@ export const NewsletterSignup = Node.create({
       atom: true,
       renderContent(node, contentDom) {
         contentDom.className = "block-newsletter-editor";
-        contentDom.innerHTML = editorHtml(
+        setPreviewHtml(contentDom, editorHtml(
           node.attrs.headline as string,
           node.attrs.subheadline as string,
           node.attrs.placeholder as string,
           node.attrs.buttonLabel as string,
           node.attrs.endpoint as string,
           node.attrs.variant as string,
-        );
+        ));
       },
       updateContent(node, contentDom) {
-        contentDom.innerHTML = editorHtml(
+        setPreviewHtml(contentDom, editorHtml(
           node.attrs.headline as string,
           node.attrs.subheadline as string,
           node.attrs.placeholder as string,
           node.attrs.buttonLabel as string,
           node.attrs.endpoint as string,
           node.attrs.variant as string,
-        );
+        ));
         return true;
       },
     });
