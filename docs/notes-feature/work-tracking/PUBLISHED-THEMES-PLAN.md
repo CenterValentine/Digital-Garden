@@ -14,6 +14,7 @@ A published theme brings art and design into publishing. It changes how a site's
 | Always the same | The thinketh credit (it has its own switch) |
 | Light and dark | Pages follow the visitor's device. There is no button unless the owner turns one on for the site. A theme may place and style the button, not add it |
 | Navigation | Theme authors get free space at the top of the page. No rigid form |
+| Way home | The top band starts with thinketh's logo, linked to the site's own home. Warn only if it is removed and nothing else leads home |
 | Motion | Transitions and CSS animations are welcome, within section 5 |
 | Designed blocks | Not themed. They keep the fonts and colors they use today |
 | Fonts | Any available font is allowed. Easy-to-read body fonts are recommended, not forced |
@@ -64,11 +65,13 @@ Every page has a band across the top that a theme author fills in one of two way
 
 | Part | Becomes |
 |---|---|
-| `<site-logo>` | The logo, linked home. The site's name if there is no logo |
+| `<site-logo>` | The logo, linked to the site's own home. Thinketh's logo until the owner uploads one |
 | `<site-name>` | The site's name |
 | `<site-links>` | The links above, with the current section marked |
 | `<site-breadcrumbs>` | The trail to this page |
 | `<site-theme-switch>` | The light/dark button, or nothing if the owner hasn't turned it on |
+
+**The starting logo is thinketh's.** It leads to the site's home, not to thinketh.is, so every band has a way home before its author does anything. The owner can replace it or take it out. On a custom domain the site's name stands in for it, matching the rule that custom domains never show thinketh's credit (recommended, see section 14).
 
 The server fills the parts in on every page, so an AI never has to copy section names into its HTML, and they can't go stale. Ordinary links are fine beside them.
 
@@ -80,7 +83,7 @@ The server fills the parts in on every page, so an AI never has to copy section 
 
 | Limit | Level | Why |
 |---|---|---|
-| A visitor can always get home. If a design has no logo, name, links or breadcrumbs, the author is warned | Guided | The most common mistake in a free-form header |
+| A visitor can always get home. The author is warned only when the logo has been removed and nothing else in the band leads home: not the name, the breadcrumbs or an ordinary link | Guided | The most common mistake in a free-form header |
 | On phones `<site-links>` folds into a Menu button when it doesn't fit, and works without scripts | Fixed | Authors, and AI especially, check desktop first |
 | A band that stays in view is at most 96px tall, 64px on phones | Guided | It takes that much from every screen of reading |
 | The band can't paint outside itself. Only the menu we provide may open over the page | Fixed | Otherwise it could cover the page with something fake |
@@ -143,6 +146,12 @@ Transitions and animations are part of a theme, not an extra. The credit's growt
 | Flashing faster than three times a second | It can cause a seizure |
 | Scripts, in any form | `thinketh.is/u/<name>` shares an address with the app, so a script there could act as a signed-in visitor |
 
+**These rules cover a theme's own CSS and HTML, nothing else.**
+
+- **Live Demos are untouched.** A demo is served from its own separate domain with its own policy, which allows outside scripts, fonts and images. The theme cleaner and the published pages' policy never run there. Linking to a demo from an article or the top band is fine.
+- **Articles keep what they can do today:** images and videos from other sites, and YouTube and Vimeo players.
+- Articles can't show a demo inside the page today. If a block for that is added, the published pages' policy already allows frames from other `https` sites, so themes wouldn't stand in its way.
+
 ### When it is cleaned
 
 Any theme author may write CSS and HTML, and an AI may be passing on something it read elsewhere, so safety can't depend on who wrote it. The same cleaner runs at three moments:
@@ -189,10 +198,10 @@ New permission: **Site themes**. It is separate because it changes a public site
 |---|---|
 | `garden_theme_read` | The site's theme, saved themes, the contract, page sizes, current warnings, and the site's own parts: logo, name, links and sections |
 | `garden_theme_write` | Saves a draft. Returns warnings and anything removed |
-| `garden_theme_preview` | Screenshots of the draft: a real article and a section page, on desktop and phone, light and dark |
+| `garden_theme_preview` | Screenshots of the draft: a real article and a section page, on desktop, tablet and phone. Light and dark sit side by side in one image, so a full look is six images, not twelve. Any one can be asked for alone at full size |
 | `garden_theme_publish` | Makes the draft live |
 
-**The AI looks before it publishes.** `garden_theme_publish` only accepts a draft whose current version has been previewed. The server enforces this, so it doesn't rely on the AI following instructions. If the draft changes, it must be previewed again.
+**The AI looks before it publishes.** `garden_theme_publish` only accepts a draft whose current version has been previewed at all three sizes, light and dark. The server enforces this, so it doesn't rely on the AI following instructions. If the draft changes, it must be previewed again.
 
 - **Every publish is saved as a version**, and the owner can undo it with one click. The owner sees that an AI made the change.
 - **If screenshots aren't available,** the AI can still save a draft, and the owner applies it from the Design dialog.
@@ -266,3 +275,4 @@ Phase 1 needs none: the chosen starting theme fits in the per-site appearance se
 
 1. **Should the introduction appear on articles already published?** Recommended: only after the owner adds a description and updates the article.
 2. **Which arrangement should the starting themes use?** Recommended: Today keeps none, Classic and Thinketh use Line, Growth Rings uses Masthead.
+3. **Should thinketh's logo be the starting logo on custom domains too?** Recommended: no, start with the site's name there.

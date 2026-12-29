@@ -5,7 +5,7 @@
  *
  * REPORT-ONLY for now: browsers report what they would block to
  * /api/csp-report and block nothing. Enforce by renaming HEADER once those
- * reports are quiet; PUBLISHED-THEMES-PLAN.md phase 5 waits for that.
+ * reports are quiet; PUBLISHED-THEMES-PLAN.md phase 4 waits for that.
  *
  * Pure (no Next imports) so the proxy and `pnpm publishing:safety:check` share it.
  */
