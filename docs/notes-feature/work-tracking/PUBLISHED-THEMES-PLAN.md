@@ -10,11 +10,12 @@ A published theme brings art and design into publishing. It changes how a site's
 
 | Topic | Decision |
 |---|---|
-| Themes can change | Page background (color, art, image), page layout, navigation at the top, logo placement, breadcrumbs, article title, introduction, date and tags, body text, headings, links, bold, divider, lists, quotes, tables, code, image corners, article cards, callouts |
+| Themes can change | Page background (color, art, image), page layout, navigation at the top, logo placement, breadcrumbs, article title, introduction, date and tags, body text, headings, links, bold, divider, lists, quotes, tables, code, image corners, article cards, callouts, and directory pages (`/path`) with everything on them |
 | Always the same | The thinketh credit (it has its own switch) |
 | Light and dark | Pages follow the visitor's device. There is no button unless the owner turns one on for the site. A theme may place and style the button, not add it |
 | Navigation | Theme authors get free space at the top of the page. No rigid form |
-| Way home | The top band starts with thinketh's logo, on custom domains too, linked to the site's own home. Warn only if it is removed and nothing else leads home |
+| Home | The author decides what home is: the site's front page, a directory page, an article or another site. It is never assumed to be thinketh.is. The `<site-home>` tag marks the link, and only its absence warns |
+| Starting logo | Thinketh's, on custom domains too, until the owner replaces it or makes a theme without it |
 | Motion | Transitions and CSS animations are welcome, within section 5 |
 | Designed blocks | Not themed. They keep the fonts and colors they use today |
 | Fonts | Any available font is allowed. Easy-to-read body fonts are recommended, not forced |
@@ -41,6 +42,32 @@ One record with two complete halves, light and dark:
 
 Starting themes: **Today** (unchanged, and the default), **Classic**, **Thinketh** and **Growth Rings**. No existing site changes until its owner applies a theme.
 
+### Pages a theme covers
+
+A theme styles three kinds of page, and every preview shows all three:
+
+| Page | Address | What a theme styles |
+|---|---|---|
+| **Article** | `/field-guide/soil-basics` | Everything in section 1 |
+| **Directory** | `/field-guide` | Its title and description, the list of articles, the sections inside it, the empty state |
+| **Front page** | `/` | The site's name and description, the list of sections, recent articles |
+
+**Directory pages** get their own choices, because a list has a different job from an article:
+
+- **Arrangement:** Cards, List (title and date on one line), Magazine (first article large) or Index (grouped by the sections inside).
+- **What each entry shows:** cover, introduction, date, tags, type. A missing cover or introduction must not leave a hole.
+- **Entry style:** background, border, corners, spacing, hover effect.
+- **Page width**, separate from the article's column. A grid of cards needs more room than text.
+- **Background:** the site's, or a variation for directories.
+
+Extra CSS reaches directory pages through the same named parts as articles, so an author can go past these choices.
+
+What has to change first, all in phase 1:
+
+- Sections inside a section aren't listed on its page today, so a visitor can't find them.
+- The front page and directory pages draw their lists with separate code. They will share one list, so a theme styles it once.
+- The gold "Back to the garden" button is fixed in color and wording. The top band and breadcrumbs replace it. With no band, breadcrumbs do.
+
 ## 3. Navigation
 
 Published sites have none today: an article shows "Home / Section", a section page shows "Back to the garden", and a site's home shows nothing.
@@ -65,26 +92,30 @@ Every page has a band across the top that a theme author fills in one of two way
 
 | Part | Becomes |
 |---|---|
-| `<site-logo>` | The logo, linked to the site's own home. Thinketh's logo until the owner uploads one |
-| `<site-name>` | The site's name |
+| `<site-home>` | A link home around whatever the author puts inside it: words, a picture, a drawing |
+| `<site-logo>` | The logo, already linked home. Thinketh's logo until the owner uploads one |
+| `<site-name>` | The site's name, already linked home |
 | `<site-links>` | The links above, with the current section marked |
 | `<site-breadcrumbs>` | The trail to this page |
 | `<site-theme-switch>` | The light/dark button, or nothing if the owner hasn't turned it on |
 
+**The author defines home.** People publish here for their own reasons, so the app doesn't guess what home should be:
+
+- **For the site:** one setting, **Home goes to**. It starts as the site's front page and can be a section, an article or another site's address. A section or article is remembered by its identity, so renaming it doesn't break the link. If it is deleted, home returns to the front page.
+- **For one link:** `<site-home href="https://example.com">` goes wherever the author says, whatever the setting is.
+
+The logo, the name and the word Home in the breadcrumbs all follow the setting. If home is a section, the breadcrumbs on that section don't list it twice.
+
+**The signal is the tag.** A band has a way home when it contains `<site-home>`, or a part that includes it: the logo, the name or the breadcrumbs. The app checks that the tag is there, never where it leads. The author is warned in two cases:
+
+1. **On saving:** none of those is in the band.
+2. **In the preview:** one is there, but it can't be seen or clicked on desktop, tablet or phone.
+
+An ordinary link the author means as home, without the tag, gets the warning with a suggestion to put it inside `<site-home>`.
+
 **The starting logo is thinketh's, on every address, custom domains included.** It is part of the starting themes, not the credit, which custom domains still never show. A theme the owner makes starts as a copy, so the logo stays until they replace or remove it. A logo uploaded for the site takes its place in every theme.
 
-**How a visitor can tell it leads home.** Thinketh's logo alone would suggest a link to thinketh.is, so the ready-made arrangements never show it alone:
-
-- The logo and the site's name sit together as one link: *[tree] The Learning Garden*.
-- Its label, for screen readers and on hover, is "The Learning Garden, home".
-- The breadcrumbs start with the word Home.
-
-**How the app can tell there is a way home.** It looks at the finished band, after cleaning and with the parts filled in, for a link to the site's own home address:
-
-1. **On saving:** is there such a link, with text or a labelled image? This is quick and runs every time.
-2. **In the preview:** can it be seen and clicked on desktop, tablet and phone? This catches a link that the theme's CSS hides or covers.
-
-If either answer is no, the author gets the warning, naming the screen size where it fails.
+**What the visitor sees.** Thinketh's logo alone would suggest a link to thinketh.is, so the ready-made arrangements set it beside the site's name as one link, labelled "The Learning Garden, home" on hover and for screen readers. Breadcrumbs start with the word Home.
 
 The server fills the parts in on every page, so an AI never has to copy section names into its HTML, and they can't go stale. Ordinary links are fine beside them.
 
@@ -96,7 +127,7 @@ The server fills the parts in on every page, so an AI never has to copy section 
 
 | Limit | Level | Why |
 |---|---|---|
-| A visitor can always get home. The author is warned only when the logo has been removed and nothing else in the band leads home: not the name, the breadcrumbs or an ordinary link | Guided | The most common mistake in a free-form header |
+| The band has a way home, marked by `<site-home>` or a part that includes it | Guided | Leaving it out is the most common mistake in a free-form header |
 | On phones `<site-links>` folds into a Menu button when it doesn't fit, and works without scripts | Fixed | Authors, and AI especially, check desktop first |
 | A band that stays in view is at most 96px tall, 64px on phones | Guided | It takes that much from every screen of reading |
 | The band can't paint outside itself. Only the menu we provide may open over the page | Fixed | Otherwise it could cover the page with something fake |
@@ -211,11 +242,12 @@ New permission: **Site themes**. It is separate because it changes a public site
 |---|---|
 | `garden_theme_read` | The site's theme, saved themes, the contract, page sizes, current warnings, and the site's own parts: logo, name, links and sections |
 | `garden_theme_write` | Saves a draft. Returns warnings and anything removed |
-| `garden_theme_preview` | Screenshots of the draft: a real article and a section page, on desktop, tablet and phone. Light and dark sit side by side in one image, so a full look is six images, not twelve. Any one can be asked for alone at full size |
+| `garden_theme_preview` | Screenshots of the draft: a real article, a directory page and the front page, on desktop, tablet and phone. Light and dark sit side by side in one image, so a full look is nine images, not eighteen. Any one can be asked for alone at full size, or beside the live theme to see what changed |
 | `garden_theme_publish` | Makes the draft live |
 
-**The AI looks before it publishes.** `garden_theme_publish` only accepts a draft whose current version has been previewed at all three sizes, light and dark. The server enforces this, so it doesn't rely on the AI following instructions. If the draft changes, it must be previewed again.
+**The AI looks before it publishes.** `garden_theme_publish` only accepts a draft whose current version has been previewed on all three pages, at all three sizes, in light and dark. The server enforces this, so it doesn't rely on the AI following instructions. If the draft changes, it must be previewed again.
 
+- **The directory page is the site's fullest section.** If the site has little published, sample entries fill it in: with and without a cover, a long title, a section inside, and an empty directory.
 - **Every publish is saved as a version**, and the owner can undo it with one click. The owner sees that an AI made the change.
 - **If screenshots aren't available,** the AI can still save a draft, and the owner applies it from the Design dialog.
 - **Production screenshots need a service switched on:** the home-server browser or the Vercel Sandbox option that Live Demos uses. Check which is on before phase 5. The sandbox costs money.
@@ -242,15 +274,16 @@ New permission: **Site themes**. It is separate because it changes a public site
 
 - 1a. **Built.** Every published page uses the same frame (`components/public/PublishedFrame.tsx`, `lib/features/theme/site-theme.ts`) on both kinds of address: no app menu bar on `/u/` sites, home pages in light and dark, pages that follow the visitor's device, and the owner's switch for a light/dark button.
 - 1b. The parts in section 1 move from fixed colors to theme roles. "Today" must look identical apart from 1a. A published page ignores the look a signed-in visitor chose for the app.
-- 1c. The top band with its ready-made arrangements, links from sections, and full breadcrumbs.
-- 1d. The four starting themes.
+- 1c. The top band with its ready-made arrangements, links from sections, the Home setting, and full breadcrumbs.
+- 1d. One shared list for directory and front pages, with sections inside sections, and its arrangements.
+- 1e. The four starting themes, on all three kinds of page.
 
 **Phase 2: introduction and tags.**
 - **Description:** one plain-text field on the note, editable in the note and in the Publish dialog. It appears as the introduction, on article cards and when a link is shared. Publishing keeps a copy, so later edits stay private until you update the article.
 - It also helps AI: search results can show the description instead of reading the whole note, which costs less.
 - **Tags:** published tags exist in the database, but nothing in the app sets them. None of the 84 published items has any, while 2 of the 83 live notes have ordinary tags. The Publish dialog will show the note's own tags and let the owner choose which are public. Tags are never made public automatically.
 
-**Phase 3: Design dialog.** Opens from a site's ⋯ menu, preview left and controls right. Pick, adjust, see warnings, apply, undo. Includes background layers, images, the logo, and the order of the links.
+**Phase 3: Design dialog.** Opens from a site's ⋯ menu, preview left and controls right. The preview switches between an article, a directory page and the front page, and between before and after. Pick, adjust, see warnings, apply, undo. Includes background layers, images, the logo, and the order of the links.
 
 **Phase 4: designed CSS and HTML.** Extra CSS, the author's own top band, moving art and HTML backgrounds. The policy in fix 3 must be enforcing by then, and the cleaner gets the same attack check as articles.
 
@@ -263,7 +296,7 @@ Two migrations, both run by the owner:
 - **Phase 2:** a description on `ContentNode`, so any kind of item can have one.
 - **Phase 3:** saved themes and their versions, following Live Demos' saved releases, the active version on each site, and the site's logo and links.
 
-Phase 1 needs none: the chosen starting theme fits in the per-site appearance setting that holds the credit switch and the light/dark switch.
+Phase 1 needs none: the chosen starting theme and the Home setting fit in the per-site appearance setting that holds the credit switch and the light/dark switch.
 
 ## 12. Reused, not rebuilt
 
