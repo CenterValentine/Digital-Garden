@@ -11,9 +11,9 @@ related: core/AI-ARCHITECTURE.md (lifecycle, resolution ladder, §9 changing thi
 
 References are **file + symbol**, not line numbers. When this doc contradicts the code, the code wins — then fix this doc.
 
-## Where we are — 2026-12-27 (working status)
+## Where we are — 2026-12-29 (working status)
 
-Reconstituted from the planning conversations and the branch on 2026-12-10. Everything below §0 is the design; this section says how much of it exists. "Built" means committed on `feat/scribe` and passing `typecheck`, `lint` and every `pnpm build` gate on 2026-12-27 (the `next build` step itself has not been re-run since 2026-11-05). **None of it is on main, and no AI turn has run end to end yet.**
+Reconstituted from the planning conversations and the branch on 2026-12-10. Everything below §0 is the design; this section says how much of it exists. "Built" means committed on `feat/scribe` and passing `typecheck`, `lint` and every `pnpm build` gate on 2026-12-29 (the `next build` step itself has not been re-run since 2026-11-05). **None of it is on main, and no AI turn has run end to end yet.**
 
 ### How we got here
 
@@ -64,6 +64,8 @@ Nothing from P4 (`propose_landing`, `__landingProposal`, compound card, plant/bu
 1. **Review and merge PR 1** (opened 2026-12-27). The §6 steps are its post-deploy checklist. AI work is smoked on production.
 2. **Owner runs the production migration** (`20261226120000_scribe_conversation_kind`) before the deploy: the code reads `Conversation.kind` on every conversation read. If main gains a later migration first, re-date this one again.
 3. **Production smoke** with a real gateway connection. This is the first time a locate / land / delegate turn runs.
+
+Done since 2026-12-29: the color census now opens Scribe (setup card, chat, level menu, model settings), which caught a dark-mode header name under the contrast floor; fixed.
 
 Done since 2026-12-10: the rebase; the migration re-date (replays from empty with no drift); Live Demos reconciled (every Scribe conversation query carries `OWNER_CONVERSATION`, enforced by `demos:gateway:check`).
 

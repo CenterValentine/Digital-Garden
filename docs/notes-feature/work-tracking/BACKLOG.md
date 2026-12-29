@@ -6,6 +6,14 @@
 
 ---
 
+## Settings → AI is unreadable in places once a connection exists (2026-12-29, found by PR #399's census state)
+
+The census test user had no connection, so these were never measured. `settings/ai:scribe-models` measures them now and they sit in the baseline as known debt. All are in `AIFeatureRoutingPage.tsx`, `AIConnectionsPage.tsx` and their cards, and all predate Scribe.
+
+- ⚪ **Dark:** the routing rows' `text-gray-500` is 2.14:1 (about 40 texts). **Light:** the "Gateway" badge is 1.52:1, "Usage" 1.16:1, the gold "Manage connections →" links 2.25:1.
+- ⚪ **No accessible names:** 17 buttons and 15 selects (axe `button-name`, `select-name`).
+- The fix is the palette roles, then adding both files to `MIGRATED_REGIONS`.
+
 ## Themes — the admin chooses the site's design theme (owner idea, 2026-12-27, follows PR #398 `feat/themes-thinketh`; plan `THEMES-PLAN.md`)
 
 Users choose their own look in Settings → Appearance (#398: Classic, or Thinketh with Brass, Sage, Mist, Silver or Ember). This gives the admin the same choice for the whole instance.
