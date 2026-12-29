@@ -405,11 +405,11 @@ function FeatureRow({
       )}
 
       {missingAllowedPreset ? (
-        <div className="text-[11px] text-gray-500 italic">
+        <div className="text-[11px] text-ink-muted italic">
           Needs a {missingAllowedPreset} connection.{" "}
           <Link
             href="/settings/ai/connections"
-            className="not-italic text-gold-primary underline underline-offset-2 hover:text-gold-primary/80"
+            className="not-italic text-ink-accent underline underline-offset-2"
           >
             Add one →
           </Link>
