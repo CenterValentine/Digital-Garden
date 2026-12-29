@@ -14,7 +14,7 @@ A published theme brings art and design into publishing. It changes how a site's
 | Always the same | The thinketh credit (it has its own switch) |
 | Light and dark | Pages follow the visitor's device. There is no button unless the owner turns one on for the site. A theme may place and style the button, not add it |
 | Navigation | Theme authors get free space at the top of the page. No rigid form |
-| Way home | The top band starts with thinketh's logo, linked to the site's own home. Warn only if it is removed and nothing else leads home |
+| Way home | The top band starts with thinketh's logo, on custom domains too, linked to the site's own home. Warn only if it is removed and nothing else leads home |
 | Motion | Transitions and CSS animations are welcome, within section 5 |
 | Designed blocks | Not themed. They keep the fonts and colors they use today |
 | Fonts | Any available font is allowed. Easy-to-read body fonts are recommended, not forced |
@@ -71,7 +71,20 @@ Every page has a band across the top that a theme author fills in one of two way
 | `<site-breadcrumbs>` | The trail to this page |
 | `<site-theme-switch>` | The light/dark button, or nothing if the owner hasn't turned it on |
 
-**The starting logo is thinketh's.** It leads to the site's home, not to thinketh.is, so every band has a way home before its author does anything. The owner can replace it or take it out. On a custom domain the site's name stands in for it, matching the rule that custom domains never show thinketh's credit (recommended, see section 14).
+**The starting logo is thinketh's, on every address, custom domains included.** It is part of the starting themes, not the credit, which custom domains still never show. A theme the owner makes starts as a copy, so the logo stays until they replace or remove it. A logo uploaded for the site takes its place in every theme.
+
+**How a visitor can tell it leads home.** Thinketh's logo alone would suggest a link to thinketh.is, so the ready-made arrangements never show it alone:
+
+- The logo and the site's name sit together as one link: *[tree] The Learning Garden*.
+- Its label, for screen readers and on hover, is "The Learning Garden, home".
+- The breadcrumbs start with the word Home.
+
+**How the app can tell there is a way home.** It looks at the finished band, after cleaning and with the parts filled in, for a link to the site's own home address:
+
+1. **On saving:** is there such a link, with text or a labelled image? This is quick and runs every time.
+2. **In the preview:** can it be seen and clicked on desktop, tablet and phone? This catches a link that the theme's CSS hides or covers.
+
+If either answer is no, the author gets the warning, naming the screen size where it fails.
 
 The server fills the parts in on every page, so an AI never has to copy section names into its HTML, and they can't go stale. Ordinary links are fine beside them.
 
@@ -275,4 +288,3 @@ Phase 1 needs none: the chosen starting theme fits in the per-site appearance se
 
 1. **Should the introduction appear on articles already published?** Recommended: only after the owner adds a description and updates the article.
 2. **Which arrangement should the starting themes use?** Recommended: Today keeps none, Classic and Thinketh use Line, Growth Rings uses Masthead.
-3. **Should thinketh's logo be the starting logo on custom domains too?** Recommended: no, start with the site's name there.
