@@ -1,6 +1,6 @@
 # Published themes: plan
 
-**Status:** draft for the owner's review, 2026-12-28. Branch `feat/published-themes`. Nothing is built.
+**Status:** plan reviewed by the owner on 2026-12-28. The fixes in section 7 are built on `feat/published-themes`; the themes are not.
 **Order:** the fixes in section 7 come first, then the phases in section 8.
 
 A published theme changes how a site's pages look. The owner, or an AI acting for them over MCP, can write one, see it, and publish it.
@@ -14,6 +14,7 @@ A published theme changes how a site's pages look. The owner, or an AI acting fo
 | Designed blocks | Not themed. They keep the fonts and colors they use today |
 | Fonts | Any available font is allowed. Easy-to-read body fonts are recommended, not forced |
 | Problems found | Warn, don't block (security is handled separately, section 4) |
+| Extra CSS and HTML backgrounds | Open to everyone. Safety comes from cleaning them before they reach a page, not from limiting who may write them |
 | AI | May save themes, look at screenshots, and finish publishing on its own |
 | Introduction | A note gets a description, which becomes the visible introduction |
 | Interactive HTML | Later, as its own window. Ticket: [#402](https://github.com/CenterValentine/Digital-Garden/issues/402) |
@@ -72,12 +73,24 @@ Two considerations that aren't rules:
 | Anything that covers or replaces the page outside the content area | It could imitate a sign-in form |
 | Scripts, in any form | `thinketh.is/u/<name>` shares an address with the app, so a script there could act as a signed-in visitor |
 
-How:
+### When it is cleaned
 
-- CSS is parsed on the server with a real CSS parser, limited to the content area and rebuilt from what is allowed. Text matching isn't good enough. `lightningcss` already comes with Tailwind; check it first.
-- Designed HTML runs in a frame with no scripts, no clicks and no access to the page.
-- Images are uploaded to the site's own storage.
-- Published pages get a content security policy as a second line of defense (fix 3).
+Everyone may write CSS and HTML backgrounds, so safety can't depend on who wrote them. The same cleaner runs at three moments:
+
+| Moment | What happens | Why then |
+|---|---|---|
+| **Saving** a draft | Cleaned, and anything removed is listed with the reason | The author, or an AI, can fix it while they are working |
+| **Publishing** a version | Cleaned again and frozen | What was previewed is exactly what goes live |
+| **Showing** the page | Cleaned by the current rules, then sent | A rule added later also protects themes published before it |
+
+The last one is the guarantee. The first two are there to be helpful. The result can be cached by the theme's content and the rules' version, so visitors don't wait for it.
+
+### How it is cleaned
+
+- **CSS** is parsed on the server with a real CSS parser, limited to the content area and rebuilt from what is allowed. Text matching isn't good enough. `lightningcss` already comes with Tailwind; check it first.
+- **HTML backgrounds** are cleaned like published articles (`lib/domain/content/published-html-sanitizer.ts`), then shown in a sealed frame: no scripts, no clicks, no access to the page.
+- **Images** are uploaded to the site's own storage.
+- **The page's policy** (fix 3) is the backstop if something still gets through.
 
 ## 5. Page sizes: what an AI needs to know
 
@@ -114,21 +127,25 @@ New permission: **Site themes**. It is separate because it changes a public site
 - **If screenshots aren't available,** the AI can still save a draft, and the owner applies it from the Design dialog.
 - **Production screenshots need a service switched on:** the home-server browser or the Vercel Sandbox option that Live Demos uses. Check which is on before phase 4. The sandbox costs money.
 
-## 7. Fixes first
+## 7. Fixes first (built)
 
-Found by reading the code. Each gets a check that fails without the fix.
+`pnpm publishing:safety:check` pins them: it puts attack values into every field of every block, and checks that ordinary content comes out unchanged.
 
 | # | Fix | Where |
 |---|---|---|
-| 1 | **Newsletter message can run code.** The author's success text is inserted as HTML | `app/(public)/layout.tsx`, `initNewsletterForms` |
-| 2 | **Bold text and table headers are white in light mode**, and table lines nearly vanish | `.public-prose strong`, `th`, `td` in `app/globals.css` |
-| 3 | **No content security policy on published pages.** Start in report-only mode, fix what it reports, then enforce | `proxy.ts`, which already creates the nonce |
-| 4 | **Links above an article go to the wrong place** on `/u/` sites and in nested sections | `components/public/renderers/`; `/u/` passes no base path for articles |
-| 5 | **Cover image addresses go into CSS unchecked.** Harmless while nothing can set a cover, but it must be fixed before covers can be added | `BlogPostRenderer`, `PublicPathListing` and the other renderers |
+| 1 | **Published articles are cleaned as the last step before a visitor sees them.** This began as the newsletter message; button links and block backgrounds had the same gap | `lib/domain/publishing/render-html.ts`, `published-html-sanitizer.ts` |
+| 2 | **Bold text, table headers and table lines are visible in light mode** | `app/globals.css` |
+| 3 | **Published pages have a content security policy**, in report-only mode | `lib/domain/platform/published-policy.ts`, sent by `proxy.ts` |
+| 4 | **Links above an article, on site home pages, in the sitemap and in `llms.txt` are right** for `/u/` sites and nested sections | `components/public/renderers/WayBack.tsx`, `loadSectionPaths` |
+| 5 | **Cover image addresses are checked** before they go into CSS | `lib/domain/content/cover-image.ts` |
+| 6 | **Block previews in the editor are cleaned too**, since a shared or imported note can carry the same thing | `lib/domain/blocks/preview-html.ts` |
+| 7 | **Galleries, counters, diagrams and newsletter forms work on `/u/` sites**, which never loaded the page script | `components/public/PublicPageScript.tsx` |
+
+**Before the policy is enforced:** read a week or so of `csp:violation` log lines, and check a page with a Mermaid diagram, which wasn't covered by the browser test.
 
 ## 8. Phases
 
-**Phase 1: themeable pages.** Move the parts in section 1 from fixed colors to theme roles, give `/u/` pages light and dark, and add the four starting themes. "Today" must look identical apart from the fixes.
+**Phase 1: themeable pages.** Move the parts in section 1 from fixed colors to theme roles, make `/u/` pages consistent (the home page is always dark, articles follow light and dark but sit under the platform's own menu bar), and add the four starting themes. "Today" must look identical apart from the fixes.
 
 **Phase 2: introduction and tags.**
 - **Description:** one plain-text field on the note, editable in the note and in the Publish dialog. It appears as the introduction, on article cards and when a link is shared. Publishing keeps a copy, so later edits stay private until you update the article.
@@ -139,7 +156,7 @@ Found by reading the code. Each gets a check that fails without the fix.
 
 **Phase 4: AI.** The MCP tools in section 6, and the same tools in the garden's own chat.
 
-**Phase 5: extra CSS and designed HTML backgrounds.** Last, because they carry the most risk. Fix 3 must be enforcing by then.
+**Phase 5: extra CSS and designed HTML backgrounds, for everyone.** Last, because they carry the most risk. The policy in fix 3 must be enforcing by then, and the cleaner gets the same attack check as articles.
 
 ## 9. Database changes
 
@@ -171,6 +188,5 @@ Phase 1 needs none: the chosen starting theme fits in the per-site appearance se
 
 ## 12. Open questions
 
-1. **Who may use extra CSS and HTML backgrounds?** Recommended: the owner first, everyone once the policy in fix 3 has been enforcing without problems. Themes and controls are for everyone.
-2. **Should the introduction appear on articles already published?** Recommended: only after the owner adds a description and updates the article.
-3. **Is Growth Rings heading the right way?** It is in the survey page as a first sketch.
+1. **Should the introduction appear on articles already published?** Recommended: only after the owner adds a description and updates the article.
+2. **Is Growth Rings heading the right way?** It is in the survey page as a first sketch.
