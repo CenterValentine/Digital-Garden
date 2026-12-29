@@ -37,7 +37,9 @@ export function SiteThemePicker({ tenantId }: { tenantId: string }) {
             <label
               key={id}
               className={cn(
-                "flex cursor-pointer items-center gap-3 rounded-lg border p-2.5 focus-within:ring-2 focus-within:ring-primary",
+                // `relative` keeps the hidden radio inside its tile: without it, focusing
+                // one scrolls the page's outer frame and the settings vanish.
+                "relative flex cursor-pointer items-center gap-3 rounded-lg border p-2.5 focus-within:ring-2 focus-within:ring-primary",
                 chosen === id ? "border-primary" : "border-(--edge)/50 hover:border-(--edge)",
               )}
             >
