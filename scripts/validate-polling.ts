@@ -107,7 +107,7 @@ const REGISTRY: Declared[] = [
 
   // ── Purely local timers: no network, exempt ────────────────────────────────
   {
-    file: "app/(public)/layout.tsx",
+    file: "components/public/PublicPageScript.tsx",
     policy: "ui-only",
     networkUnrelated: true,
     note:

@@ -115,6 +115,16 @@ export async function loadSectionPath(pathId: string): Promise<string | null> {
   return sectionPath(pathId, chain);
 }
 
+/** Every section's path on one site, by id. For lists, where one lookup each would add up. */
+export async function loadSectionPaths(tenantId: string): Promise<(pathId: string, slug: string) => string> {
+  const paths = await prisma.publicPath.findMany({
+    where: { tenantId },
+    select: { id: true, slug: true, parentId: true },
+  });
+  const byId = new Map(paths.map((p) => [p.id, p]));
+  return (pathId, slug) => sectionPath(pathId, byId) ?? `/${slug}`;
+}
+
 /** An item's path on its site ("/guides/field-guide/soil-basics"). */
 export async function loadItemPath(item: { pathId: string; slug: string }): Promise<string | null> {
   const section = await loadSectionPath(item.pathId);

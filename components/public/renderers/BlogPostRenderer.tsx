@@ -1,7 +1,8 @@
-import Link from "next/link";
 import type { Prisma } from "@/lib/database/generated/prisma";
 import type { JSONContent } from "@tiptap/core";
 import { TipTapContent } from "../TipTapContent";
+import { WayBack, type ItemPlace } from "./WayBack";
+import { coverStyle } from "@/lib/domain/content/cover-image";
 
 type BlogPostItem = Prisma.PublicItemGetPayload<{
   include: {
@@ -11,31 +12,21 @@ type BlogPostItem = Prisma.PublicItemGetPayload<{
   };
 }>;
 
-export function BlogPostRenderer({ item }: { item: BlogPostItem }) {
+export function BlogPostRenderer({ item, place }: { item: BlogPostItem; place: ItemPlace }) {
   const title = item.publicTitle ?? item.slug;
   const revision = item.publishedRevision;
   const payload = item.blogPostPayload;
+  const cover = coverStyle(payload?.coverImageUrl, payload?.coverPosition);
 
   return (
     <article className="max-w-2xl mx-auto px-6 py-20">
-      {/* Breadcrumb */}
-      <nav className="mb-8 text-xs text-black/45 dark:text-white/30">
-        <Link href="/" className="hover:text-black/70 dark:hover:text-white/60 transition-colors">Home</Link>
-        <span className="mx-1.5">/</span>
-        <Link href={`/${item.path.slug}`} className="hover:text-black/70 dark:hover:text-white/60 transition-colors">
-          {item.path.title}
-        </Link>
-      </nav>
+      <WayBack place={place} sectionTitle={item.path.title} />
 
       {/* Cover image */}
-      {payload?.coverImageUrl && (
+      {cover && (
         <div
           className="w-full h-64 mb-10 rounded-xl overflow-hidden bg-black/5 dark:bg-white/5"
-          style={{
-            backgroundImage: `url(${payload.coverImageUrl})`,
-            backgroundSize: "cover",
-            backgroundPosition: payload.coverPosition ?? "center",
-          }}
+          style={cover}
         />
       )}
 

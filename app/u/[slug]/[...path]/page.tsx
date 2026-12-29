@@ -66,7 +66,7 @@ async function renderSubpathContent(
     const { PublicItemRenderer } = await import(
       "../../../../components/public/renderers/PublicItemRenderer"
     );
-    return <PublicItemRenderer item={page.item} />;
+    return <PublicItemRenderer item={page.item} sectionPath={page.sectionPath} basePath={subpathPrefix} />;
   }
 
   if (page?.kind === "section") {

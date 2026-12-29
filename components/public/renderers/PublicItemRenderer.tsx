@@ -12,6 +12,7 @@ import { CaseStudyRenderer } from "./CaseStudyRenderer";
 import { ProfileSectionRenderer } from "./ProfileSectionRenderer";
 import { MediaItemRenderer } from "./MediaItemRenderer";
 import { TipTapContent } from "../TipTapContent";
+import type { ItemPlace } from "./WayBack";
 
 export type PublicItemWithPayloads = Prisma.PublicItemGetPayload<{
   include: {
@@ -29,41 +30,56 @@ export type PublicItemWithPayloads = Prisma.PublicItemGetPayload<{
 
 interface Props {
   item: PublicItemWithPayloads;
+  place: ItemPlace;
 }
 
-export function PublicItemRenderer({ item }: Props) {
+export function PublicItemRenderer({
+  item,
+  sectionPath,
+  basePath = "",
+}: {
+  item: PublicItemWithPayloads;
+  /** The section's path on its site, parents included. */
+  sectionPath: string;
+  /** Prefix for links, when the site is served under a subpath (/u/<slug>). */
+  basePath?: string;
+}) {
+  const place: ItemPlace = { home: basePath || "/", section: `${basePath}${sectionPath}` };
   return (
     <>
       {/* The Markdown alternate for AI readers (MCP-APPS-PLAN §8). React hoists a
-          <link> to the document head wherever it is rendered. */}
-      <link rel="alternate" type="text/markdown" href={`/${item.path.slug}/${item.slug}.md`} />
-      <PublicItemBody item={item} />
+          <link> to the document head wherever it is rendered. Only a site's own
+          address serves it. */}
+      {basePath ? null : (
+        <link rel="alternate" type="text/markdown" href={`${sectionPath}/${item.slug}.md`} />
+      )}
+      <PublicItemBody item={item} place={place} />
     </>
   );
 }
 
-function PublicItemBody({ item }: Props) {
+function PublicItemBody({ item, place }: Props) {
   switch (item.payloadType) {
     case "blog_post":
-      return <BlogPostRenderer item={item} />;
+      return <BlogPostRenderer item={item} place={place} />;
     case "page":
       return <PageRenderer item={item} />;
     case "bookmark":
-      return <BookmarkRenderer item={item} />;
+      return <BookmarkRenderer item={item} place={place} />;
     case "project":
-      return <ProjectRenderer item={item} />;
+      return <ProjectRenderer item={item} place={place} />;
     case "case_study":
-      return <CaseStudyRenderer item={item} />;
+      return <CaseStudyRenderer item={item} place={place} />;
     case "profile_section":
-      return <ProfileSectionRenderer item={item} />;
+      return <ProfileSectionRenderer item={item} place={place} />;
     case "media_item":
-      return <MediaItemRenderer item={item} />;
+      return <MediaItemRenderer item={item} place={place} />;
     default:
       return <FallbackRenderer item={item} />;
   }
 }
 
-function FallbackRenderer({ item }: Props) {
+function FallbackRenderer({ item }: Pick<Props, "item">) {
   const title = item.publicTitle ?? item.slug;
   const revision = item.publishedRevision;
   const typeLabel = item.payloadType.replace(/_/g, " ");

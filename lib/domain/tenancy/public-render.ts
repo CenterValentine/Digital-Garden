@@ -7,7 +7,7 @@
 
 import { prisma } from "@/lib/database/client";
 import { withSpan } from "@/lib/core/logger/span";
-import { resolveRedirect } from "./publish-destination";
+import { loadSectionPath, resolveRedirect } from "./publish-destination";
 
 /**
  * Look up a tenant by its public-facing slug. Used for the subpath URL
@@ -140,13 +140,18 @@ export async function resolvePublicPage(tenantId: string, segments: string[]) {
   // no section does (resolvePublicItem then matches its slug in any section).
   const nested = segments.length > 1;
   let item = nested ? await findItem() : null;
-  if (item?.state === "published") return { kind: "item" as const, item };
+  if (item?.state === "published") {
+    return { kind: "item" as const, item, sectionPath: `/${segments.slice(0, -1).join("/")}` };
+  }
 
   const section = await resolvePublicPath(tenantId, segments);
   if (section) return { kind: "section" as const, section };
 
   if (!nested) item = await findItem();
-  if (item?.state === "published") return { kind: "item" as const, item };
+  if (item?.state === "published") {
+    const sectionPath = (await loadSectionPath(item.pathId)) ?? `/${item.path.slug}`;
+    return { kind: "item" as const, item, sectionPath };
+  }
 
   const to = await resolveRedirect(tenantId, segments);
   if (to) return { kind: "redirect" as const, to };

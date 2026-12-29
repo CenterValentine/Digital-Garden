@@ -31,6 +31,11 @@ import { logger } from "@/lib/core/logger/emit";
 import { withTrace } from "@/lib/core/logger/context";
 import { normalizeHost, resolveTenantByHost } from "@/lib/domain/tenancy";
 import { decidePlatformRoute } from "@/lib/domain/platform/routes";
+import {
+  isPublishedPage,
+  PUBLISHED_POLICY_HEADER,
+  publishedPolicy,
+} from "@/lib/domain/platform/published-policy";
 import { validateSession } from "@/lib/infrastructure/auth/session";
 import {
   classifyDemoHost,
@@ -59,11 +64,10 @@ function deriveTraceId(request: NextRequest): string {
 }
 
 /**
- * Generate a per-request nonce. Used by server-component layouts to put
- * `nonce={...}` on inline <script> tags so they survive a future strict
- * CSP `script-src 'nonce-{value}'`. Until that CSP header is added (M-2
- * follow-up), the nonce attribute is inert — browsers ignore it without
- * a referencing CSP — so this is pure prep work.
+ * Generate a per-request nonce. Server-component layouts put it on inline
+ * <script> tags, and published pages name it in their policy
+ * (lib/domain/platform/published-policy.ts). Other pages send no such policy,
+ * so browsers ignore the attribute there.
  *
  * 16 bytes of crypto-random encoded base64 ≈ 22 chars. Long enough that
  * an attacker can't guess it within the request's lifetime.
@@ -280,7 +284,15 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     pathname.startsWith(prefix)
   );
 
-  if (!isProtected) return nextWithInjectedHeaders(injectedHeaders);
+  if (!isProtected) {
+    if (!isPublishedPage(pathname)) return nextWithInjectedHeaders(injectedHeaders);
+    const policy = publishedPolicy(nonce, { dev: process.env.NODE_ENV === "development" });
+    // On the request too: Next reads it there to put the nonce on its own scripts.
+    injectedHeaders.set(PUBLISHED_POLICY_HEADER, policy);
+    const response = nextWithInjectedHeaders(injectedHeaders);
+    response.headers.set(PUBLISHED_POLICY_HEADER, policy);
+    return response;
+  }
 
   const hasSession = request.cookies.has("session_token");
   if (hasSession) return nextWithInjectedHeaders(injectedHeaders);

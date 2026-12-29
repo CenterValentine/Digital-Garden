@@ -178,19 +178,19 @@ async function renderPublic(
   if (page?.kind === "hidden") notFound();
 
   if (page?.kind === "item") {
-    const { item } = page;
+    const { item, sectionPath } = page;
     const { PublicItemRenderer } = await import(
       "../../../components/public/renderers/PublicItemRenderer"
     );
     if (tenant.isPersonal && tenant.slug === "david") {
       const { PersonalPublishedShell } = await import("../../../components/personal/PersonalPublishedShell");
       return (
-        <PersonalPublishedShell crumb={item.path.title} backHref={`/${item.path.slug}`} backLabel={`Back to ${item.path.title}`}>
-          <PublicItemRenderer item={item} />
+        <PersonalPublishedShell crumb={item.path.title} backHref={sectionPath} backLabel={`Back to ${item.path.title}`}>
+          <PublicItemRenderer item={item} sectionPath={sectionPath} />
         </PersonalPublishedShell>
       );
     }
-    return <PublicItemRenderer item={item} />;
+    return <PublicItemRenderer item={item} sectionPath={sectionPath} />;
   }
 
   if (page?.kind === "section") {

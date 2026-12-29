@@ -18,6 +18,7 @@ import { registerBlock } from "@/lib/domain/blocks/registry";
 import { blockIdAttr } from "@/lib/domain/blocks/data-attr";
 import { createBlockNodeView } from "@/lib/domain/blocks/node-view-factory";
 import { dataAttr } from "@/lib/domain/blocks/data-attr";
+import { setPreviewHtml } from "@/lib/domain/blocks/preview-html";
 
 // ─── Schema ──────────────────────────────────────────────────────────────────
 
@@ -168,18 +169,18 @@ export const VideoEmbed = Node.create({
       atom: true,
       renderContent(node, contentDom) {
         contentDom.className = "block-video-editor";
-        contentDom.innerHTML = editorHtml(
+        setPreviewHtml(contentDom, editorHtml(
           node.attrs.url as string,
           node.attrs.caption as string,
           node.attrs.aspectRatio as string,
-        );
+        ));
       },
       updateContent(node, contentDom) {
-        contentDom.innerHTML = editorHtml(
+        setPreviewHtml(contentDom, editorHtml(
           node.attrs.url as string,
           node.attrs.caption as string,
           node.attrs.aspectRatio as string,
-        );
+        ));
         return true;
       },
     });
@@ -236,14 +237,7 @@ export const ServerVideoEmbed = Node.create({
             src: embed.src,
             class: "block-video-native",
             controls: "",
-            // If the URL 404s or the file is unplayable, swap the broken
-            // native player UI for the styled error markup. Without this,
-            // a stale .mp4 URL on a published page shows the user a
-            // broken-looking video player instead of a graceful error.
-            // The handler guards via this.dataset.errored so loops can't
-            // re-fire if the swap itself somehow triggers another error.
-            onerror:
-              "if(!this.dataset.errored){this.dataset.errored='1';this.outerHTML='<p class=\"block-video-error\">Video could not be loaded.</p>';}",
+            // PublicPageScript swaps in the styled error if the file can't play.
             ...(autoplay ? { autoplay: "", muted: "", playsinline: "" } : {}),
           },
         ];

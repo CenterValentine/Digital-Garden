@@ -1,5 +1,5 @@
-import Link from "next/link";
 import type { Prisma } from "@/lib/database/generated/prisma";
+import { WayBack, type ItemPlace } from "./WayBack";
 
 type MediaItem = Prisma.PublicItemGetPayload<{
   include: {
@@ -8,19 +8,13 @@ type MediaItem = Prisma.PublicItemGetPayload<{
   };
 }>;
 
-export function MediaItemRenderer({ item }: { item: MediaItem }) {
+export function MediaItemRenderer({ item, place }: { item: MediaItem; place: ItemPlace }) {
   const title = item.publicTitle ?? item.slug;
   const payload = item.mediaItemPayload;
 
   return (
     <main className="max-w-4xl mx-auto px-6 py-20">
-      <nav className="mb-8 text-xs text-black/45 dark:text-white/30">
-        <Link href="/" className="hover:text-black/70 dark:hover:text-white/60 transition-colors">Home</Link>
-        <span className="mx-1.5">/</span>
-        <Link href={`/${item.path.slug}`} className="hover:text-black/70 dark:hover:text-white/60 transition-colors">
-          {item.path.title}
-        </Link>
-      </nav>
+      <WayBack place={place} sectionTitle={item.path.title} />
 
       <header className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">{title}</h1>

@@ -1,3 +1,4 @@
+import { loadSectionPaths } from "@/lib/domain/tenancy/publish-destination";
 import "server-only";
 
 /**
@@ -62,10 +63,12 @@ export async function readSiteSignals(site: ResolvedTenant): Promise<CrawlerSign
 
 /** Published, not deleted: what a visitor can open right now. */
 export async function listPublishedPages(site: ResolvedTenant): Promise<PublishedPage[]> {
+  const sectionPathOf = await loadSectionPaths(site.tenantId);
   const items = await prisma.publicItem.findMany({
     where: { tenantId: site.tenantId, state: "published", deletedAt: null },
     select: {
       slug: true,
+      pathId: true,
       publicTitle: true,
       lastPublishedAt: true,
       path: { select: { slug: true, title: true } },
@@ -75,7 +78,7 @@ export async function listPublishedPages(site: ResolvedTenant): Promise<Publishe
     take: 1000,
   });
   return items.map((item) => ({
-    path: `/${item.path.slug}/${item.slug}`,
+    path: `${sectionPathOf(item.pathId, item.path.slug)}/${item.slug}`,
     title: item.publicTitle || item.slug,
     summary: item.blogPostPayload?.excerpt ?? null,
     section: item.path.title,
