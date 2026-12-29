@@ -24,6 +24,7 @@ import {
   backgroundAttrs,
 } from "../lib/background-attrs";
 import { createBlockNodeView } from "@/lib/domain/blocks/node-view-factory";
+import { setPreviewHtml } from "@/lib/domain/blocks/preview-html";
 
 // ─── Schema ──────────────────────────────────────────────────────────────────
 
@@ -174,7 +175,7 @@ export const TestimonialCard = Node.create({
       atom: true,
       renderContent(node, contentDom) {
         contentDom.className = "block-testimonial-editor";
-        contentDom.innerHTML = editorHtml(
+        setPreviewHtml(contentDom, editorHtml(
           node.attrs.quote as string,
           node.attrs.name as string,
           node.attrs.title as string,
@@ -182,10 +183,10 @@ export const TestimonialCard = Node.create({
           node.attrs.avatarUrl as string,
           node.attrs.rating as number,
           node.attrs.variant as string,
-        );
+        ));
       },
       updateContent(node, contentDom) {
-        contentDom.innerHTML = editorHtml(
+        setPreviewHtml(contentDom, editorHtml(
           node.attrs.quote as string,
           node.attrs.name as string,
           node.attrs.title as string,
@@ -193,7 +194,7 @@ export const TestimonialCard = Node.create({
           node.attrs.avatarUrl as string,
           node.attrs.rating as number,
           node.attrs.variant as string,
-        );
+        ));
         return true;
       },
     });

@@ -9,6 +9,8 @@ import { normalizeHost, resolveTenantBySlug } from "@/lib/domain/tenancy";
 import { ensureTraceContext } from "@/lib/domain/tenancy/resolve-tenant";
 import { showsThinkethColophon, tenantSiteMetadata } from "@/lib/domain/platform/site-brand";
 import { readShowsCredit } from "@/lib/domain/platform/site-credit";
+import { MermaidHydrate } from "@/components/public/MermaidHydrate";
+import { PublicPageScript } from "@/components/public/PublicPageScript";
 import { ThinkethColophon } from "@/components/public/ThinkethColophon";
 
 /** A layout runs outside any trace, and the lookup's span throws without one. */
@@ -28,8 +30,9 @@ export default async function SubpathSiteLayout({
   children: React.ReactNode;
   params: Promise<{ slug: string }>;
 }) {
+  const headerList = await headers();
   let colophon = showsThinkethColophon({
-    host: normalizeHost((await headers()).get("host")),
+    host: normalizeHost(headerList.get("host")),
     viaSubpath: true,
     platformDomain: process.env.PLATFORM_DOMAIN?.trim().toLowerCase(),
   });
@@ -46,6 +49,8 @@ export default async function SubpathSiteLayout({
           <ThinkethColophon />
         </div>
       ) : null}
+      <MermaidHydrate />
+      <PublicPageScript nonce={headerList.get("x-nonce") ?? undefined} />
     </>
   );
 }

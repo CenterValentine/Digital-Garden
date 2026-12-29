@@ -20,6 +20,7 @@ import {
   backgroundAttrs,
 } from "../lib/background-attrs";
 import { createBlockNodeView } from "@/lib/domain/blocks/node-view-factory";
+import { setPreviewHtml } from "@/lib/domain/blocks/preview-html";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -172,21 +173,21 @@ export const FeatureList = Node.create({
         const a = node.attrs as Record<string, string>;
         const bgStyle = a.bgGradient ? `background:${a.bgGradient}` : a.bgColor ? `background:${a.bgColor}` : "";
         contentDom.setAttribute("style", bgStyle);
-        contentDom.innerHTML = editorHtml(
+        setPreviewHtml(contentDom, editorHtml(
           parseItems(a.items),
           node.attrs.columns as number,
           a.variant,
-        );
+        ));
       },
       updateContent(node, contentDom) {
         const a = node.attrs as Record<string, string>;
         const bgStyle = a.bgGradient ? `background:${a.bgGradient}` : a.bgColor ? `background:${a.bgColor}` : "";
         contentDom.setAttribute("style", bgStyle);
-        contentDom.innerHTML = editorHtml(
+        setPreviewHtml(contentDom, editorHtml(
           parseItems(a.items),
           node.attrs.columns as number,
           a.variant,
-        );
+        ));
         return true;
       },
     });

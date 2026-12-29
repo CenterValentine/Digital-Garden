@@ -25,6 +25,7 @@ import { registerBlock } from "@/lib/domain/blocks/registry";
 import { blockIdAttr, dataAttr } from "@/lib/domain/blocks/data-attr";
 import { createBlockNodeView } from "@/lib/domain/blocks/node-view-factory";
 import { makeWrapAttrs } from "@/lib/domain/blocks/wrap-size";
+import { setPreviewHtml } from "@/lib/domain/blocks/preview-html";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -322,11 +323,11 @@ export const StatsTable = Node.create({
       renderContent(node, contentDom) {
         contentDom.className = "block-stats-table-editor";
         const a = node.attrs as Record<string, string>;
-        contentDom.innerHTML = editorHtml(parseItems(a.items), a.variant, a.caption);
+        setPreviewHtml(contentDom, editorHtml(parseItems(a.items), a.variant, a.caption));
       },
       updateContent(node, contentDom) {
         const a = node.attrs as Record<string, string>;
-        contentDom.innerHTML = editorHtml(parseItems(a.items), a.variant, a.caption);
+        setPreviewHtml(contentDom, editorHtml(parseItems(a.items), a.variant, a.caption));
         return true;
       },
     });
