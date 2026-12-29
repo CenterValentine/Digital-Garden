@@ -21,6 +21,11 @@ import {
   resolveSectionTenantId,
 } from "@/lib/domain/tenancy/publish-destination";
 
+import {
+  cleanDescription,
+  cleanPublicTags,
+  INTRODUCTION_MAX,
+} from "@/lib/domain/content/description";
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -106,6 +111,7 @@ export async function PATCH(
         const body = (await req.json()) as {
           publicTitle?: string;
           publicTags?: string[];
+          introduction?: string;
           slug?: string;
           pathId?: string;
           seriesId?: string | null;
@@ -180,7 +186,7 @@ export async function PATCH(
             where: { id },
             data: {
               ...(publicTitle !== undefined && { publicTitle }),
-              ...(publicTags !== undefined && { publicTags }),
+              ...(publicTags !== undefined && { publicTags: cleanPublicTags(publicTags) }),
               ...(slug !== undefined && { slug }),
               ...(pathId !== undefined && { pathId, tenantId }),
               ...(seriesId !== undefined && { seriesId }),
@@ -189,6 +195,14 @@ export async function PATCH(
               validationStatus: "unchecked",
             },
           });
+          if (body.introduction !== undefined && item.payloadType === "blog_post") {
+            const excerpt = cleanDescription(body.introduction, INTRODUCTION_MAX);
+            await tx.blogPostPayload.upsert({
+              where: { publicItemId: id },
+              create: { publicItemId: id, excerpt },
+              update: { excerpt },
+            });
+          }
           const redirected =
             leavesRedirect && siteId && oldAddress
               ? await leaveRedirect(tx, {

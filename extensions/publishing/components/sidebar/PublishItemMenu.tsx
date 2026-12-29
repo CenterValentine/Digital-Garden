@@ -18,6 +18,7 @@ import {
   MoreHorizontal,
   Pencil,
   FolderInput,
+  Text,
   Archive,
   Trash2,
 } from "lucide-react";
@@ -45,13 +46,14 @@ import {
 import type { PublishItemSummary } from "../../state/publish-store";
 import { dangerBtn, fieldCls, helpCls, labelCls, primaryBtn, secondaryBtn } from "../form-styles";
 import { MoveArticleDialog } from "../dialogs/MoveArticleDialog";
+import { ArticleDetailsDialog } from "../dialogs/ArticleDetailsDialog";
 
 interface PublishItemMenuProps {
   item: PublishItemSummary;
   onRefresh: () => void;
 }
 
-type DialogMode = "edit" | "move" | "archive" | "delete" | null;
+type DialogMode = "edit" | "details" | "move" | "archive" | "delete" | null;
 
 export function PublishItemMenu({ item, onRefresh }: PublishItemMenuProps) {
   const [dialog, setDialog] = useState<DialogMode>(null);
@@ -87,6 +89,15 @@ export function PublishItemMenu({ item, onRefresh }: PublishItemMenuProps) {
             <span className="truncate">Edit title &amp; slug</span>
           </DropdownMenuItem>
           <DropdownMenuItem
+            onSelect={() => setDialog("details")}
+            className="flex items-center gap-2 px-2.5 py-1 text-sm rounded-sm text-ink hover:bg-primary-fill/10 hover:text-ink-accent focus:bg-primary-fill/10 focus:text-ink-accent cursor-pointer"
+          >
+            <Text className="h-4 w-4 shrink-0 opacity-70" />
+            <span className="truncate">
+              {item.payloadType === "blog_post" ? "Introduction & tags" : "Tags"}
+            </span>
+          </DropdownMenuItem>
+          <DropdownMenuItem
             onSelect={() => setDialog("move")}
             className="flex items-center gap-2 px-2.5 py-1 text-sm rounded-sm text-ink hover:bg-primary-fill/10 hover:text-ink-accent focus:bg-primary-fill/10 focus:text-ink-accent cursor-pointer"
           >
@@ -116,6 +127,16 @@ export function PublishItemMenu({ item, onRefresh }: PublishItemMenuProps) {
           item={item}
           onClose={() => setDialog(null)}
           onSuccess={() => {
+            setDialog(null);
+            onRefresh();
+          }}
+        />
+      )}
+      {dialog === "details" && (
+        <ArticleDetailsDialog
+          item={item}
+          onClose={() => setDialog(null)}
+          onSaved={() => {
             setDialog(null);
             onRefresh();
           }}

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ExternalLink, Loader2, CalendarClock, Copy, X } from "lucide-react";
 import { PublishItemMenu } from "./PublishItemMenu";
+import { ArticleDetailsDialog } from "../dialogs/ArticleDetailsDialog";
 import { copyAddress } from "../view-mode/RowMenu";
 import { toast } from "sonner";
 import { cn } from "@/lib/core/utils";
@@ -46,10 +47,18 @@ function relativeTime(iso: string | null): string | null {
   });
 }
 
+async function fetchDescription(contentNodeId: string): Promise<string | null> {
+  const res = await fetch(`/api/content/content/${contentNodeId}/description`).catch(() => null);
+  if (!res?.ok) return null;
+  return ((await res.json()) as { description: string | null }).description;
+}
+
 export function PublishItemRow({ item, onRefresh }: PublishItemRowProps) {
   const [isActing, setIsActing] = useState(false);
   const [showScheduler, setShowScheduler] = useState(false);
   const [scheduledValue, setScheduledValue] = useState("");
+  /** The note's description, while asking whether it should introduce the article. */
+  const [offer, setOffer] = useState<string | null>(null);
   const { openPrePublishDialog } = usePublishStore();
 
   const stateIcon = PUBLISH_STATE_ICON[item.state];
@@ -59,8 +68,23 @@ export function PublishItemRow({ item, onRefresh }: PublishItemRowProps) {
       : null;
   const pendingChanges = hasPendingChanges(item);
 
+  /** Where "leave it out" is remembered, so it is asked once per description. */
+  const declinedKey = `dg:intro-declined:${item.id}`;
+
   async function handlePublish() {
     if (!canPublish(item)) return;
+    // A live article shows a description only once its owner adds it here.
+    if (item.state === "published" && item.payloadType === "blog_post" && !item.introduction) {
+      const description = await fetchDescription(item.contentNodeId);
+      if (description && localStorage.getItem(declinedKey) !== description) {
+        setOffer(description);
+        return;
+      }
+    }
+    await publish();
+  }
+
+  async function publish() {
     setIsActing(true);
     try {
       const outcome = await validateAndPublish(item.id);
@@ -261,6 +285,23 @@ export function PublishItemRow({ item, onRefresh }: PublishItemRowProps) {
             </>
           )}
         </div>
+
+        {offer !== null && (
+          <ArticleDetailsDialog
+            item={item}
+            offer={offer}
+            onClose={() => setOffer(null)}
+            onDecline={() => {
+              localStorage.setItem(declinedKey, offer);
+              setOffer(null);
+              void publish();
+            }}
+            onSaved={() => {
+              setOffer(null);
+              void publish();
+            }}
+          />
+        )}
 
         {/* Inline scheduler */}
         {showScheduler && (
