@@ -285,6 +285,7 @@ New permission: **Site themes**. It is separate because it changes a public site
 
 The owner and the AI look at the same draft through the same link: `thinketh.is/preview/<private code>/field-guide`.
 
+- **The AI passes it on.** Creating, writing and previewing a theme all return the full link as plain text, with a note to give it to the owner, so it works in any AI app.
 - **It shows the real site** with the draft theme and draft logo. Links stay inside the preview, so the whole site can be walked through. It is live HTML, so hover effects, motion and phone layouts can be tried, which screenshots can't show.
 - **It follows the draft.** Refreshing shows the latest save, and one link lasts through a whole round of changes.
 - **It shows only what is already published**, in the new design. Draft articles are never revealed.
