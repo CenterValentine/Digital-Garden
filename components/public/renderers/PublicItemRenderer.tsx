@@ -49,7 +49,7 @@ export async function PublicItemRenderer({
 }) {
   const tenantId = item.tenantId;
   const look = tenantId ? await readSiteLook({ ownerId: item.ownerId, tenantId }) : undefined;
-  const crumbs = tenantId ? await loadCrumbs({ tenantId, look, sectionId: item.pathId, basePath }) : [];
+  const crumbs = tenantId ? await loadCrumbs({ tenantId, look, sectionId: item.pathId, basePath, at: `${basePath}${sectionPath}/${item.slug}` }) : [];
   return (
     <>
       {/* The Markdown alternate for AI readers (MCP-APPS-PLAN §8). React hoists a

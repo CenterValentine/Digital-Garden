@@ -71,12 +71,15 @@ export async function loadCrumbs({
   sectionId,
   basePath,
   current,
+  at,
 }: {
   tenantId: string;
   look: SiteLook | undefined;
   sectionId: string | null;
   basePath: string;
   current?: string;
+  /** This page's address. On the home page itself there is no trail to show. */
+  at?: string;
 }): Promise<Crumb[]> {
   const sections = await prisma.publicPath.findMany({
     where: { tenantId },
@@ -100,6 +103,7 @@ export async function loadCrumbs({
   });
 
   const home = await homeHref(tenantId, look, basePath);
+  if (at === home) return [];
   // Home may be one of these sections; don't list it twice.
   const rest = trail.filter((crumb) => crumb.href !== home);
   return [{ label: "Home", href: home }, ...rest, ...(current ? [{ label: current }] : [])];

@@ -111,6 +111,8 @@ export async function DefaultTenantIndex({
               title: item.publicTitle ?? item.slug,
               intro: item.blogPostPayload?.excerpt,
               kind: item.path.title,
+              // The list and magazine arrangements show when; the plain rows never did.
+              date: arrangement === "cards" || arrangement === "index" ? null : item.firstPublishedAt,
             }))}
           />
         </section>

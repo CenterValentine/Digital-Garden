@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { SavedIndicator, useSaveTracker } from "@/components/settings/ui";
 import { fieldCls, helpCls, labelCls } from "@/extensions/publishing/components/form-styles";
+import type { SiteMapSection, SiteMapSite } from "@/extensions/publishing/lib/site-map";
 import { siteTheme, type SiteHome } from "@/lib/domain/platform/site-brand";
 import { STARTING_THEMES } from "@/lib/domain/publishing/themes/starting";
 import { THEME_IDS } from "@/lib/domain/publishing/themes/types";
@@ -73,45 +74,26 @@ interface Target {
   label: string;
 }
 
-interface PathNode {
-  id: string;
-  title: string;
-  tenantId: string | null;
-  children: PathNode[];
-}
-
-interface ItemRow {
-  id: string;
-  publicTitle: string | null;
-  slug: string;
-  state: string;
-  tenant: { id: string } | null;
-}
-
 function useHomeTargets(tenantId: string) {
   const [targets, setTargets] = useState<{ sections: Target[]; items: Target[] }>({ sections: [], items: [] });
   useEffect(() => {
     let live = true;
-    const read = async (url: string) => {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`${url} ${res.status}`);
-      return res.json();
-    };
-    Promise.all([read("/api/publishing/paths"), read("/api/publishing/items")])
-      .then(([tree, rows]) => {
+    fetch("/api/publishing/site-map")
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+      .then(({ sites }: { sites: SiteMapSite[] }) => {
         const sections: Target[] = [];
-        const walk = (nodes: PathNode[], trail: string) => {
+        const items: Target[] = [];
+        const walk = (nodes: SiteMapSection[], trail: string) => {
           for (const node of nodes) {
             const label = trail ? `${trail} / ${node.title}` : node.title;
-            if (node.tenantId === tenantId) sections.push({ value: `section:${node.id}`, label });
-            walk(node.children, label);
+            sections.push({ value: `section:${node.id}`, label });
+            for (const article of node.articles) {
+              if (article.state === "published") items.push({ value: `item:${article.id}`, label: article.title });
+            }
+            walk(node.sections, label);
           }
         };
-        walk(tree as PathNode[], "");
-        const list = (Array.isArray(rows) ? rows : (rows.items ?? [])) as ItemRow[];
-        const items = list
-          .filter((row) => row.tenant?.id === tenantId && row.state === "published")
-          .map((row) => ({ value: `item:${row.id}`, label: row.publicTitle ?? row.slug }));
+        walk(sites.find((site) => site.id === tenantId)?.sections ?? [], "");
         if (live) setTargets({ sections, items });
       })
       // The front page and another address still work without the lists.

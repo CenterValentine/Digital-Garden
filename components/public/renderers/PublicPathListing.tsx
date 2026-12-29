@@ -47,7 +47,13 @@ export async function PublicPathListing({ publicPath, showBackLink = true, baseP
   const look = tenantId ? await readSiteLook({ ownerId: publicPath.ownerId, tenantId }) : undefined;
   const [crumbs, inside] = await Promise.all([
     showBackLink && tenantId
-      ? loadCrumbs({ tenantId, look, sectionId: publicPath.parentId, basePath })
+      ? loadCrumbs({
+          tenantId,
+          look,
+          sectionId: publicPath.parentId,
+          basePath,
+          at: `${basePath}${publicPath.fullPath}`,
+        })
       : [],
     prisma.publicPath.findMany({
       where: { parentId: publicPath.id, tenantId },

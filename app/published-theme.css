@@ -187,6 +187,8 @@
   clip-path: inset(50%);
 }
 
+.public-route[data-pub-band="masthead"] .pub-front-intro { text-align: center; }
+
 /* ── Breadcrumbs ──────────────────────────────────────────────────────── */
 .pub-crumbs {
   margin-bottom: 2rem;
@@ -268,9 +270,9 @@
   color: var(--pub-muted);
 }
 
-/* List: title and date on one line. */
-[data-pub-arrangement="list"] .pub-list { gap: 0; }
-[data-pub-arrangement="list"] .pub-entry:not(.pub-entry--counted) {
+/* List: title and date on one line. Articles only; sections keep their rows. */
+[data-pub-arrangement="list"] .pub-list--items { gap: 0; }
+[data-pub-arrangement="list"] .pub-list--items .pub-entry {
   flex-direction: row;
   align-items: baseline;
   justify-content: space-between;
@@ -280,9 +282,9 @@
   border-radius: 0;
   background: transparent;
 }
-[data-pub-arrangement="list"] .pub-entry:hover { background: var(--pub-card-hover); }
-[data-pub-arrangement="list"] .pub-entry:not(.pub-entry--counted) :is(.pub-entry-cover, .pub-entry-intro, .pub-entry-kind, .pub-tag) { display: none; }
-[data-pub-arrangement="list"] .pub-entry:not(.pub-entry--counted) .pub-entry-meta { flex: none; flex-wrap: nowrap; }
+[data-pub-arrangement="list"] .pub-list--items .pub-entry:hover { background: var(--pub-card-hover); }
+[data-pub-arrangement="list"] .pub-list--items :is(.pub-entry-cover, .pub-entry-intro, .pub-entry-kind, .pub-tag) { display: none; }
+[data-pub-arrangement="list"] .pub-list--items .pub-entry-meta { flex: none; flex-wrap: nowrap; }
 
 /* Magazine: the first article large, the rest in two columns. */
 @media (min-width: 640px) {
