@@ -3250,6 +3250,18 @@
     "target-size": 5
    },
    "entries": {
+    "main>[split-view-view]>[split-view-view]>button::Description": {
+     "text": "Description",
+     "fg": "#5b6472",
+     "bg": "#ffffff",
+     "ratio": 5.98,
+     "lc": 79.9,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
     "main>[split-view-view]>[split-view-view]>button::Show": {
      "text": "Show",
      "fg": "#171717",
@@ -3271,6 +3283,18 @@
      "px": 30,
      "weight": 600,
      "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>h3::Overview": {
+     "text": "Overview",
+     "fg": "#101828",
+     "bg": "#ffffff",
+     "ratio": 17.74,
+     "lc": 104.5,
+     "px": 14,
+     "weight": 600,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
     },
     "main>[split-view-view]>[split-view-view]>nav\"File path\">button::#-#-#": {
      "text": "2026-12-27",
@@ -3966,26 +3990,6 @@
      "lc": -56,
      "px": 12,
      "weight": 500,
-     "flags": []
-    },
-    "main>p::No note selected": {
-     "text": "No note selected",
-     "fg": "#e1d2af",
-     "bg": "#465e73",
-     "ratio": 4.51,
-     "lc": -60.3,
-     "px": 14,
-     "weight": 400,
-     "flags": []
-    },
-    "main>p::Select a note to see its outline": {
-     "text": "Select a note to see its outline",
-     "fg": "#e1d2af",
-     "bg": "#465e73",
-     "ratio": 4.51,
-     "lc": -60.3,
-     "px": 12,
-     "weight": 400,
      "flags": []
     },
     "main>span::Main Workspace": {
@@ -4709,30 +4713,6 @@
      "px": 12,
      "weight": 500,
      "flags": []
-    },
-    "main>[split-view-view]>[split-view-view]>p::No note selected": {
-     "text": "No note selected",
-     "fg": "#5b6472",
-     "bg": "#ffffff",
-     "ratio": 5.98,
-     "lc": 79.9,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "unmeasurable:backdrop"
-     ]
-    },
-    "main>[split-view-view]>[split-view-view]>p::Select a note to see its outline": {
-     "text": "Select a note to see its outline",
-     "fg": "#5b6472",
-     "bg": "#ffffff",
-     "ratio": 5.98,
-     "lc": 79.9,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "unmeasurable:backdrop"
-     ]
     },
     "main>[split-view-view]>[split-view-view]>span::Main Workspace": {
      "text": "Main Workspace",
@@ -5467,12 +5447,12 @@
     "target-size": 5
    },
    "entries": {
-    "main>[split-view-view]>[split-view-view]>button::Generate context": {
-     "text": "Generate context",
-     "fg": "#c9a86c",
+    "main>[split-view-view]>[split-view-view]>button::Description": {
+     "text": "Description",
+     "fg": "#5b6472",
      "bg": "#ffffff",
-     "ratio": 2.26,
-     "lc": 44.5,
+     "ratio": 5.98,
+     "lc": 79.9,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -5515,74 +5495,14 @@
       "sampled"
      ]
     },
-    "main>[split-view-view]>[split-view-view]>h3::AI Context": {
-     "text": "AI Context",
+    "main>[split-view-view]>[split-view-view]>h3::Overview": {
+     "text": "Overview",
      "fg": "#101828",
      "bg": "#ffffff",
-     "ratio": 17.75,
+     "ratio": 17.74,
      "lc": 104.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "unmeasurable:backdrop"
-     ]
-    },
-    "main>[split-view-view]>[split-view-view]>h3::Directives": {
-     "text": "Directives",
-     "fg": "#364153",
-     "bg": "#ffffff",
-     "ratio": 10.3,
-     "lc": 93.9,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "unmeasurable:backdrop"
-     ]
-    },
-    "main>[split-view-view]>[split-view-view]>h3::Role & Strategy": {
-     "text": "Role & Strategy",
-     "fg": "#364153",
-     "bg": "#ffffff",
-     "ratio": 10.3,
-     "lc": 93.9,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "unmeasurable:backdrop"
-     ]
-    },
-    "main>[split-view-view]>[split-view-view]>h3::Structure": {
-     "text": "Structure",
-     "fg": "#364153",
-     "bg": "#ffffff",
-     "ratio": 10.3,
-     "lc": 93.9,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "unmeasurable:backdrop"
-     ]
-    },
-    "main>[split-view-view]>[split-view-view]>h3::Summary": {
-     "text": "Summary",
-     "fg": "#364153",
-     "bg": "#ffffff",
-     "ratio": 10.3,
-     "lc": 93.9,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "unmeasurable:backdrop"
-     ]
-    },
-    "main>[split-view-view]>[split-view-view]>p::Context for": {
-     "text": "Context for",
-     "fg": "#99a1af",
-     "bg": "#ffffff",
-     "ratio": 2.6,
-     "lc": 50.8,
-     "px": 12,
-     "weight": 400,
      "flags": [
       "unmeasurable:backdrop"
      ]
@@ -5599,18 +5519,6 @@
       "sampled"
      ]
     },
-    "main>[split-view-view]>[split-view-view]>span::AI": {
-     "text": "AI",
-     "fg": "#ceb17a",
-     "bg": "#ffffff",
-     "ratio": 2.06,
-     "lc": 40.1,
-     "px": 10,
-     "weight": 400,
-     "flags": [
-      "unmeasurable:backdrop"
-     ]
-    },
     "main>[split-view-view]>[split-view-view]>span::Add notes": {
      "text": "Add notes",
      "fg": "#99a1af",
@@ -5623,15 +5531,13 @@
     },
     "main>[split-view-view]>[split-view-view]>span::Census Fixture": {
      "text": "Census Fixture",
-     "fg": "#4a5565",
-     "bg": "#ffffff",
-     "ratio": 7.55,
-     "lc": 86.3,
-     "px": 12,
+     "fg": "#7a5c1e",
+     "bg": "#e9e9eb",
+     "ratio": 5.12,
+     "lc": 67.9,
+     "px": 13,
      "weight": 400,
-     "flags": [
-      "unmeasurable:backdrop"
-     ]
+     "flags": []
     },
     "main>[split-view-view]>[split-view-view]>span::Contents": {
      "text": "Contents",
@@ -5642,30 +5548,6 @@
      "px": 12,
      "weight": 500,
      "flags": []
-    },
-    "main>[split-view-view]>[split-view-view]>span::Context mode": {
-     "text": "Context mode",
-     "fg": "#364153",
-     "bg": "#ffffff",
-     "ratio": 10.3,
-     "lc": 93.9,
-     "px": 12,
-     "weight": 500,
-     "flags": [
-      "unmeasurable:backdrop"
-     ]
-    },
-    "main>[split-view-view]>[split-view-view]>span::Inherit → Standard": {
-     "text": "Inherit → Standard",
-     "fg": "#99a1af",
-     "bg": "#ffffff",
-     "ratio": 2.6,
-     "lc": 50.8,
-     "px": 10,
-     "weight": 400,
-     "flags": [
-      "unmeasurable:backdrop"
-     ]
     },
     "main>[split-view-view]>[split-view-view]>span::Main Workspace": {
      "text": "Main Workspace",
@@ -5686,31 +5568,6 @@
      "px": 12,
      "weight": 500,
      "flags": []
-    },
-    "main>[split-view-view]>[split-view-view]>span::Yours": {
-     "text": "Yours",
-     "fg": "#6a7282",
-     "bg": "#ffffff",
-     "ratio": 4.84,
-     "lc": 73.6,
-     "px": 10,
-     "weight": 400,
-     "flags": [
-      "unmeasurable:backdrop"
-     ]
-    },
-    "main>[split-view-view]>[split-view-view]>textarea::Your standing instructions — the AI reads these ": {
-     "text": "Your standing instructions — the AI reads these every time.",
-     "fg": "#99a1af",
-     "bg": "#ffffff",
-     "ratio": 2.6,
-     "lc": 50.8,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "placeholder",
-      "unmeasurable:backdrop"
-     ]
     },
     "main>[split-view-view]>button>button\"Refresh file tree\">span::# files": {
      "text": "3 files",
@@ -6012,6 +5869,18 @@
      "weight": 400,
      "flags": []
     },
+    "main>[split-view-view]>[split-view-view]>button::Description": {
+     "text": "Description",
+     "fg": "#5b6472",
+     "bg": "#ffffff",
+     "ratio": 5.98,
+     "lc": 79.9,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
     "main>[split-view-view]>[split-view-view]>button::Show": {
      "text": "Show",
      "fg": "#171717",
@@ -6033,6 +5902,18 @@
      "px": 30,
      "weight": 600,
      "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>h3::Overview": {
+     "text": "Overview",
+     "fg": "#101828",
+     "bg": "#ffffff",
+     "ratio": 17.74,
+     "lc": 104.5,
+     "px": 14,
+     "weight": 600,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
     },
     "main>[split-view-view]>[split-view-view]>nav\"File path\">button::Census Fixture": {
      "text": "Census Fixture",
@@ -6991,6 +6872,18 @@
      "weight": 400,
      "flags": []
     },
+    "main>[split-view-view]>[split-view-view]>button::Description": {
+     "text": "Description",
+     "fg": "#5b6472",
+     "bg": "#ffffff",
+     "ratio": 5.98,
+     "lc": 79.9,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
     "main>[split-view-view]>[split-view-view]>button::Show": {
      "text": "Show",
      "fg": "#171717",
@@ -7012,6 +6905,18 @@
      "px": 30,
      "weight": 600,
      "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>h3::Overview": {
+     "text": "Overview",
+     "fg": "#101828",
+     "bg": "#ffffff",
+     "ratio": 17.74,
+     "lc": 104.5,
+     "px": 14,
+     "weight": 600,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
     },
     "main>[split-view-view]>[split-view-view]>nav\"File path\">button::Census Fixture": {
      "text": "Census Fixture",
@@ -7695,6 +7600,18 @@
      "weight": 400,
      "flags": []
     },
+    "main>[split-view-view]>[split-view-view]>button::Description": {
+     "text": "Description",
+     "fg": "#5b6472",
+     "bg": "#ffffff",
+     "ratio": 5.98,
+     "lc": 79.9,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
     "main>[split-view-view]>[split-view-view]>button::Show": {
      "text": "Show",
      "fg": "#171717",
@@ -7716,6 +7633,18 @@
      "px": 30,
      "weight": 600,
      "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>h3::Overview": {
+     "text": "Overview",
+     "fg": "#101828",
+     "bg": "#ffffff",
+     "ratio": 17.74,
+     "lc": 104.5,
+     "px": 14,
+     "weight": 600,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
     },
     "main>[split-view-view]>[split-view-view]>nav\"File path\">button::Census Fixture": {
      "text": "Census Fixture",
@@ -9255,30 +9184,6 @@
      "weight": 500,
      "flags": []
     },
-    "main>[split-view-view]>[split-view-view]>p::No note selected": {
-     "text": "No note selected",
-     "fg": "#5b6472",
-     "bg": "#ffffff",
-     "ratio": 5.98,
-     "lc": 79.9,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "unmeasurable:backdrop"
-     ]
-    },
-    "main>[split-view-view]>[split-view-view]>p::Select a note to see its outline": {
-     "text": "Select a note to see its outline",
-     "fg": "#5b6472",
-     "bg": "#ffffff",
-     "ratio": 5.98,
-     "lc": 79.9,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "unmeasurable:backdrop"
-     ]
-    },
     "main>[split-view-view]>[split-view-view]>span::Main Workspace": {
      "text": "Main Workspace",
      "fg": "#171717",
@@ -9658,30 +9563,6 @@
      "weight": 500,
      "flags": []
     },
-    "main>[split-view-view]>[split-view-view]>p::No note selected": {
-     "text": "No note selected",
-     "fg": "#5b6472",
-     "bg": "#ffffff",
-     "ratio": 5.98,
-     "lc": 79.9,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "unmeasurable:backdrop"
-     ]
-    },
-    "main>[split-view-view]>[split-view-view]>p::Select a note to see its outline": {
-     "text": "Select a note to see its outline",
-     "fg": "#5b6472",
-     "bg": "#ffffff",
-     "ratio": 5.98,
-     "lc": 79.9,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "unmeasurable:backdrop"
-     ]
-    },
     "main>[split-view-view]>[split-view-view]>span::Main Workspace": {
      "text": "Main Workspace",
      "fg": "#171717",
@@ -10002,18 +9883,6 @@
      "weight": 400,
      "flags": []
     },
-    "main>[split-view-view]>[split-view-view]>p::No note selected": {
-     "text": "No note selected",
-     "fg": "#5b6472",
-     "bg": "#ffffff",
-     "ratio": 5.98,
-     "lc": 79.9,
-     "px": 14,
-     "weight": 400,
-     "flags": [
-      "unmeasurable:backdrop"
-     ]
-    },
     "main>[split-view-view]>[split-view-view]>p::No notifications yet": {
      "text": "No notifications yet",
      "fg": "#171717",
@@ -10023,18 +9892,6 @@
      "px": 14,
      "weight": 500,
      "flags": []
-    },
-    "main>[split-view-view]>[split-view-view]>p::Select a note to see its outline": {
-     "text": "Select a note to see its outline",
-     "fg": "#5b6472",
-     "bg": "#ffffff",
-     "ratio": 5.98,
-     "lc": 79.9,
-     "px": 12,
-     "weight": 400,
-     "flags": [
-      "unmeasurable:backdrop"
-     ]
     },
     "main>[split-view-view]>[split-view-view]>span::Main Workspace": {
      "text": "Main Workspace",
