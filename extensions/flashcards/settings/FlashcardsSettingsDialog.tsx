@@ -150,7 +150,7 @@ export default function FlashcardsSettingsDialog() {
         type="button"
         onClick={() => void save()}
         disabled={saving}
-        className="inline-flex min-h-11 items-center gap-2 rounded-md bg-gold-primary px-4 text-sm font-semibold text-black hover:bg-gold-light disabled:opacity-50"
+        className="inline-flex min-h-11 items-center gap-2 rounded-md bg-gold-primary px-4 text-sm font-semibold text-on-gold hover:bg-gold-light disabled:opacity-50"
       >
         <Save className="h-4 w-4" />
         Save Settings

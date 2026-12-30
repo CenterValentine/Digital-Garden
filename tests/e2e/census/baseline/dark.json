@@ -3184,10 +3184,10 @@
     },
     "main>main>textarea::Capture… (Markdown works)": {
      "text": "Capture… (Markdown works)",
-     "fg": "#969991",
+     "fg": "#b6b19f",
      "bg": "#465e73",
-     "ratio": 2.34,
-     "lc": -27,
+     "ratio": 3.14,
+     "lc": -40.4,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -3406,15 +3406,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -3479,9 +3477,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#e1d2af",
-     "bg": "#3b4956",
-     "ratio": 6.17,
-     "lc": -67.7,
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -3823,10 +3821,10 @@
     },
     "main>prosemirror>span::// comment": {
      "text": "// comment",
-     "fg": "#546e7a",
+     "fg": "#94a9b5",
      "bg": "#232f39",
-     "ratio": 2.53,
-     "lc": -20.2,
+     "ratio": 5.59,
+     "lc": -49.4,
      "px": 16,
      "weight": 400,
      "flags": []
@@ -3933,10 +3931,10 @@
     },
     "main>prosemirror>ul>p::Done task": {
      "text": "Done task",
-     "fg": "#a5a598",
+     "fg": "#b5b19e",
      "bg": "#465e73",
-     "ratio": 2.71,
-     "lc": -33.4,
+     "ratio": 3.13,
+     "lc": -40.3,
      "px": 16,
      "weight": 400,
      "flags": [
@@ -4792,15 +4790,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -4865,9 +4861,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#e1d2af",
-     "bg": "#3b4956",
-     "ratio": 6.17,
-     "lc": -67.7,
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -5248,10 +5244,10 @@
     },
     "main>prosemirror>span::// comment": {
      "text": "// comment",
-     "fg": "#546e7a",
+     "fg": "#94a9b5",
      "bg": "#232f39",
-     "ratio": 2.53,
-     "lc": -20.2,
+     "ratio": 5.59,
+     "lc": -49.4,
      "px": 16,
      "weight": 400,
      "flags": []
@@ -5358,10 +5354,10 @@
     },
     "main>prosemirror>ul>p::Done task": {
      "text": "Done task",
-     "fg": "#a5a598",
+     "fg": "#b5b19e",
      "bg": "#465e73",
-     "ratio": 2.71,
-     "lc": -33.4,
+     "ratio": 3.13,
+     "lc": -40.3,
      "px": 16,
      "weight": 400,
      "flags": [
@@ -5614,10 +5610,10 @@
     },
     "main>[split-view-view]>[split-view-view]>span::Add notes": {
      "text": "Add notes",
-     "fg": "#99a1af",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 2.6,
-     "lc": -31.5,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 12,
      "weight": 500,
      "flags": []
@@ -5749,15 +5745,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -5822,9 +5816,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#e1d2af",
-     "bg": "#3b4956",
-     "ratio": 6.17,
-     "lc": -67.7,
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -5993,10 +5987,10 @@
     },
     "[split-view-view]>[split-view-view]>prosemirror>ul>p::Done task": {
      "text": "Done task",
-     "fg": "#a5a598",
+     "fg": "#b5b19e",
      "bg": "#465e73",
-     "ratio": 2.71,
-     "lc": -33.4,
+     "ratio": 3.13,
+     "lc": -40.3,
      "px": 16,
      "weight": 400,
      "flags": [
@@ -6287,10 +6281,10 @@
     },
     "main>[split-view-view]>[split-view-view]>prosemirror>span::// comment": {
      "text": "// comment",
-     "fg": "#546e7a",
+     "fg": "#94a9b5",
      "bg": "#232f39",
-     "ratio": 2.53,
-     "lc": -20.2,
+     "ratio": 5.59,
+     "lc": -49.4,
      "px": 16,
      "weight": 400,
      "flags": []
@@ -6379,15 +6373,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -6452,9 +6444,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#e1d2af",
-     "bg": "#3b4956",
-     "ratio": 6.17,
-     "lc": -67.7,
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -6463,6 +6455,777 @@
     },
     "main>span::Not saved": {
      "text": "Not saved",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::Synced": {
+     "text": "Synced",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::•": {
+     "text": "•",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>status>a::Wrong address?": {
+     "text": "Wrong address?",
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "opacity"
+     ]
+    },
+    "main>status>button::Resend email": {
+     "text": "Resend email",
+     "fg": "#ffffff",
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
+     "px": 12,
+     "weight": 600,
+     "flags": []
+    },
+    "main>status>button::×": {
+     "text": "×",
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "opacity"
+     ]
+    },
+    "main>status>div::Confirm your email": {
+     "text": "Confirm your email",
+     "fg": "#f6e7b8",
+     "bg": "#4a3d12",
+     "ratio": 8.66,
+     "lc": -83.3,
+     "px": 14,
+     "weight": 600,
+     "flags": []
+    },
+    "main>status>p::Until you do, Digital Garden won't send you noti": {
+     "text": "Until you do, Digital Garden won't send you notification ema",
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "opacity"
+     ]
+    }
+   }
+  },
+  "ide-note:blocks": {
+   "axe": {
+    "aria-allowed-attr": 1,
+    "aria-prohibited-attr": 1,
+    "label": 2,
+    "label-content-name-mismatch": 1,
+    "nested-interactive": 1,
+    "select-name": 1,
+    "target-size": 5
+   },
+   "entries": {
+    "[split-view-view]>[split-view-view]>prosemirror>ol>a::Block gallery": {
+     "text": "Block gallery",
+     "fg": "#82aaff",
+     "bg": "#465e73",
+     "ratio": 2.94,
+     "lc": -37.3,
+     "px": 16,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>button::Show": {
+     "text": "Show",
+     "fg": "#e5d4b0",
+     "bg": "#2a3845",
+     "ratio": 8.21,
+     "lc": -74.5,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>h1::Second note": {
+     "text": "Second note",
+     "fg": "#f1e5c6",
+     "bg": "#465e73",
+     "ratio": 5.39,
+     "lc": -71.8,
+     "px": 30,
+     "weight": 600,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>nav\"File path\">button::Census Fixture": {
+     "text": "Census Fixture",
+     "fg": "#e1d2af",
+     "bg": "#465e73",
+     "ratio": 4.51,
+     "lc": -60.3,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>nav\"File path\">button::Second note": {
+     "text": "Second note",
+     "fg": "#e1d2af",
+     "bg": "#465e73",
+     "ratio": 4.51,
+     "lc": -60.3,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>button::+": {
+     "text": "+",
+     "fg": "#beb6a1",
+     "bg": "#465e73",
+     "ratio": 3.34,
+     "lc": -43.5,
+     "px": 13.6,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>button::Add your first habit": {
+     "text": "Add your first habit",
+     "fg": "#f1e5c6",
+     "bg": "#34414c",
+     "ratio": 8.35,
+     "lc": -81.8,
+     "px": 12.5,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>button::Edit": {
+     "text": "Edit",
+     "fg": "#f1e5c6",
+     "bg": "#43525c",
+     "ratio": 6.44,
+     "lc": -76.2,
+     "px": 12.5,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>button::Lap": {
+     "text": "Lap",
+     "fg": "#737978",
+     "bg": "#344555",
+     "ratio": 2.22,
+     "lc": -20,
+     "px": 14.7,
+     "weight": 600,
+     "flags": [
+      "disabled",
+      "opacity",
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>button::Start": {
+     "text": "Start",
+     "fg": "#c75344",
+     "bg": "#ffe4e1",
+     "ratio": 3.67,
+     "lc": 57.5,
+     "px": 14.7,
+     "weight": 600,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>button::Today": {
+     "text": "Today",
+     "fg": "#f1e5c6",
+     "bg": "#43515c",
+     "ratio": 6.52,
+     "lc": -76.4,
+     "px": 12.5,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>button::‹": {
+     "text": "‹",
+     "fg": "#f1e5c6",
+     "bg": "#43515c",
+     "ratio": 6.52,
+     "lc": -76.4,
+     "px": 12.5,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>button::›": {
+     "text": "›",
+     "fg": "#f1e5c6",
+     "bg": "#43515c",
+     "ratio": 6.52,
+     "lc": -76.4,
+     "px": 12.5,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>button::☆": {
+     "text": "☆",
+     "fg": "#e1d2af",
+     "bg": "#465e73",
+     "ratio": 4.51,
+     "lc": -60.3,
+     "px": 22.4,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>div::A pull quote reads larger than the text around i": {
+     "text": "A pull quote reads larger than the text around it.",
+     "fg": "#f1e5c6",
+     "bg": "#465e73",
+     "ratio": 5.39,
+     "lc": -71.8,
+     "px": 16,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>div::Card panel": {
+     "text": "Card panel",
+     "fg": "#f1e5c6",
+     "bg": "#465e73",
+     "ratio": 5.39,
+     "lc": -71.8,
+     "px": 13.6,
+     "weight": 600,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>div::December #": {
+     "text": "December 2026",
+     "fg": "#f1e5c6",
+     "bg": "#384957",
+     "ratio": 7.42,
+     "lc": -79.3,
+     "px": 16.8,
+     "weight": 800,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>div::Habit Tracker": {
+     "text": "Habit Tracker",
+     "fg": "#f1e5c6",
+     "bg": "#394958",
+     "ratio": 7.39,
+     "lc": -79.2,
+     "px": 16,
+     "weight": 700,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>div::Monthly Grid": {
+     "text": "Monthly Grid",
+     "fg": "#e8dab8",
+     "bg": "#384958",
+     "ratio": 6.69,
+     "lc": -72.6,
+     "px": 11.5,
+     "weight": 700,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>div::No habits configured yet": {
+     "text": "No habits configured yet",
+     "fg": "#f1e5c6",
+     "bg": "#2a3a47",
+     "ratio": 9.34,
+     "lc": -84,
+     "px": 16,
+     "weight": 700,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>div::No laps yet": {
+     "text": "No laps yet",
+     "fg": "#e8dab8",
+     "bg": "#354655",
+     "ratio": 7.01,
+     "lc": -73.6,
+     "px": 12.5,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>div::Ready": {
+     "text": "Ready",
+     "fg": "#e8dab8",
+     "bg": "#394958",
+     "ratio": 6.68,
+     "lc": -72.5,
+     "px": 11.5,
+     "weight": 700,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>div::Ready to start": {
+     "text": "Ready to start",
+     "fg": "#e8dab8",
+     "bg": "#364756",
+     "ratio": 6.91,
+     "lc": -73.2,
+     "px": 12.2,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>div::Section header": {
+     "text": "Section header",
+     "fg": "#f1e5c6",
+     "bg": "#465e73",
+     "ratio": 5.39,
+     "lc": -71.8,
+     "px": 20,
+     "weight": 600,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>div::Stopwatch": {
+     "text": "Stopwatch",
+     "fg": "#f1e5c6",
+     "bg": "#3a4a58",
+     "ratio": 7.28,
+     "lc": -78.9,
+     "px": 15.2,
+     "weight": 700,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>footer::— Someone quoted": {
+     "text": "— Someone quoted",
+     "fg": "#e5d4b0",
+     "bg": "#465e73",
+     "ratio": 4.62,
+     "lc": -61.8,
+     "px": 16,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>h1::Block gallery": {
+     "text": "Block gallery",
+     "fg": "#ffd700",
+     "bg": "#465e73",
+     "ratio": 4.81,
+     "lc": -64.6,
+     "px": 32,
+     "weight": 700,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>input::Enter text...": {
+     "text": "Enter text...",
+     "fg": "#e1d2af",
+     "bg": "#334453",
+     "ratio": 6.7,
+     "lc": -69.5,
+     "px": 14.4,
+     "weight": 400,
+     "flags": [
+      "placeholder"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>p::Closing paragraph.": {
+     "text": "Closing paragraph.",
+     "fg": "#e5d4b0",
+     "bg": "#465e73",
+     "ratio": 4.62,
+     "lc": -61.8,
+     "px": 16,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>p::First column text.": {
+     "text": "First column text.",
+     "fg": "#e5d4b0",
+     "bg": "#455d71",
+     "ratio": 4.7,
+     "lc": -62.2,
+     "px": 16,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>p::Open the tracker settings to add habits, choose ": {
+     "text": "Open the tracker settings to add habits, choose a preset, an",
+     "fg": "#e8dab8",
+     "bg": "#4a3d12",
+     "ratio": 7.7,
+     "lc": -75.5,
+     "px": 14.4,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>p::Second column text.": {
+     "text": "Second column text.",
+     "fg": "#e5d4b0",
+     "bg": "#455d71",
+     "ratio": 4.7,
+     "lc": -62.2,
+     "px": 16,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>p::Text in the first tab.": {
+     "text": "Text in the first tab.",
+     "fg": "#e5d4b0",
+     "bg": "#465e73",
+     "ratio": 4.62,
+     "lc": -61.8,
+     "px": 16,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>p::Text inside a card panel.": {
+     "text": "Text inside a card panel.",
+     "fg": "#e5d4b0",
+     "bg": "#4d6478",
+     "ratio": 4.21,
+     "lc": -59.4,
+     "px": 16,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>span::#": {
+     "text": "00",
+     "fg": "#f1e5c6",
+     "bg": "#384957",
+     "ratio": 7.42,
+     "lc": -79.3,
+     "px": 70.4,
+     "weight": 300,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>span:::": {
+     "text": ":",
+     "fg": "#f1e5c6",
+     "bg": "#384957",
+     "ratio": 7.42,
+     "lc": -79.3,
+     "px": 64,
+     "weight": 300,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>span::Checkbox": {
+     "text": "Checkbox",
+     "fg": "#e5d4b0",
+     "bg": "#465e73",
+     "ratio": 4.62,
+     "lc": -61.8,
+     "px": 14.4,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>span::Contents": {
+     "text": "Contents",
+     "fg": "#f1e5c6",
+     "bg": "#465e73",
+     "ratio": 5.39,
+     "lc": -71.8,
+     "px": 12,
+     "weight": 600,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>span::First tab": {
+     "text": "First tab",
+     "fg": "#c9a86c",
+     "bg": "#465e73",
+     "ratio": 2.99,
+     "lc": -38.1,
+     "px": 12.8,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>span::Second tab": {
+     "text": "Second tab",
+     "fg": "#beb6a1",
+     "bg": "#465e73",
+     "ratio": 3.34,
+     "lc": -43.5,
+     "px": 12.8,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>span::ms": {
+     "text": "ms",
+     "fg": "#e8dab8",
+     "bg": "#374857",
+     "ratio": 6.8,
+     "lc": -72.9,
+     "px": 9.9,
+     "weight": 700,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>span::sec": {
+     "text": "sec",
+     "fg": "#e8dab8",
+     "bg": "#374857",
+     "ratio": 6.8,
+     "lc": -72.9,
+     "px": 9.9,
+     "weight": 700,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>prosemirror>span::▾": {
+     "text": "▾",
+     "fg": "#e1d2af",
+     "bg": "#465e73",
+     "ratio": 4.51,
+     "lc": -60.3,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::JSON": {
+     "text": "JSON",
+     "fg": "#e5d4b0",
+     "bg": "#2a3845",
+     "ratio": 8.21,
+     "lc": -74.5,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>[split-view-view]>span::Main Workspace": {
+     "text": "Main Workspace",
+     "fg": "#e5d4b0",
+     "bg": "#495b51",
+     "ratio": 4.95,
+     "lc": -63.6,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::Second note": {
+     "text": "Second note",
+     "fg": "#e7c689",
+     "bg": "#374c5f",
+     "ratio": 5.43,
+     "lc": -61.5,
+     "px": 13,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::Single Pane": {
+     "text": "Single Pane",
+     "fg": "#e1d2af",
+     "bg": "#465e73",
+     "ratio": 4.51,
+     "lc": -60.3,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>[split-view-view]>button>button\"Refresh file tree\">span::# files": {
+     "text": "3 files",
+     "fg": "#e1d2af",
+     "bg": "#2c3b48",
+     "ratio": 7.68,
+     "lc": -72.2,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>button>span::root": {
+     "text": "root",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>tree>treeitem>span::.md": {
+     "text": ".md",
+     "fg": "#decfad",
+     "bg": "#495b51",
+     "ratio": 4.7,
+     "lc": -60.3,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>[split-view-view]>tree>treeitem>span::Census Fixture": {
+     "text": "Census Fixture",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>tree>treeitem>span::Contrast Fixture": {
+     "text": "Contrast Fixture",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>[split-view-view]>tree>treeitem>span::Second note": {
+     "text": "Second note",
+     "fg": "#efcc8f",
+     "bg": "#495b51",
+     "ratio": 4.72,
+     "lc": -60.7,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>nav>span::C": {
+     "text": "C",
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
+     "px": 14,
+     "weight": 600,
+     "flags": []
+    },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 9,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::census_user_#": {
+     "text": "census_user_62",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 20,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::# characters": {
+     "text": "212 characters",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::# words": {
+     "text": "37 words",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::Markdown": {
+     "text": "Markdown",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::Saved just now": {
+     "text": "Saved just now",
      "fg": "#e1d2af",
      "bg": "#304150",
      "ratio": 7.02,
@@ -6972,10 +7735,10 @@
     },
     "[split-view-view]>[split-view-view]>prosemirror>ul>p::Done task": {
      "text": "Done task",
-     "fg": "#a5a598",
+     "fg": "#b5b19e",
      "bg": "#465e73",
-     "ratio": 2.71,
-     "lc": -33.4,
+     "ratio": 3.13,
+     "lc": -40.3,
      "px": 16,
      "weight": 400,
      "flags": [
@@ -7266,10 +8029,10 @@
     },
     "main>[split-view-view]>[split-view-view]>prosemirror>span::// comment": {
      "text": "// comment",
-     "fg": "#546e7a",
+     "fg": "#94a9b5",
      "bg": "#232f39",
-     "ratio": 2.53,
-     "lc": -20.2,
+     "ratio": 5.59,
+     "lc": -49.4,
      "px": 16,
      "weight": 400,
      "flags": []
@@ -7428,15 +8191,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -7501,9 +8262,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#e1d2af",
-     "bg": "#3b4956",
-     "ratio": 6.17,
-     "lc": -67.7,
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -7676,10 +8437,10 @@
     },
     "[split-view-view]>[split-view-view]>prosemirror>ul>p::Done task": {
      "text": "Done task",
-     "fg": "#a5a598",
+     "fg": "#b5b19e",
      "bg": "#465e73",
-     "ratio": 2.71,
-     "lc": -33.4,
+     "ratio": 3.13,
+     "lc": -40.3,
      "px": 16,
      "weight": 400,
      "flags": [
@@ -7970,10 +8731,10 @@
     },
     "main>[split-view-view]>[split-view-view]>prosemirror>span::// comment": {
      "text": "// comment",
-     "fg": "#546e7a",
+     "fg": "#94a9b5",
      "bg": "#232f39",
-     "ratio": 2.53,
-     "lc": -20.2,
+     "ratio": 5.59,
+     "lc": -49.4,
      "px": 16,
      "weight": 400,
      "flags": []
@@ -8130,15 +8891,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -8203,9 +8962,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#e1d2af",
-     "bg": "#3b4956",
-     "ratio": 6.17,
-     "lc": -67.7,
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -8436,15 +9195,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5656",
-     "ratio": 3.32,
-     "lc": -40.7,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -8509,9 +9266,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#e1d2af",
-     "bg": "#3b4956",
-     "ratio": 6.17,
-     "lc": -67.7,
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -9062,15 +9819,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5656",
-     "ratio": 3.32,
-     "lc": -40.7,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -9135,9 +9890,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#e1d2af",
-     "bg": "#3b4956",
-     "ratio": 6.17,
-     "lc": -67.7,
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -9338,15 +10093,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5656",
-     "ratio": 3.32,
-     "lc": -40.7,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -9411,9 +10164,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#e1d2af",
-     "bg": "#3b4956",
-     "ratio": 6.17,
-     "lc": -67.7,
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -9741,15 +10494,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.28,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "unmeasurable:backdrop"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -10109,15 +10860,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5656",
-     "ratio": 3.32,
-     "lc": -40.7,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -10182,9 +10931,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#e1d2af",
-     "bg": "#3b4956",
-     "ratio": 6.17,
-     "lc": -67.7,
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -10287,7 +11036,7 @@
   },
   "mobile": {
    "axe": {
-    "color-contrast": 3
+    "color-contrast": 1
    },
    "entries": {
     "main>button::Open project website ↗": {
@@ -10322,20 +11071,20 @@
     },
     "main>p::Open this page inside the Digital Garden mobile ": {
      "text": "Open this page inside the Digital Garden mobile app for the ",
-     "fg": "#9ca3af",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 2.66,
-     "lc": -32.6,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 13,
      "weight": 400,
      "flags": []
     },
     "main>p::Recent notes": {
      "text": "Recent notes",
-     "fg": "#9ca3af",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 2.66,
-     "lc": -32.6,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 12,
      "weight": 600,
      "flags": []
@@ -10381,11 +11130,11 @@
      "flags": []
     },
     "main>span::Dec #": {
-     "text": "Dec 18",
-     "fg": "#9ca3af",
+     "text": "Dec 30",
+     "fg": "#e1d2af",
      "bg": "#1f2937",
-     "ratio": 5.78,
-     "lc": -48.6,
+     "ratio": 9.81,
+     "lc": -76.4,
      "px": 13,
      "weight": 400,
      "flags": []
@@ -11154,9 +11903,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3a4854",
-     "ratio": 6.43,
-     "lc": -69.5,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -11405,15 +12154,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -11919,9 +12666,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -12170,15 +12917,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -12452,10 +13197,10 @@
     },
     "main>input::Tavily key": {
      "text": "Tavily key",
-     "fg": "#8c9093",
+     "fg": "#b9bcbe",
      "bg": "#182027",
-     "ratio": 5.12,
-     "lc": -40.3,
+     "ratio": 8.62,
+     "lc": -64,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -12753,9 +13498,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -13004,15 +13749,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -14392,10 +15135,10 @@
     },
     "main>input::Tavily key": {
      "text": "Tavily key",
-     "fg": "#8c9093",
+     "fg": "#b9bcbe",
      "bg": "#182027",
-     "ratio": 5.12,
-     "lc": -40.3,
+     "ratio": 8.62,
+     "lc": -64,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -14693,9 +15436,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -14944,15 +15687,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -16332,10 +17073,10 @@
     },
     "main>input::Tavily key": {
      "text": "Tavily key",
-     "fg": "#8c9093",
+     "fg": "#b9bcbe",
      "bg": "#182027",
-     "ratio": 5.12,
-     "lc": -40.3,
+     "ratio": 8.62,
+     "lc": -64,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -16633,9 +17374,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -16884,15 +17625,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -18330,9 +19069,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -18581,15 +19320,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -18845,9 +19582,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3a4854",
-     "ratio": 6.43,
-     "lc": -69.5,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -19096,15 +19833,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -19840,10 +20575,10 @@
     },
     "main>form>input::e.g. bank.com or /admin": {
      "text": "e.g. bank.com or /admin",
-     "fg": "#5f6564",
+     "fg": "#737671",
      "bg": "#2c3b48",
-     "ratio": 1.93,
-     "lc": -14.3,
+     "ratio": 2.49,
+     "lc": -21.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -19943,10 +20678,10 @@
     },
     "main>input::Search Digital Garden folders": {
      "text": "Search Digital Garden folders",
-     "fg": "#616767",
+     "fg": "#757873",
      "bg": "#2e3e4c",
-     "ratio": 1.9,
-     "lc": -14.3,
+     "ratio": 2.45,
+     "lc": -22,
      "px": 16,
      "weight": 400,
      "flags": [
@@ -20091,9 +20826,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -20342,15 +21077,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -20809,9 +21542,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -21060,15 +21793,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -21514,9 +22245,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -21765,15 +22496,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -22417,9 +23146,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -22668,15 +23397,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -23308,10 +24035,10 @@
     },
     "main>form>input::e.g. bank.com or /admin": {
      "text": "e.g. bank.com or /admin",
-     "fg": "#5f6564",
+     "fg": "#737671",
      "bg": "#2c3b48",
-     "ratio": 1.93,
-     "lc": -14.3,
+     "ratio": 2.49,
+     "lc": -21.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -23411,10 +24138,10 @@
     },
     "main>input::Search Digital Garden folders": {
      "text": "Search Digital Garden folders",
-     "fg": "#616767",
+     "fg": "#757873",
      "bg": "#2e3e4c",
-     "ratio": 1.9,
-     "lc": -14.3,
+     "ratio": 2.45,
+     "lc": -22,
      "px": 16,
      "weight": 400,
      "flags": [
@@ -23559,9 +24286,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -23810,15 +24537,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -24277,9 +25002,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -24528,15 +25253,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -24876,9 +25599,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#23292e",
-     "ratio": 10.07,
-     "lc": -77.9,
+     "bg": "#141b22",
+     "ratio": 11.88,
+     "lc": -80,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -25127,15 +25850,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -25307,10 +26028,10 @@
     },
     "main>tabpanel>input::Search folders...": {
      "text": "Search folders...",
-     "fg": "#868478",
-     "bg": "#273440",
-     "ratio": 3.38,
-     "lc": -30.7,
+     "fg": "#ada590",
+     "bg": "#283542",
+     "ratio": 5.1,
+     "lc": -47.7,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -25469,10 +26190,10 @@
    "entries": {
     "main>button::Save Settings": {
      "text": "Save Settings",
-     "fg": "#000000",
+     "fg": "#18222b",
      "bg": "#c9a86c",
-     "ratio": 9.3,
-     "lc": 59.5,
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
      "flags": []
@@ -25692,9 +26413,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -25943,15 +26664,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -26032,10 +26751,10 @@
     },
     "main>form>input::Account id": {
      "text": "Account id",
-     "fg": "#969991",
+     "fg": "#b6b19f",
      "bg": "#465e73",
-     "ratio": 2.34,
-     "lc": -27,
+     "ratio": 3.14,
+     "lc": -40.4,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -26044,10 +26763,10 @@
     },
     "main>form>input::Label (optional)": {
      "text": "Label (optional)",
-     "fg": "#969991",
+     "fg": "#b6b19f",
      "bg": "#465e73",
-     "ratio": 2.34,
-     "lc": -27,
+     "ratio": 3.14,
+     "lc": -40.4,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -26279,9 +26998,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -26530,15 +27249,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -26930,9 +27647,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -27181,15 +27898,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -27487,9 +28202,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -27738,15 +28453,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -28559,9 +29272,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -28810,15 +29523,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -29788,9 +30499,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -30039,15 +30750,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -30477,9 +31186,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -30728,15 +31437,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -31153,9 +31860,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -31404,15 +32111,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -31788,9 +32493,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -32039,15 +32744,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -32612,9 +33315,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -32863,15 +33566,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -34115,9 +34816,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -34366,15 +35067,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -34678,9 +35377,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -34929,15 +35628,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -35569,9 +36266,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -35820,15 +36517,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -36779,9 +37474,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3a4854",
-     "ratio": 6.43,
-     "lc": -69.5,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -37030,15 +37725,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -37352,7 +38045,7 @@
   },
   "settings/site-pages": {
    "axe": {
-    "color-contrast": 2
+    "color-contrast": 1
    },
    "entries": {
     "main>h1::Site Pages": {
@@ -37367,10 +38060,10 @@
     },
     "main>main>div::Select a page — or create one — to start composi": {
      "text": "Select a page — or create one — to start composing.",
-     "fg": "#838e96",
-     "bg": "#314250",
-     "ratio": 3.1,
-     "lc": -31,
+     "fg": "#b7bdc2",
+     "bg": "#304150",
+     "ratio": 5.54,
+     "lc": -56.8,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -37512,9 +38205,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -37763,25 +38456,23 @@
     },
     "main>nav>button::+ New page…": {
      "text": "+ New page…",
-     "fg": "#a3afb9",
+     "fg": "#c7ced5",
      "bg": "#465e73",
-     "ratio": 3.02,
-     "lc": -38.4,
+     "ratio": 4.25,
+     "lc": -56.7,
      "px": 14,
      "weight": 400,
      "flags": []
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -37999,9 +38690,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -38250,15 +38941,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -38563,9 +39252,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -38814,15 +39503,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -39077,10 +39764,10 @@
     },
     "main>input::New category name...": {
      "text": "New category name...",
-     "fg": "#868478",
-     "bg": "#273440",
-     "ratio": 3.38,
-     "lc": -30.7,
+     "fg": "#ada590",
+     "bg": "#283542",
+     "ratio": 5.1,
+     "lc": -47.7,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -39223,9 +39910,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -39474,15 +40161,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",
@@ -39786,9 +40471,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -40037,15 +40722,13 @@
     },
     "main>nav>span::C": {
      "text": "C",
-     "fg": "#c9a86c",
-     "bg": "#4f5756",
-     "ratio": 3.29,
-     "lc": -40.4,
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
      "px": 14,
      "weight": 600,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>nav>span::Digital knowledge garden": {
      "text": "Digital knowledge garden",

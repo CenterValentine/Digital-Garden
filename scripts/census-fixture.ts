@@ -126,6 +126,40 @@ const FIXTURE_DOC: Json = {
   ],
 };
 
+// The custom blocks, one of each, in the fixture's "Second note". No state showed that note
+// before the `ide-note:blocks` state, so filling it did not change any existing baseline and
+// FIXTURE_VERSION stays put. Only blocks that render the same every time: no diagrams, no
+// embeds that need other content, no summaries that read the API.
+const blk = (type: string, attrs: Json = {}, content?: Json[]): Json => ({ type, attrs, ...(content ? { content } : {}) });
+const GALLERY_DOC: Json = {
+  type: "doc",
+  content: [
+    { type: "heading", attrs: { level: 1 }, content: [text("Block gallery")] },
+    blk("sectionHeader", { level: 2, label: "Section" }, [text("Section header")]),
+    blk("cardPanel", { headerText: "Card panel" }, [p("Text inside a card panel.")]),
+    blk("columns", {}, [
+      blk("column", {}, [p("First column text.")]),
+      blk("column", {}, [p("Second column text.")]),
+    ]),
+    blk("tabs", {}, [
+      blk("tabPanel", { label: "First tab" }, [p("Text in the first tab.")]),
+      blk("tabPanel", { label: "Second tab" }, [p("Text in the second tab.")]),
+    ]),
+    blk("pullQuote", { attribution: "Someone quoted" }, [text("A pull quote reads larger than the text around it.")]),
+    blk("blockDivider"),
+    blk("textInput"),
+    blk("numberInput"),
+    blk("dateInput"),
+    blk("selectInput"),
+    blk("checkboxInput"),
+    blk("ratingInput"),
+    blk("stopwatch"),
+    blk("habitTracker"),
+    blk("tableOfContents"),
+    p("Closing paragraph."),
+  ],
+};
+
 async function api(token: string, path: string, body: Json): Promise<Json> {
   const res = await fetch(BASE_URL + path, {
     method: "POST",
@@ -165,7 +199,7 @@ async function seedUser(prisma: PrismaClient, index: number): Promise<CensusSess
   const second = await api(token, "/api/content/content", {
     title: "Second note",
     parentId: folder.id,
-    tiptapJson: { type: "doc", content: [p("Second note")] },
+    tiptapJson: GALLERY_DOC,
   });
   return {
     fixtureVersion: FIXTURE_VERSION,

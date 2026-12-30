@@ -145,13 +145,13 @@ export const PullQuote = Node.create({
 });
 
 const VARIANT_STYLES: Record<string, string> = {
-  default:     "border-left:3px solid #e5e7eb;padding:8px 0 8px 16px;font-size:16px;color:#374151",
-  bordered:    "border:1px solid #e5e7eb;border-radius:6px;padding:14px 16px;font-size:16px;color:#374151",
+  default:     "border-left:3px solid #e5e7eb;padding:8px 0 8px 16px;font-size:16px;color:var(--ink,#374151)",
+  bordered:    "border:1px solid #e5e7eb;border-radius:6px;padding:14px 16px;font-size:16px;color:var(--ink,#374151)",
   card:        "border:1px solid #e5e7eb;border-radius:8px;padding:20px;background:#f9fafb;font-size:16px;color:#374151",
-  pullquote:   "font-size:22px;font-style:italic;text-align:center;color:#374151;padding:8px 24px;line-height:1.5",
+  pullquote:   "font-size:22px;font-style:italic;text-align:center;color:var(--ink,#374151);padding:8px 24px;line-height:1.5",
   featured:    "border-left:4px solid #2563eb;background:#eff6ff;padding:12px 16px;border-radius:0 6px 6px 0;font-size:16px;color:#1e3a8a",
-  minimal:     "font-style:italic;color:#6b7280;font-size:16px;padding:4px 0",
-  attribution: "border-left:3px solid #d1d5db;padding:8px 0 28px 16px;font-size:16px;color:#374151",
+  minimal:     "font-style:italic;color:var(--ink-muted,#6b7280);font-size:16px;padding:4px 0",
+  attribution: "border-left:3px solid #d1d5db;padding:8px 0 28px 16px;font-size:16px;color:var(--ink,#374151)",
 };
 
 function applyVariantStyle(contentDom: HTMLElement, variant: string) {
