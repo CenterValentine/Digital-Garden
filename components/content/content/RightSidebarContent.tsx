@@ -1,22 +1,17 @@
 /**
  * Right Sidebar Content (Client Component)
  *
- * Shows outline, backlinks, and AI chat based on active tab.
+ * Shows the Context tab, AI chat and the other tabs based on active tab.
  * State is managed by parent RightSidebar component.
- *
- * Sprint 41: Outline tab now renders ChatOutlinePanel for chat content types.
  */
 
 "use client";
 
 import { isUuid } from "@/lib/domain/content/uuid";
 import { createElement } from "react";
-import { OutlinePanel } from "../OutlinePanel";
-import { ChatOutlinePanel } from "../ChatOutlinePanel";
 import { ModelContextTab } from "@/components/content/ModelContextTab";
 import { MultiConversationSidebar } from "../ai/MultiConversationSidebar";
 import { PropertiesPanel } from "../blocks/PropertiesPanel";
-import { useOutlineStore } from "@/state/outline-store";
 import { useContentStore } from "@/state/content-store";
 import { useChatAskStore } from "@/state/chat-ask-store";
 import { useLeftPanelViewStore } from "@/state/left-panel-view-store";
@@ -29,8 +24,6 @@ import { ContextTab } from "@/components/content/ai-context/ContextTab";
 import { DataSchemaRail } from "@/components/content/data/DataSchemaRail";
 import { TemplateFieldsPanel } from "@/components/content/docx-templates/TemplateFieldsPanel";
 import { CommentsTab } from "@/components/content/comments/CommentsTab";
-import type { OutlineHeading } from "@/lib/domain/content/outline-extractor";
-import type { ChatOutlineEntry } from "@/lib/domain/ai/chat-outline";
 import type { RightSidebarTab } from "@/state/right-sidebar-state-store";
 
 interface RightSidebarContentProps {
@@ -40,36 +33,9 @@ interface RightSidebarContentProps {
 export function RightSidebarContent({ activeTab }: RightSidebarContentProps) {
   const selectedContentId = useContentStore((s) => s.selectedContentId);
   const chatAsk = useChatAskStore((s) => s.ask);
-  const outline = useOutlineStore((state) =>
-    state.getViewState(selectedContentId).outline
-  );
-  const setActiveHeadingId = useOutlineStore((state) => state.setActiveHeadingId);
-  const selectedContentType = useContentStore((s) => s.selectedContentType);
   const activeView = useLeftPanelViewStore((state) => state.activeView);
   const ExtensionRightSidebarPanel = useExtensionRightSidebarPanel(activeView);
   const claimedPanel = useClaimedContentSidebarPanel(selectedContentId);
-
-  // Handle outline heading click — dispatches a CustomEvent that MarkdownEditor listens for
-  const handleHeadingClick = (heading: OutlineHeading) => {
-    if (!selectedContentId) return;
-    setActiveHeadingId(selectedContentId, heading.id);
-    window.dispatchEvent(
-      new CustomEvent("scroll-to-heading", {
-        detail: { position: heading.position, id: heading.id, text: heading.text, level: heading.level },
-      })
-    );
-  };
-
-  // Handle chat outline entry click — dispatches a CustomEvent that ChatViewer listens for
-  const handleChatEntryClick = (entry: ChatOutlineEntry) => {
-    window.dispatchEvent(
-      new CustomEvent("scroll-to-chat-message", {
-        detail: { messageIndex: entry.messageIndex, entryId: entry.id },
-      })
-    );
-  };
-
-  const isChat = selectedContentType === "chat";
 
   if (activeTab === "extension" && claimedPanel && selectedContentId) {
     return (
@@ -89,20 +55,7 @@ export function RightSidebarContent({ activeTab }: RightSidebarContentProps) {
 
   return (
     <div className="flex-1 overflow-hidden">
-      {/* Links, Tags and Publish live inside the Context tab's subrail. */}
-      {activeTab === "outline" &&
-        (isChat ? (
-          <ChatOutlinePanel
-            contentId={selectedContentId}
-            onEntryClick={handleChatEntryClick}
-          />
-        ) : (
-          <OutlinePanel
-            contentId={selectedContentId}
-            outline={outline}
-            onHeadingClick={handleHeadingClick}
-          />
-        ))}
+      {/* Outline, links, tags and publishing live inside the Context tab. */}
       {/* A virtual tab (reader:library) has no node to bind a chat to: the chat runs unbound. */}
       {activeTab === "chat" && (
         <MultiConversationSidebar

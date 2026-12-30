@@ -221,18 +221,9 @@ const TOOL_REGISTRY: ToolDefinition[] = [
   },
 
   // ─── SIDEBAR TABS (matches current RightSidebar) ───
-  // Outline leads (decision 2026-07-16). The old standalone Links and Tags
-  // tabs are MERGED into the Context tab as sub-tabs (links · tags · AI) —
+  // Context leads; the outline is its Overview view (owner, 2026-12-28). The
+  // old standalone Links, Tags and Outline tabs are all sub-tabs of Context —
   // see components/content/ai-context/ContextTab.tsx.
-  {
-    id: "outline-tab",
-    label: "Outline",
-    iconName: "List",
-    surfaces: ["sidebar-tab"],
-    contentTypes: ["note", "chat"],
-    order: 10,
-    tabKey: "outline",
-  },
   // Database context rail — column list + inline schema editing
   // (components/content/data/DataSchemaRail.tsx). Leads the rail for data
   // nodes: schema is what you reach for the sidebar for on a table.
@@ -242,7 +233,7 @@ const TOOL_REGISTRY: ToolDefinition[] = [
     iconName: "Table",
     surfaces: ["sidebar-tab"],
     contentTypes: ["data"],
-    order: 15,
+    order: 5,
     tabKey: "database",
   },
   {
@@ -255,7 +246,7 @@ const TOOL_REGISTRY: ToolDefinition[] = [
     order: 40,
     tabKey: "chat",
   },
-  // Context hub: AI metadata, links, tags and publish sub-tabs — all core surfaces
+  // Context hub: overview, AI metadata, links, tags and publish sub-tabs — all core surfaces
   // (components/content/ai-context/ContextTab.tsx). The AI context layer
   // graduated out of the studio extension, so nothing here follows studio
   // enablement; per-node governance is contextMode.
@@ -265,7 +256,7 @@ const TOOL_REGISTRY: ToolDefinition[] = [
     iconName: "FileText",
     surfaces: ["sidebar-tab"],
     contentTypes: "all",
-    order: 20,
+    order: 10,
     tabKey: "context",
   },
   // "What the model sees" — the context ledger for a chat open in the main

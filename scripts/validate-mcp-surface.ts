@@ -69,7 +69,7 @@ for (const [name, schema] of TOOL_SCHEMAS) {
 // ── B. registration ───────────────────────────────────────────────────
 
 const server = src("lib/domain/mcp/server.ts");
-const READ_TOOLS = ["garden_search", "garden_list_tree", "garden_workspaces", "garden_find_clutter", "garden_read", "garden_query_rows", "garden_chats_search", "garden_chat_read", "search", "fetch", "garden_demo_files", "garden_demo_read", "garden_demo_search", "garden_demo_render", "garden_demo_check", "garden_dependency_status", "garden_n8n_read", "garden_n8n_runs", "garden_item_status"];
+const READ_TOOLS = ["garden_search", "garden_list_tree", "garden_workspaces", "garden_find_clutter", "garden_read", "garden_query_rows", "garden_chats_search", "garden_chat_read", "search", "fetch", "garden_demo_files", "garden_demo_read", "garden_demo_search", "garden_demo_render", "garden_demo_check", "garden_dependency_status", "garden_n8n_read", "garden_n8n_runs", "garden_item_status", "garden_theme_read"];
 // Shows the user something in their garden (P6): not read-only, but it changes no content and needs no
 // write grant — reach is checked in the tool and the person's own setting decides (mcp:open:check pins that).
 const UI_TOOLS = ["garden_open"];
@@ -112,6 +112,13 @@ const WRITE_TOOLS: Record<string, string> = {
   // n8n Flows run code on the home server: their own grant (N8N-FOR-USERS-PLAN §0 step 6).
   garden_n8n_edit: "garden:workflows",
   garden_n8n_create: "garden:workflows",
+  // Site themes: publishing changes a public site (PUBLISHED-THEMES-PLAN §8).
+  garden_theme_create: "garden:themes",
+  garden_theme_write: "garden:themes",
+  garden_theme_image: "garden:themes",
+  // Not read-only: it makes a shareable preview link and records that the draft was seen.
+  garden_theme_preview: "garden:themes",
+  garden_theme_publish: "garden:themes",
 };
 
 function toolBlock(name: string): string | null {
@@ -130,7 +137,8 @@ for (const name of [...READ_TOOLS, ...UI_TOOLS, ...Object.keys(WRITE_TOOLS)]) {
 for (const name of READ_TOOLS) {
   const block = toolBlock(name) ?? "";
   check(/annotations: READ/.test(block), `registration: ${name} is annotated read-only`);
-  check(!/requireCapability\(/.test(block) || /garden:read-chats/.test(block), `registration: ${name} needs no write capability`);
+  // Two reads carry a grant of their own: chats, and site themes.
+  check(!/requireCapability\(/.test(block) || /garden:read-chats|garden:themes/.test(block), `registration: ${name} needs no write capability`);
 }
 for (const [name, cap] of Object.entries(WRITE_TOOLS)) {
   const block = toolBlock(name) ?? "";

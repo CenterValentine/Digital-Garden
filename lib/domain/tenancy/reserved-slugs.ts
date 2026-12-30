@@ -36,6 +36,8 @@ const RESERVED_SLUGS_RAW = [
   "home",
   "me",
   "u", // /u/<slug> subpath prefix — can't have tenant slug "u" or links break
+  "preview", // /preview/<token> — theme previews
+  "theme-media",
   "user",
   "users",
 

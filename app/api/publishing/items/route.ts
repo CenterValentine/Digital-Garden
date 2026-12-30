@@ -20,6 +20,11 @@ import {
   resolveSectionTenantId,
 } from "@/lib/domain/tenancy/publish-destination";
 import { invalidateTenantCache } from "@/lib/domain/tenancy/cache";
+import {
+  cleanDescription,
+  cleanPublicTags,
+  INTRODUCTION_MAX,
+} from "@/lib/domain/content/description";
 
 export async function GET(req: NextRequest) {
   return withRouteTrace(req, { route: "/api/publishing/items" }, async () => {
@@ -58,6 +63,7 @@ export async function GET(req: NextRequest) {
               workingRevision: { select: { id: true, bodyHash: true, metadataHash: true } },
               publishedRevision: { select: { id: true, bodyHash: true, metadataHash: true } },
               tenant: { select: { id: true, slug: true, displayName: true } },
+              blogPostPayload: { select: { excerpt: true } },
             },
             orderBy: { createdAt: "asc" },
           }),
@@ -71,6 +77,8 @@ export async function GET(req: NextRequest) {
           slug: item.slug,
           payloadType: item.payloadType,
           publicTitle: item.publicTitle,
+          publicTags: item.publicTags,
+          introduction: item.blogPostPayload?.excerpt ?? null,
           state: item.state,
           validationStatus: item.validationStatus,
           validationIssues: item.validationIssues,
@@ -106,6 +114,8 @@ export async function POST(req: NextRequest) {
       slug: string;
       payloadType: string;
       publicTitle?: string;
+      introduction?: string;
+      publicTags?: string[];
       // Optional check only: the site always comes from the section
       // (`pathId`). Naming a different site is refused.
       tenantId?: string;
@@ -199,6 +209,7 @@ export async function POST(req: NextRequest) {
               slug,
               payloadType: payloadType as PublicItemType,
               publicTitle: publicTitle ?? null,
+              publicTags: cleanPublicTags(body.publicTags),
               state: "draft",
             },
           });
@@ -209,7 +220,12 @@ export async function POST(req: NextRequest) {
         try {
           switch (payloadType) {
             case "blog_post":
-              await prisma.blogPostPayload.create({ data: { publicItemId: item.id } });
+              await prisma.blogPostPayload.create({
+                data: {
+                  publicItemId: item.id,
+                  excerpt: cleanDescription(body.introduction, INTRODUCTION_MAX),
+                },
+              });
               break;
             case "page":
               await prisma.pagePayload.create({ data: { publicItemId: item.id } });

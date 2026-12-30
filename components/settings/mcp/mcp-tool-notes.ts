@@ -23,6 +23,13 @@ export const MCP_TOOL_NOTES: Readonly<Record<string, string>> = {
   garden_n8n_read: "Reads an n8n Flow's steps and settings.",
   garden_n8n_runs: "Shows a Flow's recent runs and their errors.",
   search: "The name ChatGPT connectors use for search.",
+  // Site themes
+  garden_theme_read: "Reads a published site's themes and what can be designed.",
+  garden_theme_create: "Starts a new theme as a copy of another.",
+  garden_theme_write: "Changes a theme's draft. Visitors don't see drafts.",
+  garden_theme_image: "Adds a logo or background picture to a theme.",
+  garden_theme_preview: "Shows the draft as a private link and screenshots.",
+  garden_theme_publish: "Puts a previewed theme on your public site. You can undo it.",
   fetch: "The name ChatGPT connectors use for read.",
   // Chats
   garden_chats_search: "Finds past assistant chats by words, content or date.",

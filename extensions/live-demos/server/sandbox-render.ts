@@ -218,13 +218,14 @@ export interface SandboxRenderContext {
 export class SandboxRenderNotReady extends Error {}
 
 /**
- * Render one page in a fresh fork of the base. Throws SandboxRenderNotReady
+ * Run a render program in a fresh fork of the base. Throws SandboxRenderNotReady
  * when the base is missing or stale (and starts building it in the background).
  */
-export async function renderInSandbox(
-  context: SandboxRenderContext,
-  entry: { userId: string; demoId: string },
-): Promise<RawDemoRender> {
+export async function runInRenderSandbox<T>(
+  program: string,
+  context: object,
+  entry: { userId: string; demoId?: string },
+): Promise<T> {
   if ((await renderBaseState()) !== "ready") {
     await scheduleBaseBuild();
     throw new SandboxRenderNotReady(
@@ -242,7 +243,7 @@ export async function renderInSandbox(
   try {
     const result = await runSandboxCommand(credentials, vm.id, {
       command: "node",
-      args: ["--input-type=module", "-e", PLAYWRIGHT_RENDER_CODE],
+      args: ["--input-type=module", "-e", program],
       cwd: WORKDIR,
       // The draft address is a credential: it lives only in this VM's env for one command.
       env: { DEMO_RENDER_CONTEXT: JSON.stringify(context), DEMO_RENDER_CHROME: CHROME_PATH },
@@ -252,10 +253,18 @@ export async function renderInSandbox(
       const err = result.stderr.trim().split("\n").find((line) => line.trim()) ?? `exit ${result.exitCode}`;
       throw new Error(`the sandbox browser failed: ${err.slice(0, 200)}`);
     }
-    const raw = JSON.parse(result.stdout) as RawDemoRender;
+    const raw = JSON.parse(result.stdout) as T;
     outcome = "ok";
     return raw;
   } finally {
     await stopAndRecord(credentials, vm.id, startedAt, { purpose: "demo-render", outcome, ...entry });
   }
+}
+
+/** Render one Live Demo page (garden_demo_render). */
+export function renderInSandbox(
+  context: SandboxRenderContext,
+  entry: { userId: string; demoId: string },
+): Promise<RawDemoRender> {
+  return runInRenderSandbox<RawDemoRender>(PLAYWRIGHT_RENDER_CODE, context, entry);
 }

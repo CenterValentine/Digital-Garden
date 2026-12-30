@@ -7,7 +7,7 @@ import { create } from "zustand";
 import { revealRightSidebarTab } from "@/lib/features/content/reveal-right-sidebar";
 import { useChatProvenanceStore } from "@/state/chat-provenance-store";
 
-export type ContextSubTab = "links" | "tags" | "ai" | "publish" | "chat";
+export type ContextSubTab = "overview" | "links" | "tags" | "ai" | "publish" | "chat";
 
 interface ContextRailState {
   chosen: ContextSubTab | null;

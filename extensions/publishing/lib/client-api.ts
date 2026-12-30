@@ -70,7 +70,13 @@ export async function deleteItem(publicItemId: string): Promise<void> {
  */
 export async function updatePublicItem(
   publicItemId: string,
-  body: { publicTitle?: string; slug?: string; pathId?: string },
+  body: {
+    publicTitle?: string;
+    slug?: string;
+    pathId?: string;
+    introduction?: string;
+    publicTags?: string[];
+  },
 ): Promise<{ redirected: boolean | null }> {
   const res = await fetch(`/api/publishing/items/${publicItemId}`, {
     method: "PATCH",
@@ -210,6 +216,8 @@ export async function createPublicItem(body: {
   payloadType: string;
   slug: string;
   publicTitle?: string;
+  introduction?: string;
+  publicTags?: string[];
 }): Promise<{ id: string }> {
   const res = await fetch("/api/publishing/items", {
     method: "POST",

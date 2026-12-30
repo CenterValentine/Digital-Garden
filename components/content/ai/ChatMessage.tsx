@@ -172,6 +172,7 @@ import {
 } from "@/lib/domain/ai/output-target";
 import { inferReplyExportTitle } from "@/lib/domain/ai/reply-export";
 import { screenImageOf } from "@/lib/domain/ai/tools/view-screen";
+import { PREVIEW_SITE_THEME, themeShotsOf } from "@/lib/domain/ai/tools/theme-metadata";
 import { toast } from "sonner";
 import { MENTION_RE as MENTION_PATTERN } from "@/lib/domain/ai/mention-markup";
 
@@ -3735,6 +3736,17 @@ function ApprovalPreview({
       ? (a[key] as string)
       : undefined;
 
+  if (toolName === "publish_site_theme") {
+    return (
+      <div className="mx-3 mb-1.5 rounded-md border border-black/10 bg-white/70 px-3 py-1.5 text-[11px] leading-snug dark:border-white/10 dark:bg-black/25">
+        <div className="font-semibold">This changes your public site</div>
+        <div className="mt-0.5 text-gray-500 dark:text-gray-400">
+          Visitors see the new design right away. You can undo it in Settings → Sites &amp; Domains.
+        </div>
+      </div>
+    );
+  }
+
   // Bulk database read above the user's threshold (plan §4.1): the number
   // on the card is the number the model was quoted.
   if (toolName === "query_database") {
@@ -4370,6 +4382,7 @@ function ToolCallBubble({
   }, [isRunning, wasStopped, hasError, hasResult, result, toolName, pinState]);
 
   const screenImage = (toolName === "view_screen" || toolName === "view_image") && hasResult ? screenImageOf(result) : null;
+  const themeShots = toolName === PREVIEW_SITE_THEME && hasResult ? themeShotsOf(result) : [];
 
   // Human action phrase — describes what the tool is *doing* (present
   // tense while running, past tense when done) rather than echoing the
@@ -4622,6 +4635,17 @@ function ToolCallBubble({
           />
         )}
       </button>
+      {themeShots.length > 0 && (
+        // The draft's screenshots, as the model saw them.
+        <div className="flex gap-1.5 overflow-x-auto px-3 pb-2">
+          {themeShots.map((shot) => (
+            <a key={shot.url} href={shot.url} target="_blank" rel="noopener noreferrer" className="shrink-0" title={shot.label}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- a signed storage URL */}
+              <img src={shot.url} alt={shot.label} className="h-24 rounded-md border border-black/10 dark:border-white/10" />
+            </a>
+          ))}
+        </div>
+      )}
       {screenImage && (
         // What the model saw — exactly the uploaded image (D10).
         <a

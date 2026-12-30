@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { readPageNumber } from "@/lib/domain/publishing/site-listing";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect, redirect as nextRedirect } from "next/navigation";
 import { withPageTrace } from "@/lib/core/logger";
@@ -87,11 +88,13 @@ export default async function PublicCatchAll({
   // Composer draft preview. Reading searchParams makes preview requests
   // dynamic (bypassing the 60s ISR) — published traffic without the param
   // keeps the cached path.
-  const wantsDraft = (await searchParams).preview === "draft";
+  const query = await searchParams;
+  const wantsDraft = query.preview === "draft";
+  const listPage = readPageNumber(query.page);
 
   return withPageTrace(
     { route: "/(public)/[...path]", attrs: { path: fullPath } },
-    () => renderPublic(fullPath, segments, wantsDraft),
+    () => renderPublic(fullPath, segments, wantsDraft, listPage),
   );
 }
 
@@ -99,6 +102,7 @@ async function renderPublic(
   fullPath: string,
   segments: string[],
   wantsDraft: boolean,
+  listPage: number,
 ) {
   // Tenant resolution: header (multi-tenant) → SITE_OWNER_ID fallback
   // (legacy single-tenant). When neither resolves the public surface
@@ -201,11 +205,11 @@ async function renderPublic(
       const { PersonalPublishedShell } = await import("../../../components/personal/PersonalPublishedShell");
       return (
         <PersonalPublishedShell crumb={page.section.title}>
-          <PublicPathListing publicPath={page.section} showBackLink={false} />
+          <PublicPathListing publicPath={page.section} showBackLink={false} page={listPage} />
         </PersonalPublishedShell>
       );
     }
-    return <PublicPathListing publicPath={page.section} />;
+    return <PublicPathListing publicPath={page.section} page={listPage} />;
   }
 
   // 2. Personal tenant: unbuilt routes gracefully redirect to the garden

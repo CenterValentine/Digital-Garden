@@ -291,4 +291,14 @@ if (!status?.ok) {
 } else {
   note(`✓ ${status.displayName ?? "My Garden"}: registered=${status.registered} enabled=${status.userEnabled} poller=${status.poller}`);
 }
+// `poller=1` only means macOS has the login agent registered. Ask launchd whether it is
+// actually alive: it once crashed on every start for weeks while the status said 1.
+const agent = read("launchctl", ["print", `gui/${uid}/${POLLER_LABEL}`]);
+if (agent && !/^\s*state = running$/m.test(agent)) {
+  fail(
+    `the app is installed, but its background poller isn't staying up (launchctl print gui/${uid}/${POLLER_LABEL}).\n` +
+      "  Finder won't hear about garden changes, and each restart can leave an icon in the Dock.",
+  );
+}
+if (agent) note("✓ background poller is running");
 console.log(`\n✓ Done: build ${version} is installed and running.`);

@@ -30,10 +30,10 @@ export type RightSidebarTab =
   // open book can't hide it.
   | "view";
 
-// Outline leads the rail (2026-07-16); "backlinks"/"tags"/"publish" remain in the union
+// Context leads the rail; "backlinks"/"outline"/"tags"/"publish" remain in the union
 // only so persisted per-content values from before they joined the Context tab still
 // parse — resolveRightSidebarTab falls them back to an available tab.
-export const DEFAULT_RIGHT_SIDEBAR_TAB: RightSidebarTab = "outline";
+export const DEFAULT_RIGHT_SIDEBAR_TAB: RightSidebarTab = "context";
 
 interface RightSidebarState {
   activeTabByContentId: Record<string, RightSidebarTab>;
@@ -79,8 +79,8 @@ export function resolveRightSidebarTab(
 ): RightSidebarTab {
   const fallback = availableTabs[0] ?? DEFAULT_RIGHT_SIDEBAR_TAB;
 
-  // Publish moved into the Context tab (2026-12-28); saved choices still say "publish".
-  if (savedTab === "publish") savedTab = "context";
+  // Publish and Outline moved into the Context tab (2026-12-28); saved choices still name them.
+  if (savedTab === "publish" || savedTab === "outline") savedTab = "context";
 
   if (!savedTab) {
     return fallback;
