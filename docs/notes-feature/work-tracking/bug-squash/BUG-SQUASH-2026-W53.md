@@ -1,6 +1,6 @@
 ---
 title: Bug Squash 2026-W53
-status: planned
+status: in-progress
 last_updated: 2026-12-30
 owner: centervalentine
 related:
@@ -12,6 +12,14 @@ related:
   - app/open/[id]/OpenFor.tsx
   - lib/features/content/use-native-open-content.ts
   - scripts/validate-open-link.ts
+  - app/(authenticated)/admin/layout.tsx
+  - components/content/viewer/FullscreenVisualizationWrapper.tsx
+  - lib/domain/mcp/results.ts
+  - lib/domain/mcp/server.ts
+  - lib/domain/mcp/prompts.ts
+  - components/settings/McpSettingsPage.tsx
+  - app/palette-motifs.css
+  - public/images/palettes/
 ---
 
 # Bug Squash — 2026-W53
@@ -31,7 +39,37 @@ current `main`.
 Both are mixed reports: each one names a real defect *and* asks for a behaviour change on
 top of it. The plans separate those two halves deliberately, because the defect half is
 shippable on its own and the feature half changes a decision the code makes on purpose.
-Read the warning under **#412 → Gates** before ticking anything.
+#412 was overtaken by events on `main` after this was written: read **#412 → Status after the rebase**.
+
+## Fix session — what this PR now contains
+
+The triage left this PR with a plan and no code. A fix session on 2026-12-30 then worked the
+plan and, because two bugs was a light week, pulled in three small items from earlier documents
+and one from the owner. Each is one commit on this branch; the sections below say what was
+built, and where it departs from the plan.
+
+**Rebased onto `main` on 2026-12-31.** By then PR #422 (the flashcard follow-up) had landed the
+whole of #412's client side on `main` — the rating lock, the held-key guard and ratings from the
+question side — so the fix this session wrote for #412 was dropped as redundant. #412 is
+**not part of this PR** any more; see its section for what is left of it.
+
+| Item | From | What shipped | Left for the owner |
+|---|---|---|---|
+| #412 duplicate grade | this doc, step 1 | **Nothing — landed on `main` first** (#422: `137320b2`, `60da4af5`), with the same lock, held-key guard and disabled buttons, and also releasing the lock when a save fails | Step 2 only: the server replay key (`prisma/`) |
+| #415 launcher | this doc, steps 1–3 | A handoff signal that no longer latches on blur, a fallback that holds while the page is away, and a visible, cancellable close | Nothing blocking; one stated limit (see its section) |
+| #333 double toasts | W50 | Both extra `<Toaster>` mounts deleted | — |
+| #329 OAuth scope message | W50 | The refusal now tells an OAuth connection to reconnect; PAT wording unchanged; one sentence in MCP settings | The "offer a reconnect action" affordance (a new flow, out of scope) |
+| #366 MCP guidance | W51 | Block-choice guidance and a wider report trigger, mirrored in the three places that state the rule | — |
+| Tree Rings art (no issue) | owner, 2026-12-30 | The look's artwork moved out of the shared stylesheet into two SVG files only that look fetches | — |
+
+**Looked at and not added.** #70 turned out to be already fixed (see *Likely already fixed*).
+#183 (a folder delete leaves its children live) is the best next candidate — it is P0, and the
+mechanism is confirmed — but it changes what delete and restore *mean* for nested content, which
+touches the holding-policy decisions from #330, so it wants your call on semantics first.
+#193 (OpenAI replays of expired item ids) is small and well diagnosed, but sits in the chat
+request path and can only be smoked with a real OpenAI key; it deserves its own pass. #64 appears
+to be in flight in the main checkout (uncommitted viewport-memory work) and was not touched. #61,
+#83, #184, #223 and #331 were not re-assessed in this session.
 
 ## At a glance
 
@@ -134,16 +172,29 @@ schema change lands, **migration-drift.yml** gates it, and the migration must be
 with `schema.prisma` in the same PR. Any new countdown CSS with an extreme colour needs a
 `.dark` companion.
 
-```markdown
-- [ ] **Smoke #412:** in Review Flashcards, flip a card and hold "3" for two seconds, then double-click Good on the next card → each card records exactly one review attempt and the session advances exactly one card (confirm in deck stats, not just the UI)
-```
+*(The smoke line this plan carried for #412 is no longer in this PR's checklist: the code it
+verified is on `main` from #422, which owns its smoke. The original read: "flip a card and hold
+'3' for two seconds, then double-click Good on the next card → each card records exactly one review
+attempt and the session advances exactly one card".)*
 
-⚠️ **Do not tick that line until you have split or relabelled #412.** It verifies the
-duplicate-grade fix only. `/pr-closeout` closes whatever is ticked, so ticking it while the
-issue still *reads* as "allow front-side ratings with a countdown" would close an issue whose
-headline ask is unbuilt. If you want the countdown too, the cleanest shape is: keep #412 for
-the feature with an `enhancement` label, open a small `bug` issue for the duplicate grade,
-and move that smoke line to it.
+**Status after the rebase — landed on `main` by #422, not by this PR.** This session wrote the
+step-1 fix (a `submittingRef` lock released when the next card shows, `!event.repeat` on the
+rating keys, buttons disabled while a card leaves) and found, on rebasing, that the flashcard
+follow-up had already put the same fix on `main`: `FlashcardReviewOverlay.tsx` there carries the
+lock, the held-key guard (*"a held key is never a grade: it would rate the next card unread"*), and
+disabled buttons — and goes further than this session did, releasing the lock when a save fails so
+a card no longer advances past a grade that was never stored (the `finally` problem this section
+had noted and left alone). The commit was skipped in the rebase and nothing of it remains here.
+
+#422 also built the *feature* half, in the owner's shape: ratings from the question side, saved
+at once, the card turning to its answer and waiting for Next — and **no countdown** (the
+enhancement doc records the owner's decision, *"forget the timer"*). So the two things this plan
+told the owner to decide are decided: the front-side design reversed, and the countdown dropped.
+
+*What is genuinely left:* step 2, the server replay key. `main`'s own enhancement doc names it as
+a known limit — *"a grade retried after a lost reply still counts twice as an event"* — and it is a
+`prisma/` change, an owner step. The issue is still open; whether to close it, or keep it for the
+replay key, is the owner's call.
 
 **Related:** the issue says *"Coordinate with #413"*. #413 is labelled `minor-modification`,
 so it belongs to `/enhancement-weekly`, not here — it is read-only MCP review metrics, and
@@ -231,8 +282,42 @@ migrating the region is out of scope here. `/open/<id>/web` is a server redirect
 untouched.
 
 ```markdown
-- [ ] **Smoke #415:** open a garden link with the desktop app installed, let the app take it and return to the browser → the launcher counts down and closes itself, or keeps "You can close this tab" with both links working if the browser refuses; then repeat and switch to another tab during the handoff instead → the launcher does NOT claim "Opened in Digital Garden"
+- [ ] **Smoke #415:** open a garden link in a browser that has opened links in the desktop app before, let the app take it, wait a few seconds, then switch back to the browser → the launcher says "Opened in Digital Garden" and counts down from 5, closing itself unless you press "Keep this tab open", or keeps "You can close this tab" with both links working if the browser refuses; then repeat and flick to another tab and straight back (under a second) during the handoff → the launcher does NOT claim "Opened in Digital Garden"
 ```
+
+**Fix applied — and where it departs from the plan.** `OpenLauncher.tsx`. Blur and hidden now
+only mark the page *away*; they claim nothing and write nothing. The page is judged when it comes
+**back** after at least 800 ms (`MIN_AWAY_MS`): only then does it show "Opened in Digital
+Garden", remember `"desktop"`, and — on a browser whose last outcome was already `"desktop"`,
+and never on the choose / wrong-account paths — start a 5-second countdown with *Keep this tab
+open*. At zero it calls `window.close()`, re-checks 300 ms later, and if the tab is still alive
+falls back to the plain "You can close this tab." message with both links working. The
+countdown's live region holds fixed words and the number is `aria-hidden`, so a screen reader
+hears it once rather than every second.
+
+Two departures from the plan, both because the code contradicted it:
+
+1. **The fallback timer holds while the page is away.** The plan said to keep the timer armed
+   until promotion. On a *real* handoff the launcher tab stays in the background, so it would
+   never promote, and the timer would redirect that tab into the web workspace — the item open in
+   the browser and in the app. Now an away page at the end of the wait defers the fallback; a
+   return shorter than 800 ms (a flick, a prompt dismissed at once) runs it then.
+2. **A browser that has never handed off does not auto-close.** `LAST_OUTCOME_KEY` is only
+   `"desktop"` after a return-confirmed handoff, so the first success on a browser shows
+   "Opened" without a countdown and teaches the browser; the second one closes.
+
+**The stated limit.** From inside the page, "the app took the link" and "I read the browser's
+prompt for three seconds and pressed Cancel" are the same event: away, then back. The 800 ms
+floor filters flicks and instant dismissals, not a prompt that was read first. That is why the
+close is visible and cancellable and is withheld from browsers that have never succeeded. The
+real fix is an acknowledgement the page can *see* — the desktop app telling the server it
+opened the item — which this plan rejected as a new protocol hop and which remains the right
+follow-up if the false claim still shows up in use.
+
+**Smoke wording changed.** The triage line was *"…or keeps 'You can close this tab' … then
+repeat and switch to another tab during the handoff instead → the launcher does NOT claim…"*.
+A deliberate tab switch that lasts longer than 800 ms *is* indistinguishable from a handoff (see
+above), so that second half cannot pass and was narrowed to the case the code does handle.
 
 **Named uncertainty (not a blocker).** Whether `window.close()` is actually permitted for the
 tab shape the owner uses cannot be read out of this repo — it depends on how the tab was
@@ -242,6 +327,90 @@ in the smoke test rather than before starting.
 
 ---
 
+## Carried in from earlier plans
+
+Three small bugs that earlier documents planned and no run attempted (each was a ledger skip
+here). Their full diagnoses stay in the original documents; what follows is what was built.
+
+### #333 — Admin notifications appear twice  *(plan: BUG-SQUASH-2026-W50.md)*
+
+Both extra `<Toaster>` mounts are deleted: `app/(authenticated)/admin/layout.tsx` and
+`components/content/viewer/FullscreenVisualizationWrapper.tsx`, with their imports. The plan said
+to confirm the full-screen visualization page before removing the second one; it is an ordinary
+tab (a passthrough `fullscreen/layout.tsx` under the root layout, no `requestFullscreen` anywhere
+in the viewers), so the root mount reaches it. **The one visible change:** admin toasts move from
+top-center to top-right and take the app-wide settings (3 visible, close button, 5 s).
+
+```markdown
+- [ ] **Smoke #333:** Admin → Email → Send test email → exactly one "Sent to …" notification appears, top-right
+- [ ] **Smoke #333:** open a visualization in full screen and trigger a toast (e.g. copy a link) → exactly one notification, and it is visible
+```
+
+### #329 — MCP missing-scope message omits the OAuth recovery path  *(plan: BUG-SQUASH-2026-W50.md)*
+
+`needsCapability(cap, action, issuedVia)` branches the second sentence: an `"oauth"` connection
+is told its access changes when the user reconnects it from their MCP client (and that refreshing
+the tool list adds nothing); everything else keeps the mint-a-token wording byte for byte.
+`requireCapability` passes `s.principal.token.issuedVia`, so all 26 call sites are covered with no
+edit. `structuredContent.missingCapability` is untouched. One sentence was added to the Server
+section of Settings → MCP explaining that an oauth connection keeps what was approved. The
+reconnect *button* the issue asks for is a new flow and is not built.
+
+```markdown
+- [ ] **Smoke #329:** with a connected OAuth profile that lacks `garden:write-schema`, call `garden_change_columns` → the refusal names the missing capability and tells you to reconnect the profile, with no instruction to mint a token
+- [ ] **Smoke #329:** repeat with a hand-minted token lacking the same capability → the refusal still tells you to mint one on Settings → MCP
+```
+
+### #366 — MCP guidance omits native block selection and feedback  *(plan: BUG-SQUASH-2026-W51.md)*
+
+Two sentences in `SERVER_INSTRUCTIONS` (`lib/domain/mcp/server.ts`): one points the client at
+`garden_insert_block`'s catalog before it drafts structured content as prose (conditioned on the
+tool being listed, since it only appears with the Write-files grant), and the existing report rule
+now also fires on *a write that succeeded but missed what the user wanted*, filed as
+`kind: "feature"` (the kind the plan's smoke line expects). The same widened trigger is mirrored in `garden_report_issue`'s description
+and in `REPORT_ISSUE_PROMPT` (`prompts.ts`), so the three copies agree. The existing error-reporting
+sentence is kept intact. No schema change: `reportIssueInput.kind` already allows both kinds.
+
+**The one judgment call in this PR: a ceiling moved.** `pnpm mcp:protocol:check` caps the
+instructions, and the ceiling was already contested: it was 6,500 when this fix was written
+(baseline 6,446), and `main` raised it to 6,800 for #365 on 2026-12-30. Merged with `main`'s text
+the instructions come to 7,025 characters, so `INSTRUCTIONS_MAX_CHARS` is now **7,100**, the reason
+stacked under `main`'s own comment. **That is the second raise in two days** — if you would rather
+hold 6,800, the alternative is cutting ~225 characters from guidance this fix did not write; say
+which paragraph and it is a small edit. (The listing ceiling is no longer a constraint: `main`
+raised it to 73,000, so the description trim written to fit the old 64,000 is harmless but now
+unneeded.)
+The plan's durability ask is done: `pnpm mcp:surface:check` now asserts all four statements of the
+rule (instructions ×2, tool description, prompt), and each assertion was mutation-tested to fail when
+its sentence is removed.
+
+```markdown
+- [ ] **Smoke #366:** in an MCP client, ask for a portfolio article about a project with a screenshot, an outcome and a tech stack without naming a block → it inserts a native block such as `projectCard` rather than Markdown-only prose; then say "that example should have been interactive, not a link" → it files a `kind: "feature"` `garden_report_issue` naming intended vs. actual, with no note content in the body
+```
+
+### Tree Rings art — only that look downloads it  *(no issue; owner request, 2026-12-30)*
+
+When the growth-ring artwork merged (#408) its two drawings were inlined into
+`app/palette-motifs.css` as `data:` URIs — about 14 KB of a 20 KB stylesheet that **every** look
+downloads, so Classic and Thinketh users paid for art they never see. The drawings are now
+`public/images/palettes/growth-rings.svg` and `growth-disc.svg` (byte-identical to the decoded
+data URIs apart from a trailing newline), and the library is two root-absolute `url()` lines;
+the stylesheet drops from 19,943 to 6,573 bytes. A custom property holding a `url()` is not
+fetched when declared, only when a rule paints it, and only a look that sets `--motif-art` does:
+the generated CSS scopes every `motif-*` variable to `html[data-palette="tree-rings"]`. `proxy.ts`
+passes `.svg` paths through (`proxy.ts:176`) and `img-src 'self'` already covers them.
+
+Verified in headless Chromium with the real generated palette CSS, the old stylesheet from git
+against the new one, Classic / Thinketh / Tree Rings × light / dark: Classic and Thinketh request
+**no** SVG; Tree Rings requests exactly the two files; and all six renders are pixel-identical to
+the inline-art version (so there is no visual change). `pnpm palettes:check` is part of the gates
+below. The doc comment in `tree-rings.ts` and the `motif-*` sentence in `CLAUDE.md` were updated to
+match.
+
+```markdown
+- [ ] **Smoke (Tree Rings art, no issue):** in Settings → Appearance switch to Tree Rings, then to Classic and to Thinketh → the rings show only under Tree Rings (file tree corner, note canvas corner, one ring under the right panel's tabs), in light and dark; with the network panel open, `growth-rings.svg` / `growth-disc.svg` load only while Tree Rings is selected
+```
+
 ## Needs your close
 
 No close was authorized by anyone this run, so nothing is held back for want of a citation.
@@ -250,7 +419,7 @@ report turns out to describe a deliberate design.
 
 | Issue | What was found | Recommendation |
 |---|---|---|
-| #412 (front-side ratings half only) | The disabled pre-flip ratings are stated as intentional in two source comments: `extensions/flashcards/components/FlashcardReviewOverlay.tsx:436-438` (*"rating before flipping is a usability hazard (you'd be guessing on the question alone)"*) and `…:721-724` (*"rating blind before seeing the back is a usability hazard"*). The gate is `disabled={!flipped}` at `…:768` and `if (flipped)` at `…:439`. | Split the issue, or add `enhancement` to it and file the duplicate-grade defect separately. Left **open** and untouched — no label was changed. |
+| #412 (front-side ratings half only) | The disabled pre-flip ratings are stated as intentional in two source comments: `extensions/flashcards/components/FlashcardReviewOverlay.tsx:436-438` (*"rating before flipping is a usability hazard (you'd be guessing on the question alone)"*) and `…:721-724` (*"rating blind before seeing the back is a usability hazard"*). The gate is `disabled={!flipped}` at `…:768` and `if (flipped)` at `…:439`. | **Overtaken on `main`.** This was the triage's recommendation (split, or relabel `enhancement`). Before it was acted on, #422 reversed the policy and built the front-side ratings (without the countdown), and landed the duplicate-grade fix. What remains is the server replay key. Decide whether to close #412 or keep it for that; the issue is still open and untouched — no label was changed. |
 
 ## Likely already fixed
 
@@ -259,12 +428,15 @@ this document never closes anything itself.
 
 | Issue | Evidence it is fixed |
 |---|---|
+| #70 (Mermaid editing raises three error surfaces per keystroke) | **Fixed on 2026-09-24 by `122556e8`** *"fix(visualizations): debounce Mermaid render and hold the last good diagram"*, an ancestor of `origin/main` (`git merge-base --is-ancestor` → true) — the issue is still open and was re-planned in W37–W41. Re-verified in `components/content/viewer/MermaidViewer.tsx`: the render effect debounces source edits by `RENDER_DEBOUNCE_MS = 500` (`:67`, `:275`) while the first paint, a theme flip and an edit-mode toggle still render at once; a parse failure leaves the last SVG in place and dims it (`stalePreviewClass`, `:453`); there is one error surface, the inline banner (`errorBanner`, `:445`); the per-keystroke `toast.error` and the `innerHTML` error card are gone (the remaining toasts are for save and export failures). The issue asks for a 3-second grace and the code ships 500 ms — the commit's call, and the only gap against the report. Smoke it by typing an invalid line character by character: dimmed diagram, no toast, one banner. |
 | #185 (one-word folder `@mentions` not appearing) | **Eleventh consecutive appearance** (W36–W41, W47, W48, W50, W51, now W53), carrying the same citation throughout. Re-verified this run: `ed4374a` (2026-09-02, *"fix(search): title matches rank first in name-pickers — exact match no longer truncated away"*) is confirmed an ancestor of `origin/main` (`git merge-base --is-ancestor` → true), hardened by `8dffeba` (2026-09-02, *"fix(search+mention): true tiered ranking + spaced mention queries"*); both merged in **PR #202**, both after the 2026-08-27 report. The tiering is live at `app/api/content/content/route.ts:278-330` — four separate queries (exact title → prefix → contains → body-fill), so an exactly-named folder is fetched in tier 1 and cannot be paged out by body-text matches. The AI picker calls that route with `limit=16` and no `type` param (`lib/domain/ai/use-conversation-engine.ts:1689-1692`), `baseWhere` applies no content-type filter (`…route.ts:156-159`), and nothing in `ChatInput.tsx` filters folders out of `mentionResults` (`:379-388`), so folders are in scope. Every tier is `mode: "insensitive"`, which answers the issue's case-sensitivity aside, and the tiering is content-type agnostic, which covers its "check for file name regressions" ask. The mechanism also explains the "one-word" specificity: a short common word like "Services" appears in body text far more often than a multi-word title, so only short queries lost the race for the page. |
 
 ## Notes for the human
 
-- **Ledger skips (12):** #61, #64, #70, #83, #183, #184, #193, #223, #329, #331, #333, #366
-  are already planned in earlier documents in this folder and are not re-planned.
+- **Ledger skips (12 at triage → 8 now):** #61, #64, #70, #83, #183, #184, #193, #223, #329, #331,
+  #333, #366 were already planned in earlier documents and not re-planned at triage. The fix
+  session then fixed #329, #333 and #366 (see *Carried in*) and found #70 already fixed, leaving
+  #61, #64, #83, #183, #184, #193, #223 and #331.
 - **`hard-bug` exclusions: none.** No open `bug`-labelled issue carries `hard-bug`. The only
   open `hard-bug` issue is #69, which is labelled `enhancement`, not `bug`, so it was outside
   the planning scope on two counts.
