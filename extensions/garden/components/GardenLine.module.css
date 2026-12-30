@@ -1,0 +1,129 @@
+/* The dropping line and its light. Brass, like the horizon under the logo. */
+.edge {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 0;
+  --brass: var(--gold-primary);
+}
+
+.aura {
+  position: absolute;
+  inset: 0;
+  /* Glow and shadow stay dark until the line is moving (see GardenLine). */
+  opacity: 0;
+}
+
+.line,
+.glow,
+.shadow,
+.flare,
+.glint {
+  position: absolute;
+  display: block;
+}
+
+.line {
+  inset: auto 0 0 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--brass) 70%, transparent) 12%,
+    color-mix(in srgb, var(--brass) 55%, white) 50%,
+    color-mix(in srgb, var(--brass) 70%, transparent) 88%,
+    transparent
+  );
+  box-shadow: 0 0 12px color-mix(in srgb, var(--brass) 45%, transparent);
+}
+
+.glow {
+  inset: auto 0 0 0;
+  height: 36vh;
+  background: radial-gradient(
+    60% 100% at 50% 100%,
+    color-mix(in srgb, var(--brass) 30%, transparent),
+    color-mix(in srgb, var(--brass) 8%, transparent) 45%,
+    transparent 100%
+  );
+  transition: opacity 1.2s ease-in-out;
+}
+
+.shadow {
+  inset: 0 0 auto 0;
+  height: 5rem;
+  background: linear-gradient(rgb(0 0 0 / 0.38), transparent);
+}
+
+.flare {
+  inset: auto 10% -12px 10%;
+  height: 26px;
+  opacity: 0;
+  background: radial-gradient(
+    50% 50% at 50% 50%,
+    color-mix(in srgb, var(--brass) 45%, white),
+    color-mix(in srgb, var(--brass) 35%, transparent) 35%,
+    transparent 100%
+  );
+}
+
+.glint {
+  left: 0;
+  bottom: -3px;
+  width: 16%;
+  height: 8px;
+  opacity: 0;
+  background: radial-gradient(50% 50% at 50% 50%, white, color-mix(in srgb, var(--brass) 60%, transparent) 40%, transparent 100%);
+}
+
+/* The light trailing above has done its work once the line is down. */
+.edge[data-landed] .glow {
+  opacity: 0;
+}
+
+.edge[data-open] .line {
+  animation: ignite var(--charge) cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.edge[data-open] .flare {
+  animation: flare 1.1s ease-out var(--land) both;
+}
+
+.edge[data-open] .glint {
+  animation: glint var(--land) cubic-bezier(0.45, 0, 0.25, 1) both;
+}
+
+@keyframes ignite {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+}
+
+@keyframes flare {
+  0% {
+    transform: scaleX(0.25);
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1.15);
+    opacity: 0;
+  }
+}
+
+@keyframes glint {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  12%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(625%);
+    opacity: 0;
+  }
+}

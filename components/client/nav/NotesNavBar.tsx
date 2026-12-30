@@ -7,7 +7,7 @@ import { FeedbackDialog } from "../feedback/FeedbackDialog";
 import { getSurfaceStyles } from "@/lib/design/system";
 import { GardenBarButton } from "@/extensions/garden/components/GardenBarButton";
 import { useGardenStore } from "@/extensions/garden/state/garden-store";
-import { GARDEN_MOTION } from "@/extensions/garden/motion";
+import { gardenOpening } from "@/extensions/garden/motion";
 
 /**
  * NotesNavBar - Minimal navbar for the notes application
@@ -23,6 +23,7 @@ export default function NotesNavBar() {
   const glass0 = getSurfaceStyles("glass-0");
   // While the garden is down, the bar's line has left to become its lower edge.
   const gardenOpen = useGardenStore((s) => s.open);
+  const { riseMs } = gardenOpening(useGardenStore((s) => s.openingId));
 
   return (
     <nav
@@ -32,8 +33,11 @@ export default function NotesNavBar() {
       style={{
         background: glass0.background,
         backdropFilter: glass0.backdropFilter,
-        // The line returns to the bar only once the rising one has arrived.
-        transition: gardenOpen ? "none" : `border-color 0s linear ${GARDEN_MOTION.riseMs}ms`,
+        // The bar's line cross-fades with the garden's: out as that one lights,
+        // back in over the last moments of its rise.
+        transition: gardenOpen
+          ? "border-color 350ms ease, box-shadow 350ms ease"
+          : `border-color 320ms ease ${riseMs - 320}ms, box-shadow 320ms ease ${riseMs - 320}ms`,
       }}
     >
       <div className="w-full h-full px-4 flex items-center justify-between">

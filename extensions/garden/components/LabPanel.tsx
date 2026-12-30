@@ -6,6 +6,8 @@ import { useState } from "react";
 import { PanelRightClose, PanelRightOpen } from "lucide-react";
 import { GARDEN_CONCEPTS } from "../concepts";
 import { GARDEN_STATUSES, type GardenJournalEntry, type GardenStatus } from "../journal";
+import { GARDEN_OPENINGS, gardenOpening } from "../motion";
+import { useGardenStore } from "../state/garden-store";
 import type { GardenStats } from "../types";
 
 export interface Readings extends Partial<GardenStats> {
@@ -63,6 +65,8 @@ export function LabPanel({ conceptId, onSelect, entry, canEdit, onSave, readings
 
       {concept ? <p className="text-muted-foreground">{concept.question}</p> : null}
 
+      <OpeningPicker />
+
       {canEdit ? (
         // Keyed so switching ideas starts from that idea's saved notes.
         <Notes key={conceptId} entry={entry} onSave={onSave} />
@@ -81,6 +85,40 @@ export function LabPanel({ conceptId, onSelect, entry, canEdit, onSave, readings
         <dd>{readings.backend ?? "–"}</dd>
       </dl>
     </aside>
+  );
+}
+
+function OpeningPicker() {
+  const openingId = useGardenStore((s) => s.openingId);
+  const setOpening = useGardenStore((s) => s.setOpening);
+  const replay = useGardenStore((s) => s.replay);
+  return (
+    <fieldset className="flex flex-col gap-2 border-t border-border pt-3">
+      <legend className="sr-only">Opening animation</legend>
+      <div className="flex items-center justify-between">
+        <span className="text-muted-foreground">Opening</span>
+        <button type="button" onClick={replay} className="rounded-md border border-border px-2 py-0.5 text-xs">
+          Replay
+        </button>
+      </div>
+      <div className="flex gap-1">
+        {GARDEN_OPENINGS.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            aria-pressed={o.id === openingId}
+            onClick={() => {
+              setOpening(o.id);
+              replay();
+            }}
+            className="flex-1 rounded-md border border-transparent px-1 py-1 text-xs aria-pressed:border-border"
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-muted-foreground">{gardenOpening(openingId).feel}</p>
+    </fieldset>
   );
 }
 

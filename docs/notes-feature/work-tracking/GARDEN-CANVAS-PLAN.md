@@ -320,9 +320,7 @@ The shell needs no database migration.
 Code in `extensions/garden/` (see its README). Clicking the empty middle of the top bar drops
 the screen; clicking again or pressing Escape returns. The lab journal is on the right.
 
-**Opening:** the top bar's line drops to the bottom, uncovering a sheet in the bar's colour while
-the garden fades in. Once the sheet fills the view, the colour eases to the theme's card colour.
-Closing runs it backwards. Timings are in `motion.ts`; this is still being tried out.
+**Opening.** The top bar's line drops to the bottom of the screen, uncovering a sheet in the bar's colour while the garden fades in on it; the colour then eases to the garden's own, and closing runs it backwards. The owner wants it to feel cinematic and alive, and is choosing between several versions from the lab panel (Alive, Dawn, Screen, Glint, and the first Plain one). Two rules from that trying-out: speed should vary as it travels, and nothing (shadow, glow, the line itself) switches on or off, in either direction. Versions live in `extensions/garden/motion.ts`.
 
 **Concept 1, Growing species:** seedling (empty), weed (untouched 180 days), tree (two levels
 of subfolders), shrub (one level), grass (items only). The rule is `species.ts`. Branch

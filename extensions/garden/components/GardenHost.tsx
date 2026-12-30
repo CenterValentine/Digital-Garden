@@ -16,10 +16,11 @@ import { useWorkspaceStore } from "@/extensions/workplaces/state/workspace-store
 import { getSurfaceStyles } from "@/lib/design/system";
 import { DEFAULT_CONCEPT_ID, GARDEN_CONCEPTS, preloadGarden } from "../concepts";
 import type { GardenJournal, GardenJournalEntry } from "../journal";
-import { GARDEN_LINE, GARDEN_MOTION } from "../motion";
+import { gardenOpening, LINE_PX, REVEAL_EASE, RISE_EASE, SETTLE_EASE } from "../motion";
 import { fetchGardenSnapshot } from "../snapshot";
 import { useGardenStore } from "../state/garden-store";
 import type { GardenHandle, GardenSnapshot } from "../types";
+import { GardenLine } from "./GardenLine";
 import { LabPanel, type Readings } from "./LabPanel";
 
 const SLEEP_MS = 5 * 60_000;
@@ -42,6 +43,8 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
   const open = useGardenStore((s) => s.open);
   const primed = useGardenStore((s) => s.primed);
   const landed = useGardenStore((s) => s.covered);
+  const revealDue = useGardenStore((s) => s.revealDue);
+  const opening = gardenOpening(useGardenStore((s) => s.openingId));
   const reducedMotion = useSyncExternalStore(
     watchReducedMotion,
     () => window.matchMedia(REDUCED).matches,
@@ -64,6 +67,7 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
 
   useEffect(() => {
     const { setAvailable } = useGardenStore.getState();
+    void useGardenStore.persist.rehydrate();
     setAvailable(true);
     // Fetch the 3D code while the page is quiet, so the first click doesn't wait.
     const idle = window.setTimeout(preloadGarden, 2000);
@@ -77,7 +81,10 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
     const reduced = window.matchMedia(REDUCED).matches;
-    const landing = window.setTimeout(() => useGardenStore.getState().setCovered(true), reduced ? 0 : GARDEN_MOTION.dropMs);
+    const { openingId, setCovered, setRevealDue } = useGardenStore.getState();
+    const { chargeMs, dropMs, revealDelayMs } = gardenOpening(openingId);
+    const reveal = window.setTimeout(setRevealDue, reduced ? 0 : revealDelayMs);
+    const landing = window.setTimeout(() => setCovered(true), reduced ? 0 : chargeMs + dropMs);
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       const target = event.target as HTMLElement;
@@ -86,6 +93,7 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
     };
     window.addEventListener("keydown", onKey);
     return () => {
+      window.clearTimeout(reveal);
       window.clearTimeout(landing);
       window.removeEventListener("keydown", onKey);
       previous?.focus({ preventScroll: true });
@@ -206,12 +214,17 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
   // shown rather than left blank.
   const pictureReady =
     drawn?.snapshot === snapshot && drawn?.conceptId === conceptId && drawn?.themeKey === themeKey;
-  const shown = open && (pictureReady || error !== null);
+  const shown = open && revealDue && (pictureReady || error !== null);
   const settled = open && landed;
 
-  const { dropMs, dropEase, riseMs, concealMs, revealDelayMs, revealMs, revealEase, settleMs, settleEase } =
-    GARDEN_MOTION;
-  const travel = reducedMotion ? "none" : `transform ${open ? dropMs : riseMs}ms ${dropEase}`;
+  const { chargeMs, dropMs, dropEase, riseMs, riseEase = RISE_EASE, concealMs, revealMs, settleMs } = opening;
+  const travel = reducedMotion
+    ? "none"
+    : open
+      ? `transform ${dropMs}ms ${dropEase} ${chargeMs}ms`
+      : `transform ${riseMs}ms ${riseEase}`;
+  const up = `translateY(calc(-100% + ${LINE_PX}px))`;
+  const down = `translateY(calc(100% - ${LINE_PX}px))`;
   const barTint = getSurfaceStyles("glass-0").background;
 
   return (
@@ -228,17 +241,17 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
         transition: open || reducedMotion ? "none" : `visibility 0s linear ${riseMs}ms`,
       }}
     >
-      {/* A window that drops from the bar, with the bar's line as its lower edge. */}
+      {/* A window that drops from the bar; the line below travels with its lower edge. */}
       <div
         data-garden-surface
         className="absolute inset-0 overflow-hidden will-change-transform"
-        style={{ transform: open ? "translateY(0)" : "translateY(-100%)", transition: travel }}
+        style={{ transform: open ? "translateY(0)" : up, transition: travel }}
       >
         {/* Moves the opposite way by the same amount, so what's inside holds still
             and the window uncovers it. */}
         <div
           className="absolute inset-0 will-change-transform"
-          style={{ transform: open ? "translateY(0)" : "translateY(100%)", transition: travel }}
+          style={{ transform: open ? "translateY(0)" : down, transition: travel }}
         >
           {/* The top bar's colour: its glass tint over the page. */}
           <div
@@ -253,7 +266,7 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
             className="absolute inset-0 bg-card"
             style={{
               opacity: settled ? 1 : 0,
-              transition: `opacity ${settled ? settleMs : concealMs}ms ${settleEase}`,
+              transition: `opacity ${settled ? settleMs : concealMs}ms ${SETTLE_EASE}`,
             }}
           />
           <div
@@ -261,9 +274,7 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
             className="absolute inset-x-0 top-0 bottom-px flex"
             style={{
               opacity: shown ? 1 : 0,
-              transition: shown
-                ? `opacity ${revealMs}ms ${revealEase} ${revealDelayMs}ms`
-                : `opacity ${concealMs}ms ease-in`,
+              transition: shown ? `opacity ${revealMs}ms ${REVEAL_EASE}` : `opacity ${concealMs}ms ease-in`,
             }}
           >
             <div className="relative min-w-0 flex-1">
@@ -286,8 +297,8 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
             ) : null}
           </div>
         </div>
-        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-px" style={GARDEN_LINE} />
       </div>
+      <GardenLine opening={opening} open={open} landed={landed} travel={travel} still={reducedMotion} />
     </section>
   );
 }
