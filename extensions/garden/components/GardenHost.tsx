@@ -16,10 +16,11 @@ import { useWorkspaceStore } from "@/extensions/workplaces/state/workspace-store
 import { getSurfaceStyles } from "@/lib/design/system";
 import { DEFAULT_CONCEPT_ID, GARDEN_CONCEPTS, preloadGarden } from "../concepts";
 import type { GardenJournal, GardenJournalEntry } from "../journal";
-import { GARDEN_ARC, GARDEN_PAGE, gardenOpening, LINE_PX, REVEAL_EASE, RISE_EASE, SETTLE_EASE } from "../motion";
+import { GARDEN_ARC, GARDEN_PAGE, gardenOpening, LINE_PX, REVEAL_EASE, RISE_EASE, SETTLE_EASE, GARDEN_WEATHER } from "../motion";
 import { GardenFog } from "./GardenFog";
+import { GardenHaze } from "./GardenHaze";
 import { GardenPage } from "./GardenPage";
-import { GardenRainDrops, GardenRainSheet } from "./GardenRain";
+import { GardenRain } from "./GardenRain";
 import { GardenSlats } from "./GardenSlats";
 import { fetchGardenSnapshot } from "../snapshot";
 import { useGardenStore } from "../state/garden-store";
@@ -253,13 +254,12 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
   const rain = opening.kind === "rain";
   // Slats and weather happen where they are: the window never travels.
   const inPlace = slats || fog || rain;
-  // Under fog the sheet thickens out of sight of its edges, and thins the same way.
+  const weather = fog ? GARDEN_WEATHER.fog : rain ? GARDEN_WEATHER.rain : null;
+  // In weather the sheet has no edge to travel: it thickens, and thins, in place.
+  const [from, to] = weather ? (open ? weather.sheetIn : weather.sheetOut) : [0, 0];
+  const whole = open ? dropMs : riseMs;
   const veil =
-    fog && !reducedMotion
-      ? open
-        ? `opacity ${dropMs * 0.4}ms ease-in-out ${dropMs * 0.12}ms`
-        : `opacity ${riseMs * 0.35}ms ease-in-out ${riseMs * 0.35}ms`
-      : "none";
+    weather && !reducedMotion ? `opacity ${whole * (to - from)}ms ease-in-out ${whole * from}ms` : "none";
   const hinge = (angle: number) => `perspective(1800px) rotateX(${angle}deg)`;
   const fold = open ? GARDEN_PAGE.turned : GARDEN_PAGE.flat;
   const posed = page
@@ -311,6 +311,16 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
         transition: open || reducedMotion ? "none" : `visibility 0s linear ${riseMs}ms`,
       }}
     >
+      {weather ? (
+        <GardenHaze
+          open={open}
+          still={reducedMotion}
+          dropMs={dropMs}
+          riseMs={riseMs}
+          sheetIn={weather.sheetIn}
+          sheetOut={weather.sheetOut}
+        />
+      ) : null}
       {/* A window that drops from the bar; the line below travels with its lower edge. */}
       <div
         ref={windowRef}
@@ -333,13 +343,11 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
         >
           {slats ? (
             <GardenSlats open={open} landed={landed} still={reducedMotion} chargeMs={chargeMs} fill={barFill} />
-          ) : rain ? (
-            <GardenRainSheet open={open} still={reducedMotion} chargeMs={chargeMs} fill={barFill} />
           ) : (
             <div
               aria-hidden="true"
               className="absolute"
-              style={{ ...field, background: barFill, opacity: fog && !open ? 0 : 1, transition: veil }}
+              style={{ ...field, background: barFill, opacity: weather && !open ? 0 : 1, transition: veil }}
             />
           )}
           {/* The garden's own colour, eased in once the sheet has landed. */}
@@ -404,7 +412,7 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
       ) : fog ? (
         <GardenFog open={open} still={reducedMotion} dropMs={dropMs} riseMs={riseMs} />
       ) : rain ? (
-        <GardenRainDrops open={open} still={reducedMotion} />
+        <GardenRain open={open} still={reducedMotion} dropMs={dropMs} riseMs={riseMs} />
       ) : (
         <GardenLine
           windowRef={windowRef}

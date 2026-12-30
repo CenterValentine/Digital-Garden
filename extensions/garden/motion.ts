@@ -138,7 +138,17 @@ export function curveAt(way: number, kept: number): number {
   return 1 - (1 - kept) * u * u * (3 - 2 * u);
 }
 
-export const GARDEN_RAIN = { count: 48, drops: 110, staggerMs: 700, fallMs: 900, closeDelayMs: 200 } as const;
+export const GARDEN_RAIN = { far: 50, mid: 40, near: 14, beads: 75, runners: 12 } as const;
+
+/**
+ * Weather stays where it is. The notes blur first, then the sheet thickens over
+ * them between two shares of the way, and on the way back thins between two more.
+ */
+export const GARDEN_WEATHER = {
+  blurPx: 7,
+  fog: { sheetIn: [0.38, 0.7], sheetOut: [0.32, 0.72] },
+  rain: { sheetIn: [0.36, 0.68], sheetOut: [0.28, 0.64] },
+} as const;
 
 export const GARDEN_SLATS = { count: 10, turnMs: 650, staggerMs: 75, closeDelayMs: 150 } as const;
 
@@ -295,30 +305,30 @@ export const GARDEN_OPENINGS: readonly GardenOpening[] = [
   {
     id: "fog",
     label: "Fog",
-    feel: "Fog rolls in over the notes, and the garden shows through as it thins.",
+    feel: "The notes soften, pale clouds gather over them in patches, and the garden shows through as they thin.",
     kind: "fog",
     chargeMs: 0,
-    dropMs: 2400,
+    dropMs: 2900,
     dropEase: "linear",
-    revealDelayMs: 1300,
-    revealMs: 1300,
+    revealDelayMs: 1900,
+    revealMs: 1400,
     settleMs: 1200,
-    riseMs: 1800,
-    concealMs: 600,
+    riseMs: 2200,
+    concealMs: 700,
   },
   {
     id: "rain",
     label: "Rain",
-    feel: "Rain starts over the notes and washes the screen down; closing, it drains away.",
+    feel: "Rain beads on the glass and the notes blur behind it; the garden comes through as the drops run off.",
     kind: "rain",
-    chargeMs: 300,
-    dropMs: GARDEN_RAIN.staggerMs + GARDEN_RAIN.fallMs,
+    chargeMs: 0,
+    dropMs: 2600,
     dropEase: "linear",
-    revealDelayMs: 1400,
-    revealMs: 1100,
-    settleMs: 900,
-    riseMs: GARDEN_RAIN.closeDelayMs + GARDEN_RAIN.staggerMs + GARDEN_RAIN.fallMs,
-    concealMs: 350,
+    revealDelayMs: 1700,
+    revealMs: 1300,
+    settleMs: 1100,
+    riseMs: 2200,
+    concealMs: 600,
   },
   {
     id: "dawn",
@@ -372,8 +382,8 @@ export const GARDEN_OPENINGS: readonly GardenOpening[] = [
  * The verdicts so far. Winners are the ones a settings option would offer; what
  * is in neither list is set aside, and kept to compare against.
  */
-export const GARDEN_WINNERS = ["bow-deep-alive", "bow-lit-alive", "alive", "orbit", "page", "unfold", "screen"];
-export const GARDEN_TRIALS = ["fog", "rain", "scroll"];
+export const GARDEN_WINNERS = ["bow-deep-alive", "bow-lit-alive", "alive", "orbit", "page", "unfold", "screen", "scroll", "rain"];
+export const GARDEN_TRIALS = ["fog"];
 
 export const DEFAULT_OPENING_ID = GARDEN_WINNERS[0];
 
