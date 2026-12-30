@@ -121,6 +121,7 @@ model ContentNode {
   lastViewedAt  DateTime?   @db.Timestamptz(6)
   customIcon    String?     @db.VarChar(100)
   iconColor     String?     @db.VarChar(20)
+  description   String?     @db.VarChar(280)
   peopleGroupId String?     @db.Uuid
   personId      String?     @db.Uuid
   ownedByNoteId String?     @db.Uuid
