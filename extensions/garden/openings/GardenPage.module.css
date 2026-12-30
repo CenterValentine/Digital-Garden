@@ -1,0 +1,62 @@
+/* The turning leaf: the curled corner of the page, and the shade either side. */
+.leaf {
+  --brass: var(--gold-primary);
+  --paper: color-mix(in srgb, var(--card) 93%, #7a6a45);
+  --paper-high: var(--card);
+  --paper-low: color-mix(in srgb, var(--card) 74%, #5a4d30);
+  --spark: color-mix(in srgb, var(--brass) 45%, #ff9d00);
+}
+
+:global(.dark) .leaf {
+  --paper: color-mix(in srgb, var(--card) 86%, white);
+  --paper-high: color-mix(in srgb, var(--card) 66%, white);
+  --paper-low: color-mix(in srgb, var(--card) 78%, black);
+  --spark: white;
+}
+
+/* Lies on the notes' side of the fold, its tip pointing back over them. */
+.curl {
+  position: absolute;
+  right: 100%;
+  transform: scale(0);
+  transform-origin: right center;
+}
+
+.curl svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(-1rem 0 1.4rem rgb(0 0 0 / 0.34));
+}
+
+/* The crease, and what the lifted page casts on the leaf beneath. */
+.cast {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4rem;
+  border-left: 1px solid color-mix(in srgb, var(--brass) 75%, transparent);
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.24), transparent);
+  transition: opacity 0.8s ease-in-out;
+}
+
+.leaf[data-landed] .cast {
+  opacity: 0;
+}
+
+/* The stretch of crease that crosses the screen, for the glimmer to run along. */
+.fold {
+  position: absolute;
+  left: -5px;
+  top: calc(50% - 40vmax);
+  width: 10px;
+  height: 80vmax;
+}
+
+.spark {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 14%;
+  opacity: 0;
+  background: radial-gradient(50% 50% at 50% 50%, var(--spark), color-mix(in srgb, var(--brass) 70%, transparent) 40%, transparent 100%);
+}

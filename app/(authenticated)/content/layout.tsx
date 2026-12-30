@@ -6,7 +6,9 @@
  */
 
 // app/(authenticated)/content/layout.tsx
+import { Suspense } from "react";
 import { getSurfaceStyles } from "@/lib/design/system";
+import { GardenGate } from "@/extensions/garden/server/GardenGate";
 import { ConditionalNotesLayout } from "@/components/content/ConditionalNotesLayout";
 import { NotesLayoutMarker } from "@/components/content/NotesLayoutMarker";
 import { PageLifecycle, WebVitalsReporter } from "@/lib/features/observability";
@@ -51,6 +53,11 @@ export default function NotesLayout({
         <ConditionalNotesLayout glass0={glass0}>
           {children}
         </ConditionalNotesLayout>
+
+        {/* Garden lab — owner only by default; renders nothing for anyone else */}
+        <Suspense fallback={null}>
+          <GardenGate />
+        </Suspense>
 
         {/* Floating "read aloud" transport — visible only during playback */}
         <ReadAloudMiniPlayer />

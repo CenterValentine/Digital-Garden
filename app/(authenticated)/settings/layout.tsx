@@ -9,13 +9,15 @@ import { getSurfaceStyles } from "@/lib/design/system";
 import NotesNavBar from "@/components/client/nav/NotesNavBar";
 import { NotesLayoutMarker } from "@/components/content/NotesLayoutMarker";
 import { SettingsSidebar } from "@/components/settings/SettingsSidebar";
+import { getGardenAccess } from "@/extensions/garden/server/access";
 
-export default function SettingsLayout({
+export default async function SettingsLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   const glass0 = getSurfaceStyles("glass-0");
+  const { allowed: showGardenCanvas } = await getGardenAccess();
 
   return (
     <>
@@ -46,7 +48,7 @@ export default function SettingsLayout({
               backdropFilter: glass0.backdropFilter,
             }}
           >
-            <SettingsSidebar />
+            <SettingsSidebar showGardenCanvas={showGardenCanvas} />
           </div>
 
           {/* Main Content Area */}

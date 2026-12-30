@@ -8,6 +8,7 @@
 import { DEFAULT_PALETTE_ID } from "@/lib/design/palettes";
 import { THEME_IDS } from "@/lib/domain/publishing/themes/types";
 import { z } from "zod";
+import { DEFAULT_GARDEN_OPENING_ID, GARDEN_OPENING_IDS } from "@/extensions/garden/openings/choices";
 import {
   AI_OPEN_VALUES,
   ARRANGEMENT_VALUES,
@@ -518,6 +519,14 @@ const siteAppearanceSettingsSchema = z
   })
   .optional();
 
+// The garden canvas. JSON column, so no migration.
+const gardenCanvasSettingsSchema = z
+  .object({
+    // An opening that no longer exists reads as none, so saving still works.
+    opening: z.enum(GARDEN_OPENING_IDS).optional().catch(undefined),
+  })
+  .optional();
+
 // Complete Settings Schema
 export const userSettingsSchema = z.object({
   version: z.number().default(1),
@@ -538,6 +547,7 @@ export const userSettingsSchema = z.object({
   links: linksSettingsSchema,
   agentAccess: agentAccessSettingsSchema,
   siteAppearance: siteAppearanceSettingsSchema,
+  gardenCanvas: gardenCanvasSettingsSchema,
 });
 
 export type UserSettings = z.infer<typeof userSettingsSchema>;
@@ -865,4 +875,5 @@ export const DEFAULT_SETTINGS: UserSettings = {
   },
   agentAccess: { sites: {} },
   siteAppearance: { sites: {} },
+  gardenCanvas: { opening: DEFAULT_GARDEN_OPENING_ID },
 };
