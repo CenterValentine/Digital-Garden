@@ -17,13 +17,15 @@
  * keeps the old bar's footprint exactly (`fixed`, 72px, z-100, so `<main>`'s
  * `pt-20` still clears it), and keeps its links, session fetch and sign-out
  * unchanged. Only the markup and styling are new.
+ *
+ * The logo is the home page's: the shared ThinkethLockup (the engraving bare, painted in this
+ * bar's ink, with the wordmark, the tagline and a horizon line), the same one the IDE bar uses.
  */
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import tree from "@/public/images/thinketh/logo-tree-night-cut.png";
+import ThinkethLockup from "../logo/ThinkethLockup";
 import type { SessionData } from "@/lib/infrastructure/auth/types";
 import { publishSignedOut } from "@/lib/infrastructure/auth/client-session-events";
 import { forgetAccountBrowserState } from "@/state/account-browser-state";
@@ -83,11 +85,7 @@ export default function NavBar() {
           name. An aria-label that dropped the tagline made axe's label-content-name-mismatch
           rise in the color census. */}
       <Link href="/" className="th-bar-brand">
-        <Image src={tree} alt="" aria-hidden="true" width={44} height={44} className="th-bar-mark" priority />
-        <span className="th-bar-name">
-          <span className="th-bar-word">thinketh</span>
-          <span className="th-bar-tag">Digital knowledge garden</span>
-        </span>
+        <ThinkethLockup size="bar" />
       </Link>
 
       <div className="th-bar-links">

@@ -120,7 +120,8 @@ export const MIGRATED_REGIONS: readonly string[] = [
   "components/settings/sites/SiteCrawlerSettings.tsx",
   "components/settings/sites/SiteLookSettings.tsx",
   "components/client/ui/switch.tsx",
-  // The thinketh top bars: the default bar and the IDE bar's lockup.
+  // The thinketh top bars: the default bar, the IDE bar's logo link, and the lockup both draw.
   "components/client/nav/NavBar.tsx",
   "components/client/logo/NotesLogo.tsx",
+  "components/client/logo/ThinkethLockup.tsx",
 ];
