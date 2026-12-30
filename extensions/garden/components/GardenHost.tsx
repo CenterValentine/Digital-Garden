@@ -62,6 +62,7 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
   const [drawn, setDrawn] = useState<Drawn | null>(null);
   const screenRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const windowRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<GardenHandle | null>(null);
 
   // First opening builds the scene (adjusting state during render, not in an effect).
@@ -300,6 +301,7 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
     >
       {/* A window that drops from the bar; the line below travels with its lower edge. */}
       <div
+        ref={windowRef}
         data-garden-surface
         className="absolute overflow-hidden will-change-transform"
         style={{
@@ -383,6 +385,7 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
         />
       ) : (
         <GardenLine
+          windowRef={windowRef}
           box={window_}
           opening={opening}
           open={open}

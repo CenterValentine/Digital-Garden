@@ -145,6 +145,26 @@
   opacity: 0.3;
 }
 
+/* The two halves of a straightening curve flatten towards its lowest point. */
+.arcLeft,
+.arcRight {
+  position: absolute;
+  inset: 0 50% 0 0;
+  width: 50%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: bottom;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--brass) 55%, transparent));
+}
+
+.arcRight {
+  inset: 0 0 0 50%;
+}
+
+.orbit {
+  transform-origin: bottom;
+}
+
 .spark {
   position: absolute;
   top: -6px;
@@ -153,6 +173,11 @@
   width: 90px;
   height: 12px;
   opacity: 0;
+}
+
+.sparkLight {
+  display: block;
+  height: 100%;
   background: radial-gradient(50% 50% at 50% 50%, var(--spark), color-mix(in srgb, var(--brass) 70%, transparent) 38%, transparent 100%);
 }
 

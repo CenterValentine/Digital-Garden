@@ -34,6 +34,8 @@ export interface GardenOpening {
   kind?: "unfold" | "slats" | "page";
   /** Curves the lead: the ellipse's vertical radius, in % of screen height. */
   arc?: number;
+  /** A curved lead that relaxes to a nearly straight line on the way down. */
+  straighten?: boolean;
   /** A second, fainter ring outside a curved lead. */
   echo?: boolean;
   /** A projector screen's roller on the lead, thinning as it pays out. */
@@ -117,6 +119,20 @@ export const GARDEN_PAGE = {
   curl: `calc(${PAGE_TRAVEL} * 0.3183)`,
 } as const;
 
+/**
+ * Where a straightening lead gives up its curve, as shares of the way down, and
+ * how much curve it keeps on each side. The two sides differ on purpose: a line
+ * that is nearly straight, not ruled.
+ */
+export const GARDEN_STRAIGHTEN = { from: 0.34, by: 0.68, left: 0.24, right: 0.08 } as const;
+
+/** The share of its curve a side has at a given share of the way down. */
+export function curveAt(way: number, kept: number): number {
+  const { from, by } = GARDEN_STRAIGHTEN;
+  const u = Math.min(1, Math.max(0, (way - from) / (by - from)));
+  return 1 - (1 - kept) * u * u * (3 - 2 * u);
+}
+
 export const GARDEN_SLATS = { count: 10, turnMs: 650, staggerMs: 75, closeDelayMs: 150 } as const;
 
 const SCREEN: GardenOpening = {
@@ -139,8 +155,9 @@ const BOW: GardenOpening = {
   id: "bow",
   label: "Bow",
   family: "bow",
-  feel: "Screen's weight with the line gently bowed, as if the screen had a little give.",
+  feel: "Screen's weight behind a bowed line that draws nearly straight on the way down.",
   arc: 14,
+  straighten: true,
 };
 
 export const GARDEN_OPENINGS: readonly GardenOpening[] = [
