@@ -38921,10 +38921,10 @@
     },
     "main>tabpanel>p::Changing your default provider only affects . Ex": {
      "text": "Changing your default provider only affects . Existing files",
-     "fg": "#5b6472",
+     "fg": "#171717",
      "bg": "#fdf7e5",
-     "ratio": 5.58,
-     "lc": 75.2,
+     "ratio": 16.74,
+     "lc": 100,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -38945,10 +38945,10 @@
     },
     "main>tabpanel>p::Manual migration is not currently supported. Swi": {
      "text": "Manual migration is not currently supported. Switching is fi",
-     "fg": "#5b6472",
+     "fg": "#171717",
      "bg": "#fdf7e5",
-     "ratio": 5.58,
-     "lc": 75.2,
+     "ratio": 16.74,
+     "lc": 100,
      "px": 14,
      "weight": 600,
      "flags": [
@@ -38957,10 +38957,10 @@
     },
     "main>tabpanel>strong::new uploads": {
      "text": "new uploads",
-     "fg": "#5b6472",
+     "fg": "#171717",
      "bg": "#fdf7e5",
-     "ratio": 5.58,
-     "lc": 75.2,
+     "ratio": 16.74,
+     "lc": 100,
      "px": 14,
      "weight": 700,
      "flags": [

@@ -38406,9 +38406,7 @@
    }
   },
   "settings/storage": {
-   "axe": {
-    "color-contrast": 3
-   },
+   "axe": {},
    "entries": {
     "main>header>h1::Storage": {
      "text": "Storage",
@@ -38928,10 +38926,10 @@
     },
     "main>tabpanel>p::Changing your default provider only affects . Ex": {
      "text": "Changing your default provider only affects . Existing files",
-     "fg": "#e1d2af",
+     "fg": "#f1e5c6",
      "bg": "#566667",
-     "ratio": 4.02,
-     "lc": -57.3,
+     "ratio": 4.8,
+     "lc": -68.8,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -38952,10 +38950,10 @@
     },
     "main>tabpanel>p::Manual migration is not currently supported. Swi": {
      "text": "Manual migration is not currently supported. Switching is fi",
-     "fg": "#e1d2af",
+     "fg": "#f1e5c6",
      "bg": "#566667",
-     "ratio": 4.02,
-     "lc": -57.3,
+     "ratio": 4.8,
+     "lc": -68.8,
      "px": 14,
      "weight": 600,
      "flags": [
@@ -38964,10 +38962,10 @@
     },
     "main>tabpanel>strong::new uploads": {
      "text": "new uploads",
-     "fg": "#e1d2af",
+     "fg": "#f1e5c6",
      "bg": "#566667",
-     "ratio": 4.02,
-     "lc": -57.3,
+     "ratio": 4.8,
+     "lc": -68.8,
      "px": 14,
      "weight": 700,
      "flags": [
