@@ -17,6 +17,12 @@
  *      A new sign-up path that forgets it would silently start people on Classic.
  *   4. The two known creation sites are still where this gate looks. If one moves, the
  *      scan would pass over nothing, so the gate fails until it is pointed at the move.
+ *   5. The first paint is right. A browser that has never seen the account has no
+ *      cached look, so account creation also sets a short-lived hint cookie and the
+ *      pre-hydration script reads it when nothing is cached (lib/features/theme/
+ *      starting-look.ts). The script is run here against a stub DOM: the hint is used
+ *      with no cache, and a cached choice, even Classic, always beats it. Both
+ *      creation routes must set the cookie.
  *
  * Scripts, seeds and tests are exempt: they build throwaway users, not product accounts.
  */
@@ -28,6 +34,8 @@ import { PALETTE_IDS, DEFAULT_PALETTE_ID } from "../lib/design/palettes";
 import { DEFAULT_SETTINGS, userSettingsSchema } from "../lib/features/settings/validation";
 import { newAccountSettings, NEW_ACCOUNT_PALETTE_ID } from "../lib/features/settings/new-account";
 import { deepMerge } from "../lib/core/deep-merge";
+import { THEME_SCRIPT } from "../lib/features/theme/script";
+import { STARTING_LOOK_COOKIE } from "../lib/features/theme/starting-look";
 
 const ROOT = process.cwd();
 const PRODUCT_DIRS = ["app", "lib", "extensions", "server", "components"];
@@ -35,6 +43,8 @@ const SKIP_DIRS = new Set(["node_modules", ".next", "generated", ".git"]);
 /** The two places a person can become an account today. Moving one means moving this too. */
 const KNOWN_SITES = ["app/api/auth/sign-up/route.ts", "lib/infrastructure/auth/oauth.ts"];
 const CREATE_METHODS = new Set(["create", "createMany", "upsert"]);
+/** Routes that hand a new account its browser: each must set the first-paint hint. */
+const COOKIE_ROUTES = ["app/api/auth/sign-up/route.ts", "app/api/auth/google/callback/route.ts"];
 
 const errors: string[] = [];
 
@@ -134,9 +144,53 @@ for (const known of KNOWN_SITES) {
   }
 }
 
+// 5: the first paint. Run the real pre-hydration script against a stub DOM.
+function paletteAfterScript(opts: { cache?: string; cookie?: string }): string | null {
+  const attrs: Record<string, string> = {};
+  const classes = new Set<string>();
+  const root = {
+    classList: { add: (c: string) => classes.add(c), remove: (c: string) => classes.delete(c) },
+    setAttribute: (k: string, v: string) => void (attrs[k] = v),
+    removeAttribute: (k: string) => void delete attrs[k],
+  };
+  const win = {
+    localStorage: { getItem: (k: string) => (k === "notes:settings" ? opts.cache ?? null : null) },
+    matchMedia: () => ({ matches: false }),
+  };
+  const doc = { documentElement: root, cookie: opts.cookie ?? "" };
+  new Function("window", "document", THEME_SCRIPT)(win, doc);
+  return attrs["data-palette"] ?? null;
+}
+const hint = `${STARTING_LOOK_COOKIE}=${NEW_ACCOUNT_PALETTE_ID}`;
+const cacheOf = (ui: Record<string, string>) => JSON.stringify({ state: { ui }, version: 1 });
+const firstPaint: [string, string | null, string | null][] = [
+  ["no cache + the hint cookie -> the new look", paletteAfterScript({ cookie: hint }), NEW_ACCOUNT_PALETTE_ID],
+  ["no cache + the hint among other cookies -> the new look", paletteAfterScript({ cookie: `a=1; ${hint}; b=2` }), NEW_ACCOUNT_PALETTE_ID],
+  ["a cache with no palette + the hint -> the new look", paletteAfterScript({ cache: cacheOf({ theme: "dark" }), cookie: hint }), NEW_ACCOUNT_PALETTE_ID],
+  ["a cached Classic beats the hint", paletteAfterScript({ cache: cacheOf({ palette: DEFAULT_PALETTE_ID }), cookie: hint }), null],
+  ["a cached Sage beats the hint", paletteAfterScript({ cache: cacheOf({ palette: "thinketh-sage" }), cookie: hint }), "thinketh-sage"],
+  ["no cache, no cookie -> the default", paletteAfterScript({}), null],
+  ["a hint naming no palette is ignored", paletteAfterScript({ cookie: `${STARTING_LOOK_COOKIE}=not-a-palette` }), null],
+];
+for (const [label, got, want] of firstPaint) {
+  if (got !== want) errors.push(`first paint: ${label}: got ${JSON.stringify(got)}, wanted ${JSON.stringify(want)}`);
+}
+for (const route of COOKIE_ROUTES) {
+  let text = "";
+  try {
+    text = readFileSync(join(ROOT, route), "utf8");
+  } catch {
+    errors.push(`${route} is missing; update COOKIE_ROUTES in scripts/validate-new-account-look.ts if it moved.`);
+    continue;
+  }
+  if (!/newAccountLookCookie\(\)/.test(text)) {
+    errors.push(`${route} creates an account but does not set the first-paint cookie (newAccountLookCookie()). A new person's first screen would paint Classic and then switch.`);
+  }
+}
+
 if (errors.length) {
   console.error(`✗ new-account-look: ${errors.length} problem(s)\n`);
   for (const e of errors) console.error(`  - ${e}`);
   process.exit(1);
 }
-console.log(`✓ new-account-look: ${sites} creation site(s) in ${seen.size} file(s) all stamped "${NEW_ACCOUNT_PALETTE_ID}"; the default for everyone else is still "${DEFAULT_PALETTE_ID}"`);
+console.log(`✓ new-account-look: ${sites} creation site(s) in ${seen.size} file(s) all stamped "${NEW_ACCOUNT_PALETTE_ID}"; first paint: ${firstPaint.length} script cases; the default for everyone else is still "${DEFAULT_PALETTE_ID}"`);

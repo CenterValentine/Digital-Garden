@@ -15,7 +15,7 @@ import { logger, withRouteTrace, withSpan } from "@/lib/core/logger";
 import { createPersonalTenantForUser } from "@/lib/domain/tenancy";
 import { runSignInEffects } from "@/lib/domain/account-mail";
 import { readEmailConfig } from "@/lib/infrastructure/email";
-import { newAccountSettings } from "@/lib/features/settings/new-account";
+import { newAccountLookCookie, newAccountSettings } from "@/lib/features/settings/new-account";
 
 const ROUTE_PATH = "/api/auth/sign-up";
 
@@ -178,13 +178,17 @@ export async function POST(request: NextRequest) {
       // Tells the sign-up page whether to show "check your inbox": an
       // environment without email (Vercel Preview) sent nothing to check.
       const verificationEmail: SignUpVerificationEmail = readEmailConfig().configured ? "sent" : "unavailable";
-      return NextResponse.json(
+      const response = NextResponse.json(
         {
           success: true,
           data: { ...result.session, verificationEmail },
         } as ApiResponse<SessionData & { verificationEmail: SignUpVerificationEmail }>,
         { status: 201 }
       );
+      // First paint in the new look, before the settings fetch lands.
+      const look = newAccountLookCookie();
+      response.cookies.set(look.name, look.value, look.options);
+      return response;
     } catch (error) {
       logger.error({
         layer: "auth",
