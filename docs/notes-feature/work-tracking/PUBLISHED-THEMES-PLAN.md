@@ -283,6 +283,8 @@ New permission: **Site themes**. It is separate because it changes a public site
 | `garden_theme_preview` | The preview link, and screenshots of the draft: a real article, a directory page and the front page, on desktop, tablet and phone. Light and dark sit side by side in one image, so a full look is nine images, not eighteen. Any one can be asked for alone at full size, or beside the live theme to see what changed |
 | `garden_theme_publish` | Makes the draft live |
 
+**The AI arranges page parts too.** `garden_theme_write` can turn parts on or off and reorder them for each kind of page. The change waits in the draft and goes live on **Publish**, like the rest.
+
 **Writing works three ways.** Name only the parts to change and the rest stays; send a whole theme to replace everything, including its CSS and top band; or replace exact text inside the CSS or HTML, so a small fix doesn't resend all of it. Every way needs the version the AI last read, and is refused if the owner has changed the draft since. The live theme is never touched until Publish.
 
 **Copying is for new designs, not for versions.** AIs tend to save "Theme v2" or "backup" copies before a change. The tool says that versions are kept automatically, and the server refuses a copy whose name only adds a version word, a number or a date to the original's name, pointing to `garden_theme_write` instead. Writing to a starting theme is refused too, pointing to `garden_theme_create`.
