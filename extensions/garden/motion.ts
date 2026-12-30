@@ -56,69 +56,34 @@ function weightedFall(landsAt = 0.82, rebound = 0.014, samples = 48): string {
   return `linear(${points.map((p) => Number(p.toFixed(4))).join(", ")})`;
 }
 
-/** Each pair is [share of the time gone, share of the way travelled]. */
-type Pace = ReadonlyArray<readonly [number, number]>;
-
 /**
- * A fall that surges and catches its breath. Flat stretches between two points
- * read as hesitation, steep ones as a rush; edit the points to reshape it.
+ * A speed that swells and eases without a moment you could point to. One smooth
+ * hump (gathering from rest, settling into a long landing) is gently raised and
+ * lowered by a slow wave, so it never changes gear: there are no joins for the
+ * eye to catch. It never runs backwards while `swell` stays under 1.
+ *
+ * `swell`: how much the speed varies (0 is a plain glide). `waves`: how many
+ * times it does. `turn`: where in a wave it starts, which moves the surges.
  */
-const ALIVE_DROP: Pace = [
-  [0, 0],
-  [0.16, 0.035], // stirring
-  [0.34, 0.27], // first surge
-  [0.47, 0.37], // catching its breath
-  [0.65, 0.8], // the big surge
-  [0.79, 0.92], // easing
-  [0.9, 0.975], // nearly there
-  [1, 1],
-];
-
-const ALIVE_RISE: Pace = [
-  [0, 0],
-  [0.2, 0.07],
-  [0.42, 0.44],
-  [0.56, 0.55],
-  [0.78, 0.92],
-  [1, 1],
-];
-
-/**
- * A smooth curve through the points that never runs backwards (each inner slope
- * is the harmonic mean of its neighbours), at rest at both ends.
- */
-function paced(points: Pace, samples = 72): string {
-  const last = points.length - 1;
-  const rise = points.slice(1).map(([x, y], i) => (y - points[i][1]) / (x - points[i][0]));
-  const slope = points.map((_, i) => (i === 0 || i === last ? 0 : 2 / (1 / rise[i - 1] + 1 / rise[i])));
-  const at = (t: number) => {
-    const i = Math.max(0, points.findIndex(([x]) => x >= t) - 1);
-    const [x0, y0] = points[i];
-    const [x1, y1] = points[i + 1];
-    const w = x1 - x0;
-    const u = (t - x0) / w;
-    return (
-      y0 * (1 + 2 * u) * (1 - u) ** 2 +
-      slope[i] * w * u * (1 - u) ** 2 +
-      y1 * u * u * (3 - 2 * u) +
-      slope[i + 1] * w * u * u * (u - 1)
-    );
-  };
-  return `linear(${Array.from({ length: samples + 1 }, (_, i) => Number(at(i / samples).toFixed(4))).join(", ")})`;
+function glide(swell: number, waves: number, turn: number, samples = 200): string {
+  const speed = (t: number) => t ** 2 * (1 - t) ** 2.5 * (1 + swell * Math.sin(2 * Math.PI * (waves * t + turn)));
+  const way = [0];
+  for (let i = 1; i <= samples; i++) way.push(way[i - 1] + speed((i - 0.5) / samples));
+  return `linear(${way.map((w) => Number((w / way[samples]).toFixed(4))).join(", ")})`;
 }
 
 const ALIVE: GardenOpening = {
   id: "alive",
   label: "Alive",
-  feel: "Stirs, surges, catches its breath, surges again and eases home, trailing warm light.",
+  feel: "A slow swell: it gathers, eases and gathers again with no change you can catch, trailing warm light.",
   chargeMs: 450,
   dropMs: 2200,
-  dropEase: paced(ALIVE_DROP),
+  dropEase: glide(0.35, 2, 0.75),
   revealDelayMs: 900,
   revealMs: 1700,
   settleMs: 1400,
   riseMs: 1250,
-  riseEase: paced(ALIVE_RISE),
+  riseEase: glide(0.25, 1.8, 0.75),
   concealMs: 750,
   glow: true,
   shadow: true,
