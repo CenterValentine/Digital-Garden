@@ -34,8 +34,8 @@ export interface GardenOpening {
   shadow?: boolean;
   /** A bloom of light as it lands. */
   flare?: boolean;
-  /** A bright point running along the line. */
-  glint?: boolean;
+  /** A bright point running along the line. Every design has it; only Plain opts out. */
+  glint?: false;
 }
 
 /**
@@ -154,9 +154,9 @@ export const GARDEN_OPENINGS: readonly GardenOpening[] = [
     shadow: true,
   },
   {
-    id: "glint",
-    label: "Glint",
-    feel: "Sharp. A spark runs the length of the bar, then the line sweeps down fast through the middle.",
+    id: "sharp",
+    label: "Sharp",
+    feel: "Holds on the bar a beat, then sweeps down fast through the middle.",
     chargeMs: 550,
     dropMs: 1150,
     dropEase: "cubic-bezier(0.83, 0, 0.17, 1)",
@@ -166,7 +166,6 @@ export const GARDEN_OPENINGS: readonly GardenOpening[] = [
     riseMs: 700,
     concealMs: 450,
     shadow: true,
-    glint: true,
     flare: true,
   },
   {
@@ -181,6 +180,7 @@ export const GARDEN_OPENINGS: readonly GardenOpening[] = [
     settleMs: 900,
     riseMs: 550,
     concealMs: 400,
+    glint: false,
   },
 ];
 
@@ -189,6 +189,9 @@ export const DEFAULT_OPENING_ID = GARDEN_OPENINGS[0].id;
 export function gardenOpening(id: string): GardenOpening {
   return GARDEN_OPENINGS.find((o) => o.id === id) ?? GARDEN_OPENINGS[0];
 }
+
+/** The same in every design, so a slow fall doesn't stretch the spark thin. */
+export const GLINT_MS = 1700;
 
 export const REVEAL_EASE = "cubic-bezier(0.33, 0, 0.2, 1)";
 export const RISE_EASE = "cubic-bezier(0.6, 0, 0.2, 1)";

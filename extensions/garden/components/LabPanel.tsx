@@ -106,7 +106,7 @@ function OpeningPicker() {
           <button
             key={o.id}
             type="button"
-            aria-pressed={o.id === openingId}
+            aria-pressed={o.id === gardenOpening(openingId).id}
             onClick={() => {
               setOpening(o.id);
               replay();
