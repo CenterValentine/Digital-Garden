@@ -10,6 +10,7 @@ import { extractUsername } from '@/lib/infrastructure/auth/types'
 import { logger, withRouteTrace, withSpan } from '@/lib/core/logger'
 import { runSignInEffects } from '@/lib/domain/account-mail'
 import { safeRedirectPath } from '@/lib/infrastructure/auth/safe-redirect'
+import { newAccountLookCookie } from '@/lib/features/settings/new-account'
 
 const ROUTE_PATH = '/api/auth/google/callback'
 
@@ -93,6 +94,13 @@ export async function GET(request: NextRequest) {
       const redirectTo = safeRedirectPath(storedRedirect || searchParams.get('redirect'))
 
       const response = NextResponse.redirect(new URL(redirectTo, request.url))
+
+      // A new account's first paint is already in its look, before the
+      // settings fetch lands (see lib/features/theme/starting-look.ts).
+      if (isNewUser) {
+        const look = newAccountLookCookie()
+        response.cookies.set(look.name, look.value, look.options)
+      }
 
       // Remember which Google account signed in so /api/auth/google can pass
       // it as login_hint next time — Google then skips the account chooser.
