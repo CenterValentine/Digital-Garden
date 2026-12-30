@@ -17,6 +17,7 @@ import { getSurfaceStyles } from "@/lib/design/system";
 import { DEFAULT_CONCEPT_ID, GARDEN_CONCEPTS, preloadGarden } from "../concepts";
 import type { GardenJournal, GardenJournalEntry } from "../journal";
 import { GARDEN_ARC, gardenOpening, LINE_PX, REVEAL_EASE, RISE_EASE, SETTLE_EASE } from "../motion";
+import { GardenSlats } from "./GardenSlats";
 import { fetchGardenSnapshot } from "../snapshot";
 import { useGardenStore } from "../state/garden-store";
 import type { GardenHandle, GardenSnapshot } from "../types";
@@ -227,7 +228,7 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
   const down = `translateY(calc(100% - ${LINE_PX}px))`;
   // A curved lead needs a window wider and taller than the screen. It comes to
   // rest with the curve just below the screen, its two ends at the bottom corners.
-  const sag = opening.arc ? GARDEN_ARC.sag : "0px";
+  const sag = opening.arc ? GARDEN_ARC.sag(opening.arc) : "0px";
   const span = opening.arc ? GARDEN_ARC.width : 1;
   const sides = `${((1 - span) / 2) * 100}%`;
   const window_ = { top: 0, left: sides, right: sides, bottom: `calc(-1 * ${sag})` };
@@ -237,8 +238,17 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
     width: `${100 / span}%`,
     height: `calc(100% - ${sag})`,
   };
-  const corner = opening.arc ? `50% ${GARDEN_ARC.radius}` : undefined;
+  const corner = opening.arc ? `50% ${opening.arc}dvh` : undefined;
+  // The top bar's colour: its glass tint over the page.
   const barTint = getSurfaceStyles("glass-0").background;
+  const barFill = `linear-gradient(${barTint}, ${barTint}), var(--background)`;
+  const unfold = opening.kind === "unfold";
+  const slats = opening.kind === "slats";
+  const hinge = (angle: number) => `perspective(1800px) rotateX(${angle}deg)`;
+  const posed = unfold ? hinge(open ? 0 : -90) : open ? "translateY(0)" : up;
+  // Slats turn in place, so their window never moves; its line waits on the bar.
+  const surfaceTransform = slats ? "none" : posed;
+  const lineTransform = slats ? up : posed;
 
   return (
     <section
@@ -262,22 +272,22 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
           ...window_,
           borderBottomLeftRadius: corner,
           borderBottomRightRadius: corner,
-          transform: open ? "translateY(0)" : up,
-          transition: travel,
+          transform: surfaceTransform,
+          transformOrigin: "top",
+          transition: slats ? "none" : travel,
         }}
       >
         {/* Moves the opposite way by the same amount, so what's inside holds still
             and the window uncovers it. */}
         <div
           className="absolute inset-0 will-change-transform"
-          style={{ transform: open ? "translateY(0)" : down, transition: travel }}
+          style={{ transform: open || opening.kind ? "none" : down, transition: opening.kind ? "none" : travel }}
         >
-          {/* The top bar's colour: its glass tint over the page. */}
-          <div
-            aria-hidden="true"
-            className="absolute inset-0"
-            style={{ background: `linear-gradient(${barTint}, ${barTint}), var(--background)` }}
-          />
+          {slats ? (
+            <GardenSlats open={open} landed={landed} still={reducedMotion} chargeMs={chargeMs} fill={barFill} />
+          ) : (
+            <div aria-hidden="true" className="absolute inset-0" style={{ background: barFill }} />
+          )}
           {/* The garden's own colour, eased in once the sheet has landed. */}
           <div
             aria-hidden="true"
@@ -316,6 +326,14 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
               />
             ) : null}
           </div>
+          {/* A panel facing the floor is in shade until it swings round. */}
+          {unfold ? (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-black"
+              style={{ opacity: open ? 0 : 0.18, transition: travel.replace("transform", "opacity") }}
+            />
+          ) : null}
         </div>
       </div>
       <GardenLine
@@ -323,7 +341,8 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
         opening={opening}
         open={open}
         landed={landed}
-        travel={travel}
+        transform={lineTransform}
+        travel={slats ? "none" : travel}
         still={reducedMotion}
       />
     </section>

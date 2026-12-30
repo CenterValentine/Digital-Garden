@@ -90,27 +90,23 @@ export function LabPanel({ conceptId, onSelect, entry, canEdit, onSave, readings
 
 function OpeningPicker() {
   const openingId = useGardenStore((s) => s.openingId);
-  const setOpening = useGardenStore((s) => s.setOpening);
   const replay = useGardenStore((s) => s.replay);
   return (
     <fieldset className="flex flex-col gap-2 border-t border-border pt-3">
       <legend className="sr-only">Opening animation</legend>
       <div className="flex items-center justify-between">
         <span className="text-muted-foreground">Opening</span>
-        <button type="button" onClick={replay} className="rounded-md border border-border px-2 py-0.5 text-xs">
+        <button type="button" onClick={() => replay()} className="rounded-md border border-border px-2 py-0.5 text-xs">
           Replay
         </button>
       </div>
-      <div className="grid grid-cols-3 gap-1">
+      <div className="grid grid-cols-4 gap-1">
         {GARDEN_OPENINGS.map((o) => (
           <button
             key={o.id}
             type="button"
             aria-pressed={o.id === gardenOpening(openingId).id}
-            onClick={() => {
-              setOpening(o.id);
-              replay();
-            }}
+            onClick={() => replay(o.id === gardenOpening(openingId).id ? undefined : o.id)}
             className="rounded-md border border-transparent px-1 py-1 text-xs aria-pressed:border-border"
           >
             {o.label}

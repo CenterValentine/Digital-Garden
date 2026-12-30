@@ -20,9 +20,11 @@ interface GardenState {
   toggle: () => void;
   prime: () => void;
   close: () => void;
-  /** Close and open again, to watch the animation. */
-  replay: () => void;
-  setOpening: (id: string) => void;
+  /**
+   * Close and open again, to watch the animation. With `next`, the current design
+   * closes itself first and the new one opens.
+   */
+  replay: (next?: string) => void;
   setRevealDue: () => void;
   setCovered: (covered: boolean) => void;
 }
@@ -41,11 +43,15 @@ export const useGardenStore = create<GardenState>()(
       toggle: () => set((s) => ({ open: !s.open, ...SHUT })),
       prime: () => set({ primed: true }),
       close: () => set({ open: false, ...SHUT }),
-      replay: () => {
+      replay: (next) => {
+        const { riseMs } = gardenOpening(get().openingId);
         set({ open: false, ...SHUT });
-        window.setTimeout(() => set({ open: true }), gardenOpening(get().openingId).riseMs + 350);
+        window.setTimeout(() => {
+          if (next) set({ openingId: next });
+          // Long enough for the new design to settle, unseen, into its closed pose.
+          window.setTimeout(() => set({ open: true }), next ? gardenOpening(next).riseMs + 80 : 350);
+        }, riseMs);
       },
-      setOpening: (openingId) => set({ openingId }),
       setRevealDue: () => set({ revealDue: true }),
       setCovered: (covered) => set({ covered }),
     }),

@@ -28,8 +28,14 @@ export interface GardenOpening {
   /** How the rise is paced; RISE_EASE when left out. */
   riseEase?: string;
   concealMs: number;
-  /** A curved lead, like the path of an orbit, in place of the straight line. */
-  arc?: boolean;
+  /** How the screen arrives: dropping (left out), swinging down on a hinge, or slat by slat. */
+  kind?: "unfold" | "slats";
+  /** Curves the lead: the ellipse's vertical radius, in % of screen height. */
+  arc?: number;
+  /** A second, fainter ring outside a curved lead. */
+  echo?: boolean;
+  /** A projector screen's roller on the lead, thinning as it pays out. */
+  roller?: boolean;
   /** Warm light trailing above the line. */
   glow?: boolean;
   /** The screen's shadow on the notes below it. */
@@ -90,6 +96,8 @@ const ALIVE: GardenOpening = {
   flare: true,
 };
 
+export const GARDEN_SLATS = { count: 10, turnMs: 650, staggerMs: 75, closeDelayMs: 150 } as const;
+
 const SCREEN: GardenOpening = {
   id: "screen",
   label: "Screen",
@@ -112,8 +120,56 @@ export const GARDEN_OPENINGS: readonly GardenOpening[] = [
     id: "orbit",
     label: "Orbit",
     feel: "Screen's weight behind a curved lead that swells down from the bar, a spark riding its orbit.",
-    arc: true,
+    arc: 56,
+    echo: true,
     glow: true,
+  },
+  {
+    ...SCREEN,
+    id: "bow",
+    label: "Bow",
+    feel: "Screen's weight with the line gently bowed, as if the screen had a little give.",
+    arc: 14,
+  },
+  {
+    id: "unfold",
+    label: "Unfold",
+    feel: "Swings down from the bar on a hinge, catching the light as it comes to face you.",
+    kind: "unfold",
+    chargeMs: 0,
+    dropMs: 1400,
+    dropEase: glide(0, 1, 0),
+    revealDelayMs: 150,
+    revealMs: 1100,
+    settleMs: 900,
+    riseMs: 1000,
+    riseEase: glide(0, 1, 0),
+    concealMs: 800,
+    shadow: true,
+  },
+  {
+    id: "slats",
+    label: "Slats",
+    feel: "Bands turn closed one after another from the top, like a blind, and open again from the bottom.",
+    kind: "slats",
+    chargeMs: 150,
+    dropMs: GARDEN_SLATS.turnMs + (GARDEN_SLATS.count - 1) * GARDEN_SLATS.staggerMs,
+    dropEase: "linear",
+    revealDelayMs: 1000,
+    revealMs: 900,
+    settleMs: 900,
+    riseMs: GARDEN_SLATS.closeDelayMs + GARDEN_SLATS.turnMs + (GARDEN_SLATS.count - 1) * GARDEN_SLATS.staggerMs,
+    concealMs: 350,
+  },
+  {
+    ...SCREEN,
+    id: "scroll",
+    label: "Scroll",
+    feel: "A projector screen paying out from a brass roller that thins as it goes.",
+    chargeMs: 300,
+    dropMs: 1700,
+    riseMs: 1000,
+    roller: true,
   },
   {
     id: "dawn",
@@ -169,23 +225,21 @@ export function gardenOpening(id: string): GardenOpening {
   return GARDEN_OPENINGS.find((o) => o.id === id) ?? GARDEN_OPENINGS[0];
 }
 
-/** The same in every design, so a slow fall doesn't stretch the spark thin. */
-export const GLINT_MS = 1700;
+/** One short pass as it sets off, each way: enough to say "moving". */
+export const GLINT_MS = 800;
 
 export const REVEAL_EASE = "cubic-bezier(0.33, 0, 0.2, 1)";
 export const RISE_EASE = "cubic-bezier(0.6, 0, 0.2, 1)";
 export const SETTLE_EASE = "ease-in-out";
 
 /**
- * The curved lead: an ellipse wider than the screen, so what shows is a gentle
- * part of it. `sag` is how far the middle hangs below the two edges of the screen.
+ * A curved lead is part of an ellipse wider than the screen. `sag` is how far its
+ * middle hangs below the two edges of the screen, for a given vertical radius.
  */
 const ARC_WIDTH = 1.5; // of the screen's width
-const ARC_RADIUS_DVH = 56;
 export const GARDEN_ARC = {
   width: ARC_WIDTH,
-  radius: `${ARC_RADIUS_DVH}dvh`,
-  sag: `${(ARC_RADIUS_DVH * (1 - Math.sqrt(1 - 1 / ARC_WIDTH ** 2))).toFixed(2)}dvh`,
+  sag: (radius: number) => `${(radius * (1 - Math.sqrt(1 - 1 / ARC_WIDTH ** 2))).toFixed(2)}dvh`,
 } as const;
 
 /** The line's thickness; closed, this much of it rests against the bar. */

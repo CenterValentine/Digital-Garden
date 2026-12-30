@@ -6,7 +6,7 @@
  */
 
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
-import { GARDEN_ARC, GLINT_MS, LINE_PX, type GardenOpening } from "../motion";
+import { GLINT_MS, type GardenOpening } from "../motion";
 import styles from "./GardenLine.module.css";
 
 /** The line lighting from its centre. */
@@ -73,20 +73,26 @@ interface GardenLineProps {
   opening: GardenOpening;
   open: boolean;
   landed: boolean;
-  /** The same transition the screen uses, so the two never separate. */
+  /** The same pose and transition the screen uses, so the two never separate. */
+  transform: string;
   travel: string;
   still: boolean;
 }
 
-export function GardenLine({ box, opening, open, landed, travel, still }: GardenLineProps) {
+export function GardenLine({ box, opening, open, landed, transform, travel, still }: GardenLineProps) {
   const edgeRef = useRef<HTMLDivElement>(null);
   const auraRef = useRef<HTMLDivElement>(null);
   const sparksRef = useRef<HTMLDivElement>(null);
   const lineRef = useRef<HTMLDivElement>(null);
-  const glintRef = useRef<HTMLSpanElement>(null);
+  // One spark for each direction, so turning back never yanks a running one.
+  const downRef = useRef<HTMLSpanElement>(null);
+  const upRef = useRef<HTMLSpanElement>(null);
+  const tubeRef = useRef<HTMLSpanElement>(null);
+  const wasOpen = useRef(open);
   const flareRef = useRef<HTMLSpanElement>(null);
   const orbitRef = useRef<HTMLDivElement>(null);
-  const arc = opening.arc === true;
+  const arc = opening.arc !== undefined;
+  const unfold = opening.kind === "unfold";
   const runs = useRef<Animation[]>([]);
   const fades = useRef<Animation[]>([]);
   // Once down, the light is below the screen where it can't be seen, so the way
@@ -106,17 +112,45 @@ export function GardenLine({ box, opening, open, landed, travel, still }: Garden
       element ? [element.animate(frames, { fill: "both", ...timing })] : [];
     runs.current = [
       ...(chargeMs ? play(lineRef.current, IGNITE, { duration: chargeMs, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" }) : []),
-      ...(arc && orbitRef.current
-        ? // Once the curve has come far enough into view, and before it leaves.
-          play(glintRef.current, orbit(orbitRef.current), {
-            duration: dropMs * 0.5,
-            delay: chargeMs + dropMs * 0.24,
-            easing: "cubic-bezier(0.4, 0.1, 0.5, 0.9)",
-          })
-        : play(glintRef.current, GLINT, { duration: GLINT_MS, easing: "cubic-bezier(0.45, 0, 0.25, 1)" })),
       ...play(flareRef.current, FLARE, { duration: 1100, delay: chargeMs + dropMs, easing: "ease-out" }),
     ];
-  }, [open, still, arc, chargeMs, dropMs]);
+  }, [open, still, chargeMs, dropMs]);
+
+  // A single glimmer as it sets off, each way.
+  useLayoutEffect(() => {
+    if (wasOpen.current === open) return;
+    wasOpen.current = open;
+    const spark = (open ? downRef : upRef).current;
+    if (!spark || still) return;
+    spark.getAnimations().forEach((run) => run.cancel());
+    const box = orbitRef.current;
+    // A curve has to come into view first, and a hinged panel has to tilt enough to see.
+    const wait = arc
+      ? open
+        ? chargeMs + dropMs * 0.22
+        : riseMs * 0.1
+      : open && unfold
+        ? dropMs * 0.3
+        : 0;
+    spark.animate(arc && box ? orbit(box) : GLINT, {
+      duration: GLINT_MS,
+      delay: wait,
+      easing: "cubic-bezier(0.45, 0, 0.25, 1)",
+      fill: "both",
+    });
+  }, [open, still, arc, unfold, chargeMs, dropMs, riseMs]);
+
+  // The roller is fat with screen on the bar and thin once it has paid it all out.
+  useLayoutEffect(() => {
+    const tube = tubeRef.current;
+    if (!tube || still) return;
+    const now = getComputedStyle(tube).transform;
+    tube.getAnimations().forEach((run) => run.cancel());
+    tube.animate(
+      [{ transform: now === "none" ? "scaleY(1.9)" : now }, { transform: open ? "scaleY(1)" : "scaleY(1.9)" }],
+      { duration: open ? dropMs : riseMs, delay: open ? chargeMs : 0, easing: "ease-in-out", fill: "both" },
+    );
+  }, [open, still, chargeMs, dropMs, riseMs, opening.roller]);
 
   // Nothing about the light switches on or off: each fade starts from whatever
   // strength it has at that moment, so turning back halfway never jumps.
@@ -163,7 +197,8 @@ export function GardenLine({ box, opening, open, landed, travel, still }: Garden
       className="pointer-events-none absolute will-change-transform"
       style={{
         ...box,
-        transform: open ? "translateY(0)" : `translateY(calc(-100% + ${LINE_PX}px))`,
+        transform,
+        transformOrigin: "top",
         transition: travel,
       }}
     >
@@ -171,7 +206,7 @@ export function GardenLine({ box, opening, open, landed, travel, still }: Garden
         ref={edgeRef}
         className={styles.edge}
         data-landed={landed ? "" : undefined}
-        style={{ "--arc": GARDEN_ARC.radius } as CSSProperties}
+        style={{ "--arc": `${opening.arc ?? 0}dvh` } as CSSProperties}
       >
         <div ref={auraRef} className={styles.aura}>
           {opening.glow && !still ? <span className={arc ? styles.arcGlow : styles.glow} /> : null}
@@ -181,22 +216,31 @@ export function GardenLine({ box, opening, open, landed, travel, still }: Garden
           {arc ? (
             <>
               <Arc fade="garden-arc" className={styles.arcStroke} />
-              <Arc fade="garden-arc-echo" className={styles.arcEcho} />
+              {opening.echo ? <Arc fade="garden-arc-echo" className={styles.arcEcho} /> : null}
             </>
           ) : null}
         </div>
+        {opening.roller ? (
+          <span className={styles.roller}>
+            <span ref={tubeRef} className={styles.tube} />
+          </span>
+        ) : null}
         <div ref={sparksRef} className={styles.sparks}>
           {opening.flare && !still ? <span ref={flareRef} className={styles.flare} /> : null}
-          {opening.glint !== false && !still ? (
-            arc ? (
-              <div ref={orbitRef} className={styles.orbit}>
-                <span ref={glintRef} className={styles.spark} />
-              </div>
-            ) : (
-              <span ref={glintRef} className={styles.glint} />
-            )
-          ) : null}
         </div>
+        {opening.glint !== false && !still ? (
+          arc ? (
+            <div ref={orbitRef} className={styles.orbit}>
+              <span ref={downRef} className={styles.spark} />
+              <span ref={upRef} className={styles.spark} />
+            </div>
+          ) : (
+            <>
+              <span ref={downRef} className={styles.glint} />
+              <span ref={upRef} className={styles.glint} />
+            </>
+          )
+        ) : null}
       </div>
     </div>
   );

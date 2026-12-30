@@ -155,3 +155,44 @@
   opacity: 0;
   background: radial-gradient(50% 50% at 50% 50%, var(--spark), color-mix(in srgb, var(--brass) 70%, transparent) 38%, transparent 100%);
 }
+
+/* A projector screen's weight bar, riding the line until the screen is down. */
+.roller {
+  position: absolute;
+  inset: auto 0 -7px 0;
+  height: 14px;
+  display: block;
+  transition: opacity 0.6s ease-in-out;
+}
+
+.tube {
+  display: block;
+  height: 100%;
+  border-radius: 7px;
+  background: linear-gradient(
+    color-mix(in srgb, var(--brass) 45%, black),
+    color-mix(in srgb, var(--brass) 65%, white) 32%,
+    var(--brass) 55%,
+    color-mix(in srgb, var(--brass) 35%, black)
+  );
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.35);
+}
+
+.edge[data-landed] .roller {
+  opacity: 0;
+}
+
+.slatShade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(0 0 0 / 0.04), rgb(0 0 0 / 0.2));
+}
+
+.slatEdge {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold-primary) 15%, var(--gold-primary) 85%, transparent);
+  box-shadow: 0 4px 10px rgb(0 0 0 / 0.22);
+  transition: opacity 0.6s ease-in-out;
+}

@@ -9,7 +9,7 @@ grown side by side. Plan: `docs/notes-feature/work-tracking/GARDEN-CANVAS-PLAN.m
 
 - `types.ts`: the contract between the shell and a concept.
 - `components/`: the shell (screen and lab panel).
-- `motion.ts`: the openings being tried (pace, light, pacing curves); the lab panel switches between them.
+- `motion.ts`: the openings being tried (pace, light, pacing curves); the lab panel switches between them. `components/GardenLine.tsx` draws the leading edge and its light, `GardenSlats.tsx` the blind.
 - `concepts/<id>/`: one idea each, with a `journal.md`.
 - `concepts/index.ts`: the list the lab panel shows.
 
