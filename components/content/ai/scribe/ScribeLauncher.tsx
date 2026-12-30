@@ -67,10 +67,15 @@ export function ScribeLauncher({ className }: ScribeLauncherProps) {
   const pathname = usePathname();
   const router = useRouter();
   const sheetMounted = pathname?.startsWith(IDE_PATH_PREFIX) ?? false;
+  // The quill writes once each time Scribe opens, by this button or ⌘J.
   const [play, setPlay] = useState(0);
+  const [wasOpen, setWasOpen] = useState(false);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setPlay(play + 1);
+  }
 
   const onClick = () => {
-    if (!open) setPlay((n) => n + 1);
     if (sheetMounted) {
       toggleScribeSheet();
       return;
@@ -86,6 +91,7 @@ export function ScribeLauncher({ className }: ScribeLauncherProps) {
   return (
     <button
       type="button"
+      data-scribe-launcher
       onClick={onClick}
       aria-pressed={open}
       aria-label="Scribe"
@@ -102,7 +108,7 @@ export function ScribeLauncher({ className }: ScribeLauncherProps) {
         <span
           role="status"
           aria-label="Scribe is working"
-          className="absolute -right-0.5 -top-0.5 flex h-2.5 w-2.5"
+          className="absolute right-0 top-0 flex h-2.5 w-2.5"
         >
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full motion-reduce:animate-none bg-gold-primary/60" />
           <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-gold-primary" />

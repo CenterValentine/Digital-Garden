@@ -20,7 +20,7 @@
  * Mounted once by `ConditionalNotesLayout`, next to `ExtensionGlobalDialogs`.
  */
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { PanelLeft, X } from "lucide-react";
 import { ScribeFlourish } from "./ScribeFlourish";
@@ -68,6 +68,24 @@ function wrapTab(event: KeyboardEvent, sheet: HTMLElement) {
   }
 }
 
+/** The nav bar's Scribe button, if one is on screen (full screen hides the bar). */
+function visibleLauncher(): HTMLElement | undefined {
+  return [...document.querySelectorAll<HTMLElement>("[data-scribe-launcher]")].find((el) => el.offsetParent !== null);
+}
+
+/**
+ * The scrim's outline: all of it, minus a rounded hole over the launcher, so
+ * the quill is seen writing instead of through the blur. The hole is the
+ * button's own shape, and clicks pass through it.
+ */
+function scrimAround(scrim: HTMLElement, launcher: HTMLElement | undefined): string {
+  if (!launcher) return "";
+  const { left: x, top: y, width: w, height: h } = launcher.getBoundingClientRect();
+  const r = parseFloat(getComputedStyle(launcher).borderTopLeftRadius) || 0;
+  const hole = `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}z`;
+  return `path(evenodd, "M0 0H${scrim.offsetWidth}V${scrim.offsetHeight}H0Z ${hole}")`;
+}
+
 async function createScribeSession(): Promise<string | null> {
   try {
     const res = await fetch("/api/conversations", {
@@ -96,6 +114,23 @@ export function ScribeSheet() {
   const scribeStreaming = useScribeStore((s) => s.scribeStreaming);
 
   const sheetRef = useRef<HTMLDivElement | null>(null);
+  const scrimRef = useRef<HTMLDivElement | null>(null);
+
+  useLayoutEffect(() => {
+    const scrim = scrimRef.current;
+    if (!open || !scrim) return;
+    const cut = () => {
+      scrim.style.clipPath = scrimAround(scrim, visibleLauncher());
+    };
+    cut();
+    // The bar's right-hand group shifts the button when the name or the bell
+    // badge arrives, so watch the group as well as the window.
+    const group = visibleLauncher()?.parentElement;
+    const observer = new ResizeObserver(cut);
+    observer.observe(scrim);
+    if (group) observer.observe(group);
+    return () => observer.disconnect();
+  }, [open]);
 
   // ── ⌘J / Ctrl+J toggle (global) + Escape (while open) ──
   useEffect(() => {
@@ -329,19 +364,19 @@ export function ScribeSheet() {
 
   return createPortal(
     <div
-      className={cn("fixed inset-0 items-start justify-center", open ? "flex" : "hidden")}
+      className={cn("pointer-events-none fixed inset-0 items-start justify-center", open ? "flex" : "hidden")}
       style={{ zIndex: SHEET_Z_INDEX }}
     >
       {/* Backdrop: a click closes; the tri-panel underneath stays put. */}
       {/* theme-exempt: a scrim dims whatever is behind it, in every palette */}
-      <div aria-hidden onClick={closeSheet} className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" />
+      <div ref={scrimRef} aria-hidden onClick={closeSheet} className="pointer-events-auto absolute inset-0 bg-black/30 backdrop-blur-[2px]" />
       <div
         ref={sheetRef}
         role="dialog"
         aria-modal="true"
         aria-label="Scribe"
         tabIndex={-1}
-        className="surface-overlay relative mt-[56px] flex h-[calc(100dvh-56px)] w-full flex-col overflow-hidden border border-edge shadow-2xl outline-none md:mt-16 md:h-[80vh] md:w-[min(1100px,96vw)] md:rounded-2xl"
+        className="surface-overlay pointer-events-auto relative mt-[56px] flex h-[calc(100dvh-56px)] w-full flex-col overflow-hidden border border-edge shadow-2xl outline-none md:mt-16 md:h-[80vh] md:w-[min(1100px,96vw)] md:rounded-2xl"
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-hairline px-3 py-2 md:px-5 md:py-3">
           {/* Title only (owner, 2026-11-07: no slogan; bigger header). */}

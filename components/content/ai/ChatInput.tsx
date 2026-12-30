@@ -975,7 +975,9 @@ export function ChatInput({
           role="textbox"
           aria-multiline="true"
           aria-label={placeholder}
-          contentEditable={!(disabled || isActive)}
+          // Stays editable while a reply streams, so the next message can be
+          // drafted. Sending waits for the reply (`canSend`).
+          contentEditable={!disabled}
           suppressContentEditableWarning
           onInput={handleInput}
           onKeyDown={handleKeyDown}
@@ -989,7 +991,7 @@ export function ChatInput({
             "bg-transparent pt-2.5 pb-1",
             ledger ? cn(ledgerStyles.writingLine, "mb-1.5 text-[15px] text-ink") : "px-3 text-sm text-ink",
             "focus:outline-none",
-            (disabled || isActive) && "opacity-50 cursor-not-allowed",
+            disabled && "opacity-50 cursor-not-allowed",
             isEmpty &&
               "before:content-[attr(data-placeholder)] before:text-ink-muted before:pointer-events-none",
           )}
@@ -1009,7 +1011,7 @@ export function ChatInput({
               <button
                 type="button"
                 onClick={(e) => setTreePickAnchor((open) => (open ? null : e.currentTarget))}
-                disabled={disabled || isActive}
+                disabled={disabled}
                 title="Add notes, folders or databases from your tree"
                 aria-label="Add content from the tree"
                 aria-haspopup="dialog"
@@ -1018,7 +1020,7 @@ export function ChatInput({
                   "flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors",
                   FOCUS_RING,
                   treePickAnchor ? "surface-selected text-ink" : `text-ink-muted ${HOVER_WASH}`,
-                  (disabled || isActive) && "cursor-not-allowed opacity-50",
+                  disabled && "cursor-not-allowed opacity-50",
                 )}
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -1072,7 +1074,10 @@ export function ChatInput({
             </button>
           )}
           {ledger ? (
+            // Keyed so Stop and Send are different elements: a Stop click must
+            // never turn into a submit of the draft underneath it.
             <button
+              key={isActive ? "stop" : "send"}
               type={isActive ? "button" : "submit"}
               onClick={isActive ? onStop : undefined}
               disabled={!isActive && !canSend}
@@ -1089,6 +1094,7 @@ export function ChatInput({
             </button>
           ) : isActive ? (
             <button
+              key="stop"
               type="button"
               onClick={onStop}
               title="Stop generation"
@@ -1098,6 +1104,7 @@ export function ChatInput({
             </button>
           ) : (
             <button
+              key="send"
               type="submit"
               disabled={!canSend}
               title="Send message"
