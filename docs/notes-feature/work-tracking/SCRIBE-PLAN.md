@@ -11,9 +11,9 @@ related: core/AI-ARCHITECTURE.md (lifecycle, resolution ladder, §9 changing thi
 
 References are **file + symbol**, not line numbers. When this doc contradicts the code, the code wins — then fix this doc.
 
-## Where we are — 2026-12-29 (working status)
+## Where we are — 2026-12-30 (working status)
 
-Reconstituted from the planning conversations and the branch on 2026-12-10. Everything below §0 is the design; this section says how much of it exists. "Built" means committed on `feat/scribe` and passing `typecheck`, `lint` and every `pnpm build` gate on 2026-12-29 (the `next build` step itself has not been re-run since 2026-11-05). **None of it is on main, and no AI turn has run end to end yet.**
+Reconstituted from the planning conversations and the branch on 2026-12-10. Everything below §0 is the design; this section says how much of it exists. "Built" means committed on `feat/scribe` and passing `typecheck`, `lint` and every `pnpm build` gate on 2026-12-29 (the `next build` step itself has not been re-run since 2026-11-05). **None of it is on main.** The first real DeepSeek turns ran on 2026-12-30; the approval flow was then driven end to end with a stand-in model, not a real one.
 
 ### How we got here
 
@@ -61,9 +61,11 @@ Nothing from P4 (`propose_landing`, `__landingProposal`, compound card, plant/bu
 
 ### What stands between PR 1 and main, in order
 
-1. **Review and merge PR 1** (opened 2026-12-27). The §6 steps are its post-deploy checklist. AI work is smoked on production.
-2. **Owner runs the production migration** (`20261230120000_scribe_conversation_kind`) before the deploy: the code reads `Conversation.kind` on every conversation read. If main gains a later migration first, re-date this one again.
-3. **Production smoke** with a real gateway connection. This is the first time a locate / land / delegate turn runs.
+1. **Merge #419** (leaks in ordinary chat). This branch is built on it.
+2. **Vercel variables:** `SCRIBE_MAIN_API_KEY`, and `REDIS_URL`, without which an approval card can't be answered.
+3. **Owner runs the production migration** (`20261230120000_scribe_conversation_kind`) before the deploy: the code reads `Conversation.kind` on every conversation read. If main gains a later migration first, re-date this one again.
+4. **Review and merge PR 1** (opened 2026-12-27).
+5. **Production smoke** (§6 and D14) with a real model.
 
 Done since 2026-12-29: the color census now opens Scribe (setup card, chat, level menu, model settings), which caught a dark-mode header name under the contrast floor; fixed.
 
@@ -252,6 +254,8 @@ Read on every Scribe turn and rendered into the prompt as `• "joke list" → H
 
 **Directness rule** (the owner's "freshness-gated directness", mirrored from folder-assist's `memoryReferenced` rule — model confidence never authorizes a silent write):
 
+> **Since D14 (2026-12-30)** this gate is replaced: after the owner's one-time yes, adds and edits run directly, and only the calls D14 lists ask.
+
 A landing is **direct** (executed immediately, Undo receipt attached) only when all hold:
 
 - the target came from ladder rung 1 (a prior `landed` for this intent and target), and
@@ -301,6 +305,10 @@ The seed is the charter-style handoff: what the user asked, the target Scribe ch
 ### P6 — Reasoning-only, gateway-only, a ladder not a picker
 
 > **Since D13 (2026-12-30)** this describes the Deep level only.
+
+**Open from D14:**
+- **Web search is not asked about.** A query goes to the person's search provider.
+- **The same-origin check covers the chat and undo routes only.** Other save routes rely on the session cookie, which published subdomains also send.
 
 **Open from D13:**
 - **No per-person limit.** Any account can spend the DeepSeek balance.
@@ -371,6 +379,8 @@ A mic affordance in the Scribe composer: `MediaRecorder` → `POST /api/ai/trans
 | D8 | Scribe transcripts stay **off the tree**. | No `chat` ContentNode per session; V4 decides whether outputs materialize as referenced content. |
 | D9 | Prompt-layer over existing tools (carried from 2026-08-31). | No second model pass, no runtime router, no new render path for offers beyond the compound card. |
 | D13 | **Quick and Standard are included** (2026-12-30; replaces D7 for those two levels). | Thinketh pays, on its own DeepSeek key: `SCRIBE_MAIN_API_KEY`, models from `SCRIBE_QUICK_MODEL` / `SCRIBE_STANDARD_MODEL` (`scribe/included.ts`). Only the caller's own Scribe session gets it. Deep stays on the user's gateway. No connection is needed to use Scribe, and the setup card is gone. Folder summaries and session titles made for it are Thinketh's cost too (Quick model, thinking off, at most 200 summary calls per person per day) and never fall back to the user's connection. |
+| D14 | **One yes for changes; a card for deleting and sending** (2026-12-30; replaces D5 and the approval half of D10). | Scribe asks once whether it may add, edit, move and rename without asking (`settings.ai.scribe.allowChanges`, also a switch in AI settings). Deleting, trashing and anything that leaves the garden asks every time (`scribe/tool-risk.ts`; an unlisted tool asks). So do delegating, AI-context edits, code, demo, n8n and theme writes, issue reports, and any write or page read carrying a web address the person or a search didn't give. A call runs only if this request cleared it or an approval the server recorded matches it exactly, once (`scribe/guard.ts`, `scribe/approval-store.ts`). The card draws the server's record, not the model's wording. |
+| D15 | **Scribe has the garden's MCP tools** (2026-12-30; the owner expected this from the start). | Bridged in-process from the MCP server (`scribe/mcp-bridge.ts`), behind D14. Where the app already has a tool for the same job (search, rows, move, rename), Scribe keeps the app's, for its links and Undo. Nine tools load every turn; the rest are summoned. Replaces D10's "`create_folder` off the allowlist". |
 | D10 | **Reorganize only on request** (2026-11-04). | `move_content` + `rename_note`, always approval-gated, never inferred; `create_folder` off the allowlist. |
 | D11 | **Located content is always a link** (2026-11-04). | Tool results pre-render `@[Title](id)`; the prompt forbids bare titles and wiki-links for found content. |
 | D12 | Build started 2026-11-04 on `feat/scribe` (worktree `.claude/worktrees/scribe`); view option A chosen for PR 1. Launcher: first built in the left header row, moved to the global nav bar beside Notifications with the `Sparkles` glyph on 2026-11-07 (owner). | The `/scribe` route (option C) waits for PR 3. |

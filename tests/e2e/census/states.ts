@@ -67,9 +67,9 @@ const TREE_COUNT = "text=/^3 files$/";
 const CALENDAR_LOADED = "text=/^Visible$/";
 
 // ── Scribe ──────────────────────────────────────────────────────────────
-// A user with no AI connection only ever sees Scribe's setup card. To measure
-// the chat itself, the connections REQUEST is answered with a gateway that
-// lists a few catalog models. Nothing is sent to a model: only colors are read.
+// Quick and Standard need no connection, but the Deep level's menu does. The
+// connections REQUEST is answered with a gateway that lists a few catalog
+// models. Nothing is sent to a model: only colors are read.
 // Typed as the app's own wire shape: the settings page renders this list too,
 // and a missing field (`kind`) crashes it.
 const SCRIBE_GATEWAY: ConnectionView = {
@@ -102,7 +102,11 @@ const withScribeGateway = (page: Page) =>
 
 const openScribe = (page: Page) => page.getByRole("button", { name: "Scribe", exact: true }).click();
 
-/** The sheet on a ready chat: history loaded (composer editable) and the new session listed. */
+/**
+ * The sheet on a ready chat: history loaded (composer editable), the new session
+ * listed, and the one-time question about changes drawn (the census user has
+ * never answered it, and it appears only once settings have synced).
+ */
 async function openScribeChat(page: Page) {
   await withScribeGateway(page);
   await openScribe(page);
@@ -110,6 +114,7 @@ async function openScribeChat(page: Page) {
   await sheet.getByText("What are you looking for?").waitFor({ timeout: 20_000 });
   await sheet.locator('[role="textbox"][contenteditable="true"]').waitFor({ timeout: 20_000 });
   await sheet.getByText("Untitled session").waitFor({ timeout: 20_000 });
+  await sheet.getByText("May Scribe make changes without asking?").waitFor({ timeout: 20_000 });
 }
 
 const rowNamed = (page: Page, title: string) =>
