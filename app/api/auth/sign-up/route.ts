@@ -15,6 +15,7 @@ import { logger, withRouteTrace, withSpan } from "@/lib/core/logger";
 import { createPersonalTenantForUser } from "@/lib/domain/tenancy";
 import { runSignInEffects } from "@/lib/domain/account-mail";
 import { readEmailConfig } from "@/lib/infrastructure/email";
+import { newAccountSettings } from "@/lib/features/settings/new-account";
 
 const ROUTE_PATH = "/api/auth/sign-up";
 
@@ -122,6 +123,7 @@ export async function POST(request: NextRequest) {
               username,
               passwordHash,
               role: "guest",
+              settings: newAccountSettings(),
             },
             select: {
               id: true,
