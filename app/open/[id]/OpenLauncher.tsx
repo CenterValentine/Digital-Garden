@@ -12,9 +12,17 @@
  * 3. "Ask each time" → show the two choices and do nothing until one is picked.
  * 4. Otherwise ("Desktop app") hand the link to the desktop app
  *    (`digitalgarden://open/<uuid>`).
- *    Leaving the page (window blur / hidden) means the app took it.
+ *    Blur / hidden only means the page is AWAY: the app took the link, but so
+ *    does the browser's own "Open Digital Garden?" prompt and a plain tab
+ *    switch, and from inside the page they look the same. So leaving claims
+ *    nothing. The page is judged when it comes BACK after a real absence
+ *    (`MIN_AWAY_MS`): that is the person returning from the app, and only then
+ *    does it say "Opened", remember "desktop", and start the close countdown
+ *    (#415). A return that was too quick to be a handoff is a flick or a
+ *    dismissed prompt, and falls through to the fallback below.
  *    - It worked before on this browser, or never did: if nothing happens, fall
- *      back to the web workspace on a timer.
+ *      back to the web workspace on a timer. The timer holds while the page is
+ *      away, so a handoff in progress is never redirected into the browser too.
  *    - First time ever: never auto-redirect — the browser may be showing its
  *      "Open Digital Garden?" prompt, and redirecting would yank the page away
  *      mid-decision. Show the two choices instead.
@@ -39,6 +47,19 @@ const LAST_OUTCOME_KEY = "dg:open-links-last";
 /** A cold app launch can take a couple of seconds to take focus. */
 const WAIT_AFTER_DESKTOP_MS = 2500;
 const WAIT_AFTER_BROWSER_MS = 1200;
+
+/**
+ * How long the page must be away before coming back counts as "the app took it".
+ * A tab flick or a dismissed prompt returns faster than a person can reach the
+ * app; reading the prompt and then answering it does not, which is why this
+ * stays a heuristic (the page cannot see the handoff) and is why the close below
+ * is visible and cancellable.
+ */
+const MIN_AWAY_MS = 800;
+/** Seconds the person has to keep the tab before it closes itself. */
+const CLOSE_AFTER_S = 5;
+/** After `window.close()`, how long to wait before concluding the browser refused. */
+const CLOSE_REFUSED_AFTER_MS = 300;
 
 type Phase = "trying" | "opened" | "choose";
 
@@ -87,6 +108,8 @@ export function OpenLauncher({
 }) {
   const asking = openIn === "ask";
   const [phase, setPhase] = useState<Phase>(asking ? "choose" : "trying");
+  /** Seconds until the tab closes itself; null = not closing (never armed, kept, or refused). */
+  const [closing, setClosing] = useState<number | null>(null);
   const workspaceHref = workspacePathFor(contentId, workspace);
   const appHref = desktopOpenLink(contentId, workspace);
   const wrongAccount = inThisAccount === false;
@@ -120,16 +143,49 @@ export function OpenLauncher({
     // 4. Hand off to the desktop app.
     const lastOutcome = readStorage(LAST_OUTCOME_KEY);
     let handedOff = false;
-    const markOpened = () => {
-      if (handedOff) return;
+    // When the page lost focus or visibility, or null while it is here.
+    let awaySince: number | null = null;
+    // The wait ran out while the page was away, so the fallback is still owed.
+    let fallbackHeld = false;
+    let choiceShown = false;
+
+    const fallback = () => {
+      if (lastOutcome === null || wrongAccount) {
+        choiceShown = true;
+        setPhase("choose");
+        return;
+      }
+      writeStorage(LAST_OUTCOME_KEY, "browser");
+      goToWorkspace();
+    };
+    const leave = () => {
+      if (awaySince === null) awaySince = Date.now();
+    };
+    const arrive = () => {
+      if (awaySince === null || handedOff) return;
+      const awayMs = Date.now() - awaySince;
+      awaySince = null;
+      if (awayMs < MIN_AWAY_MS) {
+        // A flick, or a prompt that was dismissed: not a handoff.
+        if (fallbackHeld) {
+          fallbackHeld = false;
+          fallback();
+        }
+        return;
+      }
       handedOff = true;
       writeStorage(LAST_OUTCOME_KEY, "desktop");
       setPhase("opened");
+      // Close only where a handoff has already been seen to work (a first-time browser may just have
+      // dismissed its prompt), and never a tab that is asking the person something.
+      if (lastOutcome === "desktop" && !choiceShown && !wrongAccount) setClosing(CLOSE_AFTER_S);
     };
     const onVisibility = () => {
-      if (document.visibilityState === "hidden") markOpened();
+      if (document.visibilityState === "hidden") leave();
+      else arrive();
     };
-    window.addEventListener("blur", markOpened);
+    window.addEventListener("blur", leave);
+    window.addEventListener("focus", arrive);
     document.addEventListener("visibilitychange", onVisibility);
 
     window.location.href = appHref;
@@ -137,22 +193,36 @@ export function OpenLauncher({
     const timer = window.setTimeout(
       () => {
         if (handedOff) return;
-        if (lastOutcome === null || wrongAccount) {
-          setPhase("choose");
+        if (awaySince !== null) {
+          // The page is away: the app may have the link. Wait to see whether it comes back.
+          fallbackHeld = true;
           return;
         }
-        writeStorage(LAST_OUTCOME_KEY, "browser");
-        goToWorkspace();
+        fallback();
       },
       lastOutcome === "desktop" ? WAIT_AFTER_DESKTOP_MS : WAIT_AFTER_BROWSER_MS,
     );
 
     return () => {
       window.clearTimeout(timer);
-      window.removeEventListener("blur", markOpened);
+      window.removeEventListener("blur", leave);
+      window.removeEventListener("focus", arrive);
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [appHref, workspaceHref, wrongAccount, asking, openIn]);
+
+  // The close countdown. `window.close()` is only honoured for a tab a script opened, and a
+  // tab an assistant opened usually is not: when the tab is still here after the call, the
+  // browser refused, and the page falls back to the plain "You can close this tab." message.
+  useEffect(() => {
+    if (closing === null) return;
+    const next =
+      closing > 0
+        ? window.setTimeout(() => setClosing(closing - 1), 1000)
+        : window.setTimeout(() => setClosing(null), CLOSE_REFUSED_AFTER_MS);
+    if (closing === 0) window.close();
+    return () => window.clearTimeout(next);
+  }, [closing]);
 
   const alwaysBrowser = () => {
     writeStorage(PREFERENCE_KEY, "browser");
@@ -171,7 +241,26 @@ export function OpenLauncher({
         </h1>
 
         {phase === "opened" ? (
-          <p className="text-sm text-muted-foreground">You can close this tab.</p>
+          <div className="space-y-2">
+            <p className="text-sm text-muted-foreground">You can close this tab.</p>
+            {closing !== null ? (
+              <div className="space-y-2">
+                {/* The live region holds fixed words; the number is visual only, so a screen
+                    reader hears this once, not every second. */}
+                <p role="status" className="text-sm text-muted-foreground">
+                  This tab will close itself{" "}
+                  <span aria-hidden="true">{closing > 0 ? `in ${closing}s` : "now"}</span>.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setClosing(null)}
+                  className="rounded-md border border-border px-3 py-1.5 text-sm"
+                >
+                  Keep this tab open
+                </button>
+              </div>
+            ) : null}
+          </div>
         ) : asking ? (
           <p className="text-sm text-muted-foreground">
             You chose to be asked each time. You can change this in Settings → Links &amp; Desktop.
