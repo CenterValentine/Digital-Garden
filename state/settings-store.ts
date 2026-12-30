@@ -236,7 +236,13 @@ export const useSettingsStore = create<SettingsStore>()(
 
       setAISettings: async (ai) => {
         set((state) => ({
-          ai: { ...state.ai, ...ai },
+          ai: {
+            ...state.ai,
+            ...ai,
+            // `ai.scribe` holds keys written separately (the ledger by the
+            // server, models and permission here); a patch to one keeps the rest.
+            ...(ai?.scribe ? { scribe: { ...state.ai?.scribe, ...ai.scribe } } : {}),
+          },
           hasPendingChanges: true,
         }));
         // Scoped: send ONLY the delta. A whole-snapshot here let any stale

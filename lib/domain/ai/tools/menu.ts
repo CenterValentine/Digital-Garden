@@ -38,6 +38,7 @@ export type ToolFamily =
   | "workspaces"
   | "organizing"
   | "themes"
+  | "garden"
   | "media"
   | "dialog";
 
@@ -240,6 +241,7 @@ const FAMILY_ORDER: readonly ToolFamily[] = [
   "databases",
   "reading",
   "writing",
+  "garden",
   "web",
   "browser",
   "editor",
@@ -257,6 +259,7 @@ const FAMILY_ORDER: readonly ToolFamily[] = [
 const FAMILY_LABELS: Readonly<Record<ToolFamily, string>> = {
   reading: "Reading",
   writing: "Writing",
+  garden: "The rest of the garden",
   databases: "Databases",
   web: "Web",
   browser: "The user's browser",
@@ -283,6 +286,9 @@ const FAMILY_LABELS: Readonly<Record<ToolFamily, string>> = {
  * absence used to keep a run on task, and discoverability gives that up, so
  * what the model reads first has to earn its place.
  */
+/** Menu lines for tools that aren't the app's own (Scribe's MCP tools), written per turn. */
+export type ExtraMenu = Readonly<Record<string, ToolMenuEntry>>;
+
 export function buildToolMenu(input: {
   /** Every tool registered this turn. */
   registered: Iterable<string>;
@@ -290,9 +296,11 @@ export function buildToolMenu(input: {
   advertised: ReadonlySet<string>;
   /** Families to hoist to the top, in order. */
   leadWith?: readonly ToolFamily[];
+  extra?: ExtraMenu;
 }): string | null {
+  const entry = (id: string) => TOOL_MENU[id] ?? input.extra?.[id];
   const summonable = [...input.registered].filter(
-    (id) => !input.advertised.has(id) && TOOL_MENU[id],
+    (id) => !input.advertised.has(id) && entry(id),
   );
   if (summonable.length === 0) return null;
 
@@ -304,11 +312,11 @@ export function buildToolMenu(input: {
 
   const lines: string[] = [];
   for (const family of order) {
-    const inFamily = summonable.filter((id) => TOOL_MENU[id].family === family);
+    const inFamily = summonable.filter((id) => entry(id)?.family === family);
     if (inFamily.length === 0) continue;
     lines.push(`${FAMILY_LABELS[family]}:`);
     for (const id of inFamily) {
-      lines.push(`  ${id} — ${TOOL_MENU[id].selectWhen}`);
+      lines.push(`  ${id} — ${entry(id)?.selectWhen}`);
     }
   }
 
@@ -409,19 +417,21 @@ export function activationsFromHistory(
 export function resolveSummonNames(
   names: readonly string[] | string,
   registered: ReadonlySet<string>,
+  extra?: ExtraMenu,
 ): { activate: string[]; unknown: string[] } {
+  const entry = (id: string) => TOOL_MENU[id] ?? extra?.[id];
   const activate = new Set<string>();
   const unknown: string[] = [];
 
   for (const raw of flattenSummonNames(names)) {
     const name = raw.trim();
-    if (registered.has(name) && TOOL_MENU[name]) {
+    if (registered.has(name) && entry(name)) {
       activate.add(name);
       continue;
     }
     const family = name.toLowerCase() as ToolFamily;
     const inFamily = [...registered].filter(
-      (id) => TOOL_MENU[id]?.family === family,
+      (id) => entry(id)?.family === family,
     );
     if (inFamily.length > 0) {
       for (const id of inFamily) activate.add(id);

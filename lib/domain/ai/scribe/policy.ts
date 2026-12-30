@@ -1,10 +1,10 @@
 /**
- * Scribe tool policy (SCRIBE-PLAN P3, P11) — which tools a Scribe turn gets.
+ * Scribe tool policy (SCRIBE-PLAN P3, D14) — which of the APP's tools a Scribe
+ * turn gets. The garden's MCP tools are added beside these (mcp-bridge.ts), and
+ * what each may do without asking is in tool-risk.ts.
  *
- * Scribe locates, lands small additions, and delegates everything bigger.
- * The allowlist is the harness-side half of "no dirty work": editor tools,
- * iteration/research runs, workflow tools, and `create_folder` /
- * `create_note` are never attached, so the model cannot pick them.
+ * Left off: editor tools, iteration/research runs and workflow tools, which
+ * belong to the chat a long piece of work is handed to.
  *
  * Client-safe (no Prisma): the settings UI may show it one day.
  */

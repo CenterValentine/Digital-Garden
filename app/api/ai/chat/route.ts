@@ -45,6 +45,8 @@ import {
   buildToolMenu,
   type ToolFamily,
 } from "@/lib/domain/ai/tools/menu";
+import type { ExtraMenu } from "@/lib/domain/ai/tools/menu";
+import { SCRIBE_ALWAYS_LOADED } from "@/lib/domain/ai/scribe/tool-risk";
 import {
   SUMMON_TOOL_ID,
   createSummonTool,
@@ -1849,9 +1851,39 @@ export async function POST(request: Request) {
       // Scribe (SCRIBE-PLAN P3, D10): the allowlist is the harness half of
       // "no dirty work" — editor, iteration, workflow, create_folder and
       // create_note are never attached, so the model cannot pick them.
-      const tools = isScribeTurn
-        ? (applyScribeToolPolicy(toolsAfterConfig) as typeof toolsAfterConfig)
-        : toolsAfterConfig;
+      // Scribe also gets the garden's MCP tools, and every tool it has passes
+      // one gate (lib/domain/ai/scribe/guard.ts). Imported here so other chats
+      // don't load the MCP server.
+      let tools = toolsAfterConfig;
+      /** The guarded Scribe tools; nothing else may join them (see below). */
+      let scribeGuarded: Set<string> | null = null;
+      /** Scribe's MCP tools: which are loaded up front, and menu lines for the rest. */
+      let scribeAlwaysLoaded: readonly string[] = [];
+      let scribeExtraMenu: ExtraMenu | undefined;
+      if (isScribeTurn && conversationIdForAssoc && toolCtx.addresses) {
+        const [{ scribeMcpTools, scribeMenuLines }, { guardScribeTools }, { scribeApprovalStore }] = await Promise.all([
+          import("@/lib/domain/ai/scribe/mcp-bridge"),
+          import("@/lib/domain/ai/scribe/guard"),
+          import("@/lib/domain/ai/scribe/approval-store"),
+        ]);
+        const bridged = await scribeMcpTools({ userId: session.user.id, origin: new URL(request.url).origin });
+        tools = guardScribeTools(
+          { ...applyScribeToolPolicy(toolsAfterConfig), ...bridged },
+          {
+            // Read from the database, never from the request body.
+            allowChanges: (aiSettings as { scribe?: { allowChanges?: boolean } }).scribe?.allowChanges === true,
+            addresses: toolCtx.addresses,
+            store: scribeApprovalStore(session.user.id, conversationIdForAssoc, new URL(request.url).origin),
+          },
+        ) as typeof toolsAfterConfig;
+        scribeGuarded = new Set(Object.keys(tools));
+        scribeAlwaysLoaded = SCRIBE_ALWAYS_LOADED;
+        scribeExtraMenu = scribeMenuLines(bridged);
+      } else if (isScribeTurn) {
+        // No session to tie approvals to: no tools at all.
+        tools = {} as typeof toolsAfterConfig;
+        scribeGuarded = new Set();
+      }
       // read_content points at an image's text only when something can read it
       // this turn — registered (a browser asked for it) AND not switched off.
       toolCtx.imageTextReadable = READ_IMAGE_TEXT in tools;
@@ -1900,6 +1932,7 @@ export async function POST(request: Request) {
       for (const mode of modes) {
         for (const id of MODE_TOOL_IDS[mode] ?? []) offered.add(id);
       }
+      for (const id of scribeAlwaysLoaded) offered.add(id);
       for (const id of Object.keys(tools)) {
         if (!offered.has(id)) advertised.delete(id);
       }
@@ -2019,6 +2052,16 @@ export async function POST(request: Request) {
           return original(input, options);
         };
       }
+      // Fails closed: on a Scribe turn, a tool added to this object after the
+      // gate was applied is dropped unless it can't act (web search).
+      if (scribeGuarded) {
+        for (const name of Object.keys(tools)) {
+          if (!scribeGuarded.has(name) && name !== "search_web") {
+            delete (tools as Record<string, unknown>)[name];
+            advertised.delete(name);
+          }
+        }
+      }
       const registered = new Set(Object.keys(tools));
       (tools as Record<string, unknown>)[SUMMON_TOOL_ID] = createSummonTool({
         registered,
@@ -2026,6 +2069,7 @@ export async function POST(request: Request) {
         isAdvertised,
         schemaTokensFor: (id) =>
           estimateToolSchemaTokens((tools as Record<string, unknown>)[id]),
+        extra: scribeExtraMenu,
       });
       // Core by construction: a menu the model cannot act on is worse than no
       // menu, so the one tool that acts on it is never itself summonable.
@@ -2148,6 +2192,7 @@ export async function POST(request: Request) {
         registered,
         advertised,
         leadWith,
+        extra: scribeExtraMenu,
       });
 
       // Resolve attachments for the model: keep file parts the active

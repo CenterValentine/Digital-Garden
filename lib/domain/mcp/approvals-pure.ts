@@ -28,8 +28,11 @@ export const MAX_LINE_CHARS = 100;
 export const MAX_LINES = 10;
 export const MAX_CLIENT_CHARS = 60;
 
-/** What can be approved: deleting rows the user wrote, and moving their items to the trash. */
-export const APPROVAL_KINDS = ["delete-rows", "trash-items"] as const;
+/**
+ * What can be approved: deleting rows the user wrote, moving their items to the
+ * trash, and one exact tool call Scribe asked about (lib/domain/ai/scribe/guard.ts).
+ */
+export const APPROVAL_KINDS = ["delete-rows", "trash-items", "scribe-action"] as const;
 export type ApprovalKind = (typeof APPROVAL_KINDS)[number];
 
 export type ApprovalState = "pending" | "approved" | "declined";
@@ -201,6 +204,7 @@ export const DECISION_REFUSAL_COPY: Record<DecisionRefusal, string> = {
 export const APPROVAL_KIND_COPY: Record<ApprovalKind, { things: string; undo: string }> = {
   "delete-rows": { things: "rows", undo: "Deleted rows go to the trash, and Undo in the grid restores them." },
   "trash-items": { things: "items", undo: "The trash keeps them for 30 days, and you can restore them from there." },
+  "scribe-action": { things: "items", undo: "Nothing happens unless you approve. An approval covers this one run." },
 };
 
 /** The sentence an agent reads while it waits, with the link the user must open. */

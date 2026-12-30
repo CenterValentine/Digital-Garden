@@ -139,6 +139,7 @@ export const MIGRATED_REGIONS: readonly string[] = [
   // Scribe
   "components/content/ai/scribe/ScribeActionChip.tsx",
   "components/content/ai/scribe/ScribeApproval.tsx",
+  "components/content/ai/scribe/ScribeConsent.tsx",
   "components/content/ai/scribe/ScribeFlourish.tsx",
   "components/content/ai/scribe/ScribeLedger.tsx",
   "components/content/ai/scribe/ScribeIcon.tsx",
@@ -148,5 +149,6 @@ export const MIGRATED_REGIONS: readonly string[] = [
   "components/content/ai/scribe/ScribeSheet.tsx",
   "components/content/ai/scribe/SegmentedChoice.tsx",
   "components/content/ai/scribe/scribe-classes.ts",
+  "components/settings/ScribeChangesSection.tsx",
   "components/settings/ScribeModelsSection.tsx",
 ];

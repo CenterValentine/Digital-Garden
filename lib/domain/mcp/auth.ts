@@ -23,6 +23,12 @@ export interface McpPrincipal {
    * name the host the client actually talks to — prod, a preview, localhost.
    */
   origin: string;
+  /**
+   * Set ONLY by Scribe's in-process bridge, for the one call the person just
+   * approved on its card, so the trash and row-delete tools don't ask twice.
+   * A token request can't set it: `verifyMcpBearer` builds the principal.
+   */
+  approvedByHost?: boolean;
 }
 
 /** `withMcpAuth`'s verifier: undefined = 401 with the RFC 9728 challenge. */

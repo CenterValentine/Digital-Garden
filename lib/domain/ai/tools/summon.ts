@@ -18,7 +18,7 @@
  */
 import { tool } from "ai";
 import { z } from "zod/v4";
-import { flattenSummonNames, resolveSummonNames } from "./menu";
+import { flattenSummonNames, resolveSummonNames, type ExtraMenu } from "./menu";
 
 export const SUMMON_TOOL_ID = "summon";
 
@@ -67,6 +67,8 @@ export function createSummonTool(input: {
   isAdvertised: (id: string) => boolean;
   /** Schema size per tool id, so the result can price the summon per step. */
   schemaTokensFor?: (id: string) => number;
+  /** Menu entries for tools outside the static menu. */
+  extra?: ExtraMenu;
 }) {
   return tool({
     description:
@@ -89,7 +91,7 @@ export function createSummonTool(input: {
         return "Nothing summoned — name at least one tool id or family from the menu.";
       }
 
-      const { activate, unknown } = resolveSummonNames(requested, input.registered);
+      const { activate, unknown } = resolveSummonNames(requested, input.registered, input.extra);
 
       const already = activate.filter(input.isAdvertised);
       const fresh = activate.filter((id) => !input.isAdvertised(id));

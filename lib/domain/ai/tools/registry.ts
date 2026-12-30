@@ -2255,6 +2255,7 @@ export function createBaseTools(ctx: ToolExecuteContext) {
             purpose:
               purpose ?? "the information most relevant to the user's current request",
             title: c.title,
+            writer: ctx.summaryWriter,
           });
           if (extract) {
             contentForContext = extract;

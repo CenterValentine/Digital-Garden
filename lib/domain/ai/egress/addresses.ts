@@ -14,6 +14,8 @@
  * renderer all use it.
  */
 
+import { DG_BLOCK_PREFIX } from "@/lib/domain/content/markdown-fences";
+
 /** A base that resolves relative addresses and can never be a real host. */
 const APP_BASE = "https://app.invalid";
 
@@ -143,3 +145,100 @@ export function createAddressBook(messages: readonly unknown[]): AddressBook {
 export const UNGIVEN_ADDRESS_REFUSAL =
   "Not opened: that address didn't come from the person or from a web search, so it can't be opened in their browser without asking. " +
   "Use read_page, which shows them the address first, or ask them to send it.";
+
+/**
+ * Anything in text that a browser or mail client could fetch from elsewhere.
+ * Looser than `addressesIn` on purpose: it runs over what a model is about to
+ * WRITE, where a form nobody would type (`//host`, an entity for the colon, a
+ * backslash, a block fence that carries its content as base64) still loads when
+ * the note or message is opened.
+ */
+function fetchableIn(text: string): string[] {
+  const found = new Set<string>();
+  for (const source of [text, ...blockFencePayloads(text)]) {
+    const decoded = source
+      // Entities a markdown or HTML parser would turn back into URL characters.
+      .replace(/&#x([0-9a-f]+);?/gi, (_, hex) => fromCode(parseInt(hex, 16)))
+      .replace(/&#(\d+);?/g, (_, dec) => fromCode(parseInt(dec, 10)))
+      .replace(/&colon;/gi, ":")
+      .replace(/&sol;/gi, "/")
+      .replace(/&period;/gi, ".")
+      .replace(/&bsol;/gi, "\\")
+      .replace(/&(tab|newline);/gi, "\t");
+    // "\" escapes a character for a markdown parser and is a "/" to a browser.
+    scan(decoded.replace(/\\([!-/:-@[-`{-~])/g, "$1"), found);
+    scan(decoded.replace(/\\/g, "/"), found);
+  }
+  return [...found];
+}
+
+function scan(text: string, found: Set<string>): void {
+  // Browsers drop tabs and newlines inside an address.
+  const plain = text.replace(/[\t\r\n]+(?=[^\s])/g, (run, offset: number, all: string) =>
+    /(h|ht|htt|http|https|https?:\/?)$/i.test(all.slice(Math.max(0, offset - 7), offset)) ? "" : run,
+  );
+  for (const address of addressesIn(plain)) found.add(address);
+  // "http:host" and "http:/host" are absolute to a browser too.
+  for (const address of plain.match(/\bhttps?:(?!\/\/)[^\s<>"'`)\]]+/gi) ?? []) found.add(address);
+  // Protocol-relative: "//host…" where an address would sit. The host needs no
+  // dot: "//2130706433" and "//[::1]" are servers too.
+  for (const match of plain.matchAll(/(?:^|[\s("'=<[{,])(\/\/(?:\[[0-9a-f:.]+\]|[^\s/?#"'<>()[\]{}`\\]+)[^\s<>"'`)\]]*)/gi)) {
+    found.add(`https:${match[1]}`);
+  }
+}
+
+/**
+ * The text inside every ```dg-block fence (lib/domain/content/markdown-fences.ts),
+ * decoded as leniently as the writer decodes it, with JSON's own escapes undone.
+ */
+function blockFencePayloads(text: string): string[] {
+  const out: string[] = [];
+  const [, ...segments] = text.split(DG_BLOCK_PREFIX);
+  for (const segment of segments) {
+    const body = segment.split(/```|~~~/)[0];
+    const payload = body.slice(body.indexOf(":") + 1).replace(/[^A-Za-z0-9+/_=-]/g, "");
+    if (!payload) continue;
+    try {
+      out.push(
+        base64ToText(payload)
+          .replace(/\\u([0-9a-f]{4})/gi, (_, hex) => fromCode(parseInt(hex, 16)))
+          .replace(/\\\//g, "/"),
+      );
+    } catch {
+      // Not decodable here is not decodable by the writer either.
+    }
+  }
+  return out;
+}
+
+function base64ToText(payload: string): string {
+  if (typeof Buffer !== "undefined") return Buffer.from(payload, "base64").toString("utf8");
+  const binary = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
+  return new TextDecoder().decode(Uint8Array.from(binary, (c) => c.charCodeAt(0)));
+}
+
+function fromCode(code: number): string {
+  return code > 0 && code < 0x110000 ? String.fromCodePoint(code) : "";
+}
+
+/**
+ * The web addresses in a tool's arguments that nobody gave. Walks every string,
+ * so it doesn't matter whether the address sits in markdown, a block's
+ * attributes or a row's cell.
+ */
+export function ungivenAddresses(value: unknown, book: AddressBook | undefined): string[] {
+  const out = new Set<string>();
+  const visit = (v: unknown, depth: number) => {
+    if (typeof v === "string") {
+      for (const address of fetchableIn(v)) {
+        if (!book?.has(address)) out.add(address);
+      }
+    } else if (v && typeof v === "object") {
+      // Too deep to read is not the same as clean.
+      if (depth > 24) out.add("(nested too deeply to check)");
+      else for (const child of Object.values(v as Record<string, unknown>)) visit(child, depth + 1);
+    }
+  };
+  visit(value, 0);
+  return [...out];
+}

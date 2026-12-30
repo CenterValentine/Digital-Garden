@@ -1676,6 +1676,8 @@ export const ChatMessage = memo(function ChatMessage({
                   standingReads={standingReads}
                   charterAttached={charterAttached}
                   ledger={ledger}
+                  toolCallId={toolPart.toolCallId}
+                  conversationId={conversationId}
                   approvalId={toolPart.approvalId}
                   onRespond={
                     approvalActionable ? onToolApprovalResponse : undefined
@@ -4278,6 +4280,8 @@ function ToolApprovalCard({
   charterAttached,
   standingReads = [],
   ledger = false,
+  toolCallId,
+  conversationId,
 }: {
   toolName: string;
   args: unknown;
@@ -4292,8 +4296,13 @@ function ToolApprovalCard({
   /** Stale pause (message superseded) — render status, not buttons. */
   expired?: boolean;
   charterAttached?: boolean;
-  /** Scribe's ledger page asks in words instead of showing a boxed card. */
+  /**
+   * Scribe's ledger page asks in words instead of showing a boxed card, and
+   * draws that card from the server's record of the call.
+   */
   ledger?: boolean;
+  toolCallId?: string;
+  conversationId?: string | null;
 }) {
   const [responded, setResponded] = useState<"approved" | "rejected" | null>(
     null,
@@ -4306,12 +4315,11 @@ function ToolApprovalCard({
     setResponded(approved ? "approved" : "rejected");
   };
 
-  if (ledger) {
+  if (ledger && conversationId && toolCallId) {
     return (
       <ScribeApproval
-        toolName={toolName}
-        args={args}
-        details={<ApprovalPreview toolName={toolName} args={args} />}
+        conversationId={conversationId}
+        toolCallId={toolCallId}
         expired={expired}
         responded={responded}
         canRespond={Boolean(onRespond)}

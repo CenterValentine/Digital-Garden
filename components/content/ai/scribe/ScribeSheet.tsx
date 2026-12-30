@@ -28,6 +28,7 @@ import { ScribeIcon } from "./ScribeIcon";
 import styles from "./scribe.module.css";
 import { cn } from "@/lib/core/utils";
 import { ChatPanel } from "@/components/content/ai/ChatPanel";
+import { ScribeConsent } from "./ScribeConsent";
 import {
   SCRIBE_SESSION_IDLE_MS,
   useScribeStore,
@@ -393,37 +394,40 @@ export function ScribeSheet() {
             />
           </div>
           <div className={cn("min-w-0 flex-1 flex-col md:flex", railOpen ? "hidden" : "flex")}>
-            {/* Wait for the list so a Deep session isn't sent as Standard. */}
-            {connections === null && !connectionsFailed ? (
-              <ScribeNotice text="Loading…" />
-            ) : activeSessionId ? (
-              <ChatPanel
-                key={activeSessionId}
-                conversationId={activeSessionId}
-                surface="scribe"
-                onDeleteConversation={handleDeleteFromPanel}
-                onTitleChanged={() => bumpSessions()}
-              />
-            ) : (
-              <ScribeNotice
-                text={
-                  creating
-                    ? "Starting a session…"
-                    : sessionFailed
-                      ? "Couldn't open your sessions. Check your connection, or start a new one."
-                      : "No session yet."
-                }
-              >
-                <button
-                  type="button"
-                  onClick={() => void startNewSession(null)}
-                  disabled={creating}
-                  className={PRIMARY_BUTTON}
+            <ScribeConsent />
+            <div className="min-h-0 flex-1">
+              {/* Wait for the list so a Deep session isn't sent as Standard. */}
+              {connections === null && !connectionsFailed ? (
+                <ScribeNotice text="Loading…" />
+              ) : activeSessionId ? (
+                <ChatPanel
+                  key={activeSessionId}
+                  conversationId={activeSessionId}
+                  surface="scribe"
+                  onDeleteConversation={handleDeleteFromPanel}
+                  onTitleChanged={() => bumpSessions()}
+                />
+              ) : (
+                <ScribeNotice
+                  text={
+                    creating
+                      ? "Starting a session…"
+                      : sessionFailed
+                        ? "Couldn't open your sessions. Check your connection, or start a new one."
+                        : "No session yet."
+                  }
                 >
-                  New session
-                </button>
-              </ScribeNotice>
-            )}
+                  <button
+                    type="button"
+                    onClick={() => void startNewSession(null)}
+                    disabled={creating}
+                    className={PRIMARY_BUTTON}
+                  >
+                    New session
+                  </button>
+                </ScribeNotice>
+              )}
+            </div>
           </div>
         </div>
       </div>

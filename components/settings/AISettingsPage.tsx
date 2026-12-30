@@ -35,6 +35,7 @@ import { Wrench } from "lucide-react";
 import AIConnectionsPage from "@/components/settings/AIConnectionsPage";
 import { SearchConnectionsCard } from "@/components/settings/SearchConnectionsCard";
 import AIFeatureRoutingPage from "@/components/settings/AIFeatureRoutingPage";
+import { ScribeChangesSection } from "@/components/settings/ScribeChangesSection";
 import { ScribeModelsSection } from "@/components/settings/ScribeModelsSection";
 import {
   Tabs,
@@ -225,6 +226,7 @@ export default function AISettingsPage() {
 
       {/* Scribe's rung ↔ model assignments (SCRIBE-PLAN P6). Lives beside
           Feature Routing because it is routing — per rung, not per feature. */}
+      <ScribeChangesSection />
       <ScribeModelsSection />
 
       <section className="space-y-1">

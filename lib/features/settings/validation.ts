@@ -271,6 +271,9 @@ const aiSettingsSchema = z
         // that rung's default), plus an exclusion list. A model named here
         // leaves the automatic catalog bucketing; unnamed models still
         // classify automatically. Edited at Settings → AI → Scribe models.
+        // The person's one yes to adding, editing, moving and renaming without
+        // a card (lib/domain/ai/scribe/tool-risk.ts). Unset = not asked yet.
+        allowChanges: z.boolean().optional(),
         rungModels: z
           .object({
             quick: z.array(z.string().max(160)).max(24).optional(),

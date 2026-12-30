@@ -24,6 +24,7 @@ import {
   SCRIBE_LEDGER_CAP,
 } from "../lib/domain/ai/scribe/ledger";
 import { SCRIBE_TOOL_ALLOWLIST, applyScribeToolPolicy } from "../lib/domain/ai/scribe/policy";
+import { SCRIBE_ALWAYS_LOADED, SCRIBE_TOOL_RISK } from "../lib/domain/ai/scribe/tool-risk";
 import { scribeSection } from "../lib/domain/ai/scribe/prompt";
 import { parseScribeAction } from "../lib/domain/ai/scribe/receipts";
 import {
@@ -104,7 +105,8 @@ const section = scribeSection({ ledgerText: "Ledger: empty", launchedFrom: { con
 for (const m of section.matchAll(/`([a-z_]+)`/g)) {
   const name = m[1];
   if (!name.includes("_")) continue;
-  ok(classified.has(name), `prompt names a real tool: ${name}`);
+  // `garden_*` are MCP tools; scribe:guard:check proves each label is a real one.
+  ok(classified.has(name) || name in SCRIBE_TOOL_RISK, `prompt names a real tool: ${name}`);
 }
 ok(section.includes("@[Recipes](x)"), "launchedFrom renders as a link");
 ok(section.includes("ONLY when the user explicitly asks"), "reorganize-on-request rule present");
@@ -135,7 +137,7 @@ for (const id of scribeMode) {
 for (const m of section.matchAll(/`([a-z_]+)`/g)) {
   const name = m[1];
   if (!name.includes("_")) continue;
-  ok(scribeMode.has(name), `prompt-named tool is advertised on a Scribe turn: ${name}`);
+  ok(scribeMode.has(name) || SCRIBE_ALWAYS_LOADED.includes(name), `prompt-named tool is advertised on a Scribe turn: ${name}`);
 }
 
 // ── included levels: Thinketh's key, never Deep ─────────────────────────
