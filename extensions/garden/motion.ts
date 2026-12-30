@@ -28,6 +28,8 @@ export interface GardenOpening {
   /** How the rise is paced; RISE_EASE when left out. */
   riseEase?: string;
   concealMs: number;
+  /** A curved lead, like the path of an orbit, in place of the straight line. */
+  arc?: boolean;
   /** Warm light trailing above the line. */
   glow?: boolean;
   /** The screen's shadow on the notes below it. */
@@ -105,23 +107,48 @@ function paced(points: Pace, samples = 72): string {
   return `linear(${Array.from({ length: samples + 1 }, (_, i) => Number(at(i / samples).toFixed(4))).join(", ")})`;
 }
 
+const ALIVE: GardenOpening = {
+  id: "alive",
+  label: "Alive",
+  feel: "Stirs, surges, catches its breath, surges again and eases home, trailing warm light.",
+  chargeMs: 450,
+  dropMs: 2200,
+  dropEase: paced(ALIVE_DROP),
+  revealDelayMs: 900,
+  revealMs: 1700,
+  settleMs: 1400,
+  riseMs: 1250,
+  riseEase: paced(ALIVE_RISE),
+  concealMs: 750,
+  glow: true,
+  shadow: true,
+  flare: true,
+};
+
+const SCREEN: GardenOpening = {
+  id: "screen",
+  label: "Screen",
+  feel: "Weight. A projector screen that gathers speed, shades the notes and settles with a small lift.",
+  chargeMs: 250,
+  dropMs: 1500,
+  dropEase: weightedFall(),
+  revealDelayMs: 650,
+  revealMs: 1100,
+  settleMs: 900,
+  riseMs: 850,
+  concealMs: 500,
+  shadow: true,
+};
+
 export const GARDEN_OPENINGS: readonly GardenOpening[] = [
+  ALIVE,
   {
-    id: "alive",
-    label: "Alive",
-    feel: "Stirs, surges, catches its breath, surges again and eases home, trailing warm light.",
-    chargeMs: 450,
-    dropMs: 2200,
-    dropEase: paced(ALIVE_DROP),
-    revealDelayMs: 900,
-    revealMs: 1700,
-    settleMs: 1400,
-    riseMs: 1250,
-    riseEase: paced(ALIVE_RISE),
-    concealMs: 750,
+    ...SCREEN,
+    id: "orbit",
+    label: "Orbit",
+    feel: "Screen's weight behind a curved lead that swells down from the bar, a spark riding its orbit.",
+    arc: true,
     glow: true,
-    shadow: true,
-    flare: true,
   },
   {
     id: "dawn",
@@ -139,20 +166,7 @@ export const GARDEN_OPENINGS: readonly GardenOpening[] = [
     shadow: true,
     flare: true,
   },
-  {
-    id: "screen",
-    label: "Screen",
-    feel: "Weight. A projector screen that gathers speed, shades the notes and settles with a small lift.",
-    chargeMs: 250,
-    dropMs: 1500,
-    dropEase: weightedFall(),
-    revealDelayMs: 650,
-    revealMs: 1100,
-    settleMs: 900,
-    riseMs: 850,
-    concealMs: 500,
-    shadow: true,
-  },
+  SCREEN,
   {
     id: "sharp",
     label: "Sharp",
@@ -196,6 +210,18 @@ export const GLINT_MS = 1700;
 export const REVEAL_EASE = "cubic-bezier(0.33, 0, 0.2, 1)";
 export const RISE_EASE = "cubic-bezier(0.6, 0, 0.2, 1)";
 export const SETTLE_EASE = "ease-in-out";
+
+/**
+ * The curved lead: an ellipse wider than the screen, so what shows is a gentle
+ * part of it. `sag` is how far the middle hangs below the two edges of the screen.
+ */
+const ARC_WIDTH = 1.5; // of the screen's width
+const ARC_RADIUS_DVH = 56;
+export const GARDEN_ARC = {
+  width: ARC_WIDTH,
+  radius: `${ARC_RADIUS_DVH}dvh`,
+  sag: `${(ARC_RADIUS_DVH * (1 - Math.sqrt(1 - 1 / ARC_WIDTH ** 2))).toFixed(2)}dvh`,
+} as const;
 
 /** The line's thickness; closed, this much of it rests against the bar. */
 export const LINE_PX = 2;

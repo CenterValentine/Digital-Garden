@@ -16,7 +16,7 @@ import { useWorkspaceStore } from "@/extensions/workplaces/state/workspace-store
 import { getSurfaceStyles } from "@/lib/design/system";
 import { DEFAULT_CONCEPT_ID, GARDEN_CONCEPTS, preloadGarden } from "../concepts";
 import type { GardenJournal, GardenJournalEntry } from "../journal";
-import { gardenOpening, LINE_PX, REVEAL_EASE, RISE_EASE, SETTLE_EASE } from "../motion";
+import { GARDEN_ARC, gardenOpening, LINE_PX, REVEAL_EASE, RISE_EASE, SETTLE_EASE } from "../motion";
 import { fetchGardenSnapshot } from "../snapshot";
 import { useGardenStore } from "../state/garden-store";
 import type { GardenHandle, GardenSnapshot } from "../types";
@@ -225,6 +225,19 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
       : `transform ${riseMs}ms ${riseEase}`;
   const up = `translateY(calc(-100% + ${LINE_PX}px))`;
   const down = `translateY(calc(100% - ${LINE_PX}px))`;
+  // A curved lead needs a window wider and taller than the screen. It comes to
+  // rest with the curve just below the screen, its two ends at the bottom corners.
+  const sag = opening.arc ? GARDEN_ARC.sag : "0px";
+  const span = opening.arc ? GARDEN_ARC.width : 1;
+  const sides = `${((1 - span) / 2) * 100}%`;
+  const window_ = { top: 0, left: sides, right: sides, bottom: `calc(-1 * ${sag})` };
+  const screenBox = {
+    top: 0,
+    left: `${((span - 1) / 2 / span) * 100}%`,
+    width: `${100 / span}%`,
+    height: `calc(100% - ${sag})`,
+  };
+  const corner = opening.arc ? `50% ${GARDEN_ARC.radius}` : undefined;
   const barTint = getSurfaceStyles("glass-0").background;
 
   return (
@@ -244,8 +257,14 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
       {/* A window that drops from the bar; the line below travels with its lower edge. */}
       <div
         data-garden-surface
-        className="absolute inset-0 overflow-hidden will-change-transform"
-        style={{ transform: open ? "translateY(0)" : up, transition: travel }}
+        className="absolute overflow-hidden will-change-transform"
+        style={{
+          ...window_,
+          borderBottomLeftRadius: corner,
+          borderBottomRightRadius: corner,
+          transform: open ? "translateY(0)" : up,
+          transition: travel,
+        }}
       >
         {/* Moves the opposite way by the same amount, so what's inside holds still
             and the window uncovers it. */}
@@ -271,8 +290,9 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
           />
           <div
             data-garden-content
-            className="absolute inset-x-0 top-0 bottom-px flex"
+            className="absolute flex pb-px"
             style={{
+              ...screenBox,
               opacity: shown ? 1 : 0,
               transition: shown ? `opacity ${revealMs}ms ${REVEAL_EASE}` : `opacity ${concealMs}ms ease-in`,
             }}
@@ -298,7 +318,14 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
           </div>
         </div>
       </div>
-      <GardenLine opening={opening} open={open} landed={landed} travel={travel} still={reducedMotion} />
+      <GardenLine
+        box={window_}
+        opening={opening}
+        open={open}
+        landed={landed}
+        travel={travel}
+        still={reducedMotion}
+      />
     </section>
   );
 }

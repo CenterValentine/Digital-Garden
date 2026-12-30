@@ -101,7 +101,7 @@ function OpeningPicker() {
           Replay
         </button>
       </div>
-      <div className="flex gap-1">
+      <div className="grid grid-cols-3 gap-1">
         {GARDEN_OPENINGS.map((o) => (
           <button
             key={o.id}
@@ -111,7 +111,7 @@ function OpeningPicker() {
               setOpening(o.id);
               replay();
             }}
-            className="flex-1 rounded-md border border-transparent px-1 py-1 text-xs aria-pressed:border-border"
+            className="rounded-md border border-transparent px-1 py-1 text-xs aria-pressed:border-border"
           >
             {o.label}
           </button>

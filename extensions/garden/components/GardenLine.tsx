@@ -5,8 +5,8 @@
  * on its own layer, so its light and shadow can spill past the screen.
  */
 
-import { useLayoutEffect, useRef } from "react";
-import { GLINT_MS, LINE_PX, type GardenOpening } from "../motion";
+import { useLayoutEffect, useRef, type CSSProperties } from "react";
+import { GARDEN_ARC, GLINT_MS, LINE_PX, type GardenOpening } from "../motion";
 import styles from "./GardenLine.module.css";
 
 /** The line lighting from its centre. */
@@ -28,7 +28,48 @@ const FLARE: Keyframe[] = [
   { transform: "scaleX(1.15)", opacity: 0 },
 ];
 
+/** A spark riding the lower half of the ellipse the orbit box holds. */
+function orbit(box: HTMLElement): Keyframe[] {
+  const a = box.offsetWidth / 2;
+  const b = box.offsetHeight;
+  // From just beyond one edge of the screen to just beyond the other.
+  const from = Math.acos(0.7);
+  const steps = 32;
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const u = i / steps;
+    const angle = from + (Math.PI - 2 * from) * u;
+    const x = a - a * Math.cos(angle);
+    const y = b * Math.sin(angle);
+    const lean = Math.atan2(b * Math.cos(angle), a * Math.sin(angle));
+    return {
+      offset: u,
+      opacity: Math.min(1, u / 0.12, (1 - u) / 0.15),
+      transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${lean.toFixed(3)}rad)`,
+    };
+  });
+}
+
+/** The curve itself: the lower half of an ellipse filling its box. */
+function Arc({ fade, className }: { fade: string; className: string }) {
+  return (
+    <svg className={className} viewBox="0 0 100 100" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id={fade} gradientUnits="userSpaceOnUse" x1="0" x2="100" y1="0" y2="0">
+          <stop offset="0.1" style={{ stopColor: "var(--brass)" }} stopOpacity="0" />
+          <stop offset="0.28" style={{ stopColor: "var(--brass)" }} stopOpacity="0.75" />
+          <stop offset="0.5" style={{ stopColor: "var(--core)" }} />
+          <stop offset="0.72" style={{ stopColor: "var(--brass)" }} stopOpacity="0.75" />
+          <stop offset="0.9" style={{ stopColor: "var(--brass)" }} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d="M0 0 A50 100 0 0 0 100 0" fill="none" stroke={`url(#${fade})`} strokeWidth="2" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
 interface GardenLineProps {
+  /** Where the screen's window sits, so the lead matches its edge exactly. */
+  box: CSSProperties;
   opening: GardenOpening;
   open: boolean;
   landed: boolean;
@@ -37,13 +78,15 @@ interface GardenLineProps {
   still: boolean;
 }
 
-export function GardenLine({ opening, open, landed, travel, still }: GardenLineProps) {
+export function GardenLine({ box, opening, open, landed, travel, still }: GardenLineProps) {
   const edgeRef = useRef<HTMLDivElement>(null);
   const auraRef = useRef<HTMLDivElement>(null);
   const sparksRef = useRef<HTMLDivElement>(null);
-  const lineRef = useRef<HTMLSpanElement>(null);
+  const lineRef = useRef<HTMLDivElement>(null);
   const glintRef = useRef<HTMLSpanElement>(null);
   const flareRef = useRef<HTMLSpanElement>(null);
+  const orbitRef = useRef<HTMLDivElement>(null);
+  const arc = opening.arc === true;
   const runs = useRef<Animation[]>([]);
   const fades = useRef<Animation[]>([]);
   // Once down, the light is below the screen where it can't be seen, so the way
@@ -63,10 +106,17 @@ export function GardenLine({ opening, open, landed, travel, still }: GardenLineP
       element ? [element.animate(frames, { fill: "both", ...timing })] : [];
     runs.current = [
       ...(chargeMs ? play(lineRef.current, IGNITE, { duration: chargeMs, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" }) : []),
-      ...play(glintRef.current, GLINT, { duration: GLINT_MS, easing: "cubic-bezier(0.45, 0, 0.25, 1)" }),
+      ...(arc && orbitRef.current
+        ? // Once the curve has come far enough into view, and before it leaves.
+          play(glintRef.current, orbit(orbitRef.current), {
+            duration: dropMs * 0.5,
+            delay: chargeMs + dropMs * 0.24,
+            easing: "cubic-bezier(0.4, 0.1, 0.5, 0.9)",
+          })
+        : play(glintRef.current, GLINT, { duration: GLINT_MS, easing: "cubic-bezier(0.45, 0, 0.25, 1)" })),
       ...play(flareRef.current, FLARE, { duration: 1100, delay: chargeMs + dropMs, easing: "ease-out" }),
     ];
-  }, [open, still, chargeMs, dropMs]);
+  }, [open, still, arc, chargeMs, dropMs]);
 
   // Nothing about the light switches on or off: each fade starts from whatever
   // strength it has at that moment, so turning back halfway never jumps.
@@ -110,18 +160,42 @@ export function GardenLine({ opening, open, landed, travel, still }: GardenLineP
     <div
       aria-hidden="true"
       data-garden-line
-      className="pointer-events-none absolute inset-0 will-change-transform"
-      style={{ transform: open ? "translateY(0)" : `translateY(calc(-100% + ${LINE_PX}px))`, transition: travel }}
+      className="pointer-events-none absolute will-change-transform"
+      style={{
+        ...box,
+        transform: open ? "translateY(0)" : `translateY(calc(-100% + ${LINE_PX}px))`,
+        transition: travel,
+      }}
     >
-      <div ref={edgeRef} className={styles.edge} data-landed={landed ? "" : undefined}>
+      <div
+        ref={edgeRef}
+        className={styles.edge}
+        data-landed={landed ? "" : undefined}
+        style={{ "--arc": GARDEN_ARC.radius } as CSSProperties}
+      >
         <div ref={auraRef} className={styles.aura}>
-          {opening.glow && !still ? <span className={styles.glow} /> : null}
-          {opening.shadow ? <span className={styles.shadow} /> : null}
+          {opening.glow && !still ? <span className={arc ? styles.arcGlow : styles.glow} /> : null}
+          {opening.shadow ? <span className={arc ? styles.arcShadow : styles.shadow} /> : null}
         </div>
-        <span ref={lineRef} className={styles.line} />
+        <div ref={lineRef} className={arc ? styles.arcLine : styles.line}>
+          {arc ? (
+            <>
+              <Arc fade="garden-arc" className={styles.arcStroke} />
+              <Arc fade="garden-arc-echo" className={styles.arcEcho} />
+            </>
+          ) : null}
+        </div>
         <div ref={sparksRef} className={styles.sparks}>
           {opening.flare && !still ? <span ref={flareRef} className={styles.flare} /> : null}
-          {opening.glint !== false && !still ? <span ref={glintRef} className={styles.glint} /> : null}
+          {opening.glint !== false && !still ? (
+            arc ? (
+              <div ref={orbitRef} className={styles.orbit}>
+                <span ref={glintRef} className={styles.spark} />
+              </div>
+            ) : (
+              <span ref={glintRef} className={styles.glint} />
+            )
+          ) : null}
         </div>
       </div>
     </div>
