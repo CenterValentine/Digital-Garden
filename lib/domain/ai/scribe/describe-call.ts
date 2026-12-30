@@ -59,6 +59,28 @@ const TITLES: Record<string, string> = {
 };
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+/** The arguments people meet on a card, in words. Others keep their own name. */
+const FIELD_LABELS: Readonly<Record<string, string>> = {
+  id: "Item",
+  contentId: "Item",
+  contentIds: "Items",
+  noteId: "Note",
+  parentId: "In",
+  destinationFolderId: "To",
+  title: "Title",
+  content: "Text",
+  markdown: "Text",
+  mode: "How",
+  database: "Database",
+  databaseId: "Database",
+  rowId: "Row",
+  rows: "Rows",
+  values: "Values",
+  columns: "Columns",
+  url: "Address",
+  body: "Text",
+  prompt: "Request",
+};
 /** The model's account of why, which is not a fact about what will happen. */
 const MODEL_PROSE = new Set(["userRequest"]);
 /** Enough to judge a change by; a card is not a document viewer. */
@@ -111,7 +133,7 @@ export async function describeScribeCall(
     if (value === undefined || value === null || value === "" || MODEL_PROSE.has(field)) continue;
     const text = named(typeof value === "string" ? value : JSON.stringify(value));
     const shown = text.length > MAX_VALUE ? `${text.slice(0, MAX_VALUE)}… (${text.length - MAX_VALUE} more characters)` : text;
-    lines.push(`${field}: ${shown}`);
+    lines.push(`${FIELD_LABELS[field] ?? field}: ${shown}`);
   }
   if (lines.length > MAX_LINES) {
     const hidden = lines.length - MAX_LINES;

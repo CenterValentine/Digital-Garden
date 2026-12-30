@@ -2113,6 +2113,9 @@ export function useConversationEngine({
       // mechanical run has no reader for them, and each fetch is a separate
       // model invocation billed outside the chat turn.
       if (deriveActiveItemIteration(finalMessages)) return;
+      // An included Scribe level costs the user nothing, and this call would
+      // go to one of their connections.
+      if (isIncludedScribeRung(scribeRung)) return;
       // Dismissed once = quiet for the rest of this chat session.
       if (
         followUpsDismissedForRef.current.has(
@@ -2194,7 +2197,7 @@ export function useConversationEngine({
         /* soft-fail */
       }
     },
-    [providerId, modelId],
+    [providerId, modelId, scribeRung],
   );
 
   // Agentic Browsing Phase 1 — client-side per-run page budget. Non-null ONLY

@@ -217,6 +217,7 @@ ok(/writer \? null : await resolvePrimaryRoute\(userId, "studio-metadata"\)/.tes
 ok(source("lib/domain/ai-context/gate.ts").includes("writer: options.writer"), "the gate hands the writer on");
 ok(/isScribe\s*\?\s*\[\]/.test(source("app/api/conversations/[id]/auto-title/route.ts")), "a Scribe session's title never takes the user's title route");
 ok(source("lib/domain/ai/use-conversation-engine.ts").includes("if (isIncludedScribeRung(scribeRung)) return;"), "the composer doesn't pre-warm summaries on an included level");
+ok(/const fetchFollowUps = useCallback\([\s\S]{0,700}?isIncludedScribeRung\(scribeRung\)\) return;/.test(source("lib/domain/ai/use-conversation-engine.ts")), "no follow-up suggestions on the user's connection after an included turn");
 
 void (async () => {
   ok((await scribeSummaryWriter({})) === undefined, "no key means no writer, never a fallback");
