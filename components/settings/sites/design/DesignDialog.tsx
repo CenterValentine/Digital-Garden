@@ -7,11 +7,12 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { Copy, ExternalLink, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/client/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/client/ui/tabs";
 import { errorCls, fieldCls, helpCls, primaryBtn } from "@/extensions/publishing/components/form-styles";
+import { cn } from "@/lib/core/utils";
 import type { ThemeContent } from "@/lib/domain/publishing/themes/contract";
 import type { PageKind } from "@/lib/domain/publishing/themes/parts";
 import { useSettingsStore } from "@/state/settings-store";
@@ -52,6 +53,7 @@ export function DesignDialog({
   const [loads, setLoads] = useState(0);
   const [version, setVersion] = useState(0);
   const [device, setDevice] = useState<Device>("desktop");
+  const [tab, setTab] = useState("colors");
   const [mode, setMode] = useState<"light" | "dark">("light");
   /** Where the preview was last sent, and where it actually is now. */
   const [sent, setSent] = useState({ path: "", now: false, n: 0 });
@@ -171,7 +173,8 @@ export function DesignDialog({
 
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : close())}>
-      <DialogContent className="flex h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-none flex-col gap-0 overflow-hidden border-(--edge) surface-overlay p-0 text-ink sm:rounded-xl">
+      {/* Sits under the app's top bar, which stays above dialogs. */}
+      <DialogContent className="top-16 flex h-[calc(100dvh-5rem)] w-[calc(100vw-2rem)] translate-y-0 max-w-none flex-col gap-0 overflow-hidden border-(--edge) surface-overlay p-0 text-ink sm:rounded-xl">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-(--edge) py-2 pl-4 pr-12">
           <DialogTitle className="sr-only">Design your theme</DialogTitle>
           <DialogDescription className="sr-only">
@@ -183,7 +186,7 @@ export function DesignDialog({
               defaultValue={theme.name}
               aria-label="Theme name"
               maxLength={80}
-              className={`${fieldCls} w-56 py-1 font-medium`}
+              className={cn(fieldCls, "w-56 py-1 font-medium")}
               onBlur={(event) => {
                 const name = event.target.value.trim();
                 if (!name || name === theme.name) {
@@ -339,39 +342,42 @@ export function DesignDialog({
 
           <aside aria-label="Theme settings" className="flex min-h-0 flex-1 flex-col border-t border-(--edge) md:w-96 md:flex-none md:border-l md:border-t-0">
             {theme && content && targets ? (
-              <Tabs defaultValue="colors" className="flex min-h-0 flex-1 flex-col">
-                <TabsList className="m-2 flex h-auto justify-start gap-0.5 bg-transparent p-0">
+              <TabsPrimitive.Root value={tab} onValueChange={setTab} className="flex min-h-0 flex-1 flex-col">
+                <TabsPrimitive.List aria-label="What to change" className="m-2 flex gap-0.5">
                   {Object.entries(TABS).map(([id, label]) => (
-                    <TabsTrigger
+                    <TabsPrimitive.Trigger
                       key={id}
                       value={id}
-                      className="rounded-md px-2.5 py-1 text-xs text-ink-muted data-[state=active]:bg-primary-fill data-[state=active]:text-primary-foreground data-[state=active]:shadow-none"
+                      className={cn(
+                        "rounded-md px-2.5 py-1 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        tab === id ? "bg-primary-fill font-medium text-primary-foreground" : "text-ink-muted hover:text-ink",
+                      )}
                     >
                       {label}
-                    </TabsTrigger>
+                    </TabsPrimitive.Trigger>
                   ))}
-                </TabsList>
+                </TabsPrimitive.List>
                 <div key={loads} className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-                  <TabsContent value="colors" className="mt-1">
-                    <ColorsPanel startingTheme={theme.startingTheme} content={content} mode={mode} onMode={setMode} onChange={change} />
-                  </TabsContent>
-                  <TabsContent value="type" className="mt-1">
+                  <TabsPrimitive.Content value="colors" className="mt-1">
+                    <ColorsPanel startingTheme={theme.startingTheme} content={content} notes={theme.notes} mode={mode} onMode={setMode} onChange={change} />
+                  </TabsPrimitive.Content>
+                  <TabsPrimitive.Content value="type" className="mt-1">
                     <TypePanel content={content} onChange={change} />
-                  </TabsContent>
-                  <TabsContent value="layout" className="mt-1">
+                  </TabsPrimitive.Content>
+                  <TabsPrimitive.Content value="layout" className="mt-1">
                     <LayoutPanel content={content} siteParts={theme.siteParts} kinds={kinds} onChange={change} />
-                  </TabsContent>
-                  <TabsContent value="art" className="mt-1">
+                  </TabsPrimitive.Content>
+                  <TabsPrimitive.Content value="art" className="mt-1">
                     <ArtPanel tenantId={theme.tenantId} content={content} siteBrand={theme.siteBrand} images={images} onImages={setImages} onChange={change} />
-                  </TabsContent>
-                  <TabsContent value="links" className="mt-1">
+                  </TabsPrimitive.Content>
+                  <TabsPrimitive.Content value="links" className="mt-1">
                     <LinksPanel content={content} siteBrand={theme.siteBrand} targets={targets} onChange={change} />
-                  </TabsContent>
-                  <TabsContent value="code" className="mt-1">
+                  </TabsPrimitive.Content>
+                  <TabsPrimitive.Content value="code" className="mt-1">
                     <CodePanel content={content} onChange={change} />
-                  </TabsContent>
+                  </TabsPrimitive.Content>
                 </div>
-              </Tabs>
+              </TabsPrimitive.Root>
             ) : (
               <p className={`${helpCls} flex-1 p-4`}>Loading…</p>
             )}
@@ -385,7 +391,7 @@ export function DesignDialog({
                   <ul className="mt-1 max-h-32 space-y-1 overflow-y-auto">
                     {notes.map((note, i) => (
                       <li key={i} className={note.level === "removed" ? "text-ink-danger" : "text-ink-muted"}>
-                        <span className="font-medium">{note.part}:</span> {note.message}
+                        <span className="inline-block font-medium first-letter:uppercase">{note.part}:</span> {note.message}
                       </li>
                     ))}
                   </ul>

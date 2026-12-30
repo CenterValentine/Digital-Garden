@@ -3,8 +3,10 @@
 import { RotateCcw } from "lucide-react";
 import { fieldCls, helpCls } from "@/extensions/publishing/components/form-styles";
 import { COLOR_LABELS, type ColorKey, type ThemeContent } from "@/lib/domain/publishing/themes/contract";
+import type { ThemeNote } from "@/lib/domain/publishing/themes/resolve";
 import { STARTING_THEMES } from "@/lib/domain/publishing/themes/starting";
 import type { ThemeId } from "@/lib/domain/publishing/themes/types";
+import { cn } from "@/lib/core/utils";
 import { iconBtn, Segmented } from "./controls";
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -12,12 +14,15 @@ const HEX = /^#[0-9a-f]{6}$/i;
 export function ColorsPanel({
   startingTheme,
   content,
+  notes,
   mode,
   onMode,
   onChange,
 }: {
   startingTheme: ThemeId;
   content: ThemeContent;
+  /** Why a color was refused, or reads badly. */
+  notes: ThemeNote[];
   mode: "light" | "dark";
   onMode: (mode: "light" | "dark") => void;
   onChange: (next: ThemeContent) => void;
@@ -45,8 +50,11 @@ export function ColorsPanel({
       <ul className="space-y-1.5">
         {(Object.entries(COLOR_LABELS) as [ColorKey, string][]).map(([key, label]) => {
           const value = mine[key] ?? base[key];
+          const about = notes.filter(
+            (note) => note.part === `${mode} ${key}` || note.part === `${mode} ${label.toLowerCase()}`,
+          );
           return (
-            <li key={key} className="flex items-center gap-2">
+            <li key={key} className="flex flex-wrap items-center gap-2">
               <input
                 type="color"
                 aria-label={`${label}, ${mode}`}
@@ -61,7 +69,7 @@ export function ColorsPanel({
                 key={value}
                 defaultValue={value}
                 maxLength={64}
-                className={`${fieldCls} w-28 flex-none py-1 font-mono text-xs`}
+                className={cn(fieldCls, "w-28 flex-none py-1 font-mono text-xs")}
                 onBlur={(event) => {
                   const typed = event.target.value.trim();
                   if (typed && typed !== value && CSS.supports("color", typed)) set(key, typed);
@@ -81,6 +89,12 @@ export function ColorsPanel({
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden />
               </button>
+              {about.map((note) => (
+                <p key={note.message} role="alert" className={`w-full text-xs ${note.level === "removed" ? "text-ink-danger" : "text-ink-muted"}`}>
+                  {note.level === "removed" ? "Not used. " : ""}
+                  {note.message}
+                </p>
+              ))}
             </li>
           );
         })}
