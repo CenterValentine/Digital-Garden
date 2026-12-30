@@ -12301,6 +12301,30 @@
       "sampled"
      ]
     },
+    "main>radiogroup\"Look\">span::Tree Rings": {
+     "text": "Tree Rings",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>radiogroup\"Look\">span::Umber heartwood and tan sapwood, with a honey ac": {
+     "text": "Umber heartwood and tan sapwood, with a honey accent. One ri",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>radiogroup\"Look\">span::Warm near-black and cream. Light mode is paper a": {
      "text": "Warm near-black and cream. Light mode is paper and ink. Pick",
      "fg": "#6a6a7b",
@@ -19979,6 +20003,30 @@
      "lc": 104.7,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>radiogroup\"Look\">span::Tree Rings": {
+     "text": "Tree Rings",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>radiogroup\"Look\">span::Umber heartwood and tan sapwood, with a honey ac": {
+     "text": "Umber heartwood and tan sapwood, with a honey accent. One ri",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 14,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
@@ -37868,6 +37916,30 @@
      "lc": 104.7,
      "px": 14,
      "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>radiogroup\"Look\">span::Tree Rings": {
+     "text": "Tree Rings",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>radiogroup\"Look\">span::Umber heartwood and tan sapwood, with a honey ac": {
+     "text": "Umber heartwood and tan sapwood, with a honey accent. One ri",
+     "fg": "#6a6a7b",
+     "bg": "#ffffff",
+     "ratio": 5.3,
+     "lc": 76.4,
+     "px": 14,
+     "weight": 400,
      "flags": [
       "sampled"
      ]
