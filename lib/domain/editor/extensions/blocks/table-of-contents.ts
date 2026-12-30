@@ -122,11 +122,11 @@ function buildTocDom(
 
   const titleEl = document.createElement("span");
   titleEl.className = "block-toc-title";
-  titleEl.style.cssText = "font-size:12px;font-weight:600;color:#374151;text-transform:uppercase;letter-spacing:.05em";
+  titleEl.style.cssText = "font-size:12px;font-weight:600;color:var(--ink,#374151);text-transform:uppercase;letter-spacing:.05em";
   titleEl.textContent = title || "Contents";
 
   const chevron = document.createElement("span");
-  chevron.style.cssText = `font-size:0.75rem;color:rgba(0,0,0,0.4);transition:transform .2s ease;transform:rotate(${collapsed ? "-90deg" : "0deg"});flex-shrink:0;width:1.25rem;height:1.25rem;display:inline-flex;align-items:center;justify-content:center;border-radius:3px`;
+  chevron.style.cssText = `font-size:0.75rem;color:var(--ink-muted,rgba(0,0,0,0.4));transition:transform .2s ease;transform:rotate(${collapsed ? "-90deg" : "0deg"});flex-shrink:0;width:1.25rem;height:1.25rem;display:inline-flex;align-items:center;justify-content:center;border-radius:3px`;
   chevron.textContent = "▾";
 
   header.appendChild(titleEl);

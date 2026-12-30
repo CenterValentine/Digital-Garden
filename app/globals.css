@@ -696,12 +696,12 @@ nav[class*="fixed"] {
 .dg-fold-chevron {
   font-size: 0.8rem;
   line-height: 1;
-  color: rgba(0, 0, 0, 0.4);
+  color: rgba(0, 0, 0, 0.6);
   transition: transform 0.15s ease, color 0.15s ease;
 }
 
 .dark .dg-fold-chevron {
-  color: rgba(255, 255, 255, 0.4);
+  color: rgba(255, 255, 255, 0.6);
 }
 
 .dg-fold-gutter:hover .dg-fold-chevron {
@@ -3952,13 +3952,24 @@ mark {
   color: rgba(59, 130, 246, 0.7);
 }
 
+/* Editor-only, light mode. The shared 50% / 30% black above reads 3.9:1 and
+   2.1:1 on a cream page; published pages keep theirs (their own snapshot gate).
+   html:not(.dark) keeps these from out-ranking the dark rules below, and
+   :not(:hover) keeps the hover colors winning. */
+html:not(.dark) .ProseMirror .block-tab-btn:not(.block-tab-active):not(:hover) {
+  color: rgba(0, 0, 0, 0.65);
+}
+html:not(.dark) .ProseMirror .block-tab-add-btn:not(:hover) {
+  color: rgba(0, 0, 0, 0.6);
+}
+
 /* Tabs block — dark mode (beige tab text on slate, gold-tinted active). */
 .dark .ProseMirror .block-tabs-bar {
   border-bottom-color: rgba(229, 212, 176, 0.14);
 }
 
 .dark .ProseMirror .block-tab-btn {
-  color: rgba(229, 212, 176, 0.55);
+  color: rgba(229, 212, 176, 0.75);
 }
 
 .dark .ProseMirror .block-tab-btn:hover {
@@ -3991,7 +4002,7 @@ mark {
 }
 
 .dark .ProseMirror .block-tab-add-btn {
-  color: rgba(229, 212, 176, 0.4);
+  color: rgba(229, 212, 176, 0.75);
 }
 
 .dark .ProseMirror .block-tab-add-btn:hover {
