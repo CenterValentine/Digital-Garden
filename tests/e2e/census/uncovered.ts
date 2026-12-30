@@ -24,6 +24,7 @@ export const UNCOVERED_ROUTES: Record<string, string> = {
   "platform/terms": "Thinketh marketing (apex-host only, own stylesheet); THINKETH-REBRAND-PLAN",
   "u/[slug]": "Public profile page; published site is out of round 1",
   "u/[slug]/[...path]": "Public profile subpages; published site is out of round 1",
+  "preview/[token]/[[...path]]": "A published-site draft preview (needs a token); published site is out of round 1",
   "share/[id]": "Public share view; needs a share-link fixture",
   "shared/[id]": "Public shared view; needs a share-link fixture",
 

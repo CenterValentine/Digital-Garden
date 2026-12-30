@@ -187,7 +187,7 @@ for (const route of new Set(folders("app"))) {
   if (route === "u" || route.startsWith("[")) continue;
   expect(APP_ROUTES.has(route), `app/${route} is missing from APP_ROUTES, so it would get the published-page policy`);
 }
-for (const page of ["/", "/u/learn", "/u/learn/field-guide/soil", "/blog/post"]) {
+for (const page of ["/", "/u/learn", "/u/learn/field-guide/soil", "/blog/post", "/preview/abc/blog"]) {
   expect(isPublishedPage(page), `${page} would get no policy`);
 }
 const scripts = publishedPolicy("abc").split("; ").find((part) => part.startsWith("script-src"));

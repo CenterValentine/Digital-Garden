@@ -347,6 +347,7 @@ const FACTORY_FILES: Record<string, string> = {
   Paper: "lib/domain/ai/tools/paper-tools.ts",
   Workspace: "lib/domain/ai/tools/workspace-tools.ts",
   Organizing: "lib/domain/ai/tools/organizing-tools.ts",
+  SiteTheme: "lib/domain/ai/tools/theme-tools.ts",
 };
 
 const serverToolDefs = Object.values(FACTORY_FILES).flatMap((file) =>

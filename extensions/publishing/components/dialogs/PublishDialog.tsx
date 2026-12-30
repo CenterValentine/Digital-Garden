@@ -19,6 +19,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/core/utils";
+import { useContentDescriptionStore } from "@/state/content-description-store";
 import {
   absoluteAddress,
   checkReachable,
@@ -45,6 +46,7 @@ import {
 } from "../form-styles";
 import { LocationMap } from "../location/LocationMap";
 import { PathField } from "../location/PathField";
+import { ArticleDetailFields } from "./ArticleDetailFields";
 
 const CONTENT_TYPES = [
   { value: "blog_post", label: "Article" },
@@ -99,6 +101,12 @@ export function PublishDialog({
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState(contentTitle ?? "");
   const [payloadType, setPayloadType] = useState("blog_post");
+  // The note's description until the field is edited, emptying it included.
+  const [introTyped, setIntroTyped] = useState<string | null>(null);
+  const [tags, setTags] = useState<string[]>([]);
+  const loadDescription = useContentDescriptionStore((s) => s.load);
+  const description = useContentDescriptionStore((s) => s.byId[contentNodeId]?.value);
+  const introduction = introTyped ?? description ?? "";
   const [busy, setBusy] = useState<"draft" | "publish" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [live, setLive] = useState<{ itemId: string; url: string } | null>(null);
@@ -107,6 +115,10 @@ export function PublishDialog({
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    void loadDescription(contentNodeId);
+  }, [contentNodeId, loadDescription]);
 
   const opening: Placement | null = from?.sectionId
     ? { siteId: from.siteId, parentId: from.sectionId, add: [], end: null }
@@ -178,6 +190,8 @@ export function PublishDialog({
         payloadType,
         slug: plan.end,
         publicTitle: title.trim(),
+        publicTags: tags,
+        ...(payloadType === "blog_post" && { introduction }),
       });
       rememberSection(pathId);
 
@@ -348,6 +362,14 @@ export function PublishDialog({
                         ))}
                       </select>
                     </div>
+                    <ArticleDetailFields
+                      contentNodeId={contentNodeId}
+                      withIntroduction={payloadType === "blog_post"}
+                      introduction={introduction}
+                      onIntroduction={setIntroTyped}
+                      tags={tags}
+                      onTags={setTags}
+                    />
                   </div>
                 </div>
               </div>

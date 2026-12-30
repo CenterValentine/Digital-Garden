@@ -633,6 +633,9 @@ const isStub = (v: unknown, word: string): boolean =>
   // view_image (D14): the same — an earlier turn's image file folds by turn.
   const viewed = [user(), assistant([tool("view_image", { output: { ok: true, via: "file", imageUrl: "https://r2.example/f.png" } })]), user()];
   assert(perceptionFoldStates(viewed).get("1:0") === "folded-turn", "G9: an earlier turn's view_image result must fold even under 600 chars");
+  // A theme preview carries up to nine pictures: same rule.
+  const preview = [user(), assistant([tool("preview_site_theme", { output: { ok: true, text: "t", images: [{ url: "https://r2.example/p.jpg" }] } })]), user()];
+  assert(perceptionFoldStates(preview).get("1:0") === "folded-turn", "G9: an earlier turn's theme preview must fold even under 600 chars");
   // The size exemption is for image-bearing tools only: a short read_page stays.
   const shortRead = [user(), assistant([tool("read_page", { output: "short" })]), user()];
   assert(

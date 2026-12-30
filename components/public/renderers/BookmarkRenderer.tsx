@@ -1,6 +1,7 @@
 import type { Prisma } from "@/lib/database/generated/prisma";
 import { ExternalLink } from "lucide-react";
-import { WayBack, type ItemPlace } from "./WayBack";
+import { Breadcrumbs } from "../Breadcrumbs";
+import type { Crumb } from "@/lib/domain/publishing/site-nav";
 import { coverStyle } from "@/lib/domain/content/cover-image";
 
 type BookmarkItem = Prisma.PublicItemGetPayload<{
@@ -11,7 +12,7 @@ type BookmarkItem = Prisma.PublicItemGetPayload<{
   };
 }>;
 
-export function BookmarkRenderer({ item, place }: { item: BookmarkItem; place: ItemPlace }) {
+export function BookmarkRenderer({ item, crumbs }: { item: BookmarkItem; crumbs: Crumb[] }) {
   const payload = item.bookmarkPayload;
   if (!payload) return null;
 
@@ -26,31 +27,31 @@ export function BookmarkRenderer({ item, place }: { item: BookmarkItem; place: I
   })();
 
   return (
-    <main className="max-w-2xl mx-auto px-6 py-20">
-      <WayBack place={place} sectionTitle={item.path.title} />
+    <main className="max-w-2xl mx-auto px-6 py-20 pub-page">
+      <Breadcrumbs crumbs={crumbs} />
 
       <a
         href={payload.url}
         target="_blank"
         rel="noopener noreferrer"
-        className="block group rounded-2xl border border-black/10 dark:border-white/10 overflow-hidden hover:border-black/20 dark:hover:border-white/20 transition-colors bg-black/3 dark:bg-white/3"
+        className="block group rounded-2xl border border-(--pub-line-mid) overflow-hidden hover:border-(--pub-line-strong) transition-colors bg-(--pub-card)"
       >
         {cover && (
           <div
-            className="w-full h-48 bg-black/5 dark:bg-white/5"
+            className="w-full h-48 bg-(--pub-well)"
             style={cover}
           />
         )}
         <div className="p-6">
-          <div className="flex items-center gap-1.5 text-xs text-black/45 dark:text-white/30 mb-2">
+          <div className="flex items-center gap-1.5 text-xs text-(--pub-faint) mb-2">
             <ExternalLink className="w-3 h-3" />
             <span>{domain}</span>
           </div>
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white group-hover:text-black/90 dark:group-hover:text-white/90 mb-2">
+          <h2 className="text-xl font-semibold pub-title mb-2">
             {displayTitle}
           </h2>
           {payload.ogDescription && (
-            <p className="text-sm text-black/60 dark:text-white/50 leading-relaxed line-clamp-3">
+            <p className="text-sm text-(--pub-muted) leading-relaxed line-clamp-3">
               {payload.ogDescription}
             </p>
           )}
@@ -62,7 +63,7 @@ export function BookmarkRenderer({ item, place }: { item: BookmarkItem; place: I
           {item.publicTags.map((tag) => (
             <span
               key={tag}
-              className="px-2 py-0.5 rounded-full text-[11px] bg-black/8 dark:bg-white/8 text-black/60 dark:text-white/50 border border-black/10 dark:border-white/10"
+              className="px-2 py-0.5 rounded-full text-[11px] bg-(--pub-chip) text-(--pub-muted) border border-(--pub-line-mid)"
             >
               {tag}
             </span>

@@ -79,6 +79,12 @@ import {
   n8nReadInput,
   n8nRunsInput,
   CELL_VALUE_LEGEND,
+  themeCreateInput,
+  themeImageInput,
+  themePreviewInput,
+  themePublishInput,
+  themeReadInput,
+  themeWriteInput,
 } from "./schemas";
 import { read, search, tree } from "./tools/read";
 import { deleteRows, insertRows, queryRows, updateRows } from "./tools/data";
@@ -106,6 +112,7 @@ import { APP_ONLY_TOOL_META, CARD_MIME, CARD_TOOL_META, NOTE_CARD_HTML, NOTE_CAR
 import { n8nCreate, n8nEdit, n8nRead, n8nRuns } from "./tools/n8n";
 import { demoCheck, demoCreate, demoData, demoDelete, demoEdit, demoFiles, demoPublish, demoRead, demoRender, demoRun, demoSearch, demoWrite, dependencyRequest, dependencyStatusTool } from "./tools/demos";
 import { DEMO_SERVER_INSTRUCTIONS } from "@/extensions/live-demos/lib/ai-guidance";
+import { addSiteThemeImage, createSiteTheme, previewSiteTheme, publishSiteTheme, readSiteTheme, writeSiteTheme } from "./tools/themes";
 import { REPORT_ISSUE_PROMPT, listCharterPrompts, renderCharter } from "./prompts";
 import {
   databaseSchemaResource,
@@ -120,7 +127,7 @@ export const SERVER_INFO = { name: "digital-garden", version: "1.0.0" } as const
 
 export const SERVER_INSTRUCTIONS = `This is a user's Digital Garden: notes, folders, databases (tables with typed columns and rows), files, chats and Live Demos (websites — see the end).
 Find before you guess: garden_search (empty query + types lists what exists), garden_list_tree, then garden_read for one item. For databases, garden_read gives the schema and garden_query_rows the rows: start from the index tier, narrow, and follow nextCursor until it is null before claiming completeness. Rows are addressed by [8-hex handles].
-You are shown only the tools the user granted this connection. If they ask for something no listed tool does, don't work around it: tell them which grant it needs (Write rows, Delete rows, Write files, Change columns, Rename & delete columns, Read chats, Edit workspace descriptions, Organize, Trash & restore, Live Demos, Run demo commands, n8n Flows, File issues) and to reconnect this app, or make a new token on Settings → MCP, with it ticked.
+You are shown only the tools the user granted this connection. If they ask for something no listed tool does, don't work around it: tell them which grant it needs (Write rows, Delete rows, Write files, Change columns, Rename & delete columns, Read chats, Edit workspace descriptions, Organize, Trash & restore, Live Demos, Run demo commands, n8n Flows, Site themes, File issues) and to reconnect this app, or make a new token on Settings → MCP, with it ticked.
 Change the user's things only as they asked. Use garden_open (only when the user asked to be shown something). Never create at the garden root. Leave any \`\`\`dg-block fences exactly as read.
 Two writable text slots on every item: its NOTES (garden_write_note: a note's body, or the notes panel of a database, folder, file or chat) and its AI CONTEXT (garden_update_ai_context). Notes are what the user reads; context is what agents read. A summary or write-up the user asks for goes in the notes unless they say "context"; then mention that the context can be updated too. If you cannot tell which is meant, ask before writing.
 Items marked CHARTER are the user's operating procedures for recurring tasks. When one is involved, read it with garden_read (its default read is the compiled procedure) and follow it — standing rules always, phases in order — rather than summarising it or improvising. Report each phase with garden_record_phase and close the run once with garden_record_sitting.
@@ -130,6 +137,7 @@ Workspaces keep a user's work together: garden_workspaces lists their workspaces
 Tidying: garden_find_clutter looks for what has drifted out of the user's folders. It only reads. Changing where things live (garden_move_items, garden_rename_items, garden_trash_items, garden_restore_items) needs the user's request or their yes. Use the folders they already have, and say only what a result says was done.
 Research: saved papers are ordinary items in the user's folders; you can't search papers, read highlights or see what is open in the reader, so ask the user to paste the passage. A research CLAIM is a row in the database named "Claims" in the SAME folder as the paper: Claim (the finding in the user's words), Status (To check, Supported, Disputed, Background), Source (the paper's content id), Quote (verbatim), Where (page or section), Annotation (leave it empty). File one with garden_insert_rows and Status "To check"; only the user marks a claim Supported or Disputed. If the folder has no Claims table, tell the user to press Add to Claims on a highlight once, which creates it; never invent a differently shaped one.
 n8n Flows (workflows the user authors in n8n's editor; garden_search types ["workflow"]): garden_n8n_read before garden_n8n_edit, and keep the garden's Webhook trigger and DG callback steps. An active flow's edits are live at once — say so.
+Site themes: garden_theme_read first; preview before publishing, publish only when asked, and pass on the preview link.
 If a tool fails twice with the same internal error, or a result contradicts what you just read, file it with garden_report_issue (never paste note content), then continue on a safer path.
 ${DEMO_SERVER_INSTRUCTIONS}`;
 
@@ -569,6 +577,79 @@ export function createGardenMcpServer(server: McpServer): void {
       annotations: WRITE,
     },
     withSession(async (s, args) => requireCapability(s, "garden:write-workspaces", "edit workspace descriptions") ?? updateWorkspaceForAi(s.scope, args))
+  );
+
+  // ── site themes (PUBLISHED-THEMES-PLAN §8) ────────────────────────────
+  server.registerTool(
+    "garden_theme_read",
+    {
+      title: "Read a site's themes",
+      description:
+        "The user's published sites and themes. With a site: what it has and the design guide. With a themeId: that draft. Read before writing.",
+      inputSchema: themeReadInput,
+      annotations: READ,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:themes", "read site themes") ?? readSiteTheme(s.scope, args))
+  );
+
+  server.registerTool(
+    "garden_theme_create",
+    {
+      title: "Create a site theme",
+      description:
+        "A NEW design, copied from another. Not for backups: every publish is kept.",
+      inputSchema: themeCreateInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:themes", "create site themes") ?? createSiteTheme(s.scope, s.principal.origin, args))
+  );
+
+  server.registerTool(
+    "garden_theme_write",
+    {
+      title: "Change a site theme's draft",
+      description:
+        "Edit the draft only: patch, content (replace all) or replace (exact text). Returns warnings and the preview link.",
+      inputSchema: themeWriteInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:themes", "change site themes") ?? writeSiteTheme(s.scope, s.principal.origin, args))
+  );
+
+  server.registerTool(
+    "garden_theme_image",
+    {
+      title: "Add a picture to a site theme",
+      description:
+        "Copy a logo or background into the site, from SVG code, image data, an https address or a garden file.",
+      inputSchema: themeImageInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:themes", "add theme pictures") ?? addSiteThemeImage(s.scope, s.principal.origin, args))
+  );
+
+  server.registerTool(
+    "garden_theme_preview",
+    {
+      title: "See a site theme draft",
+      description:
+        "Preview link and screenshots: front, directory and article on desktop, tablet and phone, light beside dark.",
+      inputSchema: themePreviewInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:themes", "preview site themes") ?? previewSiteTheme(s.scope, s.principal.origin, args))
+  );
+
+  server.registerTool(
+    "garden_theme_publish",
+    {
+      title: "Publish a site theme",
+      description:
+        "Put the draft live for every visitor. Only when the user asked, after the full preview.",
+      inputSchema: themePublishInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:themes", "publish site themes") ?? publishSiteTheme(s.scope, s.principal.origin, args))
   );
 
   // ── Live Demos (LIVE-DEMOS-PLAN §14.3) ───────────────────────────────

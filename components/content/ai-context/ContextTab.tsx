@@ -1,8 +1,9 @@
 /**
  * Context sidebar tab — the per-node context HUB (restructured 2026-07-16).
  *
- * One tab, four sub-tabs: AI (the agentic metadata doc), Links (backlinks),
- * Tags, and Publish (where this content is public). Layout mirrors the inbox left-panel navigator — a row of
+ * One tab: Overview (description + outline, the default), AI (the agentic
+ * metadata doc), Links (backlinks), Tags, and Publish (where this content is
+ * public). Layout mirrors the inbox left-panel navigator — a row of
  * rounded icon buttons inside a bordered header (no section title above it),
  * with the active sub-tab's label BENEATH the divider line. The
  * sub-tabs are CORE surfaces — the AI context layer graduated out of the
@@ -16,7 +17,7 @@
 
 "use client";
 
-import { BrainCircuit, Globe, Link as LinkIcon, MessageSquare, Tag as TagIcon } from "lucide-react";
+import { BrainCircuit, Globe, Link as LinkIcon, List, MessageSquare, Tag as TagIcon } from "lucide-react";
 import { cn } from "@/lib/core/utils";
 import { useContentStore } from "@/state/content-store";
 import { BacklinksPanel } from "@/components/content/BacklinksPanel";
@@ -27,8 +28,9 @@ import { useChatProvenanceStore } from "@/state/chat-provenance-store";
 import { PublishTab } from "@/extensions/publishing/components/sidebar/PublishTab";
 import { useContextRailStore, type ContextSubTab } from "@/state/context-rail-store";
 import { ContextAiPanel } from "./ContextAiPanel";
+import { OverviewPanel } from "./OverviewPanel";
 
-// AI Context leads (user direction 2026-07-16). BrainCircuit, not sparkles:
+// Overview leads (owner, 2026-12-28). For AI Context, BrainCircuit, not sparkles:
 // sparkles is reserved for generate ACTIONS, never surface identity.
 // BrainCircuit renders a size up — its detail muddies at 16px; the shared
 // 32px button container is what keeps the rail's framing consistent.
@@ -38,6 +40,7 @@ const SUB_TABS: Array<{
   icon: typeof LinkIcon;
   iconClassName: string;
 }> = [
+  { id: "overview", label: "Overview", icon: List, iconClassName: "h-4 w-4" },
   { id: "ai", label: "AI Context", icon: BrainCircuit, iconClassName: "h-5 w-5" },
   { id: "links", label: "Links", icon: LinkIcon, iconClassName: "h-4 w-4" },
   { id: "tags", label: "Tags", icon: TagIcon, iconClassName: "h-4 w-4" },
@@ -77,7 +80,7 @@ export function ContextTab() {
   const chat = useChatProvenance(selectedContentId);
   const detailsFor = useChatProvenanceStore((s) => s.detailsFor);
 
-  const available: ContextSubTab[] = [];
+  const available: ContextSubTab[] = ["overview"];
   if (selectedContentType && LINKS_CONTENT_TYPES.has(selectedContentType)) {
     available.push("links");
   }
@@ -94,8 +97,7 @@ export function ContextTab() {
     available.push("chat");
   }
 
-  // Default: the AI doc when it exists for this content, else the first
-  // available. User choice sticks for the session; falls back live if the
+  // Default: Overview. The user's choice sticks for the session; falls back live if the
   // content type stops supporting it.
   const chosen = useContextRailStore((s) => s.chosen);
   const choose = useContextRailStore((s) => s.choose);
@@ -105,9 +107,7 @@ export function ContextTab() {
     ? "chat"
     : chosen && available.includes(chosen)
       ? chosen
-      : available.includes("ai")
-        ? "ai"
-        : available[0];
+      : "overview";
 
   if (!selectedContentId) {
     return (
@@ -154,6 +154,7 @@ export function ContextTab() {
       </h3>
 
       <div className="min-h-0 flex-1 overflow-hidden">
+        {activeSubTab === "overview" && <OverviewPanel contentId={selectedContentId} />}
         {activeSubTab === "links" && (
           <BacklinksPanel contentId={selectedContentId} />
         )}

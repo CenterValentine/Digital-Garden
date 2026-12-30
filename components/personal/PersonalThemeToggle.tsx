@@ -39,7 +39,7 @@ export function PersonalThemeToggle() {
   const setTheme = (t: Theme) => {
     document.documentElement.setAttribute("data-theme", t); // triggers subscribe()
     // Published articles inside PersonalPublishedShell color by Tailwind's
-    // `.dark` (the same pair the root THEME_SCRIPT and PublicThemeToggle set).
+    // `.dark` (the same pair the root THEME_SCRIPT sets).
     document.documentElement.classList.toggle("dark", t === "dark");
     try {
       localStorage.setItem("dv-theme", t);

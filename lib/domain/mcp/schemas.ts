@@ -669,3 +669,64 @@ export const n8nRunsInput = z.object({
   flowId: flowIdField,
   limit: z.number().int().min(1).max(10).optional().describe("How many recent runs, newest first. Default 5."),
 });
+
+// ── Site themes (PUBLISHED-THEMES-PLAN §8) ───────────────────────────────
+
+const themeIdField = z.string().describe("A saved theme's id, from garden_theme_read.");
+const themeRevisionField = z.number().int().min(1).describe("The draft's revision from your last read or write.");
+
+export const themeReadInput = z.object({
+  site: z.string().max(80).optional().describe("The site's address name or id. Leave out to list your sites."),
+  themeId: z.string().optional().describe("Read one saved theme's whole draft."),
+  guide: z.boolean().optional().describe("Include the design guide. Default: with a site."),
+});
+
+export const themeCreateInput = z.object({
+  site: z.string().max(80).describe("The site's address name or id."),
+  name: z.string().min(1).max(80).describe("Its own name, not a version."),
+  copy: z.string().describe("classic, thinketh, growth-rings or a saved theme's id."),
+});
+
+export const themeWriteInput = z.object({
+  themeId: themeIdField,
+  revision: themeRevisionField,
+  patch: z.record(z.string(), z.unknown()).optional().describe("Values to change, as in the guide; null resets."),
+  content: z.record(z.string(), z.unknown()).optional().describe("Replace the whole draft. Not with patch."),
+  replace: z
+    .array(
+      z.object({
+        field: z.enum(["css", "bandHtml", "backgroundHtml"]).describe("Which text to fix."),
+        find: z.string().min(1).describe("Exact text that occurs once."),
+        with: z.string().describe("Its replacement."),
+      })
+    )
+    .max(20)
+    .optional()
+    .describe("Exact-text fixes to CSS or HTML."),
+  name: z.string().min(1).max(80).optional().describe("Rename the theme."),
+});
+
+export const themeImageInput = z.object({
+  themeId: themeIdField,
+  use: z.enum(["store", "logo", "logo-dark", "background"]).optional().describe("Default store, for CSS or HTML."),
+  revision: themeRevisionField.optional().describe("Needed unless use is store."),
+  svg: z.string().max(400_000).optional().describe("SVG code."),
+  base64: z.string().optional().describe("Image bytes, max 2 MB."),
+  sourceUrl: z.string().url().optional().describe("An https image address; the server downloads it."),
+  contentId: z.string().optional().describe("An image file already in the garden."),
+  mode: z.enum(["both", "light", "dark"]).optional().describe("Background only: which color mode shows it."),
+});
+
+export const themePreviewInput = z.object({
+  themeId: themeIdField,
+  page: z.enum(["front", "directory", "article"]).optional().describe("Default all three."),
+  size: z.enum(["desktop", "tablet", "phone"]).optional().describe("Default all three."),
+  compare: z.boolean().optional().describe("Put the live design beside the draft."),
+  fullPage: z.boolean().optional().describe("Whole pages instead of one screen."),
+  linkOnly: z.boolean().optional().describe("Just the link."),
+});
+
+export const themePublishInput = z.object({
+  themeId: themeIdField,
+  revision: themeRevisionField,
+});

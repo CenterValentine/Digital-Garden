@@ -35,6 +35,7 @@ export type ToolFamily =
   | "papers"
   | "workspaces"
   | "organizing"
+  | "themes"
   | "media"
   | "dialog";
 
@@ -142,6 +143,14 @@ export const TOOL_MENU: Readonly<Record<string, ToolMenuEntry>> = {
   update_workspace_description: { family: "workspaces", selectWhen: "Rewrite a workspace's description — only when the user asked or agreed" },
   find_clutter: { family: "organizing", selectWhen: "Find what has drifted out of the user's folders (stale tabs, orphan notes, duplicates, empty folders) — it only looks; offer, never claim a fix" },
 
+  // ── themes (published sites) ───────────────────────────────────────────
+  read_site_theme: { family: "themes", selectWhen: "Read a published site's theme, pages and design rules — start here for any design change" },
+  create_site_theme: { family: "themes", selectWhen: "Make a NEW theme by copying one (not for versions)" },
+  write_site_theme: { family: "themes", selectWhen: "Change a theme's draft: colors, fonts, layout, CSS, top band" },
+  add_theme_image: { family: "themes", selectWhen: "Add a logo or background picture to a theme" },
+  preview_site_theme: { family: "themes", selectWhen: "See a draft: preview link and screenshots, needed before publishing" },
+  publish_site_theme: { family: "themes", selectWhen: "Make a previewed draft live (the user approves)" },
+
   list_workflows: { family: "workflows", selectWhen: "See what automation workflows exist" },
   get_workflow: { family: "workflows", selectWhen: "Read one workflow's definition" },
   get_workflow_node_catalog: { family: "workflows", selectWhen: "See which workflow node types are available before authoring" },
@@ -232,6 +241,7 @@ const FAMILY_ORDER: readonly ToolFamily[] = [
   "workflows",
   "workspaces",
   "organizing",
+  "themes",
   "dialog",
 ];
 
@@ -248,6 +258,7 @@ const FAMILY_LABELS: Readonly<Record<ToolFamily, string>> = {
   workflows: "Workflows",
   workspaces: "Workspaces and how your work is presented",
   organizing: "Keeping the user's folders tidy (finding clutter)",
+  themes: "The look of the user's published sites",
   media: "Media",
   dialog: "Talking to the user",
 };

@@ -10,6 +10,9 @@ export interface PublishItemSummary {
   slug: string;
   payloadType: string;
   publicTitle: string | null;
+  publicTags: string[];
+  /** What readers see under an article's title. Articles only. */
+  introduction: string | null;
   state: PublishState;
   validationStatus: ValidationStatus;
   validationIssues: unknown[];

@@ -3,14 +3,14 @@
  * behind published-html-sanitizer.ts. A script the page didn't put there
  * itself doesn't run, even if it gets into the HTML.
  *
- * REPORT-ONLY for now: browsers report what they would block to
- * /api/csp-report and block nothing. Enforce by renaming HEADER once those
- * reports are quiet; PUBLISHED-THEMES-PLAN.md phase 5 waits for that.
+ * ENFORCED: browsers block what it forbids and report it to /api/csp-report.
+ * To go back to reporting only, rename the header to
+ * "Content-Security-Policy-Report-Only".
  *
  * Pure (no Next imports) so the proxy and `pnpm publishing:safety:check` share it.
  */
 
-export const PUBLISHED_POLICY_HEADER = "Content-Security-Policy-Report-Only";
+export const PUBLISHED_POLICY_HEADER = "Content-Security-Policy";
 
 export const CSP_REPORT_PATH = "/api/csp-report";
 
@@ -22,13 +22,15 @@ export const CSP_REPORT_PATH = "/api/csp-report";
 export const APP_ROUTES: ReadonlySet<string> = new Set([
   ".well-known", "admin", "api", "approve", "content", "demo", "demo-host", "design-system",
   "desktop", "editor", "embed", "extension-overlay", "f", "forgot-password", "help", "inbox",
-  "layout", "llms.txt", "mobile", "n8n", "oauth", "open", "platform", "reset-password",
+  "layout", "llms.txt", "mobile", "n8n", "oauth", "open", "platform", "preview", "reset-password",
   "robots.txt", "settings", "share", "shared", "sign-in", "sign-up", "sitemap.xml", "test",
-  "third-party-showcase",
+  "theme-media", "third-party-showcase",
 ]);
 
 export function isPublishedPage(pathname: string): boolean {
-  return !APP_ROUTES.has(pathname.split("/")[1] ?? "");
+  const first = pathname.split("/")[1] ?? "";
+  // A theme preview is an app route that renders a published page.
+  return first === "preview" || !APP_ROUTES.has(first);
 }
 
 export function publishedPolicy(nonce: string, { dev = false }: { dev?: boolean } = {}): string {

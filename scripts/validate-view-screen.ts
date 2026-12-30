@@ -217,6 +217,24 @@ async function main() {
     "route: delivery also runs in prepareStep (a server-run view_image is seen in the same request)",
     /prepareStep: \(\{ stepNumber, messages: undeliveredStepMessages \}\) => \{[\s\S]{0,400}deliverScreenCaptures\(undeliveredStepMessages, screenMode\)/.test(route),
   );
+  const shot = (label: string) => ({ url: `https://r2.example/${label}.jpg`, mediaType: "image/jpeg", label });
+  const themeResult = { ok: true, text: "Revision 2.", images: [shot("front"), shot("article")] };
+  const previewed = await convertToModelMessages([user(), assistant([toolPart("preview_site_theme", themeResult, "theme-1")])]);
+  const themeNative = resultOf(toolMessages(deliverScreenCaptures(previewed, "native"))[0], "preview_site_theme")?.output as {
+    value: Array<{ type: string; url?: string; text?: string }>;
+  };
+  check(
+    "theme preview native: every picture, each after its label",
+    themeNative.value.map((p) => p.text ?? p.url).join("|") ===
+      "Revision 2.|front:|https://r2.example/front.jpg|article:|https://r2.example/article.jpg",
+  );
+  const themeUser = deliverScreenCaptures(previewed, "user-part");
+  const themeParts = themeUser[themeUser.length - 1].content as Array<{ type: string; text?: string }>;
+  check(
+    "theme preview user-part: both pictures in one message that names the call once",
+    themeParts.filter((p) => p.type === "image").length === 2 && (themeParts[0].text ?? "").split("theme-1").length === 2,
+  );
+
   check("route: view_image is registered for every vision model", /\.\.\.\(visionCapable \? \{ \[VIEW_IMAGE\]: createViewImageTool\(toolCtx\) \} : \{\}\)/.test(route));
   check("route: read_content and mentions learn whether view_image is on", route.includes("toolCtx.imageViewable = VIEW_IMAGE in tools;"));
   // D15: "look at my screen" names nothing a hint could activate — so the tool is advertised wherever registered.

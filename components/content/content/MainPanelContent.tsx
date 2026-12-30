@@ -47,6 +47,7 @@ import {
 import { SaveConflictBanner } from "./SaveConflictBanner";
 import { SaveConflictDiff } from "./SaveConflictDiff";
 import { ContentPathBreadcrumb } from "./ContentPathBreadcrumb";
+import { AddDescriptionButton, DescriptionText } from "../description/Description";
 import { EditorSkeleton } from "@/components/content/skeletons/EditorSkeleton";
 import { useTreeStateStore } from "@/state/tree-state-store";
 import {
@@ -3089,20 +3090,34 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
         {!isEmbedMode && (
           <div
             data-compact={isQuadPane ? "" : undefined}
-            className="doc-title-header flex-none px-6 pt-2 pb-4 flex items-start justify-between shadow-[0_4px_8px_-2px_rgba(15,23,42,0.08),0_10px_24px_-6px_rgba(15,23,42,0.05)]">
+            className="doc-title-header group/title flex-none px-6 pt-2 pb-4 flex items-start justify-between shadow-[0_4px_8px_-2px_rgba(15,23,42,0.08),0_10px_24px_-6px_rgba(15,23,42,0.05)]">
             {isTitleEditing ? (
-              <input
-                ref={titleInputRef}
-                type="text"
-                value={titleDraft}
-                onChange={(e) => setTitleDraft(e.target.value)}
-                onBlur={handleTitleCommit}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") { e.preventDefault(); handleTitleCommit(); }
-                  if (e.key === "Escape") { e.preventDefault(); setIsTitleEditing(false); }
-                }}
-                className="min-w-0 flex-1 text-3xl font-semibold text-ink bg-transparent border-b border-primary/40 focus:border-primary focus:outline-none mb-0 mr-4"
-              />
+              <div className="mr-4 flex min-w-0 flex-1 flex-col">
+                <div className="flex min-w-0 items-center gap-3">
+                  <input
+                    ref={titleInputRef}
+                    type="text"
+                    value={titleDraft}
+                    onChange={(e) => setTitleDraft(e.target.value)}
+                    onBlur={handleTitleCommit}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") { e.preventDefault(); handleTitleCommit(); }
+                      if (e.key === "Escape") { e.preventDefault(); setIsTitleEditing(false); }
+                    }}
+                    className="min-w-0 flex-1 text-3xl font-semibold text-ink bg-transparent border-b border-primary/40 focus:border-primary focus:outline-none mb-0"
+                  />
+                  {selectedContentId && contentType !== "page-template" && (
+                    <AddDescriptionButton
+                      contentId={selectedContentId}
+                      place="title"
+                      onBeforeAdd={handleTitleCommit}
+                    />
+                  )}
+                </div>
+                {selectedContentId && contentType !== "page-template" && (
+                  <DescriptionText contentId={selectedContentId} place="title" lines={isQuadPane ? 1 : 2} />
+                )}
+              </div>
             ) : null}
             {isTitleEditing ? inlineToolbar : (
               <div className="mr-4 flex min-w-0 flex-1 flex-col">
@@ -3151,8 +3166,18 @@ export function MainPanelContent({ paneId, initialContent = null }: MainPanelCon
                     </Tooltip>
                   </TooltipProvider>
                 ) : null}
+                {selectedContentId && contentType !== "page-template" && (
+                  <AddDescriptionButton
+                    contentId={selectedContentId}
+                    place="title"
+                    className="pointer-events-none mt-1 opacity-0 transition-opacity focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover/title:pointer-events-auto group-hover/title:opacity-100 [@media(pointer:coarse)]:hidden"
+                  />
+                )}
                 {inlineToolbar}
                 </div>
+                {selectedContentId && contentType !== "page-template" && (
+                  <DescriptionText contentId={selectedContentId} place="title" lines={isQuadPane ? 1 : 2} />
+                )}
                 {selectedContentId && (
                   <ContentPathBreadcrumb
                     contentId={selectedContentId}

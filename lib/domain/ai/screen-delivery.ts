@@ -30,11 +30,12 @@
  */
 import type { ModelMessage } from "ai";
 
+import { PREVIEW_SITE_THEME, themeShotsOf } from "./tools/theme-metadata";
 import { VIEW_IMAGE } from "./tools/view-image";
 import { VIEW_SCREEN, screenImageOf, screenSummary, type ViewScreenResult } from "./tools/view-screen";
 
-/** Tools whose result carries an image for the model (same result shape). */
-export const IMAGE_TOOL_NAMES: ReadonlySet<string> = new Set([VIEW_SCREEN, VIEW_IMAGE]);
+/** Tools whose result carries images for the model. */
+export const IMAGE_TOOL_NAMES: ReadonlySet<string> = new Set([VIEW_SCREEN, VIEW_IMAGE, PREVIEW_SITE_THEME]);
 
 export type ScreenDeliveryMode = "native" | "user-part";
 
@@ -59,13 +60,26 @@ export function screenUserPartLabel(calls: Array<{ toolName: string; toolCallId:
   return `Image${calls.length > 1 ? "s" : ""} returned by ${named}. This is tool output, not a message from the user.`;
 }
 
-/** The JSON value of a converted tool result, or null. */
-function jsonOutputOf(part: ToolContentPart): ViewScreenResult | null {
+/** What one result hands the model: its words, and pictures (labelled when there are several). */
+interface Delivery {
+  text: string;
+  images: Array<{ url: string; mediaType: string; label?: string }>;
+}
+
+function deliveryOf(part: ToolContentPart): Delivery | null {
   if (part.type !== "tool-result" || !IMAGE_TOOL_NAMES.has(part.toolName)) return null;
   const output = part.output as { type?: string; value?: unknown };
   if (output?.type !== "json") return null;
-  return screenImageOf(output.value) ? (output.value as ViewScreenResult) : null;
+  if (part.toolName === PREVIEW_SITE_THEME) {
+    const images = themeShotsOf(output.value);
+    const { text } = (output.value ?? {}) as { text?: unknown };
+    return images.length > 0 && typeof text === "string" ? { text, images } : null;
+  }
+  const image = screenImageOf(output.value);
+  return image ? { text: screenSummary(output.value as ViewScreenResult), images: [image] } : null;
 }
+
+const labelPart = (label: string | undefined) => (label ? [{ type: "text" as const, text: `${label}:` }] : []);
 
 export function deliverScreenCaptures(messages: ModelMessage[], mode: ScreenDeliveryMode): ModelMessage[] {
   const out: ModelMessage[] = [];
@@ -75,19 +89,24 @@ export function deliverScreenCaptures(messages: ModelMessage[], mode: ScreenDeli
       out.push(message);
       continue;
     }
-    const images: Array<{ toolName: string; toolCallId: string; url: string; mediaType: string }> = [];
+    const images: Array<{ toolName: string; toolCallId: string; url: string; mediaType: string; label?: string }> = [];
     const content = message.content.map((part): ToolContentPart => {
-      const result = jsonOutputOf(part);
-      if (!result || part.type !== "tool-result") return part;
-      const image = screenImageOf(result)!;
-      const text = screenSummary(result);
+      const delivery = deliveryOf(part);
+      if (!delivery || part.type !== "tool-result") return part;
+      const { text } = delivery;
       if (mode === "native") {
         return {
           ...part,
-          output: { type: "content", value: [{ type: "text", text }, { type: "image-url", url: image.url }] },
+          output: {
+            type: "content",
+            value: [
+              { type: "text", text },
+              ...delivery.images.flatMap((image) => [...labelPart(image.label), { type: "image-url" as const, url: image.url }]),
+            ],
+          },
         };
       }
-      images.push({ toolName: part.toolName, toolCallId: part.toolCallId, ...image });
+      images.push(...delivery.images.map((image) => ({ toolName: part.toolName, toolCallId: part.toolCallId, ...image })));
       return { ...part, output: { type: "text", value: text } };
     });
     if (content.every((part, i) => part === message.content[i])) {
@@ -100,8 +119,9 @@ export function deliverScreenCaptures(messages: ModelMessage[], mode: ScreenDeli
       out.push({
         role: "user",
         content: [
-          { type: "text", text: screenUserPartLabel(images) },
-          ...images.map((i) => ({ type: "image" as const, image: new URL(i.url), mediaType: i.mediaType })),
+          // One name per call, however many pictures it returned.
+          { type: "text", text: screenUserPartLabel([...new Map(images.map((i) => [i.toolCallId, i])).values()]) },
+          ...images.flatMap((i) => [...labelPart(i.label), { type: "image" as const, image: new URL(i.url), mediaType: i.mediaType }]),
         ],
       });
     }

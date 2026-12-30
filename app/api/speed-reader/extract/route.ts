@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/infrastructure/auth/middleware";
 import { prisma } from "@/lib/database/client";
 import { validateExternalUrl } from "@/lib/domain/content/external-validation";
+import { readerFetch } from "@/lib/domain/reader/server/http";
 import { logger, withRouteTrace, withSpan } from "@/lib/core/logger";
 
 const ROUTE_PATH = "/api/speed-reader/extract";
@@ -113,47 +114,18 @@ export async function POST(request: NextRequest) {
 }
 
 async function fetchHtmlWithLimit(url: string): Promise<string> {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  try {
-    const response = await fetch(url, {
-      headers: {
-        // Many sites serve different HTML to "browser-ish" User-Agents.
-        "User-Agent":
-          "Mozilla/5.0 (compatible; DigitalGardenSpeedReader/1.0; +https://davidvalentine.org)",
-        Accept: "text/html,application/xhtml+xml",
-      },
-      signal: controller.signal,
-      redirect: "follow",
-    });
-    if (!response.ok) {
-      throw new Error(`Source responded ${response.status}`);
-    }
-    const reader = response.body?.getReader();
-    if (!reader) return await response.text();
-
-    const chunks: Uint8Array[] = [];
-    let received = 0;
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      received += value.byteLength;
-      if (received > MAX_HTML_BYTES) {
-        reader.cancel();
-        throw new Error("Page is too large to extract");
-      }
-      chunks.push(value);
-    }
-    const merged = new Uint8Array(received);
-    let offset = 0;
-    for (const chunk of chunks) {
-      merged.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
-    return new TextDecoder("utf-8").decode(merged);
-  } finally {
-    clearTimeout(timeoutId);
-  }
+  // Checks every redirect, and what each host name resolves to.
+  const response = await readerFetch(url, {
+    accept: "text/html,application/xhtml+xml",
+    headers: {
+      // Many sites serve different HTML to "browser-ish" User-Agents.
+      "User-Agent":
+        "Mozilla/5.0 (compatible; DigitalGardenSpeedReader/1.0; +https://davidvalentine.org)",
+    },
+    timeoutMs: FETCH_TIMEOUT_MS,
+    maxBytes: MAX_HTML_BYTES,
+  });
+  return response.body.toString("utf8");
 }
 
 interface ExtractedArticle {

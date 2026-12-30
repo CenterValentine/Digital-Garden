@@ -6,6 +6,7 @@
  */
 
 import { DEFAULT_PALETTE_ID } from "@/lib/design/palettes";
+import { THEME_IDS } from "@/lib/domain/publishing/themes/types";
 import { z } from "zod";
 import {
   AI_OPEN_VALUES,
@@ -488,12 +489,31 @@ const agentAccessSettingsSchema = z
   })
   .optional();
 
+const sitePartsSchema = z.array(z.object({ id: z.string().max(20), on: z.boolean() })).max(8).optional();
+
 // How each published site looks, keyed by tenant id. A missing field means its
 // default (lib/domain/platform/site-brand.ts). JSON column, so no migration.
 const siteAppearanceSettingsSchema = z
   .object({
     sites: z
-      .record(z.string(), z.object({ credit: z.boolean().optional() }))
+      .record(
+        z.string(),
+        z.object({
+          credit: z.boolean().optional(),
+          themeSwitch: z.boolean().optional(),
+          // A theme that no longer exists reads as none, so saving still works.
+          theme: z.enum(THEME_IDS).optional().catch(undefined),
+          tagline: z.string().max(160).optional(),
+          parts: z.object({ front: sitePartsSchema, section: sitePartsSchema, article: sitePartsSchema }).optional(),
+          home: z
+            .object({
+              kind: z.enum(["front", "section", "item", "url"]),
+              id: z.string().max(64).optional(),
+              url: z.string().max(500).optional(),
+            })
+            .optional(),
+        }),
+      )
       .optional(),
   })
   .optional();

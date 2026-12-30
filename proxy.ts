@@ -92,6 +92,8 @@ async function buildInjectedHeaders(
 ): Promise<Headers> {
   const headers = new Headers(request.headers);
   headers.set("x-nonce", nonce);
+  // Always overwritten, so a visitor can't send their own.
+  headers.set("x-pathname", request.nextUrl.pathname);
 
   if (!MULTITENANT_ENABLED) return headers;
 

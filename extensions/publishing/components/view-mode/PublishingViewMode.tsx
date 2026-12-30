@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Copy, ExternalLink, FolderPlus, Globe, Loader2, RefreshCw, Settings, TriangleAlert } from "lucide-react";
+import { Copy, ExternalLink, FolderPlus, Globe, Loader2, RefreshCw, Settings, TriangleAlert, Palette } from "lucide-react";
 import { absoluteAddress, displayAddress } from "../../lib/client-api";
 import type { SiteMapSite } from "../../lib/site-map";
 import { usePublishTreeStore } from "../../state/publish-tree-store";
@@ -100,6 +100,7 @@ function SiteBlock({ site }: { site: SiteMapSite }) {
     publish.item,
     { label: "Copy address", icon: Copy, onSelect: () => copyAddress(url) },
     { label: "Open in browser", icon: ExternalLink, onSelect: () => openAddress(url) },
+    { label: "Design", icon: Palette, onSelect: () => router.push(`/settings/sites?design=${site.id}`) },
     { label: "Site settings", icon: Settings, onSelect: () => router.push("/settings/sites") },
   ]);
 
