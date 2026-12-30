@@ -1,6 +1,7 @@
 import { classic } from "./classic";
 import { thinkethEmber } from "./thinketh";
 import { thinkethBrass, thinkethMist, thinkethSage, thinkethSilver } from "./thinketh-accents";
+import { treeRings } from "./tree-rings";
 import type { Palette } from "./types";
 
 export type { Palette, PaletteVars } from "./types";
@@ -16,6 +17,7 @@ export const PALETTES: Palette[] = [
   thinkethMist,
   thinkethSilver,
   thinkethEmber,
+  treeRings,
 ];
 
 /** Used when `data-palette` is absent or names a palette that no longer exists. */
@@ -44,6 +46,10 @@ const FAMILY_TEXT: Record<string, { label: string; description: string }> = {
   thinketh: {
     label: "Thinketh",
     description: "Warm near-black and cream. Light mode is paper and ink. Pick an accent below.",
+  },
+  "tree-rings": {
+    label: "Tree Rings",
+    description: "Umber heartwood and tan sapwood, with a honey accent. One ring for every year.",
   },
 };
 
