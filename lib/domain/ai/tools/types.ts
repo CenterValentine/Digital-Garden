@@ -39,6 +39,12 @@ export interface ToolExecuteContext {
    * tools/approval-policy.ts.
    */
   autoApprovedTools?: ReadonlySet<string>;
+  /**
+   * Web addresses this conversation may request without asking (typed by the
+   * person, returned by a search, or already read). Absent, every page read
+   * asks. See lib/domain/ai/egress/addresses.ts.
+   */
+  addresses?: import("@/lib/domain/ai/egress/addresses").AddressBook;
   charterFinalPhase?: boolean;
   /**
    * Set by the chat route AFTER tool filtering: true when the client-executed

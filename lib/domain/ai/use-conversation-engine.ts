@@ -40,6 +40,10 @@ import {
 } from "@/lib/domain/browser-extension/acquire-url";
 import { READ_PAGE_HEADLESS_OR_BROWSER } from "@/lib/domain/ai/tools/read-page-in-browser";
 import { OPEN_TAB_AND_READ } from "@/lib/domain/ai/tools/open-tab-and-read";
+import {
+  createAddressBook,
+  UNGIVEN_ADDRESS_REFUSAL,
+} from "@/lib/domain/ai/egress/addresses";
 import { coBrowsePageIdentity } from "@/lib/domain/ai/co-browse-page-identity";
 import {
   CO_BROWSE_OPEN,
@@ -2331,6 +2335,18 @@ export function useConversationEngine({
           seconds?: number;
           label?: string;
         };
+        // Going to a composed address is the same leak as reading one. Clicking
+        // a link on the page still works.
+        const goingTo =
+          toolName === CO_BROWSE_OPEN || input.action === "navigate" ? input.url : undefined;
+        if (goingTo && !createAddressBook(chat.messages).has(goingTo)) {
+          chat.addToolResult({
+            tool: toolName,
+            toolCallId: toolCall.toolCallId,
+            output: UNGIVEN_ADDRESS_REFUSAL,
+          });
+          return;
+        }
         try {
           if (toolName === CO_BROWSE_OPEN) {
             // BIND-FIRST (owner rule 2026-08-17): the page the user is on is the
@@ -2639,6 +2655,17 @@ export function useConversationEngine({
           toolCallId: toolCall.toolCallId,
           state: "output-error",
           errorText: "no url provided",
+        });
+        return;
+      }
+      // These run in the person's own browser with no card, so only an address
+      // they or a search supplied is opened (lib/domain/ai/egress/addresses.ts).
+      if (!createAddressBook(chat.messages).has(url)) {
+        chat.addToolResult({
+          tool: toolName,
+          toolCallId: toolCall.toolCallId,
+          state: "output-error",
+          errorText: UNGIVEN_ADDRESS_REFUSAL,
         });
         return;
       }

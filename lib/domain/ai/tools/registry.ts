@@ -2162,6 +2162,9 @@ export function createBaseTools(ctx: ToolExecuteContext) {
             "What you need from this page (one sentence). ALWAYS provide it — long pages are condensed by an extraction pass that keeps only content matching this purpose.",
           ),
       }),
+      // An address the model composed can carry private content to whoever
+      // owns it, so only a given one is read without a card. Fails closed.
+      needsApproval: ({ url }) => !ctx.addresses?.has(url),
       execute: async ({ url, purpose }) => {
         const result = await acquire(
           { url },
@@ -2178,6 +2181,8 @@ export function createBaseTools(ctx: ToolExecuteContext) {
           );
         }
         const c = result.content;
+        // Read once, so a retry in the browser doesn't ask a second time.
+        ctx.addresses?.add(url);
         // Bot-walled sites (Indeed, LinkedIn, …) return a challenge page —
         // tiny after extraction. Name the situation for the model so it
         // relays the right workaround instead of guessing.

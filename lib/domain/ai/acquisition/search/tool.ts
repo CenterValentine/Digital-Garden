@@ -9,6 +9,7 @@
  * read_page a promising result for the full text.
  */
 
+import type { AddressBook } from "@/lib/domain/ai/egress/addresses";
 import { tool } from "ai";
 import { z } from "zod/v4";
 import { appWebSearch } from "./index";
@@ -17,7 +18,7 @@ import { resolveDefaultSearchBackend } from "./resolve";
 /** Hard cap on results returned to the model per call (context budget). */
 const MAX_RESULTS = 6;
 
-export function createAppWebSearchTool(userId: string) {
+export function createAppWebSearchTool(userId: string, addresses?: AddressBook) {
   return tool({
     description:
       "Search the live web and return cited results (title, URL, snippet). " +
@@ -45,6 +46,8 @@ export function createAppWebSearchTool(userId: string) {
         if (results.length === 0 && !answer) {
           return `No web results for "${query}". Try different keywords, or state the limitation plainly.`;
         }
+        // What a search returns may be opened without asking.
+        for (const r of results) addresses?.add(r.url);
         return {
           query,
           searchProvider: provider,

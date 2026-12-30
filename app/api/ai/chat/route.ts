@@ -237,6 +237,7 @@ import {
 } from "@/lib/domain/ai/middleware";
 import { buildSystemPrompt } from "@/lib/domain/ai/system-prompt";
 import { createBaseTools } from "@/lib/domain/ai/tools";
+import { createAddressBook } from "@/lib/domain/ai/egress/addresses";
 import { createEditorTools } from "@/lib/domain/ai/tools";
 import { createFlashcardTools } from "@/lib/domain/ai/tools";
 import { createWorkflowTools } from "@/lib/domain/ai/tools";
@@ -1557,6 +1558,9 @@ export async function POST(request: Request) {
       // object and consult its live state before surfacing approval.
       const phaseCheckpointGate = createPhaseCheckpointGate();
       const toolCtx = {
+        // Addresses this conversation may request without a card. Built from
+        // what the person sent, before anything is added to their messages.
+        addresses: createAddressBook(body.messages ?? []),
         userId: session.user.id,
         runTokens: runTokenCounter,
         priorTurnUsage,
@@ -1844,7 +1848,7 @@ export async function POST(request: Request) {
         (await userHasSearchConnection(session.user.id));
       if (preferAppSearch) {
         (tools as Record<string, unknown>)["search_web"] =
-          createAppWebSearchTool(session.user.id);
+          createAppWebSearchTool(session.user.id, toolCtx.addresses);
         advertised.add("search_web");
       } else if (nativeSearch && searchEnabled) {
         // Big-four: provider-native search (integrated, well-cited).
@@ -1859,7 +1863,7 @@ export async function POST(request: Request) {
         // native search, so attach the app-executed backend (v3.1) under
         // the SAME tool name — using the user's BYOK search connection.
         (tools as Record<string, unknown>)["search_web"] =
-          createAppWebSearchTool(session.user.id);
+          createAppWebSearchTool(session.user.id, toolCtx.addresses);
         advertised.add("search_web");
       }
 
