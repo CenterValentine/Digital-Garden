@@ -3,6 +3,7 @@
 @import "tippy.js/dist/tippy.css";
 @import "./palettes.generated.css";
 @import "./published-theme.css";
+@import "./palette-motifs.css";
 
 @custom-variant dark (&:is(.dark *));
 
