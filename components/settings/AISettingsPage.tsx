@@ -555,7 +555,7 @@ function ToolConfigRow({
         <label htmlFor={switchId} className="min-w-0 flex-1 cursor-pointer">
           <span className="flex items-center gap-2">
             <span className="text-sm font-medium">{meta.name}</span>
-            <code className="rounded bg-wash-1 px-1 py-px text-[10px] text-muted-foreground">
+            <code className="surface-sunken rounded px-1 py-px text-[10px] text-ink-muted">
               {toolId}
             </code>
             {callsAi && (
