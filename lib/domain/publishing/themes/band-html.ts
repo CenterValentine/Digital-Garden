@@ -10,6 +10,8 @@ export interface BandValues {
   name: string;
   home: string;
   logo: string;
+  /** A second file for dark mode, when the site has one. */
+  logoDark?: string;
   links: { label: string; href: string }[];
   crumbs: { label: string; href?: string }[];
   /** This page's path, to mark the current section. */
@@ -58,10 +60,14 @@ export function fillBand(html: string, values: BandValues): string {
   });
   const inLink = (node: Element) => !!node.parentElement?.closest("a");
   replace("site-logo", (node) => {
-    const image = element("img", { src: values.logo, alt: inLink(node) ? "" : label, class: "pub-logo" });
-    if (inLink(node)) return image;
+    const alt = inLink(node) ? "" : label;
+    const image = element("img", { src: values.logo, alt, class: values.logoDark ? "pub-logo pub-only-light" : "pub-logo" });
+    const wrap = element("span", { class: "pub-own-logo" });
+    wrap.append(image);
+    if (values.logoDark) wrap.append(element("img", { src: values.logoDark, alt, class: "pub-logo pub-only-dark" }));
+    if (inLink(node)) return wrap;
     const link = anchor(values.home, { class: "pub-home", title: label });
-    link.append(image);
+    link.append(wrap);
     return link;
   });
   replace("site-name", (node) =>

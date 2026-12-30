@@ -6,6 +6,7 @@
 import { cache } from "react";
 import { prisma } from "@/lib/database/client";
 import type { SiteHome, SiteLook } from "@/lib/domain/platform/site-brand";
+import type { NavLinkSetting } from "./themes/contract";
 import { loadItemPath, loadSectionPath } from "@/lib/domain/tenancy/publish-destination";
 
 export interface SiteLink {
@@ -51,14 +52,84 @@ export function homeHref(tenantId: string, look: SiteLook | undefined, basePath:
   return resolveHomeHref(tenantId, home?.kind ?? "front", (home?.kind === "url" ? home.url : home?.id) ?? "", basePath);
 }
 
-/** The top-level sections, in the order the owner keeps them. */
-export async function loadSiteLinks(tenantId: string, basePath: string): Promise<SiteLink[]> {
+/**
+ * The links across the top. They start as the top-level sections; the owner can
+ * reorder, hide or rename them, or add one to an article or another site. A new
+ * section joins the end unless it was hidden.
+ */
+export async function loadSiteLinks(tenantId: string, basePath: string, chosen?: NavLinkSetting[]): Promise<SiteLink[]> {
   const sections = await prisma.publicPath.findMany({
     where: { tenantId, parentId: null },
-    select: { slug: true, title: true },
+    select: { id: true, slug: true, title: true },
     orderBy: [{ displayOrder: "asc" }, { title: "asc" }],
   });
-  return sections.map((section) => ({ label: section.title, href: `${basePath}/${section.slug}` }));
+  const toLink = (section: (typeof sections)[number]) => ({ label: section.title, href: `${basePath}/${section.slug}` });
+  if (!chosen?.length) return sections.map(toLink);
+
+  const byId = new Map(sections.map((section) => [section.id, section]));
+  const mentioned = new Set<string>();
+  const links: SiteLink[] = [];
+  for (const link of chosen) {
+    if (link.kind === "url") {
+      if (!link.hidden && /^https?:\/\//i.test(link.url ?? "")) {
+        links.push({ label: link.label || new URL(link.url!).hostname, href: link.url! });
+      }
+      continue;
+    }
+    if (!link.id) continue;
+    mentioned.add(link.id);
+    if (link.hidden) continue;
+    if (link.kind === "section") {
+      const section = byId.get(link.id);
+      // A section deeper in the site can be linked too.
+      const path = section ? `/${section.slug}` : await loadSectionPath(link.id);
+      const title =
+        section?.title ??
+        (await prisma.publicPath.findFirst({ where: { id: link.id, tenantId }, select: { title: true } }))?.title;
+      if (path && title) links.push({ label: link.label || title, href: `${basePath}${path}` });
+      continue;
+    }
+    const item = await prisma.publicItem.findFirst({
+      where: { id: link.id, tenantId, state: "published", deletedAt: null },
+      select: { slug: true, pathId: true, publicTitle: true },
+    });
+    const path = item ? await loadItemPath(item) : null;
+    if (item && path) links.push({ label: link.label || item.publicTitle || item.slug, href: `${basePath}${path}` });
+  }
+  return [...links, ...sections.filter((section) => !mentioned.has(section.id)).map(toLink)];
+}
+
+/** The trail to whatever is at `path` (site-relative), for a band the author designed. */
+export async function loadCrumbsForPath(
+  tenantId: string,
+  look: SiteLook | undefined,
+  path: string,
+  basePath: string,
+): Promise<Crumb[]> {
+  const slugs = path.split("/").filter(Boolean);
+  if (slugs.length === 0) return [];
+  let parentId: string | null = null;
+  let current: string | undefined;
+  for (let i = 0; i < slugs.length; i += 1) {
+    const section: { id: string; title: string } | null = await prisma.publicPath.findFirst({
+      where: { tenantId, parentId, slug: slugs[i] },
+      select: { id: true, title: true },
+    });
+    if (section && i < slugs.length - 1) {
+      parentId = section.id;
+      continue;
+    }
+    if (section) current = section.title;
+    else if (parentId) {
+      const item: { publicTitle: string | null } | null = await prisma.publicItem.findFirst({
+        where: { tenantId, pathId: parentId, slug: slugs[i], state: "published", deletedAt: null },
+        select: { publicTitle: true },
+      });
+      current = item?.publicTitle ?? slugs[i];
+    }
+    break;
+  }
+  return loadCrumbs({ tenantId, look, sectionId: parentId, basePath, current, at: `${basePath}${path}` });
 }
 
 /**

@@ -1,0 +1,77 @@
+/**
+ * A draft theme on the real site: /preview/<token>/<path>
+ * (PUBLISHED-THEMES-PLAN §8). The owner and their AI look at the same thing.
+ *
+ * The token is the permission, so no sign-in. It shows only what is already
+ * published, in the new design; draft articles are never revealed.
+ */
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import { DefaultTenantIndex } from "@/components/home/DefaultTenantIndex";
+import { PublishedFrame } from "@/components/public/PublishedFrame";
+import { PublicItemRenderer } from "@/components/public/renderers/PublicItemRenderer";
+import { PublicPathListing } from "@/components/public/renderers/PublicPathListing";
+import { withPageTrace } from "@/lib/core/logger";
+import { readPageNumber } from "@/lib/domain/publishing/site-listing";
+import { themeByPreviewToken } from "@/lib/domain/publishing/themes/server/store";
+import { resolvePublicPage } from "@/lib/domain/tenancy";
+
+/** Never cached, never indexed, and other sites are never told the address. */
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  title: "Theme preview",
+  robots: { index: false, follow: false },
+  referrer: "no-referrer",
+};
+
+export default async function ThemePreview({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ token: string; path?: string[] }>;
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { token, path = [] } = await params;
+  const listPage = readPageNumber((await searchParams).page);
+  return withPageTrace({ route: "/preview/[token]/[[...path]]" }, async () => {
+    const theme = await themeByPreviewToken(token);
+    if (!theme) notFound();
+    const { tenant } = theme;
+    const site = { ...tenant, tenantId: tenant.id };
+    const basePath = `/preview/${token}`;
+    const body = await previewBody(site, path, basePath, theme.id, listPage);
+
+    return (
+      <PublishedFrame site={site} viaSubpath preview={{ themeId: theme.id, themeName: theme.name, basePath }}>
+        {body}
+        {/* Outside anything a theme's CSS can reach. */}
+        <div className="pub-preview-label" role="status">
+          Preview, not live yet: {theme.name}
+        </div>
+      </PublishedFrame>
+    );
+  });
+}
+
+async function previewBody(
+  site: { tenantId: string; id: string; ownerId: string; slug: string; displayName: string; isPersonal: boolean },
+  path: string[],
+  basePath: string,
+  previewThemeId: string,
+  listPage: number,
+) {
+  if (path.length === 0) {
+    return <DefaultTenantIndex tenant={site} basePath={basePath} page={listPage} previewThemeId={previewThemeId} />;
+  }
+  const page = await resolvePublicPage(site.tenantId, path);
+  if (page?.kind === "redirect") redirect(`${basePath}${page.to}`);
+  if (page?.kind === "item") {
+    return (
+      <PublicItemRenderer item={page.item} sectionPath={page.sectionPath} basePath={basePath} previewThemeId={previewThemeId} />
+    );
+  }
+  if (page?.kind === "section") {
+    return <PublicPathListing publicPath={page.section} basePath={basePath} page={listPage} previewThemeId={previewThemeId} />;
+  }
+  notFound();
+}

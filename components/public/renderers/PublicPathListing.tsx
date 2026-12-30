@@ -4,8 +4,7 @@
  */
 
 import { notFound } from "next/navigation";
-import { siteTheme } from "@/lib/domain/platform/site-brand";
-import { readSiteLook } from "@/lib/domain/platform/site-look";
+import { loadPageDesign } from "@/lib/domain/publishing/themes/server/design";
 import { loadArticlePage, loadNewest, loadSectionRows } from "@/lib/domain/publishing/site-listing";
 import { loadCrumbs } from "@/lib/domain/publishing/site-nav";
 import { shownParts } from "@/lib/domain/publishing/themes/parts";
@@ -34,14 +33,17 @@ interface Props {
   basePath?: string;
   /** Which page of the articles. */
   page?: number;
+  /** A draft theme being previewed. */
+  previewThemeId?: string;
 }
 
-export async function PublicPathListing({ publicPath, showBackLink = true, basePath = "", page = 1 }: Props) {
+export async function PublicPathListing({ publicPath, showBackLink = true, basePath = "", page = 1, previewThemeId }: Props) {
   const { tenantId } = publicPath;
   if (!tenantId) notFound();
-  const look = await readSiteLook({ ownerId: publicPath.ownerId, tenantId });
-  const theme = siteTheme(look).id;
-  const parts = shownParts("section", look?.parts?.section);
+  const design = await loadPageDesign(tenantId, publicPath.ownerId, previewThemeId);
+  const { look } = design;
+  const theme = design.themeId;
+  const parts = shownParts("section", design.parts?.section);
 
   const [crumbs, siblings, inside, articles, everywhere] = await Promise.all([
     showBackLink

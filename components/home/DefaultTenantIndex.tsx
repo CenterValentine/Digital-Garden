@@ -21,8 +21,8 @@ import { ArticleRows, Newest, Pager } from "@/components/public/parts/ArticleLis
 import { FrontHero } from "@/components/public/parts/Hero";
 import { SectionList } from "@/components/public/parts/SectionList";
 import { prisma } from "@/lib/database/client";
-import { siteTagline, siteTheme } from "@/lib/domain/platform/site-brand";
-import { readSiteLook } from "@/lib/domain/platform/site-look";
+import { siteTagline } from "@/lib/domain/platform/site-brand";
+import { loadPageDesign } from "@/lib/domain/publishing/themes/server/design";
 import {
   loadArticlePage,
   loadNewest,
@@ -36,17 +36,21 @@ export async function DefaultTenantIndex({
   tenant,
   basePath = "",
   page = 1,
+  previewThemeId,
 }: {
   tenant: ResolvedTenant;
   /** Prefix for links, when the site is served under a subpath (/u/<slug>). */
   basePath?: string;
   /** Which page of the recent articles. */
   page?: number;
+  /** A draft theme being previewed. */
+  previewThemeId?: string;
 }) {
   const { tenantId } = tenant;
-  const look = await readSiteLook(tenant);
-  const theme = siteTheme(look).id;
-  const parts = shownParts("front", look?.parts?.front);
+  const design = await loadPageDesign(tenantId, tenant.ownerId, previewThemeId);
+  const { look } = design;
+  const theme = design.themeId;
+  const parts = shownParts("front", design.parts?.front);
   const showsNewest = parts.includes("newest");
 
   const [articleCount, sections, newest, recent, grown] = await Promise.all([

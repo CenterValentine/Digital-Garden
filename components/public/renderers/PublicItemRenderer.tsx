@@ -16,10 +16,9 @@ import { Breadcrumbs } from "../Breadcrumbs";
 import { ArticleRows } from "../parts/ArticleList";
 import { Part } from "../parts/Part";
 import { ReadingRing } from "../parts/ReadingRing";
-import { siteTheme } from "@/lib/domain/platform/site-brand";
 import { loadNewest } from "@/lib/domain/publishing/site-listing";
 import { shownParts } from "@/lib/domain/publishing/themes/parts";
-import { readSiteLook } from "@/lib/domain/platform/site-look";
+import { loadPageDesign } from "@/lib/domain/publishing/themes/server/design";
 import { loadCrumbs } from "@/lib/domain/publishing/site-nav";
 import type { Crumb } from "@/lib/domain/publishing/site-nav";
 
@@ -46,18 +45,22 @@ export async function PublicItemRenderer({
   item,
   sectionPath,
   basePath = "",
+  previewThemeId,
 }: {
   item: PublicItemWithPayloads;
   /** The section's path on its site, parents included. */
   sectionPath: string;
   /** Prefix for links, when the site is served under a subpath (/u/<slug>). */
   basePath?: string;
+  /** A draft theme being previewed. */
+  previewThemeId?: string;
 }) {
   const tenantId = item.tenantId;
-  const look = tenantId ? await readSiteLook({ ownerId: item.ownerId, tenantId }) : undefined;
+  const design = tenantId ? await loadPageDesign(tenantId, item.ownerId, previewThemeId) : null;
+  const look = design?.look;
   const crumbs = tenantId ? await loadCrumbs({ tenantId, look, sectionId: item.pathId, basePath, at: `${basePath}${sectionPath}/${item.slug}` }) : [];
   const more =
-    tenantId && shownParts("article", look?.parts?.article).includes("recent")
+    tenantId && shownParts("article", design?.parts?.article).includes("recent")
       ? await loadNewest(tenantId, basePath, { pathId: item.pathId, except: item.id, take: 3 })
       : [];
   return (
@@ -76,7 +79,7 @@ export async function PublicItemRenderer({
           </Part>
         </div>
       ) : null}
-      {siteTheme(look).id === "thinketh" ? <ReadingRing /> : null}
+      {design?.themeId === "thinketh" ? <ReadingRing /> : null}
     </>
   );
 }
