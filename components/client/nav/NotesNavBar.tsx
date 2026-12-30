@@ -5,6 +5,7 @@ import ProfileMenu from "./ProfileMenu";
 import NotificationBell from "../notifications/NotificationBell";
 import { FeedbackDialog } from "../feedback/FeedbackDialog";
 import { getSurfaceStyles } from "@/lib/design/system";
+import { GardenBarButton } from "@/extensions/garden/components/GardenBarButton";
 
 /**
  * NotesNavBar - Minimal navbar for the notes application
@@ -30,6 +31,9 @@ export default function NotesNavBar() {
       <div className="w-full h-full px-4 flex items-center justify-between">
         {/* Left: Logo */}
         <NotesLogo />
+
+        {/* Garden lab: renders only for users the server let in. */}
+        <GardenBarButton />
 
         {/* Right: Notifications + Profile Menu */}
         <div className="flex items-center gap-2">
