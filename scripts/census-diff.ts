@@ -160,6 +160,7 @@ function routeExistedOnBase(route: string): boolean {
   return existed;
 }
 const routeOf = new Map(CENSUS_STATES.map((s) => [s.name, s.route]));
+const classicOnly = new Map(CENSUS_STATES.filter((s) => s.classicOnly).map((s) => [s.name, s.classicOnly as string]));
 
 // ── Audit: one look, judged on its own ─────────────────────────────────────
 //   problem = unreadable here but readable in Classic, or unreadable in both and
@@ -173,6 +174,10 @@ if (auditing) {
       problems.push({ mode: m, state: "*", key: "*", kind: "no baseline", note: `${basePath} is missing: an audit needs Classic's baseline to tell the look's own failures from old debt` });
     }
     for (const [name, c] of Object.entries(current[m].states)) {
+      if (classicOnly.has(name)) {
+        notes.push({ mode: m, state: name, key: "*", kind: "not judged in an audit", note: classicOnly.get(name) });
+        continue;
+      }
       if (c.error) {
         problems.push({ mode: m, state: name, key: "*", kind: "capture failed", note: c.error });
         continue;
