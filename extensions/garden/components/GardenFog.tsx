@@ -8,15 +8,21 @@
 import { useLayoutEffect, useRef } from "react";
 import styles from "./GardenWeather.module.css";
 
-/** Where each bank thickens (its centre, in % of the screen), its size, and the way it drifts (vw). */
+/**
+ * Where each bank thickens (its centre, in % of the screen), its size, the way it
+ * drifts (vw) and whether it is one of the shaded ones. Light over shade is what
+ * gives the fog a shape once the page is hidden.
+ */
 const BANKS = [
-  { x: 12, y: 24, w: 80, h: 70, drift: -34 },
-  { x: 86, y: 18, w: 76, h: 66, drift: 32 },
-  { x: 48, y: 46, w: 90, h: 78, drift: -20 },
-  { x: 8, y: 80, w: 84, h: 72, drift: 28 },
-  { x: 92, y: 74, w: 82, h: 74, drift: -30 },
-  { x: 40, y: 96, w: 100, h: 64, drift: 18 },
-  { x: 62, y: 6, w: 92, h: 56, drift: -24 },
+  { x: 14, y: 26, w: 70, h: 62, drift: -34, shade: true },
+  { x: 84, y: 20, w: 64, h: 58, drift: 32, shade: false },
+  { x: 50, y: 44, w: 72, h: 66, drift: -20, shade: false },
+  { x: 6, y: 78, w: 68, h: 64, drift: 28, shade: false },
+  { x: 90, y: 72, w: 72, h: 68, drift: -30, shade: true },
+  { x: 36, y: 92, w: 80, h: 52, drift: 18, shade: true },
+  { x: 62, y: 8, w: 76, h: 46, drift: -24, shade: true },
+  { x: 28, y: 52, w: 46, h: 40, drift: 38, shade: false },
+  { x: 70, y: 70, w: 50, h: 38, drift: -40, shade: false },
 ];
 
 interface GardenFogProps {
@@ -63,7 +69,7 @@ export function GardenFog({ open, still, dropMs, riseMs }: GardenFogProps) {
           ref={(element) => {
             banks.current[i] = element;
           }}
-          className={styles.fog}
+          className={b.shade ? `${styles.fog} ${styles.shaded}` : styles.fog}
           style={{
             left: `${b.x - b.w / 2}%`,
             top: `${b.y - b.h / 2}%`,

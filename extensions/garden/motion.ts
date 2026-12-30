@@ -138,7 +138,7 @@ export function curveAt(way: number, kept: number): number {
   return 1 - (1 - kept) * u * u * (3 - 2 * u);
 }
 
-export const GARDEN_RAIN = { count: 32, drops: 80, staggerMs: 700, fallMs: 900, closeDelayMs: 200 } as const;
+export const GARDEN_RAIN = { count: 48, drops: 110, staggerMs: 700, fallMs: 900, closeDelayMs: 200 } as const;
 
 export const GARDEN_SLATS = { count: 10, turnMs: 650, staggerMs: 75, closeDelayMs: 150 } as const;
 

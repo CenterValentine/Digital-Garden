@@ -3,12 +3,12 @@
   position: absolute;
   display: block;
   will-change: transform, opacity;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--foreground) 9%, var(--background)) 30%,
-    color-mix(in srgb, color-mix(in srgb, var(--foreground) 9%, var(--background)) 70%, transparent) 62%,
-    transparent
-  );
+  --mist: color-mix(in srgb, var(--foreground) 3%, var(--background));
+  background: radial-gradient(closest-side, var(--mist) 18%, color-mix(in srgb, var(--mist) 65%, transparent) 55%, transparent);
+}
+
+.shaded {
+  --mist: color-mix(in srgb, var(--foreground) 16%, var(--background));
 }
 
 .run {

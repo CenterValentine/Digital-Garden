@@ -322,6 +322,8 @@ the screen; clicking again or pressing Escape returns. The lab journal is on the
 
 **Opening.** The top bar's line drops to the bottom of the screen, uncovering a sheet in the bar's colour while the garden fades in on it; the colour then eases to the garden's own, and closing runs it backwards. The owner wants it to feel cinematic and alive, and is choosing between several versions from the lab panel (Bow, which the owner likes and which has Soft, Deep and Warm versions and draws nearly straight by two thirds of the way down, three Bows at Alive's pace, then Alive, Orbit, Page, Unfold, Slats, Scroll, Dawn, Screen, Sharp, and the first Plain one). Two rules from that trying-out: speed should vary as it travels but so smoothly that no change of gear can be picked out, and nothing (shadow, glow, the line itself) switches on or off, in either direction. The owner liked the glint, a bright point running along the line, so every design carries it: one short pass as it sets off, in each direction, and no more. Versions live in `extensions/garden/motion.ts`.
 
+**Verdicts so far (2026-12-30).** Winners: Deep bow, Lit bow, Alive, Orbit, Page, Unfold, Screen. On trial: Fog, Rain, and Scroll (which might make the cut now its roll is in the canvas's own colours rather than brass). The rest are set aside, still playable. The lists are `GARDEN_WINNERS` and `GARDEN_TRIALS` in `motion.ts`.
+
 **Later, a setting.** The owner expects to keep a few of these and let each user pick their favourite in settings. Today the choice is stored in the browser; a user setting should follow the account. Alive's movement is already separate from its shape (`ALIVE_PACE`).
 
 **Concept 1, Growing species:** seedling (empty), weed (untouched 180 days), tree (two levels

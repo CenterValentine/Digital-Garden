@@ -9,8 +9,15 @@ import { useLayoutEffect, useRef } from "react";
 import { GARDEN_RAIN } from "../motion";
 import styles from "./GardenWeather.module.css";
 
-/** A repeatable scatter between 0 and 1, so server and browser agree. */
-const scatter = (i: number, salt: number) => (((i + 1) * 0.618034 + salt * 0.381966) * 7.31) % 1;
+/**
+ * A repeatable scatter between 0 and 1. Whole-number mixing, so neighbours are
+ * unrelated and every engine gets the same answer.
+ */
+function scatter(i: number, salt: number): number {
+  let h = Math.imul(i + 1, 0x9e3779b1) ^ Math.imul(salt + 1, 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
 
 interface SheetProps {
   open: boolean;
@@ -57,7 +64,7 @@ export function GardenRainSheet({ open, still, chargeMs, fill }: SheetProps) {
             // A pixel of overlap, so no hairline shows between runs at rest.
             width: `calc(${100 / count}% + 1px)`,
             // The shade rounds off each run's leading end; at rest it is below the screen.
-            background: `linear-gradient(to top, rgb(0 0 0 / 0.16), transparent 3rem), ${fill}`,
+            background: `linear-gradient(to top, rgb(0 0 0 / 0.11), transparent 3rem), ${fill}`,
             transform: still && open ? "translateY(0)" : "translateY(-100%)",
           }}
         />
