@@ -26,7 +26,9 @@ export type AIModelId =
   | "gpt-4o-mini"
   | "gpt-4"
   | "o3-mini"
+  | "o1-mini"
   | "gemini-2.5-pro"
+  | "gemini-2.5-flash"
   | "gemini-2.0-flash"
   | "grok-3"
   | "grok-3-mini"
@@ -42,6 +44,7 @@ export type AIModelId =
   | "mixtral-8x7b-32768"
   | "llama-3.3-70b-versatile"
   | "deepseek-v4-pro"
+  | "deepseek-flash"
   | "deepseek-v4-flash";
 
 /** Configuration passed to resolveChatModel() */

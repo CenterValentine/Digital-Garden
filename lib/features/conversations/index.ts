@@ -12,16 +12,21 @@ export type {
   ConversationAssociationSource,
   ConversationAssociationView,
   ConversationDetail,
+  ConversationKind,
   ConversationMessage,
   ConversationMessageView,
   ConversationSummary,
   ChatMessageRole,
   CreateConversationInput,
   ListConversationsOptions,
+  SeedMessageInput,
   UpdateConversationPatch,
 } from "./types";
 
+export { CONVERSATION_KINDS, isConversationKind } from "./types";
+
 export {
+  ConversationInputError,
   ConversationNotFoundError,
   appendMessage,
   updateMessageParts,

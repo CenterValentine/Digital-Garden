@@ -111,6 +111,13 @@ import {
 } from "@/lib/domain/data";
 import type { ToolExecuteContext } from "./types";
 import { summarizeRejections } from "@/lib/domain/data/cells";
+import { findLedgerHit } from "@/lib/domain/ai/scribe/ledger";
+import {
+  describeDirectness,
+  shouldLandDirectly,
+  type DirectnessVerdict,
+} from "@/lib/domain/ai/scribe/directness";
+import { getContentWriteReceiptEnvelope } from "@/lib/domain/ai/content-write-receipts.server";
 import {
   BULK_READ_DEFAULT_TOKENS,
   effectiveBulkReadThreshold,
@@ -651,6 +658,56 @@ export async function applyRowUpdates(
  * quest ledgers. Returns the prose receipt chat shows; callers that need
  * structure parse the leading "Inserted N" line.
  */
+/**
+ * Scribe directness (SCRIBE-PLAN P3, D5): decides whether a landing on this
+ * database may run without an approval card. Inputs are harness-known —
+ * the ledger's newest verdict for this intent → target, the target's capsule
+ * coverage (`AgenticMetadata`), and a dry check that every named column
+ * exists and is writable. Model confidence never enters.
+ */
+export async function scribeDirectnessFor(
+  ctx: ToolExecuteContext,
+  databaseId: string,
+  table: DataTable,
+  keysPerRow: string[][],
+): Promise<DirectnessVerdict> {
+  const scribe = ctx.scribe;
+  if (!scribe) return { direct: true };
+  const hit = findLedgerHit(scribe.ledger, scribe.intentText);
+  const ledgerLanded =
+    !!hit && hit.status === "landed" && hit.targetId === databaseId;
+  const am = await prisma.agenticMetadata.findUnique({
+    where: { nodeId: databaseId },
+    select: { contextDirty: true, generatedAt: true },
+  });
+  const coverage = !am?.generatedAt ? "none" : am.contextDirty ? "stale" : "fresh";
+  const live = table.columns.filter((c) => !c.deletedAt);
+  const dryRunClean = keysPerRow.every((keys) =>
+    keys.every((k) => {
+      const col = findColumn(live, k);
+      return !!col && col.type !== "relation" && !writeBlockReason(col);
+    }),
+  );
+  return shouldLandDirectly({ ledgerLanded, coverage, dryRunClean });
+}
+
+/** Tool-level `needsApproval` for a Scribe landing; non-Scribe turns never pause here. */
+async function scribeLandingNeedsApproval(
+  ctx: ToolExecuteContext,
+  databaseId: string | undefined,
+  keysPerRow: string[][],
+): Promise<boolean> {
+  if (!ctx.scribe) return false;
+  const gate = await openForWrite(ctx, databaseId);
+  // Unresolvable → ask; execute then refuses with the real reason.
+  if ("refusal" in gate) return true;
+  const verdict = await scribeDirectnessFor(ctx, gate.databaseId, gate.table, keysPerRow);
+  return !verdict.direct;
+}
+
+/** The `__rowWrites` receipt a Scribe landing attaches (SCRIBE-PLAN §5). */
+export const ROW_WRITES_KEY = "__rowWrites";
+
 export async function applyRowInserts(
   ctx: ToolExecuteContext,
   databaseId: string,
@@ -662,7 +719,9 @@ export async function applyRowInserts(
    * stamp is what later lets the same assistant delete these rows without
    * asking (lib/domain/data/authorship.ts). Null = unstamped, user-written.
    */
-  drafter: RowDrafter | null = null
+  drafter: RowDrafter | null = null,
+  /** Out-param: the ids of the rows this call created (Scribe's Undo receipt). */
+  sink?: { rowIds: string[] }
 ): Promise<string> {
   const live = table.columns.filter((c) => !c.deletedAt);
 
@@ -757,7 +816,7 @@ export async function applyRowInserts(
     return `Nothing to insert — all ${rows.length} rows were duplicates by ${dedupeColumn?.name}.${skipped.length ? `\nSkipped:\n${skipped.join("\n")}` : ""}`;
   }
 
-  const rowIds = await createRows(
+  const rowIds: string[] = await createRows(
     databaseId,
     live,
     prepared.length,
@@ -765,6 +824,7 @@ export async function applyRowInserts(
     null,
     drafter
   );
+  if (sink) sink.rowIds = rowIds;
   const writes: CellWrite[] = [];
   rowIds.forEach((rowId, i) => {
     for (const [key, value] of Object.entries(prepared[i])) {
@@ -879,7 +939,12 @@ export function createDataTools(ctx: ToolExecuteContext) {
             profile: true,
             viewerId: ctx.userId,
           });
-          return digest ?? "This database has no schema yet.";
+          const body = digest ?? "This database has no schema yet.";
+          // Scribe (SCRIBE-PLAN P12): the harness writes the link the model
+          // must use when it names this database.
+          return ctx.scribe
+            ? `→ @[${gate.table.title}](${dbRef.id})\n${body}`
+            : body;
         } catch (error) {
           logger.warn({
             layer: "ai",
@@ -1453,6 +1518,15 @@ export function createDataTools(ctx: ToolExecuteContext) {
           .optional()
           .describe("Required true for more than 10 rows — only after explicit user approval"),
       }),
+      // Scribe (SCRIBE-PLAN D5): a landing pauses for the card unless the
+      // directness rule says the ledger already knows this target and its
+      // context is fresh. Note chats never pause here.
+      needsApproval: async (input) =>
+        scribeLandingNeedsApproval(
+          ctx,
+          input.databaseId,
+          (input.rows ?? []).map((r) => Object.keys(r ?? {})),
+        ),
       execute: async (input) => {
         try {
           const dbRef = await resolveDatabaseRef(ctx, input.databaseId);
@@ -1478,10 +1552,53 @@ export function createDataTools(ctx: ToolExecuteContext) {
             return `Batches over ${CONFIRM_THRESHOLD} rows need explicit user approval first. Show the user what you're about to add, get their yes, then retry with confirmedByUser: true.`;
           }
 
-          return await applyRowInserts(ctx, databaseId, table, input.rows, input.dedupeBy, {
-            kind: "ai-chat",
-            ref: ctx.conversationId ?? null,
-          });
+          const sink = { rowIds: [] as string[] };
+          const text = await applyRowInserts(
+            ctx,
+            databaseId,
+            table,
+            input.rows,
+            input.dedupeBy,
+            { kind: "ai-chat", ref: ctx.conversationId ?? null },
+            sink,
+          );
+          // Scribe landing (SCRIBE-PLAN P3, §5): record the ledger entry the
+          // harness knows (intent = the user's own message), and attach the
+          // `__rowWrites` receipt the Undo chip reads. The prose stays the
+          // model-facing result.
+          if (ctx.scribe && sink.rowIds.length > 0) {
+            const verdict = await scribeDirectnessFor(
+              ctx,
+              databaseId,
+              table,
+              input.rows.map((r) => Object.keys(r)),
+            );
+            await ctx.scribe.record({
+              intent: ctx.scribe.intentText,
+              targetId: databaseId,
+              targetTitle: table.title,
+              targetType: "data",
+              status: "landed",
+            });
+            return JSON.stringify({
+              text,
+              [ROW_WRITES_KEY]: {
+                tableId: databaseId,
+                tableTitle: table.title,
+                rowIds: sink.rowIds,
+                operation: "inserted",
+                directness: describeDirectness(verdict),
+                link: `@[${table.title}](${databaseId})`,
+              },
+              ...(await getContentWriteReceiptEnvelope(
+                ctx.userId,
+                databaseId,
+                "updated",
+                "database",
+              )),
+            });
+          }
+          return text;
         } catch (error) {
           logger.warn({
             layer: "ai",
@@ -1535,13 +1652,49 @@ export function createDataTools(ctx: ToolExecuteContext) {
             "Current values you last read, per column you're changing (null = you believe it's empty). Strongly recommended: protects the user's concurrent edits."
           ),
       }),
+      needsApproval: async (input) =>
+        scribeLandingNeedsApproval(ctx, input.databaseId, [
+          Object.keys(input.cells ?? {}),
+        ]),
       execute: async (input) => {
         try {
           const gate = await openForWrite(ctx, input.databaseId);
           if ("refusal" in gate) return gate.refusal;
-          return await applyRowUpdates(ctx, gate.databaseId, gate.table, [
+          const text = await applyRowUpdates(ctx, gate.databaseId, gate.table, [
             { rowId: input.rowId, cells: input.cells, expect: input.expect, merge: input.merge },
           ]);
+          // Scribe landing (P3): only a successful update records a ledger
+          // entry; the result string is the contract ("Updated …").
+          if (ctx.scribe && text.startsWith("Updated")) {
+            const verdict = await scribeDirectnessFor(ctx, gate.databaseId, gate.table, [
+              Object.keys(input.cells ?? {}),
+            ]);
+            await ctx.scribe.record({
+              intent: ctx.scribe.intentText,
+              targetId: gate.databaseId,
+              targetTitle: gate.table.title,
+              targetType: "data",
+              status: "landed",
+            });
+            return JSON.stringify({
+              text,
+              [ROW_WRITES_KEY]: {
+                tableId: gate.databaseId,
+                tableTitle: gate.table.title,
+                rowIds: [input.rowId],
+                operation: "updated",
+                directness: describeDirectness(verdict),
+                link: `@[${gate.table.title}](${gate.databaseId})`,
+              },
+              ...(await getContentWriteReceiptEnvelope(
+                ctx.userId,
+                gate.databaseId,
+                "updated",
+                "database",
+              )),
+            });
+          }
+          return text;
         } catch (error) {
           logger.warn({
             layer: "ai",

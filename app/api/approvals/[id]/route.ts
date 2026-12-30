@@ -11,6 +11,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withRouteTrace, logger } from "@/lib/core/logger";
 import { getCurrentSession } from "@/lib/infrastructure/auth";
+import { foreignPostRefusal } from "@/lib/infrastructure/auth/own-page";
 import { decideApprovalById } from "@/lib/domain/mcp/approvals";
 import { DECISION_REFUSAL_COPY, UNAVAILABLE_COPY, isApprovalId } from "@/lib/domain/mcp/approvals-pure";
 
@@ -25,13 +26,10 @@ function fail(status: number, code: string, message: string) {
 export async function POST(request: NextRequest, { params }: { params: Params }) {
   return withRouteTrace(request, { route: ROUTE_PATH }, async () => {
     try {
-      // A cross-site page can't make a browser send application/json without a
-      // preflight, and a browser tells us when a request is cross-site. Both
-      // are checked, so the SameSite cookie is not the only thing standing here.
-      if (request.headers.get("sec-fetch-site") === "cross-site") return fail(403, "FORBIDDEN", "Decide from your garden.");
-      if (!(request.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) {
-        return fail(415, "UNSUPPORTED_MEDIA_TYPE", "Decide from your garden.");
-      }
+      // Published sites are subdomains, which the browser counts as the same
+      // site, so the decision must come from the app's own origin.
+      const refused = foreignPostRefusal(request.headers);
+      if (refused) return fail(refused, refused === 403 ? "FORBIDDEN" : "UNSUPPORTED_MEDIA_TYPE", "Decide from your garden.");
       const session = await getCurrentSession();
       if (!session) return fail(401, "UNAUTHORIZED", "Sign in to your garden to decide.");
 

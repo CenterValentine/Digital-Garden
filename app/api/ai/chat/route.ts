@@ -22,6 +22,8 @@
  */
 
 import {
+  APICallError,
+  RetryError,
   streamText,
   generateText,
   convertToModelMessages,
@@ -43,6 +45,8 @@ import {
   buildToolMenu,
   type ToolFamily,
 } from "@/lib/domain/ai/tools/menu";
+import type { ExtraMenu } from "@/lib/domain/ai/tools/menu";
+import { SCRIBE_ALWAYS_LOADED } from "@/lib/domain/ai/scribe/tool-risk";
 import {
   SUMMON_TOOL_ID,
   createSummonTool,
@@ -237,6 +241,16 @@ import {
   rateLimitRetryMiddleware,
 } from "@/lib/domain/ai/middleware";
 import { buildSystemPrompt } from "@/lib/domain/ai/system-prompt";
+import { applyScribeToolPolicy } from "@/lib/domain/ai/scribe/policy";
+import { readScribeLedger, recordScribeLedger, renderLedgerForPrompt } from "@/lib/domain/ai/scribe/ledger";
+import { scribeSection } from "@/lib/domain/ai/scribe/prompt";
+import {
+  scribeIncludedLanguageModel,
+  scribeIncludedModel,
+  scribeSummaryWriter,
+} from "@/lib/domain/ai/scribe/included";
+import { SCRIBE_INCLUDED_PROVIDER_ID } from "@/lib/domain/ai/scribe/rungs";
+import type { ScribeToolContext } from "@/lib/domain/ai/scribe/types";
 import { createBaseTools } from "@/lib/domain/ai/tools";
 import { createAddressBook } from "@/lib/domain/ai/egress/addresses";
 import { createEditorTools } from "@/lib/domain/ai/tools";
@@ -305,6 +319,7 @@ import { after } from "next/server";
 import { assembleFolderChatContext } from "@/extensions/studio/server/source-selection";
 import { refreshContextOnAccess } from "@/lib/domain/ai-context/context-refresh";
 import { ensureFolderContextFresh } from "@/lib/domain/ai-context/gate";
+import type { SummaryWriter } from "@/lib/domain/ai-context/context-refresh";
 import { assembleFolderCapsule } from "@/lib/domain/ai-context/capsule";
 import { collectWikiLinkRefs } from "@/lib/domain/editor/wiki-link-refs";
 import {
@@ -392,14 +407,14 @@ async function buildFolderMentionSection(
   userId: string,
   folderId: string,
   title: string,
-  budgetMs?: number,
+  budgetMs: number | undefined,
+  writer: SummaryWriter | undefined,
 ): Promise<string> {
   try {
-    const gate = await ensureFolderContextFresh(
-      userId,
-      folderId,
-      budgetMs ? { budgetMs } : undefined,
-    );
+    const gate = await ensureFolderContextFresh(userId, folderId, {
+      budgetMs,
+      writer,
+    });
     if (gate.status === "optedOut") {
       return `### ${title}\n(folder — its AI context is disabled by the user; only the name is available)`;
     }
@@ -442,6 +457,7 @@ async function resolveCharterReferenceContext(
   userId: string,
   references: CharterReference[],
   activePhaseReferences: CharterReference[],
+  writer: SummaryWriter | undefined,
 ): Promise<{
   manifest: string;
   activeReferenceContentIds: string[];
@@ -509,7 +525,7 @@ async function resolveCharterReferenceContext(
   if (activeFolders.length > 0) {
     const sections = await Promise.all(
       activeFolders.map((folder) =>
-        buildFolderMentionSection(userId, folder.id!, folder.title, 3000),
+        buildFolderMentionSection(userId, folder.id!, folder.title, 3000, writer),
       ),
     );
     folderCapsules =
@@ -715,6 +731,17 @@ export async function POST(request: Request) {
       // Agentic Browsing Phase 0: the client reports whether the browser
       // extension is reachable this turn; gates the client-executed read tool.
       const browserExtensionAvailable = body.browserExtensionAvailable === true;
+      // Scribe (SCRIBE-PLAN P3/P9): the client says it is the Scribe surface;
+      // the bound conversation's `kind` confirms it below (the flag alone
+      // never grants the policy — a note chat cannot claim whole-tree reach).
+      const scribeRequested = body.scribe === true;
+      const launchedFromRaw = body.launchedFrom as { contentId?: unknown; title?: unknown } | null | undefined;
+      const launchedFrom =
+        launchedFromRaw &&
+        typeof launchedFromRaw.contentId === "string" &&
+        typeof launchedFromRaw.title === "string"
+          ? { contentId: launchedFromRaw.contentId, title: launchedFromRaw.title }
+          : undefined;
       // Agentic Browsing Phase 2b Slice 5c: co-browse is trust-gated to the side
       // panel (the client sends true only from the /embed/panel surface); gates
       // the client-executed co_browse_* tools.
@@ -940,6 +967,41 @@ export async function POST(request: Request) {
       const explicitConnectionId =
         typeof body.connectionId === "string" ? body.connectionId : null;
 
+      // Scribe's included levels run on Thinketh's key. The database decides
+      // who gets it: only the caller's own Scribe session, never the
+      // request's say-so. Anything else takes the normal ladder below.
+      const includedRequest = scribeRequested ? scribeIncludedModel(body.scribeRung) : null;
+      const includedTurn =
+        includedRequest &&
+        typeof body.conversationId === "string" &&
+        (await prisma.conversation.findFirst({
+          where: {
+            ...OWNER_CONVERSATION,
+            id: body.conversationId,
+            ownerId: session.user.id,
+            deletedAt: null,
+            kind: "scribe",
+          },
+          select: { id: true },
+        }))
+          ? includedRequest
+          : null;
+      // Folder summaries written during an included turn are Thinketh's cost
+      // too, never the user's connection (D13).
+      const summaryWriter = includedTurn ? await scribeSummaryWriter() : undefined;
+      if (includedTurn && !includedTurn.apiKey) {
+        return Response.json(
+          {
+            success: false,
+            error: {
+              code: "SCRIBE_UNAVAILABLE",
+              message: "Scribe isn't set up on this server yet.",
+            },
+          },
+          { status: 503 },
+        );
+      }
+
       let activeConnection: ConnectionWithKey | null = null;
       let activeModelId: string = modelId;
       // "playbook-phase"/"playbook" added in AI 3.4 (review fix): logging
@@ -953,6 +1015,7 @@ export async function POST(request: Request) {
         | "feature-route"
         | "playbook-phase"
         | "playbook"
+        | "scribe-included"
         | "legacy" = "legacy";
 
       // The user's full Connection list — shared by playbook routing (S2b),
@@ -972,7 +1035,7 @@ export async function POST(request: Request) {
       let modelRouteSource: ModelRouteSource = "default";
       let playbookRouteApplied = false;
       const modelRouteNotices: string[] = [];
-      if (!modelPinned && phaseModelResolution) {
+      if (!includedTurn && !modelPinned && phaseModelResolution) {
         const applied = await resolveCharterModelRoute(
           session.user.id,
           phaseModelResolution.directive,
@@ -993,7 +1056,7 @@ export async function POST(request: Request) {
 
       // Rung 1: a pinned/explicit connection pick. Skipped when a playbook
       // directive already resolved (not pinned) so the phase model wins.
-      if (!playbookRouteApplied && explicitConnectionId) {
+      if (!includedTurn && !playbookRouteApplied && explicitConnectionId) {
         try {
           activeConnection = await getConnectionWithKey(
             session.user.id,
@@ -1005,7 +1068,7 @@ export async function POST(request: Request) {
         }
       }
 
-      if (!activeConnection) {
+      if (!includedTurn && !activeConnection) {
         // Transition shim: pick the first user connection whose presetId
         // matches the legacy providerId from the body.
         const presetMatch: ConnectionView | undefined = userConns.find(
@@ -1027,7 +1090,7 @@ export async function POST(request: Request) {
         }
       }
 
-      if (!activeConnection) {
+      if (!includedTurn && !activeConnection) {
         // Namespaced-model match: gateway Connections (Vercel AI Gateway,
         // OpenRouter, etc.) carry models as `providerId/modelId` strings
         // — so a Vercel Gateway with `anthropic/claude-sonnet-4` in its
@@ -1060,6 +1123,7 @@ export async function POST(request: Request) {
         typeof body.providerId === "string" || typeof body.modelId === "string";
 
       if (
+        !includedTurn &&
         !activeConnection &&
         explicitSelection &&
         typeof body.apiKey !== "string"
@@ -1087,7 +1151,7 @@ export async function POST(request: Request) {
         }
       }
 
-      if (!activeConnection && !explicitSelection) {
+      if (!includedTurn && !activeConnection && !explicitSelection) {
         // No explicit pick — the feature router's primary is a genuine
         // default, not a substitution.
         const primary = await resolvePrimaryRoute(session.user.id, "chat");
@@ -1096,6 +1160,11 @@ export async function POST(request: Request) {
           activeModelId = primary.modelId;
           resolveSource = "feature-route";
         }
+      }
+
+      if (includedTurn) {
+        activeModelId = includedTurn.modelId;
+        resolveSource = "scribe-included";
       }
 
       // Finalize the route source for the inline switch line (AI 3.4). A
@@ -1115,7 +1184,9 @@ export async function POST(request: Request) {
       // exists to prevent. Namespaced ids ("vendor/model") name the vendor
       // in the prefix; direct connections name it in presetId; the legacy
       // no-connection path keeps the body value.
-      const executedVendorId = activeConnection
+      const executedVendorId = includedTurn
+        ? SCRIBE_INCLUDED_PROVIDER_ID
+        : activeConnection
         ? activeModelId.includes("/")
           ? activeModelId.split("/")[0]
           : activeConnection.presetId ?? providerId
@@ -1135,6 +1206,7 @@ export async function POST(request: Request) {
         modelId: activeModelId,
         connectionId: activeConnection?.id,
         source: modelRouteSource,
+        ...(includedTurn && { included: true }),
         ...(playbookRouteApplied && routingPlaybookTitle
           ? {
               playbookTitle: routingPlaybookTitle,
@@ -1187,7 +1259,7 @@ export async function POST(request: Request) {
             provider: executedVendorId,
             requested_provider: providerId,
             model: activeModelId,
-            byok: activeConnection !== null || apiKey !== undefined,
+            byok: !includedTurn && (activeConnection !== null || apiKey !== undefined),
             transport,
             resolve_source: resolveSource,
             model_route_source: modelRouteSource,
@@ -1197,7 +1269,9 @@ export async function POST(request: Request) {
           summary: `${executedVendorId}:${activeModelId} via ${resolveSource}`,
         },
         async () => {
-          const model = activeConnection
+          const model = includedTurn
+            ? await scribeIncludedLanguageModel(includedTurn)
+            : activeConnection
             ? await resolveChatModelFromConnection(
                 activeConnection,
                 activeModelId,
@@ -1336,6 +1410,7 @@ export async function POST(request: Request) {
       // default their destination to it.
       let targetFolderId: string | undefined;
       let archivedChatNodeId: string | undefined;
+      let conversationKind: "note_chat" | "scribe" = "note_chat";
       if (conversationIdForAssoc) {
         const conv = await prisma.conversation.findFirst({
           where: { ...OWNER_CONVERSATION,
@@ -1344,6 +1419,7 @@ export async function POST(request: Request) {
             deletedAt: null,
           },
           select: {
+            kind: true,
             targetFolderId: true,
             // Location inference: chats serve their location — the chat
             // node's parent folder is the target unless explicitly set.
@@ -1355,6 +1431,33 @@ export async function POST(request: Request) {
           conv?.archivedToContentNode?.parentId ??
           undefined;
         archivedChatNodeId = conv?.archivedToContentNode?.id;
+        if (conv?.kind === "scribe") conversationKind = "scribe";
+      }
+      // A Scribe turn is a Scribe SESSION (kind) — the body flag is advisory
+      // and only honored when the conversation agrees. The whole-tree read
+      // scope and the tool allowlist (lib/domain/ai/scribe/policy.ts) hang
+      // off this one boolean.
+      const isScribeTurn = conversationKind === "scribe" && scribeRequested;
+      let scribeToolContext: ScribeToolContext | undefined;
+      let scribeLedgerText = "";
+      if (isScribeTurn && conversationIdForAssoc) {
+        const ledger = await readScribeLedger(session.user.id);
+        const lastUserMessage = [...messages].reverse().find((m) => m.role === "user");
+        const intentText = (lastUserMessage?.parts ?? [])
+          .map((p) => ((p as { type?: string; text?: string }).type === "text" ? (p as { text?: string }).text ?? "" : ""))
+          .join(" ")
+          .trim()
+          .slice(0, 280);
+        const sessionId = conversationIdForAssoc;
+        scribeLedgerText = renderLedgerForPrompt(ledger);
+        scribeToolContext = {
+          sessionId,
+          intentText,
+          ledger,
+          launchedFrom,
+          record: (entry) =>
+            recordScribeLedger(session.user.id, { ...entry, at: Date.now(), sessionId }),
+        };
       }
       // Final fallback: the open content's folder (sidebar chats and
       // transient chats have no chat node to infer from).
@@ -1572,6 +1675,11 @@ export async function POST(request: Request) {
         // what the person sent, before anything is added to their messages.
         addresses: createAddressBook(body.messages ?? []),
         userId: session.user.id,
+        summaryWriter,
+        // Scribe (SCRIBE-PLAN P3): the session, intent, ledger, recorder —
+        // and whole-tree read scope. Undefined on every note chat.
+        scribe: scribeToolContext,
+        scope: isScribeTurn ? ("whole-tree" as const) : undefined,
         runTokens: runTokenCounter,
         priorTurnUsage,
         // Filled in AFTER playbook resolution below (tools close over this
@@ -1726,7 +1834,7 @@ export async function POST(request: Request) {
           toolConfig[currentId] = toolConfig[legacyId];
         }
       }
-      const tools = Object.fromEntries(
+      const toolsAfterConfig = Object.fromEntries(
         Object.entries(allTools).filter(
           ([id]) =>
             toolConfig[id]?.enabled !== false &&
@@ -1740,6 +1848,42 @@ export async function POST(request: Request) {
             !(browserExtensionAvailable && id === "read_page"),
         ),
       );
+      // Scribe (SCRIBE-PLAN P3, D10): the allowlist is the harness half of
+      // "no dirty work" — editor, iteration, workflow, create_folder and
+      // create_note are never attached, so the model cannot pick them.
+      // Scribe also gets the garden's MCP tools, and every tool it has passes
+      // one gate (lib/domain/ai/scribe/guard.ts). Imported here so other chats
+      // don't load the MCP server.
+      let tools = toolsAfterConfig;
+      /** The guarded Scribe tools; nothing else may join them (see below). */
+      let scribeGuarded: Set<string> | null = null;
+      /** Scribe's MCP tools: which are loaded up front, and menu lines for the rest. */
+      let scribeAlwaysLoaded: readonly string[] = [];
+      let scribeExtraMenu: ExtraMenu | undefined;
+      if (isScribeTurn && conversationIdForAssoc && toolCtx.addresses) {
+        const [{ scribeMcpTools, scribeMenuLines }, { guardScribeTools }, { scribeApprovalStore }] = await Promise.all([
+          import("@/lib/domain/ai/scribe/mcp-bridge"),
+          import("@/lib/domain/ai/scribe/guard"),
+          import("@/lib/domain/ai/scribe/approval-store"),
+        ]);
+        const bridged = await scribeMcpTools({ userId: session.user.id, origin: new URL(request.url).origin });
+        tools = guardScribeTools(
+          { ...applyScribeToolPolicy(toolsAfterConfig), ...bridged },
+          {
+            // Read from the database, never from the request body.
+            allowChanges: (aiSettings as { scribe?: { allowChanges?: boolean } }).scribe?.allowChanges === true,
+            addresses: toolCtx.addresses,
+            store: scribeApprovalStore(session.user.id, conversationIdForAssoc, new URL(request.url).origin),
+          },
+        ) as typeof toolsAfterConfig;
+        scribeGuarded = new Set(Object.keys(tools));
+        scribeAlwaysLoaded = SCRIBE_ALWAYS_LOADED;
+        scribeExtraMenu = scribeMenuLines(bridged);
+      } else if (isScribeTurn) {
+        // No session to tie approvals to: no tools at all.
+        tools = {} as typeof toolsAfterConfig;
+        scribeGuarded = new Set();
+      }
       // read_content points at an image's text only when something can read it
       // this turn — registered (a browser asked for it) AND not switched off.
       toolCtx.imageTextReadable = READ_IMAGE_TEXT in tools;
@@ -1780,11 +1924,15 @@ export async function POST(request: Request) {
       if (editableContentId) modes.push("editor");
       if (coBrowseAvailable) modes.push("browser");
       if (itemIterationBudget != null) modes.push("runs");
+      // Scribe: the allowlist IS the mode (menu.ts `scribe`) — its prompt
+      // section names tools, so none may be withheld behind a summon.
+      if (isScribeTurn) modes.push("scribe");
 
       const offered = new Set<string>(CORE_TOOL_IDS);
       for (const mode of modes) {
         for (const id of MODE_TOOL_IDS[mode] ?? []) offered.add(id);
       }
+      for (const id of scribeAlwaysLoaded) offered.add(id);
       for (const id of Object.keys(tools)) {
         if (!offered.has(id)) advertised.delete(id);
       }
@@ -1904,6 +2052,16 @@ export async function POST(request: Request) {
           return original(input, options);
         };
       }
+      // Fails closed: on a Scribe turn, a tool added to this object after the
+      // gate was applied is dropped unless it can't act (web search).
+      if (scribeGuarded) {
+        for (const name of Object.keys(tools)) {
+          if (!scribeGuarded.has(name) && name !== "search_web") {
+            delete (tools as Record<string, unknown>)[name];
+            advertised.delete(name);
+          }
+        }
+      }
       const registered = new Set(Object.keys(tools));
       (tools as Record<string, unknown>)[SUMMON_TOOL_ID] = createSummonTool({
         registered,
@@ -1911,6 +2069,7 @@ export async function POST(request: Request) {
         isAdvertised,
         schemaTokensFor: (id) =>
           estimateToolSchemaTokens((tools as Record<string, unknown>)[id]),
+        extra: scribeExtraMenu,
       });
       // Core by construction: a menu the model cannot act on is worse than no
       // menu, so the one tool that acts on it is never itself summonable.
@@ -2033,6 +2192,7 @@ export async function POST(request: Request) {
         registered,
         advertised,
         leadWith,
+        extra: scribeExtraMenu,
       });
 
       // Resolve attachments for the model: keep file parts the active
@@ -2228,7 +2388,9 @@ export async function POST(request: Request) {
                   await buildFolderMentionSection(
                     session.user.id,
                     node.id,
-                    node.title
+                    node.title,
+                    undefined,
+                    summaryWriter
                   )
                 );
               })
@@ -2282,7 +2444,8 @@ export async function POST(request: Request) {
                     session.user.id,
                     folder.id,
                     folder.title,
-                    3000
+                    3000,
+                    summaryWriter
                   )
                 );
               }
@@ -2472,7 +2635,9 @@ export async function POST(request: Request) {
             // behind the response so the next message is grounded fresher.
             // Self-gates on the user's autoContextMode.
             after(() =>
-              refreshContextOnAccess(session.user.id, contentId)
+              refreshContextOnAccess(session.user.id, contentId, {
+                writer: summaryWriter,
+              })
             );
           }
         } catch (groundingError) {
@@ -2732,6 +2897,7 @@ export async function POST(request: Request) {
                 session.user.id,
                 allRefs,
                 phase.references,
+                summaryWriter,
               );
               configurePhaseCheckpointGate(phaseCheckpointGate, {
                 phaseTitle: phase.title,
@@ -2841,6 +3007,7 @@ export async function POST(request: Request) {
               session.user.id,
               allReferences,
               activePhase?.references ?? [],
+              summaryWriter,
             );
             if (activePhase) {
               configurePhaseCheckpointGate(phaseCheckpointGate, {
@@ -3286,6 +3453,9 @@ export async function POST(request: Request) {
       // (core + live modes + charter binding), the same on every request of
       // a turn. A summoned tool teaches through its own description.
       systemPromptForDiag = buildSystemPrompt({
+        scribeSection: isScribeTurn
+          ? scribeSection({ ledgerText: scribeLedgerText, launchedFrom })
+          : undefined,
         hasImageTools: isOffered("generate_image"),
         hasFlashcardTools: isOffered("list_decks"),
         hasWebSearch: isOffered("search_web"),
@@ -3870,6 +4040,16 @@ export async function POST(request: Request) {
         // (AI_UIMessageStreamError → browser "network error").
         originalMessages: repairedMessages,
         sendReasoning: true,
+        // A provider's own error can name our account (balance, key). On an
+        // included turn the user gets a plain line; the real one is logged.
+        ...(includedTurn && {
+          onError: (error: unknown) =>
+            APICallError.isInstance(error) || RetryError.isInstance(error)
+              ? "Scribe couldn't reach its model. Try again in a minute."
+              : error instanceof Error
+                ? error.message
+                : String(error),
+        }),
         onFinish: async ({ responseMessage, isAborted }) => {
           // Phantom-resume guard (owner smoke 2026-09-04): the turn is over
           // on EVERY path through here — clear the resumable association so

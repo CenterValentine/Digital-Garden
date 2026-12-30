@@ -35,6 +35,8 @@ import { Wrench } from "lucide-react";
 import AIConnectionsPage from "@/components/settings/AIConnectionsPage";
 import { SearchConnectionsCard } from "@/components/settings/SearchConnectionsCard";
 import AIFeatureRoutingPage from "@/components/settings/AIFeatureRoutingPage";
+import { ScribeChangesSection } from "@/components/settings/ScribeChangesSection";
+import { ScribeModelsSection } from "@/components/settings/ScribeModelsSection";
 import {
   Tabs,
   TabsContent,
@@ -221,6 +223,11 @@ export default function AISettingsPage() {
       <section className="space-y-1">
         <AIFeatureRoutingPage embedded />
       </section>
+
+      {/* Scribe's rung ↔ model assignments (SCRIBE-PLAN P6). Lives beside
+          Feature Routing because it is routing — per rung, not per feature. */}
+      <ScribeChangesSection />
+      <ScribeModelsSection />
 
       <section className="space-y-1">
         <SearchConnectionsCard />
@@ -548,7 +555,7 @@ function ToolConfigRow({
         <label htmlFor={switchId} className="min-w-0 flex-1 cursor-pointer">
           <span className="flex items-center gap-2">
             <span className="text-sm font-medium">{meta.name}</span>
-            <code className="rounded bg-wash-1 px-1 py-px text-[10px] text-muted-foreground">
+            <code className="surface-sunken rounded px-1 py-px text-[10px] text-ink-muted">
               {toolId}
             </code>
             {callsAi && (

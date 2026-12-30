@@ -82,6 +82,8 @@ export const BASE_TOOL_IDS = [
   "create_note",
   "update_note",
   "rename_note",
+  "move_content",
+  "open_scoped_chat",
   "generate_image",
   "generate_speech",
   "notify_user",
@@ -192,6 +194,16 @@ export const BASE_TOOL_METADATA: Record<BaseToolId, BaseToolMeta> = {
   rename_note: {
     name: "Rename Note",
     description: "Rename (retitle) an existing note, chat, or folder — title only",
+  },
+  move_content: {
+    name: "Move Content",
+    description:
+      "Move or reorder notes and folders — only when you explicitly ask; the approval card is the consent (Scribe)",
+  },
+  open_scoped_chat: {
+    name: "Open Scoped Chat",
+    description:
+      "Open a chat inside a folder or note, seeded with your request — how Scribe hands bigger work to the right place",
   },
   generate_image: {
     name: "Generate Image",

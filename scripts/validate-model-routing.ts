@@ -32,6 +32,13 @@ import {
 import { parseCharter } from "../lib/domain/ai/charters/parse";
 import { getPhaseModelDirective } from "../lib/domain/ai/charters/model-directives";
 import { FEATURE_BY_ID, lookupFeature } from "../lib/domain/ai/features/registry";
+import { effectiveCapabilities } from "../lib/domain/ai/features/capabilities";
+import { getModelMeta } from "../lib/domain/ai/providers/catalog";
+import {
+  SCRIBE_PRESET_ID,
+  deriveScribeRungOptions,
+  deriveScribeRungs,
+} from "../lib/domain/ai/scribe/rungs";
 import { lookupTemplate } from "../lib/features/ai-connections/templates";
 
 // ── directive parsing ─────────────────────────────────────────────────────
@@ -321,8 +328,9 @@ for (const role of MODEL_ROLES) {
     `role ${role} must require text`,
   );
   assert.ok(feature!.defaultSuggestion, `role ${role} needs a defaultSuggestion`);
-  // Locked decision: `reasoning` is preferred, never required (effectiveCapabilities
-  // does not emit it) — a required `reasoning` would make every model ineligible.
+  // Locked decision: for the roles `reasoning` is preferred, never required —
+  // a required `reasoning` would empty a role's ladder for every connection
+  // without a catalog-tagged reasoning model (see the registry note).
   assert.ok(
     !feature!.requiredCapabilities.includes("reasoning"),
     `role ${role} must not REQUIRE reasoning (see registry note)`,
@@ -343,6 +351,88 @@ for (const role of MODEL_ROLES) {
   assert.ok(
     template!.defaultModels.some((m) => m.id === suggestion.modelId),
     `role ${role}: suggestion ${suggestion.presetId}/${suggestion.modelId} is not in the template's defaultModels — it can never match a real connection`,
+  );
+}
+
+// ── Scribe: reasoning-only, gateway-only, a ladder not a picker (P6) ───────
+// Without these a `scribe` entry would pass vacuously — the role checks above
+// only iterate MODEL_ROLES. Mutation-tested: pointing the default at a
+// direct-vendor preset fails "default preset must be allowed".
+{
+  const scribe = lookupFeature("scribe");
+  assert.ok(scribe, "missing FeatureSpec scribe");
+  assert.ok(
+    scribe!.requiredCapabilities.includes("reasoning"),
+    "scribe must REQUIRE reasoning — effectiveCapabilities emits it from the catalog posture",
+  );
+  assert.ok(
+    scribe!.requiredCapabilities.includes("tools"),
+    "scribe must require tools (locate/land/delegate are tool calls)",
+  );
+  const allowed = scribe!.allowedPresetIds ?? [];
+  assert.ok(allowed.length > 0, "scribe must pin allowedPresetIds (gateway-only)");
+  for (const presetId of allowed) {
+    assert.ok(lookupTemplate(presetId), `scribe allowedPresetIds names unknown template "${presetId}"`);
+  }
+  assert.ok(allowed.includes(SCRIBE_PRESET_ID), `scribe allowedPresetIds must include ${SCRIBE_PRESET_ID} (rungs.ts resolves against it)`);
+  const suggestion = scribe!.defaultSuggestion;
+  assert.ok(suggestion, "scribe needs a defaultSuggestion");
+  assert.ok(
+    allowed.includes(suggestion!.presetId),
+    `scribe: default preset must be allowed — ${suggestion!.presetId} is not in allowedPresetIds [${allowed.join(", ")}]`,
+  );
+  const gateway = lookupTemplate(SCRIBE_PRESET_ID);
+  assert.ok(gateway, `no template for ${SCRIBE_PRESET_ID}`);
+  assert.ok(
+    gateway!.defaultModels.some((m) => m.id === suggestion!.modelId),
+    `scribe: suggestion ${suggestion!.presetId}/${suggestion!.modelId} is not in the gateway template's defaultModels — it can never match a real connection`,
+  );
+  assert.equal(scribe!.minContextWindow, 128_000);
+
+  // `reasoning` is a real, emitted capability now — from the catalog's
+  // posture, through the namespaced id, and never for an untagged model.
+  assert.ok(effectiveCapabilities({ id: "anthropic/claude-sonnet-4" }).has("reasoning"), "sonnet-4 via gateway emits reasoning");
+  assert.ok(effectiveCapabilities({ id: "claude-opus-4" }).has("reasoning"), "opus-4 emits reasoning (catalog fix)");
+  assert.ok(!effectiveCapabilities({ id: "openai/gpt-4o" }).has("reasoning"), "gpt-4o does not emit reasoning");
+
+  // The ladder derived from the seeded gateway models covers all three rungs,
+  // the registry default is one of its defaults, and every rung clears the
+  // drift gate's 16k reasoning output floor (thinking bills against output).
+  const rungs = deriveScribeRungs(gateway!.defaultModels);
+  assert.deepEqual(
+    rungs.map((r) => r.id),
+    ["quick", "standard", "deep"],
+    `the gateway seeds must yield all three rungs; got ${JSON.stringify(rungs.map((r) => `${r.id}=${r.modelId}`))}`,
+  );
+  assert.ok(
+    rungs.some((r) => r.modelId === suggestion!.modelId),
+    `scribe's default ${suggestion!.modelId} must be a rung default; rungs: ${rungs.map((r) => r.modelId).join(", ")}`,
+  );
+  const groups = deriveScribeRungOptions(gateway!.defaultModels);
+  const everyOption = groups.flatMap((g) => g.options);
+  assert.ok(everyOption.length >= rungs.length);
+  for (const option of everyOption) {
+    const meta = getModelMeta(option.bareModelId);
+    assert.ok(meta, `scribe rung ${option.modelId} has no catalog entry`);
+    assert.ok(meta!.model.reasoning, `scribe rung ${option.modelId} is not reasoning-tagged`);
+    assert.ok(
+      meta!.model.maxOutput >= 16_000,
+      `scribe rung ${option.modelId} has maxOutput ${meta!.model.maxOutput} < 16_000`,
+    );
+    assert.equal(`${option.providerId}/${option.bareModelId}`, option.modelId, "providerId is the prefix, modelId the namespaced id");
+    assert.ok(effectiveCapabilities({ id: option.modelId }).has("tools"), `scribe rung ${option.modelId} must call tools`);
+  }
+  // o1-mini has no function calling: reasoning-tagged, seeded, and still excluded.
+  assert.ok(
+    !everyOption.some((o) => o.modelId === "openai/o1-mini"),
+    "openai/o1-mini must not be a Scribe rung (no tools)",
+  );
+  // A direct-vendor (un-namespaced) list yields no rungs: the ladder is gateway-only.
+  assert.deepEqual(deriveScribeRungs([{ id: "claude-sonnet-4", name: "Claude Sonnet 4", contextWindow: 200_000 }]), []);
+  // A frozen (unsupported) model is never offered.
+  assert.deepEqual(
+    deriveScribeRungs([{ id: "anthropic/claude-sonnet-4", name: "x", unsupported: true }]),
+    [],
   );
 }
 

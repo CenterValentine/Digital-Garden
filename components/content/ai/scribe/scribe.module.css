@@ -1,0 +1,149 @@
+/* The ledger page: margin rule, Newsreader for Scribe's words, and the two
+   pieces of motion (the quill writing, the flourish drawing). Colors are
+   palette roles only, so every look follows. */
+
+.page {
+  position: relative;
+  --ledger-margin: 56px;
+}
+@media (min-width: 768px) {
+  .page {
+    --ledger-margin: 96px;
+  }
+}
+/* The margin rule runs the whole page, behind the composer too. */
+.page::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--ledger-margin);
+  width: 1px;
+  background: color-mix(in srgb, var(--ink-brand) 38%, transparent);
+  pointer-events: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: var(--ledger-margin) minmax(0, 1fr);
+}
+
+.composer {
+  margin-left: var(--ledger-margin);
+}
+.writingLine {
+  border-bottom: 1.5px solid var(--ink-brand);
+}
+.writingLine:focus {
+  box-shadow: 0 1px 0 var(--ink-brand);
+}
+/* The composer's hint. The muted role is a plain class, so Tailwind's
+   `before:` variant of it does nothing and the hint would be full ink. */
+.writingLine::before {
+  color: var(--ink-muted);
+}
+
+.serif {
+  font-family: var(--font-newsreader, "Newsreader"), Georgia, serif;
+}
+
+/* Scribe's replies. */
+.prose {
+  font-family: var(--font-newsreader, "Newsreader"), Georgia, serif;
+  font-size: 1.1875rem;
+  line-height: 1.5;
+  color: var(--ink);
+  max-width: 62ch;
+}
+.prose :global(code) {
+  font-size: 0.8em;
+}
+.prose :global(table) {
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/* A named note reads as a link in the sentence, not as a chip. */
+.prose :global(button[data-mention="true"]),
+.said :global(button[data-mention="true"]) {
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  font-weight: 500;
+  color: var(--ink-brand);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.prose :global([data-at]),
+.said :global([data-at]) {
+  display: none;
+}
+
+/* Lookup steps stay in the record, without their own box. */
+.step > :global(div) {
+  border: 0;
+  background: transparent;
+}
+.step > :global(div) > :global(:first-child) {
+  padding-left: 0;
+}
+
+/* ── The quill writes the scroll's two lines, once ── */
+.playing .quill {
+  animation: scribe-quill 1.4s linear 1 both;
+}
+.playing .firstLine {
+  stroke-dasharray: 1 2;
+  animation: scribe-first-line 1.4s linear 1 both;
+}
+.playing .secondLine {
+  stroke-dasharray: 1 2;
+  animation: scribe-second-line 1.4s linear 1 both;
+}
+@keyframes scribe-quill {
+  0% { transform: translate(0, 0); }
+  12% { transform: translate(-5.55px, -5.18px); }
+  40% { transform: translate(-1.85px, -5.18px); }
+  50% { transform: translate(-5.55px, -2.22px); }
+  78% { transform: translate(-1.85px, -2.22px); }
+  100% { transform: translate(0, 0); }
+}
+@keyframes scribe-first-line {
+  0%, 12% { stroke-dashoffset: 1.01; }
+  40%, 100% { stroke-dashoffset: 0; }
+}
+@keyframes scribe-second-line {
+  0%, 50% { stroke-dashoffset: 1.01; }
+  78%, 100% { stroke-dashoffset: 0; }
+}
+
+/* ── The flourish under the name writes once, in step with the quill ── */
+.writeOnce path {
+  stroke-dasharray: 1 2;
+  animation: scribe-write-once 1.4s linear 1 both;
+}
+@keyframes scribe-write-once {
+  0%, 12% { stroke-dashoffset: 1.01; }
+  78%, 100% { stroke-dashoffset: 0; }
+}
+
+/* ── The flourish draws while Scribe works ── */
+.drawing path {
+  stroke-dasharray: 1 2;
+  animation: scribe-flourish 1.9s ease-in-out infinite;
+}
+@keyframes scribe-flourish {
+  0% { stroke-dashoffset: 1.01; }
+  60%, 78% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -1.01; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playing .quill,
+  .playing .firstLine,
+  .playing .secondLine,
+  .writeOnce path,
+  .drawing path {
+    animation: none;
+    stroke-dasharray: none;
+  }
+}

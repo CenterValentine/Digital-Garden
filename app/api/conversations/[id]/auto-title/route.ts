@@ -25,6 +25,7 @@ import { logger, withRouteTrace, withSpan } from "@/lib/core/logger";
 
 import { mentionsToPlainText } from "@/lib/domain/ai/mention-markup";
 import { OWNER_CONVERSATION } from "@/lib/features/conversations/owner-scope";
+import { scribeSummaryWriter } from "@/lib/domain/ai/scribe/included";
 
 const ROUTE_PATH = "/api/conversations/[id]/auto-title";
 const MAX_TITLE_CHARS = 80;
@@ -117,11 +118,13 @@ export async function POST(request: NextRequest, context: RouteContext) {
       // configured, model error, or empty response).
       let aiTitle = "";
       try {
-        const routes = await resolveFeatureRoute(
-          session.user.id,
-          "chat-title-generation",
-        );
-        if (routes.length > 0) {
+        // A Scribe session is titled on Thinketh's key, never the user's (D13).
+        const isScribe = conv.kind === "scribe";
+        const scribeWriter = isScribe ? await scribeSummaryWriter() : undefined;
+        const routes = isScribe
+          ? []
+          : await resolveFeatureRoute(session.user.id, "chat-title-generation");
+        if (scribeWriter || routes.length > 0) {
           // Build a compact prompt from the first ~3 messages.
           const conversationText = conv.messages
             .map((m) => {
@@ -135,29 +138,35 @@ export async function POST(request: NextRequest, context: RouteContext) {
           const systemPrompt =
             "You generate concise chat titles. Respond with ONLY a 3-5 word title in title case. No quotes, no punctuation, no markdown, no commentary.";
 
+          const ask = async (model: Parameters<typeof generateText>[0]["model"]) => {
+            const { text } = await generateText({
+              model,
+              messages: [
+                { role: "system", content: systemPrompt },
+                { role: "user", content: conversationText },
+              ],
+              maxOutputTokens: 30,
+            });
+            return text;
+          };
+
           const generated = await withSpan(
             { layer: "ai", name: "auto_title" },
             { attrs: { conversation_id: id, route_count: routes.length } },
             async () =>
-              executeWithFallback({
-                featureId: "chat-title-generation",
-                routes,
-                attempt: async ({ route }) => {
-                  const model = await resolveChatModelFromConnection(
-                    route.connection,
-                    route.modelId,
-                  );
-                  const { text } = await generateText({
-                    model,
-                    messages: [
-                      { role: "system", content: systemPrompt },
-                      { role: "user", content: conversationText },
-                    ],
-                    maxOutputTokens: 30,
-                  });
-                  return text;
-                },
-              }),
+              scribeWriter
+                ? ask(scribeWriter.model)
+                : executeWithFallback({
+                    featureId: "chat-title-generation",
+                    routes,
+                    attempt: async ({ route }) =>
+                      ask(
+                        await resolveChatModelFromConnection(
+                          route.connection,
+                          route.modelId,
+                        ),
+                      ),
+                  }),
           );
           aiTitle = sanitizeTitle(generated);
         }

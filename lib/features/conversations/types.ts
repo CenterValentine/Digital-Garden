@@ -12,6 +12,7 @@ import type {
   ConversationAssociation,
   ChatMessageRole,
   ConversationAssociationSource,
+  ConversationKind,
 } from "@/lib/database/generated/prisma";
 
 // Re-export the generated types so consumers import from one place.
@@ -21,12 +22,37 @@ export type {
   ConversationAssociation,
   ChatMessageRole,
   ConversationAssociationSource,
+  ConversationKind,
 };
+
+/**
+ * The two conversation kinds, as a runtime list for validation at the API
+ * boundary (the Prisma enum is a type + value object; this is the ordered
+ * tuple routes check a query param against).
+ */
+export const CONVERSATION_KINDS = ["note_chat", "scribe"] as const;
+
+export function isConversationKind(value: unknown): value is ConversationKind {
+  return (
+    typeof value === "string" &&
+    (CONVERSATION_KINDS as readonly string[]).includes(value)
+  );
+}
 
 /** Conversation returned to API consumers (without internal-only fields). */
 export interface ConversationSummary {
   id: string;
   title: string | null;
+  /**
+   * What this conversation IS (SCRIBE-PLAN §2 P1): `note_chat` lives in the
+   * tree; `scribe` lives above it and never materializes a chat node.
+   */
+  kind: ConversationKind;
+  /**
+   * The conversation this one was started from — a Scribe session for a
+   * delegated child chat (P5), the source for a fork. Null for roots.
+   */
+  parentConversationId: string | null;
   archivedToContentNodeId: string | null;
   /** Selected custom-instruction context for this chat, or null. */
   activeContextId: string | null;
@@ -36,7 +62,11 @@ export interface ConversationSummary {
   targetFolderTitle: string | null;
   createdAt: string;
   updatedAt: string;
-  /** Last seen activity timestamp — currently `updatedAt`; may track per-message later. */
+  /**
+   * When the newest message was appended (`Conversation.lastMessageAt`,
+   * written by `appendMessage`). Falls back to `updatedAt` for a chat with
+   * no messages yet, so the field is always a timestamp.
+   */
   lastMessageAt: string;
 }
 
@@ -93,9 +123,42 @@ export interface ConversationAssociationView {
   contentDeleted?: boolean;
 }
 
+/**
+ * The first user turn of a delegated chat (SCRIBE-PLAN §2 P5): the charter-
+ * style handoff Scribe writes into the child so it does not re-locate.
+ * Appended in the same transaction as the conversation row.
+ */
+export interface SeedMessageInput {
+  text: string;
+  /** Stored verbatim on the message — e.g. `seededBy: { conversationId }`. */
+  metadata?: Record<string, unknown>;
+}
+
 /** Input to `createConversation`. */
 export interface CreateConversationInput {
   title?: string | null;
+  /**
+   * Conversation kind (SCRIBE-PLAN §2 P1). Defaults to `note_chat`. A
+   * `scribe` session lives above the tree: it refuses
+   * `originContentNodeId` / `fromContentNodeId` (D8 — no chat ContentNode).
+   */
+  kind?: ConversationKind;
+  /**
+   * Lineage (P5): the conversation this one is delegated from. Must be a
+   * live conversation owned by the caller — validated, never trusted.
+   */
+  parentConversationId?: string;
+  /**
+   * Create-time target binding (F3): the folder this chat operates in.
+   * Must be a live folder owned by the caller. Before Scribe this was only
+   * ever set by a later PATCH from the target-folder picker.
+   */
+  targetFolderId?: string;
+  /**
+   * Seed the chat with one user turn (P5 delegation handoff). Written in
+   * the same transaction as the row; sets `lastMessageAt`.
+   */
+  seedMessage?: SeedMessageInput;
   /**
    * Initial snapshot association: content nodes open at conversation
    * creation time. Each id becomes a `source: snapshot` row. Deduplicated.
@@ -142,6 +205,14 @@ export interface AppendMessageInput {
 
 /** Options for listing a user's conversations. */
 export interface ListConversationsOptions {
+  /**
+   * Restrict to one conversation kind. **Omitted means `note_chat`** — every
+   * pre-Scribe caller (sidebar tabs, the picker, folder history, the MCP
+   * chat search) keeps seeing only note chats without passing anything;
+   * Scribe's session stream passes `"scribe"` explicitly. Scribe lists are
+   * ordered by `lastMessageAt desc` (nulls last), note chats by `updatedAt`.
+   */
+  kind?: ConversationKind;
   /**
    * Restrict to conversations associated with any of these content
    * nodes (e.g. the currently-open panel set). When omitted, returns

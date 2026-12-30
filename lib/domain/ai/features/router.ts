@@ -50,10 +50,13 @@ export async function resolveFeatureRoute(
   const resolved: ResolvedRoute[] = [];
 
   if (userRoutes.length > 0) {
-    // User has explicit routes — use them, filtering by capability.
+    // User has explicit routes — use them, filtering by capability and (for
+    // a preset-pinned feature) by connection preset: a route saved on a
+    // connection outside `allowedPresetIds` is skipped, never served.
     for (const route of userRoutes) {
       try {
         const conn = await getConnectionWithKey(userId, route.connectionId);
+        if (!connectionPresetAllowed(conn, feature.allowedPresetIds)) continue;
         if (modelSatisfiesCapabilities(conn, route.modelId, feature.requiredCapabilities, feature.minContextWindow, true)) {
           resolved.push({
             connection: conn,
@@ -67,11 +70,14 @@ export async function resolveFeatureRoute(
       }
     }
   } else if (feature.defaultSuggestion) {
-    // Fall back to the registry default. Match by preset id + model id.
+    // Fall back to the registry default. Match by preset id + model id. The
+    // default's preset must itself be allowed (`model-routing:check` pins
+    // this for the registry; the runtime check keeps a drifted spec honest).
     const conns = await listConnections(userId);
     const match = conns.find(
       (c) =>
         c.presetId === feature.defaultSuggestion!.presetId &&
+        connectionPresetAllowed(c, feature.allowedPresetIds) &&
         c.models.some((m) => m.id === feature.defaultSuggestion!.modelId),
     );
     if (match) {
@@ -99,9 +105,13 @@ export async function resolveFeatureRoute(
   // a hardcoded provider list. Purely additive: only runs when nothing else
   // resolved, so it never overrides a user's explicit choice or a working
   // default. Marked `fromDefault` so the UI can show it as auto-selected.
+  // A preset-pinned feature (`allowedPresetIds`) only walks allowed
+  // connections — Scribe never binds to a direct vendor key just because
+  // it satisfies the capabilities (SCRIBE-PLAN P6: no fallback to another key).
   if (resolved.length === 0) {
     const conns = await listConnections(userId);
     for (const c of conns) {
+      if (!connectionPresetAllowed(c, feature.allowedPresetIds)) continue;
       const model = c.models.find((m) =>
         modelSatisfiesCapabilities(
           c,
@@ -148,6 +158,20 @@ export async function resolvePrimaryRoute(
 export { inferCapabilities, effectiveCapabilities } from "./capabilities";
 import { effectiveCapabilities } from "./capabilities";
 
+/**
+ * Preset gate for a feature with `allowedPresetIds` (SCRIBE-PLAN P6). A
+ * spec without the field accepts every connection — identical to the
+ * behavior before the field existed. A custom connection (`presetId`
+ * null) can never satisfy a pinned feature.
+ */
+function connectionPresetAllowed(
+  connection: Pick<ConnectionView, "presetId">,
+  allowedPresetIds: string[] | undefined,
+): boolean {
+  if (!allowedPresetIds || allowedPresetIds.length === 0) return true;
+  return connection.presetId !== null && allowedPresetIds.includes(connection.presetId);
+}
+
 function modelSatisfiesCapabilities(
   connection: ConnectionView,
   modelId: string,
@@ -188,11 +212,18 @@ function modelSatisfiesCapabilities(
   return required.every((cap) => have.has(cap));
 }
 
-/** Public utility used by the settings UI when listing compatible models. */
+/**
+ * Public utility used by the settings UI when listing compatible models.
+ * `allowedPresetIds` (a preset-pinned feature's list) empties the result
+ * for a connection outside it, so the caller never offers a pair the
+ * router would refuse.
+ */
 export function listCompatibleModels(
   connection: ConnectionView,
   required: CapabilityFlag[],
+  allowedPresetIds?: string[],
 ): ConnectionModel[] {
+  if (!connectionPresetAllowed(connection, allowedPresetIds)) return [];
   return connection.models.filter((m) => {
     const have = effectiveCapabilities(m);
     return required.every((cap) => have.has(cap));

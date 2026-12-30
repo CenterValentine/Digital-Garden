@@ -81,6 +81,13 @@ export async function renameItemsForAi(scope: McpScope, principal: McpPrincipal,
 
 const confirmSchema = z.object({ confirm: z.boolean() });
 
+/** A trash request in the garden's own words, for an in-app host's approval card. */
+export async function describeTrash(scope: McpScope, items: string[]): Promise<{ title: string; lines: string[] } | null> {
+  const plan = await planTrash(scope.userId, items, await reachOf(scope));
+  if (plan.refusal || plan.targets.length === 0) return null;
+  return { title: trashSummary(plan.targets), lines: [...trashLines(plan.targets, MAX_LINES), "The trash keeps them for 30 days."] };
+}
+
 export async function trashItemsForAi(
   scope: McpScope,
   principal: McpPrincipal,
@@ -95,7 +102,7 @@ export async function trashItemsForAi(
     const summary = trashSummary(plan.targets);
 
     const accepted = acceptedContent(ctx.mcpReq.inputResponses, "confirm", confirmSchema);
-    if (accepted?.confirm !== true) {
+    if (accepted?.confirm !== true && principal.approvedByHost !== true) {
       if (ctx.mcpReq.inputResponses && "confirm" in ctx.mcpReq.inputResponses) {
         return refuse("The user did not confirm. Nothing was moved to the trash.", { changed: 0, confirmed: false });
       }

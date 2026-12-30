@@ -26,10 +26,12 @@ import {
   type KeyboardEvent,
   type FormEvent,
 } from "react";
-import { ArrowUp, Square, Mic, Paperclip, X, FileText, Loader2, ScrollText, ListChecks, ScanText } from "lucide-react";
+import { ArrowUp, Square, Mic, Paperclip, Plus, X, FileText, Loader2, ScrollText, ListChecks, ScanText } from "lucide-react";
+import { ContentTreePicker, type PickerTarget } from "@/components/content/pickers/ContentTreePicker";
 import { imageTextHint } from "@/lib/features/ocr/attachment-hint";
 import { useDrop } from "react-dnd";
 import { cn } from "@/lib/core/utils";
+import { FOCUS_RING, HOVER_WASH } from "./scribe/scribe-classes";
 import {
   ChatSuggestionMenu,
   type SuggestionItem,
@@ -48,6 +50,7 @@ import { isPanelEmbedSurface } from "@/lib/domain/browser-extension/panel-bridge
 import { MENTION_RE } from "@/lib/domain/ai/mention-markup";
 import { parseColumnAnchor } from "@/lib/domain/data/column-anchor";
 import { listDatabaseColumnAnchors } from "@/lib/domain/data/column-link-anchors";
+import ledgerStyles from "./scribe/scribe.module.css";
 
 // react-arborist's drag source type. Must match `type: "NODE"` in
 // node_modules/react-arborist/dist/main/dnd/drag-hook.js so the composer
@@ -118,6 +121,16 @@ interface ChatInputProps {
   onRemoveAttachment?: (id: string) => void;
   attachmentsUploading?: boolean;
   supportsImages?: boolean;
+  /**
+   * Show a "+" that opens the canonical tree-browse picker
+   * (`ContentTreePicker`) so the user can attach notes, folders and
+   * databases without dragging them from the tree. A pick inserts the same
+   * `@[Title](id)` mention pill a tree drop does. Scribe asks for this
+   * (owner, 2026-11-07); the sidebar chat keeps drag + `@`.
+   */
+  treePick?: boolean;
+  /** Scribe's ledger page: a ruled writing line aligned to the margin, no box. */
+  ledger?: boolean;
 }
 
 export function ChatInput({
@@ -145,9 +158,13 @@ export function ChatInput({
   onRemoveAttachment,
   attachmentsUploading = false,
   supportsImages = true,
+  treePick = false,
+  ledger = false,
 }: ChatInputProps) {
   const editorRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // The "+" tree picker's anchor; non-null while it is open.
+  const [treePickAnchor, setTreePickAnchor] = useState<HTMLElement | null>(null);
   // The last value we emitted via onChange. When `value` prop comes back
   // identical, we skip re-rendering the DOM so the caret stays put.
   //
@@ -777,10 +794,32 @@ export function ChatInput({
     fileInputRef.current?.click();
   }, []);
 
+  // A tree-picker pick = a tree drop: the same pill, the same place. The
+  // picker stays open so several files can be added in one visit; outside
+  // click / Escape closes it.
+  const insertPickedTarget = useCallback(
+    (target: PickerTarget) => {
+      const root = editorRef.current;
+      if (!root) return;
+      const pill = makeMentionPill(target.title, target.id);
+      const space = document.createTextNode(" ");
+      appendToRoot(root, pill);
+      pill.after(space);
+      placeCaretAfter(space);
+      root.focus();
+      emit();
+    },
+    [emit],
+  );
+
   return (
     <form
       onSubmit={handleSubmit}
-      className="border-t border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-black/20 p-2"
+      className={
+        ledger
+          ? cn(ledgerStyles.composer, "pb-3 pl-3 pr-4 pt-1 md:pb-5 md:pl-[22px] md:pr-8")
+          : "border-t border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-black/20 p-2"
+      }
     >
       {/* Browser side-panel only: attach the current page to the chat. Its own
           element above the input, self-contained (store-driven, renders null
@@ -793,10 +832,14 @@ export function ChatInput({
       <div
         ref={treeDropRef as unknown as React.Ref<HTMLDivElement>}
         className={cn(
-          "relative rounded-xl border bg-white/70 dark:bg-white/[0.04] transition-colors",
+          "relative transition-colors",
+          ledger
+            ? "rounded-md"
+            : "rounded-xl border bg-white/70 dark:bg-white/[0.04]",
           isDragging || isOverTree
             ? "border-emerald-400/60 ring-1 ring-emerald-400/30"
-            : "border-black/10 focus-within:border-black/25 focus-within:ring-1 focus-within:ring-black/10 dark:border-white/10 dark:focus-within:border-white/25 dark:focus-within:ring-white/10",
+            : !ledger &&
+                "border-black/10 focus-within:border-black/25 focus-within:ring-1 focus-within:ring-black/10 dark:border-white/10 dark:focus-within:border-white/25 dark:focus-within:ring-white/10",
         )}
         onDragOver={
           dropEnabled
@@ -932,7 +975,9 @@ export function ChatInput({
           role="textbox"
           aria-multiline="true"
           aria-label={placeholder}
-          contentEditable={!(disabled || isActive)}
+          // Stays editable while a reply streams, so the next message can be
+          // drafted. Sending waits for the reply (`canSend`).
+          contentEditable={!disabled}
           suppressContentEditableWarning
           onInput={handleInput}
           onKeyDown={handleKeyDown}
@@ -943,17 +988,17 @@ export function ChatInput({
           data-placeholder={placeholder}
           className={cn(
             "scrollbar-hide block w-full max-h-[160px] min-h-[36px] overflow-y-auto whitespace-pre-wrap break-words",
-            "bg-transparent px-3 pt-2.5 pb-1",
-            "text-sm text-gray-900 dark:text-white",
+            "bg-transparent pt-2.5 pb-1",
+            ledger ? cn(ledgerStyles.writingLine, "mb-1.5 text-[15px] text-ink") : "px-3 text-sm text-ink",
             "focus:outline-none",
-            (disabled || isActive) && "opacity-50 cursor-not-allowed",
+            disabled && "opacity-50 cursor-not-allowed",
             isEmpty &&
-              "before:content-[attr(data-placeholder)] before:text-gray-500 before:pointer-events-none",
+              "before:content-[attr(data-placeholder)] before:text-ink-muted before:pointer-events-none",
           )}
         />
 
         {/* Footer row — picker / voice / submit */}
-        <div className="flex items-center gap-1 px-1.5 pb-1.5 pt-0.5">
+        <div className={cn("flex items-center gap-1 pb-1.5 pt-0.5", !ledger && "px-1.5")}>
           {/* The leading control rail (model picker, target/output chips,
               pin toggle, expand) crowds in a narrow sidebar — scroll it
               horizontally instead of clipping controls off the edge.
@@ -961,6 +1006,35 @@ export function ChatInput({
           <div className="flex-1 min-w-0 flex items-center overflow-x-auto scrollbar-hide">
             {footerLeading}
           </div>
+          {treePick && (
+            <>
+              <button
+                type="button"
+                onClick={(e) => setTreePickAnchor((open) => (open ? null : e.currentTarget))}
+                disabled={disabled}
+                title="Add notes, folders or databases from your tree"
+                aria-label="Add content from the tree"
+                aria-haspopup="dialog"
+                aria-expanded={treePickAnchor !== null}
+                className={cn(
+                  "flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors",
+                  FOCUS_RING,
+                  treePickAnchor ? "surface-selected text-ink" : `text-ink-muted ${HOVER_WASH}`,
+                  disabled && "cursor-not-allowed opacity-50",
+                )}
+              >
+                <Plus className="h-3.5 w-3.5" />
+              </button>
+              {treePickAnchor && (
+                <ContentTreePicker
+                  anchorEl={treePickAnchor}
+                  onPick={insertPickedTarget}
+                  onClose={() => setTreePickAnchor(null)}
+                  searchPlaceholder="Search notes, folders, databases…"
+                />
+              )}
+            </>
+          )}
           {onAddFiles && (
             <>
               <input
@@ -983,22 +1057,44 @@ export function ChatInput({
                     : "Attach files — this model can't see images, so their text is read on your device and sent instead"
                 }
                 aria-label="Attach files"
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-black/[0.06] dark:hover:bg-white/10 transition-colors"
+                className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors", HOVER_WASH, FOCUS_RING)}
               >
                 <Paperclip className="h-3.5 w-3.5" />
               </button>
             </>
           )}
-          <button
-            type="button"
-            disabled
-            title="Speech input (coming soon)"
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition-colors cursor-not-allowed disabled:opacity-50"
-          >
-            <Mic className="h-3.5 w-3.5" />
-          </button>
-          {isActive ? (
+          {!ledger && (
             <button
+              type="button"
+              disabled
+              title="Speech input (coming soon)"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors cursor-not-allowed disabled:opacity-50"
+            >
+              <Mic className="h-3.5 w-3.5" />
+            </button>
+          )}
+          {ledger ? (
+            // Keyed so Stop and Send are different elements: a Stop click must
+            // never turn into a submit of the draft underneath it.
+            <button
+              key={isActive ? "stop" : "send"}
+              type={isActive ? "button" : "submit"}
+              onClick={isActive ? onStop : undefined}
+              disabled={!isActive && !canSend}
+              title={isActive ? "Stop generation" : "Send message"}
+              className={cn(
+                "ml-1 shrink-0 rounded-md border px-3.5 py-1 text-[13px] font-medium transition-colors",
+                FOCUS_RING,
+                isActive || canSend
+                  ? cn("border-current text-ink-brand", HOVER_WASH)
+                  : "cursor-not-allowed border-edge text-ink-muted",
+              )}
+            >
+              {isActive ? "Stop" : "Send"}
+            </button>
+          ) : isActive ? (
+            <button
+              key="stop"
               type="button"
               onClick={onStop}
               title="Stop generation"
@@ -1008,14 +1104,15 @@ export function ChatInput({
             </button>
           ) : (
             <button
+              key="send"
               type="submit"
               disabled={!canSend}
               title="Send message"
               className={cn(
                 "flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors",
                 canSend
-                  ? "bg-gray-900 text-white hover:bg-gray-700 dark:bg-white/15 dark:hover:bg-white/25"
-                  : "bg-black/5 text-gray-400 dark:bg-white/5 dark:text-gray-600 cursor-not-allowed",
+                  ? "bg-primary-fill text-primary-foreground hover:opacity-90"
+                  : "bg-wash-1 text-ink-muted cursor-not-allowed",
               )}
             >
               <ArrowUp className="h-3.5 w-3.5" />
@@ -1120,14 +1217,56 @@ function makeMentionPill(label: string, id: string): HTMLElement {
   return span;
 }
 
+/**
+ * Put the caret right after `node` and keep it visible.
+ *
+ * Browsers scroll a scrollable contenteditable to follow the caret only for
+ * NATIVE edits (typing). A caret placed through `Selection.addRange` — every
+ * programmatic insert here: Shift+Enter's <br>, pasted text, mention pills
+ * from the menu, a tree drop, the "+" picker — stays wherever it lands, so
+ * once the composer hits its max height a new line sat below the clip
+ * (owner report, 2026-11-07; pre-existing in every chat surface).
+ */
 function placeCaretAfter(node: Node) {
   const sel = window.getSelection();
   if (!sel) return;
   const range = document.createRange();
-  range.setStartAfter(node);
+  // A collapsed range between two nodes has no box to measure. When a text
+  // node follows (the <br> sentinel, a trailing space), anchor at its start
+  // instead — the same caret position, but one the browser can locate.
+  const next = node.nextSibling;
+  if (next && next.nodeType === Node.TEXT_NODE) range.setStart(next, 0);
+  else range.setStartAfter(node);
   range.collapse(true);
   sel.removeAllRanges();
   sel.addRange(range);
+  scrollCaretIntoView(node, range);
+}
+
+/** Scroll the composer (the nearest scrollable textbox) so the caret's line is inside it. */
+function scrollCaretIntoView(anchor: Node, range: Range) {
+  const start = anchor.nodeType === Node.ELEMENT_NODE ? (anchor as Element) : anchor.parentElement;
+  const root = start?.closest<HTMLElement>('[role="textbox"]');
+  if (!root) return;
+  let rect = range.getBoundingClientRect();
+  if (rect.width === 0 && rect.height === 0 && anchor.nodeType === Node.ELEMENT_NODE) {
+    // Range at an element boundary measures as nothing; the element's own
+    // line box (a <br> or a pill) is where the caret is.
+    rect = (anchor as Element).getBoundingClientRect();
+  }
+  if (rect.width === 0 && rect.height === 0) {
+    // Nothing measurable (empty line at the very end) — the end is the only
+    // place a fresh insert can be.
+    root.scrollTop = root.scrollHeight;
+    return;
+  }
+  const box = root.getBoundingClientRect();
+  const pad = 6;
+  if (rect.bottom > box.bottom - pad) {
+    root.scrollTop += rect.bottom - (box.bottom - pad);
+  } else if (rect.top < box.top + pad) {
+    root.scrollTop -= box.top + pad - rect.top;
+  }
 }
 
 function appendToRoot(root: HTMLElement, node: Node) {

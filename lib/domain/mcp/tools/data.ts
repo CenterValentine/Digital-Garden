@@ -363,7 +363,7 @@ export async function deleteRows(
         ownRowsOnly = true;
       } else {
         const accepted = acceptedContent(ctx.mcpReq.inputResponses, "confirm", confirmSchema);
-        if (accepted?.confirm === true) {
+        if (accepted?.confirm === true || principal.approvedByHost === true) {
           userConfirmed = true;
         } else if (ctx.mcpReq.inputResponses && "confirm" in ctx.mcpReq.inputResponses) {
           return refuse("The user did not confirm the deletion. Nothing changed.", { confirmed: false });
@@ -470,6 +470,26 @@ export async function deleteRows(
     logger.warn({ layer: "ai", event: "mcp:delete_rows_caught", summary: "garden_delete_rows failed", error });
     return internalError("garden_delete_rows", error, Object.keys(input));
   }
+}
+
+/**
+ * A row deletion in the garden's own words, for an in-app host that shows its
+ * own approval (Scribe). Null when the call would be refused anyway.
+ */
+export async function describeRowDeletion(
+  scope: McpScope,
+  input: DeleteInput
+): Promise<{ title: string; lines: string[] } | null> {
+  const opened = await openTable(scope, input.database, "write");
+  if ("refusal" in opened) return null;
+  const resolved = await resolveRowRefs(opened.databaseId, input.rows);
+  const ids = resolved.flatMap((r) => ("refusal" in r ? [] : [(r as { id: string }).id]));
+  if (ids.length === 0) return null;
+  const live = opened.table.columns.filter((c) => !c.deletedAt);
+  return {
+    title: `Delete ${ids.length} row${ids.length === 1 ? "" : "s"} from "${opened.table.title}"`,
+    lines: await heldRowLines(opened.databaseId, ids, live, scope.userId),
+  };
 }
 
 /**

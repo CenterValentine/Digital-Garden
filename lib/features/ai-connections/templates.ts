@@ -103,6 +103,7 @@ const GOOGLE: ConnectionTemplate = {
   baseURLLocked: true,
   defaultModels: [
     { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro", contextWindow: 1_000_000, capabilities: ["text", "vision", "tools", "streaming"] },
+    { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash", contextWindow: 1_000_000, capabilities: ["text", "vision", "tools", "streaming"] },
     { id: "gemini-2.0-flash", name: "Gemini 2.0 Flash", contextWindow: 1_000_000, capabilities: ["text", "vision", "tools", "streaming"] },
   ],
   apiKeyHint: "Get one from aistudio.google.com",
@@ -185,7 +186,14 @@ const VERCEL_GATEWAY: ConnectionTemplate = {
     // request's providerOptions (keyed off the canonical chat-side
     // catalog) so they work transparently here too.
     { id: "openai/o3-mini", name: "o3-mini (via Gateway)", contextWindow: 200_000, capabilities: ["text", "tools", "streaming"] },
-    { id: "openai/o1-mini", name: "o1-mini (via Gateway)", contextWindow: 128_000, capabilities: ["text", "tools", "streaming"] },
+    // o1-mini has no function calling (matches its catalog entry) — a
+    // tools-requiring feature must not see "tools" merged in from here.
+    { id: "openai/o1-mini", name: "o1-mini (via Gateway)", contextWindow: 128_000, capabilities: ["text", "streaming"] },
+    // DeepSeek's hybrid-thinking models (catalog: reasoning "auto", tools).
+    // V4 Flash is the Gateway's low-cost reasoning-with-tools seed — Scribe's
+    // Quick rung (SCRIBE-PLAN P6) has no other candidate in this list.
+    { id: "deepseek/deepseek-v4-flash", name: "DeepSeek V4 Flash (via Gateway)", contextWindow: 128_000, capabilities: ["text", "tools", "streaming"] },
+    { id: "deepseek/deepseek-v4-pro", name: "DeepSeek V4 Pro (via Gateway)", contextWindow: 128_000, capabilities: ["text", "tools", "streaming"] },
     // Popular non-big-three providers (xAI / Mistral / Groq) — included
     // because users commonly want to keep one Gateway Connection cover
     // their entire model menu rather than juggle per-provider keys.
@@ -219,7 +227,7 @@ const DEEPSEEK: ConnectionTemplate = {
   // future rename self-heals instead of surprising the user.
   defaultModels: [
     { id: "deepseek-v4-pro", name: "DeepSeek V4 Pro", contextWindow: 128_000, capabilities: ["text", "tools", "streaming"] },
-    { id: "deepseek-v4-flash", name: "DeepSeek V4 Flash", contextWindow: 128_000, capabilities: ["text", "tools", "streaming"] },
+    { id: "deepseek-flash", name: "DeepSeek V4.1 Flash", contextWindow: 128_000, capabilities: ["text", "tools", "streaming"] },
   ],
   apiKeyHint: "Starts with `sk-` — get one from platform.deepseek.com",
   apiKeyDocsURL: "https://platform.deepseek.com/api_keys",

@@ -47,15 +47,50 @@ export class ConversationNotFoundError extends Error {
   }
 }
 
+/**
+ * Thrown when an input combination is invalid for the conversation's kind
+ * (SCRIBE-PLAN §2 P1 / D8) — e.g. asking a `scribe` session to materialize
+ * a chat ContentNode. Routes map it to 400; it is a caller bug, not a
+ * missing row.
+ */
+export class ConversationInputError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ConversationInputError";
+  }
+}
+
 const DEFAULT_LIST_LIMIT = 25;
 const MAX_LIST_LIMIT = 100;
+
+/**
+ * Fields every summary needs — one select shared by the list and the
+ * post-patch re-read so `toSummary` never sees a row missing a column.
+ */
+const SUMMARY_SELECT = {
+  id: true,
+  title: true,
+  kind: true,
+  parentConversationId: true,
+  archivedToContentNodeId: true,
+  activeContextId: true,
+  targetFolderId: true,
+  targetFolder: { select: { title: true } },
+  createdAt: true,
+  updatedAt: true,
+  lastMessageAt: true,
+} satisfies Prisma.ConversationSelect;
 
 // ────────────────────────────────────────────────────────────────────────────
 // Read
 // ────────────────────────────────────────────────────────────────────────────
 
 /**
- * List a user's conversations, most recently updated first.
+ * List a user's conversations of ONE kind — note chats most recently
+ * updated first, Scribe sessions by last message (SCRIBE-PLAN §2 P2).
+ *
+ * `kind` defaults to `note_chat` so every pre-Scribe caller keeps its
+ * view; Scribe sessions never leak into note tabs or the picker.
  *
  * When `forContentNodeIds` is provided, only conversations associated
  * with any of those nodes are returned — this is the sidebar query.
@@ -69,11 +104,13 @@ export async function listConversations(
     options.limit ?? DEFAULT_LIST_LIMIT,
     MAX_LIST_LIMIT,
   );
+  const kind = options.kind ?? "note_chat";
 
   const where: Prisma.ConversationWhereInput = {
     ownerId: userId,
     deletedAt: null,
     ...OWNER_CONVERSATION,
+    kind,
   };
 
   // Folder history (AI v3 core S3): every conversation targeted at this
@@ -108,21 +145,20 @@ export async function listConversations(
       ? { cursor: { id: options.cursor }, skip: 1 }
       : {};
 
+  // Scribe's stream is chronological by activity (the `[ownerId, kind,
+  // lastMessageAt]` index); an empty session (lastMessageAt null) sorts
+  // last, then updatedAt breaks ties. Note chats keep today's ordering.
+  const orderBy: Prisma.ConversationOrderByWithRelationInput[] =
+    kind === "scribe"
+      ? [{ lastMessageAt: { sort: "desc", nulls: "last" } }, { updatedAt: "desc" }]
+      : [{ updatedAt: "desc" }];
+
   const rows = await prisma.conversation.findMany({
     where,
-    orderBy: { updatedAt: "desc" },
+    orderBy,
     take: limit,
     ...cursorClause,
-    select: {
-      id: true,
-      title: true,
-      archivedToContentNodeId: true,
-      activeContextId: true,
-      targetFolderId: true,
-      targetFolder: { select: { title: true } },
-      createdAt: true,
-      updatedAt: true,
-    },
+    select: SUMMARY_SELECT,
   });
 
   return rows.map(toSummary);
@@ -203,6 +239,17 @@ export async function createConversation(
   userId: string,
   input: CreateConversationInput = {},
 ): Promise<ConversationDetail> {
+  const kind = input.kind ?? "note_chat";
+
+  // A Scribe session lives above the tree (D8): it is never born from a
+  // content node and never promoted from an archived chat. Refuse rather
+  // than silently drop — a caller passing these has the wrong kind.
+  if (kind === "scribe" && (input.originContentNodeId || input.fromContentNodeId)) {
+    throw new ConversationInputError(
+      "A scribe conversation cannot take originContentNodeId or fromContentNodeId — Scribe sessions never materialize a chat ContentNode",
+    );
+  }
+
   // ─── Promotion path ───
   // When `fromContentNodeId` is set, this is a "promote archived chat
   // ContentNode to live Conversation" operation. Idempotent: if a
@@ -211,6 +258,30 @@ export async function createConversation(
   // add the new snapshot associations and return).
   if (input.fromContentNodeId) {
     return promoteContentNodeToConversation(userId, input);
+  }
+
+  // Ownership-validated links (never trust a client id — same rule as
+  // `updateConversation`): the lineage parent must be the caller's live
+  // conversation; the create-time target (F3) must be the caller's live
+  // folder.
+  if (input.parentConversationId) {
+    const parent = await prisma.conversation.findFirst({
+      where: { ...OWNER_CONVERSATION, id: input.parentConversationId, ownerId: userId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!parent) throw new ConversationNotFoundError(input.parentConversationId);
+  }
+  if (input.targetFolderId) {
+    const ownedFolder = await prisma.contentNode.findFirst({
+      where: {
+        id: input.targetFolderId,
+        ownerId: userId,
+        deletedAt: null,
+        contentType: "folder",
+      },
+      select: { id: true },
+    });
+    if (!ownedFolder) throw new ConversationNotFoundError(input.targetFolderId);
   }
 
   const snapshotIds = Array.from(
@@ -232,10 +303,37 @@ export async function createConversation(
     validSnapshotIds = found.map((c) => c.id);
   }
 
+  // The delegation handoff (P5): one user turn written with the row, in the
+  // same transaction (nested create), so a child chat is never observable
+  // without its seed. Shape mirrors `appendMessage` for a text-only turn.
+  const seed = input.seedMessage;
+  const seedAt = new Date();
+
   const row = await prisma.conversation.create({
     data: {
       ownerId: userId,
+      kind,
       title: input.title ?? null,
+      parentConversationId: input.parentConversationId ?? null,
+      targetFolderId: input.targetFolderId ?? null,
+      lastMessageAt: seed ? seedAt : null,
+      messages: seed
+        ? {
+            create: [
+              {
+                role: "user" as const,
+                parts: [
+                  { type: "text", text: seed.text },
+                ] as unknown as Prisma.InputJsonValue,
+                textCache: seed.text,
+                metadata: seed.metadata
+                  ? (seed.metadata as unknown as Prisma.InputJsonValue)
+                  : Prisma.JsonNull,
+                createdAt: seedAt,
+              },
+            ],
+          }
+        : undefined,
       associations: validSnapshotIds.length
         ? {
             create: validSnapshotIds.map((contentNodeId) => ({
@@ -257,10 +355,14 @@ export async function createConversation(
   logger.info({
     layer: "ai",
     event: "conv.create",
-    summary: `conversation created (${validSnapshotIds.length} snapshot assoc)`,
+    summary: `conversation created (${kind}, ${validSnapshotIds.length} snapshot assoc${seed ? ", seeded" : ""})`,
     attrs: {
       conversation_id: row.id,
+      kind,
       snapshot_count: validSnapshotIds.length,
+      parent_conversation_id: input.parentConversationId ?? "none",
+      target_folder_id: input.targetFolderId ?? "none",
+      seeded: Boolean(seed),
     },
   });
 
@@ -576,9 +678,17 @@ export async function ensureConversationContentNode(
 ): Promise<string> {
   const conv = await prisma.conversation.findFirst({
     where: { ...OWNER_CONVERSATION, id: conversationId, ownerId: userId, deletedAt: null },
-    select: { id: true, title: true, archivedToContentNodeId: true },
+    select: { id: true, title: true, kind: true, archivedToContentNodeId: true },
   });
   if (!conv) throw new ConversationNotFoundError(conversationId);
+
+  // D8: Scribe transcripts stay off the tree. A session has no chat node to
+  // open in the full-page viewer; its surface is the Scribe view.
+  if (conv.kind === "scribe") {
+    throw new ConversationInputError(
+      `Conversation ${conversationId} is a Scribe session — Scribe sessions never materialize a chat ContentNode`,
+    );
+  }
 
   if (conv.archivedToContentNodeId) {
     const existing = await prisma.contentNode.findFirst({
@@ -706,16 +816,7 @@ export async function updateConversation(
 
   const row = await prisma.conversation.findUniqueOrThrow({
     where: { id: conversationId },
-    select: {
-      id: true,
-      title: true,
-      archivedToContentNodeId: true,
-      activeContextId: true,
-      targetFolderId: true,
-      targetFolder: { select: { title: true } },
-      createdAt: true,
-      updatedAt: true,
-    },
+    select: SUMMARY_SELECT,
   });
 
   // Keep the backing chat ContentNode's title in sync so the file tree
@@ -791,12 +892,6 @@ export async function softDeleteConversation(
 }
 
 /**
- * Append a message to a conversation.
- *
- * Verifies ownership before inserting. Bumps the conversation's
- * `updatedAt` so the sidebar tab ordering reflects recency.
- */
-/**
  * Update a message's parts in place (AI v3 core S4 — continuation
  * persistence). Approval resumes EXTEND an already-persisted assistant
  * message; without this, resolved approvals and post-approval content
@@ -868,6 +963,14 @@ export async function updateMessageContextMarks(
   return merged;
 }
 
+/**
+ * Append a message to a conversation.
+ *
+ * Verifies ownership before inserting. Bumps the conversation's
+ * `updatedAt` (sidebar tab ordering) and stamps `lastMessageAt` — the
+ * activity clock Scribe's session stream and idle-segmentation read
+ * (SCRIBE-PLAN §2 P2).
+ */
 export async function appendMessage(
   userId: string,
   conversationId: string,
@@ -881,6 +984,7 @@ export async function appendMessage(
 
   if (!conversation) throw new ConversationNotFoundError(conversationId);
 
+  const now = new Date();
   const [created] = await prisma.$transaction([
     prisma.conversationMessage.create({
       data: {
@@ -900,7 +1004,7 @@ export async function appendMessage(
     }),
     prisma.conversation.update({
       where: { id: conversationId },
-      data: { updatedAt: new Date() },
+      data: { updatedAt: now, lastMessageAt: now },
       select: { id: true },
     }),
   ]);
@@ -938,6 +1042,7 @@ export async function forkConversation(
     select: {
       id: true,
       title: true,
+      kind: true,
       associations: { select: { contentNodeId: true } },
     },
   });
@@ -969,6 +1074,7 @@ export async function forkConversation(
       // Turn metadata (usage, model route, diagnostics) — dropping it here
       // silently stripped every forked turn of its self-describing record.
       metadata: true,
+      createdAt: true,
     },
   });
 
@@ -990,7 +1096,15 @@ export async function forkConversation(
     created = await prisma.conversation.create({
       data: {
         ownerId: userId,
+        // A branch is the same kind as its source and records where it came
+        // from (SCRIBE-PLAN §2 P1: lineage is set by delegation and forks).
+        kind: source.kind,
+        parentConversationId: source.id,
         title: `${forkTitle} (branch)`.slice(0, 255),
+        // The copied turns keep their original timestamps, so the branch's
+        // activity clock is its newest copied message (null for an empty
+        // branch) rather than the moment of forking.
+        lastMessageAt: sourceMessages.at(-1)?.createdAt ?? null,
         messages: {
           create: sourceMessages.map((m) => ({
             role: m.role,
@@ -1110,25 +1224,32 @@ export async function hideMessagesFrom(
 type ConversationRow = {
   id: string;
   title: string | null;
+  kind: ConversationSummary["kind"];
+  parentConversationId: string | null;
   archivedToContentNodeId: string | null;
   activeContextId: string | null;
   targetFolderId: string | null;
   targetFolder?: { title: string | null } | null;
   createdAt: Date;
   updatedAt: Date;
+  lastMessageAt: Date | null;
 };
 
 function toSummary(row: ConversationRow): ConversationSummary {
   return {
     id: row.id,
     title: row.title,
+    kind: row.kind,
+    parentConversationId: row.parentConversationId,
     archivedToContentNodeId: row.archivedToContentNodeId,
     activeContextId: row.activeContextId,
     targetFolderId: row.targetFolderId,
     targetFolderTitle: row.targetFolder?.title ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
-    lastMessageAt: row.updatedAt.toISOString(),
+    // The real column; a chat with no messages yet reports its updatedAt so
+    // the field is always a timestamp for consumers that sort or format it.
+    lastMessageAt: (row.lastMessageAt ?? row.updatedAt).toISOString(),
   };
 }
 

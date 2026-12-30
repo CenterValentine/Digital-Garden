@@ -28,7 +28,12 @@ import {
 import { extractRelevant } from "@/lib/domain/ai/acquisition/extract-relevant";
 import { resolvePrimaryRoute } from "@/lib/domain/ai/features/router";
 import { resolveChatModelFromConnection } from "@/lib/domain/ai/providers/registry";
-import { addAutoAssociation } from "@/lib/features/conversations";
+import {
+  addAutoAssociation,
+  createConversation,
+  ensureConversationContentNode,
+} from "@/lib/features/conversations";
+import { updateMaterializedPath } from "@/lib/domain/content";
 import {
   createDocxDocument,
   storeDocxDocument,
@@ -135,6 +140,9 @@ import {
 } from "@/lib/domain/ai/speech/types";
 import { publishEvent } from "@/lib/domain/notifications";
 import { getContentWriteReceiptEnvelope } from "@/lib/domain/ai/content-write-receipts.server";
+import { placeExistingRow } from "@/lib/domain/content/sibling-slot";
+import { lastSiblingId, moveItems } from "@/lib/domain/organizing/organize-service";
+import { describeRefusals, FIRST_PLACE, TOP_LEVEL, type UndoMove } from "@/lib/domain/organizing/organize-pure";
 import {
   consumeRateLimit,
   RATE_LIMITS,
@@ -2247,6 +2255,7 @@ export function createBaseTools(ctx: ToolExecuteContext) {
             purpose:
               purpose ?? "the information most relevant to the user's current request",
             title: c.title,
+            writer: ctx.summaryWriter,
           });
           if (extract) {
             contentForContext = extract;
@@ -3106,7 +3115,11 @@ export function createBaseTools(ctx: ToolExecuteContext) {
           const tag = isCharterMetadata(r.notePayload?.metadata)
             ? " [CHARTER]"
             : "";
-          const head = `${i + 1}. [${kind}] "${r.title}"${tag} (id: ${r.id})${where}`;
+          // Scribe (SCRIBE-PLAN P12): every hit carries the exact link form
+          // the chat renders as an openable pill, so the model copies it
+          // rather than composing one — a harness-written id is never wrong.
+          const link = ctx.scribe ? `\n   → @[${r.title}](${r.id})` : "";
+          const head = `${i + 1}. [${kind}] "${r.title}"${tag} (id: ${r.id})${where}${link}`;
           if (r.dataPayload) {
             const cols = r.dataPayload._count.columns;
             const detail =
@@ -3144,6 +3157,7 @@ export function createBaseTools(ctx: ToolExecuteContext) {
         try {
           const gate = await ensureFolderContextFresh(ctx.userId, folderId, {
             budgetMs: 3000,
+            writer: ctx.summaryWriter,
           });
           if (gate.status === "optedOut") {
             return "This folder's AI context is disabled by the user — only its name is available. Do not attempt to read its contents.";
@@ -3244,6 +3258,7 @@ export function createBaseTools(ctx: ToolExecuteContext) {
           | null
           | undefined;
         const header =
+          (ctx.scribe ? `→ @[${content.title}](${content.id})\n` : "") +
           `Title: ${content.title}\n` +
           `Type: ${describeContentType(content.contentType)}\n` +
           `Updated: ${content.updatedAt.toISOString()}` +
@@ -3863,6 +3878,183 @@ export function createBaseTools(ctx: ToolExecuteContext) {
             existing.contentType === "note" ? "note" : "notes",
           )),
         });
+      },
+    }),
+
+    // Scribe (SCRIBE-PLAN P11, D10): reorganize ONLY when the user asks. The
+    // approval card is the consent; the `__reorganize` payload is the undo
+    // (previous parents and positions, folder-assist style).
+    move_content: tool({
+      description:
+        "Move content the user owns into another folder (or to the root) and/or reorder it among its siblings. Use ONLY when the user EXPLICITLY asks to move, reorder, or reorganize items they name ('move these three into Cooking', 'put this note at the top of Inbox'). Never move anything as a side effect of finding or adding — locating and landing never reorganize. A vague 'tidy this up' is NOT a request: ask which items and where first. A destination folder that does not exist is proposed to the user, never created here. The user approves the card before anything moves.",
+      inputSchema: z.object({
+        contentIds: z
+          .array(z.string().uuid())
+          .min(1)
+          .max(25)
+          .describe("The items to move/reorder, in the order they should end up."),
+        destinationFolderId: z
+          .string()
+          .uuid()
+          .nullable()
+          .optional()
+          .describe("Folder (or a note that holds content) to move into; null = the root; omit to keep each item in its current folder (reorder only)."),
+        placement: z
+          .union([z.literal("top"), z.literal("bottom"), z.object({ afterId: z.string().uuid() })])
+          .optional()
+          .describe("Where the first item lands; the rest follow it in order. Omit when moving into a folder unless the user named a spot (a folder that keeps itself sorted stays sorted). A reorder with no destination defaults to top."),
+        reason: z.string().max(280).optional().describe("The user's words for why — shown on the card."),
+      }),
+      needsApproval: true,
+      execute: async ({ contentIds, destinationFolderId, placement }) => {
+        // The shared organizing service (also behind the MCP organize tools):
+        // same rules as a drag in the tree, judged all-or-nothing before the
+        // first write, never into or out of a Live Demo.
+        const items = [...new Set(contentIds)];
+        const reorderOnly = destinationFolderId === undefined;
+        const spot = placement ?? (reorderOnly ? "top" : "bottom");
+        let after: string | undefined;
+        if (spot === "top") after = FIRST_PLACE;
+        else if (typeof spot === "object") after = spot.afterId;
+        else if (reorderOnly) {
+          // "bottom" of the folder they already share: after its last other item.
+          const first = await prisma.contentNode.findFirst({
+            where: { id: items[0], ownerId: ctx.userId, deletedAt: null },
+            select: { parentId: true },
+          });
+          if (!first) return `Not moved — ${items[0]} was not found. Use search_content to find the right id.`;
+          after = (await lastSiblingId(ctx.userId, first.parentId, items)) ?? FIRST_PLACE;
+        }
+        const result = await moveItems(
+          ctx.userId,
+          { items, to: reorderOnly ? undefined : (destinationFolderId ?? TOP_LEVEL), after, mode: "apply" },
+          { allowedIds: null, rootIds: [] },
+        );
+        if (result.changed === 0) return result.text;
+
+        const data = result.data as {
+          to: string;
+          moved: Array<{ id: string; title: string; from: string }>;
+          failed: Array<{ id: string; title?: string; reason: string }>;
+          sortCleared: boolean;
+          undo: UndoMove[];
+        };
+        const destination =
+          reorderOnly || data.to === TOP_LEVEL
+            ? null
+            : await prisma.contentNode.findFirst({
+                where: { id: data.to, ownerId: ctx.userId },
+                select: { id: true, title: true },
+              });
+        const receipts = await Promise.all(
+          data.moved.map((m) => getContentWriteReceiptEnvelope(ctx.userId, m.id, "updated", "item")),
+        );
+        const where = reorderOnly ? "within their folder" : destination ? `to @[${destination.title}](${destination.id})` : "to the root";
+        return JSON.stringify({
+          text:
+            `Moved ${data.moved.length} item${data.moved.length === 1 ? "" : "s"} ${where}: ` +
+            data.moved.map((m) => `@[${m.title}](${m.id})`).join(", ") +
+            "." +
+            (data.failed.length > 0 ? ` ${data.failed.length} FAILED, tell the user which: ${describeRefusals(data.failed)}` : "") +
+            (data.sortCleared ? " The folder's automatic sort was turned off, because items were placed by hand; undo restores the order, not that setting." : "") +
+            " The user can undo this from the chip.",
+          __reorganize: {
+            moves: data.moved.map((m) => ({ contentId: m.id, title: m.title })),
+            destination: reorderOnly ? undefined : destination,
+            undo: data.undo,
+          },
+          __contentWrites: receipts.flatMap((r) => r.__contentWrites),
+        });
+      },
+    }),
+
+    // Scribe (SCRIBE-PLAN P5, D4): delegation is a seeded child chat bound
+    // to the target. Scribe chooses the place; the child inherits the
+    // folder's context and tools by being bound there.
+    open_scoped_chat: tool({
+      description:
+        "Open a chat INSIDE the user's note system, bound to a target folder or note, seeded with the request — for anything bigger than a one-row landing: drafting, editing prose, running a procedure, multi-step research, anything needing the folder's own tools. The seed must state the user's request, the target you chose and why (one line), and what you already found (ids). The user is taken to the new chat; tell them it is open as the link the result hands you. Do not do the work yourself first.",
+      inputSchema: z.object({
+        targetContentId: z.string().uuid().describe("The folder or note the work belongs in."),
+        seed: z.string().min(1).max(4000).describe("The first user message of the child chat: request, chosen target and why, what you found (ids)."),
+        title: z.string().max(120).optional().describe("A short title for the child chat."),
+      }),
+      execute: async ({ targetContentId, seed, title }) => {
+        const target = await prisma.contentNode.findFirst({
+          where: { id: targetContentId, ownerId: ctx.userId, deletedAt: null },
+          select: { id: true, title: true, contentType: true, parentId: true },
+        });
+        if (!target) return `Target ${targetContentId} not found or not the user's. Use search_content to find the right id.`;
+        const folderId = target.contentType === "folder" ? target.id : target.parentId ?? undefined;
+        try {
+          const conv = await createConversation(ctx.userId, {
+            kind: "note_chat",
+            title: title?.trim() || `Scribe: ${seed.slice(0, 60)}`,
+            originContentNodeId: target.contentType === "folder" ? undefined : target.id,
+            targetFolderId: folderId,
+            parentConversationId: ctx.scribe?.sessionId,
+            snapshotContentNodeIds: [target.id],
+            seedMessage: {
+              text: seed,
+              metadata: {
+                seededBy: { conversationId: ctx.scribe?.sessionId ?? null, title: "Scribe" },
+              },
+            },
+          });
+          if (ctx.scribe) {
+            await ctx.scribe.record({
+              intent: ctx.scribe.intentText,
+              targetId: target.id,
+              targetTitle: target.title,
+              targetType: target.contentType === "folder" ? "folder" : target.contentType === "data" ? "data" : "note",
+              status: "delegated",
+            });
+          }
+          // The child must be openable as a tab, so it gets a chat node NOW
+          // (a sidebar chat only materializes one on "open in page"). A note
+          // target nests the chat under its origin (referenced placement);
+          // a folder target gets the plain node re-homed into the folder at
+          // the bottom slot, so the tree shows the chat where the work is.
+          let chatNodeId: string | null = null;
+          try {
+            chatNodeId = await ensureConversationContentNode(ctx.userId, conv.id, {
+              ownerContentId: target.contentType === "folder" ? null : target.id,
+            });
+            if (target.contentType === "folder") {
+              await prisma.contentNode.update({
+                where: { id: chatNodeId },
+                data: { parentId: target.id },
+              });
+              await placeExistingRow({
+                ownerId: ctx.userId,
+                rowId: chatNodeId,
+                parentId: target.id,
+                placement: "bottom",
+              });
+            }
+            await updateMaterializedPath(chatNodeId);
+          } catch (error) {
+            // The conversation exists and is seeded; a missing node only
+            // costs the Open link. Say so rather than fail the delegation.
+            logger.warn({ layer: "ai", event: "scribe.open_scoped_chat_node_failed", error: String(error) });
+          }
+          return JSON.stringify({
+            text: `Chat opened in @[${target.title}](${target.id})${chatNodeId ? ` — open it: @[${conv.title ?? "Chat"}](${chatNodeId})` : ""}. The seed is its first message; the user is being taken there.`,
+            __scopedChat: {
+              conversationId: conv.id,
+              contentNodeId: chatNodeId,
+              title: conv.title ?? null,
+              targetId: target.id,
+              targetTitle: target.title,
+            },
+            ...(chatNodeId
+              ? await getContentWriteReceiptEnvelope(ctx.userId, chatNodeId, "created", "chat")
+              : {}),
+          });
+        } catch (error) {
+          logger.warn({ layer: "ai", event: "scribe.open_scoped_chat_failed", error: String(error) });
+          return `Couldn't open a chat there: ${error instanceof Error ? error.message : "internal error"}. Tell the user.`;
+        }
       },
     }),
 

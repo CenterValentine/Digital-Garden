@@ -144,7 +144,9 @@ const mutations = src("lib/domain/data/server/mutations.ts");
 // out `// ...drafted,` matched a looser pattern on the first mutation run.
 check(/draftedRowFields\(drafter\)/.test(mutations) && /createdBy,\n\s*\.\.\.drafted,\n/.test(mutations), "createRows stamps the drafter on every row it creates");
 
-check(/export async function applyRowInserts\([\s\S]*?drafter: RowDrafter \| null = null\s*\): Promise<string>/.test(tools), "applyRowInserts takes the drafter");
+// Trailing params after the drafter are allowed (Scribe's `sink` out-param);
+// the drafter itself must stay typed `RowDrafter | null` with a null default.
+check(/export async function applyRowInserts\([\s\S]*?drafter: RowDrafter \| null = null,?[\s\S]*?\): Promise<string>/.test(tools), "applyRowInserts takes the drafter");
 check(/createRows\(\s*databaseId,\s*live,\s*prepared\.length,\s*ctx\.userId,\s*null,\s*drafter\s*\)/.test(tools), "applyRowInserts passes the drafter to createRows");
 check(/kind: "ai-chat",\s*ref: ctx\.conversationId \?\? null/.test(tools), "chat insert_rows stamps its rows as ai-chat with the conversation as the ref");
 if (toolStart >= 0) {

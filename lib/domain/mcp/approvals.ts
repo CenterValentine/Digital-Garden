@@ -100,6 +100,55 @@ export interface AskInput {
 }
 
 /**
+ * Open a request without ever spending one: for a caller whose ask and run are
+ * separate moments (Scribe). Returns the request already waiting for this
+ * exact subject, or a new one. Null when approvals can't be kept here.
+ */
+export async function openApproval(input: AskInput, now: Date = new Date()): Promise<ApprovalRecord | null> {
+  const redis = getRedisPublisher();
+  if (!redis) return null;
+  const wanted = wantedFrom(input);
+  try {
+    const existing = await findApproval(wanted);
+    if (existing && checkConsume(existing, wanted, now) === "pending") return existing;
+    return await createApproval(input, wanted, now);
+  } catch (error) {
+    logger.warn({ layer: "ai", event: "mcp:approval_open_failed", summary: "opening an approval failed", error });
+    return null;
+  }
+}
+
+/**
+ * Spend an approval that is already given, and only that. True exactly once;
+ * false for pending, declined, expired, missing, or no store at all.
+ */
+export async function spendApproval(input: Pick<AskInput, "userId" | "tokenId" | "kind" | "subject">, now: Date = new Date()): Promise<boolean> {
+  const wanted = wantedFrom(input);
+  try {
+    const existing = await findApproval(wanted);
+    if (!existing || checkConsume(existing, wanted, now) !== "ok") return false;
+    return await consumeApproval(existing, wanted);
+  } catch (error) {
+    logger.warn({ layer: "ai", event: "mcp:approval_spend_failed", summary: "spending an approval failed", error });
+    return false;
+  }
+}
+
+function wantedFrom(input: Pick<AskInput, "userId" | "tokenId" | "kind" | "subject">): ApprovalWanted {
+  return { userId: input.userId, tokenId: input.tokenId, kind: input.kind, subjectHash: subjectHash(input.kind, input.subject) };
+}
+
+async function createApproval(input: AskInput, wanted: ApprovalWanted, now: Date): Promise<ApprovalRecord | null> {
+  const redis = getRedisPublisher();
+  if (!redis) return null;
+  const record = buildApproval({ ...input, id: newApprovalId() }, now);
+  const prefix = syncKeyPrefix();
+  await redis.set(approvalKey(prefix, record.id), JSON.stringify(record), "EX", APPROVAL_TTL_SECONDS);
+  await redis.set(approvalIndexKey(prefix, wanted), record.id, "EX", APPROVAL_TTL_SECONDS);
+  return record;
+}
+
+/**
  * One call for a tool that needs a human: spends an approval that is already
  * given, reports one that is still waiting (the SAME link, not a new record on
  * every retry), or opens a new request.
@@ -107,7 +156,7 @@ export interface AskInput {
 export async function askForApproval(input: AskInput, now: Date = new Date()): Promise<ApprovalAsk> {
   const redis = getRedisPublisher();
   if (!redis) return { state: "unavailable" };
-  const wanted: ApprovalWanted = { userId: input.userId, tokenId: input.tokenId, kind: input.kind, subjectHash: subjectHash(input.kind, input.subject) };
+  const wanted = wantedFrom(input);
   try {
     const existing = await findApproval(wanted);
     if (existing) {
@@ -120,11 +169,8 @@ export async function askForApproval(input: AskInput, now: Date = new Date()): P
       if (verdict === "pending") return { state: "pending", record: existing };
       // expired, mismatched, or lost a race to spend it: ask afresh.
     }
-    const record = buildApproval({ ...input, id: newApprovalId() }, now);
-    const prefix = syncKeyPrefix();
-    await redis.set(approvalKey(prefix, record.id), JSON.stringify(record), "EX", APPROVAL_TTL_SECONDS);
-    await redis.set(approvalIndexKey(prefix, wanted), record.id, "EX", APPROVAL_TTL_SECONDS);
-    return { state: "pending", record };
+    const record = await createApproval(input, wanted, now);
+    return record ? { state: "pending", record } : { state: "unavailable" };
   } catch (error) {
     logger.warn({ layer: "ai", event: "mcp:approval_ask_failed", summary: "asking for an approval failed", error });
     return { state: "unavailable" };

@@ -15,7 +15,7 @@
 
 import { useRef, useEffect, useCallback, useState, useMemo } from "react";
 import { usePathname } from "next/navigation";
-import { Trash2, Bot, Pencil, Maximize2, ChevronDown, Link2 } from "lucide-react";
+import { Trash2, Bot, Pencil, Maximize2, ChevronDown, Link2, PenLine, X } from "lucide-react";
 import { PROVIDER_CATALOG } from "@/lib/domain/ai/providers/catalog";
 import { getProviderTheme } from "@/lib/design/system/ai-providers";
 import { useResolvedTheme } from "@/lib/features/theme/useResolvedTheme";
@@ -65,6 +65,16 @@ import { FolderContextChips } from "@/components/content/ai/FolderContextChips";
 import { FollowUpsStrip } from "./FollowUpsStrip";
 import { ChatErrorBanner } from "./ChatErrorBanner";
 import { MakeAndModelPicker } from "./MakeAndModelPicker";
+import {
+  ScribeRungPicker,
+  resolveScribeSelection,
+  useScribeRungModelsConfig,
+} from "./scribe/ScribeRungPicker";
+import { cn } from "@/lib/core/utils";
+import { LedgerRow, ScribeEmptyState, ScribeWorking, useLedgerTimes } from "./scribe/ScribeLedger";
+import ledgerStyles from "./scribe/scribe.module.css";
+import { FOCUS_RING, HOVER_WASH } from "./scribe/scribe-classes";
+import { useScribeStore } from "@/state/scribe-store";
 import {
   useConversationEngine,
   type ClientEditOutcome,
@@ -121,6 +131,15 @@ interface ChatPanelProps {
    * behavior) — messages live in memory only and disappear on reload.
    */
   onTransientPromoted?: (newConversationId: string) => void;
+  /**
+   * Scribe (SCRIBE-PLAN P8): the panel is the Scribe sheet's chat. No
+   * content root; the rung picker replaces the make/model picker and its
+   * resolved model is forced into the engine (pinned); content-node
+   * affordances (open in page, copy link, branch) and the target chips are
+   * hidden; `scribe` / `launchedFrom` / the gateway `connectionId` ride the
+   * body. Messages, approvals, proposal cards and follow-ups are unchanged.
+   */
+  surface?: "scribe";
 }
 
 /**
@@ -129,6 +148,8 @@ interface ChatPanelProps {
  * browser chat has no such root — remembering the pick is what keeps it
  * placeful across pages and sessions (BROWSER-REACH decision #7).
  */
+const NO_MESSAGES: UIMessage[] = [];
+
 const PANEL_TARGET_KEY = "dg-panel-target-folder";
 
 function readRememberedPanelTarget(): {
@@ -156,7 +177,9 @@ export function ChatPanel({
   onTitleChanged,
   onForked,
   onTransientPromoted,
+  surface,
 }: ChatPanelProps) {
+  const isScribe = surface === "scribe";
   // ─── Stage 2: transient auto-promote refs ───
   //
   // skipNextLoadRef tells the binding hook to skip its initial fetch
@@ -179,11 +202,38 @@ export function ChatPanel({
   const promotingInFlightRef = useRef(false);
   // Distinct useChat key per conversation so message arrays don't bleed
   // across tabs. Falls back to contentId for transient mode.
-  const conversationKey = conversationId
+  const conversationKey = isScribe
+    ? conversationId
+      ? `scribe:conv:${conversationId}`
+      : "scribe"
+    : conversationId
     ? `sidebar-chat:conv:${conversationId}`
     : contentId
     ? `sidebar-chat:${contentId}`
     : "sidebar-chat";
+
+  // ─── Scribe surface state (SCRIBE-PLAN P6/P9) ───
+  // The launch context, the rung, and the loaded connections live in the
+  // scribe store (the sheet owns them); the resolved model is computed HERE
+  // by the same resolver the picker renders from — one source of truth.
+  const scribeLaunchedFrom = useScribeStore((s) => s.launchedFrom);
+  const setScribeLaunchedFrom = useScribeStore((s) => s.setLaunchedFrom);
+  const scribeRungId = useScribeStore((s) => s.rungId);
+  const setScribeRung = useScribeStore((s) => s.setRung);
+  const scribeOverrides = useScribeStore((s) => s.rungModelOverride);
+  const scribeConnections = useScribeStore((s) => s.connections);
+  const setScribeStreaming = useScribeStore((s) => s.setScribeStreaming);
+  const scribeSessionBoundary = useScribeStore((s) => s.sessionBoundary);
+  // Settings → AI → Scribe models: the user's rung assignments outrank the
+  // catalog's automatic bucketing (read here AND in the picker — same resolver).
+  const scribeRungConfig = useScribeRungModelsConfig();
+  const scribeSelection = useMemo(
+    () =>
+      isScribe
+        ? resolveScribeSelection(scribeConnections, scribeRungId, scribeOverrides, scribeRungConfig)
+        : null,
+    [isScribe, scribeConnections, scribeRungId, scribeOverrides, scribeRungConfig],
+  );
 
   // Persist-on-finish for conversation-bound mode (ChatViewer-pattern).
   const persistRef = useRef<(payload?: PersistFinishPayload) => void>(() => {});
@@ -268,6 +318,15 @@ export function ChatPanel({
     contentId,
     conversationId,
     activeContextId,
+    // Scribe (P1/P9/P6): policy flag, launch context, and the gateway
+    // connection — on every body site (see the engine's param docs).
+    scribe: isScribe,
+    launchedFrom: isScribe ? scribeLaunchedFrom : null,
+    scribeConnectionId: scribeSelection?.connectionId ?? null,
+    scribeRung: scribeSelection?.rungId ?? null,
+    scribeModel: scribeSelection
+      ? { providerId: scribeSelection.providerId, modelId: scribeSelection.modelId }
+      : null,
     historyReady,
     editExecutorRef,
     onFinish: conversationId
@@ -297,6 +356,7 @@ export function ChatPanel({
   // ref the engine's onFinish closes over; the hook populates it.
   const {
     loadingInitial,
+    savedTimes,
     initialActiveContextId,
     initialTargetFolder,
     initialTargetInherited,
@@ -309,6 +369,9 @@ export function ChatPanel({
     seedMessageStamps,
     providerId,
     modelId,
+    // Scribe: the rung fixes the model; never restore a session's gateway
+    // stamp into the shared selection slot (see the binding's param doc).
+    skipModelMemory: isScribe,
     persistRef,
     truncateRef,
     marksRef,
@@ -326,7 +389,43 @@ export function ChatPanel({
     marksRef,
   });
   const liveFrom = useMemo(() => lastUserMessageIndex(messages), [messages]);
+
+  // ─── Scribe's ledger page: margin times, and openers for an empty page ───
+  const ledgerTimes = useLedgerTimes(isScribe ? messages : NO_MESSAGES, savedTimes);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const startWith = useCallback(
+    (opener: string) => {
+      setInput(opener);
+      requestAnimationFrame(() => {
+        const box = panelRef.current?.querySelector<HTMLElement>('[role="textbox"][contenteditable="true"]');
+        if (!box) return;
+        box.focus();
+        window.getSelection()?.selectAllChildren(box);
+        window.getSelection()?.collapseToEnd();
+      });
+    },
+    [setInput],
+  );
   const activeVendor = vendorOf(providerId, modelId);
+
+  // ─── Scribe: the rung IS the model (P6) ───
+  // The resolved rung reaches the engine as `scribeModel`, bypassing the
+  // shared session selection (`useModelSelection` → ai-chat-store) that
+  // every other chat panel reads — one global slot, so writing the gateway
+  // model there would hand it to a sidebar chat open beside the sheet. The
+  // model stays pinned so a charter phase directive can never outrank the
+  // rung.
+  useEffect(() => {
+    if (!isScribe || !scribeSelection || modelPinned) return;
+    setModelPinned(true);
+  }, [isScribe, scribeSelection, modelPinned, setModelPinned]);
+
+  // The launcher's badge: Scribe keeps working while the sheet is closed.
+  useEffect(() => {
+    if (!isScribe) return;
+    setScribeStreaming(isActive);
+    return () => setScribeStreaming(false);
+  }, [isScribe, isActive, setScribeStreaming]);
 
   // Seed the local context selection from the bound conversation whenever
   // it (re)loads. Transient mode resolves to null. User changes after load
@@ -1175,10 +1274,10 @@ export function ChatPanel({
       providerId: getMessageStamp(m.id, { providerId, modelId }).providerId,
     })),
   );
-  if (!contentId) {
+  if (!contentId && !isScribe) {
     return (
       <div className="flex h-full items-center justify-center p-4 text-center">
-        <div className="text-sm text-gray-600 dark:text-gray-400">
+        <div className="text-sm text-ink-muted">
           Select content to start an AI chat
         </div>
       </div>
@@ -1189,49 +1288,51 @@ export function ChatPanel({
   // wrapper (so the tab strip and chat content share one painted
   // surface). This root paints transparent and inherits the wrapper's bg.
   return (
-    <div className="flex h-full flex-col">
+    <div ref={panelRef} className={cn("flex h-full flex-col", isScribe && ledgerStyles.page)}>
       {/* Header — shows active provider/model. Save button removed:
           chats auto-save to the bound Conversation. Delete is protected
           by a two-step confirm. */}
       {/* flex-wrap: in a narrow sidechat the target chips overlapped the
           window controls into an unreadable pile (owner report,
           2026-08-28) — they now break onto a second row instead. */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-y-1 border-b border-black/10 dark:border-white/10 px-3 py-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-2 gap-y-1">
-          <HeaderTitle providerId={providerId} modelId={modelId} />
-          {/* AI 3.8 (owner): the target chips moved into the ChatControlPanel
-              wholesale — duplicating them here as header affordances was
-              retired with the rail condensation. */}
+      {!isScribe && (
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-y-1 border-b border-hairline px-3 py-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 gap-y-1">
+            <HeaderTitle providerId={providerId} modelId={modelId} />
+            {/* AI 3.8 (owner): the target chips moved into the ChatControlPanel
+                wholesale — duplicating them here as header affordances was
+                retired with the rail condensation. */}
+          </div>
+          <div className="ml-auto flex items-center gap-1">
+            {conversationId && !isScribe && (
+              <button
+                onClick={() => void handleCopyChatLink()}
+                title="Copy link to this chat"
+                className="rounded p-1.5 text-ink-muted hover:bg-wash-1 hover:text-ink transition-colors"
+              >
+                <Link2 className="h-3.5 w-3.5" />
+              </button>
+            )}
+            {conversationId && !isScribe && (
+              <button
+                onClick={() => void handleOpenInPage()}
+                title="Open in full view"
+                className="rounded p-1.5 text-ink-muted hover:bg-wash-1 hover:text-ink transition-colors"
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+              </button>
+            )}
+            {hasMessages && (
+              <>
+                <DeleteWithConfirm
+                  onConfirm={() => void handleClearOrDelete()}
+                  destructive={Boolean(conversationId && onDeleteConversation)}
+                />
+              </>
+            )}
+          </div>
         </div>
-        <div className="ml-auto flex items-center gap-1">
-          {conversationId && (
-            <button
-              onClick={() => void handleCopyChatLink()}
-              title="Copy link to this chat"
-              className="rounded p-1.5 text-gray-600 dark:text-gray-400 hover:bg-black/[0.05] dark:hover:bg-white/10 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
-            >
-              <Link2 className="h-3.5 w-3.5" />
-            </button>
-          )}
-          {conversationId && (
-            <button
-              onClick={() => void handleOpenInPage()}
-              title="Open in full view"
-              className="rounded p-1.5 text-gray-600 dark:text-gray-400 hover:bg-black/[0.05] dark:hover:bg-white/10 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
-            >
-              <Maximize2 className="h-3.5 w-3.5" />
-            </button>
-          )}
-          {hasMessages && (
-            <>
-              <DeleteWithConfirm
-                onConfirm={() => void handleClearOrDelete()}
-                destructive={Boolean(conversationId && onDeleteConversation)}
-              />
-            </>
-          )}
-        </div>
-      </div>
+      )}
 
       {/* Error banner — parses the structured chat-route error JSON
           (raw blob otherwise; AI SDK passes the body through verbatim)
@@ -1252,7 +1353,13 @@ export function ChatPanel({
       <div className="relative flex min-h-0 flex-1 flex-col">
       <div ref={setScrollEl} className="scrollbar-hide flex-1 overflow-y-auto">
         {loadingInitial ? (
-          <LoadingMessages />
+          isScribe ? (
+            <p role="status" className={cn(ledgerStyles.serif, "flex h-full items-center justify-center italic text-ink-muted")}>
+              Opening your session…
+            </p>
+          ) : (
+            <LoadingMessages />
+          )
         ) : hasMessages ? (
           <div className="space-y-1 py-2">
             {messages.map((message, i) => {
@@ -1260,18 +1367,20 @@ export function ChatPanel({
               const deco = messageRouteDecorations[message.id];
               return (
                 <div key={message.id}>
-                  {deco?.kind === "divider" && deco.route ? (
+                  {deco?.kind === "divider" && deco.route && !isScribe ? (
                     <ModelSwitchDivider
                       route={deco.route}
                       notices={deco.notices}
                     />
-                  ) : deco?.kind === "notices" ? (
+                  ) : deco?.kind === "notices" || (isScribe && deco?.notices) ? (
                     <ModelRouteNotices notices={deco.notices} />
                   ) : null}
                 {message.role === "user" && readContextMarks(message).lineAbove && (
                   <ContextLineDivider onClear={() => markActions.setLine(null)} />
                 )}
                 <ChatMessage
+                  ledger={isScribe}
+                  timeLabel={isScribe && message.role === "user" ? ledgerTimes[message.id] : undefined}
                   message={message}
                   messageIndex={i}
                   perceptionFolds={perceptionFolds}
@@ -1298,7 +1407,7 @@ export function ChatPanel({
                   resumedStream={resumedStream}
                   onEdit={(id, text) => void editMessage(id, text)}
                   onRegenerate={(id) => void regenerateMessage(id)}
-                  onBranch={(id) => void handleBranch(id)}
+                  onBranch={isScribe ? undefined : (id) => void handleBranch(id)}
                   actionsDisabled={isActive}
                   outputTarget={outputTarget}
                   conversationId={conversationId}
@@ -1316,7 +1425,15 @@ export function ChatPanel({
                 </div>
               );
             })}
+            {/* Sent, and no reply has started yet. */}
+            {isScribe && status === "submitted" && messages[messages.length - 1]?.role === "user" && (
+              <LedgerRow>
+                <ScribeWorking />
+              </LedgerRow>
+            )}
           </div>
+        ) : isScribe ? (
+          <ScribeEmptyState onStart={startWith} />
         ) : (
           <EmptyState />
         )}
@@ -1325,7 +1442,12 @@ export function ChatPanel({
         <button
           type="button"
           onClick={scrollToBottom}
-          className="absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border border-black/15 bg-white/90 text-gray-700 hover:bg-black/[0.06] dark:border-white/15 dark:bg-[#1a1a1a]/90 dark:text-gray-200 dark:hover:bg-white/10 px-2.5 py-1 text-[11px] shadow-lg backdrop-blur transition-colors"
+          className={cn(
+            "absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] shadow-lg backdrop-blur transition-colors",
+            isScribe
+              ? "surface-raised border-edge"
+              : "border-black/15 bg-white/90 text-gray-700 hover:bg-black/[0.06] dark:border-white/15 dark:bg-[#1a1a1a]/90 dark:text-gray-200 dark:hover:bg-white/10",
+          )}
         >
           <ChevronDown className="h-3 w-3" /> Jump to latest
         </button>
@@ -1344,6 +1466,15 @@ export function ChatPanel({
       {/* Input — make/model picker lives inside the input frame footer.
           Disabled while initial messages are loading so typed input
           can't be overwritten by setMessages mid-stream. */}
+      {/* Scribe session boundary (P2) — transient in this PR; a later PR
+          persists it on the first message's metadata. */}
+      {isScribe && scribeSessionBoundary && (
+        <p className={cn(ledgerStyles.serif, ledgerStyles.composer, "mb-1 pl-3 text-sm italic text-ink-muted md:pl-[22px]")}>
+          {scribeSessionBoundary.idleHours !== null
+            ? `New session, after ${scribeSessionBoundary.idleHours} hours away.`
+            : "New session."}
+        </p>
+      )}
       <FolderContextChips gates={folderGates} />
       <ChatInput
         value={input}
@@ -1372,16 +1503,46 @@ export function ChatPanel({
         onRemoveAttachment={removeAttachment}
         attachmentsUploading={attachmentsUploading}
         supportsImages={supportsImageAttachments}
+        treePick={isScribe}
+        ledger={isScribe}
+        placeholder={isScribe ? "Write to Scribe" : undefined}
         footerLeading={
           <div className="flex min-w-0 items-center">
-            <MakeAndModelPicker
-              providerId={providerId}
-              modelId={modelId}
-              onChange={handleModelChange}
-              disabled={isActive}
-              contributors={mixed.contributors as AIProviderId[]}
-              compact
-            />
+            {isScribe ? (
+              <ScribeRungPicker
+                connections={scribeConnections}
+                value={scribeRungId}
+                onChange={setScribeRung}
+                disabled={isActive}
+              />
+            ) : (
+              <MakeAndModelPicker
+                providerId={providerId}
+                modelId={modelId}
+                onChange={handleModelChange}
+                disabled={isActive}
+                contributors={mixed.contributors as AIProviderId[]}
+                compact
+              />
+            )}
+            {/* Launch context chip (P9): where Scribe was opened from; × clears. */}
+            {isScribe && scribeLaunchedFrom && (
+              <span
+                className="ml-2 inline-flex max-w-[220px] shrink-0 items-center gap-1 rounded-full border border-edge px-2 py-0.5 text-[11px] text-ink-muted"
+                title={`Launched from ${scribeLaunchedFrom.title}`}
+              >
+                <PenLine className="h-3 w-3 shrink-0" />
+                <span className="truncate">{scribeLaunchedFrom.title}</span>
+                <button
+                  type="button"
+                  onClick={() => setScribeLaunchedFrom(null)}
+                  aria-label="Clear launch context"
+                  className={cn("rounded-full p-0.5", HOVER_WASH, FOCUS_RING)}
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            )}
             {/* AI 3.8: pin + context moved into the labeled control panel —
                 the rail keeps only the model picker (condensed by design). */}
             <ChatControlPanel
@@ -1402,6 +1563,7 @@ export function ChatPanel({
               activeContextId={activeContextId}
               onContextChange={handleContextChange}
               busy={isActive}
+              surface={surface}
               contextLedger={
                 messages.length > 0 ? (
                   <ContextLedger messages={messages} vendor={activeVendor} actions={markActions} compact />
@@ -1483,7 +1645,7 @@ function DeleteWithConfirm({
       <button
         onClick={() => setArmed(true)}
         title={destructive ? "Delete chat" : "Clear chat"}
-        className="rounded p-1.5 text-gray-600 dark:text-gray-400 hover:bg-black/[0.05] dark:hover:bg-white/10 hover:text-red-400 transition-colors"
+        className="rounded p-1.5 text-ink-muted hover:bg-wash-1 hover:text-ink-danger transition-colors"
       >
         <Trash2 className="h-3.5 w-3.5" />
       </button>
@@ -1500,7 +1662,7 @@ function DeleteWithConfirm({
           ? "Confirm delete (click again, auto-cancels in 3s)"
           : "Confirm clear (click again, auto-cancels in 3s)"
       }
-      className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-[10px] font-medium bg-red-500/15 text-red-700 dark:bg-red-500/20 dark:text-red-300 border border-red-500/30 hover:bg-red-500/25 dark:hover:bg-red-500/30 transition-colors"
+      className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-[11px] font-medium bg-destructive-fill text-destructive-foreground transition-opacity hover:opacity-90"
     >
       <Trash2 className="h-3 w-3" />
       {destructive ? "Delete" : "Confirm"}
@@ -1519,10 +1681,10 @@ function LoadingMessages() {
     <div className="flex h-full flex-col items-center justify-center gap-3 px-4">
       <div className="flex w-full max-w-[280px] flex-col gap-2 opacity-50 animate-pulse">
         <div className="ml-auto h-7 w-2/3 rounded-xl bg-blue-500/20" />
-        <div className="h-8 w-3/4 rounded-xl bg-black/10 dark:bg-white/10" />
+        <div className="h-8 w-3/4 rounded-xl bg-wash-2" />
         <div className="ml-auto h-7 w-1/2 rounded-xl bg-blue-500/20" />
       </div>
-      <p className="text-[10px] uppercase tracking-wider text-gray-500">
+      <p className="text-[11px] text-ink-muted">
         Loading chat…
       </p>
     </div>
@@ -1533,13 +1695,11 @@ function LoadingMessages() {
 function EmptyState() {
   return (
     <div className="flex h-full flex-col items-center justify-center p-6 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-black/[0.03] dark:bg-white/5 border border-black/10 dark:border-white/10 mb-3">
-        <Bot className="h-6 w-6 text-gray-500" />
+      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-wash-1 border border-hairline mb-3">
+        <Bot className="h-6 w-6 text-ink-muted" />
       </div>
-      <p className="text-sm font-medium text-gray-600 dark:text-gray-400">
-        How can I help?
-      </p>
-      <p className="mt-1 text-xs text-gray-600 max-w-48">
+      <p className="text-sm font-medium text-ink">How can I help?</p>
+      <p className="mt-1 max-w-56 text-xs text-ink-muted">
         Ask about your notes, get summaries, or explore ideas.
       </p>
     </div>

@@ -2,8 +2,10 @@
  * Conversations API — single-resource endpoint.
  *
  * GET    /api/conversations/[id]   — fetch with messages + associations
- * PATCH  /api/conversations/[id]   — update title (Session 2 scope)
- *   body: { title?: string | null }
+ *   (includes `kind`, `parentConversationId`, `lastMessageAt`)
+ * PATCH  /api/conversations/[id]   — update title / context / target folder
+ *   body: { title?: string | null, activeContextId?, targetFolderId? }
+ *   `kind` is create-only and deliberately NOT patchable (SCRIBE-PLAN P1).
  * DELETE /api/conversations/[id]   — soft-delete (sets deletedAt)
  */
 

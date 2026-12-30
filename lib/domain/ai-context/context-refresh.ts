@@ -92,9 +92,21 @@ export interface RefreshStats {
   capped: boolean;
 }
 
+/**
+ * Who writes the summaries when it isn't the user's own connection: Scribe's
+ * included levels, where Thinketh pays.
+ */
+export interface SummaryWriter {
+  model: Parameters<typeof generateObject>[0]["model"];
+  modelId: string;
+  /** The payer's daily ceiling. The user's own cap can only lower it. */
+  dailyCallCeiling: number;
+}
+
 export interface RefreshOptions {
   /** Explicit human command (Generate / right-click refresh): skip settle. */
   bypassSettle?: boolean;
+  writer?: SummaryWriter;
 }
 
 export type RefreshOutcome =
@@ -137,11 +149,12 @@ interface ChangedChild {
  */
 export async function refreshContextOnAccess(
   userId: string,
-  rootId: string
+  rootId: string,
+  options: RefreshOptions = {}
 ): Promise<RefreshOutcome> {
   const settings = getAiContextSettings(await getUserSettings(userId));
   if (settings.autoContextMode === "off") return { status: "off" };
-  return refreshScope(userId, rootId);
+  return refreshScope(userId, rootId, options);
 }
 
 // Same-instance dedup: overlapping accesses to the same scope (Fluid Compute
@@ -241,13 +254,16 @@ async function runRefresh(
   rootId: string,
   options: RefreshOptions
 ): Promise<RefreshOutcome> {
-  const route = await resolvePrimaryRoute(userId, "studio-metadata");
-  if (!route) return { status: "unconfigured" };
+  // With a writer, the user's connection is never looked up or billed.
+  const { writer } = options;
+  const route = writer ? null : await resolvePrimaryRoute(userId, "studio-metadata");
+  if (!writer && !route) return { status: "unconfigured" };
 
   // Daily spend ceiling — the last initiation gate before any scan/spend.
   // Checked again before every LLM call below; leftover work simply stays
   // dirty and drains after the UTC-midnight reset (or a raised cap).
-  const cap = getAiContextSettings(await getUserSettings(userId)).dailyCallCap;
+  const ownCap = getAiContextSettings(await getUserSettings(userId)).dailyCallCap;
+  const cap = writer ? Math.min(ownCap, writer.dailyCallCeiling) : ownCap;
   let callsRemaining = cap - (await getTodaySpend(userId));
   if (callsRemaining <= 0) {
     logger.info({
@@ -259,10 +275,10 @@ async function runRefresh(
     return { status: "budgetExhausted" };
   }
 
-  const model = await resolveChatModelFromConnection(
-    route.connection,
-    route.modelId
-  );
+  const model = writer
+    ? writer.model
+    : await resolveChatModelFromConnection(route.connection, route.modelId);
+  const modelId = writer ? writer.modelId : route.modelId;
 
   // Enhanced-tier model, resolved lazily once per drain (plan D9). With the
   // ai-context-enhanced route unconfigured this falls back to the standard
@@ -273,6 +289,8 @@ async function runRefresh(
     | undefined;
   const getEnhancedModel = async () => {
     if (enhancedCache !== undefined) return enhancedCache;
+    // The enhanced route is the user's too: a writer keeps its own model.
+    if (writer) return (enhancedCache = null);
     const routing = await resolveContextGenerationRoute(userId, true);
     enhancedCache = routing
       ? {
@@ -443,7 +461,7 @@ async function runRefresh(
     const groupEnhanced = groupKey.endsWith("|e");
     const groupModel = groupEnhanced ? await getEnhancedModel() : null;
     const batchModel = groupModel?.model ?? model;
-    const batchModelId = groupModel?.modelId ?? route.modelId;
+    const batchModelId = groupModel?.modelId ?? modelId;
     const parentNode = scopeById.get(parentKey);
     const orientation = {
       title: parentNode?.title,
@@ -647,7 +665,7 @@ async function runRefresh(
       const { changed: rollupChanged } = await applyGeneratedSections(
         folder,
         generatedFolder,
-        folderEnhanced ? (folderModel?.modelId ?? route.modelId) : route.modelId,
+        folderEnhanced ? (folderModel?.modelId ?? modelId) : modelId,
         currentHash
       );
       if (rollupChanged) stats.foldersRefreshed += 1;
@@ -669,7 +687,7 @@ async function runRefresh(
     layer: "ai",
     event: "studio:context_refresh:completed",
     summary: "auto-context refresh drained scope",
-    attrs: { rootId, model: route.modelId, ...stats },
+    attrs: { rootId, model: modelId, ...stats },
   });
   return { status: "ran", stats };
 }

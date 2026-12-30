@@ -19,6 +19,7 @@ import { DndWrapper } from "./DndWrapper";
 import { MobileNotesLayout } from "./mobile/MobileNotesLayout";
 import NotesNavBar from "@/components/client/nav/NotesNavBar";
 import { ExtensionGlobalDialogs } from "@/lib/extensions/ExtensionGlobalDialogs";
+import { ScribeSheet } from "@/components/content/ai/scribe/ScribeSheet";
 import { AuthSessionSync } from "./AuthSessionSync";
 import { useContentFullscreenStore } from "@/state/content-fullscreen-store";
 import { useIsMobileLayout, useIsPhone, useIsLandscape } from "@/components/common/useViewport";
@@ -127,6 +128,12 @@ export function ConditionalNotesLayout({
         } ${gardenCovered ? "invisible" : ""}`}
       >
         <DndWrapper>
+          {/* Scribe command sheet (SCRIBE-PLAN P8 option A) — one mount for
+              the whole IDE, portaled over the tri-panel; ⌘J and the launcher
+              open it. It must sit INSIDE DndWrapper: its ChatPanel's composer
+              registers a react-dnd drop target for tree rows (ChatInput
+              useDrop), and a portal keeps React context, not DOM position. */}
+          <ScribeSheet />
           {isMobile ? (
             /* Phone width: single editor pane + bottom nav + slide-over drawers.
                The three-pane Allotment layout below is desktop-only. */

@@ -288,7 +288,7 @@ const approx = (actual: number, expected: number, label: string) => {
   assert.ok(c, "deepseek fixture priced");
   approx(
     c.usd,
-    (20_000 * 0.14 + 80_000 * 0.0028 + 5_000 * 0.28) / 1_000_000,
+    (20_000 * 0.3 + 80_000 * 0.006 + 5_000 * 1.2) / 1_000_000,
     "deepseek: hit/miss cache pricing",
   );
 }

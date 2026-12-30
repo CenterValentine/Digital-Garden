@@ -23,6 +23,10 @@
  *   7. Run-loop tool schemas describe shape; execute judges (no enum / min /
  *      max / refinements in propose_item_iteration, record_*, or the quest
  *      column tool — see iteration-proposal.ts for the rule)
+ *   8. Capability tokens agree: every token `effectiveCapabilities` can emit
+ *      (catalog ModelCapability members, alias targets, id-inferred flags,
+ *      the catalog reasoning posture) is a `CapabilityFlag` the feature
+ *      registry declares — so a feature can require what the catalog says
  *
  * Design notes:
  * - Tool definitions are SOURCE-SCANNED, not instantiated: the factory import
@@ -41,6 +45,11 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { PROVIDER_CATALOG, getModelMeta } from "../lib/domain/ai/providers/catalog";
+import {
+  CAPABILITY_ALIASES,
+  REASONING_CAPABILITY,
+  normalizeCapability,
+} from "../lib/domain/ai/features/capabilities";
 import { CONNECTION_TEMPLATES } from "../lib/features/ai-connections/templates";
 import { ADAPTER_KINDS } from "../lib/features/ai-connections/types";
 import {
@@ -149,11 +158,11 @@ for (const template of CONNECTION_TEMPLATES) {
 function extractQuoted(block: string): string[] {
   return [...block.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
 }
-function extractUnion(source: string, typeName: string, file: string): Set<string> {
+function extractUnion(source: string, typeName: string, file: string, gate = "gate1"): Set<string> {
   const match = source.match(new RegExp(`export type ${typeName} =([^;]*);`, "m"));
   if (!match) {
     fail(
-      "gate1",
+      gate,
       `could not locate "export type ${typeName}" in ${file} — update validate-ai-drift.ts if it moved`,
     );
     return new Set();
@@ -787,6 +796,58 @@ function withoutComments(source: string): string {
         "gate7",
         `iteration-proposal.ts schema carries \`.${m[1]}(\` — the rule at the top of that file forbids it; move the judgement into a resolver`,
       );
+    }
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Gate 8 — capability tokens: emittable ⊆ CapabilityFlag
+// ─────────────────────────────────────────────────────────────────────────
+//
+// `effectiveCapabilities` (features/capabilities.ts) is the one function
+// every routing filter asks "what can this model do". Its outputs come from
+// four sources; the feature registry's `CapabilityFlag` union is what a spec
+// may REQUIRE. The two drifted silently for a year — `reasoning` was declared
+// but never emitted (SCRIBE-PLAN F4) — so this gate pins: every token the
+// function can produce is a declared flag. Mutation-tested by deleting
+// `"reasoning"` from CapabilityFlag.
+
+{
+  const registrySource = read("lib/domain/ai/features/registry.ts");
+  const capabilityFlags = extractUnion(
+    registrySource,
+    "CapabilityFlag",
+    "lib/domain/ai/features/registry.ts",
+    "gate8",
+  );
+  const providerTypesSource = read("lib/domain/ai/providers/types.ts");
+  const modelCapabilities = extractUnion(
+    providerTypesSource,
+    "ModelCapability",
+    "lib/domain/ai/providers/types.ts",
+    "gate8",
+  );
+  // Id-inferred flags: the literal `out.push("…")` calls in inferCapabilities.
+  const capabilitiesSource = read("lib/domain/ai/features/capabilities.ts");
+  const inferred = [...capabilitiesSource.matchAll(/out\.push\("([^"]+)"\)/g)].map((m) => m[1]);
+  if (inferred.length === 0) {
+    fail("gate8", "could not find any out.push(\"…\") in inferCapabilities — update validate-ai-drift.ts if it was restructured");
+  }
+
+  const emittable = new Map<string, string>(); // token → where it comes from
+  for (const c of modelCapabilities) emittable.set(normalizeCapability(c), `catalog ModelCapability "${c}"`);
+  for (const [alias, target] of Object.entries(CAPABILITY_ALIASES)) emittable.set(target, `CAPABILITY_ALIASES["${alias}"]`);
+  for (const c of inferred) emittable.set(normalizeCapability(c), `inferCapabilities out.push("${c}")`);
+  emittable.set(REASONING_CAPABILITY, "catalog ModelMeta.reasoning posture (REASONING_CAPABILITY)");
+
+  if (capabilityFlags.size > 0 && modelCapabilities.size > 0) {
+    for (const [token, origin] of emittable) {
+      if (!capabilityFlags.has(token)) {
+        fail(
+          "gate8",
+          `effectiveCapabilities can emit "${token}" (${origin}) but CapabilityFlag (features/registry.ts) does not declare it — a feature could never require it, and the UI's CapabilityChip map would not render it`,
+        );
+      }
     }
   }
 }

@@ -144,6 +144,7 @@ const MODEL_MAP: Record<string, { provider: string; modelString: string }> = {
   "gpt-4": { provider: "openai", modelString: "gpt-4" },
   "o3-mini": { provider: "openai", modelString: "o3-mini" },
   "gemini-2.5-pro": { provider: "google", modelString: "gemini-2.5-pro" },
+  "gemini-2.5-flash": { provider: "google", modelString: "gemini-2.5-flash" },
   "gemini-2.0-flash": { provider: "google", modelString: "gemini-2.0-flash" },
   "grok-3": { provider: "xai", modelString: "grok-3" },
   "grok-3-mini": { provider: "xai", modelString: "grok-3-mini" },

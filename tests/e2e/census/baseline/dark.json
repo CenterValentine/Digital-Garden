@@ -9946,6 +9946,932 @@
     }
    }
   },
+  "ide:scribe": {
+   "axe": {
+    "aria-allowed-attr": 1,
+    "label-content-name-mismatch": 1,
+    "nested-interactive": 1
+   },
+   "entries": {
+    "dialog\"Scribe\">button::Add to a list": {
+     "text": "Add to a list",
+     "fg": "#d3b175",
+     "bg": "#2d4a4b",
+     "ratio": 4.7,
+     "lc": -51.3,
+     "px": 17,
+     "weight": 400,
+     "flags": []
+    },
+    "dialog\"Scribe\">button::Find a note about": {
+     "text": "Find a note about",
+     "fg": "#d3b175",
+     "bg": "#2d4a4b",
+     "ratio": 4.7,
+     "lc": -51.3,
+     "px": 17,
+     "weight": 400,
+     "flags": []
+    },
+    "dialog\"Scribe\">button::New session": {
+     "text": "New session",
+     "fg": "#d6b478",
+     "bg": "#34495b",
+     "ratio": 4.73,
+     "lc": -52.4,
+     "px": 17,
+     "weight": 500,
+     "flags": []
+    },
+    "dialog\"Scribe\">button::Open a chat in": {
+     "text": "Open a chat in",
+     "fg": "#d3b175",
+     "bg": "#2d4a4b",
+     "ratio": 4.7,
+     "lc": -51.3,
+     "px": 17,
+     "weight": 400,
+     "flags": []
+    },
+    "dialog\"Scribe\">div::Today": {
+     "text": "Today",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 11,
+     "weight": 500,
+     "flags": []
+    },
+    "dialog\"Scribe\">form>button::Send": {
+     "text": "Send",
+     "fg": "#cdbf9d",
+     "bg": "#2d4a4b",
+     "ratio": 5.26,
+     "lc": -57.1,
+     "px": 13,
+     "weight": 500,
+     "flags": [
+      "disabled"
+     ]
+    },
+    "dialog\"Scribe\">form>group\"Scribe reasoning level\">button::Deep": {
+     "text": "Deep",
+     "fg": "#cdbf9d",
+     "bg": "#2d4a4b",
+     "ratio": 5.26,
+     "lc": -57.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "dialog\"Scribe\">form>group\"Scribe reasoning level\">button::Quick": {
+     "text": "Quick",
+     "fg": "#cdbf9d",
+     "bg": "#2d4a4b",
+     "ratio": 5.26,
+     "lc": -57.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "dialog\"Scribe\">form>group\"Scribe reasoning level\">button::Standard": {
+     "text": "Standard",
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "dialog\"Scribe\">input::Search sessions": {
+     "text": "Search sessions",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "placeholder"
+     ]
+    },
+    "dialog\"Scribe\">p::Scribe finds things in your notes, adds to them,": {
+     "text": "Scribe finds things in your notes, adds to them, or opens a ",
+     "fg": "#cdbf9d",
+     "bg": "#2d4a4b",
+     "ratio": 5.26,
+     "lc": -57.1,
+     "px": 14,
+     "weight": 400,
+     "flags": []
+    },
+    "dialog\"Scribe\">p::What are you looking for?": {
+     "text": "What are you looking for?",
+     "fg": "#f2e6c8",
+     "bg": "#2d4a4b",
+     "ratio": 7.72,
+     "lc": -80.6,
+     "px": 34,
+     "weight": 400,
+     "flags": []
+    },
+    "dialog\"Scribe\">section\"Scribe's permission\">button::Allow": {
+     "text": "Allow",
+     "fg": "#ffffff",
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "dialog\"Scribe\">section\"Scribe's permission\">button::Ask me each time": {
+     "text": "Ask me each time",
+     "fg": "#e5d4b0",
+     "bg": "#34495b",
+     "ratio": 6.38,
+     "lc": -69.4,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "dialog\"Scribe\">section\"Scribe's permission\">p::Adding, editing, moving and renaming happen righ": {
+     "text": "Adding, editing, moving and renaming happen right away. Scri",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 13,
+     "weight": 400,
+     "flags": []
+    },
+    "dialog\"Scribe\">section\"Scribe's permission\">p::May Scribe make changes without asking?": {
+     "text": "May Scribe make changes without asking?",
+     "fg": "#f2e6c8",
+     "bg": "#34495b",
+     "ratio": 7.52,
+     "lc": -80,
+     "px": 19,
+     "weight": 400,
+     "flags": []
+    },
+    "dialog\"Scribe\">span::Scribe": {
+     "text": "Scribe",
+     "fg": "#f2e6c8",
+     "bg": "#2d4a4b",
+     "ratio": 7.72,
+     "lc": -80.6,
+     "px": 27,
+     "weight": 500,
+     "flags": []
+    },
+    "dialog\"Scribe\">span::Untitled session": {
+     "text": "Untitled session",
+     "fg": "#f1e5c6",
+     "bg": "#3b566b",
+     "ratio": 6.14,
+     "lc": -75,
+     "px": 15,
+     "weight": 500,
+     "flags": []
+    },
+    "dialog\"Scribe\">span::just now": {
+     "text": "just now",
+     "fg": "#ddcfac",
+     "bg": "#3b566b",
+     "ratio": 4.98,
+     "lc": -61.6,
+     "px": 11,
+     "weight": 400,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>div::Main Pane": {
+     "text": "Main Pane",
+     "fg": "#d4c5a3",
+     "bg": "#3d556a",
+     "ratio": 4.55,
+     "lc": -56,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::Main Workspace": {
+     "text": "Main Workspace",
+     "fg": "#e5d4b0",
+     "bg": "#495b51",
+     "ratio": 4.95,
+     "lc": -63.6,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::Single Pane": {
+     "text": "Single Pane",
+     "fg": "#e1d2af",
+     "bg": "#465e73",
+     "ratio": 4.51,
+     "lc": -60.3,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>[split-view-view]>button>button\"Refresh file tree\">span::# files": {
+     "text": "3 files",
+     "fg": "#e1d2af",
+     "bg": "#283541",
+     "ratio": 8.37,
+     "lc": -73.9,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>[split-view-view]>button>span::root": {
+     "text": "root",
+     "fg": "#f5d396",
+     "bg": "#2c3b48",
+     "ratio": 8.01,
+     "lc": -74.9,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>[split-view-view]>tree>treeitem>span::Census Fixture": {
+     "text": "Census Fixture",
+     "fg": "#e5d4b0",
+     "bg": "#314250",
+     "ratio": 7.09,
+     "lc": -71.6,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>nav>span::C": {
+     "text": "C",
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
+     "px": 14,
+     "weight": 600,
+     "flags": []
+    },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#e5d4b0",
+     "bg": "#314250",
+     "ratio": 7.09,
+     "lc": -71.6,
+     "px": 9,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>nav>span::census_user_#": {
+     "text": "census_user_70",
+     "fg": "#e5d4b0",
+     "bg": "#314250",
+     "ratio": 7.09,
+     "lc": -71.6,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#e5d4b0",
+     "bg": "#314250",
+     "ratio": 7.09,
+     "lc": -71.6,
+     "px": 20,
+     "weight": 500,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>span::# characters": {
+     "text": "0 characters",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>span::# words": {
+     "text": "0 words",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>span::Markdown": {
+     "text": "Markdown",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>span::Not saved": {
+     "text": "Not saved",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>span::Synced": {
+     "text": "Synced",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>span::•": {
+     "text": "•",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>status>a::Wrong address?": {
+     "text": "Wrong address?",
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "opacity"
+     ]
+    },
+    "main>status>button::Resend email": {
+     "text": "Resend email",
+     "fg": "#ffffff",
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
+     "px": 12,
+     "weight": 600,
+     "flags": []
+    },
+    "main>status>button::×": {
+     "text": "×",
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "opacity"
+     ]
+    },
+    "main>status>div::Confirm your email": {
+     "text": "Confirm your email",
+     "fg": "#f6e7b8",
+     "bg": "#4a3d12",
+     "ratio": 8.66,
+     "lc": -83.3,
+     "px": 14,
+     "weight": 600,
+     "flags": []
+    },
+    "main>status>p::Until you do, Digital Garden won't send you noti": {
+     "text": "Until you do, Digital Garden won't send you notification ema",
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "opacity"
+     ]
+    }
+   }
+  },
+  "ide:scribe-levels": {
+   "axe": {
+    "aria-allowed-attr": 1,
+    "label-content-name-mismatch": 1,
+    "nested-interactive": 1
+   },
+   "entries": {
+    "dialog\"Scribe\">button::Add to a list": {
+     "text": "Add to a list",
+     "fg": "#d3b175",
+     "bg": "#2d4a4b",
+     "ratio": 4.7,
+     "lc": -51.3,
+     "px": 17,
+     "weight": 400,
+     "flags": []
+    },
+    "dialog\"Scribe\">button::Find a note about": {
+     "text": "Find a note about",
+     "fg": "#d3b175",
+     "bg": "#2d4a4b",
+     "ratio": 4.7,
+     "lc": -51.3,
+     "px": 17,
+     "weight": 400,
+     "flags": []
+    },
+    "dialog\"Scribe\">button::New session": {
+     "text": "New session",
+     "fg": "#d6b478",
+     "bg": "#34495b",
+     "ratio": 4.73,
+     "lc": -52.4,
+     "px": 17,
+     "weight": 500,
+     "flags": []
+    },
+    "dialog\"Scribe\">button::Open a chat in": {
+     "text": "Open a chat in",
+     "fg": "#d3b175",
+     "bg": "#2d4a4b",
+     "ratio": 4.7,
+     "lc": -51.3,
+     "px": 17,
+     "weight": 400,
+     "flags": []
+    },
+    "dialog\"Scribe\">div::Today": {
+     "text": "Today",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 11,
+     "weight": 500,
+     "flags": []
+    },
+    "dialog\"Scribe\">form>button::Send": {
+     "text": "Send",
+     "fg": "#cdbf9d",
+     "bg": "#2d4a4b",
+     "ratio": 5.26,
+     "lc": -57.1,
+     "px": 13,
+     "weight": 500,
+     "flags": [
+      "disabled"
+     ]
+    },
+    "dialog\"Scribe\">form>group\"Scribe reasoning level\">button::Deep": {
+     "text": "Deep",
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "dialog\"Scribe\">form>group\"Scribe reasoning level\">button::Quick": {
+     "text": "Quick",
+     "fg": "#cdbf9d",
+     "bg": "#2d4a4b",
+     "ratio": 5.26,
+     "lc": -57.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "dialog\"Scribe\">form>group\"Scribe reasoning level\">button::Standard": {
+     "text": "Standard",
+     "fg": "#cdbf9d",
+     "bg": "#2d4a4b",
+     "ratio": 5.26,
+     "lc": -57.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "dialog\"Scribe\">input::Search sessions": {
+     "text": "Search sessions",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "placeholder"
+     ]
+    },
+    "dialog\"Scribe\">p::Scribe finds things in your notes, adds to them,": {
+     "text": "Scribe finds things in your notes, adds to them, or opens a ",
+     "fg": "#cdbf9d",
+     "bg": "#2d4a4b",
+     "ratio": 5.26,
+     "lc": -57.1,
+     "px": 14,
+     "weight": 400,
+     "flags": []
+    },
+    "dialog\"Scribe\">p::What are you looking for?": {
+     "text": "What are you looking for?",
+     "fg": "#f2e6c8",
+     "bg": "#2d4a4b",
+     "ratio": 7.72,
+     "lc": -80.6,
+     "px": 34,
+     "weight": 400,
+     "flags": []
+    },
+    "dialog\"Scribe\">section\"Scribe's permission\">button::Allow": {
+     "text": "Allow",
+     "fg": "#ffffff",
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "dialog\"Scribe\">section\"Scribe's permission\">button::Ask me each time": {
+     "text": "Ask me each time",
+     "fg": "#e5d4b0",
+     "bg": "#34495b",
+     "ratio": 6.38,
+     "lc": -69.4,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "dialog\"Scribe\">section\"Scribe's permission\">p::Adding, editing, moving and renaming happen righ": {
+     "text": "Adding, editing, moving and renaming happen right away. Scri",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 13,
+     "weight": 400,
+     "flags": []
+    },
+    "dialog\"Scribe\">section\"Scribe's permission\">p::May Scribe make changes without asking?": {
+     "text": "May Scribe make changes without asking?",
+     "fg": "#f2e6c8",
+     "bg": "#34495b",
+     "ratio": 7.52,
+     "lc": -80,
+     "px": 19,
+     "weight": 400,
+     "flags": []
+    },
+    "dialog\"Scribe\">span::Scribe": {
+     "text": "Scribe",
+     "fg": "#f2e6c8",
+     "bg": "#2d4a4b",
+     "ratio": 7.72,
+     "lc": -80.6,
+     "px": 27,
+     "weight": 500,
+     "flags": []
+    },
+    "dialog\"Scribe\">span::Untitled session": {
+     "text": "Untitled session",
+     "fg": "#f1e5c6",
+     "bg": "#3b566b",
+     "ratio": 6.14,
+     "lc": -75,
+     "px": 15,
+     "weight": 500,
+     "flags": []
+    },
+    "dialog\"Scribe\">span::just now": {
+     "text": "just now",
+     "fg": "#ddcfac",
+     "bg": "#3b566b",
+     "ratio": 4.98,
+     "lc": -61.6,
+     "px": 11,
+     "weight": 400,
+     "flags": []
+    },
+    "listbox\"Deep models\">div::Deep models": {
+     "text": "Deep models",
+     "fg": "#cdbf9d",
+     "bg": "#2d4a4b",
+     "ratio": 5.26,
+     "lc": -57.1,
+     "px": 11,
+     "weight": 500,
+     "flags": []
+    },
+    "listbox\"Deep models\">option>span::Claude Opus #": {
+     "text": "Claude Opus 4",
+     "fg": "#f1e5c6",
+     "bg": "#3b566b",
+     "ratio": 6.14,
+     "lc": -75,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "listbox\"Deep models\">option>span::Gemini #.# Pro": {
+     "text": "Gemini 2.5 Pro",
+     "fg": "#e5d4b0",
+     "bg": "#2d4a4b",
+     "ratio": 6.55,
+     "lc": -69.9,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "listbox\"Deep models\">option>span::default": {
+     "text": "default",
+     "fg": "#ddcfac",
+     "bg": "#3b566b",
+     "ratio": 4.98,
+     "lc": -61.6,
+     "px": 11,
+     "weight": 500,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>div::Main Pane": {
+     "text": "Main Pane",
+     "fg": "#d4c5a3",
+     "bg": "#3d556a",
+     "ratio": 4.55,
+     "lc": -56,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::Main Workspace": {
+     "text": "Main Workspace",
+     "fg": "#e5d4b0",
+     "bg": "#495b51",
+     "ratio": 4.95,
+     "lc": -63.6,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>span::Single Pane": {
+     "text": "Single Pane",
+     "fg": "#e1d2af",
+     "bg": "#465e73",
+     "ratio": 4.51,
+     "lc": -60.3,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>[split-view-view]>button>button\"Refresh file tree\">span::# files": {
+     "text": "3 files",
+     "fg": "#e1d2af",
+     "bg": "#283541",
+     "ratio": 8.37,
+     "lc": -73.9,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>[split-view-view]>button>span::root": {
+     "text": "root",
+     "fg": "#f5d396",
+     "bg": "#2c3b48",
+     "ratio": 8.01,
+     "lc": -74.9,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>[split-view-view]>tree>treeitem>span::Census Fixture": {
+     "text": "Census Fixture",
+     "fg": "#e5d4b0",
+     "bg": "#314250",
+     "ratio": 7.09,
+     "lc": -71.6,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>nav>span::C": {
+     "text": "C",
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
+     "px": 14,
+     "weight": 600,
+     "flags": []
+    },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#e5d4b0",
+     "bg": "#314250",
+     "ratio": 7.09,
+     "lc": -71.6,
+     "px": 9,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>nav>span::census_user_#": {
+     "text": "census_user_71",
+     "fg": "#e5d4b0",
+     "bg": "#314250",
+     "ratio": 7.09,
+     "lc": -71.6,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#e5d4b0",
+     "bg": "#314250",
+     "ratio": 7.09,
+     "lc": -71.6,
+     "px": 20,
+     "weight": 500,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>span::# characters": {
+     "text": "0 characters",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>span::# words": {
+     "text": "0 words",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>span::Markdown": {
+     "text": "Markdown",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>span::Not saved": {
+     "text": "Not saved",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>span::Synced": {
+     "text": "Synced",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>span::•": {
+     "text": "•",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
+    "main>status>a::Wrong address?": {
+     "text": "Wrong address?",
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "opacity"
+     ]
+    },
+    "main>status>button::Resend email": {
+     "text": "Resend email",
+     "fg": "#ffffff",
+     "bg": "#268539",
+     "ratio": 4.67,
+     "lc": -77.5,
+     "px": 12,
+     "weight": 600,
+     "flags": []
+    },
+    "main>status>button::×": {
+     "text": "×",
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "opacity"
+     ]
+    },
+    "main>status>div::Confirm your email": {
+     "text": "Confirm your email",
+     "fg": "#f6e7b8",
+     "bg": "#4a3d12",
+     "ratio": 8.66,
+     "lc": -83.3,
+     "px": 14,
+     "weight": 600,
+     "flags": []
+    },
+    "main>status>p::Until you do, Digital Garden won't send you noti": {
+     "text": "Until you do, Digital Garden won't send you notification ema",
+     "fg": "#d4c597",
+     "bg": "#4a3d12",
+     "ratio": 6.21,
+     "lc": -62.6,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "opacity"
+     ]
+    }
+   }
+  },
   "ide:workspace-menu": {
    "axe": {
     "aria-allowed-attr": 1,
@@ -12909,6 +13835,18 @@
     "aria-input-field-name": 1
    },
    "entries": {
+    "main>a::Add one under Connections": {
+     "text": "Add one under Connections",
+     "fg": "#9de5a8",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>a::Get a Tavily key": {
      "text": "Get a Tavily key",
      "fg": "#9de5a8",
@@ -12999,6 +13937,30 @@
      "bg": "#314250",
      "ratio": 7.1,
      "lc": -71.6,
+     "px": 16,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>h2::Scribe changes": {
+     "text": "Scribe changes",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 16,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>h2::Scribe models": {
+     "text": "Scribe models",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 16,
      "weight": 600,
      "flags": [
@@ -13178,6 +14140,18 @@
      "bg": "#314250",
      "ratio": 7.1,
      "lc": -71.6,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>label::Make changes without asking": {
+     "text": "Make changes without asking",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -13872,12 +14846,36 @@
       "sampled"
      ]
     },
+    "main>p::Quick and Standard are included with Scribe. Dee": {
+     "text": "Quick and Standard are included with Scribe. Deep runs on yo",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>p::Reveal AI responses word by word as they stream.": {
      "text": "Reveal AI responses word by word as they stream.",
      "fg": "#b9dbdb",
      "bg": "#304150",
      "ratio": 7.12,
      "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::Scribe's Deep level needs a Vercel AI Gateway co": {
+     "text": "Scribe's Deep level needs a Vercel AI Gateway connection. an",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -13901,6 +14899,18 @@
      "fg": "#b9dbdb",
      "bg": "#304150",
      "ratio": 7.12,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::When this is on: Adding, editing, moving and ren": {
+     "text": "When this is on: Adding, editing, moving and renaming happen",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
      "lc": -71.2,
      "px": 14,
      "weight": 400,
@@ -14048,255 +15058,233 @@
     },
     "main>tabpanel>code::create_docx": {
      "text": "create_docx",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::create_folder": {
      "text": "create_folder",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::create_note": {
      "text": "create_note",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::create_shortcut": {
      "text": "create_shortcut",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::fill_docx_template": {
      "text": "fill_docx_template",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::generate_image": {
      "text": "generate_image",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::generate_speech": {
      "text": "generate_speech",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
+    },
+    "main>tabpanel>code::move_content": {
+     "text": "move_content",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
     },
     "main>tabpanel>code::notify_user": {
      "text": "notify_user",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
+    },
+    "main>tabpanel>code::open_scoped_chat": {
+     "text": "open_scoped_chat",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
     },
     "main>tabpanel>code::phase_checkpoint": {
      "text": "phase_checkpoint",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::read_content": {
      "text": "read_content",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::read_docx_template": {
      "text": "read_docx_template",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::read_folder_context": {
      "text": "read_folder_context",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::read_image_text": {
      "text": "read_image_text",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::read_page": {
      "text": "read_page",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::rename_note": {
      "text": "rename_note",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::search_charters": {
      "text": "search_charters",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::search_content": {
      "text": "search_content",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::search_web": {
      "text": "search_web",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::update_note": {
      "text": "update_note",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::view_image": {
      "text": "view_image",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::view_screen": {
      "text": "view_screen",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>div::No Connections support image generation yet. Add": {
      "text": "No Connections support image generation yet. Add an OpenAI o",
@@ -14468,6 +15456,30 @@
     },
     "main>tabpanel>p::Mirror existing content into a second location v": {
      "text": "Mirror existing content into a second location via a shortcu",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Move or reorder notes and folders — only when yo": {
+     "text": "Move or reorder notes and folders — only when you explicitly",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Open a chat inside a folder or note, seeded with": {
+     "text": "Open a chat inside a folder or note, seeded with your reques",
      "fg": "#b9dbdb",
      "bg": "#2c3b48",
      "ratio": 7.78,
@@ -14682,8 +15694,32 @@
       "sampled"
      ]
     },
+    "main>tabpanel>span::Move Content": {
+     "text": "Move Content",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>tabpanel>span::Notify User": {
      "text": "Notify User",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::Open Scoped Chat": {
+     "text": "Open Scoped Chat",
      "fg": "#e5d4b0",
      "bg": "#2c3b48",
      "ratio": 7.87,
@@ -14857,6 +15893,18 @@
     "aria-input-field-name": 1
    },
    "entries": {
+    "main>a::Add one under Connections": {
+     "text": "Add one under Connections",
+     "fg": "#9de5a8",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>a::Get a Tavily key": {
      "text": "Get a Tavily key",
      "fg": "#9de5a8",
@@ -14947,6 +15995,30 @@
      "bg": "#314250",
      "ratio": 7.1,
      "lc": -71.6,
+     "px": 16,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>h2::Scribe changes": {
+     "text": "Scribe changes",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 16,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>h2::Scribe models": {
+     "text": "Scribe models",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 16,
      "weight": 600,
      "flags": [
@@ -15126,6 +16198,18 @@
      "bg": "#314250",
      "ratio": 7.1,
      "lc": -71.6,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>label::Make changes without asking": {
+     "text": "Make changes without asking",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -15820,12 +16904,36 @@
       "sampled"
      ]
     },
+    "main>p::Quick and Standard are included with Scribe. Dee": {
+     "text": "Quick and Standard are included with Scribe. Deep runs on yo",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>p::Reveal AI responses word by word as they stream.": {
      "text": "Reveal AI responses word by word as they stream.",
      "fg": "#b9dbdb",
      "bg": "#304150",
      "ratio": 7.12,
      "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::Scribe's Deep level needs a Vercel AI Gateway co": {
+     "text": "Scribe's Deep level needs a Vercel AI Gateway connection. an",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -15849,6 +16957,18 @@
      "fg": "#b9dbdb",
      "bg": "#304150",
      "ratio": 7.12,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::When this is on: Adding, editing, moving and ren": {
+     "text": "When this is on: Adding, editing, moving and renaming happen",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
      "lc": -71.2,
      "px": 14,
      "weight": 400,
@@ -15996,255 +17116,233 @@
     },
     "main>tabpanel>code::create_docx": {
      "text": "create_docx",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::create_folder": {
      "text": "create_folder",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::create_note": {
      "text": "create_note",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::create_shortcut": {
      "text": "create_shortcut",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::fill_docx_template": {
      "text": "fill_docx_template",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::generate_image": {
      "text": "generate_image",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::generate_speech": {
      "text": "generate_speech",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
+    },
+    "main>tabpanel>code::move_content": {
+     "text": "move_content",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
     },
     "main>tabpanel>code::notify_user": {
      "text": "notify_user",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
+    },
+    "main>tabpanel>code::open_scoped_chat": {
+     "text": "open_scoped_chat",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
     },
     "main>tabpanel>code::phase_checkpoint": {
      "text": "phase_checkpoint",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::read_content": {
      "text": "read_content",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::read_docx_template": {
      "text": "read_docx_template",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::read_folder_context": {
      "text": "read_folder_context",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::read_image_text": {
      "text": "read_image_text",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::read_page": {
      "text": "read_page",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::rename_note": {
      "text": "rename_note",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::search_charters": {
      "text": "search_charters",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::search_content": {
      "text": "search_content",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::search_web": {
      "text": "search_web",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::update_note": {
      "text": "update_note",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::view_image": {
      "text": "view_image",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::view_screen": {
      "text": "view_screen",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>div::No Connections support image generation yet. Add": {
      "text": "No Connections support image generation yet. Add an OpenAI o",
@@ -16416,6 +17514,30 @@
     },
     "main>tabpanel>p::Mirror existing content into a second location v": {
      "text": "Mirror existing content into a second location via a shortcu",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Move or reorder notes and folders — only when yo": {
+     "text": "Move or reorder notes and folders — only when you explicitly",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Open a chat inside a folder or note, seeded with": {
+     "text": "Open a chat inside a folder or note, seeded with your reques",
      "fg": "#b9dbdb",
      "bg": "#2c3b48",
      "ratio": 7.78,
@@ -16630,8 +17752,32 @@
       "sampled"
      ]
     },
+    "main>tabpanel>span::Move Content": {
+     "text": "Move Content",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>tabpanel>span::Notify User": {
      "text": "Notify User",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::Open Scoped Chat": {
+     "text": "Open Scoped Chat",
      "fg": "#e5d4b0",
      "bg": "#2c3b48",
      "ratio": 7.87,
@@ -16805,6 +17951,18 @@
     "aria-input-field-name": 1
    },
    "entries": {
+    "main>a::Add one under Connections": {
+     "text": "Add one under Connections",
+     "fg": "#9de5a8",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>a::Get a Tavily key": {
      "text": "Get a Tavily key",
      "fg": "#9de5a8",
@@ -16895,6 +18053,30 @@
      "bg": "#314250",
      "ratio": 7.1,
      "lc": -71.6,
+     "px": 16,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>h2::Scribe changes": {
+     "text": "Scribe changes",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 16,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>h2::Scribe models": {
+     "text": "Scribe models",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 16,
      "weight": 600,
      "flags": [
@@ -17074,6 +18256,18 @@
      "bg": "#314250",
      "ratio": 7.1,
      "lc": -71.6,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>label::Make changes without asking": {
+     "text": "Make changes without asking",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -17768,12 +18962,36 @@
       "sampled"
      ]
     },
+    "main>p::Quick and Standard are included with Scribe. Dee": {
+     "text": "Quick and Standard are included with Scribe. Deep runs on yo",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>p::Reveal AI responses word by word as they stream.": {
      "text": "Reveal AI responses word by word as they stream.",
      "fg": "#b9dbdb",
      "bg": "#304150",
      "ratio": 7.12,
      "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::Scribe's Deep level needs a Vercel AI Gateway co": {
+     "text": "Scribe's Deep level needs a Vercel AI Gateway connection. an",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -17797,6 +19015,18 @@
      "fg": "#b9dbdb",
      "bg": "#304150",
      "ratio": 7.12,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::When this is on: Adding, editing, moving and ren": {
+     "text": "When this is on: Adding, editing, moving and renaming happen",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
      "lc": -71.2,
      "px": 14,
      "weight": 400,
@@ -17944,255 +19174,233 @@
     },
     "main>tabpanel>code::create_docx": {
      "text": "create_docx",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::create_folder": {
      "text": "create_folder",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::create_note": {
      "text": "create_note",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::create_shortcut": {
      "text": "create_shortcut",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::fill_docx_template": {
      "text": "fill_docx_template",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::generate_image": {
      "text": "generate_image",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::generate_speech": {
      "text": "generate_speech",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
+    },
+    "main>tabpanel>code::move_content": {
+     "text": "move_content",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
     },
     "main>tabpanel>code::notify_user": {
      "text": "notify_user",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
+    },
+    "main>tabpanel>code::open_scoped_chat": {
+     "text": "open_scoped_chat",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
     },
     "main>tabpanel>code::phase_checkpoint": {
      "text": "phase_checkpoint",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::read_content": {
      "text": "read_content",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::read_docx_template": {
      "text": "read_docx_template",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::read_folder_context": {
      "text": "read_folder_context",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::read_image_text": {
      "text": "read_image_text",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::read_page": {
      "text": "read_page",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::rename_note": {
      "text": "rename_note",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::search_charters": {
      "text": "search_charters",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::search_content": {
      "text": "search_content",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::search_web": {
      "text": "search_web",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::update_note": {
      "text": "update_note",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::view_image": {
      "text": "view_image",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>code::view_screen": {
      "text": "view_screen",
-     "fg": "#b9dbdb",
-     "bg": "#2a3743",
-     "ratio": 8.24,
-     "lc": -74.1,
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
      "px": 10,
      "weight": 400,
-     "flags": [
-      "sampled"
-     ]
+     "flags": []
     },
     "main>tabpanel>div::No Connections support image generation yet. Add": {
      "text": "No Connections support image generation yet. Add an OpenAI o",
@@ -18364,6 +19572,30 @@
     },
     "main>tabpanel>p::Mirror existing content into a second location v": {
      "text": "Mirror existing content into a second location via a shortcu",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Move or reorder notes and folders — only when yo": {
+     "text": "Move or reorder notes and folders — only when you explicitly",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Open a chat inside a folder or note, seeded with": {
+     "text": "Open a chat inside a folder or note, seeded with your reques",
      "fg": "#b9dbdb",
      "bg": "#2c3b48",
      "ratio": 7.78,
@@ -18578,8 +19810,32 @@
       "sampled"
      ]
     },
+    "main>tabpanel>span::Move Content": {
+     "text": "Move Content",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>tabpanel>span::Notify User": {
      "text": "Notify User",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::Open Scoped Chat": {
+     "text": "Open Scoped Chat",
      "fg": "#e5d4b0",
      "bg": "#2c3b48",
      "ratio": 7.87,
@@ -18744,6 +20000,3188 @@
      "weight": 500,
      "flags": [
       "sampled"
+     ]
+    }
+   }
+  },
+  "settings/ai:scribe-models": {
+   "axe": {
+    "aria-input-field-name": 1,
+    "button-name": 17,
+    "select-name": 15
+   },
+   "entries": {
+    "main>a::Connections": {
+     "text": "Connections",
+     "fg": "#9de5a8",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>a::Get a Tavily key": {
+     "text": "Get a Tavily key",
+     "fg": "#9de5a8",
+     "bg": "#222e38",
+     "ratio": 9.37,
+     "lc": -76.4,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>div::API key": {
+     "text": "API key",
+     "fg": "#e1d2af",
+     "bg": "#222e38",
+     "ratio": 9.26,
+     "lc": -75.6,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>div::Anthropic (Claude)": {
+     "text": "Anthropic (Claude)",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>div::Backend": {
+     "text": "Backend",
+     "fg": "#e1d2af",
+     "bg": "#222e38",
+     "ratio": 9.26,
+     "lc": -75.6,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>div::DeepSeek": {
+     "text": "DeepSeek",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>div::Google (Gemini)": {
+     "text": "Google (Gemini)",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>div::Starts with `tvly-` — free tier at app.tavily.co": {
+     "text": "Starts with `tvly-` — free tier at app.tavily.com",
+     "fg": "#e1d2af",
+     "bg": "#222e38",
+     "ratio": 9.26,
+     "lc": -75.6,
+     "px": 11,
+     "weight": 400,
+     "flags": []
+    },
+    "main>em::Fetch from API": {
+     "text": "Fetch from API",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>h2::AI Tools": {
+     "text": "AI Tools",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 16,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>h2::Features": {
+     "text": "Features",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 16,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>h2::Generation": {
+     "text": "Generation",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 16,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>h2::Scribe changes": {
+     "text": "Scribe changes",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 16,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>h2::Scribe models": {
+     "text": "Scribe models",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 16,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>h2::Web Search": {
+     "text": "Web Search",
+     "fg": "#f1e5c6",
+     "bg": "#314250",
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 18,
+     "weight": 600,
+     "flags": []
+    },
+    "main>header>button::Add Connection": {
+     "text": "Add Connection",
+     "fg": "#e5d4b0",
+     "bg": "#4f667a",
+     "ratio": 4.09,
+     "lc": -58.6,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>header>h1::AI": {
+     "text": "AI",
+     "fg": "#e5d4b0",
+     "bg": "#465e73",
+     "ratio": 4.62,
+     "lc": -61.8,
+     "px": 24,
+     "weight": 600,
+     "flags": []
+    },
+    "main>header>h2::AI Connections": {
+     "text": "AI Connections",
+     "fg": "#f1e5c6",
+     "bg": "#465e73",
+     "ratio": 5.39,
+     "lc": -71.8,
+     "px": 18,
+     "weight": 600,
+     "flags": []
+    },
+    "main>header>h2::Feature Routing": {
+     "text": "Feature Routing",
+     "fg": "#f1e5c6",
+     "bg": "#465e73",
+     "ratio": 5.39,
+     "lc": -71.8,
+     "px": 18,
+     "weight": 600,
+     "flags": []
+    },
+    "main>header>p::Connections, routing, generation, and tools.": {
+     "text": "Connections, routing, generation, and tools.",
+     "fg": "#b9dbdb",
+     "bg": "#465e73",
+     "ratio": 4.57,
+     "lc": -61.1,
+     "px": 14,
+     "weight": 400,
+     "flags": []
+    },
+    "main>header>p::Each connection is a key + endpoint. Add one per": {
+     "text": "Each connection is a key + endpoint. Add one per provider yo",
+     "fg": "#e1d2af",
+     "bg": "#465e73",
+     "ratio": 4.51,
+     "lc": -60.3,
+     "px": 14,
+     "weight": 400,
+     "flags": []
+    },
+    "main>header>p::Pick which connection + model serves each AI-pow": {
+     "text": "Pick which connection + model serves each AI-powered feature",
+     "fg": "#e1d2af",
+     "bg": "#465e73",
+     "ratio": 4.51,
+     "lc": -60.3,
+     "px": 14,
+     "weight": 400,
+     "flags": []
+    },
+    "main>input::Model max": {
+     "text": "Model max",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "placeholder",
+      "sampled"
+     ]
+    },
+    "main>input::Tavily key": {
+     "text": "Tavily key",
+     "fg": "#b9bcbe",
+     "bg": "#182027",
+     "ratio": 8.62,
+     "lc": -64,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "placeholder"
+     ]
+    },
+    "main>label::Auto-approve documents": {
+     "text": "Auto-approve documents",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>label::Auto-approve notes": {
+     "text": "Auto-approve notes",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>label::Auto-close final checkpoint": {
+     "text": "Auto-close final checkpoint",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>label::Database read approval": {
+     "text": "Database read approval",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>label::Enable AI features": {
+     "text": "Enable AI features",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>label::Enable folder assistant": {
+     "text": "Enable folder assistant",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>label::Make changes without asking": {
+     "text": "Make changes without asking",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>label::Max tokens": {
+     "text": "Max tokens",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>label::Resume streams after reload": {
+     "text": "Resume streams after reload",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>label::Show AI content highlights": {
+     "text": "Show AI content highlights",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>label::Show reasoning when available": {
+     "text": "Show reasoning when available",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>label::Show suggested follow-ups": {
+     "text": "Show suggested follow-ups",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>label::Temperature (#.#)": {
+     "text": "Temperature (0.70)",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>label::Typing animation": {
+     "text": "Typing animation",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">button\"Back\">span::Back": {
+     "text": "Back",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">div::AI & Connections": {
+     "text": "AI & Connections",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 12,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">div::Data": {
+     "text": "Data",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 12,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">div::Extensions": {
+     "text": "Extensions",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 12,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">div::Publishing": {
+     "text": "Publishing",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 12,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">div::Workspace": {
+     "text": "Workspace",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 12,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">h2::Settings": {
+     "text": "Settings",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 600,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">span::AI": {
+     "text": "AI",
+     "fg": "#e5d4b0",
+     "bg": "#141b22",
+     "ratio": 11.88,
+     "lc": -80,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">span::Appearance": {
+     "text": "Appearance",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">span::Browser Extension": {
+     "text": "Browser Extension",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">span::Calendar": {
+     "text": "Calendar",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">span::Daily Notes": {
+     "text": "Daily Notes",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">span::Editor & Files": {
+     "text": "Editor & Files",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">span::Export & Backup": {
+     "text": "Export & Backup",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">span::Flashcards": {
+     "text": "Flashcards",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">span::Folder Studio": {
+     "text": "Folder Studio",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">span::Links & Desktop": {
+     "text": "Links & Desktop",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">span::Live Demos": {
+     "text": "Live Demos",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">span::MCP": {
+     "text": "MCP",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">span::New": {
+     "text": "New",
+     "fg": "#f1e5c6",
+     "bg": "#2f4f4b",
+     "ratio": 7.16,
+     "lc": -78.5,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">span::Overview": {
+     "text": "Overview",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">span::People": {
+     "text": "People",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">span::Publishing": {
+     "text": "Publishing",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">span::Reader": {
+     "text": "Reader",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">span::Site Pages": {
+     "text": "Site Pages",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">span::Sites & Domains": {
+     "text": "Sites & Domains",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">span::Speed Reader": {
+     "text": "Speed Reader",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">span::Storage": {
+     "text": "Storage",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">span::Templates & Snippets": {
+     "text": "Templates & Snippets",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">span::Trash": {
+     "text": "Trash",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">span::Workflows": {
+     "text": "Workflows",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav\"Settings\">span::Workplaces": {
+     "text": "Workplaces",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::C": {
+     "text": "C",
+     "fg": "#18222b",
+     "bg": "#c9a86c",
+     "ratio": 7.14,
+     "lc": 56.5,
+     "px": 14,
+     "weight": 600,
+     "flags": []
+    },
+    "main>nav>span::Digital knowledge garden": {
+     "text": "Digital knowledge garden",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 9,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::census_user_#": {
+     "text": "census_user_96",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>nav>span::thinketh": {
+     "text": "thinketh",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 20,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::A charter's last checkpoint records the run and ": {
+     "text": "A charter's last checkpoint records the run and closes witho",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::Adds a ✨ Folder assistant option to the file tre": {
+     "text": "Adds a ✨ Folder assistant option to the file tree's right-cl",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::After each reply, render #–# chip suggestions fo": {
+     "text": "After each reply, render 2–3 chip suggestions for the next p",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::Chat, tools, and AI assistance across the applic": {
+     "text": "Chat, tools, and AI assistance across the application. Turni",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::Create Word documents — from markdown or from on": {
+     "text": "Create Word documents — from markdown or from one of your do",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::Create new notes without asking. Rewrites that w": {
+     "text": "Create new notes without asking. Rewrites that would remove ",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::Database reads larger than this many estimated t": {
+     "text": "Database reads larger than this many estimated tokens ask fo",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::Display the model's thinking trace above the ans": {
+     "text": "Display the model's thinking trace above the answer. Only re",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::Give models without built-in search (DeepSeek, K": {
+     "text": "Give models without built-in search (DeepSeek, Kimi, Mistral",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 14,
+     "weight": 400,
+     "flags": []
+    },
+    "main>p::How responses are produced and rendered.": {
+     "text": "How responses are produced and rendered.",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::Keep an in-progress reply streaming live across ": {
+     "text": "Keep an in-progress reply streaming live across page reloads",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::Lower values produce more focused output; higher": {
+     "text": "Lower values produce more focused output; higher values incr",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::Per-response output cap. Leave empty to allow ea": {
+     "text": "Per-response output cap. Leave empty to allow each model's d",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::Quick and Standard are included with Scribe. Dee": {
+     "text": "Quick and Standard are included with Scribe. Deep runs on yo",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::Reveal AI responses word by word as they stream.": {
+     "text": "Reveal AI responses word by word as they stream.",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::Subtly highlight text that was inserted or edite": {
+     "text": "Subtly highlight text that was inserted or edited by AI with",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::These are the models on your connection. To add ": {
+     "text": "These are the models on your connection. To add more, use un",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::Tools the chat AI can invoke during a turn. Disa": {
+     "text": "Tools the chat AI can invoke during a turn. Disable a tool t",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::When this is on: Adding, editing, moving and ren": {
+     "text": "When this is on: Adding, editing, moving and renaming happen",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>p::Where AI shows up across the app.": {
+     "text": "Where AI shows up across the app.",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::#.#": {
+     "text": "0.0",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::Census gateway": {
+     "text": "Census gateway",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::Creative": {
+     "text": "Creative",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>span::Precise": {
+     "text": "Precise",
+     "fg": "#b9dbdb",
+     "bg": "#304150",
+     "ratio": 7.11,
+     "lc": -71.2,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tablist>button::Core": {
+     "text": "Core",
+     "fg": "#e5d4b0",
+     "bg": "#465e73",
+     "ratio": 4.62,
+     "lc": -61.8,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>tablist>button::Databases": {
+     "text": "Databases",
+     "fg": "#b9dbdb",
+     "bg": "#426262",
+     "ratio": 4.5,
+     "lc": -60.7,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>tablist>button::Editor": {
+     "text": "Editor",
+     "fg": "#b9dbdb",
+     "bg": "#426262",
+     "ratio": 4.5,
+     "lc": -60.7,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>tablist>button::Flashcards": {
+     "text": "Flashcards",
+     "fg": "#b9dbdb",
+     "bg": "#426262",
+     "ratio": 4.5,
+     "lc": -60.7,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>tablist>button::Organizing": {
+     "text": "Organizing",
+     "fg": "#b9dbdb",
+     "bg": "#426262",
+     "ratio": 4.5,
+     "lc": -60.7,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>tablist>button::Papers": {
+     "text": "Papers",
+     "fg": "#b9dbdb",
+     "bg": "#426262",
+     "ratio": 4.5,
+     "lc": -60.7,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>tablist>button::Site themes": {
+     "text": "Site themes",
+     "fg": "#b9dbdb",
+     "bg": "#426262",
+     "ratio": 4.5,
+     "lc": -60.7,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>tablist>button::Workflows": {
+     "text": "Workflows",
+     "fg": "#b9dbdb",
+     "bg": "#426262",
+     "ratio": 4.5,
+     "lc": -60.7,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>tablist>button::Workspaces": {
+     "text": "Workspaces",
+     "fg": "#b9dbdb",
+     "bg": "#426262",
+     "ratio": 4.5,
+     "lc": -60.7,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>tabpanel>code::create_docx": {
+     "text": "create_docx",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>tabpanel>code::create_folder": {
+     "text": "create_folder",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>tabpanel>code::create_note": {
+     "text": "create_note",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>tabpanel>code::create_shortcut": {
+     "text": "create_shortcut",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>tabpanel>code::fill_docx_template": {
+     "text": "fill_docx_template",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>tabpanel>code::generate_image": {
+     "text": "generate_image",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>tabpanel>code::generate_speech": {
+     "text": "generate_speech",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>tabpanel>code::move_content": {
+     "text": "move_content",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>tabpanel>code::notify_user": {
+     "text": "notify_user",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>tabpanel>code::open_scoped_chat": {
+     "text": "open_scoped_chat",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>tabpanel>code::phase_checkpoint": {
+     "text": "phase_checkpoint",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>tabpanel>code::read_content": {
+     "text": "read_content",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>tabpanel>code::read_docx_template": {
+     "text": "read_docx_template",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>tabpanel>code::read_folder_context": {
+     "text": "read_folder_context",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>tabpanel>code::read_image_text": {
+     "text": "read_image_text",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>tabpanel>code::read_page": {
+     "text": "read_page",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>tabpanel>code::rename_note": {
+     "text": "rename_note",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>tabpanel>code::search_charters": {
+     "text": "search_charters",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>tabpanel>code::search_content": {
+     "text": "search_content",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>tabpanel>code::search_web": {
+     "text": "search_web",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>tabpanel>code::update_note": {
+     "text": "update_note",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>tabpanel>code::view_image": {
+     "text": "view_image",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>tabpanel>code::view_screen": {
+     "text": "view_screen",
+     "fg": "#d0c2a0",
+     "bg": "#34495b",
+     "ratio": 5.29,
+     "lc": -58.3,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>tabpanel>div::No Connections support image generation yet. Add": {
+     "text": "No Connections support image generation yet. Add an OpenAI o",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>div::Override: always route this tool through a speci": {
+     "text": "Override: always route this tool through a specific Connecti",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Convert text to spoken audio using OpenAI, Eleve": {
+     "text": "Convert text to spoken audio using OpenAI, ElevenLabs, or Go",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Create a new note with a title and optional cont": {
+     "text": "Create a new note with a title and optional content",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Fetch and read a public web page's main content ": {
+     "text": "Fetch and read a public web page's main content with source ",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Fill a marked .docx template with keyed values, ": {
+     "text": "Fill a marked .docx template with keyed values, preserving i",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Find anything in your garden by title or indexed": {
+     "text": "Find anything in your garden by title or indexed content — n",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Find or create a folder (charter destinations li": {
+     "text": "Find or create a folder (charter destinations like job-searc",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Generate a .docx from markdown and file it in th": {
+     "text": "Generate a .docx from markdown and file it in the target fol",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Generate an AI image from a text prompt using DA": {
+     "text": "Generate an AI image from a text prompt using DALL·E, Imagen",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Let the assistant look at an image file in your ": {
+     "text": "Let the assistant look at an image file in your garden — a p",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Let the assistant take a screenshot and look at ": {
+     "text": "Let the assistant take a screenshot and look at it: the web ",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::List the user's document templates (their own .d": {
+     "text": "List the user's document templates (their own .docx files ma",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::List/search charters by name or topic (scoped, n": {
+     "text": "List/search charters by name or topic (scoped, not generic n",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Mirror existing content into a second location v": {
+     "text": "Mirror existing content into a second location via a shortcu",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Move or reorder notes and folders — only when yo": {
+     "text": "Move or reorder notes and folders — only when you explicitly",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Open a chat inside a folder or note, seeded with": {
+     "text": "Open a chat inside a folder or note, seeded with your reques",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Pause a multi-phase charter for your verdict (ap": {
+     "text": "Pause a multi-phase charter for your verdict (approve / revi",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Post a reminder or task result to your inbox (ra": {
+     "text": "Post a reminder or task result to your inbox (rate limited, ",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Read a folder's context capsule — purpose, summa": {
+     "text": "Read a folder's context capsule — purpose, summary, signals,",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Read any item by id — a note, a folder's own not": {
+     "text": "Read any item by id — a note, a folder's own notes, a databa",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Read the words in an image — a screenshot, a pho": {
+     "text": "Read the words in an image — a screenshot, a photo of a page",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Rename (retitle) an existing note, chat, or fold": {
+     "text": "Rename (retitle) an existing note, chat, or folder — title o",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Search the web with cited results — the active p": {
+     "text": "Search the web with cited results — the active provider's na",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Update an existing note's content (content only ": {
+     "text": "Update an existing note's content (content only — never the ",
+     "fg": "#b9dbdb",
+     "bg": "#2c3b48",
+     "ratio": 7.78,
+     "lc": -73,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>p::Web, notes, folders, charters, media, and notifi": {
+     "text": "Web, notes, folders, charters, media, and notifications.",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 11,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::Calls AI": {
+     "text": "Calls AI",
+     "fg": "#ffd230",
+     "bg": "#564e39",
+     "ratio": 5.7,
+     "lc": -67.5,
+     "px": 10,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::Create Folder": {
+     "text": "Create Folder",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::Create Note": {
+     "text": "Create Note",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::Create Shortcut": {
+     "text": "Create Shortcut",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::Create Word Document": {
+     "text": "Create Word Document",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::Fill Document Template": {
+     "text": "Fill Document Template",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::Generate Image": {
+     "text": "Generate Image",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::Generate Speech": {
+     "text": "Generate Speech",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::Move Content": {
+     "text": "Move Content",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::Notify User": {
+     "text": "Notify User",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::Open Scoped Chat": {
+     "text": "Open Scoped Chat",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::Phase Checkpoint": {
+     "text": "Phase Checkpoint",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::Read Content": {
+     "text": "Read Content",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::Read Document Template": {
+     "text": "Read Document Template",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::Read Folder Context": {
+     "text": "Read Folder Context",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::Read Image Text": {
+     "text": "Read Image Text",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::Read Web Page": {
+     "text": "Read Web Page",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::Rename Note": {
+     "text": "Rename Note",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::Search Charters": {
+     "text": "Search Charters",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::Search Content": {
+     "text": "Search Content",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::Update Note": {
+     "text": "Update Note",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::View Image": {
+     "text": "View Image",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::View Screen": {
+     "text": "View Screen",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>tabpanel>span::Web Search": {
+     "text": "Web Search",
+     "fg": "#e5d4b0",
+     "bg": "#2c3b48",
+     "ratio": 7.87,
+     "lc": -73.7,
+     "px": 14,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>ul>a::Configure Studio defaults →": {
+     "text": "Configure Studio defaults →",
+     "fg": "#f5d396",
+     "bg": "#314250",
+     "ratio": 7.22,
+     "lc": -72.8,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>a::Manage connections →": {
+     "text": "Manage connections →",
+     "fg": "#f5d396",
+     "bg": "#314250",
+     "ratio": 7.22,
+     "lc": -72.8,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>a::Text recognition settings →": {
+     "text": "Text recognition settings →",
+     "fg": "#f5d396",
+     "bg": "#314250",
+     "ratio": 7.22,
+     "lc": -72.8,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>code::ai-context-enhanced": {
+     "text": "ai-context-enhanced",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>code::chat": {
+     "text": "chat",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>code::chat-title-generation": {
+     "text": "chat-title-generation",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>code::folder-assistant": {
+     "text": "folder-assistant",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>code::follow-ups": {
+     "text": "follow-ups",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>code::image-generation": {
+     "text": "image-generation",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>code::image-text": {
+     "text": "image-text",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>code::live-demo-assistant": {
+     "text": "live-demo-assistant",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>code::research-ask": {
+     "text": "research-ask",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>code::research-query": {
+     "text": "research-query",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>code::research-screen": {
+     "text": "research-screen",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>code::row-digest": {
+     "text": "row-digest",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>code::scribe": {
+     "text": "scribe",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>code::speech-to-text": {
+     "text": "speech-to-text",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>code::studio-generation": {
+     "text": "studio-generation",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>code::studio-metadata": {
+     "text": "studio-metadata",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>code::text-to-speech": {
+     "text": "text-to-speech",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>code::tool-result-extraction": {
+     "text": "tool-result-extraction",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>div::# model s": {
+     "text": "5 model s",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>div::No compatible connection+model pairs. Add a conn": {
+     "text": "No compatible connection+model pairs. Add a connection with ",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 11,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>div::Not configured — falls back to anthropic / claud": {
+     "text": "Not configured — falls back to anthropic / claude-haiku-4-5 ",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>div::Not configured — falls back to openai / dall-e-#": {
+     "text": "Not configured — falls back to openai / dall-e-3 .",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>div::Not configured — falls back to openai / tts-# .": {
+     "text": "Not configured — falls back to openai / tts-1 .",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>div::Not configured — falls back to openai / whisper-": {
+     "text": "Not configured — falls back to openai / whisper-1 .",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>div::Not configured — falls back to vercel-gateway / ": {
+     "text": "Not configured — falls back to vercel-gateway / anthropic/cl",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>div::anthropic/claude-opus-# · auto → Deep": {
+     "text": "anthropic/claude-opus-4 · auto → Deep",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 11,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>ul>div::anthropic/claude-sonnet-# · not offered on Auto": {
+     "text": "anthropic/claude-sonnet-4 · not offered on Auto",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 11,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>ul>div::deepseek/deepseek-v#-pro · not offered on Auto": {
+     "text": "deepseek/deepseek-v4-pro · not offered on Auto",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 11,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>ul>div::google/gemini-#.#-flash · not offered on Auto": {
+     "text": "google/gemini-2.5-flash · not offered on Auto",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 11,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>ul>div::google/gemini-#.#-pro · auto → Deep": {
+     "text": "google/gemini-2.5-pro · auto → Deep",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 11,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>ul>group\"Claude Opus # level\">button::Auto": {
+     "text": "Auto",
+     "fg": "#f1e5c6",
+     "bg": "#3b566b",
+     "ratio": 6.14,
+     "lc": -75,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>group\"Claude Opus # level\">button::Deep": {
+     "text": "Deep",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>ul>group\"Claude Opus # level\">button::Off": {
+     "text": "Off",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>ul>group\"Claude Sonnet # level\">button::Auto": {
+     "text": "Auto",
+     "fg": "#f1e5c6",
+     "bg": "#3b566b",
+     "ratio": 6.14,
+     "lc": -75,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>group\"Claude Sonnet # level\">button::Deep": {
+     "text": "Deep",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>ul>group\"Claude Sonnet # level\">button::Off": {
+     "text": "Off",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>ul>group\"DeepSeek V# Pro level\">button::Auto": {
+     "text": "Auto",
+     "fg": "#f1e5c6",
+     "bg": "#3b566b",
+     "ratio": 6.14,
+     "lc": -75,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>group\"DeepSeek V# Pro level\">button::Deep": {
+     "text": "Deep",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>ul>group\"DeepSeek V# Pro level\">button::Off": {
+     "text": "Off",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>ul>group\"Gemini #.# Flash level\">button::Auto": {
+     "text": "Auto",
+     "fg": "#f1e5c6",
+     "bg": "#3b566b",
+     "ratio": 6.14,
+     "lc": -75,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>group\"Gemini #.# Flash level\">button::Deep": {
+     "text": "Deep",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>ul>group\"Gemini #.# Flash level\">button::Off": {
+     "text": "Off",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>ul>group\"Gemini #.# Pro level\">button::Auto": {
+     "text": "Auto",
+     "fg": "#f1e5c6",
+     "bg": "#3b566b",
+     "ratio": 6.14,
+     "lc": -75,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>group\"Gemini #.# Pro level\">button::Deep": {
+     "text": "Deep",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>ul>group\"Gemini #.# Pro level\">button::Off": {
+     "text": "Off",
+     "fg": "#e1d2af",
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>ul>h3::AI Context — Enhanced Signals": {
+     "text": "AI Context — Enhanced Signals",
+     "fg": "#f1e5c6",
+     "bg": "#314250",
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>h3::Charter model roles": {
+     "text": "Charter model roles",
+     "fg": "#f1e5c6",
+     "bg": "#314250",
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>h3::Chat": {
+     "text": "Chat",
+     "fg": "#f1e5c6",
+     "bg": "#314250",
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>h3::Chat Title Generation": {
+     "text": "Chat Title Generation",
+     "fg": "#f1e5c6",
+     "bg": "#314250",
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>h3::Folder Assistant": {
+     "text": "Folder Assistant",
+     "fg": "#f1e5c6",
+     "bg": "#314250",
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>h3::Image Generation": {
+     "text": "Image Generation",
+     "fg": "#f1e5c6",
+     "bg": "#314250",
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>h3::Live Demo Assistant": {
+     "text": "Live Demo Assistant",
+     "fg": "#f1e5c6",
+     "bg": "#314250",
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>h3::Read Text in Images (AI)": {
+     "text": "Read Text in Images (AI)",
+     "fg": "#f1e5c6",
+     "bg": "#314250",
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>h3::Research Ask Mode": {
+     "text": "Research Ask Mode",
+     "fg": "#f1e5c6",
+     "bg": "#314250",
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>h3::Research Screening": {
+     "text": "Research Screening",
+     "fg": "#f1e5c6",
+     "bg": "#314250",
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>h3::Research Search Assistant": {
+     "text": "Research Search Assistant",
+     "fg": "#f1e5c6",
+     "bg": "#314250",
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>h3::Row Digests": {
+     "text": "Row Digests",
+     "fg": "#f1e5c6",
+     "bg": "#314250",
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>h3::Scribe": {
+     "text": "Scribe",
+     "fg": "#f1e5c6",
+     "bg": "#314250",
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>h3::Speech-to-Text": {
+     "text": "Speech-to-Text",
+     "fg": "#f1e5c6",
+     "bg": "#314250",
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>h3::Studio Artifact Generation": {
+     "text": "Studio Artifact Generation",
+     "fg": "#f1e5c6",
+     "bg": "#314250",
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>h3::Studio Context Generation": {
+     "text": "Studio Context Generation",
+     "fg": "#f1e5c6",
+     "bg": "#314250",
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>h3::Suggested Follow-ups": {
+     "text": "Suggested Follow-ups",
+     "fg": "#f1e5c6",
+     "bg": "#314250",
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>h3::Text-to-Speech": {
+     "text": "Text-to-Speech",
+     "fg": "#f1e5c6",
+     "bg": "#314250",
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>h3::Tool Result Extraction": {
+     "text": "Tool Result Extraction",
+     "fg": "#f1e5c6",
+     "bg": "#314250",
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>legend::Follow-up steering": {
+     "text": "Follow-up steering",
+     "fg": "#d1d5dc",
+     "bg": "#314250",
+     "ratio": 7.04,
+     "lc": -71.1,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>p::Answers a research question in the reader's Rese": {
+     "text": "Answers a research question in the reader's Research tab: pl",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>p::Answers visitors who chat with a Live Demo's ass": {
+     "text": "Answers visitors who chat with a Live Demo's assistant (an \"",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>p::Auto-titles new conversations from the first exc": {
+     "text": "Auto-titles new conversations from the first exchange. Runs ",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>p::Cheap-model pass that extracts the task-relevant": {
+     "text": "Cheap-model pass that extracts the task-relevant parts of ov",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>p::Default provider for speech generation (the `gen": {
+     "text": "Default provider for speech generation (the `generate_speech",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>p::Default provider for the standalone Image Genera": {
+     "text": "Default provider for the standalone Image Generation surface",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>p::Default provider for transcription (transcribe a": {
+     "text": "Default provider for transcription (transcribe an uploaded a",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>p::Free-form guidance appended to the generator's p": {
+     "text": "Free-form guidance appended to the generator's prompt. Examp",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 11,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>p::Generates #–# follow-up prompt suggestions after": {
+     "text": "Generates 2–3 follow-up prompt suggestions after each assist",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>p::Generates the Signals section (gaps, ambiguities": {
+     "text": "Generates the Signals section (gaps, ambiguities, directive ",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>p::Generates the per-note Context doc (summary, str": {
+     "text": "Generates the per-note Context doc (summary, structure, role",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>p::Marks Research results include / exclude / maybe": {
+     "text": "Marks Research results include / exclude / maybe against you",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>p::Model that reads an image's text when you paste ": {
+     "text": "Model that reads an image's text when you paste with ⌥⌘V (Ct",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>p::Per-conversation override via the picker takes p": {
+     "text": "Per-conversation override via the picker takes precedence; t",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>p::Per-phase model routing for charters (scout, ana": {
+     "text": "Per-phase model routing for charters (scout, analyst, writer",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>p::Places files into folders from a natural-languag": {
+     "text": "Places files into folders from a natural-language descriptio",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>p::Powers Folder Studio background jobs (infographi": {
+     "text": "Powers Folder Studio background jobs (infographics, audio sc",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>p::The top-level locate/land/delegate chat. Runs th": {
+     "text": "The top-level locate/land/delegate chat. Runs through your V",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>p::Turns a plain-English description into Research ": {
+     "text": "Turns a plain-English description into Research filters (sco",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>p::Writes the one-line AI digest of each row in dat": {
+     "text": "Writes the one-line AI digest of each row in databases that ",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 12,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>span::# /# characters": {
+     "text": "0 /600 characters",
+     "fg": "#e1d2af",
+     "bg": "#314250",
+     "ratio": 6.93,
+     "lc": -70.1,
+     "px": 11,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>span::Census gateway": {
+     "text": "Census gateway",
+     "fg": "#f1e5c6",
+     "bg": "#314250",
+     "ratio": 8.27,
+     "lc": -81.6,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>span::Claude Opus #": {
+     "text": "Claude Opus 4",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>ul>span::Claude Sonnet #": {
+     "text": "Claude Sonnet 4",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>ul>span::DeepSeek V# Pro": {
+     "text": "DeepSeek V4 Pro",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>ul>span::Gateway": {
+     "text": "Gateway",
+     "fg": "#9de5a8",
+     "bg": "#334b69",
+     "ratio": 6.04,
+     "lc": -67.7,
+     "px": 10,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>span::Gemini #.# Flash": {
+     "text": "Gemini 2.5 Flash",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>ul>span::Gemini #.# Pro": {
+     "text": "Gemini 2.5 Pro",
+     "fg": "#f1e5c6",
+     "bg": "#304150",
+     "ratio": 8.39,
+     "lc": -81.9,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>ul>span::Usage": {
+     "text": "Usage",
+     "fg": "#e1d2af",
+     "bg": "#2c3b48",
+     "ratio": 7.68,
+     "lc": -72.2,
+     "px": 12,
+     "weight": 500,
+     "flags": []
+    },
+    "main>ul>span::image": {
+     "text": "image",
+     "fg": "#ffd230",
+     "bg": "#504f44",
+     "ratio": 5.7,
+     "lc": -67.5,
+     "px": 9,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>span::reasoning": {
+     "text": "reasoning",
+     "fg": "#9de5a8",
+     "bg": "#39466a",
+     "ratio": 6.29,
+     "lc": -68.6,
+     "px": 9,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>span::speech": {
+     "text": "speech",
+     "fg": "#9de5a8",
+     "bg": "#2a545d",
+     "ratio": 5.62,
+     "lc": -66.1,
+     "px": 9,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>span::streaming": {
+     "text": "streaming",
+     "fg": "#9de5a8",
+     "bg": "#334b69",
+     "ratio": 6.04,
+     "lc": -67.7,
+     "px": 9,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>span::text": {
+     "text": "text",
+     "fg": "#d1d5dc",
+     "bg": "#3a4957",
+     "ratio": 6.28,
+     "lc": -68.7,
+     "px": 9,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>span::tools": {
+     "text": "tools",
+     "fg": "#9de5a8",
+     "bg": "#44436a",
+     "ratio": 6.29,
+     "lc": -68.7,
+     "px": 9,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>span::transcription": {
+     "text": "transcription",
+     "fg": "#9de5a8",
+     "bg": "#2a5169",
+     "ratio": 5.72,
+     "lc": -66.5,
+     "px": 9,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>span::vision": {
+     "text": "vision",
+     "fg": "#fda5d5",
+     "bg": "#4f405b",
+     "ratio": 5.19,
+     "lc": -57,
+     "px": 9,
+     "weight": 400,
+     "flags": []
+    },
+    "main>ul>textarea::What should the follow-up suggestions focus on?": {
+     "text": "What should the follow-up suggestions focus on?",
+     "fg": "#e1d2af",
+     "bg": "#2c3b48",
+     "ratio": 7.68,
+     "lc": -72.2,
+     "px": 14,
+     "weight": 400,
+     "flags": [
+      "placeholder"
      ]
     }
    }

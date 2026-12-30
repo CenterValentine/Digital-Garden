@@ -30,6 +30,7 @@
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { foreignPostRefusal } from "@/lib/infrastructure/auth/own-page";
 import {
   APPROVAL_KINDS,
   APPROVAL_TTL_SECONDS,
@@ -93,7 +94,7 @@ check([...ids].every((id) => id.length === 24 && isApprovalId(id)), "an id is 24
 for (const bad of ["", "short", "x".repeat(23), "x".repeat(25), `${"a".repeat(23)}/`, `${"a".repeat(23)}:`, `${"a".repeat(23)}*`, `${"a".repeat(23)} `, "../../etc/passwd-aaaaaaa", `${"a".repeat(23)}\n`, 12345, null, undefined, {}]) {
   check(!isApprovalId(bad), `isApprovalId refuses ${JSON.stringify(bad)}`);
 }
-check(JSON.stringify(APPROVAL_KINDS) === JSON.stringify(["delete-rows", "trash-items"]), "exactly two actions can be approved: deleting the user's own rows, and moving their items to the trash");
+check(JSON.stringify(APPROVAL_KINDS) === JSON.stringify(["delete-rows", "trash-items", "scribe-action"]), "exactly three things can be approved: deleting the user's own rows, moving their items to the trash, and one exact tool call Scribe asked about");
 
 // ── 2. Binding ───────────────────────────────────────────────────────────────
 check(subjectHash("delete-rows", ["a", "b", "c"]) === subjectHash("delete-rows", ["c", "a", "b"]), "the subject is the SET of ids, not their order");
@@ -111,6 +112,10 @@ check(checkConsume(approved, w, at(10)) === "ok", "an approved, unexpired record
 check(checkConsume(approved, { ...w, userId: "u2" }, at(10)) === "mismatch", "another account can't spend it");
 check(checkConsume(approved, { ...w, tokenId: "t2" }, at(10)) === "mismatch", "another token can't spend it");
 check(checkConsume(approved, { ...w, kind: OTHER_KIND }, at(10)) === "mismatch", "an approval for one kind of action can't be spent on another");
+const scribeYes: ApprovalRecord = { ...base({ kind: "scribe-action" }), state: "approved", decidedAt: at(5).toISOString() };
+for (const kind of ["delete-rows", "trash-items"] as const) {
+  check(checkConsume(scribeYes, { ...wantedFor(scribeYes), kind, subjectHash: subjectHash(kind, [DB, ...ROWS]) }, at(10)) === "mismatch", `an approval given to Scribe can't be spent as ${kind} by an outside app`);
+}
 check(checkConsume(approved, { ...w, subjectHash: subjectHash("delete-rows", [DB, "row-c"]) }, at(10)) === "mismatch", "a different set of rows can't spend it");
 check(checkConsume(approved, { ...w, subjectHash: subjectHash("delete-rows", [DB, ...ROWS, "row-c"]) }, at(10)) === "mismatch", "a superset of the approved rows can't spend it");
 check(checkConsume({ ...approved, expiresAt: at(-1).toISOString() }, { ...w, userId: "u2" }, at(10)) === "mismatch", "bindings are checked before expiry: a stranger learns nothing about its state");
@@ -189,8 +194,12 @@ check(/verdict === "pending"\) return \{ state: "pending", record: existing \}/.
 // ── 5b. The only entry is a click ─────────────────────────────────────────────
 const route = stripComments(read("app/api/approvals/[id]/route.ts"));
 check(/export async function POST\b/.test(route) && !/export (async )?function (GET|PUT|PATCH|DELETE|HEAD)\b/.test(route) && !/export \{[^}]*\b(GET|PUT|PATCH|DELETE)\b/.test(route), "the endpoint has a POST and nothing else (a GET never decides)");
-check(/sec-fetch-site/.test(route) && /=== "cross-site"/.test(route), "a cross-site request is refused");
-check(/startsWith\("application\/json"\)/.test(route), "a request that is not JSON is refused");
+check(/const refused = foreignPostRefusal\(request\.headers\);\s*if \(refused\) return fail\(refused,/.test(route), "the decision goes through the own-page check, before anything else");
+const posted = (site: string, type = "application/json") => foreignPostRefusal(new Headers({ "sec-fetch-site": site, "content-type": type }));
+check(posted("same-site") === 403, "a published subdomain counts as same-site, and is refused");
+check(posted("cross-site") === 403, "a cross-site request is refused");
+check(posted("same-origin") === null, "the app's own page is let through");
+check(posted("same-origin", "text/plain") === 415, "a request that is not JSON is refused");
 check(/getCurrentSession\(\)/.test(route) && /if \(!session\) return fail\(401/.test(route), "no session, no decision");
 check(/decideApprovalById\(id, session\.user\.id, decision\)/.test(route), "the actor is the signed-in account, never something the request body says");
 check(/decision !== "approve" && decision !== "decline"/.test(route), "only approve or decline is accepted");
@@ -236,7 +245,9 @@ const server = stripComments(read("lib/domain/mcp/server.ts"));
 // ── 9. The trash flow: nothing goes without the user's yes ────────────────────
 const organize = stripComments(read("lib/domain/mcp/tools/organize.ts"));
 const trash = organize.slice(organize.indexOf("export async function trashItemsForAi("), organize.indexOf("export async function restoreItemsForAi("));
-const confirmGate = trash.indexOf("if (accepted?.confirm !== true) {");
+// `approvedByHost` is Scribe's: its card was already answered for this one call.
+// Only its bridge sets it (scribe:guard:check), never a token request.
+const confirmGate = trash.indexOf("if (accepted?.confirm !== true && principal.approvedByHost !== true) {");
 check(confirmGate > 0 && trash.indexOf("applyTrash(") > confirmGate && (organize.match(/applyTrash\(/g) ?? []).length === 1, "items are trashed in one place, after the confirmation");
 check(/if \(approval\.state !== "approved"\) \{\s*return refuse\(/.test(trash) && /approval\.state === "declined"\) return refuse\(/.test(trash), "declined, unavailable or unspent: nothing is trashed");
 check(trash.indexOf("inputRequired.elicit(") > confirmGate && trash.indexOf("askForApproval(") > trash.indexOf("inputRequired.elicit("), "a client that can ask is used first");

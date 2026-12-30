@@ -69,6 +69,13 @@ interface ChatControlPanelProps {
   modelId?: string | null;
   searchBackend?: SearchBackendPreference;
   onSearchBackendChange?: (next: SearchBackendPreference) => void;
+  /**
+   * Scribe (SCRIBE-PLAN P8): the sheet's chat has no content root and its
+   * rung IS the model pin, so the target-folder, output-target, lock-model
+   * and context rows are hidden. The account-wide approval/read/search rows
+   * still apply and stay.
+   */
+  surface?: "scribe";
 }
 
 function PanelRow({
@@ -115,7 +122,9 @@ export function ChatControlPanel({
   modelId = null,
   searchBackend = "native",
   onSearchBackendChange,
+  surface,
 }: ChatControlPanelProps) {
+  const isScribe = surface === "scribe";
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<{
     left: number;
@@ -227,8 +236,13 @@ export function ChatControlPanel({
         ref={triggerRef}
         type="button"
         onClick={toggle}
+        aria-haspopup="dialog"
         aria-expanded={open}
-        title="Chat controls — file target, output target, model pin, context"
+        title={
+          isScribe
+            ? "Scribe controls — what the model sees, approvals, web search"
+            : "Chat controls — file target, output target, model pin, context"
+        }
         className={
           open
             ? "ml-1 inline-flex shrink-0 items-center rounded px-1 py-0.5 text-gold-primary bg-black/[0.05] dark:bg-white/10"
@@ -277,54 +291,58 @@ export function ChatControlPanel({
                   <div className="min-h-0 flex-1 overflow-y-auto">{contextLedger}</div>
                 </div>
               )}
-              <PanelRow
-                label="Target folder"
-                hint="The folder this chat serves — run notes and ledgers file here."
-              >
-                <TargetFolderChip
-                  target={targetFolder}
-                  inherited={targetInherited}
-                  location={targetLocation}
-                  disabled={targetDisabled}
-                  onChange={onTargetChange}
-                />
-              </PanelRow>
-              <PanelRow
-                label="Target output"
-                hint="Where generated content (notes, documents) lands by default."
-              >
-                <OutputTargetChip
-                  value={outputTarget}
-                  onChange={onOutputTargetChange}
-                  hasOrigin={hasOrigin}
-                  contentTitle={originTitle}
-                />
-              </PanelRow>
-              <PanelRow
-                label="Lock selected model"
-                hint={
-                  modelPinned
-                    ? "Locked — the selected model overrides charter-designated per-phase routing."
-                    : "Unlocked — charter-designated per-phase routing applies. Lock to override."
-                }
-              >
-                <ModelPinToggle pinned={modelPinned} onToggle={onModelPinnedChange} />
-              </PanelRow>
-              <PanelRow
-                label={
-                  <span className="inline-flex items-center gap-1">
-                    <Feather className="h-3 w-3 text-gray-500 dark:text-gray-400" />
-                    Context
-                  </span>
-                }
-                hint="Standing instructions layered onto this chat's system prompt."
-              >
-                <ChatContextPicker
-                  value={activeContextId}
-                  onChange={onContextChange}
-                  disabled={busy}
-                />
-              </PanelRow>
+              {!isScribe && (
+                <>
+                  <PanelRow
+                    label="Target folder"
+                    hint="The folder this chat serves — run notes and ledgers file here."
+                  >
+                    <TargetFolderChip
+                      target={targetFolder}
+                      inherited={targetInherited}
+                      location={targetLocation}
+                      disabled={targetDisabled}
+                      onChange={onTargetChange}
+                    />
+                  </PanelRow>
+                  <PanelRow
+                    label="Target output"
+                    hint="Where generated content (notes, documents) lands by default."
+                  >
+                    <OutputTargetChip
+                      value={outputTarget}
+                      onChange={onOutputTargetChange}
+                      hasOrigin={hasOrigin}
+                      contentTitle={originTitle}
+                    />
+                  </PanelRow>
+                  <PanelRow
+                    label="Lock selected model"
+                    hint={
+                      modelPinned
+                        ? "Locked — the selected model overrides charter-designated per-phase routing."
+                        : "Unlocked — charter-designated per-phase routing applies. Lock to override."
+                    }
+                  >
+                    <ModelPinToggle pinned={modelPinned} onToggle={onModelPinnedChange} />
+                  </PanelRow>
+                  <PanelRow
+                    label={
+                      <span className="inline-flex items-center gap-1">
+                        <Feather className="h-3 w-3 text-gray-500 dark:text-gray-400" />
+                        Context
+                      </span>
+                    }
+                    hint="Standing instructions layered onto this chat's system prompt."
+                  >
+                    <ChatContextPicker
+                      value={activeContextId}
+                      onChange={onContextChange}
+                      disabled={busy}
+                    />
+                  </PanelRow>
+                </>
+              )}
               {toolApprovals.map((row) => (
                 <PanelRow key={row.id} label={row.label} hint={`${row.hint} Applies to every chat (also in Settings → AI).`}>
                   <Switch

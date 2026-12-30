@@ -110,7 +110,7 @@ export function inferCapabilities(modelId: string): string[] {
  * server route resolver all agree. Add future synonym pairs here, not
  * at each call site.
  */
-const CAPABILITY_ALIASES: Record<string, string> = {
+export const CAPABILITY_ALIASES: Record<string, string> = {
   "image-generation": "image",
   "text-to-speech": "speech",
   tts: "speech",
@@ -118,6 +118,14 @@ const CAPABILITY_ALIASES: Record<string, string> = {
   stt: "transcription",
   "audio-output": "speech",
 };
+
+/**
+ * The one token `effectiveCapabilities` emits that no saved row, id
+ * inference, or catalog `capabilities` array carries: it comes from the
+ * catalog's `reasoning` posture (SCRIBE-PLAN P6). Named so the drift gate
+ * can assert the registry's `CapabilityFlag` union still declares it.
+ */
+export const REASONING_CAPABILITY = "reasoning";
 
 /** Canonical form of a capability token (collapses known aliases). */
 export function normalizeCapability(cap: string): string {
@@ -144,6 +152,12 @@ function catalogCapabilities(bareId: string): Set<string> | undefined {
         const key = m.id.toLowerCase();
         const set = catalogCapsById.get(key) ?? new Set<string>();
         for (const c of m.capabilities ?? []) set.add(normalizeCapability(c));
+        // Fourth source (SCRIBE-PLAN P6): the catalog's reasoning posture
+        // is model metadata, not a `capabilities` member — `ModelMeta.reasoning`
+        // ("auto" | "enabled") is what the chat route's buildProviderOptions
+        // keys thinking config off. Emit it here so a feature can REQUIRE
+        // reasoning (the `scribe` spec) instead of only preferring it.
+        if (m.reasoning) set.add(REASONING_CAPABILITY);
         catalogCapsById.set(key, set);
       }
     }
@@ -154,7 +168,8 @@ function catalogCapabilities(bareId: string): Set<string> | undefined {
 /**
  * Effective capability set for a saved model: union of the explicit
  * `capabilities` array (catalog/fetcher-derived), any flags inferred
- * from the model id, and the PROVIDER_CATALOG entry for the bare id —
+ * from the model id, the PROVIDER_CATALOG entry for the bare id, and
+ * `"reasoning"` when that catalog entry declares a reasoning posture —
  * each normalized to its canonical token. Use this anywhere a
  * feature-routing filter wants to know what a model can do. Because
  * tokens are normalized, an id-inferred image model

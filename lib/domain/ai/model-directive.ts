@@ -50,6 +50,8 @@ export type ModelRouteSource =
 export interface ResolvedModelRoute {
   providerId: string;
   modelId: string;
+  /** Ran on Thinketh's key (Scribe's included levels): no cost card. */
+  included?: boolean;
   connectionId?: string;
   source: ModelRouteSource;
   /** Present when source is a playbook — powers "by playbook X (Phase N)". */

@@ -122,6 +122,23 @@ const REGISTRY: Declared[] = [
   { file: "components/platform/landing/Ownership.tsx", policy: "ui-only", note: "Auto-cycles the ownership presets until touched; no network." },
   { file: "components/content/ai/CoBrowseIndicator.tsx", policy: "ui-only", note: "1s elapsed-time display tick." },
   {
+    file: "components/content/ai/scribe/ScribeLedger.tsx",
+    policy: "ui-only",
+    networkUnrelated: true,
+    note:
+      "ScribeWorking's 1s elapsed-seconds counter, local setState, mounted only while a Scribe reply is being " +
+      "written. No network. Traced 2026-12-30 (ledger page).",
+  },
+  {
+    file: "components/content/ai/scribe/ScribeSessionRail.tsx",
+    policy: "ui-only",
+    networkUnrelated: true,
+    note:
+      "60s clock tick (setNow) so the rail's relative times ('3 min ago') do not drift while the Scribe sheet " +
+      "is open. The file's fetches are the session list load (effect keyed on the search query / sessions " +
+      "version) and the delete handler — neither is driven by the timer. Traced 2026-11-05 (Scribe PR 1).",
+  },
+  {
     file: "components/content/data/DataSchemaRail.tsx",
     policy: "ui-only",
     networkUnrelated: true,

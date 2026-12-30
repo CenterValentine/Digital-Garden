@@ -20,7 +20,19 @@ import { getSurfaceStyles } from "@/lib/design/system";
 import { ProviderIcon } from "@/components/content/ai/ProviderIcon";
 import { FEATURE_REGISTRY, type FeatureSpec, type CapabilityFlag } from "@/lib/domain/ai/features/registry";
 import { effectiveCapabilities } from "@/lib/domain/ai/features/capabilities";
+import { lookupTemplate } from "@/lib/features/ai-connections/templates";
 import type { ConnectionView } from "@/lib/features/ai-connections/types";
+
+/**
+ * A preset-pinned feature (`allowedPresetIds`, SCRIBE-PLAN P6) may only be
+ * served by connections on those presets — mirrors the router's gate so the
+ * page never offers a pair the server would skip.
+ */
+function connectionAllowedFor(feature: FeatureSpec, connection: ConnectionView): boolean {
+  const allowed = feature.allowedPresetIds;
+  if (!allowed || allowed.length === 0) return true;
+  return connection.presetId !== null && allowed.includes(connection.presetId);
+}
 
 interface RouteEntry {
   connectionId: string;
@@ -262,6 +274,9 @@ function FeatureRow({
   const compatibleOptions = useMemo(() => {
     const opts: Array<{ connectionId: string; modelId: string; label: string }> = [];
     for (const c of connections) {
+      // Preset-pinned features (Scribe → Vercel AI Gateway) only list
+      // connections on an allowed preset.
+      if (!connectionAllowedFor(feature, c)) continue;
       for (const m of c.models) {
         // Don't offer provider-retired models as route targets — routing to
         // one hard-errors (catalog-drift reconciliation flags them).
@@ -272,7 +287,16 @@ function FeatureRow({
       }
     }
     return opts;
-  }, [connections, feature.requiredCapabilities]);
+  }, [connections, feature]);
+
+  // No connection on an allowed preset at all (distinct from "connections
+  // exist but no model qualifies") — say which preset to add, with the link.
+  const missingAllowedPreset = useMemo(() => {
+    const allowed = feature.allowedPresetIds;
+    if (!allowed || allowed.length === 0) return null;
+    if (connections.some((c) => connectionAllowedFor(feature, c))) return null;
+    return allowed.map((id) => lookupTemplate(id)?.name ?? id).join(" or ");
+  }, [connections, feature]);
 
   // Auto-persist on every edit. Routes used to require a separate per-row
   // "Save" button that was easy to miss (and the page's bottom "Save AI
@@ -380,10 +404,22 @@ function FeatureRow({
         </ol>
       )}
 
-      <AddRouteRow
-        options={compatibleOptions}
-        onAdd={(entry) => update([...local, entry])}
-      />
+      {missingAllowedPreset ? (
+        <div className="text-[11px] text-ink-muted italic">
+          Needs a {missingAllowedPreset} connection.{" "}
+          <Link
+            href="/settings/ai/connections"
+            className="not-italic text-ink-accent underline underline-offset-2"
+          >
+            Add one →
+          </Link>
+        </div>
+      ) : (
+        <AddRouteRow
+          options={compatibleOptions}
+          onAdd={(entry) => update([...local, entry])}
+        />
+      )}
       {footer}
     </li>
   );

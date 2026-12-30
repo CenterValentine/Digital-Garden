@@ -131,6 +131,7 @@ import { stopPendingToolCalls } from "@/lib/domain/ai/repair-dangling-tools";
 import { normalizeItemUrl } from "@/lib/domain/ai/tools/iteration-proposal";
 import { getContentWriteRefreshTargets } from "@/lib/domain/ai/content-write-receipts";
 import { MENTION_RE } from "@/lib/domain/ai/mention-markup";
+import { isIncludedScribeRung } from "@/lib/domain/ai/scribe/rungs";
 
 
 /** What an extension viewer in the focused tab says is open (the reader), for the chat's context. */
@@ -446,6 +447,38 @@ export interface UseConversationEngineParams {
    * Null/undefined sends no personalization (base prompt).
    */
   activeContextId?: string | null;
+  /**
+   * Scribe (SCRIBE-PLAN P1/P9): true when this engine drives the Scribe
+   * sheet. The chat route reads `body.scribe` to apply the Scribe policy
+   * (tool allowlist, `## Scribe` prompt section, gateway-only routing).
+   * Rides EVERY body site — per-call, baseline resolver, re-run — because a
+   * field present only in the baseline vanishes after the first real send
+   * (the transport snapshots the per-call body into `lastSentBodies`).
+   */
+  scribe?: boolean;
+  /**
+   * The note/folder/database Scribe was launched from (SCRIBE-PLAN P9).
+   * Forwarded as `body.launchedFrom`; null clears it. Only meaningful when
+   * `scribe` is true.
+   */
+  launchedFrom?: { contentId: string; title: string } | null;
+  /**
+   * The Vercel AI Gateway connection Scribe runs through (P6, gateway-only).
+   * Sent as `body.connectionId` — the route's explicit rung 1 — so the
+   * preset-match can never prefer a direct vendor key. Scribe-only.
+   */
+  scribeConnectionId?: string | null;
+  /** The level that will run; the route decides whether it is an included one. */
+  scribeRung?: string | null;
+  /**
+   * The rung's resolved model (P6 — the rung IS the model). When set, the
+   * engine sends THIS provider/model and never reads or writes the shared
+   * session selection (`useAIChatStore.activeProviderId`), which is one
+   * global slot: a sidebar chat mounted beside the open sheet would
+   * otherwise inherit the gateway model with no connection id and route it
+   * through the direct-vendor ladder. Scribe-only.
+   */
+  scribeModel?: { providerId: string; modelId: string } | null;
   /**
    * Optional initial messages used to seed the chat (e.g. when a full-
    * page chat loads a previously-persisted conversation on mount).
@@ -1374,6 +1407,11 @@ export function useConversationEngine({
   contentId,
   conversationId,
   activeContextId,
+  scribe = false,
+  launchedFrom = null,
+  scribeConnectionId = null,
+  scribeRung = null,
+  scribeModel = null,
   defaultOutputTargetMode,
   initialMessages,
   historyReady = true,
@@ -1501,8 +1539,15 @@ export function useConversationEngine({
     }
   }, [input, draftStorageKey]);
 
-  const { providerId, modelId, handleChange: handleModelChange } =
-    useModelSelection();
+  const {
+    providerId: pickedProviderId,
+    modelId: pickedModelId,
+    handleChange: handleModelChange,
+  } = useModelSelection();
+  // Scribe (P6): the rung's model outranks the shared pick and never
+  // touches it — see the `scribeModel` param doc.
+  const providerId = scribeModel?.providerId ?? pickedProviderId;
+  const modelId = scribeModel?.modelId ?? pickedModelId;
 
   // ── model pin (AI 3.4) ──
   // A pinned pick is the TOP rung of the server's routing ladder — it wins
@@ -1616,6 +1661,9 @@ export function useConversationEngine({
 
   const notifyMentionInserted = useCallback((item: SuggestionItem) => {
     if (item.contentType !== "folder") return;
+    // An included Scribe level writes its summaries at send time on
+    // Thinketh's key; this pre-flight would use the user's connection.
+    if (isIncludedScribeRung(scribeRung)) return;
     const folderId = item.id;
     setFolderGates((prev) => ({
       ...prev,
@@ -1667,7 +1715,7 @@ export function useConversationEngine({
           },
         }));
       });
-  }, []);
+  }, [scribeRung]);
 
   const handleMentionSearch = useCallback((query: string) => {
     if (mentionTimerRef.current) clearTimeout(mentionTimerRef.current);
@@ -2065,6 +2113,9 @@ export function useConversationEngine({
       // mechanical run has no reader for them, and each fetch is a separate
       // model invocation billed outside the chat turn.
       if (deriveActiveItemIteration(finalMessages)) return;
+      // An included Scribe level costs the user nothing, and this call would
+      // go to one of their connections.
+      if (isIncludedScribeRung(scribeRung)) return;
       // Dismissed once = quiet for the rest of this chat session.
       if (
         followUpsDismissedForRef.current.has(
@@ -2146,7 +2197,7 @@ export function useConversationEngine({
         /* soft-fail */
       }
     },
-    [providerId, modelId],
+    [providerId, modelId, scribeRung],
   );
 
   // Agentic Browsing Phase 1 — client-side per-run page budget. Non-null ONLY
@@ -3163,6 +3214,15 @@ export function useConversationEngine({
       // AI-VIEW-SCREEN-PLAN D1: the app can screenshot itself → view_screen
       // (the panel's equivalent rides on coBrowseAvailable).
       appCaptureAvailable: isAppCaptureSupported(),
+      // Scribe (SCRIBE-PLAN P1/P9) — same every-body-site requirement.
+      ...(scribe
+        ? {
+            scribe: true,
+            launchedFrom: launchedFrom ?? null,
+            ...(scribeConnectionId ? { connectionId: scribeConnectionId } : {}),
+            ...(scribeRung ? { scribeRung } : {}),
+          }
+        : {}),
     }));
     return () => {
       chatBodyResolvers.delete(conversationKey);
@@ -3181,6 +3241,10 @@ export function useConversationEngine({
     outputTarget,
     modelPinned,
     searchBackend,
+    scribe,
+    launchedFrom,
+    scribeConnectionId,
+    scribeRung,
   ]);
 
   // ── resumable streams (AI 3.3) ──
@@ -3696,6 +3760,15 @@ export function useConversationEngine({
           localOcrAvailable: isLocalOcrSupported(),
           // view_screen gate (AI-VIEW-SCREEN-PLAN D1) — same requirement.
           appCaptureAvailable: isAppCaptureSupported(),
+          // Scribe (SCRIBE-PLAN P1/P9) — same per-call-body requirement.
+          ...(scribe
+        ? {
+            scribe: true,
+            launchedFrom: launchedFrom ?? null,
+            ...(scribeConnectionId ? { connectionId: scribeConnectionId } : {}),
+            ...(scribeRung ? { scribeRung } : {}),
+          }
+        : {}),
         },
       },
     );
@@ -3721,6 +3794,10 @@ export function useConversationEngine({
     modelPinned,
     searchBackend,
     clearFollowUps,
+    scribe,
+    launchedFrom,
+    scribeConnectionId,
+    scribeRung,
   ]);
 
   // ── edit / regenerate (Session 5a) ──
@@ -3751,6 +3828,15 @@ export function useConversationEngine({
       // must carry it.
       modelPinned,
       searchBackend,
+      // Scribe (SCRIBE-PLAN P1/P9) rides re-runs too.
+      ...(scribe
+        ? {
+            scribe: true,
+            launchedFrom: launchedFrom ?? null,
+            ...(scribeConnectionId ? { connectionId: scribeConnectionId } : {}),
+            ...(scribeRung ? { scribeRung } : {}),
+          }
+        : {}),
     }),
     [
       contentId,
@@ -3763,6 +3849,10 @@ export function useConversationEngine({
       outputTarget,
       modelPinned,
       searchBackend,
+      scribe,
+      launchedFrom,
+      scribeConnectionId,
+      scribeRung,
     ],
   );
 

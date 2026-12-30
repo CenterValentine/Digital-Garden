@@ -246,6 +246,45 @@ const aiSettingsSchema = z
           .optional(),
       })
       .optional(),
+    // Scribe (SCRIBE-PLAN P2): the cross-session ledger of intent → target.
+    // Server-written on every landing / decline / delegation, read into the
+    // Scribe prompt, and consulted by the directness rule (P3). Same shape
+    // of memory as folderAssistant.recent — a later `declined` for the same
+    // (intent, target) overrides an earlier `landed`.
+    scribe: z
+      .object({
+        ledger: z
+          .array(
+            z.object({
+              intent: z.string().max(280),
+              targetId: z.string(),
+              targetTitle: z.string().max(255),
+              targetType: z.enum(["data", "note", "folder"]),
+              status: z.enum(["landed", "declined", "delegated"]),
+              at: z.number(),
+              sessionId: z.string().optional(),
+            }),
+          )
+          .max(64)
+          .optional(),
+        // The user's rung assignments (SCRIBE-PLAN P6, owner 2026-11-07):
+        // full namespaced gateway ids per rung, in display order (first =
+        // that rung's default), plus an exclusion list. A model named here
+        // leaves the automatic catalog bucketing; unnamed models still
+        // classify automatically. Edited at Settings → AI → Scribe models.
+        // The person's one yes to adding, editing, moving and renaming without
+        // a card (lib/domain/ai/scribe/tool-risk.ts). Unset = not asked yet.
+        allowChanges: z.boolean().optional(),
+        rungModels: z
+          .object({
+            quick: z.array(z.string().max(160)).max(24).optional(),
+            standard: z.array(z.string().max(160)).max(24).optional(),
+            deep: z.array(z.string().max(160)).max(24).optional(),
+            excluded: z.array(z.string().max(160)).max(64).optional(),
+          })
+          .optional(),
+      })
+      .optional(),
   })
   .optional();
 
@@ -756,6 +795,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
     showFollowUps: true,
     resumableStreams: true,
     folderAssistant: { enabled: true, recent: [] },
+    scribe: { ledger: [], rungModels: {} },
   },
   exportBackup: {
     defaultFormat: "markdown",

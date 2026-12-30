@@ -90,6 +90,9 @@ export async function listConversationsByContent(
     where: { ...OWNER_CONVERSATION,
       ownerId: userId,
       deletedAt: null,
+      // Note chats only: a Scribe session lives above the tree and must never
+      // surface as a tab of the content it happened to snapshot (P1).
+      kind: "note_chat",
       associations: { some: { contentNodeId: { in: contentNodeIds } } },
     },
     include: {

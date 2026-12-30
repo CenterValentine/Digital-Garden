@@ -9,6 +9,7 @@
  * Adding a state changes the baseline: run `pnpm census:update` and commit.
  */
 import type { Page } from "@playwright/test";
+import type { ConnectionView } from "@/lib/features/ai-connections/types";
 import { EXTENSION_IDS } from "@/lib/extensions/manifests";
 import type { CensusSession } from "./shared";
 
@@ -64,6 +65,57 @@ const NOTE_BREADCRUMB = 'nav[aria-label="File path"] button:has-text("Census Fix
 const TREE_COUNT = "text=/^3 files$/";
 // the calendar list renders after /api/calendar/sources resolves (CalendarSettingsPage.tsx)
 const CALENDAR_LOADED = "text=/^Visible$/";
+
+// ── Scribe ──────────────────────────────────────────────────────────────
+// Quick and Standard need no connection, but the Deep level's menu does. The
+// connections REQUEST is answered with a gateway that lists a few catalog
+// models. Nothing is sent to a model: only colors are read.
+// Typed as the app's own wire shape: the settings page renders this list too,
+// and a missing field (`kind`) crashes it.
+const SCRIBE_GATEWAY: ConnectionView = {
+  id: "00000000-0000-4000-8000-000000000001",
+  kind: "gateway",
+  presetId: "vercel-gateway",
+  label: "Census gateway",
+  baseURL: null,
+  adapterKind: "vercel-gateway",
+  models: [
+    ["google/gemini-2.5-flash", "Gemini 2.5 Flash"],
+    ["anthropic/claude-sonnet-4", "Claude Sonnet 4"],
+    ["deepseek/deepseek-v4-pro", "DeepSeek V4 Pro"],
+    ["anthropic/claude-opus-4", "Claude Opus 4"],
+    ["google/gemini-2.5-pro", "Gemini 2.5 Pro"],
+  ].map(([id, name]) => ({ id, name, contextWindow: 1_000_000, capabilities: ["tools", "reasoning"] })),
+  isPinned: false,
+  pinOrder: null,
+  preferRouteVia: null,
+  hasKey: true,
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-01T00:00:00.000Z",
+};
+
+const withScribeGateway = (page: Page) =>
+  page.route(
+    (url) => url.pathname === "/api/ai/connections",
+    (route) => route.fulfill({ json: { success: true, data: { items: [SCRIBE_GATEWAY] } } }),
+  );
+
+const openScribe = (page: Page) => page.getByRole("button", { name: "Scribe", exact: true }).click();
+
+/**
+ * The sheet on a ready chat: history loaded (composer editable), the new session
+ * listed, and the one-time question about changes drawn (the census user has
+ * never answered it, and it appears only once settings have synced).
+ */
+async function openScribeChat(page: Page) {
+  await withScribeGateway(page);
+  await openScribe(page);
+  const sheet = page.getByRole("dialog", { name: "Scribe" });
+  await sheet.getByText("What are you looking for?").waitFor({ timeout: 20_000 });
+  await sheet.locator('[role="textbox"][contenteditable="true"]').waitFor({ timeout: 20_000 });
+  await sheet.getByText("Untitled session").waitFor({ timeout: 20_000 });
+  await sheet.getByText("May Scribe make changes without asking?").waitFor({ timeout: 20_000 });
+}
 
 const rowNamed = (page: Page, title: string) =>
   page.locator(TREE_ROW).filter({ hasText: title }).first();
@@ -198,6 +250,28 @@ export const CENSUS_STATES: CensusStateDef[] = [
       await page.locator('input[placeholder="from"]').first().waitFor({ timeout: 5000 });
     },
   },
+  // The Scribe sheet, over the IDE (it has no route of its own).
+  {
+    name: "ide:scribe",
+    route: "(authenticated)/content",
+    path: () => "/content",
+    ready: TREE_ROW,
+    settle: TREE_COUNT,
+    act: openScribeChat,
+  },
+  {
+    name: "ide:scribe-levels",
+    route: "(authenticated)/content",
+    path: () => "/content",
+    ready: TREE_ROW,
+    settle: TREE_COUNT,
+    act: async (page) => {
+      await openScribeChat(page);
+      await page.getByRole("group", { name: "Scribe reasoning level" }).getByRole("button", { name: "Deep" }).click();
+      await page.locator('button[aria-haspopup="listbox"][title*="Click to pick another"]').click();
+      await page.getByRole("listbox", { name: "Deep models" }).waitFor({ timeout: 5000 });
+    },
+  },
   { name: "ide-focus", route: "(authenticated)/content/focus/[id]", path: (s) => `/content/focus/${s.noteId}`, ready: EDITOR,
     staysBusy: "the right-panel loader (RightSidebar.tsx) never resolves on this route; not yet established whether that is the harness or the app" },
   { name: "inbox", route: "(authenticated)/inbox", path: () => "/inbox", // /inbox redirects to /content with the inbox view open (app/(authenticated)/inbox/page.tsx)
@@ -212,6 +286,18 @@ export const CENSUS_STATES: CensusStateDef[] = [
     path: () => `/settings/${p}`,
     ...(p === "calendar" ? { settle: CALENDAR_LOADED } : {}),
   })),
+  // Scribe's model ladder, which the plain settings/ai state shows empty.
+  {
+    name: "settings/ai:scribe-models",
+    route: "(authenticated)/settings/ai",
+    path: () => "/settings/ai",
+    act: async (page) => {
+      await withScribeGateway(page);
+      await page.reload();
+      // Only the Scribe section says this; model names also sit in hidden dropdown options above it.
+      await page.getByText("These are the models on your").waitFor({ timeout: 30_000 });
+    },
+  },
   ...EXTENSION_IDS.map<CensusStateDef>((id) => ({
     name: `settings/extensions/${id}`,
     route: "(authenticated)/settings/extensions/[id]",

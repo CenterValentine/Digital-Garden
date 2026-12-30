@@ -68,7 +68,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       // have to grep the stack trace. Prisma errors carry .code (e.g.
       // P2002 unique violation, P2025 record not found) — surface it.
       const errName = error instanceof Error ? error.name : "Unknown";
-      const errMsg = error instanceof Error ? error.message : String(error);
+      const _errMsg = error instanceof Error ? error.message : String(error);
       const errCode =
         error && typeof error === "object" && "code" in error
           ? String((error as { code: unknown }).code)

@@ -14,7 +14,7 @@ What each provider and model actually gets at runtime — derived from the code 
 | anthropic | provider-native | native ingestion | enabled-mode models get thinking config | breakpoint on every step (`withAnthropicCacheBreakpoint`) | yes |
 | openai | provider-native | text extraction | none needed (auto-emits) | per-model (`supportsOpenAIPromptCaching`) | yes |
 | google | provider-native | native ingestion | enabled-mode models get thinking config | none | yes |
-| xai | provider-native | text extraction | — | none | yes |
+| xai | provider-native | text extraction | none needed (auto-emits) | none | yes |
 | mistral | app fallback (needs Tavily/Brave connection, else NO search) | text extraction | — | none | yes |
 | deepseek | app fallback (needs Tavily/Brave connection, else NO search) | text extraction | adaptive thinking; low effort in mechanical runs | none (provider caches automatically server-side) | yes |
 | groq | app fallback (needs Tavily/Brave connection, else NO search) | text extraction | — | none | yes |
@@ -29,7 +29,7 @@ What each provider and model actually gets at runtime — derived from the code 
 |---|---|---|---|---|---|---|---|
 | `claude-sonnet-4` | 200,000 | 64,000 | text, vision, tools, streaming | medium | enabled (budget 5,000) | user setting | yes · no volley (thinking) |
 | `claude-sonnet-3-5` | 200,000 | 8,192 | text, vision, tools, streaming | medium | — | user setting | yes · approval volley |
-| `claude-opus-4` | 200,000 | 32,000 | text, vision, tools, streaming | high | — | user setting | yes · approval volley |
+| `claude-opus-4` | 200,000 | 32,000 | text, vision, tools, streaming | high | enabled (budget 5,000) | user setting | yes · no volley (thinking) |
 | `claude-haiku-4-5` | 200,000 | 64,000 | text, vision, tools, streaming | low | — | user setting | yes · approval volley |
 | `claude-haiku-3-5` | 200,000 | 8,192 | text, tools, streaming | low | — | user setting | yes · approval volley |
 
@@ -41,12 +41,14 @@ What each provider and model actually gets at runtime — derived from the code 
 | `gpt-4o-mini` | 128,000 | 16,384 | text, vision, tools, streaming | low | — | user setting | yes · approval volley |
 | `gpt-4` | 8,192 | 8,192 | text, tools, streaming | high | — | user setting | — |
 | `o3-mini` | 200,000 | 100,000 | text, tools, streaming | medium | auto | not sent (rejected by model) | yes · approval volley |
+| `o1-mini` | 128,000 | 65,536 | text, streaming | low | auto | not sent (rejected by model) | yes · approval volley |
 
 ### Google (`google`)
 
 | Model | Context | Max output | Capabilities | Cost | Reasoning | Temperature | Cached |
 |---|---|---|---|---|---|---|---|
 | `gemini-2.5-pro` | 1,000,000 | 65,536 | text, vision, tools, streaming | high | enabled | user setting | — |
+| `gemini-2.5-flash` | 1,000,000 | 65,536 | text, vision, tools, streaming | low | auto | user setting | — |
 | `gemini-2.0-flash` | 1,000,000 | 8,192 | text, vision, tools, streaming | low | — | user setting | — |
 
 ### xAI (`xai`)
@@ -54,7 +56,7 @@ What each provider and model actually gets at runtime — derived from the code 
 | Model | Context | Max output | Capabilities | Cost | Reasoning | Temperature | Cached |
 |---|---|---|---|---|---|---|---|
 | `grok-3` | 131,072 | 16,384 | text, tools, streaming | high | — | user setting | — |
-| `grok-3-mini` | 131,072 | 16,384 | text, tools, streaming | medium | — | user setting | — |
+| `grok-3-mini` | 131,072 | 16,384 | text, tools, streaming | medium | auto | user setting | — |
 
 ### Mistral (`mistral`)
 
@@ -70,6 +72,7 @@ What each provider and model actually gets at runtime — derived from the code 
 | Model | Context | Max output | Capabilities | Cost | Reasoning | Temperature | Cached |
 |---|---|---|---|---|---|---|---|
 | `deepseek-v4-pro` | 128,000 | 65,536 | text, tools, streaming | medium | auto | user setting | — |
+| `deepseek-flash` | 128,000 | 65,536 | text, tools, streaming | low | auto | user setting | — |
 | `deepseek-v4-flash` | 128,000 | 65,536 | text, tools, streaming | low | auto | user setting | — |
 
 ### Groq (`groq`)
@@ -87,13 +90,13 @@ What each provider and model actually gets at runtime — derived from the code 
 |---|---|---|---|---|
 | anthropic | direct | anthropic | 5 | yes |
 | openai | direct | openai | 3 | yes |
-| google | direct | google | 2 | yes |
+| google | direct | google | 3 | yes |
 | xai | direct | xai | 2 | yes |
 | mistral | direct | mistral | 2 | yes |
 | groq | direct | groq | 2 | yes |
 | deepseek | direct | deepseek | 2 | yes |
 | moonshot | direct | openai-compat | 0 | yes |
-| vercel-gateway | gateway | vercel-gateway | 13 | yes |
+| vercel-gateway | gateway | vercel-gateway | 15 | yes |
 | fireworks | gateway | openai-compat | 2 | yes |
 | together | gateway | openai-compat | 2 | yes |
 | openrouter | gateway | openai-compat | 9 | yes |
@@ -110,9 +113,11 @@ Namespaced ids (`vendor/model`) are looked up in the catalog by their bare id (e
 | vercel-gateway | `openai/gpt-4o` | `openai/gpt-4o` (max output 16,384) |
 | vercel-gateway | `openai/gpt-4o-mini` | `openai/gpt-4o-mini` (max output 16,384) |
 | vercel-gateway | `google/gemini-2.5-pro` | `google/gemini-2.5-pro` (max output 65,536) |
-| vercel-gateway | `google/gemini-2.5-flash` | none — provider default cap |
+| vercel-gateway | `google/gemini-2.5-flash` | `google/gemini-2.5-flash` (max output 65,536) |
 | vercel-gateway | `openai/o3-mini` | `openai/o3-mini` (max output 100,000) |
-| vercel-gateway | `openai/o1-mini` | none — provider default cap |
+| vercel-gateway | `openai/o1-mini` | `openai/o1-mini` (max output 65,536) |
+| vercel-gateway | `deepseek/deepseek-v4-flash` | `deepseek/deepseek-v4-flash` (max output 65,536) |
+| vercel-gateway | `deepseek/deepseek-v4-pro` | `deepseek/deepseek-v4-pro` (max output 65,536) |
 | vercel-gateway | `xai/grok-3` | `xai/grok-3` (max output 16,384) |
 | vercel-gateway | `xai/grok-3-mini` | `xai/grok-3-mini` (max output 16,384) |
 | vercel-gateway | `mistral/mistral-large-latest` | `mistral/mistral-large-latest` (max output 8,192) |

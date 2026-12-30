@@ -21,6 +21,8 @@
  * audiences, two strings, deliberately not shared.
  */
 
+import { SCRIBE_TOOL_ALLOWLIST } from "@/lib/domain/ai/scribe/policy";
+
 /** Groups a summon can name wholesale: `summon(["databases"])`. */
 export type ToolFamily =
   | "reading"
@@ -36,6 +38,7 @@ export type ToolFamily =
   | "workspaces"
   | "organizing"
   | "themes"
+  | "garden"
   | "media"
   | "dialog";
 
@@ -66,6 +69,8 @@ export const TOOL_MENU: Readonly<Record<string, ToolMenuEntry>> = {
   rename_note: { family: "writing", selectWhen: "Change an item's title" },
   create_folder: { family: "writing", selectWhen: "Create a folder to hold new items" },
   create_shortcut: { family: "writing", selectWhen: "Place an alias to an existing item somewhere else in the tree" },
+  move_content: { family: "writing", selectWhen: "Move items to another folder or reorder them — ONLY when the user asked for that move" },
+  open_scoped_chat: { family: "dialog", selectWhen: "Hand bigger work (drafting, editing, procedures) to a chat opened inside the right folder or note, seeded with the request" },
   create_docx: { family: "writing", selectWhen: "Produce a .docx file the user can download" },
   read_docx_template: { family: "writing", selectWhen: "See which document templates exist, or the fields one of them needs" },
   fill_docx_template: { family: "writing", selectWhen: "Produce a .docx from one of the user's own templates, keeping its layout" },
@@ -216,6 +221,11 @@ export const MODE_TOOL_IDS: Readonly<Record<string, readonly string[]>> = {
     "finish_with_summary",
   ],
   browser: ["co_browse_open", "co_browse_act", "read_current_page", "list_tabs", "view_screen"],
+  // A Scribe turn registers ONLY the allowlist (SCRIBE-PLAN P3) — nineteen
+  // tools, a third of the full set — and the `## Scribe` prompt section
+  // names several of them, so the whole allowlist is advertised: nothing a
+  // Scribe turn can call is left one summon away.
+  scribe: SCRIBE_TOOL_ALLOWLIST,
   runs: [
     "propose_item_iteration",
     "record_item_result",
@@ -231,6 +241,7 @@ const FAMILY_ORDER: readonly ToolFamily[] = [
   "databases",
   "reading",
   "writing",
+  "garden",
   "web",
   "browser",
   "editor",
@@ -248,6 +259,7 @@ const FAMILY_ORDER: readonly ToolFamily[] = [
 const FAMILY_LABELS: Readonly<Record<ToolFamily, string>> = {
   reading: "Reading",
   writing: "Writing",
+  garden: "The rest of the garden",
   databases: "Databases",
   web: "Web",
   browser: "The user's browser",
@@ -274,6 +286,9 @@ const FAMILY_LABELS: Readonly<Record<ToolFamily, string>> = {
  * absence used to keep a run on task, and discoverability gives that up, so
  * what the model reads first has to earn its place.
  */
+/** Menu lines for tools that aren't the app's own (Scribe's MCP tools), written per turn. */
+export type ExtraMenu = Readonly<Record<string, ToolMenuEntry>>;
+
 export function buildToolMenu(input: {
   /** Every tool registered this turn. */
   registered: Iterable<string>;
@@ -281,9 +296,11 @@ export function buildToolMenu(input: {
   advertised: ReadonlySet<string>;
   /** Families to hoist to the top, in order. */
   leadWith?: readonly ToolFamily[];
+  extra?: ExtraMenu;
 }): string | null {
+  const entry = (id: string) => TOOL_MENU[id] ?? input.extra?.[id];
   const summonable = [...input.registered].filter(
-    (id) => !input.advertised.has(id) && TOOL_MENU[id],
+    (id) => !input.advertised.has(id) && entry(id),
   );
   if (summonable.length === 0) return null;
 
@@ -295,11 +312,11 @@ export function buildToolMenu(input: {
 
   const lines: string[] = [];
   for (const family of order) {
-    const inFamily = summonable.filter((id) => TOOL_MENU[id].family === family);
+    const inFamily = summonable.filter((id) => entry(id)?.family === family);
     if (inFamily.length === 0) continue;
     lines.push(`${FAMILY_LABELS[family]}:`);
     for (const id of inFamily) {
-      lines.push(`  ${id} — ${TOOL_MENU[id].selectWhen}`);
+      lines.push(`  ${id} — ${entry(id)?.selectWhen}`);
     }
   }
 
@@ -400,19 +417,21 @@ export function activationsFromHistory(
 export function resolveSummonNames(
   names: readonly string[] | string,
   registered: ReadonlySet<string>,
+  extra?: ExtraMenu,
 ): { activate: string[]; unknown: string[] } {
+  const entry = (id: string) => TOOL_MENU[id] ?? extra?.[id];
   const activate = new Set<string>();
   const unknown: string[] = [];
 
   for (const raw of flattenSummonNames(names)) {
     const name = raw.trim();
-    if (registered.has(name) && TOOL_MENU[name]) {
+    if (registered.has(name) && entry(name)) {
       activate.add(name);
       continue;
     }
     const family = name.toLowerCase() as ToolFamily;
     const inFamily = [...registered].filter(
-      (id) => TOOL_MENU[id]?.family === family,
+      (id) => entry(id)?.family === family,
     );
     if (inFamily.length > 0) {
       for (const id of inFamily) activate.add(id);
