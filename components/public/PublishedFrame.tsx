@@ -28,7 +28,7 @@ export async function PublishedFrame({
   site: ResolvedTenant | null;
   viaSubpath: boolean;
   /** A draft being looked at through its preview link. */
-  preview?: { themeId: string; themeName: string; basePath: string };
+  preview?: { themeId?: string; themeName: string; basePath: string };
   children: ReactNode;
 }) {
   const headerList = await headers();

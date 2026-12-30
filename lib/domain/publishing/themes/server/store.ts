@@ -25,6 +25,7 @@ import {
 } from "../contract";
 import { arrangeParts, PAGE_KINDS, type SiteParts } from "../parts";
 import { resolveTheme, type ThemeNote } from "../resolve";
+import { loadItemPath } from "@/lib/domain/tenancy/publish-destination";
 import { STARTING_THEMES } from "../starting";
 import { THEME_IDS, type ThemeId } from "../types";
 import { themeWarnings } from "../warnings";
@@ -421,7 +422,7 @@ export async function undoPublish(userId: string, tenantId: string) {
 }
 
 /** A built-in theme, as it comes. The site's logo and links stay. */
-export async function useBuiltIn(userId: string, tenantId: string, builtIn: ThemeId) {
+export async function applyBuiltIn(userId: string, tenantId: string, builtIn: ThemeId) {
   await ownedSite(userId, tenantId);
   await saveLook(userId, tenantId, { theme: themeId(builtIn) });
   await prisma.siteDesign.updateMany({ where: { tenantId }, data: { liveVersionId: null } });
@@ -473,4 +474,34 @@ export async function themeByPreviewToken(token: string) {
 export async function markPreviewed(userId: string, id: string, revision: number) {
   await ownedTheme(userId, id);
   await prisma.siteTheme.updateMany({ where: { id, draftRevision: revision }, data: { previewedRevision: revision } });
+}
+
+/** For the link editor: the site's logo, its chosen links, and what they can point at. */
+export async function loadLinkTargets(userId: string, tenantId: string) {
+  const site = await ownedSite(userId, tenantId);
+  const [live, sections, items] = await Promise.all([
+    liveState(tenantId),
+    prisma.publicPath.findMany({
+      where: { tenantId },
+      select: { id: true, slug: true, title: true, parentId: true },
+      orderBy: [{ displayOrder: "asc" }, { title: "asc" }],
+    }),
+    prisma.publicItem.findMany({
+      where: { tenantId, state: "published", deletedAt: null },
+      select: { id: true, slug: true, publicTitle: true, pathId: true },
+      orderBy: { publicTitle: "asc" },
+      take: 200,
+    }),
+  ]);
+  // One page of each kind for the preview to open on.
+  const first = sections.find((s) => s.parentId === null);
+  const directory = first ? `/${first.slug}` : null;
+  const article = items.length > 0 ? await loadItemPath(items.find((i) => i.pathId === first?.id) ?? items[0]) : null;
+  return {
+    siteName: site.displayName,
+    pages: { front: "", directory, article },
+    brand: live.brand,
+    sections: sections.map((s) => ({ id: s.id, label: s.title, top: s.parentId === null })),
+    items: items.map((i) => ({ id: i.id, label: i.publicTitle || i.slug })),
+  };
 }

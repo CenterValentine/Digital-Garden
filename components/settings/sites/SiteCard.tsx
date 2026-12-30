@@ -25,10 +25,13 @@ import { absoluteAddress, displayAddress } from "@/extensions/publishing/lib/cli
 import { HostManagement } from "./HostManagement";
 import { SiteCrawlerSettings } from "./SiteCrawlerSettings";
 import { SiteCreditSetting, SiteThemeSwitchSetting } from "./SiteLookSettings";
-import { SiteHomeSetting, SitePartsSetting, SiteTaglineSetting, SiteThemePicker } from "./SiteThemeSettings";
+import { SiteThemes } from "./SiteThemes";
+import { SiteHomeSetting, SitePartsSetting, SiteTaglineSetting } from "./SiteThemeSettings";
 import type { SiteRow } from "./types";
 
 interface SiteCardProps {
+  /** Arrived from the Publishing panel's "Design". */
+  designHere?: boolean;
   site: SiteRow;
   isMain: boolean;
   platformDomain: string | null;
@@ -37,7 +40,7 @@ interface SiteCardProps {
 
 type Open = "domain" | "crawlers" | null;
 
-export function SiteCard({ site, isMain, platformDomain, onChanged }: SiteCardProps) {
+export function SiteCard({ site, isMain, platformDomain, onChanged, designHere }: SiteCardProps) {
   const [open, setOpen] = useState<Open>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -172,7 +175,11 @@ export function SiteCard({ site, isMain, platformDomain, onChanged }: SiteCardPr
       <div className="divide-y divide-(--edge)/35">
         {section("domain", "Your own domain", <HostManagement tenantId={site.id} />)}
         {section("crawlers", "Search & AI", <SiteCrawlerSettings tenantId={site.id} />)}
-        <SiteThemePicker tenantId={site.id} />
+        <SiteThemes
+          tenantId={site.id}
+          kinds={rendersSitePages(site) ? ["section", "article"] : undefined}
+          openOnArrival={designHere}
+        />
         {/* The personal site's front page is hand-built. */}
         {!rendersSitePages(site) && <SiteTaglineSetting tenantId={site.id} />}
         <SitePartsSetting tenantId={site.id} kinds={rendersSitePages(site) ? ["section", "article"] : undefined} />

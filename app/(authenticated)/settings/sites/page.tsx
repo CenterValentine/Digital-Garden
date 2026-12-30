@@ -95,6 +95,7 @@ export default function SitesSettingsPage() {
                   isMain={site.id === data.primaryTenantId}
                   platformDomain={data.platformDomain}
                   onChanged={load}
+                  designHere={new URLSearchParams(window.location.search).get("design") === site.id}
                 />
               ))}
             </div>

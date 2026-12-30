@@ -29,24 +29,28 @@ export default async function ThemePreview({
   searchParams,
 }: {
   params: Promise<{ token: string; path?: string[] }>;
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; now?: string }>;
 }) {
   const { token, path = [] } = await params;
-  const listPage = readPageNumber((await searchParams).page);
+  const query = await searchParams;
+  const listPage = readPageNumber(query.page);
+  // The Design dialog's "before": the same page as your visitors see it today.
+  const now = query.now === "1";
   return withPageTrace({ route: "/preview/[token]/[[...path]]" }, async () => {
     const theme = await themeByPreviewToken(token);
     if (!theme) notFound();
     const { tenant } = theme;
     const site = { ...tenant, tenantId: tenant.id };
     const basePath = `/preview/${token}`;
-    const body = await previewBody(site, path, basePath, theme.id, listPage);
+    const previewId = now ? undefined : theme.id;
+    const body = await previewBody(site, path, basePath, previewId, listPage);
 
     return (
-      <PublishedFrame site={site} viaSubpath preview={{ themeId: theme.id, themeName: theme.name, basePath }}>
+      <PublishedFrame site={site} viaSubpath preview={{ themeId: previewId, themeName: theme.name, basePath }}>
         {body}
         {/* Outside anything a theme's CSS can reach. */}
         <div className="pub-preview-label" role="status">
-          Preview, not live yet: {theme.name}
+          {now ? "Your site as it is now" : `Preview, not live yet: ${theme.name}`}
         </div>
       </PublishedFrame>
     );
@@ -57,7 +61,7 @@ async function previewBody(
   site: { tenantId: string; id: string; ownerId: string; slug: string; displayName: string; isPersonal: boolean },
   path: string[],
   basePath: string,
-  previewThemeId: string,
+  previewThemeId: string | undefined,
   listPage: number,
 ) {
   if (path.length === 0) {
