@@ -6,6 +6,8 @@ import NotificationBell from "../notifications/NotificationBell";
 import { FeedbackDialog } from "../feedback/FeedbackDialog";
 import { getSurfaceStyles } from "@/lib/design/system";
 import { GardenBarButton } from "@/extensions/garden/components/GardenBarButton";
+import { useGardenStore } from "@/extensions/garden/state/garden-store";
+import { GARDEN_MOTION } from "@/extensions/garden/motion";
 
 /**
  * NotesNavBar - Minimal navbar for the notes application
@@ -19,13 +21,19 @@ import { GardenBarButton } from "@/extensions/garden/components/GardenBarButton"
  */
 export default function NotesNavBar() {
   const glass0 = getSurfaceStyles("glass-0");
+  // While the garden is down, the bar's line has left to become its lower edge.
+  const gardenOpen = useGardenStore((s) => s.open);
 
   return (
     <nav
-      className="fixed top-0 left-0 right-0 z-[100] border-b border-white/10 h-[56px] shadow-sm"
+      className={`fixed top-0 left-0 right-0 z-[100] border-b h-[56px] ${
+        gardenOpen ? "border-transparent shadow-none" : "border-white/10 shadow-sm"
+      }`}
       style={{
         background: glass0.background,
         backdropFilter: glass0.backdropFilter,
+        // The line returns to the bar only once the rising one has arrived.
+        transition: gardenOpen ? "none" : `border-color 0s linear ${GARDEN_MOTION.riseMs}ms`,
       }}
     >
       <div className="w-full h-full px-4 flex items-center justify-between">

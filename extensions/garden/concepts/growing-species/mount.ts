@@ -56,7 +56,8 @@ export async function mount(el: HTMLElement, snapshot: GardenSnapshot, on: Garde
   const plants = growGarden(snapshot);
   const styles = getComputedStyle(el);
   const ink = cssColor(styles.color);
-  const paper = cssColor(styles.backgroundColor);
+  // The theme's card colour. The element itself is clear, so the screen behind shows.
+  const paper = cssColor(styles.getPropertyValue("--card"));
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 

@@ -320,6 +320,10 @@ The shell needs no database migration.
 Code in `extensions/garden/` (see its README). Clicking the empty middle of the top bar drops
 the screen; clicking again or pressing Escape returns. The lab journal is on the right.
 
+**Opening:** the top bar's line drops to the bottom, uncovering a sheet in the bar's colour while
+the garden fades in. Once the sheet fills the view, the colour eases to the theme's card colour.
+Closing runs it backwards. Timings are in `motion.ts`; this is still being tried out.
+
 **Concept 1, Growing species:** seedling (empty), weed (untouched 180 days), tree (two levels
 of subfolders), shrub (one level), grass (items only). The rule is `species.ts`. Branch
 thickness follows Leonardo's rule. Clicking a plant zooms; clicking a leaf then opens the item.

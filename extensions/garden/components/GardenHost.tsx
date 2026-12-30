@@ -1,28 +1,52 @@
 "use client";
 
 /**
- * The garden screen: drops from under the top bar over the workspace.
+ * The garden screen. The top bar's line drops over the workspace, uncovering a
+ * sheet in the bar's colour with everything on the garden fading in together; once
+ * it fills the screen the colour eases to the garden's own (timings: ../motion.ts).
  *
  * The workspace stays mounted beneath it and stops painting once the screen lands
  * (ConditionalNotesLayout reads `covered`). The scene is built on first opening,
  * paused while the screen is up and thrown away after a while unused.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { useWorkspaceStore } from "@/extensions/workplaces/state/workspace-store";
-import { DEFAULT_CONCEPT_ID, GARDEN_CONCEPTS } from "../concepts";
+import { getSurfaceStyles } from "@/lib/design/system";
+import { DEFAULT_CONCEPT_ID, GARDEN_CONCEPTS, preloadGarden } from "../concepts";
 import type { GardenJournal, GardenJournalEntry } from "../journal";
+import { GARDEN_LINE, GARDEN_MOTION } from "../motion";
 import { fetchGardenSnapshot } from "../snapshot";
 import { useGardenStore } from "../state/garden-store";
 import type { GardenHandle, GardenSnapshot } from "../types";
 import { LabPanel, type Readings } from "./LabPanel";
 
-const DROP_MS = 450;
 const SLEEP_MS = 5 * 60_000;
+
+const REDUCED = "(prefers-reduced-motion: reduce)";
+function watchReducedMotion(onChange: () => void) {
+  const query = window.matchMedia(REDUCED);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+/** What the current picture was drawn from; it is shown only while they match. */
+interface Drawn {
+  snapshot: GardenSnapshot;
+  conceptId: string;
+  themeKey: number;
+}
 
 export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; initialJournal: GardenJournal }) {
   const open = useGardenStore((s) => s.open);
+  const primed = useGardenStore((s) => s.primed);
+  const landed = useGardenStore((s) => s.covered);
+  const reducedMotion = useSyncExternalStore(
+    watchReducedMotion,
+    () => window.matchMedia(REDUCED).matches,
+    () => false,
+  );
   const [awake, setAwake] = useState(false);
   const [conceptId, setConceptId] = useState(DEFAULT_CONCEPT_ID);
   const [journal, setJournal] = useState(initialJournal);
@@ -30,6 +54,7 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
   const [error, setError] = useState<string | null>(null);
   const [themeKey, setThemeKey] = useState(0);
   const [readings, setReadings] = useState<Readings>({});
+  const [drawn, setDrawn] = useState<Drawn | null>(null);
   const screenRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<GardenHandle | null>(null);
@@ -40,15 +65,19 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
   useEffect(() => {
     const { setAvailable } = useGardenStore.getState();
     setAvailable(true);
-    return () => setAvailable(false);
+    // Fetch the 3D code while the page is quiet, so the first click doesn't wait.
+    const idle = window.setTimeout(preloadGarden, 2000);
+    return () => {
+      window.clearTimeout(idle);
+      setAvailable(false);
+    };
   }, []);
 
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
-    screenRef.current?.focus({ preventScroll: true });
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const landed = window.setTimeout(() => useGardenStore.getState().setCovered(true), reduced ? 0 : DROP_MS);
+    const reduced = window.matchMedia(REDUCED).matches;
+    const landing = window.setTimeout(() => useGardenStore.getState().setCovered(true), reduced ? 0 : GARDEN_MOTION.dropMs);
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       const target = event.target as HTMLElement;
@@ -57,15 +86,20 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
     };
     window.addEventListener("keydown", onKey);
     return () => {
-      window.clearTimeout(landed);
+      window.clearTimeout(landing);
       window.removeEventListener("keydown", onKey);
       previous?.focus({ preventScroll: true });
     };
   }, [open]);
 
+  // Focus waits for the landing: a screen still invisible can't take it.
+  useEffect(() => {
+    if (landed) screenRef.current?.focus({ preventScroll: true });
+  }, [landed]);
+
   // Re-read the folders on each opening; an unchanged garden isn't rebuilt.
   useEffect(() => {
-    if (!open) return;
+    if (!open && !primed) return;
     const abort = new AbortController();
     fetchGardenSnapshot(abort.signal)
       .then((next) => {
@@ -76,7 +110,7 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
         if (!abort.signal.aborted) setError(cause instanceof Error ? cause.message : "Couldn't load your folders");
       });
     return () => abort.abort();
-  }, [open]);
+  }, [open, primed]);
 
   useEffect(() => {
     const observer = new MutationObserver(() => setThemeKey((k) => k + 1));
@@ -92,16 +126,23 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
     let handle: GardenHandle | null = null;
     // Each mount gets its own element, so a slow one can't draw into its successor.
     const element = document.createElement("div");
-    element.className = "absolute inset-0 bg-card text-foreground";
+    // No fill of its own: the sheet's colour shows through while it changes.
+    element.className = "absolute inset-0 text-foreground";
     stage.appendChild(element);
     const started = performance.now();
 
     const run = async () => {
+      // Let the line start moving before any heavy work begins.
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const concept = await load();
       if (cancelled) return;
       handle = await concept.mount(element, snapshot, {
         ready: () => {
-          if (!cancelled) setReadings({ firstPictureMs: Math.round(performance.now() - started) });
+          if (cancelled) return;
+          setReadings({ firstPictureMs: Math.round(performance.now() - started) });
+          requestAnimationFrame(() => {
+            if (!cancelled) setDrawn({ snapshot, conceptId, themeKey });
+          });
         },
         openNote: (id, title) => {
           useGardenStore.getState().close();
@@ -135,7 +176,10 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
     }
     handleRef.current?.pause();
     if (!awake) return;
-    const sleep = window.setTimeout(() => setAwake(false), SLEEP_MS);
+    const sleep = window.setTimeout(() => {
+      setAwake(false);
+      setDrawn(null);
+    }, SLEEP_MS);
     return () => window.clearTimeout(sleep);
   }, [open, awake]);
 
@@ -158,6 +202,18 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
     [journal, conceptId],
   );
 
+  // Everything appears together, and only once the picture is drawn. A failure is
+  // shown rather than left blank.
+  const pictureReady =
+    drawn?.snapshot === snapshot && drawn?.conceptId === conceptId && drawn?.themeKey === themeKey;
+  const shown = open && (pictureReady || error !== null);
+  const settled = open && landed;
+
+  const { dropMs, dropEase, riseMs, concealMs, revealDelayMs, revealMs, revealEase, settleMs, settleEase } =
+    GARDEN_MOTION;
+  const travel = reducedMotion ? "none" : `transform ${open ? dropMs : riseMs}ms ${dropEase}`;
+  const barTint = getSurfaceStyles("glass-0").background;
+
   return (
     <section
       ref={screenRef}
@@ -165,28 +221,73 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
       aria-label="Garden"
       inert={!open}
       data-garden-screen={open ? "open" : "closed"}
-      className={`fixed inset-x-0 top-[56px] z-[90] flex h-[calc(100dvh-56px)] border-b border-border bg-card text-foreground shadow-xl outline-none transition-[transform,visibility] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-        open ? "visible translate-y-0" : "invisible -translate-y-[101%]"
-      }`}
+      className="fixed inset-x-0 top-[56px] z-[90] h-[calc(100dvh-56px)] overflow-hidden text-foreground outline-none"
+      style={{
+        visibility: open ? "visible" : "hidden",
+        // Stay visible until the line is back up.
+        transition: open || reducedMotion ? "none" : `visibility 0s linear ${riseMs}ms`,
+      }}
     >
-      <div className="relative min-w-0 flex-1">
-        <div ref={stageRef} className="absolute inset-0" />
-        {error ? (
-          <p role="alert" className="absolute inset-x-0 top-1/2 text-center text-sm">
-            {error}
-          </p>
-        ) : null}
+      {/* A window that drops from the bar, with the bar's line as its lower edge. */}
+      <div
+        data-garden-surface
+        className="absolute inset-0 overflow-hidden will-change-transform"
+        style={{ transform: open ? "translateY(0)" : "translateY(-100%)", transition: travel }}
+      >
+        {/* Moves the opposite way by the same amount, so what's inside holds still
+            and the window uncovers it. */}
+        <div
+          className="absolute inset-0 will-change-transform"
+          style={{ transform: open ? "translateY(0)" : "translateY(100%)", transition: travel }}
+        >
+          {/* The top bar's colour: its glass tint over the page. */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0"
+            style={{ background: `linear-gradient(${barTint}, ${barTint}), var(--background)` }}
+          />
+          {/* The garden's own colour, eased in once the sheet has landed. */}
+          <div
+            aria-hidden="true"
+            data-garden-paper
+            className="absolute inset-0 bg-card"
+            style={{
+              opacity: settled ? 1 : 0,
+              transition: `opacity ${settled ? settleMs : concealMs}ms ${settleEase}`,
+            }}
+          />
+          <div
+            data-garden-content
+            className="absolute inset-x-0 top-0 bottom-px flex"
+            style={{
+              opacity: shown ? 1 : 0,
+              transition: shown
+                ? `opacity ${revealMs}ms ${revealEase} ${revealDelayMs}ms`
+                : `opacity ${concealMs}ms ease-in`,
+            }}
+          >
+            <div className="relative min-w-0 flex-1">
+              <div ref={stageRef} className="absolute inset-0" />
+              {error ? (
+                <p role="alert" className="absolute inset-x-0 top-1/2 text-center text-sm">
+                  {error}
+                </p>
+              ) : null}
+            </div>
+            {awake ? (
+              <LabPanel
+                conceptId={conceptId}
+                onSelect={setConceptId}
+                entry={journal.entries[conceptId]}
+                canEdit={canEdit}
+                onSave={save}
+                readings={readings}
+              />
+            ) : null}
+          </div>
+        </div>
+        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-px" style={GARDEN_LINE} />
       </div>
-      {awake ? (
-        <LabPanel
-          conceptId={conceptId}
-          onSelect={setConceptId}
-          entry={journal.entries[conceptId]}
-          canEdit={canEdit}
-          onSave={save}
-          readings={readings}
-        />
-      ) : null}
     </section>
   );
 }
