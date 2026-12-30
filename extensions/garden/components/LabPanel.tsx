@@ -6,8 +6,6 @@ import { useState } from "react";
 import { PanelRightClose, PanelRightOpen } from "lucide-react";
 import { GARDEN_CONCEPTS } from "../concepts";
 import { GARDEN_STATUSES, type GardenJournalEntry, type GardenStatus } from "../journal";
-import { GARDEN_OPENINGS, gardenOpening, GARDEN_TRIALS, GARDEN_WINNERS, type GardenOpening } from "../motion";
-import { useGardenStore } from "../state/garden-store";
 import type { GardenStats } from "../types";
 
 export interface Readings extends Partial<GardenStats> {
@@ -65,8 +63,6 @@ export function LabPanel({ conceptId, onSelect, entry, canEdit, onSave, readings
 
       {concept ? <p className="text-muted-foreground">{concept.question}</p> : null}
 
-      <OpeningPicker />
-
       {canEdit ? (
         // Keyed so switching ideas starts from that idea's saved notes.
         <Notes key={conceptId} entry={entry} onSave={onSave} />
@@ -85,58 +81,6 @@ export function LabPanel({ conceptId, onSelect, entry, canEdit, onSave, readings
         <dd>{readings.backend ?? "–"}</dd>
       </dl>
     </aside>
-  );
-}
-
-function OpeningChoice({ opening }: { opening: GardenOpening }) {
-  const openingId = useGardenStore((s) => s.openingId);
-  const replay = useGardenStore((s) => s.replay);
-  const current = opening.id === gardenOpening(openingId).id;
-  return (
-    <button
-      type="button"
-      aria-pressed={current}
-      onClick={() => replay(current ? undefined : opening.id)}
-      className="rounded-md border border-transparent px-1 py-1 text-xs aria-pressed:border-border"
-    >
-      {opening.label}
-    </button>
-  );
-}
-
-function OpeningPicker() {
-  const openingId = useGardenStore((s) => s.openingId);
-  const replay = useGardenStore((s) => s.replay);
-  return (
-    <fieldset className="flex flex-col gap-2 border-t border-border pt-3">
-      <legend className="sr-only">Opening animation</legend>
-      <div className="flex items-center justify-between">
-        <span className="text-muted-foreground">Opening</span>
-        <button type="button" onClick={() => replay()} className="rounded-md border border-border px-2 py-0.5 text-xs">
-          Replay
-        </button>
-      </div>
-      {[
-        { title: "Winners", choices: GARDEN_WINNERS },
-        { title: "On trial", choices: GARDEN_TRIALS },
-      ].map((group) => (
-        <div key={group.title} role="group" aria-label={group.title} className="grid grid-cols-4 gap-1">
-          <span className="col-span-4 text-xs text-muted-foreground">{group.title}</span>
-          {group.choices.map((id) => (
-            <OpeningChoice key={id} opening={gardenOpening(id)} />
-          ))}
-        </div>
-      ))}
-      <details>
-        <summary className="cursor-pointer text-xs text-muted-foreground">Set aside</summary>
-        <div role="group" aria-label="Set aside" className="mt-1 grid grid-cols-4 gap-1">
-          {GARDEN_OPENINGS.filter((o) => !GARDEN_WINNERS.includes(o.id) && !GARDEN_TRIALS.includes(o.id)).map((o) => (
-            <OpeningChoice key={o.id} opening={o} />
-          ))}
-        </div>
-      </details>
-      <p className="text-xs text-muted-foreground">{gardenOpening(openingId).feel}</p>
-    </fieldset>
   );
 }
 

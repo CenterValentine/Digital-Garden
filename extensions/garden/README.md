@@ -8,8 +8,9 @@ grown side by side. Plan: `docs/notes-feature/work-tracking/GARDEN-CANVAS-PLAN.m
 ## Layout
 
 - `types.ts`: the contract between the shell and a concept.
-- `components/`: the shell (screen and lab panel).
-- `motion.ts`: the openings being tried (pace, light, pacing curves); the lab panel switches between them. `components/GardenLine.tsx` draws the leading edge and its light, `GardenSlats.tsx` the blind, `GardenPage.tsx` the turning page.
+- `components/`: the shell (the bar's click area, the host that loads folders, the lab panel).
+- `openings/`: how the garden arrives and leaves. Finished and self-contained; see its README.
+- `settings/`: the Settings → Garden Canvas page. `server/access.ts` decides who sees any of it.
 - `concepts/<id>/`: one idea each, with a `journal.md`.
 - `concepts/index.ts`: the list the lab panel shows.
 

@@ -6,7 +6,7 @@
  */
 
 import { useLayoutEffect, useRef } from "react";
-import { GARDEN_WEATHER } from "../motion";
+import { GARDEN_WEATHER } from "./presets";
 
 interface GardenHazeProps {
   open: boolean;

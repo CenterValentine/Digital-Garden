@@ -8,7 +8,7 @@
  */
 
 import { useLayoutEffect, useRef, type RefObject } from "react";
-import { curveAt, GARDEN_STRAIGHTEN, RISE_EASE, type GardenOpening } from "../motion";
+import { curveAt, GARDEN_STRAIGHTEN, RISE_EASE, type GardenOpening } from "./presets";
 
 export interface StraighteningParts {
   /** The garden's window, whose lower corners carry the curve. */

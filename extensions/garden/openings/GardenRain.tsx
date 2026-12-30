@@ -7,7 +7,7 @@
  */
 
 import { useLayoutEffect, useRef } from "react";
-import { GARDEN_RAIN } from "../motion";
+import { GARDEN_RAIN } from "./presets";
 import { restart, scatter } from "./weather";
 import styles from "./GardenWeather.module.css";
 

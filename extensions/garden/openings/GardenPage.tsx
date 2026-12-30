@@ -7,7 +7,7 @@
  */
 
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
-import { GARDEN_PAGE, GLINT_MS, RISE_EASE, type GardenOpening } from "../motion";
+import { GARDEN_PAGE, GLINT_MS, RISE_EASE, type GardenOpening } from "./presets";
 import styles from "./GardenPage.module.css";
 
 interface GardenPageProps {

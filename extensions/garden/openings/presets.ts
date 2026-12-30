@@ -1,19 +1,17 @@
 /**
- * The garden's opening and closing, in one place. Tune here.
- *
- * Every opening tells the same story: the top bar's line drops to the bottom,
- * uncovering a sheet in the bar's own colour while the garden fades in on it;
- * then the colour eases to the garden's own. They differ in pace and in what the
- * line does. Pick between them in the lab panel; to try a new one, copy a block.
+ * How each opening moves, in one place. The names a user sees are in ./choices.ts.
  *
  * Only `transform` and `opacity` animate. The browser runs those off the main
- * thread, so the line stays smooth while the 3D scene is still being built.
+ * thread, so an opening stays smooth while the 3D scene is still being built.
  */
 
+import { DEFAULT_GARDEN_OPENING_ID, type GardenOpeningId } from "./choices";
+
+/** Openings that happen where they are, with no edge travelling down. */
+export type GardenWeatherKind = "fog" | "rain" | "blur";
+
 export interface GardenOpening {
-  id: string;
-  label: string;
-  feel: string;
+  id: GardenOpeningId;
   /** A beat on the bar, the line lighting from the centre, before it moves. */
   chargeMs: number;
   dropMs: number;
@@ -23,22 +21,20 @@ export interface GardenOpening {
   revealMs: number;
   /** After landing: the bar's colour easing into the garden's. */
   settleMs: number;
-  /** Closing: the line rises while everything fades out. */
+  /** Closing: everything goes back the way it came. */
   riseMs: number;
   /** How the rise is paced; RISE_EASE when left out. */
   riseEase?: string;
   concealMs: number;
-  /** How the screen arrives: dropping (left out), on a hinge, slat by slat, as a turned page, or as weather. */
-  kind?: "unfold" | "slats" | "page" | "fog" | "rain";
-  /** Draws the lead in the screen's own colours, without brass. */
-  tone?: "canvas";
+  /** How the screen arrives: dropping (left out), on a hinge, as a turned page, or as weather. */
+  kind?: "unfold" | "page" | GardenWeatherKind;
   /** Curves the lead: the ellipse's vertical radius, in % of screen height. */
   arc?: number;
   /** A curved lead that relaxes to a nearly straight line on the way down. */
   straighten?: boolean;
   /** A second, fainter ring outside a curved lead. */
   echo?: boolean;
-  /** A projector screen's roller on the lead, thinning as it pays out. */
+  /** A canvas roll on the lead, thinning as it pays out, all in the screen's colours. */
   roller?: boolean;
   /** Warm light trailing above the line. */
   glow?: boolean;
@@ -46,8 +42,6 @@ export interface GardenOpening {
   shadow?: boolean;
   /** A bloom of light as it lands. */
   flare?: boolean;
-  /** A bright point running along the line. Every design has it; only Plain opts out. */
-  glint?: false;
 }
 
 /**
@@ -95,16 +89,6 @@ const ALIVE_PACE = {
   concealMs: 750,
 };
 
-const ALIVE: GardenOpening = {
-  id: "alive",
-  label: "Alive",
-  feel: "A slow swell: it gathers, eases and gathers again with no change you can catch, trailing warm light.",
-  ...ALIVE_PACE,
-  glow: true,
-  shadow: true,
-  flare: true,
-};
-
 /**
  * The page turns from its bottom right corner. The fold lies at 45° and travels
  * to the top left corner; every length here is one CSS can work out.
@@ -148,14 +132,11 @@ export const GARDEN_WEATHER = {
   blurPx: 7,
   fog: { blurBy: 0.18, sheetIn: [0.52, 0.78], sheetOut: [0.4, 0.72] },
   rain: { blurBy: 0.36, sheetIn: [0.36, 0.68], sheetOut: [0.28, 0.64] },
+  blur: { blurBy: 0.35, sheetIn: [0.3, 0.75], sheetOut: [0.2, 0.65] },
 } as const;
-
-export const GARDEN_SLATS = { count: 10, turnMs: 650, staggerMs: 75, closeDelayMs: 150 } as const;
 
 const SCREEN: GardenOpening = {
   id: "screen",
-  label: "Screen",
-  feel: "Weight. A projector screen that gathers speed, shades the notes and settles with a small lift.",
   chargeMs: 250,
   dropMs: 1500,
   dropEase: weightedFall(),
@@ -167,89 +148,16 @@ const SCREEN: GardenOpening = {
   shadow: true,
 };
 
-const BOW: GardenOpening = {
-  ...SCREEN,
-  id: "bow",
-  label: "Bow",
-  feel: "Screen's weight behind a bowed line that draws nearly straight on the way down.",
-  arc: 14,
-  straighten: true,
-};
+/** The shape every weather opening starts from: nothing travels. */
+const WEATHER = { chargeMs: 0, dropEase: "linear" };
 
-export const GARDEN_OPENINGS: readonly GardenOpening[] = [
-  BOW,
-  {
-    ...BOW,
-    id: "bow-soft",
-    label: "Soft",
-    feel: "Shallower, on one smooth swell, coming to rest with no lift.",
-    arc: 9,
-    dropMs: 1600,
-    dropEase: glide(0, 1, 0),
-    riseMs: 1000,
-    riseEase: glide(0, 1, 0),
-  },
-  {
-    ...BOW,
-    id: "bow-deep",
-    label: "Deep",
-    feel: "More give in the line, with the same weight.",
-    arc: 24,
-  },
-  {
-    ...BOW,
-    id: "bow-warm",
-    label: "Warm",
-    feel: "Slower and gently swelling, with warm light trailing the curve.",
-    chargeMs: 400,
-    dropMs: 1900,
-    dropEase: glide(0.25, 2, 0.75),
-    revealDelayMs: 800,
-    revealMs: 1500,
-    settleMs: 1400,
-    riseMs: 1200,
-    riseEase: glide(0, 1, 0),
-    concealMs: 700,
-    glow: true,
-  },
-  {
-    ...BOW,
-    ...ALIVE_PACE,
-    id: "bow-alive",
-    label: "Alive bow",
-    feel: "Bow, moving at Alive's swelling pace.",
-  },
-  {
-    ...BOW,
-    ...ALIVE_PACE,
-    id: "bow-deep-alive",
-    label: "Deep bow",
-    feel: "More give in the line, so the sides have further to catch up while the pace swells.",
-    arc: 24,
-  },
-  {
-    ...BOW,
-    ...ALIVE_PACE,
-    id: "bow-lit-alive",
-    label: "Lit bow",
-    feel: "Alive in full: its pace, its trailing warm light and its bloom on landing, on a bowed line.",
-    glow: true,
-    flare: true,
-  },
-  ALIVE,
-  {
-    ...SCREEN,
-    id: "orbit",
-    label: "Orbit",
-    feel: "Screen's weight behind a curved lead that swells down from the bar, a spark riding its orbit.",
-    arc: 56,
-    echo: true,
-    glow: true,
-  },
-  {
+const OPENINGS: Record<GardenOpeningId, GardenOpening> = {
+  "deep-bow": { ...SCREEN, ...ALIVE_PACE, id: "deep-bow", arc: 24, straighten: true },
+  "lit-bow": { ...SCREEN, ...ALIVE_PACE, id: "lit-bow", arc: 14, straighten: true, glow: true, flare: true },
+  alive: { ...SCREEN, ...ALIVE_PACE, id: "alive", glow: true, flare: true },
+  orbit: { ...SCREEN, id: "orbit", arc: 56, echo: true, glow: true },
+  page: {
     id: "page",
-    label: "Page",
-    feel: "The corner curls up and the notes turn over like a page, onto the garden beneath.",
     kind: "page",
     chargeMs: 0,
     dropMs: 1700,
@@ -261,10 +169,8 @@ export const GARDEN_OPENINGS: readonly GardenOpening[] = [
     riseEase: glide(0, 1, 0),
     concealMs: 1200,
   },
-  {
+  unfold: {
     id: "unfold",
-    label: "Unfold",
-    feel: "Swings down from the bar on a hinge, catching the light as it comes to face you.",
     kind: "unfold",
     chargeMs: 0,
     dropMs: 1400,
@@ -277,119 +183,46 @@ export const GARDEN_OPENINGS: readonly GardenOpening[] = [
     concealMs: 800,
     shadow: true,
   },
-  {
-    id: "slats",
-    label: "Slats",
-    feel: "Bands turn closed one after another from the top, like a blind, and open again from the bottom.",
-    kind: "slats",
-    chargeMs: 150,
-    dropMs: GARDEN_SLATS.turnMs + (GARDEN_SLATS.count - 1) * GARDEN_SLATS.staggerMs,
-    dropEase: "linear",
-    revealDelayMs: 1000,
-    revealMs: 900,
-    settleMs: 900,
-    riseMs: GARDEN_SLATS.closeDelayMs + GARDEN_SLATS.turnMs + (GARDEN_SLATS.count - 1) * GARDEN_SLATS.staggerMs,
-    concealMs: 350,
-  },
-  {
-    ...SCREEN,
-    id: "scroll",
-    label: "Scroll",
-    feel: "A projector screen paying out from a roll of its own canvas, which thins as it goes.",
-    chargeMs: 300,
-    dropMs: 1700,
-    riseMs: 1000,
-    roller: true,
-    tone: "canvas",
-  },
-  {
-    id: "fog",
-    label: "Fog",
-    feel: "The notes soften, pale clouds gather over them in patches, and the garden shows through as they thin.",
-    kind: "fog",
-    chargeMs: 0,
-    dropMs: 3200,
-    dropEase: "linear",
-    revealDelayMs: 2300,
-    revealMs: 1400,
-    settleMs: 1200,
-    riseMs: 2400,
-    concealMs: 700,
-  },
-  {
+  screen: SCREEN,
+  scroll: { ...SCREEN, id: "scroll", chargeMs: 300, dropMs: 1700, riseMs: 1000, roller: true },
+  rain: {
+    ...WEATHER,
     id: "rain",
-    label: "Rain",
-    feel: "Rain beads on the glass and the notes blur behind it; the garden comes through as the drops run off.",
     kind: "rain",
-    chargeMs: 0,
     dropMs: 2600,
-    dropEase: "linear",
     revealDelayMs: 1700,
     revealMs: 1300,
     settleMs: 1100,
     riseMs: 2200,
     concealMs: 600,
   },
-  {
-    id: "dawn",
-    label: "Dawn",
-    feel: "Slow. The line lights up, falls like a horizon trailing warm light, and blooms as it lands.",
-    chargeMs: 450,
-    dropMs: 1800,
-    dropEase: "cubic-bezier(0.7, 0, 0.18, 1)",
-    revealDelayMs: 800,
-    revealMs: 1600,
-    settleMs: 1400,
-    riseMs: 1000,
-    concealMs: 650,
-    glow: true,
-    shadow: true,
-    flare: true,
+  fog: {
+    ...WEATHER,
+    id: "fog",
+    kind: "fog",
+    dropMs: 3200,
+    revealDelayMs: 2300,
+    revealMs: 1400,
+    settleMs: 1200,
+    riseMs: 2400,
+    concealMs: 700,
   },
-  SCREEN,
-  {
-    id: "sharp",
-    label: "Sharp",
-    feel: "Holds on the bar a beat, then sweeps down fast through the middle.",
-    chargeMs: 550,
-    dropMs: 1150,
-    dropEase: "cubic-bezier(0.83, 0, 0.17, 1)",
-    revealDelayMs: 1000,
-    revealMs: 900,
-    settleMs: 900,
-    riseMs: 700,
-    concealMs: 450,
-    shadow: true,
-    flare: true,
+  blur: {
+    ...WEATHER,
+    id: "blur",
+    kind: "blur",
+    dropMs: 2200,
+    revealDelayMs: 1300,
+    revealMs: 1200,
+    settleMs: 1100,
+    riseMs: 1800,
+    concealMs: 600,
   },
-  {
-    id: "plain",
-    label: "Plain",
-    feel: "The first version, kept to compare against.",
-    chargeMs: 0,
-    dropMs: 650,
-    dropEase: "cubic-bezier(0.6, 0, 0.2, 1)",
-    revealDelayMs: 0,
-    revealMs: 750,
-    settleMs: 900,
-    riseMs: 550,
-    concealMs: 400,
-    glint: false,
-  },
-];
+};
 
-/**
- * The verdicts so far. Winners are the ones a settings option would offer; what
- * is in neither list is set aside, and kept to compare against.
- */
-export const GARDEN_WINNERS = ["bow-deep-alive", "bow-lit-alive", "alive", "orbit", "page", "unfold", "screen", "scroll", "rain"];
-export const GARDEN_TRIALS = ["fog"];
-
-export const DEFAULT_OPENING_ID = GARDEN_WINNERS[0];
-
-export function gardenOpening(id: string): GardenOpening {
-  const find = (wanted: string) => GARDEN_OPENINGS.find((o) => o.id === wanted);
-  return find(id) ?? find(DEFAULT_OPENING_ID) ?? GARDEN_OPENINGS[0];
+/** An unknown or missing choice (one since removed) opens the default. */
+export function gardenOpening(id: string | undefined): GardenOpening {
+  return OPENINGS[id as GardenOpeningId] ?? OPENINGS[DEFAULT_GARDEN_OPENING_ID];
 }
 
 /** One short pass as it sets off, each way: enough to say "moving". */

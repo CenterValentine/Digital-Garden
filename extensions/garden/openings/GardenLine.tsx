@@ -6,7 +6,7 @@
  */
 
 import { useLayoutEffect, useMemo, useRef, type CSSProperties, type RefObject } from "react";
-import { curveAt, GARDEN_STRAIGHTEN, GLINT_MS, progressAt, SEAM_GLINT, timeAt, type GardenOpening } from "../motion";
+import { curveAt, GARDEN_STRAIGHTEN, GLINT_MS, progressAt, SEAM_GLINT, timeAt, type GardenOpening } from "./presets";
 import styles from "./GardenLine.module.css";
 import { readJourney, useStraightening } from "./use-straightening";
 
@@ -272,7 +272,7 @@ export function GardenLine({ windowRef, fill, box, opening, open, landed, transf
         ref={edgeRef}
         className={styles.edge}
         data-landed={landed ? "" : undefined}
-        data-tone={opening.tone}
+        data-tone={opening.roller ? "canvas" : undefined}
         style={{ "--arc": `${opening.arc ?? 0}dvh`, "--canvas": fill } as CSSProperties}
       >
         <div ref={auraRef} className={styles.aura}>
@@ -302,7 +302,7 @@ export function GardenLine({ windowRef, fill, box, opening, open, landed, transf
         <div ref={sparksRef} className={styles.sparks}>
           {opening.flare && !still ? <span ref={flareRef} className={styles.flare} /> : null}
         </div>
-        {opening.glint !== false && !still ? (
+        {!still ? (
           arc ? (
             <div ref={orbitRef} className={styles.orbit}>
               <span ref={downRef} className={styles.spark} />

@@ -7,7 +7,7 @@ import { FeedbackDialog } from "../feedback/FeedbackDialog";
 import { getSurfaceStyles } from "@/lib/design/system";
 import { GardenBarButton } from "@/extensions/garden/components/GardenBarButton";
 import { useGardenStore } from "@/extensions/garden/state/garden-store";
-import { gardenOpening } from "@/extensions/garden/motion";
+import { useGardenOpening } from "@/extensions/garden/openings/use-garden-opening";
 
 /**
  * NotesNavBar - Minimal navbar for the notes application
@@ -23,7 +23,7 @@ export default function NotesNavBar() {
   const glass0 = getSurfaceStyles("glass-0");
   // While the garden is down, the bar's line has left to become its lower edge.
   const gardenOpen = useGardenStore((s) => s.open);
-  const { riseMs } = gardenOpening(useGardenStore((s) => s.openingId));
+  const { riseMs } = useGardenOpening();
 
   return (
     <nav
