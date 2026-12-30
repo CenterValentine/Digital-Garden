@@ -30,6 +30,7 @@
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { foreignPostRefusal } from "@/lib/infrastructure/auth/own-page";
 import {
   APPROVAL_KINDS,
   APPROVAL_TTL_SECONDS,
@@ -193,8 +194,12 @@ check(/verdict === "pending"\) return \{ state: "pending", record: existing \}/.
 // ── 5b. The only entry is a click ─────────────────────────────────────────────
 const route = stripComments(read("app/api/approvals/[id]/route.ts"));
 check(/export async function POST\b/.test(route) && !/export (async )?function (GET|PUT|PATCH|DELETE|HEAD)\b/.test(route) && !/export \{[^}]*\b(GET|PUT|PATCH|DELETE)\b/.test(route), "the endpoint has a POST and nothing else (a GET never decides)");
-check(/sec-fetch-site/.test(route) && /=== "cross-site"/.test(route), "a cross-site request is refused");
-check(/startsWith\("application\/json"\)/.test(route), "a request that is not JSON is refused");
+check(/const refused = foreignPostRefusal\(request\.headers\);\s*if \(refused\) return fail\(refused,/.test(route), "the decision goes through the own-page check, before anything else");
+const posted = (site: string, type = "application/json") => foreignPostRefusal(new Headers({ "sec-fetch-site": site, "content-type": type }));
+check(posted("same-site") === 403, "a published subdomain counts as same-site, and is refused");
+check(posted("cross-site") === 403, "a cross-site request is refused");
+check(posted("same-origin") === null, "the app's own page is let through");
+check(posted("same-origin", "text/plain") === 415, "a request that is not JSON is refused");
 check(/getCurrentSession\(\)/.test(route) && /if \(!session\) return fail\(401/.test(route), "no session, no decision");
 check(/decideApprovalById\(id, session\.user\.id, decision\)/.test(route), "the actor is the signed-in account, never something the request body says");
 check(/decision !== "approve" && decision !== "decline"/.test(route), "only approve or decline is accepted");
