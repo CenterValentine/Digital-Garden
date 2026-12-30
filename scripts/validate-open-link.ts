@@ -306,6 +306,7 @@ check(/return resolveOpenIn\(null, null\)/.test(openInCatch) && !/\bthrow\b/.tes
 const instructions = /SERVER_INSTRUCTIONS = `[\s\S]*?`;/.exec(mcpServer)?.[0] ?? "";
 check(/Open in the garden/.test(instructions) && /offer that link/.test(instructions), "the server instructions name the link and tell the model to offer it");
 check(/first link is the way the user chose/.test(instructions) && /Present another when/.test(instructions), "the server instructions tell the model the first link is the user's choice and when to present another");
+check(/your call; offering both, app and browser, is recommended/.test(instructions) && /can't open digitalgarden: links, but openUrls\.launcher/.test(instructions), "the server instructions leave the choice to the model, recommend both links, and name the chat where the app link is dead");
 const card = read("lib/domain/mcp/cards/note-card.ts");
 check(/safeOpenUrl\(sc\.openUrl\)\s*\|\|\s*safeOpenUrl\(sc\.openUrls/.test(card), "the note card falls back to the https launcher link when the chosen link is the app scheme");
 
