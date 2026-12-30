@@ -39,7 +39,7 @@ const input =
 const primaryButton =
   "rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50";
 const quietButton =
-  "rounded-md border border-black/10 px-3 py-1.5 text-sm hover:bg-black/5 disabled:opacity-50 dark:border-white/15 dark:hover:bg-white/10";
+  "rounded-md border border-black/10 px-3 py-1.5 text-sm hover:bg-wash-1 disabled:opacity-50 dark:border-white/15";
 
 export function AccountEmailSection() {
   const [state, setState] = useState<EmailState | null>(null);
@@ -131,7 +131,7 @@ export function AccountEmailSection() {
       title="Email"
       description="Where Digital Garden sends sign-in alerts, password resets and the notifications you turn on."
     >
-      {loadError && <p className="text-sm text-red-600 dark:text-red-400">{loadError}</p>}
+      {loadError && <p className="text-sm text-destructive">{loadError}</p>}
       {!state && !loadError && <p className="text-sm text-muted-foreground">Loading…</p>}
 
       {state && (
@@ -139,12 +139,12 @@ export function AccountEmailSection() {
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-sm font-medium">{state.email}</span>
             {state.verified ? (
-              <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-700 dark:text-emerald-300">
+              <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-xs text-ink-accent">
                 confirmed
               </span>
             ) : (
               <>
-                <span className="rounded bg-amber-500/15 px-2 py-0.5 text-xs text-amber-700 dark:text-amber-300">
+                <span className="rounded bg-amber-500/15 px-2 py-0.5 text-xs text-amber-800 dark:text-amber-300">
                   not confirmed
                 </span>
                 <button type="button" className={quietButton} disabled={busy} onClick={resendVerification}>
@@ -199,7 +199,7 @@ export function AccountEmailSection() {
               <p className="text-xs text-muted-foreground">
                 We&apos;ll email a link to the new address. Nothing changes until you click it.
               </p>
-              {formError && <p className="text-sm text-red-600 dark:text-red-400">{formError}</p>}
+              {formError && <p className="text-sm text-destructive">{formError}</p>}
               <div className="flex gap-2">
                 <button type="submit" className={primaryButton} disabled={busy}>
                   {busy ? "Sending…" : "Send confirmation"}

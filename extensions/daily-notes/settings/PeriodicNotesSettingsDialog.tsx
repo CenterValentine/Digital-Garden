@@ -165,8 +165,8 @@ export default function PeriodicNotesSettingsDialog() {
   return (
     <div className="space-y-8">
       <div className="flex items-start gap-3">
-        <CalendarCheck className="mt-0.5 h-5 w-5 shrink-0 text-gold-primary" />
-        <p className="text-sm text-gray-600 dark:text-gray-400">
+        <CalendarCheck className="mt-0.5 h-5 w-5 shrink-0 text-ink-brand" />
+        <p className="text-sm text-ink-muted">
           Open or auto-create daily, weekly, monthly, quarterly, and yearly
           notes from the left-panel header. Each cadence is configured on its
           own tab below.
@@ -282,10 +282,10 @@ function PeriodicNoteSection({
       <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div>
           <h2 className="text-lg font-semibold">{title}</h2>
-          <p className="mt-1 text-sm text-gray-400">{description}</p>
+          <p className="mt-1 text-sm text-ink-muted">{description}</p>
         </div>
-        <div className="flex items-center gap-3 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5">
-          <span className="text-xs font-medium text-gray-300">Enabled</span>
+        <div className="flex items-center gap-3 rounded-full border border-white/10 bg-wash-1 px-3 py-1.5">
+          <span className="text-xs font-medium text-ink-muted">Enabled</span>
           <Switch
             checked={values.enabled}
             onCheckedChange={(enabled) => onChange(kind, { enabled })}
@@ -307,7 +307,7 @@ function PeriodicNoteSection({
               })
             }
           />
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-ink-muted">
             People groups, subgroups, and people folders are excluded.
           </p>
         </div>
@@ -323,7 +323,7 @@ function PeriodicNoteSection({
                   event.target.value === "none" ? null : event.target.value,
               })
             }
-            className="flex h-10 w-full rounded-md border border-white/10 bg-black/20 px-3 py-2 text-sm"
+            className="flex h-10 w-full rounded-md border border-white/10 bg-wash-2 px-3 py-2 text-sm"
           >
             <option value="none">No template</option>
             {templateOptions.map((template) => (
@@ -351,17 +351,17 @@ function PeriodicNoteSection({
               }
             }}
           />
-          <div className="rounded-md border border-gold-primary/20 bg-gold-primary/10 px-3 py-2 text-xs text-gray-300">
+          <div className="rounded-md border border-gold-primary/20 bg-gold-primary/10 px-3 py-2 text-xs text-ink-muted">
             Use Moment-compatible tokens such as{" "}
-            <code className="rounded bg-black/25 px-1 py-0.5">YYYY-MM-DD</code>,{" "}
-            <code className="rounded bg-black/25 px-1 py-0.5">DD-MM-YYYY</code>, or{" "}
-            <code className="rounded bg-black/25 px-1 py-0.5">[Daily] YYYY-MM-DD</code>.
+            <code className="rounded bg-wash-2 px-1 py-0.5">YYYY-MM-DD</code>,{" "}
+            <code className="rounded bg-wash-2 px-1 py-0.5">DD-MM-YYYY</code>, or{" "}
+            <code className="rounded bg-wash-2 px-1 py-0.5">[Daily] YYYY-MM-DD</code>.
             Read the{" "}
             <a
               href="https://momentjs.com/docs/#/displaying/format/"
               target="_blank"
               rel="noreferrer"
-              className="text-gold-primary underline-offset-4 hover:underline"
+              className="text-ink-brand underline-offset-4 hover:underline"
             >
               Moment format reference
             </a>
@@ -374,7 +374,7 @@ function PeriodicNoteSection({
             <p className="text-sm font-medium">
               Auto-create {kind} note on app open
             </p>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-ink-muted">
               Create missing {kind} note content without opening the note.
             </p>
           </div>
@@ -397,7 +397,7 @@ function PeriodicNoteSection({
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Info className="h-3.5 w-3.5 cursor-help text-gray-500" />
+                    <Info className="h-3.5 w-3.5 cursor-help text-ink-muted" />
                   </TooltipTrigger>
                   <TooltipContent className="max-w-64">
                     If you journal late at night, this shifts when your &ldquo;day&rdquo; begins.
@@ -411,7 +411,7 @@ function PeriodicNoteSection({
               id={`${kind}-night-owl-hour`}
               value={String(values.nightOwlHour ?? 0)}
               onChange={(e) => onChange(kind, { nightOwlHour: Number(e.target.value) })}
-              className="flex h-10 w-full rounded-md border border-white/10 bg-black/20 px-3 py-2 text-sm"
+              className="flex h-10 w-full rounded-md border border-white/10 bg-wash-2 px-3 py-2 text-sm"
             >
               <option value="0">Off — day starts at midnight</option>
               <option value="1">1 AM — day starts at 1 AM</option>
@@ -454,27 +454,27 @@ function FolderPathPicker({
 
   return (
     <div className="space-y-2" aria-labelledby={labelledBy}>
-      <div className="flex items-center gap-2 rounded-md border border-white/10 bg-black/20 px-3 py-2 text-sm">
-        <Folder className="h-4 w-4 shrink-0 text-gold-primary" />
+      <div className="flex items-center gap-2 rounded-md border border-white/10 bg-wash-2 px-3 py-2 text-sm">
+        <Folder className="h-4 w-4 shrink-0 text-ink-brand" />
         <span className="min-w-0 flex-1 truncate">
           {selectedFolder?.path ?? "Root"}
         </span>
       </div>
 
       <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-500" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search folders..."
-          className="w-full rounded-md border border-white/10 bg-black/20 px-8 py-2 text-xs outline-none focus:border-gold-primary"
+          className="w-full rounded-md border border-white/10 bg-wash-2 px-8 py-2 text-xs outline-none focus:border-gold-primary"
         />
       </div>
 
-      <div className="overflow-hidden rounded-md border border-white/10 bg-black/20 text-xs">
+      <div className="overflow-hidden rounded-md border border-white/10 bg-wash-2 text-xs">
         <div className="max-h-40 overflow-y-auto">
           {filteredFolders.length === 0 ? (
-            <div className="px-3 py-2 text-gray-500">No folders match your search</div>
+            <div className="px-3 py-2 text-ink-muted">No folders match your search</div>
           ) : (
             filteredFolders.slice(0, 30).map((folder) => {
               const optionValue = folder.id ?? "root";
@@ -487,8 +487,8 @@ function FolderPathPicker({
                   onClick={() => onChange(optionValue)}
                   className={`flex w-full items-center gap-2 px-3 py-2 text-left transition-colors ${
                     selected
-                      ? "bg-gold-primary/10 text-gold-primary"
-                      : "hover:bg-white/10"
+                      ? "bg-gold-primary/10 text-ink-brand"
+                      : "hover:bg-wash-1"
                   }`}
                 >
                   <Folder className="h-3.5 w-3.5 shrink-0" />

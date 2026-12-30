@@ -85,8 +85,8 @@ export default function FlashcardsSettingsDialog() {
   return (
     <div className="space-y-6">
       <div className="flex items-start gap-3">
-        <Layers className="mt-0.5 h-5 w-5 shrink-0 text-gold-primary" />
-        <p className="text-sm text-gray-600 dark:text-gray-400">
+        <Layers className="mt-0.5 h-5 w-5 shrink-0 text-ink-brand" />
+        <p className="text-sm text-ink-muted">
           Set defaults for quick card creation and review flow.
         </p>
       </div>
@@ -97,7 +97,7 @@ export default function FlashcardsSettingsDialog() {
           <input
             value={defaultFrontLabel}
             onChange={(event) => setDefaultFrontLabel(event.target.value)}
-            className="w-full rounded-md border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/5 px-3 py-2 text-gray-900 dark:text-white outline-none focus:border-gold-primary"
+            className="w-full rounded-md border border-black/10 dark:border-white/10 bg-wash-1 px-3 py-2 text-ink outline-none focus:border-gold-primary"
           />
         </label>
         <label className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
@@ -105,7 +105,7 @@ export default function FlashcardsSettingsDialog() {
           <input
             value={defaultBackLabel}
             onChange={(event) => setDefaultBackLabel(event.target.value)}
-            className="w-full rounded-md border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/5 px-3 py-2 text-gray-900 dark:text-white outline-none focus:border-gold-primary"
+            className="w-full rounded-md border border-black/10 dark:border-white/10 bg-wash-1 px-3 py-2 text-ink outline-none focus:border-gold-primary"
           />
         </label>
       </div>
@@ -118,7 +118,7 @@ export default function FlashcardsSettingsDialog() {
             onChange={(event) =>
               setPlayOrder(event.target.value as FlashcardSettingsReviewMode)
             }
-            className="w-full rounded-md border border-black/15 dark:border-white/20 bg-white dark:bg-gray-900/95 px-3 py-2 text-gray-900 dark:text-gray-100 shadow-sm outline-none transition-colors hover:bg-black/[0.05] dark:hover:bg-white/10 focus:border-gold-primary focus:bg-gray-50 dark:focus:bg-gray-900"
+            className="w-full rounded-md border border-black/15 dark:border-white/20 bg-white dark:bg-gray-900/95 px-3 py-2 text-ink shadow-sm outline-none transition-colors hover:bg-wash-1 focus:border-gold-primary focus:bg-wash-1 dark:focus:bg-gray-900"
           >
             {PLAY_ORDER_MODES.map((mode) => (
               <option key={mode.value} value={mode.value}>
@@ -134,11 +134,11 @@ export default function FlashcardsSettingsDialog() {
             value={defaultDeckPath}
             onChange={(event) => setDefaultDeckPath(event.target.value)}
             placeholder="e.g. latin/grammar"
-            className="w-full rounded-md border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/5 px-3 py-2 text-gray-900 dark:text-white outline-none focus:border-gold-primary"
+            className="w-full rounded-md border border-black/10 dark:border-white/10 bg-wash-1 px-3 py-2 text-ink outline-none focus:border-gold-primary"
           />
-          <span className="block text-xs text-gray-500 dark:text-gray-400">
+          <span className="block text-xs text-ink-muted">
             Pre-fills the skill path when adding a card.{" "}
-            <code className="rounded bg-black/[0.05] dark:bg-white/10 px-1">
+            <code className="rounded bg-wash-1 px-1">
               skill/subskill
             </code>{" "}
             format.

@@ -128,17 +128,17 @@ export default function AIFeatureRoutingPage({ embedded }: AIFeatureRoutingPageP
     <div className={embedded ? "space-y-6" : "max-w-4xl mx-auto p-6 space-y-6"}>
       <header>
         {embedded ? (
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Feature Routing</h2>
+          <h2 className="text-lg font-semibold text-ink">Feature Routing</h2>
         ) : (
-          <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">Feature Routing</h1>
+          <h1 className="text-2xl font-semibold text-ink">Feature Routing</h1>
         )}
-        <p className="mt-1 text-sm text-gray-400">
+        <p className="mt-1 text-sm text-ink-muted">
           Pick which connection + model serves each AI-powered feature. Add backups so the call falls through if the primary rate-limits or errors.
         </p>
       </header>
 
       {loading ? (
-        <div className="text-sm text-gray-500">Loading…</div>
+        <div className="text-sm text-ink-muted">Loading…</div>
       ) : connections.length === 0 ? (
         <div
           className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-4 text-sm text-amber-700 dark:text-amber-300"
@@ -179,7 +179,7 @@ export default function AIFeatureRoutingPage({ embedded }: AIFeatureRoutingPageP
                           <legend className="px-1 text-xs font-medium text-gray-700 dark:text-gray-300">
                             Follow-up steering
                           </legend>
-                          <p className="text-[11px] leading-snug text-gray-500">
+                          <p className="text-[11px] leading-snug text-ink-muted">
                             Free-form guidance appended to the generator&apos;s
                             prompt. Example: &ldquo;Focus on next experiments
                             and pitfalls to watch for.&rdquo;
@@ -192,10 +192,10 @@ export default function AIFeatureRoutingPage({ embedded }: AIFeatureRoutingPageP
                             rows={2}
                             maxLength={600}
                             placeholder="What should the follow-up suggestions focus on?"
-                            className="mt-1.5 w-full resize-y rounded-md border border-black/10 bg-black/[0.04] px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400/40 focus:outline-none dark:border-white/10 dark:bg-black/20 dark:text-white dark:placeholder:text-gray-500"
+                            className="mt-1.5 w-full resize-y rounded-md border border-black/10 bg-wash-1 px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-blue-400/40 focus:outline-none dark:border-white/10"
                           />
                           <div className="mt-1 flex items-center justify-between gap-3">
-                            <span className="text-[11px] text-gray-500">
+                            <span className="text-[11px] text-ink-muted">
                               {followUpsPrompt.length}/600 characters
                             </span>
                             {followUpsPromptDirty && (
@@ -299,20 +299,20 @@ function FeatureRow({
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="text-sm font-medium text-gray-900 dark:text-white">{feature.label}</h3>
-            <code className="text-[10px] text-gray-500 font-mono">{feature.id}</code>
+            <h3 className="text-sm font-medium text-ink">{feature.label}</h3>
+            <code className="text-[10px] text-ink-muted font-mono">{feature.id}</code>
             {!compact &&
               feature.requiredCapabilities.map((cap) => (
                 <CapabilityChip key={cap} cap={cap} />
               ))}
           </div>
           {!compact && (
-            <p className="mt-1 text-xs text-gray-500">{feature.description}</p>
+            <p className="mt-1 text-xs text-ink-muted">{feature.description}</p>
           )}
           {!compact && feature.settingsHref && (
             <Link
               href={feature.settingsHref.href}
-              className="mt-1 inline-block text-xs text-gold-primary underline underline-offset-2 hover:text-gold-primary/80"
+              className="mt-1 inline-block text-xs text-ink-brand underline underline-offset-2 hover:text-ink-brand"
             >
               {feature.settingsHref.label} →
             </Link>
@@ -321,7 +321,7 @@ function FeatureRow({
       </div>
 
       {local.length === 0 ? (
-        <div className="text-xs text-gray-500 italic">
+        <div className="text-xs text-ink-muted italic">
           Not configured — falls back to{" "}
           {feature.defaultSuggestion
             ? `${feature.defaultSuggestion.presetId} / ${feature.defaultSuggestion.modelId}`
@@ -335,13 +335,13 @@ function FeatureRow({
             const model = conn?.models.find((m) => m.id === entry.modelId);
             const label = conn && model ? `${conn.label} • ${model.name}` : "(connection or model missing)";
             return (
-              <li key={`${entry.connectionId}-${entry.modelId}-${i}`} className="flex items-center gap-2 rounded-lg border border-black/10 bg-black/[0.04] px-2.5 py-1.5 dark:border-white/10 dark:bg-black/20">
-                <span className="text-[10px] uppercase tracking-wider text-gray-500 w-14 shrink-0">
+              <li key={`${entry.connectionId}-${entry.modelId}-${i}`} className="flex items-center gap-2 rounded-lg border border-black/10 bg-wash-1 px-2.5 py-1.5 dark:border-white/10">
+                <span className="text-[10px] uppercase tracking-wider text-ink-muted w-14 shrink-0">
                   {i === 0 ? "Primary" : `Backup ${i}`}
                 </span>
                 <div className="flex items-center gap-2 min-w-0 flex-1">
-                  {conn && <ProviderIcon providerId={conn.presetId} className="h-3.5 w-3.5 text-gray-400" />}
-                  <span className="text-xs text-gray-900 dark:text-white truncate">{label}</span>
+                  {conn && <ProviderIcon providerId={conn.presetId} className="h-3.5 w-3.5 text-ink-muted" />}
+                  <span className="text-xs text-ink truncate">{label}</span>
                 </div>
                 <button
                   type="button"
@@ -351,7 +351,7 @@ function FeatureRow({
                     [next[i - 1], next[i]] = [next[i], next[i - 1]];
                     update(next);
                   }}
-                  className="text-gray-500 hover:text-gray-900 dark:hover:text-white disabled:opacity-30"
+                  className="text-ink-muted hover:text-ink disabled:opacity-30"
                 >
                   <ArrowUp className="h-3.5 w-3.5" />
                 </button>
@@ -363,14 +363,14 @@ function FeatureRow({
                     [next[i + 1], next[i]] = [next[i], next[i + 1]];
                     update(next);
                   }}
-                  className="text-gray-500 hover:text-gray-900 dark:hover:text-white disabled:opacity-30"
+                  className="text-ink-muted hover:text-ink disabled:opacity-30"
                 >
                   <ArrowDown className="h-3.5 w-3.5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => update(local.filter((_, j) => j !== i))}
-                  className="text-gray-500 hover:text-red-400"
+                  className="text-ink-muted hover:text-red-400"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -423,17 +423,17 @@ function PlaybookRolesGroup({
         className="flex w-full items-center justify-between gap-3 text-left"
       >
         <div className="min-w-0">
-          <h3 className="text-sm font-medium text-gray-900 dark:text-white">
+          <h3 className="text-sm font-medium text-ink">
             Charter model roles
           </h3>
-          <p className="mt-1 text-xs text-gray-500">
+          <p className="mt-1 text-xs text-ink-muted">
             Per-phase model routing for charters (scout, analyst, writer,
             coder, reviewer, archivist). {configured}/{features.length}{" "}
             configured.
           </p>
         </div>
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-gray-400 transition-transform ${open ? "rotate-180" : ""}`}
+          className={`h-4 w-4 shrink-0 text-ink-muted transition-transform ${open ? "rotate-180" : ""}`}
         />
       </button>
       {open && (
@@ -470,7 +470,7 @@ function AddRouteRow({
 
   if (options.length === 0) {
     return (
-      <div className="text-[11px] text-gray-500 italic">
+      <div className="text-[11px] text-ink-muted italic">
         No compatible connection+model pairs. Add a connection with a model that satisfies the required capabilities.
       </div>
     );
@@ -481,7 +481,7 @@ function AddRouteRow({
       <select
         value={selected}
         onChange={(e) => setSelected(e.target.value)}
-        className="flex-1 rounded-lg border border-black/10 bg-black/[0.04] px-2 py-1.5 text-xs text-gray-900 focus:border-black/30 focus:outline-none dark:border-white/10 dark:bg-black/30 dark:text-white dark:focus:border-white/30"
+        className="flex-1 rounded-lg border border-black/10 bg-wash-1 px-2 py-1.5 text-xs text-ink focus:border-black/30 focus:outline-none dark:border-white/10 dark:bg-black/30 dark:focus:border-white/30"
       >
         <option value="">Add a route…</option>
         {options.map((o) => (
@@ -511,16 +511,16 @@ function AddRouteRow({
 function CapabilityChip({ cap }: { cap: CapabilityFlag }) {
   const map: Record<CapabilityFlag, string> = {
     text: "bg-gray-500/15 text-gray-700 dark:text-gray-300 border-gray-500/30",
-    streaming: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30",
-    tools: "bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30",
+    streaming: "bg-blue-500/15 text-ink-accent border-blue-500/30",
+    tools: "bg-purple-500/15 text-ink-accent border-purple-500/30",
     vision: "bg-pink-500/15 text-pink-700 dark:text-pink-300 border-pink-500/30",
     image: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30",
-    speech: "bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/30",
+    speech: "bg-teal-500/15 text-ink-accent border-teal-500/30",
     "audio-input": "bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/30",
-    transcription: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30",
-    reasoning: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30",
-    "low-cost": "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
-    embedding: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/30",
+    transcription: "bg-sky-500/15 text-ink-accent border-sky-500/30",
+    reasoning: "bg-indigo-500/15 text-ink-accent border-indigo-500/30",
+    "low-cost": "bg-emerald-500/15 text-ink-accent border-emerald-500/30",
+    embedding: "bg-cyan-500/15 text-ink-accent border-cyan-500/30",
   };
   return (
     <span className={`rounded-full border px-1.5 py-0.5 text-[9px] uppercase tracking-wider ${map[cap]}`}>

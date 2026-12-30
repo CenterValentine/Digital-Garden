@@ -62,9 +62,10 @@ export function RadioCardGroup<T extends string>({
           <Label
             key={option.value}
             htmlFor={itemId}
+            data-disabled={option.disabled ? "" : undefined}
             className={cn(
               "flex cursor-pointer items-start gap-3 rounded-lg border p-3 font-normal transition-colors",
-              "border-black/10 hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5",
+              "border-black/10 hover:bg-wash-1 dark:border-white/10",
               isSelected && "border-primary/50 bg-primary-fill/5 dark:bg-primary-fill/10",
               option.disabled && "cursor-not-allowed opacity-50"
             )}

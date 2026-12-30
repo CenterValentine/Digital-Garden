@@ -189,7 +189,7 @@ export function SettingsSidebar() {
         onClick={handleBack}
         title="Back to where you were"
         aria-label="Back"
-        className="mb-2 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-black/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-white/10"
+        className="mb-2 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-wash-1 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ArrowLeft size={16} />
         <span>Back</span>
@@ -204,7 +204,7 @@ export function SettingsSidebar() {
       <div className="space-y-5">
         {groups.map((group) => (
           <div key={group.label}>
-            <div className="px-3 pb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">
+            <div className="px-3 pb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               {group.label}
             </div>
             <div className="space-y-0.5">
@@ -220,7 +220,7 @@ export function SettingsSidebar() {
                       "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
                       isActive
                         ? "font-medium text-primary"
-                        : "text-muted-foreground hover:bg-black/5 hover:text-foreground dark:hover:bg-white/10",
+                        : "text-muted-foreground hover:bg-wash-1 hover:text-foreground",
                       item.dimmed && !isActive && "opacity-60"
                     )}
                     style={
@@ -235,7 +235,7 @@ export function SettingsSidebar() {
                     <span className="flex-shrink-0">{item.icon}</span>
                     <span className="min-w-0 flex-1 truncate">{item.label}</span>
                     {item.badge && (
-                      <span className="rounded-full bg-primary-fill/20 px-2 py-0.5 text-xs text-primary">
+                      <span className="rounded-full bg-primary-fill/20 px-2 py-0.5 text-xs text-ink">
                         {item.badge}
                       </span>
                     )}
