@@ -62,7 +62,7 @@ export function WorkflowErrorHandlingSection() {
     >
       {/* n8n Flows */}
       <div className="space-y-3 rounded-lg border border-black/10 p-4 dark:border-white/10">
-        <span className="inline-block rounded-full bg-[#ea4b71]/10 px-2 py-0.5 text-xs font-medium text-[#ea4b71]">
+        <span className="inline-block rounded-full bg-[#ea4b71]/10 px-2 py-0.5 text-xs font-medium text-[#b3153f] dark:text-[#ffbccb]">
           n8n Flows
         </span>
         <p className="text-sm text-muted-foreground">
@@ -74,7 +74,7 @@ export function WorkflowErrorHandlingSection() {
           <p className="text-sm text-muted-foreground">Loading…</p>
         ) : handler.configured ? (
           <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-green-600 dark:text-green-400">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-accent">
               <ShieldCheck className="h-3.5 w-3.5" /> Active
             </span>
             {handler.editorUrl && (
@@ -82,7 +82,7 @@ export function WorkflowErrorHandlingSection() {
                 href={handler.editorUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-md border border-black/10 px-3 py-1.5 text-xs font-medium transition-colors hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/10"
+                className="inline-flex items-center gap-1.5 rounded-md border border-black/10 px-3 py-1.5 text-xs font-medium transition-colors hover:bg-wash-1 dark:border-white/10"
               >
                 <ExternalLink className="h-3.5 w-3.5" /> Edit in n8n
               </a>

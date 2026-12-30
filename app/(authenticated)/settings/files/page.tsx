@@ -208,7 +208,7 @@ export default function FilesSettingsPage() {
                 ? "Full editing with auto-save, synced to your Google Drive."
                 : "View-only mode. Sign in with Google for editing.",
               badge: hasGoogleAuth ? (
-                <span className="rounded bg-green-500/20 px-1.5 py-0.5 text-xs text-green-700 dark:text-green-400">
+                <span className="rounded bg-green-500/20 px-1.5 py-0.5 text-xs text-ink-accent">
                   Recommended
                 </span>
               ) : undefined,
@@ -243,7 +243,7 @@ export default function FilesSettingsPage() {
               />
             </SettingRow>
             {onlyofficeServerUrl ? (
-              <p className="flex items-center gap-1 text-xs text-green-700 dark:text-green-400">
+              <p className="flex items-center gap-1 text-xs text-ink-accent">
                 <Check className="h-3 w-3" />
                 Connected: {onlyofficeServerUrl}
               </p>
@@ -395,14 +395,14 @@ export default function FilesSettingsPage() {
                     {external.allowlistedHosts.map((host) => (
                       <li
                         key={host}
-                        className="flex items-center justify-between rounded-lg border border-black/10 bg-black/[0.02] p-2 dark:border-white/10 dark:bg-white/5"
+                        className="flex items-center justify-between rounded-lg border border-black/10 bg-wash-1 p-2 dark:border-white/10"
                       >
                         <span className="text-sm">{host}</span>
                         <Button
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
+                          className="text-destructive hover:text-red-700 dark:hover:text-red-300"
                           onClick={() =>
                             updateExternal({
                               allowlistedHosts: external.allowlistedHosts.filter(

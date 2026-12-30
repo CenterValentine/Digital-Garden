@@ -34,8 +34,8 @@ function ExtensionCard({ manifest }: { manifest: ExtensionManifest }) {
           className={cn(
             "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border",
             isEnabled
-              ? "border-black/10 bg-black/[0.03] text-foreground dark:border-white/10 dark:bg-white/[0.03]"
-              : "border-black/10 bg-black/[0.02] text-muted-foreground dark:border-white/10 dark:bg-white/[0.02]"
+              ? "border-black/10 bg-wash-1 text-foreground dark:border-white/10"
+              : "border-black/10 bg-wash-1 text-muted-foreground dark:border-white/10"
           )}
         >
           {renderExtensionIcon(manifest.iconName, "h-5 w-5")}

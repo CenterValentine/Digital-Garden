@@ -161,7 +161,7 @@ export default function McpSettingsPage() {
     <SettingsPage title="MCP" description="Let Claude Code, Codex, Gemini and other agents work in this garden through the Model Context Protocol.">
       <SettingSection title="Server" description="Streamable HTTP. Agents you run take a bearer token from below; hosted apps that only speak OAuth (claude.ai, ChatGPT) add this URL as a connector and you approve them here — the token they receive appears in the list below, tagged oauth.">
         <div className="flex items-center gap-2">
-          <code className="min-w-0 flex-1 truncate rounded-md bg-black/5 px-3 py-2 font-mono text-xs dark:bg-white/10">{serverUrl}</code>
+          <code className="min-w-0 flex-1 truncate rounded-md bg-wash-1 px-3 py-2 font-mono text-xs">{serverUrl}</code>
           <Button type="button" size="sm" variant="outline" onClick={() => copy("url", serverUrl)}>
             {copied === "url" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
             <span className="ml-1.5">Copy</span>
@@ -176,7 +176,7 @@ export default function McpSettingsPage() {
                   {copied === s.key ? "Copied" : "Copy"}
                 </button>
               </div>
-              <pre className="overflow-x-auto rounded-md bg-black/5 px-3 py-2 font-mono text-[11px] leading-snug dark:bg-white/10">{s.text}</pre>
+              <pre className="overflow-x-auto rounded-md bg-wash-1 px-3 py-2 font-mono text-[11px] leading-snug">{s.text}</pre>
             </div>
           ))}
           <p className="text-xs text-muted-foreground">Snippets use the token you just created while it is shown; afterwards paste your own.</p>
@@ -191,7 +191,7 @@ export default function McpSettingsPage() {
               <div className="min-w-0 flex-1 space-y-2">
                 <p className="text-sm font-medium">Copy this token now — it won&apos;t be shown again.</p>
                 <div className="flex items-center gap-2">
-                  <code className="min-w-0 flex-1 truncate rounded-md bg-black/5 px-3 py-2 font-mono text-xs dark:bg-white/10">{freshToken}</code>
+                  <code className="min-w-0 flex-1 truncate rounded-md bg-wash-1 px-3 py-2 font-mono text-xs">{freshToken}</code>
                   <Button type="button" size="sm" variant="outline" onClick={() => copy("token", freshToken)}>
                     {copied === "token" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                     <span className="ml-1.5">{copied === "token" ? "Copied" : "Copy"}</span>
@@ -231,7 +231,7 @@ export default function McpSettingsPage() {
           {tokens === null ? (
             <p className="text-sm text-muted-foreground">Loading tokens…</p>
           ) : loadError ? (
-            <p className="text-sm text-red-600 dark:text-red-400">{loadError}</p>
+            <p className="text-sm text-destructive">{loadError}</p>
           ) : tokens.length === 0 ? (
             <p className="text-sm text-muted-foreground">No tokens yet.</p>
           ) : (
@@ -242,9 +242,9 @@ export default function McpSettingsPage() {
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className={revoked ? "text-sm font-medium text-muted-foreground line-through" : "text-sm font-medium"}>{token.name}</span>
-                      <code className="rounded bg-black/5 px-1.5 py-0.5 font-mono text-xs text-muted-foreground dark:bg-white/10">{token.tokenPrefix}…</code>
-                      {revoked && <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-xs text-red-600 dark:text-red-400">Revoked</span>}
-                      {token.issuedVia !== "pat" && <span className="rounded-full bg-blue-500/15 px-2 py-0.5 text-xs text-blue-600 dark:text-blue-400">{token.issuedVia}</span>}
+                      <code className="rounded bg-wash-1 px-1.5 py-0.5 font-mono text-xs text-muted-foreground">{token.tokenPrefix}…</code>
+                      {revoked && <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-xs text-destructive">Revoked</span>}
+                      {token.issuedVia !== "pat" && <span className="rounded-full bg-blue-500/15 px-2 py-0.5 text-xs text-ink-accent">{token.issuedVia}</span>}
                     </div>
                     <p className="text-xs text-muted-foreground">
                       {describePermissions(token.capabilities)} · reach: {token.rootIds.length === 0 ? "whole garden" : token.rootIds.map(titleOf).join(", ")}{token.allChats ? " · all chats" : ""}
@@ -257,7 +257,7 @@ export default function McpSettingsPage() {
                       <span className="ml-1.5">Remove</span>
                     </Button>
                   ) : (
-                    <Button type="button" size="sm" variant="ghost" className="text-red-600 hover:text-red-700 dark:text-red-400" onClick={() => handleRevoke(token.id)} disabled={revokingId === token.id}>
+                    <Button type="button" size="sm" variant="ghost" className="text-destructive hover:text-red-700" onClick={() => handleRevoke(token.id)} disabled={revokingId === token.id}>
                       {revokingId === token.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
                       <span className="ml-1.5">Revoke</span>
                     </Button>

@@ -33,7 +33,7 @@ export function SettingsPage({
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             {icon && (
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-black/10 bg-black/[0.03] text-muted-foreground dark:border-white/10 dark:bg-white/[0.03]">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-black/10 bg-wash-1 text-muted-foreground dark:border-white/10">
                 {icon}
               </span>
             )}

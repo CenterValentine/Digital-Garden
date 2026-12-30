@@ -457,7 +457,7 @@ export default function AISettingsPage() {
               value={group.label}
               className="mt-3 space-y-2"
             >
-              <p className="text-[11px] text-gray-400 dark:text-gray-500">
+              <p className="text-[11px] text-ink-muted">
                 {group.description}
               </p>
               {group.ids.map((toolId) => (
@@ -540,19 +540,19 @@ function ToolConfigRow({
     <div
       className={
         enabled
-          ? "rounded-lg border border-black/10 bg-black/[0.02] px-3 py-2 transition-colors dark:border-white/10 dark:bg-white/[0.02]"
-          : "rounded-lg border border-black/5 bg-black/[0.04] px-3 py-2 transition-colors dark:border-white/5 dark:bg-black/10"
+          ? "rounded-lg border border-black/10 bg-wash-1 px-3 py-2 transition-colors dark:border-white/10"
+          : "rounded-lg border border-black/5 bg-wash-1 px-3 py-2 transition-colors dark:border-white/5"
       }
     >
       <div className="flex items-center gap-3">
         <label htmlFor={switchId} className="min-w-0 flex-1 cursor-pointer">
           <span className="flex items-center gap-2">
             <span className="text-sm font-medium">{meta.name}</span>
-            <code className="rounded bg-black/10 px-1 py-px text-[10px] text-muted-foreground dark:bg-black/20">
+            <code className="rounded bg-wash-1 px-1 py-px text-[10px] text-muted-foreground">
               {toolId}
             </code>
             {callsAi && (
-              <span className="rounded bg-amber-500/20 px-1.5 py-px text-[10px] font-medium uppercase tracking-wide text-amber-700 dark:text-amber-300">
+              <span className="rounded bg-amber-500/20 px-1.5 py-px text-[10px] font-medium uppercase tracking-wide text-amber-800 dark:text-amber-300">
                 Calls AI
               </span>
             )}

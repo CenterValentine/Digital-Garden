@@ -122,22 +122,22 @@ function TemplateDetails({
     });
   };
 
-  if (error) return <p className="px-4 py-2 text-xs text-red-500">{error}</p>;
-  if (!record) return <p className="px-4 py-2 text-xs text-gray-500 dark:text-gray-400">Loading fields…</p>;
+  if (error) return <p className="px-4 py-2 text-xs text-destructive">{error}</p>;
+  if (!record) return <p className="px-4 py-2 text-xs text-ink-muted">Loading fields…</p>;
 
   const rows = flattenRecord(record);
   return (
     <div className="border-t border-black/[0.04] dark:border-white/5 px-4 py-2 space-y-1.5">
-      <p className="text-[11px] text-gray-500 dark:text-gray-400">
+      <p className="text-[11px] text-ink-muted">
         Notes are read by the AI next to each field — what it should hold, how long. Saved on blur.
       </p>
       {rows.map((row) => (
         <div key={row.path} className="flex items-start gap-2 text-xs" style={{ paddingLeft: row.depth * 14 }}>
           <div className="w-44 shrink-0 pt-1 font-mono text-[11px] text-gray-700 dark:text-gray-300 truncate" title={row.path}>
             {row.path.split(".").pop()}
-            {row.list && <span className="ml-1 text-gray-500">[] {row.list}</span>}
-            {!row.required && <span className="ml-1 text-gray-500">optional</span>}
-            {row.rich && <span className="ml-1 text-gray-500">link</span>}
+            {row.list && <span className="ml-1 text-ink-muted">[] {row.list}</span>}
+            {!row.required && <span className="ml-1 text-ink-muted">optional</span>}
+            {row.rich && <span className="ml-1 text-ink-muted">link</span>}
           </div>
           {!row.list && (
             <>
@@ -147,7 +147,7 @@ function TemplateDetails({
                 value={notes[row.path]?.description ?? ""}
                 onChange={(e) => updateNote(row.path, { description: e.target.value })}
                 onBlur={() => saveNotes(notes)}
-                className="flex-1 px-2 py-1 bg-black/[0.03] dark:bg-white/[0.04] border border-black/10 dark:border-white/10 rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="flex-1 px-2 py-1 bg-wash-1 border border-black/10 dark:border-white/10 rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
               />
               <input
                 type="number"
@@ -158,7 +158,7 @@ function TemplateDetails({
                   updateNote(row.path, { maxLength: e.target.value ? Number(e.target.value) : undefined })
                 }
                 onBlur={() => saveNotes(notes)}
-                className="w-24 px-2 py-1 bg-black/[0.03] dark:bg-white/[0.04] border border-black/10 dark:border-white/10 rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="w-24 px-2 py-1 bg-wash-1 border border-black/10 dark:border-white/10 rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
               />
             </>
           )}
@@ -169,7 +169,7 @@ function TemplateDetails({
               value={notes[row.path]?.description ?? ""}
               onChange={(e) => updateNote(row.path, { description: e.target.value })}
               onBlur={() => saveNotes(notes)}
-              className="flex-1 px-2 py-1 bg-black/[0.03] dark:bg-white/[0.04] border border-black/10 dark:border-white/10 rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="flex-1 px-2 py-1 bg-wash-1 border border-black/10 dark:border-white/10 rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
             />
           )}
         </div>
@@ -181,7 +181,7 @@ function TemplateDetails({
         <button
           type="button"
           onClick={onUnmarked}
-          className="inline-flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400 hover:text-red-500"
+          className="inline-flex items-center gap-1 text-[11px] text-ink-muted hover:text-red-500"
         >
           <Trash2 className="h-3 w-3" /> Unmark template
         </button>
@@ -240,40 +240,40 @@ export function DocxTemplateManager() {
       style={{ background: glass0.background, backdropFilter: glass0.backdropFilter }}
     >
       <h3 className="text-lg font-semibold mb-1">Document Templates</h3>
-      <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+      <p className="text-sm text-ink-muted mb-4">
         Your own Word files with <code className="text-xs">{"{{ fields }}"}</code>, kept where they are. The AI fills them
         through <span className="font-mono text-xs">fill_docx_template</span>, preserving the layout. Mark one by
         right-clicking a .docx in the file tree.
       </p>
 
       {isLoading ? (
-        <div className="text-sm text-gray-500 dark:text-gray-400">Loading...</div>
+        <div className="text-sm text-ink-muted">Loading...</div>
       ) : unavailable ? (
-        <p className="text-sm text-gray-500 dark:text-gray-400 italic py-2">
+        <p className="text-sm text-ink-muted italic py-2">
           The document renderer is not configured on this deployment.
         </p>
       ) : templates.length === 0 ? (
-        <p className="text-sm text-gray-500 dark:text-gray-400 italic py-2">
+        <p className="text-sm text-ink-muted italic py-2">
           No document templates yet. Right-click a .docx in the file tree → Mark as Document Template.
         </p>
       ) : (
         <div className="space-y-2">
           {templates.map((tpl) => (
             <div key={tpl.contentId} className="border border-black/10 dark:border-white/10 rounded-lg overflow-hidden">
-              <div className="flex items-center gap-2 p-2 bg-black/[0.025] dark:bg-white/[0.03]">
+              <div className="flex items-center gap-2 p-2 bg-wash-1">
                 <button
                   type="button"
                   onClick={() => setExpanded(expanded === tpl.contentId ? null : tpl.contentId)}
-                  className="p-0.5 rounded hover:bg-black/[0.05] dark:hover:bg-white/10 text-gray-600 dark:text-gray-400"
+                  className="p-0.5 rounded hover:bg-wash-1 text-ink-muted"
                   aria-label={expanded === tpl.contentId ? "Collapse" : "Expand"}
                 >
                   {expanded === tpl.contentId ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
                 </button>
-                <FileText className="h-3.5 w-3.5 text-gray-500 dark:text-gray-400 shrink-0" />
+                <FileText className="h-3.5 w-3.5 text-ink-muted shrink-0" />
                 <span className="flex-1 text-sm font-medium truncate" title={tpl.fileName}>
                   {tpl.title}
                 </span>
-                <span className="text-xs text-gray-500 dark:text-gray-400">
+                <span className="text-xs text-ink-muted">
                   {tpl.fieldCount} field{tpl.fieldCount !== 1 ? "s" : ""} · {tpl.sectionCount} section
                   {tpl.sectionCount !== 1 ? "s" : ""}
                 </span>

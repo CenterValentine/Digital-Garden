@@ -132,18 +132,18 @@ export default function SpeedReaderSettingsDialog() {
   return (
     <div className="space-y-8">
       <div className="flex items-start gap-3">
-        <Zap className="mt-0.5 h-5 w-5 shrink-0 text-gold-primary" />
-        <p className="text-sm text-gray-600 dark:text-gray-400">
+        <Zap className="mt-0.5 h-5 w-5 shrink-0 text-ink-brand" />
+        <p className="text-sm text-ink-muted">
           RSVP-style one-word-at-a-time reader. Configure default speed, font,
           theme, and which research-backed polish features to apply.
         </p>
       </div>
 
       <section className="space-y-3">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+        <h3 className="text-sm font-semibold uppercase tracking-wider text-ink-muted">
           Reading polish
         </h3>
-        <p className="text-sm text-gray-600 dark:text-gray-400">
+        <p className="text-sm text-ink-muted">
           Toggle each enhancement to calibrate the reader to your preference.
           You can override these per-session from the reader dialog too.
         </p>
@@ -151,7 +151,7 @@ export default function SpeedReaderSettingsDialog() {
           {POLISH_OPTIONS.map((opt) => (
             <label
               key={opt.key}
-              className="flex items-start gap-3 rounded-md border border-black/10 bg-black/[0.02] p-3 transition-colors hover:bg-black/[0.04] dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+              className="flex items-start gap-3 rounded-md border border-black/10 bg-wash-1 p-3 transition-colors hover:bg-wash-1 dark:border-white/10"
             >
               <input
                 type="checkbox"
@@ -160,17 +160,17 @@ export default function SpeedReaderSettingsDialog() {
                 className="mt-1 h-4 w-4 accent-current"
               />
               <div>
-                <div className="text-sm font-medium text-gray-900 dark:text-white">
+                <div className="text-sm font-medium text-ink">
                   {opt.label}
                 </div>
-                <div className="text-xs text-gray-600 dark:text-gray-400">
+                <div className="text-xs text-ink-muted">
                   {opt.description}
                 </div>
               </div>
             </label>
           ))}
           {/* PDF compat lives at top-level store state, not in polish, but groups here visually */}
-          <label className="flex items-start gap-3 rounded-md border border-black/10 bg-black/[0.02] p-3 transition-colors hover:bg-black/[0.04] dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10">
+          <label className="flex items-start gap-3 rounded-md border border-black/10 bg-wash-1 p-3 transition-colors hover:bg-wash-1 dark:border-white/10">
             <input
               type="checkbox"
               checked={pdfCompatMode}
@@ -178,10 +178,10 @@ export default function SpeedReaderSettingsDialog() {
               className="mt-1 h-4 w-4 accent-current"
             />
             <div>
-              <div className="text-sm font-medium text-gray-900 dark:text-white">
+              <div className="text-sm font-medium text-ink">
                 PDF compat mode
               </div>
-              <div className="text-xs text-gray-600 dark:text-gray-400">
+              <div className="text-xs text-ink-muted">
                 Post-process PDF-extracted text to collapse space-fragmented characters
                 {' ("w o r d" → "word")'}, remove soft hyphens at line breaks, and normalize
                 whitespace runs. Enabling this mid-session will re-parse the text and reset
@@ -193,7 +193,7 @@ export default function SpeedReaderSettingsDialog() {
       </section>
 
       <section className="space-y-3">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+        <h3 className="text-sm font-semibold uppercase tracking-wider text-ink-muted">
           Default WPM
         </h3>
         <div className="flex items-center gap-3">
@@ -206,11 +206,11 @@ export default function SpeedReaderSettingsDialog() {
             onChange={(e) => setWpm(Number(e.target.value))}
             className="flex-1"
           />
-          <div className="min-w-[5rem] text-right text-sm tabular-nums text-gray-900 dark:text-white">
+          <div className="min-w-[5rem] text-right text-sm tabular-nums text-ink">
             {wpm} WPM
           </div>
         </div>
-        <p className="text-xs text-gray-500 dark:text-gray-400">
+        <p className="text-xs text-ink-muted">
           Normal adult prose averages ~250 WPM. Start near 300 and adjust up by
           25–50 each session as comprehension stays high.
         </p>
@@ -218,7 +218,7 @@ export default function SpeedReaderSettingsDialog() {
 
       <section className="grid gap-4 md:grid-cols-2">
         <div className="space-y-2 md:col-span-2">
-          <p className="text-sm font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+          <p className="text-sm font-semibold uppercase tracking-wider text-ink-muted">
             Font
           </p>
           <div className="grid grid-cols-2 gap-2">
@@ -233,16 +233,16 @@ export default function SpeedReaderSettingsDialog() {
                     "flex flex-col gap-1 rounded-md border p-3 text-left transition-colors",
                     selected
                       ? "border-gold-primary bg-gold-primary/10 dark:bg-gold-primary/15"
-                      : "border-black/10 bg-black/[0.02] hover:bg-black/[0.04] dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10",
+                      : "border-black/10 bg-wash-1 hover:bg-wash-1 dark:border-white/10",
                   ].join(" ")}
                 >
                   <span
-                    className="text-base leading-snug text-gray-900 dark:text-white"
+                    className="text-base leading-snug text-ink"
                     style={{ fontFamily: FONT_STACKS[opt.value] }}
                   >
                     {FONT_LABELS[opt.value]}
                   </span>
-                  <span className="text-xs text-gray-500 dark:text-gray-400">
+                  <span className="text-xs text-ink-muted">
                     {opt.description}
                   </span>
                 </button>
@@ -256,7 +256,7 @@ export default function SpeedReaderSettingsDialog() {
           <select
             value={themePref}
             onChange={(e) => setTheme(e.target.value as SpeedReaderTheme)}
-            className="w-full rounded-md border border-black/15 bg-white px-3 py-2 text-gray-900 outline-none focus:border-gold-primary dark:border-white/20 dark:bg-gray-900/95 dark:text-gray-100"
+            className="w-full rounded-md border border-black/15 bg-white px-3 py-2 text-ink outline-none focus:border-gold-primary dark:border-white/20 dark:bg-gray-900/95"
           >
             {THEME_OPTIONS.map((t) => (
               <option key={t.value} value={t.value}>
@@ -321,7 +321,7 @@ export default function SpeedReaderSettingsDialog() {
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-ink-muted">
             Reading metrics
           </h3>
           <button
@@ -335,7 +335,7 @@ export default function SpeedReaderSettingsDialog() {
                 resetMetrics();
               }
             }}
-            className="text-xs text-red-500 underline-offset-2 hover:underline"
+            className="text-xs text-destructive underline-offset-2 hover:underline"
           >
             Reset
           </button>
@@ -353,7 +353,7 @@ export default function SpeedReaderSettingsDialog() {
             hint="vs. 250 WPM"
           />
         </div>
-        <p className="text-xs text-gray-500 dark:text-gray-400">
+        <p className="text-xs text-ink-muted">
           Metrics are stored locally in your browser only — no server records.
         </p>
       </section>
@@ -371,15 +371,15 @@ function Metric({
   hint?: string;
 }) {
   return (
-    <div className="rounded-md border border-black/10 bg-black/[0.02] p-3 dark:border-white/10 dark:bg-white/5">
-      <div className="text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400">
+    <div className="rounded-md border border-black/10 bg-wash-1 p-3 dark:border-white/10">
+      <div className="text-xs uppercase tracking-wider text-ink-muted">
         {label}
       </div>
-      <div className="mt-1 text-xl font-semibold tabular-nums text-gray-900 dark:text-white">
+      <div className="mt-1 text-xl font-semibold tabular-nums text-ink">
         {value}
       </div>
       {hint && (
-        <div className="text-[10px] uppercase tracking-wider text-gray-500/60 dark:text-gray-400/60">
+        <div className="text-[10px] uppercase tracking-wider text-ink-muted">
           {hint}
         </div>
       )}

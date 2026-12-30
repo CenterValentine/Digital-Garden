@@ -77,22 +77,22 @@ export function ConnectionUsageCard({
   }, [report, loading, load]);
 
   return (
-    <div className="mt-2 rounded-lg border border-black/10 dark:border-white/10 bg-black/10">
+    <div className="mt-2 rounded-lg border border-black/10 dark:border-white/10 bg-wash-1">
       <button
         type="button"
         onClick={handleToggle}
         aria-expanded={open}
-        className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-gray-300 hover:bg-black/5 dark:hover:bg-white/5 transition-colors rounded-lg"
+        className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-ink-muted hover:bg-wash-1 transition-colors rounded-lg"
       >
         {open ? (
-          <ChevronDown className="h-3 w-3 text-gray-500 shrink-0" />
+          <ChevronDown className="h-3 w-3 text-ink-muted shrink-0" />
         ) : (
-          <ChevronRight className="h-3 w-3 text-gray-500 shrink-0" />
+          <ChevronRight className="h-3 w-3 text-ink-muted shrink-0" />
         )}
         <Gauge className="h-3 w-3 text-amber-300/80 shrink-0" />
         <span className="font-medium">Usage</span>
         {report && (
-          <span className="text-gray-500 ml-1.5">
+          <span className="text-ink-muted ml-1.5">
             ·{" "}
             {report.totals.cost
               ? formatMoney(report.totals.cost.amount)
@@ -100,7 +100,7 @@ export function ConnectionUsageCard({
           </span>
         )}
         {report && (
-          <span className="ml-auto text-[10px] uppercase tracking-wide text-gray-500">
+          <span className="ml-auto text-[10px] uppercase tracking-wide text-ink-muted">
             {sourceLabel(report.source)}
           </span>
         )}
@@ -109,14 +109,14 @@ export function ConnectionUsageCard({
       {open && (
         <div className="border-t border-black/5 dark:border-white/5 px-3 py-3 space-y-3">
           {loading && (
-            <div className="flex items-center gap-2 text-xs text-gray-400">
+            <div className="flex items-center gap-2 text-xs text-ink-muted">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
               Loading usage…
             </div>
           )}
 
           {error && (
-            <div className="flex items-start gap-2 rounded-md border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+            <div className="flex items-start gap-2 rounded-md border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs text-destructive">
               <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
               <div className="flex-1 min-w-0 break-words">{error}</div>
             </div>
@@ -127,23 +127,23 @@ export function ConnectionUsageCard({
               {/* Totals + refresh */}
               <div className="flex items-start justify-between gap-2">
                 <div className="space-y-0.5">
-                  <div className="text-[11px] uppercase tracking-wide text-gray-500">
+                  <div className="text-[11px] uppercase tracking-wide text-ink-muted">
                     {periodLabel(report.period)}
                   </div>
-                  <div className="text-sm text-gray-900 dark:text-white">
+                  <div className="text-sm text-ink">
                     {report.totals.cost ? (
                       <span className="font-semibold">
                         {formatMoney(report.totals.cost.amount)}
                       </span>
                     ) : (
-                      <span className="text-gray-400">no cost data</span>
+                      <span className="text-ink-muted">no cost data</span>
                     )}
-                    <span className="text-gray-500 ml-2">
+                    <span className="text-ink-muted ml-2">
                       · {report.totals.requests} turn
                       {report.totals.requests === 1 ? "" : "s"}
                     </span>
                     {report.totals.tokens?.total !== undefined && (
-                      <span className="text-gray-500 ml-2">
+                      <span className="text-ink-muted ml-2">
                         · {formatTokens(report.totals.tokens.total)} tokens
                       </span>
                     )}
@@ -168,21 +168,21 @@ export function ConnectionUsageCard({
               {/* Per-underlying-provider for gateways */}
               {report.byUnderlyingProvider && report.byUnderlyingProvider.length > 0 && (
                 <div className="space-y-1">
-                  <div className="text-[10px] uppercase tracking-wide text-gray-500">
+                  <div className="text-[10px] uppercase tracking-wide text-ink-muted">
                     By underlying provider
                   </div>
                   <div className="space-y-0.5">
                     {report.byUnderlyingProvider.map((p) => (
                       <div
                         key={p.providerId}
-                        className="flex items-center gap-2 text-xs px-2 py-1 rounded-md bg-black/[0.02] dark:bg-white/[0.02]"
+                        className="flex items-center gap-2 text-xs px-2 py-1 rounded-md bg-wash-1"
                       >
                         <ProviderIcon
                           providerId={p.providerId}
                           className="h-3 w-3 shrink-0"
                         />
                         <span className="flex-1 capitalize">{p.providerId}</span>
-                        <span className="text-gray-500">
+                        <span className="text-ink-muted">
                           {p.requests} turn{p.requests === 1 ? "" : "s"}
                         </span>
                         {p.cost && (
@@ -199,23 +199,23 @@ export function ConnectionUsageCard({
               {/* Per-model breakdown */}
               {report.byModel.length > 0 && (
                 <div className="space-y-1">
-                  <div className="text-[10px] uppercase tracking-wide text-gray-500">
+                  <div className="text-[10px] uppercase tracking-wide text-ink-muted">
                     By model
                   </div>
                   <div className="space-y-0.5 max-h-48 overflow-y-auto pr-1">
                     {report.byModel.map((m) => (
                       <div
                         key={m.modelId}
-                        className="flex items-center gap-2 text-xs px-2 py-1 rounded-md hover:bg-black/[0.04] dark:hover:bg-white/[0.04]"
+                        className="flex items-center gap-2 text-xs px-2 py-1 rounded-md hover:bg-wash-1"
                       >
                         <code className="text-amber-800 dark:text-amber-200/90 font-mono truncate flex-1">
                           {m.modelId}
                         </code>
-                        <span className="text-gray-500 shrink-0">
+                        <span className="text-ink-muted shrink-0">
                           {m.requests}
                         </span>
                         {m.tokens?.total !== undefined && (
-                          <span className="text-gray-500 shrink-0">
+                          <span className="text-ink-muted shrink-0">
                             · {formatTokens(m.tokens.total)} tok
                           </span>
                         )}
@@ -231,14 +231,14 @@ export function ConnectionUsageCard({
               )}
 
               {report.byModel.length === 0 && !error && (
-                <div className="text-xs text-gray-500 italic">
+                <div className="text-xs text-ink-muted italic">
                   No turns recorded in this period yet.
                 </div>
               )}
 
               {/* Adapter note */}
               {report.note && (
-                <div className="text-[11px] text-gray-500 italic leading-relaxed">
+                <div className="text-[11px] text-ink-muted italic leading-relaxed">
                   {report.note}
                 </div>
               )}
@@ -257,20 +257,20 @@ function BudgetBar({ budget }: { budget: NonNullable<UsageReport["budget"]> }) {
       : 0;
   const tone =
     pct >= 90
-      ? { bar: "bg-red-500", text: "text-red-300" }
+      ? { bar: "bg-red-500", text: "text-destructive" }
       : pct >= 70
         ? { bar: "bg-amber-500", text: "text-amber-300" }
-        : { bar: "bg-emerald-500", text: "text-emerald-300" };
+        : { bar: "bg-emerald-500", text: "text-ink-accent" };
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between text-[11px]">
-        <span className="text-gray-400">Budget</span>
+        <span className="text-ink-muted">Budget</span>
         <span className={tone.text}>
           {formatMoney(budget.used.amount)} / {formatMoney(budget.limit.amount)}{" "}
           ({Math.round(pct)}%)
         </span>
       </div>
-      <div className="h-1.5 rounded-full bg-black/5 dark:bg-white/5 overflow-hidden">
+      <div className="h-1.5 rounded-full bg-wash-1 overflow-hidden">
         <div
           className={`h-full ${tone.bar} transition-all duration-300`}
           style={{ width: `${pct}%` }}

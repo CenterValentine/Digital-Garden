@@ -854,14 +854,14 @@ export default function BrowserBookmarksSettingsPage() {
             className={`grid grid-cols-[minmax(0,1fr)_140px] items-center gap-3 rounded-lg px-2 py-2 text-sm ${
               isSelected
                 ? "bg-primary-fill/15 text-foreground ring-1 ring-primary/30"
-                : "hover:bg-black/5"
+                : "hover:bg-wash-1"
             }`}
           >
             <div className="flex min-w-0 items-start gap-2" style={{ marginLeft: depth * 16 }}>
               <button
                 type="button"
                 onClick={() => (hasChildren ? toggleBrowserFolder(node.id) : selectBrowserFolder(node))}
-                className="inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground hover:bg-black/5"
+                className="inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground hover:bg-wash-1"
                 aria-label={
                   hasChildren
                     ? isExpanded
@@ -908,9 +908,9 @@ export default function BrowserBookmarksSettingsPage() {
         className="space-y-4 rounded-xl border border-white/10 p-6"
         style={{ background: glass0.background, backdropFilter: glass0.backdropFilter }}
       >
-        <div className="flex items-start justify-between gap-4 rounded-xl border border-white/10 bg-black/5 px-4 py-3 transition-all duration-300">
+        <div className="flex items-start justify-between gap-4 rounded-xl border border-white/10 bg-wash-1 px-4 py-3 transition-all duration-300">
           <div className="flex items-start gap-3">
-            <div className="mt-0.5 rounded-lg border border-white/10 bg-black/10 p-2">
+            <div className="mt-0.5 rounded-lg border border-white/10 bg-wash-1 p-2">
               <Puzzle className="h-4 w-4 text-muted-foreground" />
             </div>
             <div>
@@ -937,11 +937,11 @@ export default function BrowserBookmarksSettingsPage() {
             </div>
           </div>
           {bridgeState.status === "installed" ? (
-            <div className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-300">
+            <div className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-ink-accent">
               Connected
             </div>
           ) : (
-            <div className="whitespace-nowrap rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs text-amber-300">
+            <div className="whitespace-nowrap rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs text-amber-800 dark:text-amber-300">
               Not Detected
             </div>
           )}
@@ -981,7 +981,7 @@ export default function BrowserBookmarksSettingsPage() {
         </div>
 
         {bridgeState.status === "installed" ? (
-          <div className="rounded-xl border border-white/10 bg-black/5 p-4">
+          <div className="rounded-xl border border-white/10 bg-wash-1 p-4">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <div className="font-medium">
@@ -995,11 +995,11 @@ export default function BrowserBookmarksSettingsPage() {
                 </div>
               </div>
               {loading ? (
-                <div className="rounded-full border border-white/10 bg-black/10 px-3 py-1 text-xs text-muted-foreground">
+                <div className="rounded-full border border-white/10 bg-wash-1 px-3 py-1 text-xs text-muted-foreground">
                   Loading…
                 </div>
               ) : currentTrustedInstall ? (
-                <div className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-300">
+                <div className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-ink-accent">
                   Trusted
                 </div>
               ) : (
@@ -1026,7 +1026,7 @@ export default function BrowserBookmarksSettingsPage() {
                   </button>
                   <button
                     onClick={() => handleRevokeTrustedInstall(currentTrustedInstall.id)}
-                    className="rounded-lg border border-red-500/30 px-4 py-2 text-sm text-red-400"
+                    className="rounded-lg border border-red-500/30 px-4 py-2 text-sm text-destructive"
                   >
                     Remove Trust
                   </button>
@@ -1035,7 +1035,7 @@ export default function BrowserBookmarksSettingsPage() {
             </div>
           </div>
         ) : (
-          <div className="rounded-lg border border-white/10 bg-black/5 px-4 py-3 text-sm text-muted-foreground">
+          <div className="rounded-lg border border-white/10 bg-wash-1 px-4 py-3 text-sm text-muted-foreground">
             Detect the extension in this browser first to trust it.
           </div>
         )}
@@ -1066,7 +1066,7 @@ export default function BrowserBookmarksSettingsPage() {
                 </button>
                 <button
                   onClick={() => handleRevokeTrustedInstall(install.id)}
-                  className="rounded-lg border border-red-500/30 px-3 py-1.5 text-sm text-red-400"
+                  className="rounded-lg border border-red-500/30 px-3 py-1.5 text-sm text-destructive"
                 >
                   Revoke
                 </button>
@@ -1095,10 +1095,11 @@ export default function BrowserBookmarksSettingsPage() {
           </p>
         </div>
 
-        <div
-          className={`space-y-4 ${bridgeState.status !== "installed" ? "pointer-events-none opacity-55" : ""}`}
+        <fieldset
+          disabled={bridgeState.status !== "installed"}
+          className={`min-w-0 space-y-4 ${bridgeState.status !== "installed" ? "pointer-events-none opacity-55" : ""}`}
         >
-          <label className="flex items-start gap-3 rounded-lg border border-white/10 bg-black/5 px-3 py-3 text-sm">
+          <label className="flex items-start gap-3 rounded-lg border border-white/10 bg-wash-1 px-3 py-3 text-sm">
             <input
               type="checkbox"
               checked={capture.autoAssociate}
@@ -1115,7 +1116,7 @@ export default function BrowserBookmarksSettingsPage() {
             </div>
           </label>
 
-          <label className="flex items-start gap-3 rounded-lg border border-white/10 bg-black/5 px-3 py-3 text-sm">
+          <label className="flex items-start gap-3 rounded-lg border border-white/10 bg-wash-1 px-3 py-3 text-sm">
             <input
               type="checkbox"
               checked={capture.navHistory}
@@ -1132,7 +1133,7 @@ export default function BrowserBookmarksSettingsPage() {
             </div>
           </label>
 
-          <label className="flex items-start gap-3 rounded-lg border border-white/10 bg-black/5 px-3 py-3 text-sm">
+          <label className="flex items-start gap-3 rounded-lg border border-white/10 bg-wash-1 px-3 py-3 text-sm">
             <input
               type="checkbox"
               checked={capture.allowTabLaunch}
@@ -1153,7 +1154,7 @@ export default function BrowserBookmarksSettingsPage() {
             </div>
           </label>
 
-          <div className="rounded-lg border border-white/10 bg-black/5 px-3 py-3">
+          <div className="rounded-lg border border-white/10 bg-wash-1 px-3 py-3">
             <div className="text-sm font-medium">Never capture these sites</div>
             <div className="mt-1 text-xs text-muted-foreground">
               Pages matching any entry (hostname or any part of the URL) are never
@@ -1165,11 +1166,11 @@ export default function BrowserBookmarksSettingsPage() {
                 value={newDenylistEntry}
                 onChange={(event) => setNewDenylistEntry(event.target.value)}
                 placeholder="e.g. bank.com or /admin"
-                className="flex-1 rounded-lg border border-white/10 bg-black/10 px-3 py-2 text-sm"
+                className="flex-1 rounded-lg border border-white/10 bg-wash-1 px-3 py-2 text-sm"
               />
               <button
                 type="submit"
-                className="rounded-lg border border-white/10 bg-black/10 px-3 py-2 text-sm"
+                className="rounded-lg border border-white/10 bg-wash-1 px-3 py-2 text-sm"
               >
                 Add
               </button>
@@ -1179,13 +1180,13 @@ export default function BrowserBookmarksSettingsPage() {
                 {capture.denylist.map((entry) => (
                   <li
                     key={entry}
-                    className="flex items-center justify-between rounded-lg border border-white/10 bg-black/10 px-3 py-2 text-sm"
+                    className="flex items-center justify-between rounded-lg border border-white/10 bg-wash-1 px-3 py-2 text-sm"
                   >
                     <span className="truncate font-mono text-xs">{entry}</span>
                     <button
                       type="button"
                       onClick={() => handleRemoveDenylistEntry(entry)}
-                      className="rounded-md border border-red-500/30 px-2 py-1 text-xs text-red-400"
+                      className="rounded-md border border-red-500/30 px-2 py-1 text-xs text-destructive"
                     >
                       Remove
                     </button>
@@ -1197,7 +1198,7 @@ export default function BrowserBookmarksSettingsPage() {
             )}
           </div>
 
-          <div className="flex items-center justify-between rounded-lg border border-white/10 bg-black/5 px-3 py-3">
+          <div className="flex items-center justify-between rounded-lg border border-white/10 bg-wash-1 px-3 py-3">
             <div className="text-sm">
               <div className="font-medium">Browsing history</div>
               <div className="text-xs text-muted-foreground">
@@ -1207,12 +1208,12 @@ export default function BrowserBookmarksSettingsPage() {
             <button
               type="button"
               onClick={() => void handleClearPageHistory()}
-              className="rounded-lg border border-white/10 bg-black/10 px-3 py-1.5 text-sm"
+              className="rounded-lg border border-white/10 bg-wash-1 px-3 py-1.5 text-sm"
             >
               Clear history
             </button>
           </div>
-        </div>
+        </fieldset>
         {bridgeState.status !== "installed" ? (
           <div className="text-xs text-muted-foreground">
             Connect the browser extension to manage capture settings.
@@ -1231,7 +1232,7 @@ export default function BrowserBookmarksSettingsPage() {
               type="button"
               title="Choose the Digital Garden destination folder, then choose the browser bookmark folder from the tree below. Additional trusted browsers can be attached to the same connection without exposing raw extension tokens."
               aria-label="Help with sync connections"
-              className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-white/10 bg-black/10 text-xs text-muted-foreground"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-white/10 bg-wash-1 text-xs text-muted-foreground"
             >
               ?
             </button>
@@ -1246,21 +1247,22 @@ export default function BrowserBookmarksSettingsPage() {
           </p>
         </div>
 
-        <div
-          className={`space-y-4 ${bridgeState.status !== "installed" ? "pointer-events-none opacity-55" : ""}`}
+        <fieldset
+          disabled={bridgeState.status !== "installed"}
+          className={`min-w-0 space-y-4 ${bridgeState.status !== "installed" ? "pointer-events-none opacity-55" : ""}`}
         >
           <div className="grid gap-3 md:grid-cols-2">
             <input
               value={connectionName}
               onChange={(event) => setConnectionName(event.target.value)}
-              className="rounded-lg border border-white/10 bg-black/10 px-3 py-2"
+              className="rounded-lg border border-white/10 bg-wash-1 px-3 py-2"
               placeholder="Connection name"
             />
 
             <input
               value={chromeRootTitle}
               onChange={(event) => setChromeRootTitle(event.target.value)}
-              className="rounded-lg border border-white/10 bg-black/10 px-3 py-2"
+              className="rounded-lg border border-white/10 bg-wash-1 px-3 py-2"
               placeholder="Browser root title"
               readOnly={bridgeState.status === "installed"}
             />
@@ -1268,7 +1270,7 @@ export default function BrowserBookmarksSettingsPage() {
             <select
               value={appRootId}
               onChange={(event) => setAppRootId(event.target.value)}
-              className="rounded-lg border border-white/10 bg-black/10 px-3 py-2"
+              className="rounded-lg border border-white/10 bg-wash-1 px-3 py-2"
               title="Choose the Digital Garden folder that should receive bookmarks from the selected browser folder."
             >
               <option value="">Select app root folder</option>
@@ -1279,7 +1281,7 @@ export default function BrowserBookmarksSettingsPage() {
               ))}
             </select>
 
-            <div className="rounded-lg border border-white/10 bg-black/5 px-3 py-2">
+            <div className="rounded-lg border border-white/10 bg-wash-1 px-3 py-2">
               <div className="text-xs uppercase tracking-wide text-muted-foreground">Selected Browser Folder</div>
               <div className="mt-1 text-sm">
                 {selectedBrowserFolder ? (
@@ -1299,7 +1301,7 @@ export default function BrowserBookmarksSettingsPage() {
           <input
             value={folderSearchQuery}
             onChange={(event) => setFolderSearchQuery(event.target.value)}
-            className="rounded-lg border border-white/10 bg-black/10 px-3 py-2"
+            className="rounded-lg border border-white/10 bg-wash-1 px-3 py-2"
             placeholder="Search Digital Garden folders"
           />
 
@@ -1309,12 +1311,12 @@ export default function BrowserBookmarksSettingsPage() {
               return here and select it as the destination for synced bookmarks.
             </div>
           ) : filteredFolders.length === 0 ? (
-            <div className="rounded-lg border border-white/10 bg-black/5 px-3 py-2 text-xs text-muted-foreground">
+            <div className="rounded-lg border border-white/10 bg-wash-1 px-3 py-2 text-xs text-muted-foreground">
               No Digital Garden folders match this search.
             </div>
           ) : null}
 
-          <div className="rounded-xl border border-white/10 bg-black/5 p-4">
+          <div className="rounded-xl border border-white/10 bg-wash-1 p-4">
             <div className="text-sm font-medium">Trusted Browsers On This Connection</div>
             <p className="mt-1 text-xs text-muted-foreground">
               The current browser is required and stays selected. You can attach additional trusted browsers
@@ -1330,7 +1332,7 @@ export default function BrowserBookmarksSettingsPage() {
                     className={`flex items-start gap-3 rounded-lg border px-3 py-3 text-sm ${
                       isChecked
                         ? "border-primary/40 bg-primary-fill/10"
-                        : "border-white/10 bg-black/5"
+                        : "border-white/10 bg-wash-1"
                     }`}
                   >
                     <input
@@ -1364,7 +1366,7 @@ export default function BrowserBookmarksSettingsPage() {
           </div>
 
           {bridgeState.status === "installed" ? (
-            <div className="rounded-xl border border-white/10 bg-black/5 p-3">
+            <div className="rounded-xl border border-white/10 bg-wash-1 p-3">
               <div className="mb-2 flex items-center gap-2 text-sm font-medium">
                 <MonitorSmartphone className="h-4 w-4 text-muted-foreground" />
                 Browser Bookmark Folder Tree
@@ -1373,7 +1375,7 @@ export default function BrowserBookmarksSettingsPage() {
                 <div>Browser Folder</div>
                 <div className="text-right">Bookmark ID</div>
               </div>
-              <div className="max-h-80 overflow-auto rounded-lg border border-white/10 bg-white/5 p-2">
+              <div className="max-h-80 overflow-auto rounded-lg border border-white/10 bg-wash-1 p-2">
                 {bridgeState.folders.length > 0 ? (
                   renderBrowserFolderRows(bridgeState.folders)
                 ) : (
@@ -1390,7 +1392,7 @@ export default function BrowserBookmarksSettingsPage() {
               {browserFolderConflict}
             </div>
           ) : (
-            <div className="rounded-lg border border-white/10 bg-black/5 px-3 py-2 text-xs text-muted-foreground">
+            <div className="rounded-lg border border-white/10 bg-wash-1 px-3 py-2 text-xs text-muted-foreground">
               Overlapping browser roots on the same install are blocked because bidirectional sync cannot
               safely infer the correct owner subtree. Across different installs, native bookmark events now
               resolve to the deepest matching browser root.
@@ -1411,7 +1413,7 @@ export default function BrowserBookmarksSettingsPage() {
           >
             Create Connection
           </button>
-        </div>
+        </fieldset>
 
         <div className="space-y-3">
           {connections.map((connection) => (
@@ -1439,12 +1441,12 @@ export default function BrowserBookmarksSettingsPage() {
                     : "None attached"}
                 </div>
                 {connection.lastSyncError ? (
-                  <div className="mt-1 text-xs text-red-400">{connection.lastSyncError}</div>
+                  <div className="mt-1 text-xs text-destructive">{connection.lastSyncError}</div>
                 ) : null}
               </div>
               <button
                 onClick={() => handleDeleteConnection(connection.id)}
-                className="rounded-lg border border-red-500/30 px-3 py-1.5 text-sm text-red-400"
+                className="rounded-lg border border-red-500/30 px-3 py-1.5 text-sm text-destructive"
               >
                 Delete
               </button>
