@@ -15,6 +15,7 @@
  * sheet is closed). Keyboard: ⌘J / Ctrl+J, registered by `ScribeSheet`.
  */
 
+import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/core/utils";
 import { useContentStore } from "@/state/content-store";
@@ -66,8 +67,10 @@ export function ScribeLauncher({ className }: ScribeLauncherProps) {
   const pathname = usePathname();
   const router = useRouter();
   const sheetMounted = pathname?.startsWith(IDE_PATH_PREFIX) ?? false;
+  const [play, setPlay] = useState(0);
 
   const onClick = () => {
+    if (!open) setPlay((n) => n + 1);
     if (sheetMounted) {
       toggleScribeSheet();
       return;
@@ -94,7 +97,7 @@ export function ScribeLauncher({ className }: ScribeLauncherProps) {
         className,
       )}
     >
-      <ScribeIcon className={cn("h-[18px] w-[18px]", BRAND_ICON)} />
+      <ScribeIcon play={play} className={cn("h-5 w-5", BRAND_ICON)} />
       {streaming && (
         <span
           role="status"

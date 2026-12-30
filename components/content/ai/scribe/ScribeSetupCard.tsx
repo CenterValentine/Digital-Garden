@@ -9,7 +9,9 @@
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { useScribeStore } from "@/state/scribe-store";
+import { ScribeFlourish } from "./ScribeFlourish";
 import { ScribeIcon } from "./ScribeIcon";
+import styles from "./scribe.module.css";
 import { BRAND_ICON, PRIMARY_BUTTON } from "./scribe-classes";
 
 export const AI_CONNECTIONS_SETTINGS_HREF = "/settings/ai/connections";
@@ -18,10 +20,9 @@ export function ScribeSetupCard() {
   const closeSheet = useScribeStore((s) => s.closeSheet);
   return (
     <div className="flex h-full flex-col items-center justify-center p-8 text-center">
-      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-edge">
-        <ScribeIcon className={`h-6 w-6 ${BRAND_ICON}`} />
-      </div>
-      <h2 className="text-base font-semibold text-ink-heading">
+      <ScribeIcon className={`h-12 w-12 ${BRAND_ICON}`} />
+      <ScribeFlourish size="title" className={`mb-4 mt-2 ${BRAND_ICON}`} />
+      <h2 className={`${styles.serif} text-2xl text-ink-heading`}>
         Scribe needs a Vercel AI Gateway connection
       </h2>
       <p className="mt-2 max-w-md text-sm text-ink-muted">

@@ -138,6 +138,9 @@ export const MIGRATED_REGIONS: readonly string[] = [
   "components/client/logo/ThinkethLockup.tsx",
   // Scribe
   "components/content/ai/scribe/ScribeActionChip.tsx",
+  "components/content/ai/scribe/ScribeApproval.tsx",
+  "components/content/ai/scribe/ScribeFlourish.tsx",
+  "components/content/ai/scribe/ScribeLedger.tsx",
   "components/content/ai/scribe/ScribeIcon.tsx",
   "components/content/ai/scribe/ScribeLauncher.tsx",
   "components/content/ai/scribe/ScribeRungPicker.tsx",

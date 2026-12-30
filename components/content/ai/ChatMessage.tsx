@@ -15,7 +15,7 @@ import { ItemIcon } from "@/components/content/ItemIcon";
 import { memo, useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { refreshWorkspacesNow } from "@/extensions/workplaces/state/workspace-sync";
 import { createPortal } from "react-dom";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { isLocalResource } from "@/lib/domain/ai/egress/addresses";
 import { common, createLowlight } from "lowlight";
@@ -136,34 +136,6 @@ function fmtTokens(n: number): string {
   return n >= 1000 ? `~${(n / 1000).toFixed(1)}k tokens` : `~${Math.round(n)} tokens`;
 }
 
-const UUID_LIKE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/**
- * Title of a content node the user can open, for cards that only hold an
- * id (the approval card shows what the model passed — an id is honest but
- * unreadable). Empty until fetched; falls back to nothing on error.
- */
-function useNodeTitle(id: string | undefined): string | null {
-  // State keyed by the id it belongs to, so a changed id reads as "not
-  // fetched" without a synchronous reset inside the effect.
-  const [fetched, setFetched] = useState<{ id: string; title: string } | null>(null);
-  const valid = !!id && UUID_LIKE.test(id);
-  useEffect(() => {
-    if (!valid || !id) return;
-    let cancelled = false;
-    fetch(`/api/content/content/${id}`, { credentials: "include" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json) => {
-        const t = json?.data?.title ?? json?.data?.node?.title ?? json?.title;
-        if (!cancelled && typeof t === "string") setFetched({ id, title: t });
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [id, valid]);
-  return valid && fetched && fetched.id === id ? fetched.title : null;
-}
 import { parseFolderContextMentionPart } from "@/lib/domain/ai-context/mention-part";
 import {
   parseContentWriteReceipts,
@@ -177,6 +149,12 @@ import { inferReplyExportTitle } from "@/lib/domain/ai/reply-export";
 import { screenImageOf } from "@/lib/domain/ai/tools/view-screen";
 import { PREVIEW_SITE_THEME, themeShotsOf } from "@/lib/domain/ai/tools/theme-metadata";
 import { toast } from "sonner";
+import { useNodeTitle, UUID_LIKE } from "./use-node-title";
+import { AssistantFoot } from "./AssistantFoot";
+import { ScribeApproval } from "./scribe/ScribeApproval";
+import { ScribeFlourish } from "./scribe/ScribeFlourish";
+import { ScribeWorking } from "./scribe/ScribeLedger";
+import ledgerStyles from "./scribe/scribe.module.css";
 import { MENTION_RE as MENTION_PATTERN } from "@/lib/domain/ai/mention-markup";
 
 /**
@@ -438,6 +416,10 @@ interface ChatMessageProps {
    * Right-click "Open in split pane" is available regardless.
    */
   midRunPaneOpen?: boolean;
+  /** Scribe's ledger page: a margin, no avatars or bubbles, serif replies. */
+  ledger?: boolean;
+  /** The margin's time label (ledger only, user turns). */
+  timeLabel?: string;
   onToolApprovalResponse?: (opts: {
     id: string;
     approved: boolean;
@@ -653,6 +635,9 @@ function RemovedTextPart({
   );
 }
 
+const hasPendingApproval = (parts: UIMessage["parts"]) =>
+  parts.some((part) => detectToolPart(part)?.state === "approval-requested");
+
 export const ChatMessage = memo(function ChatMessage({
   message,
   isStreaming = false,
@@ -686,6 +671,8 @@ export const ChatMessage = memo(function ChatMessage({
   outputTarget,
   conversationId,
   contentId,
+  ledger = false,
+  timeLabel,
 }: ChatMessageProps) {
   const isUser = message.role === "user";
   const isAssistant = message.role === "assistant";
@@ -1246,8 +1233,8 @@ export const ChatMessage = memo(function ChatMessage({
           : "Your message"
       }
       className={cn(
-        "group flex gap-3 px-4 py-3",
-        isUser && "flex-row-reverse"
+        ledger ? cn(ledgerStyles.row, "group relative py-2") : "group flex gap-3 px-4 py-3",
+        !ledger && isUser && "flex-row-reverse"
       )}
       onCopy={(e) => {
         const text = serializeSelectionForCopy(e.currentTarget);
@@ -1256,8 +1243,12 @@ export const ChatMessage = memo(function ChatMessage({
         e.preventDefault();
       }}
     >
-      {/* Avatar */}
-      {isUser ? (
+      {/* Avatar, or in the ledger the margin's time */}
+      {ledger ? (
+        <div className="select-none pr-2 pt-0.5 text-right text-[11px] tabular-nums text-ink-muted md:pr-3.5 md:text-xs">
+          {timeLabel}
+        </div>
+      ) : isUser ? (
         <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-500/15 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400">
           <User className="h-4 w-4" />
         </div>
@@ -1280,7 +1271,7 @@ export const ChatMessage = memo(function ChatMessage({
       <div
         className={cn(
           "min-w-0 space-y-2",
-          theme.bubble.columnClassName,
+          ledger ? "pl-3 pr-4 md:pl-[22px] md:pr-8" : theme.bubble.columnClassName,
         )}
       >
         {/* Inline editor for user messages (Session 5a) */}
@@ -1309,7 +1300,12 @@ export const ChatMessage = memo(function ChatMessage({
               //     `w-full` which is still legible just wider;
               //   - `max-w-full` keeps it from overflowing the column.
               style={{ fieldSizing: "content" } as React.CSSProperties}
-              className="w-full max-w-full resize-y rounded-xl border border-blue-500/20 bg-blue-600/10 text-blue-950 dark:bg-blue-600/30 dark:text-blue-100 px-3.5 py-2.5 text-sm leading-relaxed outline-none focus:border-blue-400/60 focus:ring-2 focus:ring-blue-400/30 align-top"
+              className={cn(
+                "w-full max-w-full resize-y text-sm leading-relaxed outline-none align-top",
+                ledger
+                  ? "rounded-md border border-edge bg-transparent px-2 py-1.5 text-ink focus:ring-2 focus:ring-ring"
+                  : "rounded-xl border border-blue-500/20 bg-blue-600/10 text-blue-950 dark:bg-blue-600/30 dark:text-blue-100 px-3.5 py-2.5 focus:border-blue-400/60 focus:ring-2 focus:ring-blue-400/30",
+              )}
             />
             <div className="flex items-center justify-end gap-1.5">
               <button
@@ -1413,13 +1409,20 @@ export const ChatMessage = memo(function ChatMessage({
             const reasoningText =
               (part as { type: "reasoning"; text?: string }).text ?? "";
             if (!reasoningText) return null;
-            return (
+            const thinking = (
               <ReasoningRouter
                 key={i}
                 providerId={providerId}
                 text={reasoningText}
                 streaming={isStreaming && isAssistant}
               />
+            );
+            return ledger ? (
+              <div key={i} className={ledgerStyles.step}>
+                {thinking}
+              </div>
+            ) : (
+              thinking
             );
           }
 
@@ -1562,7 +1565,7 @@ export const ChatMessage = memo(function ChatMessage({
 
           if (part.type === "text") {
             if (!part.text) {
-              if (isStreaming && isAssistant) {
+              if (isStreaming && isAssistant && !ledger) {
                 return (
                   <StreamingIndicator key={i} indicator={theme.streamingIndicator} />
                 );
@@ -1573,6 +1576,13 @@ export const ChatMessage = memo(function ChatMessage({
             // User messages: simple bubble, no markdown — but DO render
             // mention pills so @[Title](id) tokens (rewritten in handleSend)
             // don't show as raw markdown syntax.
+            if (isUser && ledger) {
+              return (
+                <div key={i} className={cn(ledgerStyles.said, "pr-24 text-sm leading-6 text-ink-muted")}>
+                  <UserMessageText text={part.text} />
+                </div>
+              );
+            }
             if (isUser) {
               return (
                 <div
@@ -1580,6 +1590,14 @@ export const ChatMessage = memo(function ChatMessage({
                   className="inline-block rounded-xl px-3.5 py-2.5 text-sm leading-relaxed bg-blue-600/10 text-blue-950 dark:bg-blue-600/30 dark:text-blue-100 border border-blue-500/20"
                 >
                   <UserMessageText text={part.text} />
+                </div>
+              );
+            }
+
+            if (ledger) {
+              return (
+                <div key={i} className={ledgerStyles.prose}>
+                  <AssistantText text={part.text} theme={theme} active={typingActive} settleInitial={resumedStream} />
                 </div>
               );
             }
@@ -1657,6 +1675,7 @@ export const ChatMessage = memo(function ChatMessage({
                   args={toolPart.input}
                   standingReads={standingReads}
                   charterAttached={charterAttached}
+                  ledger={ledger}
                   approvalId={toolPart.approvalId}
                   onRespond={
                     approvalActionable ? onToolApprovalResponse : undefined
@@ -1681,7 +1700,7 @@ export const ChatMessage = memo(function ChatMessage({
               if (detectUnknownProposal(toolPart.output) !== null) return null;
             }
 
-            return (
+            const bubble = (
               <ToolCallBubble
                 key={i}
                 toolName={toolPart.toolName}
@@ -1717,6 +1736,13 @@ export const ChatMessage = memo(function ChatMessage({
                 isRevertable={revertableToolIds?.has(toolPart.toolCallId) ?? false}
                 onRevertEdit={onRevertEdit}
               />
+            );
+            return ledger ? (
+              <div key={i} className={ledgerStyles.step}>
+                {bubble}
+              </div>
+            ) : (
+              bubble
             );
           }
 
@@ -1758,7 +1784,7 @@ export const ChatMessage = memo(function ChatMessage({
         {/* Scribe actions (SCRIBE-PLAN §5): a landing with Undo, a
             reorganize with Undo, a delegation with Open. */}
         {scribeActions.length > 0 && (
-          <div className="my-1 flex flex-wrap gap-1.5">
+          <div className={cn("my-1 flex flex-wrap gap-1.5", ledger && ledgerStyles.said)}>
             {scribeActions.map(({ toolCallId, action }) => (
               <ScribeActionChip
                 key={`${toolCallId}-${action.kind}`}
@@ -1903,7 +1929,7 @@ export const ChatMessage = memo(function ChatMessage({
         ))}
 
         {/* Thinking indicator — shows during tool execution */}
-        {isStreaming && isAssistant && hasRunningTools && (
+        {!ledger && isStreaming && isAssistant && hasRunningTools && (
           <ThinkingIndicator />
         )}
 
@@ -1911,7 +1937,7 @@ export const ChatMessage = memo(function ChatMessage({
             pre-first-token phase AND the long reasoning after a tool result
             (where cards are visible but nothing is streaming). Shows elapsed
             time so a multi-minute reasoning model reads as alive, not frozen. */}
-        {showWorking && <WorkingIndicator />}
+        {!ledger && showWorking && <WorkingIndicator />}
 
         {/* Anomaly surfaces — the single failure pipeline for this turn:
             interruptions render as quiet inline lines (model-switch-divider
@@ -1925,6 +1951,28 @@ export const ChatMessage = memo(function ChatMessage({
         {/* Hover actions — icon-only, with tooltip + aria-label for a11y.
             Copy on every message; edit (user); regenerate + branch
             (assistant). Hidden until row hover; suppressed while streaming. */}
+        <AssistantFoot
+          ledger={ledger && isAssistant}
+          state={
+            isStreaming
+              ? "writing"
+              : approvalActionable && hasPendingApproval(message.parts)
+                ? "waiting"
+                : messageAnomalies.length === 0 && (messageText || scribeActions.length > 0 || writeReceipts.length > 0)
+                  ? "done"
+                  : "waiting"
+          }
+          writing={<ScribeWorking />}
+          done={
+            <AssistantAvatar
+              providerId={providerId}
+              modelId={modelId}
+              metadata={(message as { metadata?: Record<string, unknown> }).metadata}
+              sessionUsage={sessionUsage}
+              trigger={<ScribeFlourish className="cursor-pointer text-ink-brand" />}
+            />
+          }
+        >
         {!isStreaming && messageText && (
           <div
             // `focus-within` keeps the action bar visible when a button
@@ -1933,8 +1981,9 @@ export const ChatMessage = memo(function ChatMessage({
             // see they've focused.
             className={cn(
               "flex items-center gap-0.5 group-hover:opacity-100 focus-within:opacity-100 transition-opacity text-gray-500",
-              isAssistant ? "opacity-60" : "opacity-0",
-              isUser ? "justify-end" : "justify-start",
+              ledger ? "opacity-0 [@media(hover:none)]:opacity-60" : isAssistant ? "opacity-60" : "opacity-0",
+              isUser && !ledger ? "justify-end" : "justify-start",
+              ledger && isUser && "absolute right-3 top-1 md:right-7",
             )}
           >
             <MessageActionButton
@@ -2024,6 +2073,7 @@ export const ChatMessage = memo(function ChatMessage({
             )}
           </div>
         )}
+        </AssistantFoot>
         </>
         )}
       </div>
@@ -2356,13 +2406,20 @@ function AssistantText({
   return <MarkdownContent text={revealed} theme={theme} />;
 }
 
+/**
+ * react-markdown blanks any address whose scheme it doesn't know. `mention:`
+ * and `wiki:` are ours (preprocessMentions writes them, the `a` renderer turns
+ * them into pills), so they have to get through or a named note opens nothing.
+ */
+const keepNoteLinks = (url: string) => (/^(mention|wiki):/.test(url) ? url : defaultUrlTransform(url));
+
 /** Full markdown renderer for assistant messages */
 function MarkdownContent({ text, theme }: { text: string; theme: ProviderTheme }) {
   const processed = useMemo(() => preprocessMentions(text), [text]);
   const components = useMemo(() => buildMarkdownComponents(theme), [theme]);
 
   return (
-    <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+    <ReactMarkdown remarkPlugins={[remarkGfm]} components={components} urlTransform={keepNoteLinks}>
       {processed}
     </ReactMarkdown>
   );
@@ -2902,11 +2959,14 @@ function AssistantAvatar({
   modelId,
   metadata,
   sessionUsage,
+  trigger,
 }: {
   providerId?: string | null;
   modelId?: string | null;
   metadata?: Record<string, unknown>;
   sessionUsage?: SessionUsage | null;
+  /** Stands in for the round avatar; the usage card opens from it the same way. */
+  trigger?: React.ReactNode;
 }) {
   // The avatar's own rect, captured on hover. This is the MEASURE-phase
   // anchor: the tooltip first renders here hidden so it can be measured, then
@@ -3080,16 +3140,18 @@ function AssistantAvatar({
       aria-label="Turn usage — click for the step chain"
       title={pinned ? undefined : "click for steps"}
     >
-      <div
-        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full"
-        style={{
-          background: theme.bubbleTint,
-          color: theme.brandColor,
-          border: `1px solid ${theme.brandColor}33`,
-        }}
-      >
-        <Bot className="h-4 w-4" />
-      </div>
+      {trigger ?? (
+        <div
+          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full"
+          style={{
+            background: theme.bubbleTint,
+            color: theme.brandColor,
+            border: `1px solid ${theme.brandColor}33`,
+          }}
+        >
+          <Bot className="h-4 w-4" />
+        </div>
+      )}
       {portalReady && tooltipAnchor &&
         createPortal(
           <div
@@ -3277,7 +3339,8 @@ function MentionPill({ title, contentId }: { title: string; contentId: string })
       data-id={contentId}
       className="inline-flex items-center gap-0.5 rounded bg-blue-500/15 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300 px-1.5 py-0.5 text-xs font-medium hover:bg-blue-500/25 dark:hover:bg-blue-500/30 transition-colors cursor-pointer"
     >
-      @{title}
+      <span data-at>@</span>
+      {title}
     </button>
   );
 }
@@ -4209,6 +4272,7 @@ function ToolApprovalCard({
   expired = false,
   charterAttached,
   standingReads = [],
+  ledger = false,
 }: {
   toolName: string;
   args: unknown;
@@ -4223,6 +4287,8 @@ function ToolApprovalCard({
   /** Stale pause (message superseded) — render status, not buttons. */
   expired?: boolean;
   charterAttached?: boolean;
+  /** Scribe's ledger page asks in words instead of showing a boxed card. */
+  ledger?: boolean;
 }) {
   const [responded, setResponded] = useState<"approved" | "rejected" | null>(
     null,
@@ -4234,6 +4300,20 @@ function ToolApprovalCard({
     onRespond({ id: approvalId, approved });
     setResponded(approved ? "approved" : "rejected");
   };
+
+  if (ledger) {
+    return (
+      <ScribeApproval
+        toolName={toolName}
+        args={args}
+        details={<ApprovalPreview toolName={toolName} args={args} />}
+        expired={expired}
+        responded={responded}
+        canRespond={Boolean(onRespond)}
+        onRespond={respond}
+      />
+    );
+  }
 
   return (
     <div className="rounded-lg border border-amber-400/40 bg-amber-500/[0.06] text-xs overflow-hidden">

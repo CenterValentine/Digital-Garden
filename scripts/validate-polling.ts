@@ -122,6 +122,14 @@ const REGISTRY: Declared[] = [
   { file: "components/platform/landing/Ownership.tsx", policy: "ui-only", note: "Auto-cycles the ownership presets until touched; no network." },
   { file: "components/content/ai/CoBrowseIndicator.tsx", policy: "ui-only", note: "1s elapsed-time display tick." },
   {
+    file: "components/content/ai/scribe/ScribeLedger.tsx",
+    policy: "ui-only",
+    networkUnrelated: true,
+    note:
+      "ScribeWorking's 1s elapsed-seconds counter, local setState, mounted only while a Scribe reply is being " +
+      "written. No network. Traced 2026-12-30 (ledger page).",
+  },
+  {
     file: "components/content/ai/scribe/ScribeSessionRail.tsx",
     policy: "ui-only",
     networkUnrelated: true,

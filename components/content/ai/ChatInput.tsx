@@ -50,6 +50,7 @@ import { isPanelEmbedSurface } from "@/lib/domain/browser-extension/panel-bridge
 import { MENTION_RE } from "@/lib/domain/ai/mention-markup";
 import { parseColumnAnchor } from "@/lib/domain/data/column-anchor";
 import { listDatabaseColumnAnchors } from "@/lib/domain/data/column-link-anchors";
+import ledgerStyles from "./scribe/scribe.module.css";
 
 // react-arborist's drag source type. Must match `type: "NODE"` in
 // node_modules/react-arborist/dist/main/dnd/drag-hook.js so the composer
@@ -128,6 +129,8 @@ interface ChatInputProps {
    * (owner, 2026-11-07); the sidebar chat keeps drag + `@`.
    */
   treePick?: boolean;
+  /** Scribe's ledger page: a ruled writing line aligned to the margin, no box. */
+  ledger?: boolean;
 }
 
 export function ChatInput({
@@ -156,6 +159,7 @@ export function ChatInput({
   attachmentsUploading = false,
   supportsImages = true,
   treePick = false,
+  ledger = false,
 }: ChatInputProps) {
   const editorRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -811,7 +815,11 @@ export function ChatInput({
   return (
     <form
       onSubmit={handleSubmit}
-      className="border-t border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-black/20 p-2"
+      className={
+        ledger
+          ? cn(ledgerStyles.composer, "pb-3 pl-3 pr-4 pt-1 md:pb-5 md:pl-[22px] md:pr-8")
+          : "border-t border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-black/20 p-2"
+      }
     >
       {/* Browser side-panel only: attach the current page to the chat. Its own
           element above the input, self-contained (store-driven, renders null
@@ -824,10 +832,14 @@ export function ChatInput({
       <div
         ref={treeDropRef as unknown as React.Ref<HTMLDivElement>}
         className={cn(
-          "relative rounded-xl border bg-white/70 dark:bg-white/[0.04] transition-colors",
+          "relative transition-colors",
+          ledger
+            ? "rounded-md"
+            : "rounded-xl border bg-white/70 dark:bg-white/[0.04]",
           isDragging || isOverTree
             ? "border-emerald-400/60 ring-1 ring-emerald-400/30"
-            : "border-black/10 focus-within:border-black/25 focus-within:ring-1 focus-within:ring-black/10 dark:border-white/10 dark:focus-within:border-white/25 dark:focus-within:ring-white/10",
+            : !ledger &&
+                "border-black/10 focus-within:border-black/25 focus-within:ring-1 focus-within:ring-black/10 dark:border-white/10 dark:focus-within:border-white/25 dark:focus-within:ring-white/10",
         )}
         onDragOver={
           dropEnabled
@@ -974,8 +986,8 @@ export function ChatInput({
           data-placeholder={placeholder}
           className={cn(
             "scrollbar-hide block w-full max-h-[160px] min-h-[36px] overflow-y-auto whitespace-pre-wrap break-words",
-            "bg-transparent px-3 pt-2.5 pb-1",
-            "text-sm text-ink",
+            "bg-transparent pt-2.5 pb-1",
+            ledger ? cn(ledgerStyles.writingLine, "mb-1.5 text-[15px] text-ink") : "px-3 text-sm text-ink",
             "focus:outline-none",
             (disabled || isActive) && "opacity-50 cursor-not-allowed",
             isEmpty &&
@@ -984,7 +996,7 @@ export function ChatInput({
         />
 
         {/* Footer row — picker / voice / submit */}
-        <div className="flex items-center gap-1 px-1.5 pb-1.5 pt-0.5">
+        <div className={cn("flex items-center gap-1 pb-1.5 pt-0.5", !ledger && "px-1.5")}>
           {/* The leading control rail (model picker, target/output chips,
               pin toggle, expand) crowds in a narrow sidebar — scroll it
               horizontally instead of clipping controls off the edge.
@@ -1049,15 +1061,33 @@ export function ChatInput({
               </button>
             </>
           )}
-          <button
-            type="button"
-            disabled
-            title="Speech input (coming soon)"
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors cursor-not-allowed disabled:opacity-50"
-          >
-            <Mic className="h-3.5 w-3.5" />
-          </button>
-          {isActive ? (
+          {!ledger && (
+            <button
+              type="button"
+              disabled
+              title="Speech input (coming soon)"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors cursor-not-allowed disabled:opacity-50"
+            >
+              <Mic className="h-3.5 w-3.5" />
+            </button>
+          )}
+          {ledger ? (
+            <button
+              type={isActive ? "button" : "submit"}
+              onClick={isActive ? onStop : undefined}
+              disabled={!isActive && !canSend}
+              title={isActive ? "Stop generation" : "Send message"}
+              className={cn(
+                "ml-1 shrink-0 rounded-md border px-3.5 py-1 text-[13px] font-medium transition-colors",
+                FOCUS_RING,
+                isActive || canSend
+                  ? cn("border-current text-ink-brand", HOVER_WASH)
+                  : "cursor-not-allowed border-edge text-ink-muted",
+              )}
+            >
+              {isActive ? "Stop" : "Send"}
+            </button>
+          ) : isActive ? (
             <button
               type="button"
               onClick={onStop}

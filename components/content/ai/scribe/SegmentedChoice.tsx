@@ -22,6 +22,7 @@ export function SegmentedChoice<T extends string>({
   value,
   onChange,
   className,
+  variant = "boxed",
 }: {
   /** Names the group for screen readers. */
   label: string;
@@ -29,12 +30,19 @@ export function SegmentedChoice<T extends string>({
   value: T;
   onChange: (id: T) => void;
   className?: string;
+  /** `tabs` drops the box and underlines the choice (the Scribe composer). */
+  variant?: "boxed" | "tabs";
 }) {
+  const tabs = variant === "tabs";
   return (
     <div
       role="group"
       aria-label={label}
-      className={cn("inline-flex w-fit shrink-0 overflow-hidden rounded-md border border-edge text-xs", className)}
+      className={cn(
+        "inline-flex w-fit shrink-0 text-xs",
+        tabs ? "gap-3" : "overflow-hidden rounded-md border border-edge",
+        className,
+      )}
     >
       {options.map((option) => {
         const selected = option.id === value;
@@ -47,9 +55,16 @@ export function SegmentedChoice<T extends string>({
             title={option.title}
             onClick={() => onChange(option.id)}
             className={cn(
-              "px-2 py-1 transition-colors focus-visible:ring-inset",
+              "transition-colors focus-visible:ring-inset",
+              tabs ? "border-b-2 px-0.5 py-0.5" : "px-2 py-1",
               FOCUS_RING,
-              selected ? "surface-selected font-medium" : cn("text-ink-muted", HOVER_WASH),
+              tabs
+                ? selected
+                  ? "border-current font-medium text-ink"
+                  : "border-transparent text-ink-muted hover:text-ink"
+                : selected
+                  ? "surface-selected font-medium"
+                  : cn("text-ink-muted", HOVER_WASH),
               option.disabled && "cursor-not-allowed opacity-50",
             )}
           >

@@ -21,6 +21,7 @@ import { formatRelativeTime } from "@/lib/core/format-relative-time";
 import { toast } from "sonner";
 import { useScribeStore } from "@/state/scribe-store";
 import { FOCUS_RING, HOVER_WASH, ICON_BUTTON, QUIET_BUTTON } from "./scribe-classes";
+import styles from "./scribe.module.css";
 
 /** The summary fields the rail reads from `GET /api/conversations?kind=scribe`. */
 export interface ScribeSessionSummary {
@@ -183,23 +184,24 @@ export function ScribeSessionRail({
 
   return (
     <div className="flex h-full w-full flex-col">
-      <div className="flex items-center justify-between gap-2 px-3 pt-3 pb-2">
-        <span className="text-xs font-semibold text-ink-muted">
-          Sessions
-        </span>
+      <div className="px-3 pb-2 pt-3">
         <button
           type="button"
           onClick={onNewSession}
           disabled={busy}
-          className={QUIET_BUTTON}
+          className={cn(
+            styles.serif,
+            "inline-flex items-center gap-1.5 rounded px-1 text-[17px] font-medium text-ink-brand disabled:opacity-50",
+            FOCUS_RING,
+          )}
         >
-          <Plus className="h-3 w-3" />
+          <Plus className="h-4 w-4" />
           New session
         </button>
       </div>
 
       <div className="px-3 pb-2">
-        <div className="flex items-center gap-1.5 rounded-md border border-edge px-2 py-1 focus-within:ring-2 focus-within:ring-ring">
+        <div className="flex items-center gap-1.5 border-b border-edge px-1 py-1.5 focus-within:ring-2 focus-within:ring-ring">
           <Search className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
           <input
             type="search"
@@ -264,7 +266,7 @@ export function ScribeSessionRail({
                       aria-current={active ? "true" : undefined}
                       className={cn("flex min-w-0 flex-1 flex-col items-start rounded-md px-2 py-1.5 text-left", FOCUS_RING)}
                     >
-                      <span className={cn("w-full truncate text-xs", active && "font-medium")}>
+                      <span className={cn(styles.serif, "w-full truncate text-[15px] leading-snug", active && "font-medium")}>
                         {session.title?.trim() || "Untitled session"}
                       </span>
                       <span className="text-[11px] text-ink-muted">

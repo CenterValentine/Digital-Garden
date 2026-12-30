@@ -71,7 +71,8 @@ import {
   useScribeRungModelsConfig,
 } from "./scribe/ScribeRungPicker";
 import { cn } from "@/lib/core/utils";
-import { ScribeIcon } from "./scribe/ScribeIcon";
+import { LedgerRow, ScribeEmptyState, ScribeWorking, useLedgerTimes } from "./scribe/ScribeLedger";
+import ledgerStyles from "./scribe/scribe.module.css";
 import { FOCUS_RING, HOVER_WASH } from "./scribe/scribe-classes";
 import { useScribeStore } from "@/state/scribe-store";
 import {
@@ -147,6 +148,8 @@ interface ChatPanelProps {
  * browser chat has no such root — remembering the pick is what keeps it
  * placeful across pages and sessions (BROWSER-REACH decision #7).
  */
+const NO_MESSAGES: UIMessage[] = [];
+
 const PANEL_TARGET_KEY = "dg-panel-target-folder";
 
 function readRememberedPanelTarget(): {
@@ -352,6 +355,7 @@ export function ChatPanel({
   // ref the engine's onFinish closes over; the hook populates it.
   const {
     loadingInitial,
+    savedTimes,
     initialActiveContextId,
     initialTargetFolder,
     initialTargetInherited,
@@ -384,6 +388,23 @@ export function ChatPanel({
     marksRef,
   });
   const liveFrom = useMemo(() => lastUserMessageIndex(messages), [messages]);
+
+  // ─── Scribe's ledger page: margin times, and openers for an empty page ───
+  const ledgerTimes = useLedgerTimes(isScribe ? messages : NO_MESSAGES, savedTimes);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const startWith = useCallback(
+    (opener: string) => {
+      setInput(opener);
+      requestAnimationFrame(() => {
+        const box = panelRef.current?.querySelector<HTMLElement>('[role="textbox"][contenteditable="true"]');
+        if (!box) return;
+        box.focus();
+        window.getSelection()?.selectAllChildren(box);
+        window.getSelection()?.collapseToEnd();
+      });
+    },
+    [setInput],
+  );
   const activeVendor = vendorOf(providerId, modelId);
 
   // ─── Scribe: the rung IS the model (P6) ───
@@ -1266,57 +1287,51 @@ export function ChatPanel({
   // wrapper (so the tab strip and chat content share one painted
   // surface). This root paints transparent and inherits the wrapper's bg.
   return (
-    <div className="flex h-full flex-col">
+    <div ref={panelRef} className={cn("flex h-full flex-col", isScribe && ledgerStyles.page)}>
       {/* Header — shows active provider/model. Save button removed:
           chats auto-save to the bound Conversation. Delete is protected
           by a two-step confirm. */}
       {/* flex-wrap: in a narrow sidechat the target chips overlapped the
           window controls into an unreadable pile (owner report,
           2026-08-28) — they now break onto a second row instead. */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-y-1 border-b border-hairline px-3 py-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-2 gap-y-1">
-          <HeaderTitle
-            providerId={providerId}
-            modelId={modelId}
-            label={
-              scribeSelection
-                ? `${scribeSelection.rungLabel} · ${scribeSelection.modelName}`
-                : undefined
-            }
-          />
-          {/* AI 3.8 (owner): the target chips moved into the ChatControlPanel
-              wholesale — duplicating them here as header affordances was
-              retired with the rail condensation. */}
+      {!isScribe && (
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-y-1 border-b border-hairline px-3 py-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 gap-y-1">
+            <HeaderTitle providerId={providerId} modelId={modelId} />
+            {/* AI 3.8 (owner): the target chips moved into the ChatControlPanel
+                wholesale — duplicating them here as header affordances was
+                retired with the rail condensation. */}
+          </div>
+          <div className="ml-auto flex items-center gap-1">
+            {conversationId && !isScribe && (
+              <button
+                onClick={() => void handleCopyChatLink()}
+                title="Copy link to this chat"
+                className="rounded p-1.5 text-ink-muted hover:bg-wash-1 hover:text-ink transition-colors"
+              >
+                <Link2 className="h-3.5 w-3.5" />
+              </button>
+            )}
+            {conversationId && !isScribe && (
+              <button
+                onClick={() => void handleOpenInPage()}
+                title="Open in full view"
+                className="rounded p-1.5 text-ink-muted hover:bg-wash-1 hover:text-ink transition-colors"
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+              </button>
+            )}
+            {hasMessages && (
+              <>
+                <DeleteWithConfirm
+                  onConfirm={() => void handleClearOrDelete()}
+                  destructive={Boolean(conversationId && onDeleteConversation)}
+                />
+              </>
+            )}
+          </div>
         </div>
-        <div className="ml-auto flex items-center gap-1">
-          {conversationId && !isScribe && (
-            <button
-              onClick={() => void handleCopyChatLink()}
-              title="Copy link to this chat"
-              className="rounded p-1.5 text-ink-muted hover:bg-wash-1 hover:text-ink transition-colors"
-            >
-              <Link2 className="h-3.5 w-3.5" />
-            </button>
-          )}
-          {conversationId && !isScribe && (
-            <button
-              onClick={() => void handleOpenInPage()}
-              title="Open in full view"
-              className="rounded p-1.5 text-ink-muted hover:bg-wash-1 hover:text-ink transition-colors"
-            >
-              <Maximize2 className="h-3.5 w-3.5" />
-            </button>
-          )}
-          {hasMessages && (
-            <>
-              <DeleteWithConfirm
-                onConfirm={() => void handleClearOrDelete()}
-                destructive={Boolean(conversationId && onDeleteConversation)}
-              />
-            </>
-          )}
-        </div>
-      </div>
+      )}
 
       {/* Error banner — parses the structured chat-route error JSON
           (raw blob otherwise; AI SDK passes the body through verbatim)
@@ -1337,7 +1352,13 @@ export function ChatPanel({
       <div className="relative flex min-h-0 flex-1 flex-col">
       <div ref={setScrollEl} className="scrollbar-hide flex-1 overflow-y-auto">
         {loadingInitial ? (
-          <LoadingMessages />
+          isScribe ? (
+            <p role="status" className={cn(ledgerStyles.serif, "flex h-full items-center justify-center italic text-ink-muted")}>
+              Opening your session…
+            </p>
+          ) : (
+            <LoadingMessages />
+          )
         ) : hasMessages ? (
           <div className="space-y-1 py-2">
             {messages.map((message, i) => {
@@ -1345,18 +1366,20 @@ export function ChatPanel({
               const deco = messageRouteDecorations[message.id];
               return (
                 <div key={message.id}>
-                  {deco?.kind === "divider" && deco.route ? (
+                  {deco?.kind === "divider" && deco.route && !isScribe ? (
                     <ModelSwitchDivider
                       route={deco.route}
                       notices={deco.notices}
                     />
-                  ) : deco?.kind === "notices" ? (
+                  ) : deco?.kind === "notices" || (isScribe && deco?.notices) ? (
                     <ModelRouteNotices notices={deco.notices} />
                   ) : null}
                 {message.role === "user" && readContextMarks(message).lineAbove && (
                   <ContextLineDivider onClear={() => markActions.setLine(null)} />
                 )}
                 <ChatMessage
+                  ledger={isScribe}
+                  timeLabel={isScribe && message.role === "user" ? ledgerTimes[message.id] : undefined}
                   message={message}
                   messageIndex={i}
                   perceptionFolds={perceptionFolds}
@@ -1401,16 +1424,29 @@ export function ChatPanel({
                 </div>
               );
             })}
+            {/* Sent, and no reply has started yet. */}
+            {isScribe && status === "submitted" && messages[messages.length - 1]?.role === "user" && (
+              <LedgerRow>
+                <ScribeWorking />
+              </LedgerRow>
+            )}
           </div>
+        ) : isScribe ? (
+          <ScribeEmptyState onStart={startWith} />
         ) : (
-          <EmptyState scribe={isScribe} />
+          <EmptyState />
         )}
       </div>
       {showJumpToLatest && (
         <button
           type="button"
           onClick={scrollToBottom}
-          className="absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border border-black/15 bg-white/90 text-gray-700 hover:bg-black/[0.06] dark:border-white/15 dark:bg-[#1a1a1a]/90 dark:text-gray-200 dark:hover:bg-white/10 px-2.5 py-1 text-[11px] shadow-lg backdrop-blur transition-colors"
+          className={cn(
+            "absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] shadow-lg backdrop-blur transition-colors",
+            isScribe
+              ? "surface-raised border-edge"
+              : "border-black/15 bg-white/90 text-gray-700 hover:bg-black/[0.06] dark:border-white/15 dark:bg-[#1a1a1a]/90 dark:text-gray-200 dark:hover:bg-white/10",
+          )}
         >
           <ChevronDown className="h-3 w-3" /> Jump to latest
         </button>
@@ -1432,16 +1468,11 @@ export function ChatPanel({
       {/* Scribe session boundary (P2) — transient in this PR; a later PR
           persists it on the first message's metadata. */}
       {isScribe && scribeSessionBoundary && (
-        <div className="mx-3 mb-1 flex items-center gap-2 text-[11px] text-ink-muted">
-          <span className="flex-1 border-t border-hairline" />
-          <span>
-            New session
-            {scribeSessionBoundary.idleHours !== null
-              ? ` · ${scribeSessionBoundary.idleHours} h idle`
-              : ""}
-          </span>
-          <span className="flex-1 border-t border-hairline" />
-        </div>
+        <p className={cn(ledgerStyles.serif, ledgerStyles.composer, "mb-1 pl-3 text-sm italic text-ink-muted md:pl-[22px]")}>
+          {scribeSessionBoundary.idleHours !== null
+            ? `New session, after ${scribeSessionBoundary.idleHours} hours away.`
+            : "New session."}
+        </p>
       )}
       <FolderContextChips gates={folderGates} />
       <ChatInput
@@ -1472,6 +1503,8 @@ export function ChatPanel({
         attachmentsUploading={attachmentsUploading}
         supportsImages={supportsImageAttachments}
         treePick={isScribe}
+        ledger={isScribe}
+        placeholder={isScribe ? "Write to Scribe" : undefined}
         footerLeading={
           <div className="flex min-w-0 items-center">
             {isScribe ? (
@@ -1551,12 +1584,9 @@ export function ChatPanel({
 function HeaderTitle({
   providerId,
   modelId,
-  label,
 }: {
   providerId: string;
   modelId: string;
-  /** Overrides the catalog lookup — Scribe shows "Standard · Claude Sonnet 4". */
-  label?: string;
 }) {
   const theme = getProviderTheme(providerId, useResolvedTheme());
   const provider = useMemo(
@@ -1564,11 +1594,11 @@ function HeaderTitle({
     [providerId],
   );
   const modelName = useMemo(
-    () => label ?? provider?.models.find((m) => m.id === modelId)?.name ?? modelId,
-    [label, provider, modelId],
+    () => provider?.models.find((m) => m.id === modelId)?.name ?? modelId,
+    [provider, modelId],
   );
   return (
-    <div className="flex items-center gap-2 text-sm text-ink min-w-0">
+    <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 min-w-0">
       <span
         className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
         style={{
@@ -1578,13 +1608,7 @@ function HeaderTitle({
       >
         <ProviderIcon providerId={providerId} className="h-3 w-3" />
       </span>
-      {/* A `label` means Scribe: its ground is not the one the provider's brand
-          color was tuned for (4.3:1 in dark), so the name stays in ink and the
-          icon alone carries the provider's color. */}
-      <span
-        className="font-medium truncate"
-        style={label ? undefined : { color: theme.brandColor }}
-      >
+      <span className="font-medium truncate" style={{ color: theme.brandColor }}>
         {modelName}
       </span>
     </div>
@@ -1667,19 +1691,15 @@ function LoadingMessages() {
 }
 
 /** Welcome state when no messages */
-function EmptyState({ scribe = false }: { scribe?: boolean }) {
+function EmptyState() {
   return (
     <div className="flex h-full flex-col items-center justify-center p-6 text-center">
       <div className="flex h-12 w-12 items-center justify-center rounded-full bg-wash-1 border border-hairline mb-3">
-        {scribe ? <ScribeIcon className="h-6 w-6 text-ink-brand" /> : <Bot className="h-6 w-6 text-ink-muted" />}
+        <Bot className="h-6 w-6 text-ink-muted" />
       </div>
-      <p className="text-sm font-medium text-ink">
-        {scribe ? "What are you looking for?" : "How can I help?"}
-      </p>
+      <p className="text-sm font-medium text-ink">How can I help?</p>
       <p className="mt-1 max-w-56 text-xs text-ink-muted">
-        {scribe
-          ? "Scribe finds things in your notes, adds to them, or opens a chat in the right place."
-          : "Ask about your notes, get summaries, or explore ideas."}
+        Ask about your notes, get summaries, or explore ideas.
       </p>
     </div>
   );

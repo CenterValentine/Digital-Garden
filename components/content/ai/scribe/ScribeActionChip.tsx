@@ -16,8 +16,8 @@ import { useContentStore } from "@/state/content-store";
 import { useScribeStore } from "@/state/scribe-store";
 import { DANGER_TEXT, FOCUS_RING } from "./scribe-classes";
 
-const CHIP = "surface-raised inline-flex flex-wrap items-center gap-1.5 rounded-md border border-edge px-2 py-1 text-xs";
-const ACTION = `rounded font-semibold text-ink-accent underline underline-offset-2 disabled:opacity-50 ${FOCUS_RING}`;
+const CHIP = "inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-muted";
+const ACTION = `rounded text-ink-brand underline underline-offset-2 disabled:opacity-50 ${FOCUS_RING}`;
 
 const items = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
@@ -65,7 +65,7 @@ export function ScribeActionChip({
       {error}
     </span>
   );
-  const chipClass = cn(CHIP, state === "reverted" && "text-ink-muted");
+  const chipClass = cn(CHIP, state === "reverted" && "italic");
 
   if (action.kind === "rows") {
     const r = action.receipt;

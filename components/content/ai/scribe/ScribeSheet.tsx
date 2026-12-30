@@ -23,7 +23,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { PanelLeft, X } from "lucide-react";
+import { ScribeFlourish } from "./ScribeFlourish";
 import { ScribeIcon } from "./ScribeIcon";
+import styles from "./scribe.module.css";
 import { cn } from "@/lib/core/utils";
 import { ChatPanel } from "@/components/content/ai/ChatPanel";
 import {
@@ -359,8 +361,13 @@ export function ScribeSheet() {
             >
               <PanelLeft className="h-4 w-4" />
             </button>
-            <ScribeIcon className={cn("h-5 w-5", BRAND_ICON)} />
-            <span className="text-xl font-semibold tracking-tight text-ink-heading">Scribe</span>
+            {/* Hidden sheets restart their animations when shown, so the
+                quill writes once each time Scribe opens. */}
+            <ScribeIcon play={1} className={cn("h-9 w-9", BRAND_ICON)} />
+            <span className="flex flex-col">
+              <span className={cn(styles.serif, "text-[27px] font-medium leading-none text-ink-heading")}>Scribe</span>
+              <ScribeFlourish size="title" className={cn("-mt-0.5", BRAND_ICON)} />
+            </span>
           </div>
           <button
             type="button"

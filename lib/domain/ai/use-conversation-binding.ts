@@ -197,6 +197,8 @@ interface UseConversationBindingParams {
 interface UseConversationBindingResult {
   /** True while the initial conversation load is in flight. */
   loadingInitial: boolean;
+  /** When each loaded message was saved (ISO), for Scribe's margin. */
+  savedTimes: Record<string, string>;
   /** The loaded conversation title (null until loaded / for transient). */
   conversationTitle: string | null;
   /**
@@ -251,6 +253,7 @@ export function useConversationBinding({
   const [conversationTitle, setConversationTitle] = useState<string | null>(
     null,
   );
+  const [savedTimes, setSavedTimes] = useState<Record<string, string>>({});
   const [initialActiveContextId, setInitialActiveContextId] = useState<
     string | null
   >(null);
@@ -477,6 +480,7 @@ export function useConversationBinding({
           role: string;
           parts: unknown;
           metadata?: unknown;
+          createdAt?: string;
         }>)
           .filter((m) => m.role === "user" || m.role === "assistant")
           .map((m) => ({
@@ -491,6 +495,14 @@ export function useConversationBinding({
             ...(m.metadata != null ? { metadata: m.metadata } : {}),
           }));
         setMessages(ui);
+        // The Scribe ledger writes each entry's time in its margin.
+        setSavedTimes(
+          Object.fromEntries(
+            (stored as Array<{ id: string; createdAt?: string }>).flatMap((m) =>
+              m.createdAt ? [[m.id, m.createdAt]] : [],
+            ),
+          ),
+        );
       } finally {
         if (!cancelled) {
           setLoadingInitial(false);
@@ -859,6 +871,7 @@ export function useConversationBinding({
 
   return {
     loadingInitial,
+    savedTimes,
     conversationTitle,
     initialActiveContextId,
     initialTargetFolder,

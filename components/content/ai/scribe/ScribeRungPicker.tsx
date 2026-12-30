@@ -20,7 +20,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronUp, Sparkles } from "lucide-react";
+import { ChevronUp } from "lucide-react";
 import { cn } from "@/lib/core/utils";
 import { anchorMenuAbove } from "@/lib/core/menu-positioning";
 import {
@@ -178,8 +178,9 @@ export function ScribeRungPicker({
   const noneEligible = groups.every((g) => g.options.length === 0);
 
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 text-[11px]">
+    <div className="flex min-w-0 shrink-0 items-center gap-1 text-[11px]">
       <SegmentedChoice
+        variant="tabs"
         label="Scribe reasoning level"
         value={value}
         onChange={onChange}
@@ -195,36 +196,27 @@ export function ScribeRungPicker({
           };
         })}
       />
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={toggleMenu}
-        disabled={disabled || !hasAlternatives}
-        aria-haspopup={hasAlternatives ? "listbox" : undefined}
-        aria-expanded={hasAlternatives ? menuOpen : undefined}
-        title={
-          selection
-            ? hasAlternatives
-              ? `${selection.modelName} via ${selection.connectionName}. Click to pick another ${selection.rungLabel} model`
-              : `${selection.modelName} via ${selection.connectionName}`
-            : noneEligible
-              ? "No model offered. Assign your gateway's models in Settings → AI → Scribe models"
-              : "No model at this level. Assign one in Settings → AI → Scribe models"
-        }
-        className={cn(
-          "inline-flex w-fit max-w-[220px] items-center gap-1 rounded px-1 py-0.5 text-[11px] text-ink-muted",
-          FOCUS_RING,
-          hasAlternatives && !disabled ? HOVER_WASH : "cursor-default",
-        )}
-      >
-        <Sparkles className="h-3 w-3 shrink-0" />
-        <span className="truncate">
-          {selection ? selection.modelName : "No eligible model"}
-        </span>
-        {hasAlternatives && (
+      {hasAlternatives && (
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={toggleMenu}
+          disabled={disabled}
+          aria-haspopup="listbox"
+          aria-expanded={menuOpen}
+          aria-label="Model for this level"
+          // The model's name stays out of sight until someone asks for it.
+          title={selection ? `Click to pick another ${selection.rungLabel} model` : "Model for this level"}
+          className={cn(
+            "inline-flex h-6 w-6 items-center justify-center rounded text-ink-muted",
+            FOCUS_RING,
+            !disabled && HOVER_WASH,
+          )}
+        >
           <ChevronUp className={cn("h-3 w-3 transition-transform", !menuOpen && "rotate-180")} />
-        )}
-      </button>
+        </button>
+      )}
+      {!selection && <span className="text-ink-muted">No model at this level</span>}
 
       {menuOpen &&
         activeGroup &&
