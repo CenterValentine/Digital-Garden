@@ -97,7 +97,7 @@ export function ScribeLauncher({ className }: ScribeLauncherProps) {
         className,
       )}
     >
-      <ScribeIcon play={play} className={cn("h-5 w-5", BRAND_ICON)} />
+      <ScribeIcon play={play} className={cn("h-6 w-6", BRAND_ICON)} />
       {streaming && (
         <span
           role="status"
