@@ -102,6 +102,7 @@ function OpeningPicker() {
       </div>
       {[
         { title: "Bow", choices: GARDEN_OPENINGS.filter((o) => o.family === "bow") },
+        { title: "Bow, alive", choices: GARDEN_OPENINGS.filter((o) => o.family === "bow-alive") },
         { title: "Others", choices: GARDEN_OPENINGS.filter((o) => !o.family) },
       ].map((group) => (
         <div key={group.title} role="group" aria-label={group.title} className="grid grid-cols-4 gap-1">

@@ -29,7 +29,7 @@ export interface GardenOpening {
   riseEase?: string;
   concealMs: number;
   /** Versions of one idea, grouped together in the panel. */
-  family?: "bow";
+  family?: "bow" | "bow-alive";
   /** How the screen arrives: dropping (left out), on a hinge, slat by slat, or as a turned page. */
   kind?: "unfold" | "slats" | "page";
   /** Curves the lead: the ellipse's vertical radius, in % of screen height. */
@@ -82,10 +82,8 @@ function glide(swell: number, waves: number, turn: number, samples = 200): strin
   return `linear(${way.map((w) => Number((w / way[samples]).toFixed(4))).join(", ")})`;
 }
 
-const ALIVE: GardenOpening = {
-  id: "alive",
-  label: "Alive",
-  feel: "A slow swell: it gathers, eases and gathers again with no change you can catch, trailing warm light.",
+/** Alive's movement, apart from its looks, so other shapes can share it. */
+const ALIVE_PACE = {
   chargeMs: 450,
   dropMs: 2200,
   dropEase: glide(0.35, 2, 0.75),
@@ -95,6 +93,13 @@ const ALIVE: GardenOpening = {
   riseMs: 1250,
   riseEase: glide(0.25, 1.8, 0.75),
   concealMs: 750,
+};
+
+const ALIVE: GardenOpening = {
+  id: "alive",
+  label: "Alive",
+  feel: "A slow swell: it gathers, eases and gathers again with no change you can catch, trailing warm light.",
+  ...ALIVE_PACE,
   glow: true,
   shadow: true,
   flare: true,
@@ -195,6 +200,33 @@ export const GARDEN_OPENINGS: readonly GardenOpening[] = [
     riseEase: glide(0, 1, 0),
     concealMs: 700,
     glow: true,
+  },
+  {
+    ...BOW,
+    ...ALIVE_PACE,
+    id: "bow-alive",
+    label: "Bow",
+    family: "bow-alive",
+    feel: "The Bow you liked, moving at Alive's swelling pace.",
+  },
+  {
+    ...BOW,
+    ...ALIVE_PACE,
+    id: "bow-deep-alive",
+    label: "Deep",
+    family: "bow-alive",
+    feel: "More give in the line, so the sides have further to catch up while the pace swells.",
+    arc: 24,
+  },
+  {
+    ...BOW,
+    ...ALIVE_PACE,
+    id: "bow-lit-alive",
+    label: "Lit",
+    family: "bow-alive",
+    feel: "Alive in full: its pace, its trailing warm light and its bloom on landing, on a bowed line.",
+    glow: true,
+    flare: true,
   },
   ALIVE,
   {
