@@ -1,6 +1,6 @@
 # Published themes: plan
 
-**Status:** plan reviewed by the owner on 2026-12-28, revised the same day for navigation, logo, motion and light/dark. The fixes in section 9 shipped in [#403](https://github.com/CenterValentine/Digital-Garden/pull/403). Phases 1 and 2 are built on `feat/published-site-frame` (not pushed) and awaiting the owner's review.
+**Status:** plan reviewed by the owner on 2026-12-28, revised the same day for navigation, logo, motion and light/dark. The fixes in section 9 shipped in [#403](https://github.com/CenterValentine/Digital-Garden/pull/403). Phases 1 and 2 are [#406](https://github.com/CenterValentine/Digital-Garden/pull/406). Phases 3 to 5 are built on `feat/published-design-dialog` (2026-12-30).
 
 A published theme brings art and design into publishing. It changes how a site's pages look, how a visitor moves around them, and how they move.
 
@@ -367,6 +367,14 @@ Nothing like this exists for published pages today. The database has an unused t
 - "+ Description" is on the note title only, because only the note editor has a shared title header. Folders, files and other items add it in Overview.
 - A live article with no introduction asks before adding the note's description when it is re-published, and asks once per description.
 - Not built yet: showing the description to AI in search results.
+
+**Phases 3 to 5, built (2026-12-30), and what differs from the above:**
+- The garden's chat has six matching tools (`read_site_theme` to `publish_site_theme`, `lib/domain/ai/tools/theme-tools.ts`). Publishing from chat also pauses for the owner's approval. A model that can't see pictures gets the preview link only, so it can't publish.
+- MCP and chat share `lib/domain/publishing/themes/server/ai.ts`, so their rules can't drift.
+- Screenshots use the Live Demos browser service, then Vercel Sandbox, then (in development only) a local browser. Production has the sandbox switched on; each preview costs a sandbox run. Not yet tried in production.
+- A directory or article page with little in it is shown with sample entries.
+- Phase 4's enforced security policy and phase 5 ship together. Merge only after reading about a week of production `csp:violation` logs (from about 2027-01-04).
+- Not built: a different layout per section (asked for by nobody yet; section 13).
 
 ## 11. Database changes
 
