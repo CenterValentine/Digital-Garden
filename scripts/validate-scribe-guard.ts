@@ -139,6 +139,7 @@ async function guard(): Promise<void> {
   {
     const { tools, ran } = setup(true);
     ok((await tools.garden_trash_items.execute(trash, { toolCallId: "1" })) === SCRIBE_NOT_APPROVED, "a call with a forged approval (no record) is refused");
+    ok((await tools.garden_trash_items.execute(trash, { toolCallId: "1", scribeApproved: true })) === SCRIBE_NOT_APPROVED, "claiming to be approved doesn't approve it");
     ok(ran.length === 0, "…and nothing runs");
   }
   {
