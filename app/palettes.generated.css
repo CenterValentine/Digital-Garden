@@ -963,6 +963,13 @@ html[data-palette="tree-rings"] {
   --input: transparent;
   --input-background: #E9DDC3;
   --ring: #884D01;
+  --motif-host: relative;
+  --motif-display: block;
+  --motif-art: var(--art-growth-rings);
+  --motif-art-disc: var(--art-growth-disc);
+  --motif-ink: #884D01;
+  --motif-opacity: 0.11;
+  --motif-disc-opacity: 0.13;
   --surface-base-bg: #F2E8D2;
   --surface-base-ink: #2A1C10;
   --surface-base-muted: #67503B;
@@ -1120,6 +1127,13 @@ html[data-palette="tree-rings"].dark, html[data-palette="tree-rings"] .dark {
   --input: transparent;
   --input-background: #251B12;
   --ring: #F5AE4B;
+  --motif-host: relative;
+  --motif-display: block;
+  --motif-art: var(--art-growth-rings);
+  --motif-art-disc: var(--art-growth-disc);
+  --motif-ink: #F5AE4B;
+  --motif-opacity: 0.07;
+  --motif-disc-opacity: 0.10;
   --surface-base-bg: #1C140D;
   --surface-base-ink: #EADCC5;
   --surface-base-muted: #C0AE95;

@@ -16,8 +16,26 @@
  * keys (the gate refuses anything else) and pass the pair gate outright: there is no
  * known-failures list. Green stays the "success" color and red the "danger" color; honey is
  * the brand, so the three never share a hue.
+ *
+ * ARTWORK. The look also draws growth rings in the corner of each side panel and the note
+ * canvas. They are a faint overlay, so they are held to a budget: the strongest stroke, laid
+ * over any of the nine surfaces, must leave every text role above the floor. Measured with
+ * the gate's own contrast code, honey at alpha 0.170 (light) and 0.172 (dark) is the most any
+ * stroke may be; the look uses 0.11 and 0.07.
  */
 import type { Palette } from "./types";
+
+// The look's artwork: a trunk cross-section laid in the bottom corner of each side panel and the
+// note canvas (app/palette-motifs.css owns the structure and the art library; a look only opts
+// in). Same switches in both modes; only the ink and the strength differ, below.
+const MOTIF = {
+  "motif-host": "relative",
+  "motif-display": "block",
+  "motif-art": "var(--art-growth-rings)",
+  // The right panel's complete ring uses its own art (a whole slice with a hard bark edge, where
+  // the corner art fades out) and its own, slightly stronger opacity, set per mode below.
+  "motif-art-disc": "var(--art-growth-disc)",
+};
 
 // Decorative accents that are not part of the look: kept identical to Classic so the blocks
 // that read them do not change meaning between palettes.
@@ -103,6 +121,14 @@ export const treeRings: Palette = {
     "input": "transparent",
     "input-background": "#E9DDC3",
     "ring": "#884D01",
+    ...MOTIF,
+    // Light: honey-dark pencil lines on tan. Budget 0.170; 0.11 keeps the strongest stroke at
+    // 65% of it, a visible ΔE of about 0.05 against the ground.
+    "motif-ink": "#884D01",
+    "motif-opacity": "0.11",
+    // The complete ring is one object rather than a faded corner, so it runs nearer the budget:
+    // 0.13 is 76% of it.
+    "motif-disc-opacity": "0.13",
   },
   dark: {
     ...NEON,
@@ -162,6 +188,13 @@ export const treeRings: Palette = {
     "input": "transparent",
     "input-background": "#251B12",
     "ring": "#F5AE4B",
+    ...MOTIF,
+    // Dark: lamplit honey lines on umber. Budget 0.172; 0.07 keeps the strongest stroke at 41%
+    // of it, the same visible ΔE of about 0.05 (dark grounds need less alpha for the same read).
+    "motif-ink": "#F5AE4B",
+    "motif-opacity": "0.07",
+    // 0.10 is 58% of the 0.172 budget.
+    "motif-disc-opacity": "0.10",
   },
   surfaces: {
     light: {
