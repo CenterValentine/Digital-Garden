@@ -146,8 +146,8 @@ export const GARDEN_RAIN = { far: 50, mid: 40, near: 14, beads: 75, runners: 12 
  */
 export const GARDEN_WEATHER = {
   blurPx: 7,
-  fog: { sheetIn: [0.38, 0.7], sheetOut: [0.32, 0.72] },
-  rain: { sheetIn: [0.36, 0.68], sheetOut: [0.28, 0.64] },
+  fog: { blurBy: 0.18, sheetIn: [0.52, 0.78], sheetOut: [0.4, 0.72] },
+  rain: { blurBy: 0.36, sheetIn: [0.36, 0.68], sheetOut: [0.28, 0.64] },
 } as const;
 
 export const GARDEN_SLATS = { count: 10, turnMs: 650, staggerMs: 75, closeDelayMs: 150 } as const;
@@ -308,12 +308,12 @@ export const GARDEN_OPENINGS: readonly GardenOpening[] = [
     feel: "The notes soften, pale clouds gather over them in patches, and the garden shows through as they thin.",
     kind: "fog",
     chargeMs: 0,
-    dropMs: 2900,
+    dropMs: 3200,
     dropEase: "linear",
-    revealDelayMs: 1900,
+    revealDelayMs: 2300,
     revealMs: 1400,
     settleMs: 1200,
-    riseMs: 2200,
+    riseMs: 2400,
     concealMs: 700,
   },
   {

@@ -1,7 +1,7 @@
 /* Fog is paler than what it covers, never darker: a breath of the text's colour
    on a white page, more on a dark one so it shows at all. */
 .patch {
-  --mist: color-mix(in srgb, var(--foreground) 3.5%, var(--background));
+  --mist: color-mix(in srgb, var(--foreground) 7%, var(--background));
   position: absolute;
   display: block;
   background: var(--mist);
@@ -11,7 +11,7 @@
 }
 
 :global(.dark) .patch {
-  --mist: color-mix(in srgb, var(--foreground) 13%, var(--background));
+  --mist: color-mix(in srgb, var(--foreground) 17%, var(--background));
 }
 
 /* Water shows as blue-grey against a light page and as light against a dark one. */

@@ -317,6 +317,7 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
           still={reducedMotion}
           dropMs={dropMs}
           riseMs={riseMs}
+          blurBy={weather.blurBy}
           sheetIn={weather.sheetIn}
           sheetOut={weather.sheetOut}
         />

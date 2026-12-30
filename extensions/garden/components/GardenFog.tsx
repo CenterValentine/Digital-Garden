@@ -14,10 +14,10 @@ import styles from "./GardenWeather.module.css";
 function cloud(seed: number): string {
   const svg =
     "<svg xmlns='http://www.w3.org/2000/svg' width='480' height='320'>" +
-    "<radialGradient id='g'><stop offset='0.25' stop-color='#fff'/><stop offset='1' stop-color='#fff' stop-opacity='0'/></radialGradient>" +
+    "<radialGradient id='g'><stop offset='0.4' stop-color='#fff'/><stop offset='1' stop-color='#fff' stop-opacity='0'/></radialGradient>" +
     "<filter id='n' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'>" +
-    `<feTurbulence type='fractalNoise' baseFrequency='0.008 0.012' numOctaves='5' seed='${seed}'/>` +
-    "<feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  2.6 0 0 0 -0.6'/>" +
+    `<feTurbulence type='fractalNoise' baseFrequency='0.011 0.017' numOctaves='5' seed='${seed}'/>` +
+    "<feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  3.6 0 0 0 -1.25'/>" +
     "<feComposite in2='SourceGraphic' operator='in'/>" +
     "</filter><ellipse cx='240' cy='160' rx='240' ry='160' fill='url(#g)' filter='url(#n)'/></svg>";
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
@@ -26,24 +26,18 @@ function cloud(seed: number): string {
 const CLOUDS = [3, 11, 19, 27, 41];
 
 /**
- * Where each patch gathers (its centre, in % of the screen) and its size. Each
- * comes in its own time, so the notes are covered a piece at a time.
+ * Many small patches, each gathering in its own time, so the notes are covered a
+ * piece at a time with clear air between. One to each cell of a 4 by 4 grid,
+ * knocked well off centre; positions and sizes are in % of the screen.
  */
-const PATCHES = [
-  { x: 20, y: 24, w: 66, h: 68 },
-  { x: 76, y: 68, w: 70, h: 72 },
-  { x: 58, y: 18, w: 60, h: 58 },
-  { x: 16, y: 76, w: 62, h: 66 },
-  { x: 88, y: 22, w: 56, h: 62 },
-  { x: 46, y: 56, w: 74, h: 70 },
-  { x: 4, y: 46, w: 52, h: 60 },
-  { x: 94, y: 52, w: 54, h: 64 },
-  { x: 42, y: 92, w: 72, h: 54 },
-].map((patch, i) => ({
-  ...patch,
-  cloud: CLOUDS[i % CLOUDS.length],
+const PATCHES = Array.from({ length: 16 }, (_, i) => ({
+  x: ((i % 4) + 0.5) * 25 + (scatter(i, 34) - 0.5) * 20,
+  y: (Math.floor(i / 4) + 0.5) * 25 + (scatter(i, 35) - 0.5) * 20,
+  w: 22 + scatter(i, 36) * 24,
+  h: 26 + scatter(i, 37) * 26,
+  cloud: CLOUDS[(i * 3) % CLOUDS.length],
   /** Which way it slides as it goes, in vw. */
-  drift: (i % 2 ? -1 : 1) * (6 + scatter(i, 31) * 8),
+  drift: (scatter(i, 38) < 0.5 ? -1 : 1) * (4 + scatter(i, 31) * 9),
   comes: scatter(i, 32),
   stays: scatter(i, 33),
 }));
@@ -68,10 +62,10 @@ export function GardenFog({ open, still, dropMs, riseMs }: GardenFogProps) {
       if (!element) return;
       const { drift, comes, stays } = PATCHES[i];
       // Shares of the journey. Opening, none arrives before the blur is under way.
-      const from = open ? 0.12 + comes * 0.3 : 0.04 + comes * 0.24;
-      const full = from + 0.2;
-      const thins = 0.64 + stays * 0.14;
-      const gone = 0.86 + stays * 0.14;
+      const from = open ? 0.06 + comes * 0.44 : 0.02 + comes * 0.36;
+      const full = from + 0.13;
+      const thins = open ? 0.68 + stays * 0.14 : 0.56 + stays * 0.2;
+      const gone = 0.82 + stays * 0.18;
       const share = (at: number) => (at - from) / (gone - from);
       const way = open ? 1 : -1;
       const at = (shift: number, scale: number) => `translateX(${(drift * shift * way).toFixed(1)}vw) scale(${scale})`;

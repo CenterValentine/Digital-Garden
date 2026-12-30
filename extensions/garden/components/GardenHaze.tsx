@@ -13,15 +13,17 @@ interface GardenHazeProps {
   still: boolean;
   dropMs: number;
   riseMs: number;
+  /** The share of the opening by which the blur is at its fullest. */
+  blurBy: number;
   /** When the sheet thickens and thins, as shares of each journey. */
   sheetIn: readonly [number, number];
   sheetOut: readonly [number, number];
 }
 
-export function GardenHaze({ open, still, dropMs, riseMs, sheetIn, sheetOut }: GardenHazeProps) {
+export function GardenHaze({ open, still, dropMs, riseMs, blurBy, sheetIn, sheetOut }: GardenHazeProps) {
   const ref = useRef<HTMLDivElement>(null);
   const wasOpen = useRef(open);
-  const [inStart, inEnd] = sheetIn;
+  const inEnd = sheetIn[1];
   const outEnd = sheetOut[1];
 
   useLayoutEffect(() => {
@@ -35,14 +37,14 @@ export function GardenHaze({ open, still, dropMs, riseMs, sheetIn, sheetOut }: G
     const frames = open
       ? [
           { opacity: now },
-          { opacity: 1, offset: inStart },
+          { opacity: 1, offset: blurBy },
           { opacity: 1, offset: inEnd },
           { opacity: 0, offset: Math.min(0.99, inEnd + 0.12) },
           { opacity: 0 },
         ]
       : [{ opacity: now }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: outEnd }, { opacity: 0 }];
     haze.animate(frames, { duration: open ? dropMs : riseMs, easing: "ease-in-out", fill: "both" });
-  }, [open, still, dropMs, riseMs, inStart, inEnd, outEnd]);
+  }, [open, still, dropMs, riseMs, blurBy, inEnd, outEnd]);
 
   const blur = `blur(${GARDEN_WEATHER.blurPx}px)`;
   return (
