@@ -3477,9 +3477,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#e1d2af",
-     "bg": "#3b4956",
-     "ratio": 6.17,
-     "lc": -67.7,
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -4861,9 +4861,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#e1d2af",
-     "bg": "#3b4956",
-     "ratio": 6.17,
-     "lc": -67.7,
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -5816,9 +5816,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#e1d2af",
-     "bg": "#3b4956",
-     "ratio": 6.17,
-     "lc": -67.7,
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -6444,9 +6444,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#e1d2af",
-     "bg": "#3b4956",
-     "ratio": 6.17,
-     "lc": -67.7,
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -6612,10 +6612,10 @@
     },
     "main>[split-view-view]>[split-view-view]>prosemirror>button::+": {
      "text": "+",
-     "fg": "#868d8b",
+     "fg": "#beb6a1",
      "bg": "#465e73",
-     "ratio": 1.99,
-     "lc": -20.7,
+     "ratio": 3.34,
+     "lc": -43.5,
      "px": 13.6,
      "weight": 400,
      "flags": []
@@ -6716,10 +6716,10 @@
     },
     "main>[split-view-view]>[split-view-view]>prosemirror>div::A pull quote reads larger than the text around i": {
      "text": "A pull quote reads larger than the text around it.",
-     "fg": "#374151",
+     "fg": "#f1e5c6",
      "bg": "#465e73",
-     "ratio": 1.52,
-     "lc": 8.7,
+     "ratio": 5.39,
+     "lc": -71.8,
      "px": 16,
      "weight": 400,
      "flags": []
@@ -6970,10 +6970,10 @@
     },
     "main>[split-view-view]>[split-view-view]>prosemirror>span::Contents": {
      "text": "Contents",
-     "fg": "#374151",
+     "fg": "#f1e5c6",
      "bg": "#465e73",
-     "ratio": 1.52,
-     "lc": 8.7,
+     "ratio": 5.39,
+     "lc": -71.8,
      "px": 12,
      "weight": 600,
      "flags": []
@@ -6990,10 +6990,10 @@
     },
     "main>[split-view-view]>[split-view-view]>prosemirror>span::Second tab": {
      "text": "Second tab",
-     "fg": "#9e9e95",
+     "fg": "#beb6a1",
      "bg": "#465e73",
-     "ratio": 2.5,
-     "lc": -29.9,
+     "ratio": 3.34,
+     "lc": -43.5,
      "px": 12.8,
      "weight": 400,
      "flags": []
@@ -7024,10 +7024,10 @@
     },
     "main>[split-view-view]>[split-view-view]>prosemirror>span::▾": {
      "text": "▾",
-     "fg": "#2a3845",
+     "fg": "#e1d2af",
      "bg": "#465e73",
-     "ratio": 1.77,
-     "lc": 12.2,
+     "ratio": 4.51,
+     "lc": -60.3,
      "px": 12,
      "weight": 400,
      "flags": []
@@ -7215,9 +7215,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#e1d2af",
-     "bg": "#3b4956",
-     "ratio": 6.17,
-     "lc": -67.7,
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -8262,9 +8262,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#e1d2af",
-     "bg": "#3b4956",
-     "ratio": 6.17,
-     "lc": -67.7,
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -8962,9 +8962,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#e1d2af",
-     "bg": "#3b4956",
-     "ratio": 6.17,
-     "lc": -67.7,
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -9266,9 +9266,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#e1d2af",
-     "bg": "#3b4956",
-     "ratio": 6.17,
-     "lc": -67.7,
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -9890,9 +9890,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#e1d2af",
-     "bg": "#3b4956",
-     "ratio": 6.17,
-     "lc": -67.7,
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -10164,9 +10164,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#e1d2af",
-     "bg": "#3b4956",
-     "ratio": 6.17,
-     "lc": -67.7,
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -10931,9 +10931,9 @@
     "main>span::Markdown": {
      "text": "Markdown",
      "fg": "#e1d2af",
-     "bg": "#3b4956",
-     "ratio": 6.17,
-     "lc": -67.7,
+     "bg": "#304150",
+     "ratio": 7.02,
+     "lc": -70.4,
      "px": 12,
      "weight": 400,
      "flags": [
@@ -11903,9 +11903,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3a4854",
-     "ratio": 6.43,
-     "lc": -69.5,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -12666,9 +12666,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -13498,9 +13498,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -15436,9 +15436,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -17374,9 +17374,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -19069,9 +19069,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -19582,9 +19582,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3a4854",
-     "ratio": 6.43,
-     "lc": -69.5,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -20826,9 +20826,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -21542,9 +21542,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -22245,9 +22245,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -23146,9 +23146,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -24286,9 +24286,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -25002,9 +25002,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -25599,9 +25599,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#23292e",
-     "ratio": 10.07,
-     "lc": -77.9,
+     "bg": "#141b22",
+     "ratio": 11.88,
+     "lc": -80,
      "px": 14,
      "weight": 500,
      "flags": [
@@ -26413,9 +26413,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -26998,9 +26998,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -27647,9 +27647,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -28202,9 +28202,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -29272,9 +29272,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -30499,9 +30499,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -31186,9 +31186,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -31860,9 +31860,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -32493,9 +32493,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -33315,9 +33315,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -34816,9 +34816,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -35377,9 +35377,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -36266,9 +36266,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -37474,9 +37474,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3a4854",
-     "ratio": 6.43,
-     "lc": -69.5,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -38205,9 +38205,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -38690,9 +38690,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -39252,9 +39252,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -39910,9 +39910,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
@@ -40471,9 +40471,9 @@
     "main>nav\"Settings\">span::Daily Notes": {
      "text": "Daily Notes",
      "fg": "#e5d4b0",
-     "bg": "#3c4b57",
-     "ratio": 6.15,
-     "lc": -68.6,
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
      "px": 14,
      "weight": 400,
      "flags": [
