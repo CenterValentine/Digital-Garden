@@ -4,6 +4,7 @@ import type { User, Account, OAuthProvider } from "./types";
 import { prisma } from "@/lib/database/client";
 import { logger } from "@/lib/core/logger";
 import { createPersonalTenantForUser } from "@/lib/domain/tenancy";
+import { newAccountSettings } from "@/lib/features/settings/new-account";
 
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
@@ -217,6 +218,7 @@ export async function findOrCreateOAuthUser(
         role: "guest",
         passwordHash: null, // OAuth users don't have passwords
         emailVerifiedAt: new Date(),
+        settings: newAccountSettings(),
       },
     });
 

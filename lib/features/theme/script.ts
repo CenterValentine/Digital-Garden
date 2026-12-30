@@ -21,6 +21,7 @@
  * after settings sync.
  */
 import { DEFAULT_PALETTE_ID, PALETTE_IDS } from "@/lib/design/palettes";
+import { STARTING_LOOK_COOKIE } from "./starting-look";
 
 export const THEME_SCRIPT = `
 (function () {
@@ -39,14 +40,33 @@ export const THEME_SCRIPT = `
 
     var palette = ${JSON.stringify(DEFAULT_PALETTE_ID)};
     var known = ${JSON.stringify(PALETTE_IDS)};
+    var cached = false;
     try {
       var rawPalette = window.localStorage.getItem("notes:settings");
       if (rawPalette) {
         var p = JSON.parse(rawPalette);
         var chosen = p && p.state && p.state.ui && p.state.ui.palette;
-        if (typeof chosen === "string" && known.indexOf(chosen) !== -1) palette = chosen;
+        if (typeof chosen === "string" && known.indexOf(chosen) !== -1) {
+          palette = chosen;
+          cached = true;
+        }
       }
     } catch (_) {}
+    // Nothing cached: a brand-new account on this browser. Its creation left a
+    // short-lived hint (see starting-look.ts); a cached choice always wins.
+    if (!cached) {
+      try {
+        var hintName = ${JSON.stringify(STARTING_LOOK_COOKIE)} + "=";
+        var parts = document.cookie ? document.cookie.split("; ") : [];
+        for (var i = 0; i < parts.length; i++) {
+          if (parts[i].indexOf(hintName) === 0) {
+            var hint = decodeURIComponent(parts[i].slice(hintName.length));
+            if (known.indexOf(hint) !== -1) palette = hint;
+            break;
+          }
+        }
+      } catch (_) {}
+    }
 
     var resolved = theme;
     if (theme === "system") {
