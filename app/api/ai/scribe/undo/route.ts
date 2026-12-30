@@ -14,6 +14,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/infrastructure/auth";
+import { foreignPostRefusal } from "@/lib/infrastructure/auth/own-page";
 import { prisma } from "@/lib/database/client";
 import { softDeleteRows } from "@/lib/domain/data/server/mutations";
 import { moveItems } from "@/lib/domain/organizing/organize-service";
@@ -34,6 +35,10 @@ function isUuid(s: unknown): s is string {
 export async function POST(request: NextRequest) {
   return withRouteTrace(request, { route: ROUTE_PATH }, async () => {
     try {
+      // Undo moves and removes things, so only the app's own page asks for it.
+      const refused = foreignPostRefusal(request.headers);
+      if (refused) return NextResponse.json({ success: false, error: "Undo from your garden." }, { status: refused });
+
       const session = await withSpan(
         { layer: "auth", name: "session" },
         { summary: "session lookup" },

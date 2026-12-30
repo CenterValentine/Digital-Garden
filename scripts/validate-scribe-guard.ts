@@ -268,6 +268,7 @@ function wiring(): void {
   ok(card.includes("/scribe-call?toolCallId=") && !/\bargs\b\s*[:,}]/.test(card), "the card draws the server's record, not the browser's arguments");
 
   ok(/extractRelevant\(\{[^}]*writer: ctx\.summaryWriter/.test(source("lib/domain/ai/tools/registry.ts")), "a long page is condensed by the turn's payer");
+  ok(source("app/api/ai/scribe/undo/route.ts").includes("foreignPostRefusal(request.headers)"), "undo takes posts only from the app's own page");
 }
 
 void (async () => {

@@ -23,6 +23,7 @@ import { canonicalInput, type ScribeApprovalStore, type ScribeCall } from "./gua
 import { describeScribeCall } from "./describe-call";
 import { scribePrincipal } from "./mcp-bridge";
 import type { CardReason } from "./tool-risk";
+import { OWNER_CONVERSATION } from "@/lib/features/conversations/owner-scope";
 
 export interface ScribeCallCard {
   approvalId: string;
@@ -98,7 +99,7 @@ export function approvalsAvailable(): boolean {
 /** Conversations are only ever read by their owner. */
 export async function ownsScribeSession(userId: string, conversationId: string): Promise<boolean> {
   const found = await prisma.conversation.findFirst({
-    where: { id: conversationId, ownerId: userId, kind: "scribe", deletedAt: null },
+    where: { ...OWNER_CONVERSATION, id: conversationId, ownerId: userId, kind: "scribe", deletedAt: null },
     select: { id: true },
   });
   return found !== null;
