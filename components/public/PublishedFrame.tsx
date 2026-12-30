@@ -46,16 +46,19 @@ export async function PublishedFrame({
   const themeKey = site && siteOffersThemeSwitch(look) ? siteThemeKey(site.tenantId) : null;
 
   const theme = siteTheme(look);
-  const css = themeCss(theme);
+  // The personal site has a design of its own: it takes a theme's colors and
+  // fonts only once its owner picks one.
+  const colored = !ownsTheme || look?.theme !== undefined;
+  const css = colored ? themeCss(theme) : "";
   // The personal site's pages carry their own header.
-  const band = ownsTheme || !site ? "none" : theme.band;
+  const band = !ownsTheme && site !== null;
 
   return (
     <div
       className="public-route min-h-screen"
       data-pub-theme={theme.id}
-      data-pub-band={band}
-      data-pub-arrangement={theme.directory}
+      data-pub-colors={colored ? "" : undefined}
+      data-pub-band={band ? "site" : "none"}
       style={{ "--site-logo": `url(${SITE_LOGO})`, "--site-logo-ratio": "1" } as CSSProperties}
     >
       {css ? <style nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: css }} /> : null}
@@ -70,14 +73,7 @@ export async function PublishedFrame({
           <SiteTheme storageKey={themeKey} />
         </>
       )}
-      {site && band !== "none" ? (
-        <SiteBand
-          site={site}
-          look={look}
-          basePath={viaSubpath ? `/u/${site.slug}` : ""}
-          arrangement={band}
-        />
-      ) : null}
+      {site && band ? <SiteBand site={site} look={look} basePath={viaSubpath ? `/u/${site.slug}` : ""} /> : null}
       {children}
       {credit ? <ThinkethColophon /> : null}
       {!ownsTheme && themeKey ? <PublicThemeToggle storageKey={themeKey} /> : null}

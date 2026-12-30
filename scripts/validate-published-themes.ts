@@ -1,13 +1,15 @@
 /**
- * Published themes (PUBLISHED-THEMES-PLAN). Pins three things:
- *  1. "Today" is the variables' defaults, so picking it changes nothing.
- *  2. Every other starting theme is readable, in light and in dark.
- *  3. Every publishing block is left out of theming.
+ * Published themes (PUBLISHED-THEMES-PLAN). Pins:
+ *  1. Every starting theme is readable, in light and in dark.
+ *  2. Every publishing block is left out of theming.
+ *  3. The page parts and Growth Rings' geometry behave.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { over, parseColor, wcagRatio, WCAG_TEXT_MIN } from "../lib/design/palettes/contrast";
-import { colorVariables, themeCss } from "../lib/domain/publishing/themes/css";
+import { themeCss } from "../lib/domain/publishing/themes/css";
+import { arrangeParts, shownParts } from "../lib/domain/publishing/themes/parts";
+import { markRings, MAX_RINGS, ringRadii } from "../lib/domain/publishing/themes/rings";
 import { STARTING_THEMES } from "../lib/domain/publishing/themes/starting";
 import { THEME_IDS, type ThemeColors } from "../lib/domain/publishing/themes/types";
 
@@ -21,31 +23,9 @@ function check(ok: boolean, label: string) {
 
 const css = readFileSync(join(process.cwd(), "app/published-theme.css"), "utf8");
 
-/** The declarations of the first rule that starts at `start`. */
-function declarations(start: RegExp): Map<string, string> {
-  const at = css.search(start);
-  check(at >= 0, `app/published-theme.css has no rule ${start}`);
-  const body = css.slice(css.indexOf("{", at) + 1, css.indexOf("}", at));
-  return new Map(
-    [...body.matchAll(/(--pub-[a-z-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]),
-  );
-}
-
-const today = STARTING_THEMES.today;
-for (const [mode, defaults] of [
-  ["light", declarations(/^:root,/m)],
-  ["dark", declarations(/^\.dark,/m)],
-] as const) {
-  for (const [name, value] of Object.entries(colorVariables(today[mode]))) {
-    check(defaults.get(name) === value, `today ${mode} ${name}: CSS has "${defaults.get(name)}", theme has "${value}"`);
-  }
-}
-check(themeCss(today) === "", "today emits no overrides");
-
 const TEXT: (keyof ThemeColors)[] = ["ink", "title", "heading", "body", "muted", "faint", "link", "linkHover"];
 const GROUNDS: (keyof ThemeColors)[] = ["bg", "card", "cardHover"];
 for (const id of THEME_IDS) {
-  if (id === "today") continue;
   const theme = STARTING_THEMES[id];
   check(themeCss(theme).includes(".dark .public-route{"), `${id} overrides dark too`);
   for (const mode of ["light", "dark"] as const) {
@@ -59,6 +39,27 @@ for (const id of THEME_IDS) {
     }
   }
 }
+
+// Page parts: a directory always lists what is inside it.
+check(shownParts("section", [{ id: "sections", on: false }]).includes("sections"), "sections stay on a section page");
+check(!shownParts("front", [{ id: "hero", on: false }]).includes("hero"), "a part can be turned off");
+check(shownParts("front").join() === "hero,newest,sections,recent", "front defaults");
+check(!shownParts("section").includes("recent"), "recent-from-anywhere starts off");
+check(
+  arrangeParts("front", [{ id: "recent", on: true }, { id: "nope", on: true }, { id: "recent", on: false }])
+    .map((part) => part.id)
+    .join() === "recent,hero,newest,sections",
+  "saved order first, unknown and repeated parts dropped, the rest appended",
+);
+
+// Growth Rings: rings only grow, and stay inside the drawing.
+for (const minutes of [[5], [1, 1, 1], Array.from({ length: MAX_RINGS }, (_, i) => (i % 9) + 1), [600, 1]]) {
+  const radii = ringRadii(minutes);
+  check(radii.every((r, i) => i === 0 || r > radii[i - 1] + 2), `rings grow apart (${minutes.length})`);
+  check(radii.at(-1)! <= 325, `rings fit the drawing (${minutes.length}: ${radii.at(-1)})`);
+}
+check(ringRadii([]).length === 0, "no articles, no rings");
+check(markRings(0).length === 1 && markRings(40).length === 7, "a section's mark has one to seven rings");
 
 const blocks = join(process.cwd(), "extensions/publishing/blocks");
 const types = new Set(

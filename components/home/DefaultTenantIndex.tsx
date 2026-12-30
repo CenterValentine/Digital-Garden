@@ -5,7 +5,7 @@
  * Rendered by app/page.tsx when the resolved tenant is NOT David's personal
  * tenant (i.e. any user who claims a custom hostname or visits via subdomain).
  * Uses the tenant's displayName as the page title and lists their published
- * sections + recent items. Functionally similar to PersonalHome today, but
+ * sections + recent items, as the parts the owner arranged (themes/parts.ts). Functionally similar to PersonalHome today, but
  * parameterized over the tenant — adding a new site means a working landing
  * page immediately, no code changes required. The same page serves /u/<slug>,
  * with `basePath` in front of its links.
@@ -15,110 +15,95 @@
  * For now, every non-David tenant gets this default rendering.
  */
 
-import { loadSectionPaths } from "@/lib/domain/tenancy/publish-destination";
 import Link from "next/link";
+import { Part } from "@/components/public/parts/Part";
+import { ArticleRows, Newest, Pager } from "@/components/public/parts/ArticleList";
+import { FrontHero } from "@/components/public/parts/Hero";
+import { SectionList } from "@/components/public/parts/SectionList";
 import { prisma } from "@/lib/database/client";
-import type { ResolvedTenant } from "@/lib/domain/tenancy";
-import { EntryList } from "@/components/public/EntryList";
-import { siteTheme } from "@/lib/domain/platform/site-brand";
+import { siteTagline, siteTheme } from "@/lib/domain/platform/site-brand";
 import { readSiteLook } from "@/lib/domain/platform/site-look";
+import {
+  loadArticlePage,
+  loadNewest,
+  loadRingArticles,
+  loadSectionRows,
+} from "@/lib/domain/publishing/site-listing";
+import { shownParts } from "@/lib/domain/publishing/themes/parts";
+import type { ResolvedTenant } from "@/lib/domain/tenancy";
 
 export async function DefaultTenantIndex({
   tenant,
   basePath = "",
+  page = 1,
 }: {
   tenant: ResolvedTenant;
   /** Prefix for links, when the site is served under a subpath (/u/<slug>). */
   basePath?: string;
+  /** Which page of the recent articles. */
+  page?: number;
 }) {
-  const [look, sectionPathOf, paths, recentItems] = await Promise.all([
-    readSiteLook(tenant),
-    loadSectionPaths(tenant.tenantId),
-    prisma.publicPath.findMany({
-      where: { tenantId: tenant.tenantId, parentId: null },
-      include: {
-        _count: {
-          select: {
-            items: { where: { state: "published", deletedAt: null } },
-            children: true,
-          },
-        },
-      },
-      orderBy: [{ displayOrder: "asc" }, { title: "asc" }],
-    }),
-    prisma.publicItem.findMany({
-      where: { tenantId: tenant.tenantId, state: "published", deletedAt: null },
-      select: {
-        id: true,
-        slug: true,
-        publicTitle: true,
-        payloadType: true,
-        firstPublishedAt: true,
-        lastPublishedAt: true,
-        pathId: true,
-        path: { select: { slug: true, title: true } },
-        blogPostPayload: { select: { excerpt: true } },
-      },
-      orderBy: { lastPublishedAt: "desc" },
-      take: 10,
-    }),
-  ]);
+  const { tenantId } = tenant;
+  const look = await readSiteLook(tenant);
+  const theme = siteTheme(look).id;
+  const parts = shownParts("front", look?.parts?.front);
+  const showsNewest = parts.includes("newest");
 
-  // The plain rows are the "cards" arrangement's front page; the others shape
-  // the recent articles the way they shape a directory.
-  const arrangement = siteTheme(look).directory;
+  const [articleCount, sections, newest, recent, grown] = await Promise.all([
+    prisma.publicItem.count({ where: { tenantId, state: "published", deletedAt: null } }),
+    loadSectionRows(tenantId, null, basePath),
+    showsNewest ? loadNewest(tenantId, basePath) : [],
+    parts.includes("recent") ? loadArticlePage({ tenantId, basePath, page, skipNewest: showsNewest }) : null,
+    // Thinketh dates the garden from the first article; Growth Rings draws them.
+    parts.includes("hero") && theme !== "classic" ? loadRingArticles(tenantId, basePath) : null,
+  ]);
+  const here = basePath || "/";
 
   return (
     // Not a <main>: the root layout has one, and public pages zero its top padding.
-    <div className="pub-page pub-directory max-w-3xl mx-auto px-6 py-20">
-      <header className="mb-16">
-        <h1 className="pub-title pub-front-title text-4xl font-bold tracking-tight mb-3">
-          {tenant.displayName}
-        </h1>
-        <p className="pub-front-intro text-lg text-(--pub-muted)">
-          Published notes, essays, and ideas.
-        </p>
-      </header>
+    <div className="pub-page pub-directory pub-front mx-auto px-6 pb-20">
+      {parts.includes("hero") ? null : <h1 className="sr-only">{tenant.displayName}</h1>}
 
-      {paths.length > 0 && (
-        <section className="mb-16">
-          <h2 className="pub-section-label">Sections</h2>
-          <EntryList
-            compact
-            entries={paths.map((path) => ({
-              key: path.id,
-              href: `${basePath}/${path.slug}`,
-              title: path.title,
-              intro: path.description,
-              count:
-                path._count.items === 0 && path._count.children > 0
-                  ? `${path._count.children} ${path._count.children === 1 ? "section" : "sections"}`
-                  : String(path._count.items),
-            }))}
-          />
-        </section>
-      )}
+      {parts.map((part) => {
+        if (part === "hero") {
+          return (
+            <FrontHero
+              key={part}
+              theme={theme}
+              name={tenant.displayName}
+              tagline={siteTagline(look)}
+              since={grown?.since ?? null}
+              rings={grown?.rings ?? []}
+              total={articleCount}
+            />
+          );
+        }
+        if (part === "newest" && newest[0]) {
+          return (
+            <Part key={part} name={part} title="Newest">
+              <Newest article={newest[0]} />
+            </Part>
+          );
+        }
+        if (part === "sections" && sections.length > 0) {
+          return (
+            <Part key={part} name={part} title="Sections">
+              <SectionList sections={sections} theme={theme} />
+            </Part>
+          );
+        }
+        if (part === "recent" && recent && recent.rows.length > 0) {
+          return (
+            <Part key={part} name={part} title={showsNewest ? "Recently grown" : "Articles"}>
+              <ArticleRows articles={recent.rows} show="section" />
+              <Pager list={recent} here={here} />
+            </Part>
+          );
+        }
+        return null;
+      })}
 
-      {recentItems.length > 0 && (
-        <section>
-          <h2 className="pub-section-label">Recent</h2>
-          <EntryList
-            items
-            compact={arrangement === "cards" || arrangement === "index"}
-            entries={recentItems.map((item) => ({
-              key: item.id,
-              href: `${basePath}${sectionPathOf(item.pathId, item.path.slug)}/${item.slug}`,
-              title: item.publicTitle ?? item.slug,
-              intro: item.blogPostPayload?.excerpt,
-              kind: item.path.title,
-              // The list and magazine arrangements show when; the plain rows never did.
-              date: arrangement === "cards" || arrangement === "index" ? null : item.firstPublishedAt,
-            }))}
-          />
-        </section>
-      )}
-
-      {paths.length === 0 && recentItems.length === 0 && (
+      {sections.length === 0 && articleCount === 0 && (
         <div className="py-16 text-center">
           <p className="text-(--pub-subtle) text-sm">Nothing published yet.</p>
           <p className="text-(--pub-subtle) text-xs mt-2">
@@ -128,7 +113,7 @@ export async function DefaultTenantIndex({
       )}
 
       {basePath ? null : (
-        <footer className="mt-24 pt-8 border-t border-(--pub-line) flex items-center justify-between">
+        <footer className="mt-16 pt-8 border-t border-(--pub-line) flex items-center justify-between">
           <span className="text-xs text-(--pub-subtle)">{tenant.displayName}</span>
           <Link
             href="/sign-in"

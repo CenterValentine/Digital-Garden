@@ -24,7 +24,7 @@ export function CaseStudyRenderer({ item, crumbs }: { item: CaseStudyItem; crumb
   const cover = coverStyle(payload?.coverImageUrl, payload?.coverPosition);
 
   return (
-    <article className="max-w-2xl mx-auto px-6 py-20 pub-page">
+    <article className="max-w-2xl mx-auto px-6 py-20 pub-page pub-article">
       <Breadcrumbs crumbs={crumbs} />
 
       {cover && (
@@ -34,12 +34,14 @@ export function CaseStudyRenderer({ item, crumbs }: { item: CaseStudyItem; crumb
         />
       )}
 
-      <header className="mb-10">
+      <header className="pub-article-head mb-10">
         <span className="inline-block px-2 py-0.5 rounded-full text-[11px] bg-(--pub-chip) text-(--pub-muted) border border-(--pub-line-mid) uppercase tracking-wide mb-4">
           Case Study
         </span>
 
-        <h1 className="text-4xl font-bold pub-title leading-tight mb-4">{title}</h1>
+        <h1 className="text-4xl font-bold pub-title leading-tight mb-4">
+          <span className="pub-gild">{title}</span>
+        </h1>
 
         {payload?.outcome && (
           <p className="text-lg text-(--pub-soft) leading-relaxed mb-5">{payload.outcome}</p>

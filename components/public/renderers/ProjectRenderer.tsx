@@ -20,7 +20,7 @@ export function ProjectRenderer({ item, crumbs }: { item: ProjectItem; crumbs: C
   const cover = coverStyle(payload?.coverImageUrl, payload?.coverPosition);
 
   return (
-    <article className="max-w-2xl mx-auto px-6 py-20 pub-page">
+    <article className="max-w-2xl mx-auto px-6 py-20 pub-page pub-article">
       <Breadcrumbs crumbs={crumbs} />
 
       {cover && (
@@ -30,7 +30,7 @@ export function ProjectRenderer({ item, crumbs }: { item: ProjectItem; crumbs: C
         />
       )}
 
-      <header className="mb-10">
+      <header className="pub-article-head mb-10">
         <div className="flex items-center gap-3 mb-4">
           <span className="px-2 py-0.5 rounded-full text-[11px] bg-(--pub-chip) text-(--pub-muted) border border-(--pub-line-mid) uppercase tracking-wide">
             Project
@@ -42,7 +42,9 @@ export function ProjectRenderer({ item, crumbs }: { item: ProjectItem; crumbs: C
           )}
         </div>
 
-        <h1 className="text-4xl font-bold pub-title leading-tight mb-4">{title}</h1>
+        <h1 className="text-4xl font-bold pub-title leading-tight mb-4">
+          <span className="pub-gild">{title}</span>
+        </h1>
 
         {item.publicTags.length > 0 && (
           <div className="flex flex-wrap gap-2 mb-5">

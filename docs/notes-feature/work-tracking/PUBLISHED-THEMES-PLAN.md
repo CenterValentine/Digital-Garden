@@ -40,7 +40,27 @@ One record with two complete halves, light and dark:
 - **Motion:** entrances, hover effects and moving art (section 5).
 - **Extra CSS** for whatever the fields don't cover.
 
-Starting themes: **Today** (unchanged, and the default), **Classic**, **Thinketh** and **Growth Rings**. No existing site changes until its owner applies a theme.
+Starting themes, approved from the design study on 2026-12-29:
+
+| Theme | What it is |
+|---|---|
+| **Classic** (the default) | One plain column, one sans font, thin lines, no art |
+| **Thinketh** | A gilded title page: the tree in turning rings, medallions for sections, dot leaders, a reading ring |
+| **Growth Rings** | One ring for each article, oldest at the center; headings in a left column |
+
+Classic replaces the look published pages had before, so every site changes when this ships. The personal site keeps its own colors and fonts until its owner picks a theme.
+
+### Page parts
+
+Each kind of page is a list of parts the owner turns on, off and reorders (`lib/domain/publishing/themes/parts.ts`). A theme decides how a part looks, not whether it is there.
+
+| Page | Parts |
+|---|---|
+| Front | Title and art, newest article, sections, recent with pages |
+| Section | Title, sections inside (always shown, hidden when empty), articles with pages, recent from anywhere (off at first) |
+| Article | More from this section. The title and body always show |
+
+The front page's line under the name is the site's tagline, which the owner can edit or empty.
 
 ### New themes and versions are different things
 
@@ -64,21 +84,9 @@ A theme styles three kinds of page, and every preview shows all three:
 | **Directory** | `/field-guide` | Its title and description, the list of articles, the sections inside it, the empty state |
 | **Front page** | `/` | The site's name and description, the list of sections, recent articles |
 
-**Directory pages** get their own choices, because a list has a different job from an article:
-
-- **Arrangement:** Cards, List (title and date on one line), Magazine (first article large) or Index (grouped by the sections inside).
-- **What each entry shows:** cover, introduction, date, tags, type. A missing cover or introduction must not leave a hole.
-- **Entry style:** background, border, corners, spacing, hover effect.
-- **Page width**, separate from the article's column. A grid of cards needs more room than text.
-- **Background:** the site's, or a variation for directories.
+**Directory pages** follow the same parts as the other pages. Later, in the Design dialog, a theme may also set what each entry shows, its style, the page width and its background.
 
 Extra CSS reaches directory pages through the same named parts as articles, so an author can go past these choices.
-
-What has to change first, all in phase 1:
-
-- Sections inside a section aren't listed on its page today, so a visitor can't find them.
-- The front page and directory pages draw their lists with separate code. They will share one list, so a theme styles it once.
-- The gold "Back to the garden" button is fixed in color and wording. The top band and breadcrumbs replace it. With no band, breadcrumbs do.
 
 ## 3. Navigation
 
@@ -99,7 +107,7 @@ They are kept apart so that changing theme never loses a link, and renaming a se
 
 Every page has a band across the top that a theme author fills in one of two ways:
 
-1. **Pick an arrangement:** None, Line (name left, links right), Masthead (large centered name, links under it) or Bar (stays in view while reading).
+1. **Use the theme's own:** Classic puts the name left and links right, Thinketh sets the links between two rules, Growth Rings adds the tree beside the name. More arrangements (none, or one that stays in view) come with the Design dialog.
 2. **Design it:** write HTML and CSS for the band, and drop in the site's parts wherever they belong.
 
 | Part | Becomes |
@@ -320,10 +328,10 @@ Nothing like this exists for published pages today. The database has an unused t
 **Phase 1: one frame for every site.** No database change.
 
 - 1a. **Built.** Every published page uses the same frame (`components/public/PublishedFrame.tsx`, `lib/features/theme/site-theme.ts`) on both kinds of address: no app menu bar on `/u/` sites, home pages in light and dark, pages that follow the visitor's device, and the owner's switch for a light/dark button.
-- 1b. The parts in section 1 move from fixed colors to theme roles. "Today" must look identical apart from 1a. A published page ignores the look a signed-in visitor chose for the app.
-- 1c. The top band with its ready-made arrangements, links from sections, the Home setting, and full breadcrumbs.
-- 1d. One shared list for directory and front pages, with sections inside sections, and its arrangements.
-- 1e. The four starting themes, on all three kinds of page.
+- 1b. **Built.** Published pages take their colors from theme roles, not fixed values, and ignore the look a signed-in visitor chose for the app.
+- 1c. **Built.** The top band, links from sections, the Home setting and full breadcrumbs.
+- 1d. **Built.** Page parts, with page numbers, and sections inside sections.
+- 1e. **Built.** The three starting themes, on all three kinds of page.
 
 **Phase 2: descriptions and tags.**
 - **Decided:** an article that's already published shows an introduction only after its owner adds a description and updates the article.
@@ -383,4 +391,4 @@ Phase 1 needs none: the chosen starting theme and the Home setting fit in the pe
 
 ## 14. Open questions
 
-1. **Which arrangement should the starting themes use?** Recommended: Today keeps none, Classic and Thinketh use Line, Growth Rings uses Masthead.
+1. None open.

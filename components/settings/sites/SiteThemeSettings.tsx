@@ -1,12 +1,21 @@
 "use client";
 
-/** A site's theme, and where "home" goes on it. */
+/** A site's theme, the parts its pages have, its tagline, and where "home" goes. */
 
 import { useEffect, useState } from "react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { SavedIndicator, useSaveTracker } from "@/components/settings/ui";
 import { fieldCls, helpCls, labelCls } from "@/extensions/publishing/components/form-styles";
 import type { SiteMapSection, SiteMapSite } from "@/extensions/publishing/lib/site-map";
-import { siteTheme, type SiteHome } from "@/lib/domain/platform/site-brand";
+import { siteTagline, siteTheme, type SiteHome } from "@/lib/domain/platform/site-brand";
+import {
+  arrangeParts,
+  isLockedPart,
+  PAGE_KINDS,
+  PART_LABELS,
+  type PageKind,
+  type PartSetting,
+} from "@/lib/domain/publishing/themes/parts";
 import { STARTING_THEMES } from "@/lib/domain/publishing/themes/starting";
 import { THEME_IDS } from "@/lib/domain/publishing/themes/types";
 import { cn } from "@/lib/core/utils";
@@ -30,7 +39,7 @@ export function SiteThemePicker({ tenantId }: { tenantId: string }) {
         <span aria-hidden className={labelCls}>Theme</span>
         <SavedIndicator status={status} error={error} />
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-2 sm:grid-cols-3">
         {THEME_IDS.map((id) => {
           const theme = STARTING_THEMES[id];
           return (
@@ -39,7 +48,7 @@ export function SiteThemePicker({ tenantId }: { tenantId: string }) {
               className={cn(
                 // `relative` keeps the hidden radio inside its tile: without it, focusing
                 // one scrolls the page's outer frame and the settings vanish.
-                "relative flex cursor-pointer items-center gap-3 rounded-lg border p-2.5 focus-within:ring-2 focus-within:ring-primary",
+                "relative flex cursor-pointer flex-col items-start gap-2 rounded-lg border p-2.5 focus-within:ring-2 focus-within:ring-primary",
                 chosen === id ? "border-primary" : "border-(--edge)/50 hover:border-(--edge)",
               )}
             >
@@ -51,7 +60,7 @@ export function SiteThemePicker({ tenantId }: { tenantId: string }) {
                 onChange={() => void track(save({ sites: { [tenantId]: { theme: id } } }))}
               />
               {/* The theme's own light and dark, so the choice can be seen. */}
-              <span aria-hidden className="flex h-9 w-12 flex-none overflow-hidden rounded-md border border-(--edge)/50">
+              <span aria-hidden className="flex h-9 w-full flex-none overflow-hidden rounded-md border border-(--edge)/50">
                 {[theme.light, theme.dark].map((colors, i) => (
                   <span key={i} className="flex flex-1 flex-col justify-center gap-1 px-1" style={{ background: colors.bg }}>
                     <span className="h-1 rounded-full" style={{ background: colors.title }} />
@@ -173,6 +182,110 @@ export function SiteHomeSetting({ tenantId }: { tenantId: string }) {
           ? "Start with https://."
           : "Where your logo, your site's name and Home in the trail take a visitor."}
       </p>
+    </div>
+  );
+}
+
+export function SiteTaglineSetting({ tenantId }: { tenantId: string }) {
+  const { look, save } = useSiteLook(tenantId);
+  const { status, error, track } = useSaveTracker();
+  const [typed, setTyped] = useState<string | null>(null);
+  const saved = siteTagline(look);
+  const id = `${tenantId}-tagline`;
+
+  return (
+    <div className="space-y-1.5 px-4 py-3">
+      <div className="flex items-center justify-between">
+        <label htmlFor={id} className={labelCls}>Tagline</label>
+        <SavedIndicator status={status} error={error} />
+      </div>
+      <input
+        id={id}
+        value={typed ?? saved}
+        maxLength={160}
+        className={fieldCls}
+        onChange={(event) => setTyped(event.target.value)}
+        onBlur={() => {
+          const next = typed?.trim();
+          if (next !== undefined && next !== saved) void track(save({ sites: { [tenantId]: { tagline: next } } }));
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") event.currentTarget.blur();
+        }}
+      />
+      <p className={helpCls}>The line under your site&apos;s name on its front page. Leave it empty for none.</p>
+    </div>
+  );
+}
+
+const PAGE_NAMES: Record<PageKind, string> = { front: "Front page", section: "Section pages", article: "Articles" };
+
+const moveButton =
+  "rounded p-1 text-ink-muted hover:bg-wash-1 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30 disabled:hover:bg-transparent";
+
+export function SitePartsSetting({ tenantId, kinds = PAGE_KINDS }: { tenantId: string; kinds?: readonly PageKind[] }) {
+  const { look, save } = useSiteLook(tenantId);
+  const { status, error, track } = useSaveTracker();
+
+  const put = (kind: PageKind, next: PartSetting[]) =>
+    void track(save({ sites: { [tenantId]: { parts: { ...look?.parts, [kind]: next } } } }));
+
+  return (
+    <div className="px-4 py-3">
+      <div className="mb-2 flex items-center justify-between">
+        <span className={labelCls}>Page parts</span>
+        <SavedIndicator status={status} error={error} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        {kinds.map((kind) => {
+          const parts = arrangeParts(kind, look?.parts?.[kind]);
+          const swap = (i: number, by: number) => {
+            const next = [...parts];
+            [next[i], next[i + by]] = [next[i + by], next[i]];
+            put(kind, next);
+          };
+          return (
+            <fieldset key={kind}>
+              <legend className={cn(helpCls, "mb-1")}>{PAGE_NAMES[kind]}</legend>
+              <ul className="space-y-0.5">
+                {parts.map((part, i) => {
+                  const name = PART_LABELS[kind][part.id];
+                  const locked = isLockedPart(kind, part.id);
+                  return (
+                    <li key={part.id} className="flex items-center gap-0.5">
+                      <label className="flex min-w-0 flex-1 items-center gap-2 py-0.5 text-sm text-ink">
+                        <input
+                          type="checkbox"
+                          checked={part.on}
+                          disabled={locked}
+                          className="accent-(--color-primary)"
+                          onChange={(event) =>
+                            put(kind, parts.map((p, j) => (j === i ? { ...p, on: event.target.checked } : p)))
+                          }
+                        />
+                        <span>
+                          {name}
+                          {locked ? <span className={cn(helpCls, "block")}>Always shown</span> : null}
+                        </span>
+                      </label>
+                      {parts.length > 1 ? (
+                        <>
+                          <button type="button" className={moveButton} disabled={i === 0} aria-label={`Move ${name} up`} onClick={() => swap(i, -1)}>
+                            <ArrowUp className="h-3.5 w-3.5" aria-hidden />
+                          </button>
+                          <button type="button" className={moveButton} disabled={i === parts.length - 1} aria-label={`Move ${name} down`} onClick={() => swap(i, 1)}>
+                            <ArrowDown className="h-3.5 w-3.5" aria-hidden />
+                          </button>
+                        </>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </fieldset>
+          );
+        })}
+      </div>
     </div>
   );
 }

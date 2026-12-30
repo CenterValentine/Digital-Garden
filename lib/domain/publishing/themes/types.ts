@@ -1,18 +1,12 @@
 /**
- * What a published theme is (PUBLISHED-THEMES-PLAN §2). Pure data: a theme is
- * a list of values the page's CSS variables take, in light and in dark, plus a
- * few arrangement choices. The variables' defaults live in
- * app/published-theme.css and ARE the "Today" theme.
+ * What a published theme is (PUBLISHED-THEMES-PLAN §2). A theme is the values
+ * the page's CSS variables take, in light and in dark, plus its fonts. How it
+ * arranges a page's parts is CSS under [data-pub-theme] and the art in
+ * components/public/parts.
  */
 
-export const THEME_IDS = ["today", "classic", "thinketh", "growth-rings"] as const;
+export const THEME_IDS = ["classic", "thinketh", "growth-rings"] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
-
-export const BAND_ARRANGEMENTS = ["none", "line", "masthead", "bar"] as const;
-export type BandArrangement = (typeof BAND_ARRANGEMENTS)[number];
-
-export const DIRECTORY_ARRANGEMENTS = ["cards", "list", "magazine", "index"] as const;
-export type DirectoryArrangement = (typeof DIRECTORY_ARRANGEMENTS)[number];
 
 /** Each key becomes `--pub-<kebab-case key>`. */
 export interface ThemeColors {
@@ -56,8 +50,6 @@ export interface PublishedTheme {
   description: string;
   light: ThemeColors;
   dark: ThemeColors;
-  /** CSS font stacks. Omitted: the app's sans, as published pages use today. */
+  /** CSS font stacks. Omitted: the app's sans. */
   fonts?: { body?: string; heading?: string };
-  band: BandArrangement;
-  directory: DirectoryArrangement;
 }

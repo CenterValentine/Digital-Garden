@@ -10,12 +10,8 @@ export function colorVariables(colors: ThemeColors): Record<string, string> {
 const block = (selector: string, vars: Record<string, string>) =>
   `${selector}{${Object.entries(vars).map(([name, value]) => `${name}:${value}`).join(";")}}`;
 
-/**
- * The overrides for one site's page. "Today" needs none: its values are the
- * variables' defaults, so choosing it changes nothing at all.
- */
+/** The overrides for one site's pages. */
 export function themeCss(theme: PublishedTheme): string {
-  if (theme.id === "today") return "";
   const light: Record<string, string> = {
     ...colorVariables(theme.light),
     // Bold follows the text around it in light mode, and is set in dark, where

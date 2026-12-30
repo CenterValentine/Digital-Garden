@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { STARTING_THEMES } from "@/lib/domain/publishing/themes/starting";
+import type { SiteParts } from "@/lib/domain/publishing/themes/parts";
 import type { PublishedTheme, ThemeId } from "@/lib/domain/publishing/themes/types";
 
 /**
@@ -45,6 +46,10 @@ export interface SiteLook {
   /** The starting theme its pages wear. */
   theme?: ThemeId;
   home?: SiteHome;
+  /** The line under the site's name on its front page. Empty shows none. */
+  tagline?: string;
+  /** Which parts each kind of page has, in order. */
+  parts?: SiteParts;
 }
 
 /**
@@ -59,7 +64,7 @@ export interface SiteHome {
 }
 
 export function siteTheme(look: SiteLook | undefined): PublishedTheme {
-  return STARTING_THEMES[look?.theme ?? "today"] ?? STARTING_THEMES.today;
+  return STARTING_THEMES[look?.theme ?? "classic"] ?? STARTING_THEMES.classic;
 }
 
 /** The owner's switch for one site. Only an explicit "off" hides the credit. */
@@ -70,4 +75,10 @@ export function siteShowsCredit(look: SiteLook | undefined): boolean {
 /** Published pages follow the visitor's device; the button is there only if the owner asks. */
 export function siteOffersThemeSwitch(look: SiteLook | undefined): boolean {
   return look?.themeSwitch === true;
+}
+
+export const DEFAULT_TAGLINE = "Published notes, essays, and ideas.";
+
+export function siteTagline(look: SiteLook | undefined): string {
+  return look?.tagline ?? DEFAULT_TAGLINE;
 }

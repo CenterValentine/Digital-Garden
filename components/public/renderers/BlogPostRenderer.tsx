@@ -20,7 +20,7 @@ export function BlogPostRenderer({ item, crumbs }: { item: BlogPostItem; crumbs:
   const cover = coverStyle(payload?.coverImageUrl, payload?.coverPosition);
 
   return (
-    <article className="max-w-2xl mx-auto px-6 py-20 pub-page">
+    <article className="max-w-2xl mx-auto px-6 py-20 pub-page pub-article">
       <Breadcrumbs crumbs={crumbs} />
 
       {/* Cover image */}
@@ -32,7 +32,7 @@ export function BlogPostRenderer({ item, crumbs }: { item: BlogPostItem; crumbs:
       )}
 
       {/* Header */}
-      <header className="mb-10">
+      <header className="pub-article-head mb-10">
         {item.publicTags.length > 0 && (
           <div className="flex flex-wrap gap-2 mb-4">
             {item.publicTags.map((tag) => (
@@ -45,11 +45,13 @@ export function BlogPostRenderer({ item, crumbs }: { item: BlogPostItem; crumbs:
             ))}
           </div>
         )}
-        <h1 className="text-4xl font-bold pub-title leading-tight mb-4">{title}</h1>
+        <h1 className="text-4xl font-bold pub-title leading-tight mb-4">
+          <span className="pub-gild">{title}</span>
+        </h1>
         {payload?.excerpt && (
-          <p className="text-lg text-(--pub-soft) leading-relaxed">{payload.excerpt}</p>
+          <p className="pub-lede text-lg text-(--pub-soft) leading-relaxed">{payload.excerpt}</p>
         )}
-        <div className="mt-5 flex items-center gap-3 text-xs text-(--pub-faint)">
+        <div className="pub-meta mt-5 flex items-center gap-3 text-xs text-(--pub-faint)">
           {item.firstPublishedAt && (
             <time dateTime={item.firstPublishedAt.toISOString()}>
               {item.firstPublishedAt.toLocaleDateString("en-US", {

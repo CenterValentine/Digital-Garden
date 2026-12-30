@@ -13,6 +13,12 @@ import { ProfileSectionRenderer } from "./ProfileSectionRenderer";
 import { MediaItemRenderer } from "./MediaItemRenderer";
 import { TipTapContent } from "../TipTapContent";
 import { Breadcrumbs } from "../Breadcrumbs";
+import { ArticleRows } from "../parts/ArticleList";
+import { Part } from "../parts/Part";
+import { ReadingRing } from "../parts/ReadingRing";
+import { siteTheme } from "@/lib/domain/platform/site-brand";
+import { loadNewest } from "@/lib/domain/publishing/site-listing";
+import { shownParts } from "@/lib/domain/publishing/themes/parts";
 import { readSiteLook } from "@/lib/domain/platform/site-look";
 import { loadCrumbs } from "@/lib/domain/publishing/site-nav";
 import type { Crumb } from "@/lib/domain/publishing/site-nav";
@@ -50,6 +56,10 @@ export async function PublicItemRenderer({
   const tenantId = item.tenantId;
   const look = tenantId ? await readSiteLook({ ownerId: item.ownerId, tenantId }) : undefined;
   const crumbs = tenantId ? await loadCrumbs({ tenantId, look, sectionId: item.pathId, basePath, at: `${basePath}${sectionPath}/${item.slug}` }) : [];
+  const more =
+    tenantId && shownParts("article", look?.parts?.article).includes("recent")
+      ? await loadNewest(tenantId, basePath, { pathId: item.pathId, except: item.id, take: 3 })
+      : [];
   return (
     <>
       {/* The Markdown alternate for AI readers (MCP-APPS-PLAN §8). React hoists a
@@ -59,6 +69,14 @@ export async function PublicItemRenderer({
         <link rel="alternate" type="text/markdown" href={`${sectionPath}/${item.slug}.md`} />
       )}
       <PublicItemBody item={item} crumbs={crumbs} />
+      {more.length > 0 ? (
+        <div className="pub-directory pub-after mx-auto px-6 pb-16">
+          <Part name="recent" title={`More from ${item.path.title}`}>
+            <ArticleRows articles={more} show="minutes" />
+          </Part>
+        </div>
+      ) : null}
+      {siteTheme(look).id === "thinketh" ? <ReadingRing /> : null}
     </>
   );
 }

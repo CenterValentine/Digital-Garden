@@ -31,6 +31,7 @@ import { platformMetadata } from "@/lib/domain/platform/metadata";
 import { tenantSiteMetadata } from "@/lib/domain/platform/site-brand";
 import { PersonalHome } from "@/components/home/PersonalHome";
 import { DefaultTenantIndex } from "@/components/home/DefaultTenantIndex";
+import { readPageNumber } from "@/lib/domain/publishing/site-listing";
 import { PublishedFrame } from "@/components/public/PublishedFrame";
 
 export const revalidate = 60;
@@ -59,7 +60,7 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   // Branch 1: platform marketing surface. Short-circuit before any tenant lookup.
   if (await isPlatformHost()) {
     return <ThinkethLanding />;
@@ -81,7 +82,7 @@ export default async function Home() {
   // Branch 3: generic per-tenant landing.
   return (
     <PublishedFrame site={tenant} viaSubpath={false}>
-      <DefaultTenantIndex tenant={tenant} />
+      <DefaultTenantIndex tenant={tenant} page={readPageNumber((await searchParams).page)} />
     </PublishedFrame>
   );
 }

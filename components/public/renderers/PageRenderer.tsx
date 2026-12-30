@@ -20,7 +20,7 @@ export function PageRenderer({ item, crumbs }: { item: PageItem; crumbs: Crumb[]
   const cover = coverStyle(payload?.coverImageUrl, payload?.coverPosition);
 
   return (
-    <article className="max-w-2xl mx-auto px-6 py-20 pub-page">
+    <article className="max-w-2xl mx-auto px-6 py-20 pub-page pub-article">
       <Breadcrumbs crumbs={crumbs} />
 
       {/* Cover image */}
@@ -31,8 +31,10 @@ export function PageRenderer({ item, crumbs }: { item: PageItem; crumbs: Crumb[]
         />
       )}
 
-      <header className="mb-10">
-        <h1 className="text-4xl font-bold pub-title leading-tight">{title}</h1>
+      <header className="pub-article-head mb-10">
+        <h1 className="text-4xl font-bold pub-title leading-tight">
+          <span className="pub-gild">{title}</span>
+        </h1>
       </header>
 
       {revision && (
