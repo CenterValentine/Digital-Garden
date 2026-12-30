@@ -1,7 +1,9 @@
 ---
 date: 2026-12-30
 ---
-**Published themes: design your own, by hand or with AI** (phases 3 to 5 of
+**December 30, 2026** *(branch `feat/published-design-dialog`, [#417](https://github.com/CenterValentine/Digital-Garden/pull/417))* — Published themes: design your own, by hand or with AI
+
+(Phases 3 to 5 of
 [PUBLISHED-THEMES-PLAN](../work-tracking/PUBLISHED-THEMES-PLAN.md)). A Design
 dialog with a live preview, saved themes with versions and undo, private preview
 links, your own CSS and top band cleaned before they reach a page, an enforced

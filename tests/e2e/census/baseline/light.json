@@ -13988,6 +13988,16 @@
      "weight": 500,
      "flags": []
     },
+    "main>tablist>button::Site themes": {
+     "text": "Site themes",
+     "fg": "#6a6a7b",
+     "bg": "#ececf0",
+     "ratio": 4.5,
+     "lc": 65.3,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
     "main>tablist>button::Workflows": {
      "text": "Workflows",
      "fg": "#6a6a7b",
@@ -15927,6 +15937,16 @@
      "weight": 500,
      "flags": []
     },
+    "main>tablist>button::Site themes": {
+     "text": "Site themes",
+     "fg": "#6a6a7b",
+     "bg": "#ececf0",
+     "ratio": 4.5,
+     "lc": 65.3,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
     "main>tablist>button::Workflows": {
      "text": "Workflows",
      "fg": "#6a6a7b",
@@ -17858,6 +17878,16 @@
     },
     "main>tablist>button::Papers": {
      "text": "Papers",
+     "fg": "#6a6a7b",
+     "bg": "#ececf0",
+     "ratio": 4.5,
+     "lc": 65.3,
+     "px": 14,
+     "weight": 500,
+     "flags": []
+    },
+    "main>tablist>button::Site themes": {
+     "text": "Site themes",
      "fg": "#6a6a7b",
      "bg": "#ececf0",
      "ratio": 4.5,
@@ -36927,6 +36957,18 @@
     },
     "main>toolbar>group\"Build\">button::Run demo commands": {
      "text": "Run demo commands",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>toolbar>group\"Build\">button::Site themes": {
+     "text": "Site themes",
      "fg": "#171717",
      "bg": "#ffffff",
      "ratio": 17.92,
