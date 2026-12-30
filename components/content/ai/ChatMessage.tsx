@@ -17,6 +17,7 @@ import { refreshWorkspacesNow } from "@/extensions/workplaces/state/workspace-sy
 import { createPortal } from "react-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { isLocalResource } from "@/lib/domain/ai/egress/addresses";
 import { common, createLowlight } from "lowlight";
 import { LEGACY_TOOL_IDS } from "@/lib/domain/ai/tools/repair";
 import { AlertTriangle,
@@ -2382,6 +2383,40 @@ function buildMarkdownComponents(theme: ProviderTheme): Components {
  * `buildMarkdownComponents` can spread it alongside the theme-dependent
  * `code` handler.
  */
+/**
+ * An image named in model-written markdown. Drawing a remote one requests its
+ * address, which can carry note text out, so it is offered as a link instead
+ * (see lib/domain/ai/egress/addresses.ts).
+ */
+function ReplyImage({ src, alt }: { src: string; alt: string }) {
+  if (!src) return null;
+  const appOrigin = typeof window === "undefined" ? undefined : window.location.origin;
+  if (isLocalResource(src, appOrigin)) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={src} alt={alt} className="max-w-full rounded-lg my-2" />;
+  }
+  return (
+    <a
+      href={src}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={src}
+      className="my-1 inline-block break-all text-[12px] text-gray-600 underline underline-offset-2 dark:text-gray-300"
+    >
+      Image from {hostOf(src)}{alt ? `: ${alt}` : ""} (not loaded)
+    </a>
+  );
+}
+
+function hostOf(src: string): string {
+  try {
+    // The base only matters for "//host" addresses, which would not parse alone.
+    return new URL(src, "https://app.invalid").host || "another site";
+  } catch {
+    return "another site";
+  }
+}
+
 const themeNeutralMarkdownComponents: Components = {
   // ── Headings ──
   h1: ({ children }) => (
@@ -2421,8 +2456,7 @@ const themeNeutralMarkdownComponents: Components = {
     if (srcStr && (srcStr.includes("r2.cloudflarestorage.com") || srcStr.includes("/ai-gen-"))) {
       return null;
     }
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={srcStr} alt={alt || ""} className="max-w-full rounded-lg my-2" />;
+    return <ReplyImage src={srcStr} alt={alt || ""} />;
   },
 
   // ── Paragraphs ──
@@ -3620,6 +3654,11 @@ function PhaseCheckpointCard({
 // nothing is hidden, just demoted.
 
 const approvalMarkdownComponents: Components = {
+  // Model-written content, drawn before the person has said yes: the same rule
+  // as a reply, or the card itself would be the leak it exists to prevent.
+  img: ({ src, alt }) => (
+    <ReplyImage src={typeof src === "string" ? src : ""} alt={alt || ""} />
+  ),
   h1: ({ children }) => (
     <div className="mt-1.5 text-[12px] font-bold">{children}</div>
   ),
@@ -3735,6 +3774,20 @@ function ApprovalPreview({
     typeof a[key] === "string" && (a[key] as string).length > 0
       ? (a[key] as string)
       : undefined;
+
+  // A page read nobody asked for by address. The whole address is shown,
+  // unshortened: what it carries is the thing being approved.
+  if (toolName === "read_page") {
+    return (
+      <div className="mx-3 mb-1.5 rounded-md border border-black/10 bg-white/70 px-3 py-1.5 text-[11px] leading-snug text-gray-700 dark:border-white/10 dark:bg-black/25 dark:text-gray-300">
+        <div className="font-semibold">Open this web address?</div>
+        <div className="mt-0.5 max-h-40 overflow-auto break-all">{str("url") ?? "(no address)"}</div>
+        <div className="mt-1 text-gray-500 dark:text-gray-400">
+          You didn&apos;t send it and a search didn&apos;t return it. The site sees everything in the address.
+        </div>
+      </div>
+    );
+  }
 
   if (toolName === "publish_site_theme") {
     return (

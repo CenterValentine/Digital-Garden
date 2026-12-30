@@ -7,6 +7,7 @@
  *   3. Image addresses can't break out of a CSS url().
  *   4. Nothing goes around the shared helpers, and the published-page policy
  *      covers exactly the published pages.
+ *   5. Zod never asks to use eval, which that policy would report.
  *
  *   pnpm publishing:safety:check
  */
@@ -15,6 +16,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { DOMSerializer, Node } from "@tiptap/pm/model";
 import { getSchema, type JSONContent } from "@tiptap/core";
 import { JSDOM } from "jsdom";
+import { config as zodConfig } from "zod/v4/core";
+import "@/instrumentation-client";
 import { getServerExtensions } from "@/lib/domain/editor/extensions-server";
 import { renderPublishedHtml } from "@/lib/domain/publishing/render-html";
 import { sanitizePublishedHtml } from "@/lib/domain/content/published-html-sanitizer";
@@ -192,6 +195,7 @@ for (const page of ["/", "/u/learn", "/u/learn/field-guide/soil", "/blog/post", 
 }
 const scripts = publishedPolicy("abc").split("; ").find((part) => part.startsWith("script-src"));
 expect(scripts === "script-src 'nonce-abc' 'strict-dynamic'", `script rule is too loose: ${scripts}`);
+expect(zodConfig().jitless === true, "instrumentation-client.ts must set zod to jitless, or every page view files a report");
 
 if (failures.length > 0) {
   const unique = Array.from(new Set(failures));

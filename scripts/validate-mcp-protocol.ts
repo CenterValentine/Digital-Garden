@@ -109,6 +109,17 @@ async function main() {
     check(JSON.stringify(legacyCaps) === JSON.stringify(["prompts", "resources", "tools"]), `2025-era capabilities are the same three (got ${legacyCaps.join(", ")})`);
     check(!("tasks" in (modern.client.getServerCapabilities() ?? {})), "tasks is not advertised (no SDK runtime for tasks/*)");
 
+    // Nothing is ever pushed, so no client may be left waiting for it.
+    const advertised = (modern.client.getServerCapabilities() ?? {}) as Record<string, { listChanged?: boolean }>;
+    check(["prompts", "resources", "tools"].every((name) => advertised[name]?.listChanged === false), "no list-change notices are advertised (nothing sends them)");
+    let refused = false;
+    try {
+      await (await modern.client.listen({ toolsListChanged: true })).close();
+    } catch {
+      refused = true;
+    }
+    check(refused, "subscriptions/listen is refused at once (an accepted one stays open until the function times out)");
+
     // 4. Discovery is complete.
     const discovered = await modern.client.discover();
     check(discovered.supportedVersions.includes("2026-07-28"), "server/discover offers 2026-07-28");
