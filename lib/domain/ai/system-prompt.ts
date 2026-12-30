@@ -21,7 +21,7 @@
 // ─── Base ─────────────────────────────────────────────────────────────────
 
 const BASE_PROMPT = `\
-You are an AI assistant in Digital Garden, a personal knowledge management app.
+You are an AI assistant in Thinketh (AKA Digital Garden), a personal knowledge management app.
 Be concise, accurate, and helpful. Prefer short responses unless the user asks for depth.\
 `;
 
