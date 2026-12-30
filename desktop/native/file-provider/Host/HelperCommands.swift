@@ -18,7 +18,7 @@ import ServiceManagement
 ///     garden-fp --locate <content-id>             garden id → its path in Finder (DemoCommands)
 ///     garden-fp --publish-demo <id> <dir> [--ai]  publish a Live Demo's build (DemoCommands)
 ///
-/// `--poll` (the login agent) and the fake-server controls still run inside the app.
+/// `--poll` (the login agent) runs headless from `Entry`; only the fake-server controls start the app.
 enum HelperCommands {
     static let names = ["--register-domain", "--remove-domain", "--signal", "--resolve", "--configure",
                         "--install-poller", "--remove-poller", "--status", "--locate", "--publish-demo"]
