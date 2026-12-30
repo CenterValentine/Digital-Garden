@@ -28,8 +28,10 @@ export interface GardenOpening {
   /** How the rise is paced; RISE_EASE when left out. */
   riseEase?: string;
   concealMs: number;
-  /** How the screen arrives: dropping (left out), swinging down on a hinge, or slat by slat. */
-  kind?: "unfold" | "slats";
+  /** Versions of one idea, grouped together in the panel. */
+  family?: "bow";
+  /** How the screen arrives: dropping (left out), on a hinge, slat by slat, or as a turned page. */
+  kind?: "unfold" | "slats" | "page";
   /** Curves the lead: the ellipse's vertical radius, in % of screen height. */
   arc?: number;
   /** A second, fainter ring outside a curved lead. */
@@ -96,6 +98,25 @@ const ALIVE: GardenOpening = {
   flare: true,
 };
 
+/**
+ * The page turns from its bottom right corner. The fold lies at 45° and travels
+ * to the top left corner; every length here is one CSS can work out.
+ */
+const PAGE_H = "(100dvh - 56px)";
+/** Corner to corner, measured square to the fold: (width + height) × cos 45°. */
+const PAGE_TRAVEL = `(100vw + ${PAGE_H}) * 0.7071`;
+export const GARDEN_PAGE = {
+  angle: 45,
+  screenH: `calc${PAGE_H}`,
+  /** Half the leaning window's length, enough to reach past both far corners. */
+  reach: "72vmax",
+  travel: `calc(${PAGE_TRAVEL} + 16px)`,
+  turned: `calc(${PAGE_TRAVEL} * -1 - 8px)`,
+  flat: "2px",
+  /** The curl's depth at its fullest. At travel / π it starts as an exact fold. */
+  curl: `calc(${PAGE_TRAVEL} * 0.3183)`,
+} as const;
+
 export const GARDEN_SLATS = { count: 10, turnMs: 650, staggerMs: 75, closeDelayMs: 150 } as const;
 
 const SCREEN: GardenOpening = {
@@ -113,7 +134,51 @@ const SCREEN: GardenOpening = {
   shadow: true,
 };
 
+const BOW: GardenOpening = {
+  ...SCREEN,
+  id: "bow",
+  label: "Bow",
+  family: "bow",
+  feel: "Screen's weight with the line gently bowed, as if the screen had a little give.",
+  arc: 14,
+};
+
 export const GARDEN_OPENINGS: readonly GardenOpening[] = [
+  BOW,
+  {
+    ...BOW,
+    id: "bow-soft",
+    label: "Soft",
+    feel: "Shallower, on one smooth swell, coming to rest with no lift.",
+    arc: 9,
+    dropMs: 1600,
+    dropEase: glide(0, 1, 0),
+    riseMs: 1000,
+    riseEase: glide(0, 1, 0),
+  },
+  {
+    ...BOW,
+    id: "bow-deep",
+    label: "Deep",
+    feel: "More give in the line, with the same weight.",
+    arc: 24,
+  },
+  {
+    ...BOW,
+    id: "bow-warm",
+    label: "Warm",
+    feel: "Slower and gently swelling, with warm light trailing the curve.",
+    chargeMs: 400,
+    dropMs: 1900,
+    dropEase: glide(0.25, 2, 0.75),
+    revealDelayMs: 800,
+    revealMs: 1500,
+    settleMs: 1400,
+    riseMs: 1200,
+    riseEase: glide(0, 1, 0),
+    concealMs: 700,
+    glow: true,
+  },
   ALIVE,
   {
     ...SCREEN,
@@ -125,11 +190,19 @@ export const GARDEN_OPENINGS: readonly GardenOpening[] = [
     glow: true,
   },
   {
-    ...SCREEN,
-    id: "bow",
-    label: "Bow",
-    feel: "Screen's weight with the line gently bowed, as if the screen had a little give.",
-    arc: 14,
+    id: "page",
+    label: "Page",
+    feel: "The corner curls up and the notes turn over like a page, onto the garden beneath.",
+    kind: "page",
+    chargeMs: 0,
+    dropMs: 1700,
+    dropEase: glide(0, 1, 0),
+    revealDelayMs: 0,
+    revealMs: 700,
+    settleMs: 900,
+    riseMs: 1200,
+    riseEase: glide(0, 1, 0),
+    concealMs: 1200,
   },
   {
     id: "unfold",

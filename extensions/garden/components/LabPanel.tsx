@@ -100,19 +100,25 @@ function OpeningPicker() {
           Replay
         </button>
       </div>
-      <div className="grid grid-cols-4 gap-1">
-        {GARDEN_OPENINGS.map((o) => (
-          <button
-            key={o.id}
-            type="button"
-            aria-pressed={o.id === gardenOpening(openingId).id}
-            onClick={() => replay(o.id === gardenOpening(openingId).id ? undefined : o.id)}
-            className="rounded-md border border-transparent px-1 py-1 text-xs aria-pressed:border-border"
-          >
-            {o.label}
-          </button>
-        ))}
-      </div>
+      {[
+        { title: "Bow", choices: GARDEN_OPENINGS.filter((o) => o.family === "bow") },
+        { title: "Others", choices: GARDEN_OPENINGS.filter((o) => !o.family) },
+      ].map((group) => (
+        <div key={group.title} role="group" aria-label={group.title} className="grid grid-cols-4 gap-1">
+          <span className="col-span-4 text-xs text-muted-foreground">{group.title}</span>
+          {group.choices.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              aria-pressed={o.id === gardenOpening(openingId).id}
+              onClick={() => replay(o.id === gardenOpening(openingId).id ? undefined : o.id)}
+              className="rounded-md border border-transparent px-1 py-1 text-xs aria-pressed:border-border"
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+      ))}
       <p className="text-xs text-muted-foreground">{gardenOpening(openingId).feel}</p>
     </fieldset>
   );

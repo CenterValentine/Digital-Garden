@@ -16,7 +16,8 @@ import { useWorkspaceStore } from "@/extensions/workplaces/state/workspace-store
 import { getSurfaceStyles } from "@/lib/design/system";
 import { DEFAULT_CONCEPT_ID, GARDEN_CONCEPTS, preloadGarden } from "../concepts";
 import type { GardenJournal, GardenJournalEntry } from "../journal";
-import { GARDEN_ARC, gardenOpening, LINE_PX, REVEAL_EASE, RISE_EASE, SETTLE_EASE } from "../motion";
+import { GARDEN_ARC, GARDEN_PAGE, gardenOpening, LINE_PX, REVEAL_EASE, RISE_EASE, SETTLE_EASE } from "../motion";
+import { GardenPage } from "./GardenPage";
 import { GardenSlats } from "./GardenSlats";
 import { fetchGardenSnapshot } from "../snapshot";
 import { useGardenStore } from "../state/garden-store";
@@ -244,8 +245,41 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
   const barFill = `linear-gradient(${barTint}, ${barTint}), var(--background)`;
   const unfold = opening.kind === "unfold";
   const slats = opening.kind === "slats";
+  const page = opening.kind === "page";
   const hinge = (angle: number) => `perspective(1800px) rotateX(${angle}deg)`;
-  const posed = unfold ? hinge(open ? 0 : -90) : open ? "translateY(0)" : up;
+  const fold = open ? GARDEN_PAGE.turned : GARDEN_PAGE.flat;
+  const posed = page
+    ? `rotate(${GARDEN_PAGE.angle}deg) translateX(${fold})`
+    : unfold
+      ? hinge(open ? 0 : -90)
+      : open
+        ? "translateY(0)"
+        : up;
+  // What's inside the window makes the opposite move, so it holds still.
+  const countered = page
+    ? `translateX(calc(-1 * ${fold})) rotate(${-GARDEN_PAGE.angle}deg)`
+    : open || opening.kind
+      ? "none"
+      : down;
+  const origin = page ? "0 50%" : "top";
+  // A turning page needs a window of its own: leaning, hinged on the bottom right
+  // corner of the screen, and long enough to sweep across all of it.
+  const pageFrame = {
+    left: "100%",
+    top: `calc(${GARDEN_PAGE.screenH} - ${GARDEN_PAGE.reach})`,
+    width: GARDEN_PAGE.travel,
+    height: `calc(${GARDEN_PAGE.reach} * 2)`,
+  };
+  const windowBox = page ? pageFrame : window_;
+  const inner = page
+    ? {
+        left: "-100vw",
+        top: `calc(${GARDEN_PAGE.reach} - ${GARDEN_PAGE.screenH})`,
+        width: "100vw",
+        height: GARDEN_PAGE.screenH,
+      }
+    : screenBox;
+  const field = page ? inner : { inset: 0 };
   // Slats turn in place, so their window never moves; its line waits on the bar.
   const surfaceTransform = slats ? "none" : posed;
   const lineTransform = slats ? up : posed;
@@ -269,11 +303,11 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
         data-garden-surface
         className="absolute overflow-hidden will-change-transform"
         style={{
-          ...window_,
+          ...windowBox,
           borderBottomLeftRadius: corner,
           borderBottomRightRadius: corner,
           transform: surfaceTransform,
-          transformOrigin: "top",
+          transformOrigin: origin,
           transition: slats ? "none" : travel,
         }}
       >
@@ -281,19 +315,20 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
             and the window uncovers it. */}
         <div
           className="absolute inset-0 will-change-transform"
-          style={{ transform: open || opening.kind ? "none" : down, transition: opening.kind ? "none" : travel }}
+          style={{ transform: countered, transformOrigin: origin, transition: opening.kind && !page ? "none" : travel }}
         >
           {slats ? (
             <GardenSlats open={open} landed={landed} still={reducedMotion} chargeMs={chargeMs} fill={barFill} />
           ) : (
-            <div aria-hidden="true" className="absolute inset-0" style={{ background: barFill }} />
+            <div aria-hidden="true" className="absolute" style={{ ...field, background: barFill }} />
           )}
           {/* The garden's own colour, eased in once the sheet has landed. */}
           <div
             aria-hidden="true"
             data-garden-paper
-            className="absolute inset-0 bg-card"
+            className="absolute bg-card"
             style={{
+              ...field,
               opacity: settled ? 1 : 0,
               transition: `opacity ${settled ? settleMs : concealMs}ms ${SETTLE_EASE}`,
             }}
@@ -302,7 +337,7 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
             data-garden-content
             className="absolute flex pb-px"
             style={{
-              ...screenBox,
+              ...inner,
               opacity: shown ? 1 : 0,
               transition: shown ? `opacity ${revealMs}ms ${REVEAL_EASE}` : `opacity ${concealMs}ms ease-in`,
             }}
@@ -336,15 +371,27 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
           ) : null}
         </div>
       </div>
-      <GardenLine
-        box={window_}
-        opening={opening}
-        open={open}
-        landed={landed}
-        transform={lineTransform}
-        travel={slats ? "none" : travel}
-        still={reducedMotion}
-      />
+      {page ? (
+        <GardenPage
+          box={pageFrame}
+          transform={posed}
+          travel={travel}
+          opening={opening}
+          open={open}
+          landed={landed}
+          still={reducedMotion}
+        />
+      ) : (
+        <GardenLine
+          box={window_}
+          opening={opening}
+          open={open}
+          landed={landed}
+          transform={lineTransform}
+          travel={slats ? "none" : travel}
+          still={reducedMotion}
+        />
+      )}
     </section>
   );
 }
