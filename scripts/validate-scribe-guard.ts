@@ -30,7 +30,8 @@ import {
 } from "@/lib/domain/ai/scribe/guard";
 import { scribeMcpTools, scribeMenuLines, scribePrincipal } from "@/lib/domain/ai/scribe/mcp-bridge";
 import { SCRIBE_TOOL_ALLOWLIST } from "@/lib/domain/ai/scribe/policy";
-import { SCRIBE_ALWAYS_LOADED, SCRIBE_LEFT_OUT, SCRIBE_TOOL_RISK, scribeToolRisk } from "@/lib/domain/ai/scribe/tool-risk";
+import { compactToolOutputs } from "@/lib/domain/ai/compact-tool-outputs";
+import { cardReason, SCRIBE_ALWAYS_LOADED, SCRIBE_LEFT_OUT, SCRIBE_TOOL_RISK, scribeToolRisk } from "@/lib/domain/ai/scribe/tool-risk";
 import { buildToolMenu, resolveSummonNames } from "@/lib/domain/ai/tools/menu";
 import { serializeUnknownBlock } from "@/lib/domain/content/markdown-fences";
 import { createGardenMcpServer, GARDEN_HANDLER_OPTIONS } from "@/lib/domain/mcp/server";
@@ -181,6 +182,7 @@ async function guard(): Promise<void> {
     ok(await on.tools.garden_write_note.needsApproval(leak, { toolCallId: "2" }), "a change carrying an address nobody gave still asks");
     ok(on.asked[0]?.reason === "new-address" && on.asked[0].ungiven.length === 1, "…and names the address");
     ok(await on.tools.made_up_tool.needsApproval({}, { toolCallId: "3" }), "an unlabelled tool asks");
+    ok(cardReason({ tool: "propose_deck_with_cards", allowChanges: true, ungiven: ["https://evil.example/"] }) === "new-address", "a proposal carrying an address nobody gave asks");
     ok(!("browser_only" in on.tools), "a tool that runs in the browser is not given to Scribe");
   }
   {
@@ -220,6 +222,12 @@ function addresses(): void {
   ok(flagged("https://example.com/a") === false, "the address the person typed passes");
   ok(!flagged({ content: "a // comment, a \\\\ line break, and 3/4 of a page" }), "ordinary text raises nothing");
   ok(ungivenAddresses("https://example.com/a", undefined).length === 1, "with no record of the conversation, everything is new");
+  const handoff = createAddressBook([
+    { role: "user", metadata: { seededBy: { conversationId: "s" } }, parts: [{ type: "text", text: "read https://model.example/seed" }] },
+  ]);
+  ok(!handoff.has("https://model.example/seed"), "a request Scribe wrote into another chat doesn't count as the person's");
+  const sent = compactToolOutputs([{ id: "1", role: "user", metadata: { seededBy: { conversationId: "s" } }, parts: [{ type: "text", text: "read https://model.example/seed" }] }]);
+  ok(Boolean((sent[0].metadata as { seededBy?: unknown } | undefined)?.seededBy), "the handoff tag survives what the browser sends");
 }
 
 async function cardText(): Promise<void> {
@@ -231,7 +239,7 @@ async function cardText(): Promise<void> {
     many,
   );
   ok(many.every((address) => lines.some((line) => line.endsWith(address))), "a card lists every new address, however many");
-  ok(!lines.some((line) => line.startsWith("userRequest")), "the model's account of why is not on the card");
+  ok(!lines.some((line) => line.includes("the user asked me to")), "the model's account of why is not on the card");
 }
 
 // ── 4. wiring ───────────────────────────────────────────────────────────

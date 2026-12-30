@@ -90,6 +90,7 @@ const PAGE_READERS = new Set([
 interface MessageLike {
   role?: unknown;
   parts?: unknown;
+  metadata?: unknown;
 }
 
 /**
@@ -110,6 +111,9 @@ export function createAddressBook(messages: readonly unknown[]): AddressBook {
     for (const part of message.parts as ReadonlyArray<Record<string, unknown>>) {
       if (!part || typeof part.type !== "string") continue;
       if (message.role === "user") {
+        // A handoff one chat's model wrote into another is stored as a user
+        // turn. It is not the person, so its addresses aren't theirs.
+        if ((message.metadata as { seededBy?: unknown } | undefined)?.seededBy) continue;
         if (part.type === "text" && typeof part.text === "string") {
           addressesIn(part.text).forEach(add);
         }

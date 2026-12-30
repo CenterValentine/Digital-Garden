@@ -151,7 +151,8 @@ export function cardReason(input: {
 }): CardReason | null {
   const risk = scribeToolRisk(input.tool);
   if (risk === "ask") return "always";
-  const carriesOut = risk === "change" || input.tool === "read_page";
+  // A proposal's card becomes real content once applied, so it counts too.
+  const carriesOut = risk === "change" || input.tool === "read_page" || input.tool.startsWith("propose_");
   if (carriesOut && input.ungiven.length > 0) return "new-address";
   if (risk === "change" && !input.allowChanges) return "not-allowed-yet";
   return null;
