@@ -93,13 +93,13 @@ export function StorageUsageTab() {
                 <h4 className="text-sm font-semibold text-yellow-400">
                   Storage Almost Full
                 </h4>
-                <p className="text-sm text-gray-300 mt-1">
+                <p className="text-sm text-ink-muted mt-1">
                   You&apos;re using {percentUsed.toFixed(0)}% of your storage quota.
                   Upgrade to increase your limit.
                 </p>
                 <button
                   onClick={handleUpgrade}
-                  className="mt-2 px-4 py-2 text-sm rounded-lg bg-primary-fill hover:bg-primary-fill/90 transition-colors font-medium"
+                  className="mt-2 px-4 py-2 text-sm rounded-lg bg-primary-fill text-primary-foreground hover:bg-primary-fill/90 transition-colors font-medium"
                 >
                   Upgrade to Pro
                 </button>
@@ -163,7 +163,7 @@ export function StorageUsageTab() {
             <div className="text-sm text-muted-foreground mt-1">Total Files</div>
           </div>
           <div>
-            <div className="text-3xl font-bold text-blue-400">42</div>
+            <div className="text-3xl font-bold text-ink-accent">42</div>
             <div className="text-sm text-muted-foreground mt-1">Folders</div>
           </div>
         </div>
@@ -185,7 +185,7 @@ export function StorageUsageTab() {
 
         <Link
           href="/settings/export"
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+          className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-lg border border-black/10 dark:border-white/10 hover:bg-wash-1 transition-colors"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -222,15 +222,15 @@ export function StorageUsageTab() {
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="text-blue-400 flex-shrink-0 mt-0.5"
+              className="text-ink-accent flex-shrink-0 mt-0.5"
             >
               <circle cx="12" cy="12" r="10" />
               <path d="M12 16v-4" />
               <path d="M12 8h.01" />
             </svg>
             <div>
-              <h4 className="text-sm font-semibold text-blue-400">Your Data, Your Control</h4>
-              <p className="text-sm text-gray-300 mt-1">
+              <h4 className="text-sm font-semibold text-ink-accent">Your Data, Your Control</h4>
+              <p className="text-sm text-ink-muted mt-1">
                 Your data remains yours. You can export and migrate at any time.{" "}
                 <Link
                   href="/docs/data-export"
@@ -272,7 +272,7 @@ export function StorageUsageTab() {
                 ${
                   tier.current
                     ? "border-primary bg-primary-fill/10"
-                    : "border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5"
+                    : "border-black/10 dark:border-white/10 hover:bg-wash-1"
                 }
               `}
             >
@@ -295,7 +295,7 @@ export function StorageUsageTab() {
                     onClick={() => {
                       toast.info(`Upgrade to ${tier.name} (wired to console)`);
                     }}
-                    className="px-4 py-2 text-sm rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                    className="px-4 py-2 text-sm rounded-lg border border-black/10 dark:border-white/10 hover:bg-wash-1 transition-colors"
                   >
                     {tier.name === "Free" ? "Downgrade" : "Upgrade"}
                   </button>

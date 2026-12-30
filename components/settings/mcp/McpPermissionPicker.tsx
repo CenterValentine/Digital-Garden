@@ -124,7 +124,7 @@ export function McpPermissionPicker({ selected, requested, disabled, onToggle, o
                         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         on
                           ? "border-emerald-600/60 bg-emerald-500/15 dark:border-emerald-400/60 dark:bg-emerald-950/40"
-                          : "border-black/15 hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10",
+                          : "border-black/15 hover:bg-wash-1 dark:border-white/20",
                         locked && "cursor-default",
                         disabled && "cursor-not-allowed opacity-60"
                       )}
@@ -145,7 +145,7 @@ export function McpPermissionPicker({ selected, requested, disabled, onToggle, o
           ))}
         </div>
 
-        <div className="grid border-t border-black/10 bg-black/[0.03] p-3 dark:border-white/10 dark:bg-black/10">
+        <div className="grid border-t border-black/10 bg-wash-1 p-3 dark:border-white/10">
           {MCP_CAPABILITIES.map((cap) => {
             const tools = toolsForPermission(cap);
             return (

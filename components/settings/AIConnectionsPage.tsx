@@ -93,11 +93,11 @@ export default function AIConnectionsPage({ embedded }: AIConnectionsPageProps =
       <header className="flex items-center justify-between">
         <div>
           {embedded ? (
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">AI Connections</h2>
+            <h2 className="text-lg font-semibold text-ink">AI Connections</h2>
           ) : (
-            <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">AI Connections</h1>
+            <h1 className="text-2xl font-semibold text-ink">AI Connections</h1>
           )}
-          <p className="mt-1 text-sm text-gray-400">
+          <p className="mt-1 text-sm text-ink-muted">
             Each connection is a key + endpoint. Add one per provider you use; pick which routes through it in chat or feature settings.
           </p>
         </div>
@@ -170,7 +170,7 @@ function ConnectionList({
   glass0: ReturnType<typeof getSurfaceStyles>;
 }) {
   if (loading) {
-    return <div className="text-sm text-gray-500">Loading connections…</div>;
+    return <div className="text-sm text-ink-muted">Loading connections…</div>;
   }
   if (connections.length === 0) {
     return (
@@ -178,9 +178,9 @@ function ConnectionList({
         className="rounded-xl border border-black/10 dark:border-white/10 p-8 text-center"
         style={{ background: glass0.background }}
       >
-        <KeyRound className="h-8 w-8 mx-auto text-gray-500 mb-3" />
-        <p className="text-sm text-gray-600 dark:text-gray-300 font-medium">No connections yet</p>
-        <p className="mt-1 text-xs text-gray-500 max-w-md mx-auto">
+        <KeyRound className="h-8 w-8 mx-auto text-ink-muted mb-3" />
+        <p className="text-sm text-ink-muted font-medium">No connections yet</p>
+        <p className="mt-1 text-xs text-ink-muted max-w-md mx-auto">
           Add an API key for a built-in provider, a gateway like Vercel AI Gateway or Fireworks, or a custom endpoint to start chatting.
         </p>
       </div>
@@ -207,13 +207,13 @@ function ConnectionList({
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-medium text-gray-900 dark:text-white truncate">{c.label}</span>
+                <span className="text-sm font-medium text-ink truncate">{c.label}</span>
                 <KindBadge kind={c.kind} />
                 {c.isPinned && (
                   <span className="text-[10px] uppercase tracking-wider text-amber-400">Pinned</span>
                 )}
               </div>
-              <div className="text-xs text-gray-500">
+              <div className="text-xs text-ink-muted">
                 {c.models.length} model{c.models.length !== 1 ? "s" : ""}
                 {c.baseURL ? ` • ${truncate(c.baseURL, 40)}` : ""}
               </div>
@@ -222,7 +222,7 @@ function ConnectionList({
               <Edit3 className="h-3.5 w-3.5" />
             </Button>
             <Button variant="ghost" size="sm" onClick={() => onDelete(c)}>
-              <Trash2 className="h-3.5 w-3.5 text-red-400" />
+              <Trash2 className="h-3.5 w-3.5 text-destructive" />
             </Button>
           </div>
 
@@ -236,9 +236,9 @@ function ConnectionList({
 
 function KindBadge({ kind }: { kind: ConnectionKind }) {
   const map: Record<ConnectionKind, { label: string; cls: string }> = {
-    direct: { label: "Direct", cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" },
-    gateway: { label: "Gateway", cls: "bg-blue-500/15 text-blue-300 border-blue-500/30" },
-    custom: { label: "Custom", cls: "bg-gray-500/15 text-gray-600 dark:text-gray-300 border-gray-500/30" },
+    direct: { label: "Direct", cls: "bg-emerald-500/15 text-ink-accent border-emerald-500/30" },
+    gateway: { label: "Gateway", cls: "bg-blue-500/15 text-ink-accent border-blue-500/30" },
+    custom: { label: "Custom", cls: "bg-gray-500/15 text-ink-muted border-gray-500/30" },
   };
   const { label, cls } = map[kind];
   return (
@@ -290,11 +290,11 @@ function TemplatePicker({
           style={{ background: glass0.background }}
         >
           <div className="flex h-9 w-9 items-center justify-center rounded-full border border-black/15 dark:border-white/15">
-            <Plus className="h-4 w-4 text-gray-400" />
+            <Plus className="h-4 w-4 text-ink-muted" />
           </div>
           <div className="text-left">
-            <div className="text-sm font-medium text-gray-900 dark:text-white">Custom endpoint</div>
-            <div className="text-xs text-gray-500">You fill in baseURL, adapter, and model list.</div>
+            <div className="text-sm font-medium text-ink">Custom endpoint</div>
+            <div className="text-xs text-ink-muted">You fill in baseURL, adapter, and model list.</div>
           </div>
         </button>
       </Section>
@@ -305,8 +305,8 @@ function TemplatePicker({
 function Section({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="text-sm font-medium text-gray-900 dark:text-white">{title}</h2>
-      <p className="mt-0.5 mb-3 text-xs text-gray-500">{subtitle}</p>
+      <h2 className="text-sm font-medium text-ink">{title}</h2>
+      <p className="mt-0.5 mb-3 text-xs text-ink-muted">{subtitle}</p>
       {children}
     </section>
   );
@@ -344,8 +344,8 @@ function TemplateCard({
         <ProviderIcon providerId={template.id} className="h-4 w-4" />
       </div>
       <div className="min-w-0">
-        <div className="text-sm font-medium text-gray-900 dark:text-white truncate">{template.name}</div>
-        <div className="text-xs text-gray-500">
+        <div className="text-sm font-medium text-ink truncate">{template.name}</div>
+        <div className="text-xs text-ink-muted">
           {template.defaultModels.length} default model{template.defaultModels.length !== 1 ? "s" : ""}
         </div>
       </div>
@@ -523,7 +523,7 @@ function ConnectionForm({
           </div>
         )}
         <div>
-          <h2 className="text-lg font-medium text-gray-900 dark:text-white">
+          <h2 className="text-lg font-medium text-ink">
             {isEdit ? "Edit connection" : template ? `Add ${template.name}` : "Add custom connection"}
           </h2>
           {template?.apiKeyDocsURL && (
@@ -531,7 +531,7 @@ function ConnectionForm({
               href={template.apiKeyDocsURL}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 mt-0.5 text-xs text-blue-400 hover:text-blue-300"
+              className="inline-flex items-center gap-1 mt-0.5 text-xs text-ink-accent hover:text-blue-300"
             >
               Get an API key
               <ExternalLink className="h-3 w-3" />
@@ -674,9 +674,9 @@ function ConnectionForm({
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <div className="text-xs font-medium text-gray-600 dark:text-gray-300 mb-1">{label}</div>
+      <div className="text-xs font-medium text-ink-muted mb-1">{label}</div>
       {children}
-      {hint && <div className="mt-1 text-[11px] text-gray-500">{hint}</div>}
+      {hint && <div className="mt-1 text-[11px] text-ink-muted">{hint}</div>}
     </label>
   );
 }
@@ -1018,7 +1018,7 @@ function ModelEditor({
         {/* Catalog-drift reconciliation result — some saved models are no
             longer offered upstream and have been frozen + flagged below. */}
         {staleFlaggedCount !== null && staleFlaggedCount > 0 && (
-          <div className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+          <div className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-destructive">
             <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
             <div className="flex-1">
               <span className="font-medium">
@@ -1032,7 +1032,7 @@ function ModelEditor({
             <button
               type="button"
               onClick={() => setStaleFlaggedCount(null)}
-              className="text-red-400/70 hover:text-red-300 shrink-0"
+              className="text-destructive hover:text-red-300 shrink-0"
               aria-label="Dismiss"
             >
               <X className="h-3 w-3" />
@@ -1041,13 +1041,13 @@ function ModelEditor({
         )}
         {/* ─── Fetch-from-API affordance ─── */}
         {supportsFetch && (
-          <div className="flex items-center justify-between gap-2 rounded-lg border border-black/10 dark:border-white/10 bg-black/20 px-3 py-1.5">
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-black/10 dark:border-white/10 bg-wash-2 px-3 py-1.5">
             <div className="min-w-0 flex-1">
-              <div className="text-xs font-medium text-gray-900 dark:text-white flex items-center gap-1.5">
+              <div className="text-xs font-medium text-ink flex items-center gap-1.5">
                 <Sparkles className="h-3 w-3 text-amber-300/80" />
                 Fetch live model list
               </div>
-              <div className="text-[10px] text-gray-500 truncate">
+              <div className="text-[10px] text-ink-muted truncate">
                 {canFetchModels
                   ? "Calls the upstream's /v1/models endpoint with this Connection's key."
                   : "Save the Connection first — fetch needs the encrypted key on the server."}
@@ -1066,7 +1066,7 @@ function ModelEditor({
 
         {/* Fetch error banner */}
         {fetchError && (
-          <div className="flex items-start gap-2 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+          <div className="flex items-start gap-2 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs text-destructive">
             <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0">
               <div className="font-medium">Fetch failed</div>
@@ -1075,7 +1075,7 @@ function ModelEditor({
             <button
               type="button"
               onClick={() => setFetchError(null)}
-              className="text-red-400/70 hover:text-red-300 shrink-0"
+              className="text-destructive hover:text-red-300 shrink-0"
               aria-label="Dismiss"
             >
               <X className="h-3 w-3" />
@@ -1214,7 +1214,7 @@ function ModelEditor({
                         className={`relative h-4 w-7 shrink-0 rounded-full transition-colors cursor-pointer ${
                           checked
                             ? "bg-emerald-500/80"
-                            : "bg-black/[0.06] border border-black/15 dark:bg-black/30 dark:border-white/15"
+                            : "bg-wash-1 border border-black/15 dark:bg-black/30 dark:border-white/15"
                         }`}
                       >
                         <span
@@ -1228,7 +1228,7 @@ function ModelEditor({
                           {item.id}
                         </div>
                         {item.name !== item.id && (
-                          <div className="text-[10px] text-gray-400 truncate">
+                          <div className="text-[10px] text-ink-muted truncate">
                             {item.name}
                           </div>
                         )}
@@ -1242,8 +1242,8 @@ function ModelEditor({
                               key={cap}
                               className={`rounded px-1 py-px text-[9px] uppercase tracking-wide ${
                                 cap === "image"
-                                  ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/30"
-                                  : "bg-black/5 dark:bg-white/5 text-gray-400"
+                                  ? "bg-emerald-500/20 text-ink-accent border border-emerald-400/30"
+                                  : "bg-wash-1 text-ink-muted"
                               }`}
                             >
                               {prettyCap(cap)}
@@ -1252,7 +1252,7 @@ function ModelEditor({
                         </span>
                       )}
                       {checked && (
-                        <span className="text-[9px] uppercase tracking-wide text-emerald-400/80 shrink-0">
+                        <span className="text-[9px] uppercase tracking-wide text-ink-accent shrink-0">
                           in connection
                         </span>
                       )}
@@ -1285,7 +1285,7 @@ function ModelEditor({
           const flag = m.unsupported
             ? {
                 Icon: AlertCircle,
-                color: "text-red-400",
+                color: "text-destructive",
                 title:
                   "This model is no longer offered by this provider. Remove it — you could encounter disruptions if it's used in chat.",
               }
@@ -1301,7 +1301,7 @@ function ModelEditor({
           return (
             <div
               key={m.id}
-              className="flex items-center gap-2 rounded-lg border border-black/10 dark:border-white/10 bg-black/20 px-3 py-1.5"
+              className="flex items-center gap-2 rounded-lg border border-black/10 dark:border-white/10 bg-wash-2 px-3 py-1.5"
             >
               {flag && (
                 <span
@@ -1313,17 +1313,17 @@ function ModelEditor({
                 </span>
               )}
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-medium text-gray-900 dark:text-white truncate">
+                <div className="text-xs font-medium text-ink truncate">
                   {m.name}
                 </div>
-                <div className="text-[10px] text-gray-500 font-mono truncate">
+                <div className="text-[10px] text-ink-muted font-mono truncate">
                   {m.id}
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => removeModel(m.id)}
-                className="text-gray-500 hover:text-red-400 transition-colors"
+                className="text-ink-muted hover:text-red-400 transition-colors"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -1348,7 +1348,7 @@ function ModelEditor({
                 className={`absolute right-1.5 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded transition-colors ${
                   pickerOpen
                     ? "text-amber-300 bg-amber-500/10"
-                    : "text-gray-500 hover:text-gray-300 hover:bg-black/5 dark:hover:bg-white/5"
+                    : "text-ink-muted hover:text-ink-muted hover:bg-wash-1"
                 }`}
               >
                 <HelpCircle className="h-3.5 w-3.5" />
@@ -1422,7 +1422,7 @@ function ModelSuggestionPicker({
       className="absolute bottom-full left-0 right-0 mb-1.5 max-h-72 overflow-y-auto rounded-lg border border-black/10 dark:border-white/10 bg-[#1a1a1a] shadow-2xl z-50"
     >
       <div className="sticky top-0 flex items-center justify-between gap-2 border-b border-black/5 dark:border-white/5 bg-[#1a1a1a]/95 backdrop-blur-sm px-3 py-2">
-        <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-gray-400">
+        <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-ink-muted">
           <Sparkles className="h-3 w-3 text-amber-300/70" />
           <span>Popular IDs · {ADAPTER_SCOPE_LABEL[adapterKind]}</span>
         </div>
@@ -1430,7 +1430,7 @@ function ModelSuggestionPicker({
           type="button"
           onClick={onClose}
           aria-label="Close suggestions"
-          className="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition-colors"
+          className="text-ink-muted hover:text-gray-700 dark:hover:text-gray-300 transition-colors"
         >
           <X className="h-3 w-3" />
         </button>
@@ -1441,7 +1441,7 @@ function ModelSuggestionPicker({
             key={s.id}
             type="button"
             onClick={() => onPick(s)}
-            className="flex w-full items-start gap-2 px-3 py-1.5 text-left hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+            className="flex w-full items-start gap-2 px-3 py-1.5 text-left hover:bg-wash-1 transition-colors"
           >
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
@@ -1454,7 +1454,7 @@ function ModelSuggestionPicker({
                   </span>
                 )}
               </div>
-              <div className="text-[11px] text-gray-400 truncate">{s.name}</div>
+              <div className="text-[11px] text-ink-muted truncate">{s.name}</div>
             </div>
           </button>
         ))}

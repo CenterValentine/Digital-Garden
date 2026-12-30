@@ -101,7 +101,7 @@ export function McpConsentForm({ params, clientName, redirectTarget, requested, 
   return (
     <div className="space-y-5">
       <div className="flex items-start gap-3">
-        <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+        <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-ink-accent" />
         <div className="space-y-1">
           <h1 className="text-lg font-semibold">Connect {clientName} to your garden?</h1>
           <p className="text-sm text-muted-foreground">

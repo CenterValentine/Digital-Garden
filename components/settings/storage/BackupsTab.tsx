@@ -102,7 +102,7 @@ export function StorageBackupsTab() {
               {folders.map((folder) => (
                 <div
                   key={folder.id}
-                  className="flex items-center justify-between p-3 rounded-lg border border-black/5 dark:border-white/5 hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                  className="flex items-center justify-between p-3 rounded-lg border border-black/5 dark:border-white/5 hover:bg-wash-1 transition-colors"
                 >
                   <div className="flex items-center gap-3">
                     <svg
@@ -115,7 +115,7 @@ export function StorageBackupsTab() {
                       strokeWidth="2"
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      className="text-gray-400"
+                      className="text-ink-muted"
                     >
                       <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
                     </svg>
@@ -157,7 +157,7 @@ export function StorageBackupsTab() {
               {["manual", "daily", "weekly"].map((schedule) => (
                 <label
                   key={schedule}
-                  className="flex items-center gap-3 p-3 rounded-lg border border-black/5 dark:border-white/5 hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
+                  className="flex items-center gap-3 p-3 rounded-lg border border-black/5 dark:border-white/5 hover:bg-wash-1 transition-colors cursor-pointer"
                 >
                   <input
                     type="radio"
@@ -197,7 +197,7 @@ export function StorageBackupsTab() {
               {[30, 90, 365].map((days) => (
                 <label
                   key={days}
-                  className="flex items-center gap-3 p-3 rounded-lg border border-black/5 dark:border-white/5 hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
+                  className="flex items-center gap-3 p-3 rounded-lg border border-black/5 dark:border-white/5 hover:bg-wash-1 transition-colors cursor-pointer"
                 >
                   <input
                     type="radio"
@@ -240,15 +240,15 @@ export function StorageBackupsTab() {
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className="text-blue-400 flex-shrink-0 mt-0.5"
+                className="text-ink-accent flex-shrink-0 mt-0.5"
               >
                 <circle cx="12" cy="12" r="10" />
                 <path d="M12 16v-4" />
                 <path d="M12 8h.01" />
               </svg>
               <div>
-                <h4 className="text-sm font-semibold text-blue-400">Backup Cost</h4>
-                <p className="text-sm text-gray-300 mt-1">
+                <h4 className="text-sm font-semibold text-ink-accent">Backup Cost</h4>
+                <p className="text-sm text-ink-muted mt-1">
                   Backups using bucket versioning add approximately <strong>10-20%</strong> to storage costs (not 100%).
                   Old versions are automatically moved to cheaper archive tiers.
                 </p>

@@ -152,7 +152,7 @@ export default function WorkflowsSettingsPage() {
                   Copy this token now — it won&apos;t be shown again.
                 </p>
                 <div className="flex items-center gap-2">
-                  <code className="min-w-0 flex-1 truncate rounded-md bg-black/5 px-3 py-2 font-mono text-xs dark:bg-white/10">
+                  <code className="min-w-0 flex-1 truncate rounded-md bg-wash-1 px-3 py-2 font-mono text-xs">
                     {freshToken}
                   </code>
                   <Button type="button" size="sm" variant="outline" onClick={handleCopy}>
@@ -202,7 +202,7 @@ export default function WorkflowsSettingsPage() {
           {tokens === null ? (
             <p className="text-sm text-muted-foreground">Loading tokens…</p>
           ) : loadError ? (
-            <p className="text-sm text-red-600 dark:text-red-400">{loadError}</p>
+            <p className="text-sm text-destructive">{loadError}</p>
           ) : tokens.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               No tokens yet. Generate one to connect an execution engine.
@@ -220,11 +220,11 @@ export default function WorkflowsSettingsPage() {
                       <span className={revoked ? "text-sm font-medium text-muted-foreground line-through" : "text-sm font-medium"}>
                         {token.name}
                       </span>
-                      <code className="rounded bg-black/5 px-1.5 py-0.5 font-mono text-xs text-muted-foreground dark:bg-white/10">
+                      <code className="rounded bg-wash-1 px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
                         {token.tokenPrefix}…
                       </code>
                       {revoked && (
-                        <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-xs text-red-600 dark:text-red-400">
+                        <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-xs text-destructive">
                           Revoked
                         </span>
                       )}
@@ -255,7 +255,7 @@ export default function WorkflowsSettingsPage() {
                       type="button"
                       size="sm"
                       variant="ghost"
-                      className="text-red-600 hover:text-red-700 dark:text-red-400"
+                      className="text-destructive hover:text-red-700"
                       onClick={() => handleRevoke(token.id)}
                       disabled={revokingId === token.id}
                     >

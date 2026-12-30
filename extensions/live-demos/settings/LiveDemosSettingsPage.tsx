@@ -85,7 +85,7 @@ export default function LiveDemosSettingsPage() {
                     <td className={cell}>{demo.actions7d.ok}</td>
                     <td className={cell}>{demo.actions7d.denied}</td>
                     <td className={`${cell} ${demo.actions7d.limited ? "text-amber-700 dark:text-amber-400" : ""}`}>{demo.actions7d.limited}</td>
-                    <td className={`${cell} ${demo.actions7d.error ? "text-red-600 dark:text-red-400" : ""}`}>{demo.actions7d.error}</td>
+                    <td className={`${cell} ${demo.actions7d.error ? "text-destructive" : ""}`}>{demo.actions7d.error}</td>
                   </tr>
                 ))}
               </tbody>

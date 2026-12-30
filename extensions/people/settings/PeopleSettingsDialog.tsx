@@ -164,7 +164,7 @@ export default function PeopleSettingsDialog() {
   const renderStatValue = (value: number) => {
     if (!statsReady) {
       return (
-        <div className="h-9 w-14 animate-pulse rounded-md bg-white/10" aria-hidden="true" />
+        <div className="h-9 w-14 animate-pulse rounded-md bg-wash-1" aria-hidden="true" />
       );
     }
 
@@ -173,7 +173,7 @@ export default function PeopleSettingsDialog() {
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-gray-600 dark:text-gray-400">
+      <p className="text-sm text-ink-muted">
         People organizes contact records, groups, and the content linked to
         each person.
       </p>
@@ -185,19 +185,19 @@ export default function PeopleSettingsDialog() {
           className={`rounded-2xl border p-5 text-left transition-colors ${
             activeSection === "groups"
               ? "border-gold-primary/40 bg-gold-primary/10"
-              : "border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.03] hover:border-black/20 dark:hover:border-white/20 hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"
+              : "border-black/10 dark:border-white/10 bg-wash-1 hover:border-black/20 dark:hover:border-white/20 hover:bg-wash-1"
           }`}
         >
-          <div className="flex items-center gap-3 text-gold-primary">
+          <div className="flex items-center gap-3 text-ink-brand">
             <Users className="h-5 w-5" />
             <span className="text-xs font-semibold uppercase tracking-[0.16em]">
               Groups
             </span>
           </div>
-          <div className="mt-4 text-xl font-semibold text-gray-900 dark:text-white">
+          <div className="mt-4 text-xl font-semibold text-ink">
             {renderStatValue(tree?.stats.groups ?? 0)}
           </div>
-          <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+          <p className="mt-2 text-sm text-ink-muted">
             Group records structure the People tree and organize related content.
           </p>
         </button>
@@ -208,19 +208,19 @@ export default function PeopleSettingsDialog() {
           className={`rounded-2xl border p-5 text-left transition-colors ${
             activeSection === "people"
               ? "border-gold-primary/40 bg-gold-primary/10"
-              : "border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.03] hover:border-black/20 dark:hover:border-white/20 hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"
+              : "border-black/10 dark:border-white/10 bg-wash-1 hover:border-black/20 dark:hover:border-white/20 hover:bg-wash-1"
           }`}
         >
-          <div className="flex items-center gap-3 text-gold-primary">
+          <div className="flex items-center gap-3 text-ink-brand">
             <UserRound className="h-5 w-5" />
             <span className="text-xs font-semibold uppercase tracking-[0.16em]">
               People
             </span>
           </div>
-          <div className="mt-4 text-xl font-semibold text-gray-900 dark:text-white">
+          <div className="mt-4 text-xl font-semibold text-ink">
             {renderStatValue(tree?.stats.people ?? 0)}
           </div>
-          <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+          <p className="mt-2 text-sm text-ink-muted">
             Open the People panel to search contacts or jump into person workspaces.
           </p>
         </button>
@@ -231,31 +231,31 @@ export default function PeopleSettingsDialog() {
           className={`rounded-2xl border p-5 text-left transition-colors ${
             activeSection === "mounted"
               ? "border-gold-primary/40 bg-gold-primary/10"
-              : "border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.03] hover:border-black/20 dark:hover:border-white/20 hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"
+              : "border-black/10 dark:border-white/10 bg-wash-1 hover:border-black/20 dark:hover:border-white/20 hover:bg-wash-1"
           }`}
         >
-          <div className="flex items-center gap-3 text-gold-primary">
+          <div className="flex items-center gap-3 text-ink-brand">
             <FolderTree className="h-5 w-5" />
             <span className="text-xs font-semibold uppercase tracking-[0.16em]">
               Mounted
             </span>
           </div>
-          <div className="mt-4 text-xl font-semibold text-gray-900 dark:text-white">
+          <div className="mt-4 text-xl font-semibold text-ink">
             {renderStatValue(
               (tree?.stats.mountedGroups ?? 0) + (tree?.stats.mountedPeople ?? 0)
             )}
           </div>
-          <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+          <p className="mt-2 text-sm text-ink-muted">
             Mounted groups and people are contacts and subgroups visible in the file tree.
           </p>
         </button>
       </div>
 
-      <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.03] p-5">
+      <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-wash-1 p-5">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{sectionLabel}</h3>
-            <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+            <h3 className="text-lg font-semibold text-ink">{sectionLabel}</h3>
+            <p className="mt-1 text-sm text-ink-muted">
               {activeSection === "groups"
                 ? "All group records in the People tree."
                 : activeSection === "people"
@@ -263,7 +263,7 @@ export default function PeopleSettingsDialog() {
                   : "Contacts and groups currently mounted into the file tree."}
             </p>
           </div>
-          <div className="text-sm text-gray-600 dark:text-gray-400">
+          <div className="text-sm text-ink-muted">
             {activeSection === "groups"
               ? flattened.groups.length
               : activeSection === "people"
@@ -274,30 +274,30 @@ export default function PeopleSettingsDialog() {
 
         <div className="mt-4 space-y-3">
           {isLoading ? (
-            <div className="rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.04] dark:bg-black/20 px-4 py-3 text-sm text-gray-600 dark:text-gray-400">
+            <div className="rounded-xl border border-black/10 dark:border-white/10 bg-wash-1 px-4 py-3 text-sm text-ink-muted">
               Loading {sectionLabel.toLowerCase()}...
             </div>
           ) : activeSection === "groups" ? (
             flattened.groups.length === 0 ? (
-              <div className="rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.04] dark:bg-black/20 px-4 py-3 text-sm text-gray-600 dark:text-gray-400">
+              <div className="rounded-xl border border-black/10 dark:border-white/10 bg-wash-1 px-4 py-3 text-sm text-ink-muted">
                 No groups found.
               </div>
             ) : (
               flattened.groups.map((group) => (
                 <div
                   key={group.id}
-                  className="rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.04] dark:bg-black/20 px-4 py-4"
+                  className="rounded-xl border border-black/10 dark:border-white/10 bg-wash-1 px-4 py-4"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-gray-900 dark:text-white">
+                      <div className="text-sm font-semibold text-ink">
                         {group.name}
                       </div>
-                      <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                      <div className="mt-1 text-xs text-ink-muted">
                         {group.slug} · {group.personCount} people · {group.subgroupCount} subgroups
                       </div>
                     </div>
-                    <div className="text-xs uppercase tracking-[0.14em] text-gold-primary">
+                    <div className="text-xs uppercase tracking-[0.14em] text-ink-brand">
                       {group.isDefault ? "Default" : group.mounted ? "Mounted" : "Group"}
                     </div>
                   </div>
@@ -306,27 +306,27 @@ export default function PeopleSettingsDialog() {
             )
           ) : activeSection === "people" ? (
             flattened.people.length === 0 ? (
-              <div className="rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.04] dark:bg-black/20 px-4 py-3 text-sm text-gray-600 dark:text-gray-400">
+              <div className="rounded-xl border border-black/10 dark:border-white/10 bg-wash-1 px-4 py-3 text-sm text-ink-muted">
                 No people found.
               </div>
             ) : (
               flattened.people.map((person) => (
                 <div
                   key={person.id}
-                  className="rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.04] dark:bg-black/20 px-4 py-4"
+                  className="rounded-xl border border-black/10 dark:border-white/10 bg-wash-1 px-4 py-4"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-gray-900 dark:text-white">
+                      <div className="text-sm font-semibold text-ink">
                         {person.displayName}
                       </div>
-                      <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                      <div className="mt-1 text-xs text-ink-muted">
                         {person.primaryGroupName}
                         {person.email ? ` · ${person.email}` : ""}
                         {person.phone ? ` · ${person.phone}` : ""}
                       </div>
                     </div>
-                    <div className="text-xs uppercase tracking-[0.14em] text-gold-primary">
+                    <div className="text-xs uppercase tracking-[0.14em] text-ink-brand">
                       {person.mounted ? "Mounted" : "Person"}
                     </div>
                   </div>
@@ -334,25 +334,25 @@ export default function PeopleSettingsDialog() {
               ))
             )
           ) : flattened.mounted.length === 0 ? (
-            <div className="rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.04] dark:bg-black/20 px-4 py-3 text-sm text-gray-600 dark:text-gray-400">
+            <div className="rounded-xl border border-black/10 dark:border-white/10 bg-wash-1 px-4 py-3 text-sm text-ink-muted">
               No mounted groups or people found.
             </div>
           ) : (
             flattened.mounted.map((item) => (
               <div
                 key={item.id}
-                className="rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.04] dark:bg-black/20 px-4 py-4"
+                className="rounded-xl border border-black/10 dark:border-white/10 bg-wash-1 px-4 py-4"
               >
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold text-gray-900 dark:text-white">
+                    <div className="text-sm font-semibold text-ink">
                       {item.label}
                     </div>
-                    <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    <div className="mt-1 text-xs text-ink-muted">
                       {item.parentLabel}
                     </div>
                   </div>
-                  <div className="text-xs uppercase tracking-[0.14em] text-gold-primary">
+                  <div className="text-xs uppercase tracking-[0.14em] text-ink-brand">
                     {item.kind}
                   </div>
                 </div>

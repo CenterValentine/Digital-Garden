@@ -41,9 +41,9 @@ function Field({
 }) {
   return (
     <label className="block">
-      <div className="mb-1 text-xs font-medium text-gray-600 dark:text-gray-300">{label}</div>
+      <div className="mb-1 text-xs font-medium text-ink-muted">{label}</div>
       {children}
-      {hint && <div className="mt-1 text-[11px] text-gray-500">{hint}</div>}
+      {hint && <div className="mt-1 text-[11px] text-ink-muted">{hint}</div>}
     </label>
   );
 }
@@ -159,8 +159,8 @@ export function SearchConnectionsCard() {
       style={{ background: glass0.background }}
     >
       <div>
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Web Search</h2>
-        <p className="mt-1 text-sm text-gray-400">
+        <h2 className="text-lg font-semibold text-ink">Web Search</h2>
+        <p className="mt-1 text-sm text-ink-muted">
           Give models without built-in search (DeepSeek, Kimi, Mistral,
           local, …) live web access. Models with their own search (OpenAI,
           Claude, Google, Grok) use it by default; switch a chat to the
@@ -179,16 +179,16 @@ export function SearchConnectionsCard() {
               <div className="flex items-center gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="truncate text-sm font-medium text-gray-900 dark:text-white">
+                    <span className="truncate text-sm font-medium text-ink">
                       {row.label}
                     </span>
                     {row.isDefault && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-ink-accent">
                         <Check className="h-3 w-3" /> Active
                       </span>
                     )}
                   </div>
-                  <div className="text-xs text-gray-500">
+                  <div className="text-xs text-ink-muted">
                     {[
                       providerLabel(row.provider),
                       row.model,
@@ -212,7 +212,7 @@ export function SearchConnectionsCard() {
                   size="sm"
                   onClick={() => void remove(row.id)}
                 >
-                  <Trash2 className="h-3.5 w-3.5 text-red-400" />
+                  <Trash2 className="h-3.5 w-3.5 text-destructive" />
                 </Button>
               </div>
             </li>
@@ -243,17 +243,17 @@ export function SearchConnectionsCard() {
 
         {savedKey && (
           <div className="space-y-1.5" role="radiogroup" aria-label="Key">
-            <div className="mb-1 text-xs font-medium text-gray-600 dark:text-gray-300">Key</div>
-            <label className="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
+            <div className="mb-1 text-xs font-medium text-ink-muted">Key</div>
+            <label className="flex items-center gap-2 text-sm text-ink">
               <input
                 type="radio"
                 checked={useSavedKey}
                 onChange={() => setUseSavedKey(true)}
               />
               Use your saved {meta?.label ?? effectiveProvider} key
-              <span className="text-xs text-gray-500">({savedKey.label})</span>
+              <span className="text-xs text-ink-muted">({savedKey.label})</span>
             </label>
-            <label className="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
+            <label className="flex items-center gap-2 text-sm text-ink">
               <input
                 type="radio"
                 checked={!useSavedKey}
@@ -305,7 +305,7 @@ export function SearchConnectionsCard() {
             href={meta.apiKeyDocsURL}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 text-xs text-blue-400 hover:underline"
+            className="inline-flex items-center gap-1 text-xs text-ink-accent hover:underline"
           >
             Get a {meta.label} key <ExternalLink className="h-3 w-3" />
           </a>
