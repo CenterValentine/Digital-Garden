@@ -1,6 +1,7 @@
 /**
  * The flourish: Scribe's signature line. It draws while Scribe works, stays
- * under a finished reply, and is left off while Scribe waits for a yes.
+ * under a finished reply, and is left off while Scribe waits for a yes. Under
+ * the name in the header it writes once as Scribe opens.
  */
 
 import { cn } from "@/lib/core/utils";
@@ -21,10 +22,13 @@ const SIZES = {
 export function ScribeFlourish({
   size = "entry",
   writing = false,
+  writeOnce = false,
   className,
 }: {
   size?: keyof typeof SIZES;
   writing?: boolean;
+  /** Writes itself a single time when it appears, in step with the mark. */
+  writeOnce?: boolean;
   className?: string;
 }) {
   const shape = SIZES[size];
@@ -40,7 +44,7 @@ export function ScribeFlourish({
       strokeWidth={shape.stroke}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={cn("max-w-full shrink-0", writing && styles.drawing, className)}
+      className={cn("max-w-full shrink-0", writing && styles.drawing, writeOnce && styles.writeOnce, className)}
     >
       {shape.offsets.map((offset) => (
         <path key={offset} d={shape.d} pathLength={1} transform={`translate(${offset} ${-offset})`} />

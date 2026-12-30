@@ -362,11 +362,11 @@ export function ScribeSheet() {
               <PanelLeft className="h-4 w-4" />
             </button>
             {/* Hidden sheets restart their animations when shown, so the
-                quill writes once each time Scribe opens. */}
+                quill and the flourish write once each time Scribe opens. */}
             <ScribeIcon play={1} className={cn("h-9 w-9", BRAND_ICON)} />
             <span className="flex flex-col">
               <span className={cn(styles.serif, "text-[27px] font-medium leading-none text-ink-heading")}>Scribe</span>
-              <ScribeFlourish size="title" className={cn("-mt-0.5", BRAND_ICON)} />
+              <ScribeFlourish size="title" writeOnce className={cn("-mt-0.5", BRAND_ICON)} />
             </span>
           </div>
           <button

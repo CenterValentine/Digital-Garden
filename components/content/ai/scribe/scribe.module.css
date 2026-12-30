@@ -116,6 +116,16 @@
   78%, 100% { stroke-dashoffset: 0; }
 }
 
+/* ── The flourish under the name writes once, in step with the quill ── */
+.writeOnce path {
+  stroke-dasharray: 1 2;
+  animation: scribe-write-once 1.4s linear 1 both;
+}
+@keyframes scribe-write-once {
+  0%, 12% { stroke-dashoffset: 1.01; }
+  78%, 100% { stroke-dashoffset: 0; }
+}
+
 /* ── The flourish draws while Scribe works ── */
 .drawing path {
   stroke-dasharray: 1 2;
@@ -131,6 +141,7 @@
   .playing .quill,
   .playing .firstLine,
   .playing .secondLine,
+  .writeOnce path,
   .drawing path {
     animation: none;
     stroke-dasharray: none;
