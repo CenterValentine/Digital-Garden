@@ -205,6 +205,20 @@
   opacity: 0;
 }
 
+/* The screen's own colours: a grey hairline, a pale glimmer and a canvas roll. */
+.edge[data-tone="canvas"] {
+  --brass: color-mix(in srgb, var(--foreground) 24%, var(--background));
+  --core: color-mix(in srgb, var(--foreground) 34%, var(--background));
+  --spark: color-mix(in srgb, var(--foreground) 14%, white);
+}
+
+.edge[data-tone="canvas"] .tube {
+  background:
+    linear-gradient(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.08) 32%, transparent 55%, rgb(0 0 0 / 0.2)),
+    var(--canvas);
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.22);
+}
+
 .slatShade {
   position: absolute;
   inset: 0;

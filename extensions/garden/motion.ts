@@ -28,10 +28,10 @@ export interface GardenOpening {
   /** How the rise is paced; RISE_EASE when left out. */
   riseEase?: string;
   concealMs: number;
-  /** Versions of one idea, grouped together in the panel. */
-  family?: "bow" | "bow-alive";
-  /** How the screen arrives: dropping (left out), on a hinge, slat by slat, or as a turned page. */
-  kind?: "unfold" | "slats" | "page";
+  /** How the screen arrives: dropping (left out), on a hinge, slat by slat, as a turned page, or as weather. */
+  kind?: "unfold" | "slats" | "page" | "fog" | "rain";
+  /** Draws the lead in the screen's own colours, without brass. */
+  tone?: "canvas";
   /** Curves the lead: the ellipse's vertical radius, in % of screen height. */
   arc?: number;
   /** A curved lead that relaxes to a nearly straight line on the way down. */
@@ -138,6 +138,8 @@ export function curveAt(way: number, kept: number): number {
   return 1 - (1 - kept) * u * u * (3 - 2 * u);
 }
 
+export const GARDEN_RAIN = { count: 32, drops: 80, staggerMs: 700, fallMs: 900, closeDelayMs: 200 } as const;
+
 export const GARDEN_SLATS = { count: 10, turnMs: 650, staggerMs: 75, closeDelayMs: 150 } as const;
 
 const SCREEN: GardenOpening = {
@@ -159,7 +161,6 @@ const BOW: GardenOpening = {
   ...SCREEN,
   id: "bow",
   label: "Bow",
-  family: "bow",
   feel: "Screen's weight behind a bowed line that draws nearly straight on the way down.",
   arc: 14,
   straighten: true,
@@ -205,16 +206,14 @@ export const GARDEN_OPENINGS: readonly GardenOpening[] = [
     ...BOW,
     ...ALIVE_PACE,
     id: "bow-alive",
-    label: "Bow",
-    family: "bow-alive",
-    feel: "The Bow you liked, moving at Alive's swelling pace.",
+    label: "Alive bow",
+    feel: "Bow, moving at Alive's swelling pace.",
   },
   {
     ...BOW,
     ...ALIVE_PACE,
     id: "bow-deep-alive",
-    label: "Deep",
-    family: "bow-alive",
+    label: "Deep bow",
     feel: "More give in the line, so the sides have further to catch up while the pace swells.",
     arc: 24,
   },
@@ -222,8 +221,7 @@ export const GARDEN_OPENINGS: readonly GardenOpening[] = [
     ...BOW,
     ...ALIVE_PACE,
     id: "bow-lit-alive",
-    label: "Lit",
-    family: "bow-alive",
+    label: "Lit bow",
     feel: "Alive in full: its pace, its trailing warm light and its bloom on landing, on a bowed line.",
     glow: true,
     flare: true,
@@ -287,11 +285,40 @@ export const GARDEN_OPENINGS: readonly GardenOpening[] = [
     ...SCREEN,
     id: "scroll",
     label: "Scroll",
-    feel: "A projector screen paying out from a brass roller that thins as it goes.",
+    feel: "A projector screen paying out from a roll of its own canvas, which thins as it goes.",
     chargeMs: 300,
     dropMs: 1700,
     riseMs: 1000,
     roller: true,
+    tone: "canvas",
+  },
+  {
+    id: "fog",
+    label: "Fog",
+    feel: "Fog rolls in over the notes, and the garden shows through as it thins.",
+    kind: "fog",
+    chargeMs: 0,
+    dropMs: 2400,
+    dropEase: "linear",
+    revealDelayMs: 1300,
+    revealMs: 1300,
+    settleMs: 1200,
+    riseMs: 1800,
+    concealMs: 600,
+  },
+  {
+    id: "rain",
+    label: "Rain",
+    feel: "Rain starts over the notes and washes the screen down; closing, it drains away.",
+    kind: "rain",
+    chargeMs: 300,
+    dropMs: GARDEN_RAIN.staggerMs + GARDEN_RAIN.fallMs,
+    dropEase: "linear",
+    revealDelayMs: 1400,
+    revealMs: 1100,
+    settleMs: 900,
+    riseMs: GARDEN_RAIN.closeDelayMs + GARDEN_RAIN.staggerMs + GARDEN_RAIN.fallMs,
+    concealMs: 350,
   },
   {
     id: "dawn",
@@ -341,10 +368,18 @@ export const GARDEN_OPENINGS: readonly GardenOpening[] = [
   },
 ];
 
-export const DEFAULT_OPENING_ID = GARDEN_OPENINGS[0].id;
+/**
+ * The verdicts so far. Winners are the ones a settings option would offer; what
+ * is in neither list is set aside, and kept to compare against.
+ */
+export const GARDEN_WINNERS = ["bow-deep-alive", "bow-lit-alive", "alive", "orbit", "page", "unfold", "screen"];
+export const GARDEN_TRIALS = ["fog", "rain", "scroll"];
+
+export const DEFAULT_OPENING_ID = GARDEN_WINNERS[0];
 
 export function gardenOpening(id: string): GardenOpening {
-  return GARDEN_OPENINGS.find((o) => o.id === id) ?? GARDEN_OPENINGS[0];
+  const find = (wanted: string) => GARDEN_OPENINGS.find((o) => o.id === wanted);
+  return find(id) ?? find(DEFAULT_OPENING_ID) ?? GARDEN_OPENINGS[0];
 }
 
 /** One short pass as it sets off, each way: enough to say "moving". */

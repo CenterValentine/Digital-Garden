@@ -17,7 +17,9 @@ import { getSurfaceStyles } from "@/lib/design/system";
 import { DEFAULT_CONCEPT_ID, GARDEN_CONCEPTS, preloadGarden } from "../concepts";
 import type { GardenJournal, GardenJournalEntry } from "../journal";
 import { GARDEN_ARC, GARDEN_PAGE, gardenOpening, LINE_PX, REVEAL_EASE, RISE_EASE, SETTLE_EASE } from "../motion";
+import { GardenFog } from "./GardenFog";
 import { GardenPage } from "./GardenPage";
+import { GardenRainDrops, GardenRainSheet } from "./GardenRain";
 import { GardenSlats } from "./GardenSlats";
 import { fetchGardenSnapshot } from "../snapshot";
 import { useGardenStore } from "../state/garden-store";
@@ -247,6 +249,17 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
   const unfold = opening.kind === "unfold";
   const slats = opening.kind === "slats";
   const page = opening.kind === "page";
+  const fog = opening.kind === "fog";
+  const rain = opening.kind === "rain";
+  // Slats and weather happen where they are: the window never travels.
+  const inPlace = slats || fog || rain;
+  // Under fog the sheet thickens out of sight of its edges, and thins the same way.
+  const veil =
+    fog && !reducedMotion
+      ? open
+        ? `opacity ${dropMs * 0.4}ms ease-in-out ${dropMs * 0.12}ms`
+        : `opacity ${riseMs * 0.35}ms ease-in-out ${riseMs * 0.35}ms`
+      : "none";
   const hinge = (angle: number) => `perspective(1800px) rotateX(${angle}deg)`;
   const fold = open ? GARDEN_PAGE.turned : GARDEN_PAGE.flat;
   const posed = page
@@ -281,8 +294,7 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
       }
     : screenBox;
   const field = page ? inner : { inset: 0 };
-  // Slats turn in place, so their window never moves; its line waits on the bar.
-  const surfaceTransform = slats ? "none" : posed;
+  const surfaceTransform = inPlace ? "none" : posed;
   const lineTransform = slats ? up : posed;
 
   return (
@@ -310,7 +322,7 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
           borderBottomRightRadius: corner,
           transform: surfaceTransform,
           transformOrigin: origin,
-          transition: slats ? "none" : travel,
+          transition: inPlace ? "none" : travel,
         }}
       >
         {/* Moves the opposite way by the same amount, so what's inside holds still
@@ -321,8 +333,14 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
         >
           {slats ? (
             <GardenSlats open={open} landed={landed} still={reducedMotion} chargeMs={chargeMs} fill={barFill} />
+          ) : rain ? (
+            <GardenRainSheet open={open} still={reducedMotion} chargeMs={chargeMs} fill={barFill} />
           ) : (
-            <div aria-hidden="true" className="absolute" style={{ ...field, background: barFill }} />
+            <div
+              aria-hidden="true"
+              className="absolute"
+              style={{ ...field, background: barFill, opacity: fog && !open ? 0 : 1, transition: veil }}
+            />
           )}
           {/* The garden's own colour, eased in once the sheet has landed. */}
           <div
@@ -383,9 +401,14 @@ export function GardenHost({ canEdit, initialJournal }: { canEdit: boolean; init
           landed={landed}
           still={reducedMotion}
         />
+      ) : fog ? (
+        <GardenFog open={open} still={reducedMotion} dropMs={dropMs} riseMs={riseMs} />
+      ) : rain ? (
+        <GardenRainDrops open={open} still={reducedMotion} />
       ) : (
         <GardenLine
           windowRef={windowRef}
+          fill={barFill}
           box={window_}
           opening={opening}
           open={open}

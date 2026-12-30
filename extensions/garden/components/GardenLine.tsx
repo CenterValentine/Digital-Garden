@@ -110,6 +110,8 @@ function ArcHalf({ side, lineRef }: { side: "left" | "right"; lineRef: RefObject
 interface GardenLineProps {
   /** The garden's window, for a lead that changes the shape of its edge. */
   windowRef: RefObject<HTMLDivElement | null>;
+  /** The screen's colour, for a lead made of the same canvas. */
+  fill: string;
   /** Where the screen's window sits, so the lead matches its edge exactly. */
   box: CSSProperties;
   opening: GardenOpening;
@@ -121,7 +123,7 @@ interface GardenLineProps {
   still: boolean;
 }
 
-export function GardenLine({ windowRef, box, opening, open, landed, transform, travel, still }: GardenLineProps) {
+export function GardenLine({ windowRef, fill, box, opening, open, landed, transform, travel, still }: GardenLineProps) {
   const edgeRef = useRef<HTMLDivElement>(null);
   const auraRef = useRef<HTMLDivElement>(null);
   const sparksRef = useRef<HTMLDivElement>(null);
@@ -270,7 +272,8 @@ export function GardenLine({ windowRef, box, opening, open, landed, transform, t
         ref={edgeRef}
         className={styles.edge}
         data-landed={landed ? "" : undefined}
-        style={{ "--arc": `${opening.arc ?? 0}dvh` } as CSSProperties}
+        data-tone={opening.tone}
+        style={{ "--arc": `${opening.arc ?? 0}dvh`, "--canvas": fill } as CSSProperties}
       >
         <div ref={auraRef} className={styles.aura}>
           {opening.glow && !still ? <span className={arc && !straighten ? styles.arcGlow : styles.glow} /> : null}

@@ -1,0 +1,30 @@
+/* Fog keeps a little of the text's colour, so it has a body on a white page too. */
+.fog {
+  position: absolute;
+  display: block;
+  will-change: transform, opacity;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--foreground) 9%, var(--background)) 30%,
+    color-mix(in srgb, color-mix(in srgb, var(--foreground) 9%, var(--background)) 70%, transparent) 62%,
+    transparent
+  );
+}
+
+.run {
+  position: absolute;
+  top: -1.5rem;
+  height: calc(100% + 3rem);
+  border-radius: 1.5rem;
+  will-change: transform;
+}
+
+.drop {
+  position: absolute;
+  top: -10rem;
+  display: block;
+  width: 1.5px;
+  border-radius: 1px;
+  opacity: 0;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--foreground) 45%, transparent));
+}
