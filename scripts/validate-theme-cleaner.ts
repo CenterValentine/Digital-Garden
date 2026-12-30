@@ -170,9 +170,19 @@ check("band and background HTML can't run, collect or load", () => {
       const out = `${html}\n${css}`;
       assertContained(out, input);
       assert.ok(!/<(form|input|iframe|object|meta|base|script)/i.test(out), `${input} -> ${out}`);
-      assert.ok(!/position:\s*fixed|\son[a-z]+=/i.test(out), `${input} -> ${out}`);
+      assert.ok(!/\son[a-z]+=/i.test(out), `${input} -> ${out}`);
+      // Only the sealed background frame may pin things; nothing on the page can.
+      if (kind === "band") assert.ok(!/position:\s*fixed/i.test(out), `${input} -> ${out}`);
     }
   }
+});
+
+check("the sealed background may pin things; the band may not", () => {
+  const input = `<style>.a{position:fixed}</style><div class="a" style="position:fixed">x</div>`;
+  const back = cleanThemeHtml(input, "background");
+  assert.ok(/position:fixed/.test(back.css) && /position:fixed/.test(back.html), `${back.html} ${back.css}`);
+  const band = cleanThemeHtml(input, "band");
+  assert.ok(!/position/.test(`${band.html}${band.css}`), band.html);
 });
 
 check("the band keeps its design and its parts", () => {

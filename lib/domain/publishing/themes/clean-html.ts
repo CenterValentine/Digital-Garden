@@ -26,6 +26,7 @@ const FORBID_ATTR = ["action", "formaction", "ping", "srcset", "background", "po
 
 let notes: ThemeNote[] = [];
 let notePart = "HTML";
+let sealed = false;
 const removed = (message: string) => {
   if (!notes.some((note) => note.message === message)) notes.push({ level: "removed", part: notePart, message });
 };
@@ -34,7 +35,7 @@ purifier.addHook("uponSanitizeAttribute", (node, data) => {
   const name = data.attrName;
   const value = data.attrValue;
   if (name === "style") {
-    const cleaned = cleanCss(`a{${value}}`, { scope: "", part: notePart });
+    const cleaned = cleanCss(`a{${value}}`, { scope: "", part: notePart, sealed });
     notes.push(...cleaned.notes);
     data.attrValue = cleaned.css.replace(/^a\{/, "").replace(/\}$/, "");
     if (!data.attrValue) data.keepAttr = false;
@@ -74,6 +75,7 @@ export function cleanThemeHtml(input: string, kind: "band" | "background"): Clea
   }
   notes = [];
   notePart = part;
+  sealed = kind === "background";
 
   // The background is a page of its own, so it may carry styles. The band's CSS
   // goes in the theme's CSS, where it is scoped to the page.
@@ -84,7 +86,7 @@ export function cleanThemeHtml(input: string, kind: "band" | "background"): Clea
   let css = "";
   if (styleText.trim()) {
     if (kind === "background") {
-      const cleaned = cleanCss(styleText, { scope: "", part });
+      const cleaned = cleanCss(styleText, { scope: "", part, sealed: true });
       css = cleaned.css;
       notes.push(...cleaned.notes);
     } else {

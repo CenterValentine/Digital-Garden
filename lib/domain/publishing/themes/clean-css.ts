@@ -14,7 +14,7 @@ import { LIMITS } from "./contract";
 import type { ThemeNote } from "./resolve";
 
 /** Bump when a rule changes, so cached results are cleaned again. */
-export const CLEANER_VERSION = 1;
+export const CLEANER_VERSION = 2;
 
 /** Theme CSS can't reach designed blocks, the credit or the preview label. */
 const PROTECTED = ":not([data-block-type],[data-block-type] *,.th-colophon,.th-colophon *,.pub-preview-label)";
@@ -49,6 +49,11 @@ interface Options {
   scope?: string;
   /** Name shown in notes. */
   part?: string;
+  /**
+   * The sealed background frame: nothing in it can cover the page or be
+   * clicked, so it may position things however it likes.
+   */
+  sealed?: boolean;
 }
 
 export interface CleanedCss {
@@ -86,7 +91,7 @@ export function valueProblem(prop: string, value: string): string | null {
   return problem;
 }
 
-function cleanDeclaration(node: Declaration, notes: ThemeNote[], part: string): string | null {
+function cleanDeclaration(node: Declaration, notes: ThemeNote[], part: string, sealed: boolean): string | null {
   const prop = node.prop.startsWith("--") ? node.prop : node.prop.toLowerCase();
   const drop = (why: string) => {
     notes.push({ level: "removed", part, message: `${prop}: ${why}.` });
@@ -98,7 +103,7 @@ function cleanDeclaration(node: Declaration, notes: ThemeNote[], part: string): 
   const problem = valueProblem(prop, value);
   if (problem) return drop(problem);
   const lower = value.toLowerCase();
-  if (prop === "position" && !POSITIONS.has(lower)) {
+  if (prop === "position" && !POSITIONS.has(lower) && !(sealed && /^(fixed|sticky)$/.test(lower))) {
     return drop("a theme can't pin things over the page");
   }
   if (prop === "z-index") {
@@ -172,7 +177,7 @@ function scopeSelector(selector: string, scope: string): string | null {
   return out || null;
 }
 
-function cleanRule(rule: Rule, scope: string, notes: ThemeNote[], part: string, keyframe: boolean): string {
+function cleanRule(rule: Rule, scope: string, notes: ThemeNote[], part: string, keyframe: boolean, sealed: boolean): string {
   let selectors: string[];
   if (keyframe) {
     selectors = rule.selectors.map((s) => s.trim().toLowerCase()).filter((s) => /^(from|to|\d{1,3}(\.\d+)?%)$/.test(s));
@@ -188,7 +193,7 @@ function cleanRule(rule: Rule, scope: string, notes: ThemeNote[], part: string, 
   const declarations: string[] = [];
   for (const child of rule.nodes ?? []) {
     if (child.type === "decl") {
-      const cleaned = cleanDeclaration(child, notes, part);
+      const cleaned = cleanDeclaration(child, notes, part, sealed);
       if (cleaned) declarations.push(cleaned);
     } else if (child.type !== "comment") {
       notes.push({ level: "removed", part, message: "Rules inside rules aren't read. Write each selector in full." });
@@ -257,7 +262,7 @@ function dropFlashing(root: Root, notes: ThemeNote[], part: string) {
   });
 }
 
-export function cleanCss(input: string, { scope = THEME_SCOPE, part = "CSS" }: Options = {}): CleanedCss {
+export function cleanCss(input: string, { scope = THEME_SCOPE, part = "CSS", sealed = false }: Options = {}): CleanedCss {
   const notes: ThemeNote[] = [];
   if (!input.trim()) return { css: "", notes };
   if (input.length > LIMITS.cssLength) {
@@ -275,7 +280,7 @@ export function cleanCss(input: string, { scope = THEME_SCOPE, part = "CSS" }: O
   const walk = (nodes: ChildNode[], keyframe: boolean, depth: number): string =>
     nodes
       .map((node) => {
-        if (node.type === "rule") return cleanRule(node, scope, notes, part, keyframe);
+        if (node.type === "rule") return cleanRule(node, scope, notes, part, keyframe, sealed);
         if (node.type === "atrule") return atRule(node, depth);
         if (node.type === "decl") {
           notes.push({ level: "removed", part, message: `${node.prop}: needs a selector around it.` });

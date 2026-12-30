@@ -3,14 +3,14 @@
  * behind published-html-sanitizer.ts. A script the page didn't put there
  * itself doesn't run, even if it gets into the HTML.
  *
- * REPORT-ONLY for now: browsers report what they would block to
- * /api/csp-report and block nothing. Enforce by renaming HEADER once those
- * reports are quiet; PUBLISHED-THEMES-PLAN.md phase 4 waits for that.
+ * ENFORCED: browsers block what it forbids and report it to /api/csp-report.
+ * To go back to reporting only, rename the header to
+ * "Content-Security-Policy-Report-Only".
  *
  * Pure (no Next imports) so the proxy and `pnpm publishing:safety:check` share it.
  */
 
-export const PUBLISHED_POLICY_HEADER = "Content-Security-Policy-Report-Only";
+export const PUBLISHED_POLICY_HEADER = "Content-Security-Policy";
 
 export const CSP_REPORT_PATH = "/api/csp-report";
 
