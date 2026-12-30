@@ -7,8 +7,8 @@ import { extractChatIdentity, UNKNOWN_CHAT, type ChatIdentity } from "./identity
  * The chat behind the MCP request being served, carried to the tool handlers.
  *
  * The route reads the request's `_meta` once, before the SDK does, and runs the
- * handler inside this store; the one central seam that already notes "an AI
- * edited this item" (`notePresence` in lib/domain/mcp/server.ts) reads it back.
+ * handler inside this store; when the MCP server announces an edit
+ * (lib/domain/mcp/edit-observer.ts), the route's observer reads it back.
  * That keeps the identity out of every tool's arguments, and off the model's
  * side of the conversation entirely.
  *

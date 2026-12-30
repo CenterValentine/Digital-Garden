@@ -15,7 +15,9 @@ import { createMcpHandler, withMcpAuth } from "mcp-handler";
 import { withRouteTrace } from "@/lib/core/logger";
 import { verifyMcpBearer } from "@/lib/domain/mcp/auth";
 import { probeMcpRequest } from "@/lib/domain/mcp/chat-provenance-probe";
-import { readChatIdentity, runWithChatIdentity } from "@/lib/domain/chat-provenance/request-context";
+import { currentChatIdentity, readChatIdentity, runWithChatIdentity } from "@/lib/domain/chat-provenance/request-context";
+import { stampChatProvenance } from "@/lib/domain/chat-provenance/store";
+import { runWithEditObserver, type ItemEdit } from "@/lib/domain/mcp/edit-observer";
 import { PROTECTED_RESOURCE_METADATA_PATH } from "@/lib/domain/mcp/oauth/discovery";
 import { createGardenMcpServer, GARDEN_HANDLER_OPTIONS } from "@/lib/domain/mcp/server";
 
@@ -34,10 +36,14 @@ const bearerAuthed = withMcpAuth(handler, verifyMcpBearer, {
 // metadata (never from the model) before the handler runs, and carried to the tool
 // wrappers in an AsyncLocalStorage. Read on a clone, so the handler's body is
 // untouched. The P4-0 probe (off unless CHAT_PROVENANCE_PROBE=1) also works on a clone.
+// The server announces each successful edit; this route is what records it. The
+// stamp is not awaited and never fails the call.
+const stampEdit = (edit: ItemEdit) => void stampChatProvenance({ ...edit, identity: currentChatIdentity() });
+
 async function authed(req: Request): Promise<Response> {
   const identity = await readChatIdentity(req);
   probeMcpRequest(req);
-  return runWithChatIdentity(identity, () => bearerAuthed(req));
+  return runWithChatIdentity(identity, () => runWithEditObserver(stampEdit, () => bearerAuthed(req)));
 }
 
 // Every tool runs inside a trace, like every other API route: domain services

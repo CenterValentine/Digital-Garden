@@ -87,7 +87,6 @@ function check(ok: boolean, message: string, detail?: string): void {
 /** Files (outside the module itself) that may import `lib/domain/chat-provenance/**`. */
 const MODULE_IMPORTERS = new Set([
   "app/api/mcp/route.ts", // reads the chat identity off the request, runs the handler inside it
-  "lib/domain/mcp/server.ts", // the one seam that notes "an AI edited this item"
   "app/api/chat-provenance/[contentId]/route.ts", // the owner-only reader: the ONLY door to the table (G)
   "components/content/content/ContentPathBreadcrumb.tsx", // mounts the chip slot over the breadcrumb row
   "components/content/toolbar/ContentToolbar.tsx", // mounts the toolbar mark
@@ -268,7 +267,7 @@ const EGRESS_SEAMS: Array<[string, string[]]> = [
   ["share links", ["app/api/content/share-links/"]],
   ["exports, downloads, the .dgnote and Finder feed", ["lib/domain/export/", "app/api/content/export/", "app/api/content/content/[id]/download/", "lib/domain/sync/"]],
   ["AI chat, AI context, WebMCP, the browser extension", ["lib/domain/ai/", "lib/domain/ai-context/", "app/api/ai/", "lib/domain/webmcp/", "lib/domain/browser-extension/"]],
-  ["MCP reads (not server.ts, which holds the writer)", ["lib/domain/mcp/read.ts", "lib/domain/mcp/tools/", "lib/domain/mcp/cards/"]],
+  ["MCP reads and the server (Scribe imports it)", ["lib/domain/mcp/server.ts", "lib/domain/mcp/read.ts", "lib/domain/mcp/tools/", "lib/domain/mcp/cards/"]],
   ["search, the content API and its caches", ["lib/domain/search/", "lib/domain/content/", "app/api/content/"]],
   ["the Y.Doc server and the logger", ["lib/domain/collaboration/", "server/hocuspocus/", "lib/core/logger/"]],
 ];
@@ -278,7 +277,7 @@ const EGRESS_SEAMS: Array<[string, string[]]> = [
  * draws the chip. No seam may import its way to any of them. (The browser store
  * only imports a type from the module, which is not an edge, so it is not a target.)
  */
-const HOLDERS = new Set(["app/api/mcp/route.ts", "lib/domain/mcp/server.ts", "app/api/chat-provenance/[contentId]/route.ts"]);
+const HOLDERS = new Set(["app/api/mcp/route.ts", "app/api/chat-provenance/[contentId]/route.ts"]);
 const isTarget = (rel: string): boolean => rel.startsWith(MODULE_DIR) || rel.startsWith(UI_DIR) || HOLDERS.has(rel);
 
 const GRAPH_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".mjs"];
