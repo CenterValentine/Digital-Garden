@@ -16,6 +16,7 @@ import {
   createAddressBook,
   isLocalResource,
 } from "../lib/domain/ai/egress/addresses";
+import { foreignPostRefusal } from "../lib/infrastructure/auth/own-page";
 
 let failures = 0;
 let passes = 0;
@@ -133,6 +134,16 @@ check("browser reads and co-browse navigation check the address", (engine.match(
 const route = read("app/api/ai/chat/route.ts");
 check("the route builds the address book from the messages", route.includes("addresses: createAddressBook(body.messages ?? [])"));
 check("search results are recorded", (route.match(/createAppWebSearchTool\(session\.user\.id, toolCtx\.addresses\)/g) ?? []).length === 2);
+
+// Only the app's own page may send a turn (published sites share the cookie).
+const post = (site: string | null, type = "application/json") =>
+  foreignPostRefusal(new Headers({ "content-type": type, ...(site ? { "sec-fetch-site": site } : {}) }));
+check("the app's own page may post", post("same-origin") === null);
+check("a client that names no origin may post JSON", post(null) === null);
+check("a published subdomain may not", post("same-site") === 403);
+check("another website may not", post("cross-site") === 403);
+check("a form-style post may not", post(null, "text/plain;charset=UTF-8") === 415);
+check("the chat route refuses before doing anything", route.indexOf("foreignPostRefusal(request.headers)") > 0 && route.indexOf("foreignPostRefusal(request.headers)") < route.indexOf("async () => requireAuth()"));
 
 console.log(`chat egress: ${passes} passed, ${failures} failed`);
 if (failures > 0) process.exit(1);

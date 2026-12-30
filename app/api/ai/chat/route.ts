@@ -59,6 +59,7 @@ import type { JSONContent } from "@tiptap/core";
 import { extractSearchTextFromTipTap } from "@/lib/domain/content/search-text";
 import { stripPrivateContent } from "@/lib/domain/content/private-content";
 import { requireAuth } from "@/lib/infrastructure/auth";
+import { foreignPostRefusal } from "@/lib/infrastructure/auth/own-page";
 import { getUserSettings } from "@/lib/features/settings";
 import { getChatContextBody } from "@/lib/features/chat-contexts";
 import { renderPageContextSection } from "@/lib/domain/browser-extension/page-context";
@@ -554,6 +555,15 @@ async function resolveCharterReferenceContext(
 export async function POST(request: Request) {
   return withRouteTrace(request, { route: ROUTE_PATH }, async () => {
     try {
+      // A chat turn can change the garden, so only the app's own page sends one.
+      const refused = foreignPostRefusal(request.headers);
+      if (refused) {
+        return Response.json(
+          { success: false, error: { code: "FORBIDDEN", message: "Send messages from your garden." } },
+          { status: refused },
+        );
+      }
+
       const session = await withSpan(
         { layer: "auth", name: "session" },
         { summary: "session lookup" },
