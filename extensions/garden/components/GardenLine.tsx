@@ -6,9 +6,9 @@
  */
 
 import { useLayoutEffect, useMemo, useRef, type CSSProperties, type RefObject } from "react";
-import { GLINT_MS, type GardenOpening } from "../motion";
+import { curveAt, GARDEN_STRAIGHTEN, GLINT_MS, progressAt, SEAM_GLINT, timeAt, type GardenOpening } from "../motion";
 import styles from "./GardenLine.module.css";
-import { useStraightening } from "./use-straightening";
+import { readJourney, useStraightening } from "./use-straightening";
 
 /** The line lighting from its centre. */
 const IGNITE: Keyframe[] = [
@@ -29,8 +29,12 @@ const FLARE: Keyframe[] = [
   { transform: "scaleX(1.15)", opacity: 0 },
 ];
 
-/** A spark riding the lower half of the ellipse the orbit box holds. */
-function orbit(box: HTMLElement): Keyframe[] {
+/**
+ * A spark riding the lower half of the ellipse the orbit box holds. `bend` is
+ * the share of its curve a side has at a moment of the pass, so the spark stays
+ * on a line that is straightening under it.
+ */
+function orbit(box: HTMLElement, bend: (u: number, left: boolean) => number): Keyframe[] {
   const a = box.offsetWidth / 2;
   const b = box.offsetHeight;
   // From just beyond one edge of the screen to just beyond the other.
@@ -38,10 +42,13 @@ function orbit(box: HTMLElement): Keyframe[] {
   const steps = 32;
   return Array.from({ length: steps + 1 }, (_, i) => {
     const u = i / steps;
-    const angle = from + (Math.PI - 2 * from) * u;
+    // It eases along the line here, so the animation itself can run evenly and
+    // `u` stays a true share of the time.
+    const angle = from + (Math.PI - 2 * from) * u * u * (3 - 2 * u);
+    const depth = bend(u, angle < Math.PI / 2);
     const x = a - a * Math.cos(angle);
-    const y = b * Math.sin(angle);
-    const lean = Math.atan2(b * Math.cos(angle), a * Math.sin(angle));
+    const y = b * (1 - depth * (1 - Math.sin(angle)));
+    const lean = Math.atan2(depth * b * Math.cos(angle), a * Math.sin(angle));
     return {
       offset: u,
       opacity: Math.min(1, u / 0.12, (1 - u) / 0.15),
@@ -127,8 +134,6 @@ export function GardenLine({ windowRef, box, opening, open, landed, transform, t
   const rightLineRef = useRef<SVGSVGElement>(null);
   const curvedShadowRef = useRef<HTMLSpanElement>(null);
   const flatShadowRef = useRef<HTMLSpanElement>(null);
-  const downLightRef = useRef<HTMLSpanElement>(null);
-  const upLightRef = useRef<HTMLSpanElement>(null);
   const wasOpen = useRef(open);
   const flareRef = useRef<HTMLSpanElement>(null);
   const orbitRef = useRef<HTMLDivElement>(null);
@@ -166,21 +171,26 @@ export function GardenLine({ windowRef, box, opening, open, landed, transform, t
     if (!spark || still) return;
     spark.getAnimations().forEach((run) => run.cancel());
     const box = orbitRef.current;
-    // A curve has to come into view first, and a hinged panel has to tilt enough to see.
-    const wait = arc
-      ? open
-        ? chargeMs + dropMs * 0.22
-        : riseMs * 0.1
-      : open && unfold
-        ? dropMs * 0.3
-        : 0;
-    spark.animate(arc && box ? orbit(box) : GLINT, {
-      duration: GLINT_MS,
-      delay: wait,
-      easing: "cubic-bezier(0.45, 0, 0.25, 1)",
-      fill: "both",
-    });
-  }, [open, still, arc, unfold, chargeMs, dropMs, riseMs]);
+    const win = windowRef.current;
+    const timing: KeyframeAnimationOptions = { fill: "both", easing: "linear" };
+    if (arc && box && win && opening.straighten) {
+      const { duration, delay, easing, wayAt } = readJourney(win, opening, open);
+      const wait = delay + duration * timeAt(easing, SEAM_GLINT.after);
+      const frames = orbit(box, (u, left) => {
+        const gone = progressAt(easing, (wait + SEAM_GLINT.ms * u - delay) / duration);
+        return curveAt(wayAt(gone), left ? GARDEN_STRAIGHTEN.left : GARDEN_STRAIGHTEN.right);
+      });
+      spark.animate(frames, { ...timing, duration: SEAM_GLINT.ms, delay: wait });
+    } else if (arc && box) {
+      // A deep curve has to come into view first.
+      const wait = open ? chargeMs + dropMs * 0.22 : riseMs * 0.1;
+      spark.animate(orbit(box, () => 1), { ...timing, duration: GLINT_MS, delay: wait });
+    } else {
+      // A hinged panel has to tilt enough to see.
+      const wait = open && unfold ? dropMs * 0.3 : 0;
+      spark.animate(GLINT, { duration: GLINT_MS, delay: wait, easing: "cubic-bezier(0.45, 0, 0.25, 1)", fill: "both" });
+    }
+  }, [open, still, arc, unfold, chargeMs, dropMs, riseMs, opening, windowRef]);
 
   // The roller is fat with screen on the bar and thin once it has paid it all out.
   useLayoutEffect(() => {
@@ -239,9 +249,6 @@ export function GardenLine({ windowRef, box, opening, open, landed, transform, t
       rightLine: rightLineRef,
       curvedShadow: curvedShadowRef,
       flatShadow: flatShadowRef,
-      orbit: orbitRef,
-      downLight: downLightRef,
-      upLight: upLightRef,
     }),
     [windowRef],
   );
@@ -295,12 +302,8 @@ export function GardenLine({ windowRef, box, opening, open, landed, transform, t
         {opening.glint !== false && !still ? (
           arc ? (
             <div ref={orbitRef} className={styles.orbit}>
-              <span ref={downRef} className={styles.spark}>
-                <span ref={downLightRef} className={styles.sparkLight} />
-              </span>
-              <span ref={upRef} className={styles.spark}>
-                <span ref={upLightRef} className={styles.sparkLight} />
-              </span>
+              <span ref={downRef} className={styles.spark} />
+              <span ref={upRef} className={styles.spark} />
             </div>
           ) : (
             <>

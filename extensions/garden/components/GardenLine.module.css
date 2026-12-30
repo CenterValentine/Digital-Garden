@@ -161,24 +161,22 @@
   inset: 0 0 0 50%;
 }
 
-.orbit {
-  transform-origin: bottom;
-}
-
 .spark {
   position: absolute;
-  top: -6px;
-  left: -45px;
+  top: -8px;
+  left: -90px;
   display: block;
-  width: 90px;
-  height: 12px;
+  width: 180px;
+  height: 16px;
   opacity: 0;
-}
-
-.sparkLight {
-  display: block;
-  height: 100%;
-  background: radial-gradient(50% 50% at 50% 50%, var(--spark), color-mix(in srgb, var(--brass) 70%, transparent) 38%, transparent 100%);
+  /* A white-hot centre is what reads as a shimmer against the line. */
+  background: radial-gradient(
+    50% 50% at 50% 50%,
+    color-mix(in srgb, var(--spark) 20%, white),
+    var(--spark) 34%,
+    color-mix(in srgb, var(--brass) 60%, transparent) 64%,
+    transparent 100%
+  );
 }
 
 /* A projector screen's weight bar, riding the line until the screen is down. */

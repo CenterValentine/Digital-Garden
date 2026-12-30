@@ -350,6 +350,43 @@ export function gardenOpening(id: string): GardenOpening {
 /** One short pass as it sets off, each way: enough to say "moving". */
 export const GLINT_MS = 800;
 
+/**
+ * On a straightening lead the pass is quicker, and starts once the line has come
+ * this share of its way, so it is seen on the seam as the movement begins.
+ */
+export const SEAM_GLINT = { ms: 650, after: 0.03 } as const;
+
+/** The share of a journey covered at a share of its time, for the easings above. */
+export function progressAt(easing: string, time: number): number {
+  const t = Math.min(1, Math.max(0, time));
+  const values = easing.slice(easing.indexOf("(") + 1, -1).split(",").map(Number);
+  if (easing.startsWith("linear(")) {
+    const at = t * (values.length - 1);
+    const i = Math.min(values.length - 2, Math.floor(at));
+    return values[i] + (values[i + 1] - values[i]) * (at - i);
+  }
+  if (easing.startsWith("cubic-bezier(")) {
+    const [x1, y1, x2, y2] = values;
+    const bezier = (p: number, q: number, s: number) => 3 * p * s * (1 - s) ** 2 + 3 * q * s * s * (1 - s) + s ** 3;
+    let low = 0;
+    let high = 1;
+    for (let i = 0; i < 24; i++) {
+      const mid = (low + high) / 2;
+      if (bezier(x1, x2, mid) < t) low = mid;
+      else high = mid;
+    }
+    return bezier(y1, y2, low);
+  }
+  return t;
+}
+
+/** The share of its time at which a journey first covers a share of its way. */
+export function timeAt(easing: string, way: number): number {
+  let time = 0;
+  while (time < 1 && progressAt(easing, time) < way) time += 0.005;
+  return time;
+}
+
 export const REVEAL_EASE = "cubic-bezier(0.33, 0, 0.2, 1)";
 export const RISE_EASE = "cubic-bezier(0.6, 0, 0.2, 1)";
 export const SETTLE_EASE = "ease-in-out";
