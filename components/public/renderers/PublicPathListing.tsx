@@ -8,6 +8,7 @@ import { loadPageDesign } from "@/lib/domain/publishing/themes/server/design";
 import { loadArticlePage, loadNewest, loadSectionRows } from "@/lib/domain/publishing/site-listing";
 import { loadCrumbs } from "@/lib/domain/publishing/site-nav";
 import { shownParts } from "@/lib/domain/publishing/themes/parts";
+import { sampleRows, sampleSection } from "@/lib/domain/publishing/themes/samples";
 import { Breadcrumbs } from "../Breadcrumbs";
 import { ArticleRows, Pager } from "../parts/ArticleList";
 import { SectionHead } from "../parts/Hero";
@@ -35,9 +36,11 @@ interface Props {
   page?: number;
   /** A draft theme being previewed. */
   previewThemeId?: string;
+  /** Preview only: fill a nearly empty directory with stand-in entries. */
+  sample?: boolean;
 }
 
-export async function PublicPathListing({ publicPath, showBackLink = true, basePath = "", page = 1, previewThemeId }: Props) {
+export async function PublicPathListing({ publicPath, showBackLink = true, basePath = "", page = 1, previewThemeId, sample = false }: Props) {
   const { tenantId } = publicPath;
   if (!tenantId) notFound();
   const design = await loadPageDesign(tenantId, publicPath.ownerId, previewThemeId);
@@ -45,7 +48,7 @@ export async function PublicPathListing({ publicPath, showBackLink = true, baseP
   const theme = design.themeId;
   const parts = shownParts("section", design.parts?.section);
 
-  const [crumbs, siblings, inside, articles, everywhere] = await Promise.all([
+  const [crumbs, siblings, realInside, realArticles, everywhere] = await Promise.all([
     showBackLink
       ? loadCrumbs({
           tenantId,
@@ -61,6 +64,12 @@ export async function PublicPathListing({ publicPath, showBackLink = true, baseP
     loadArticlePage({ tenantId, basePath, pathId: publicPath.id, page }),
     parts.includes("recent") ? loadNewest(tenantId, basePath, { take: 5 }) : [],
   ]);
+
+  const inside = sample && realInside.length === 0 ? [sampleSection(basePath)] : realInside;
+  const articles =
+    sample && realArticles.total < 3
+      ? { ...realArticles, rows: [...realArticles.rows, ...sampleRows(basePath)], total: realArticles.total + 3 }
+      : realArticles;
 
   const here = `${basePath}${publicPath.fullPath}`;
   const self = siblings.find((section) => section.id === publicPath.id);

@@ -32,6 +32,11 @@ import {
   type OrganizingToolId as _OrganizingToolId,
 } from "./organizing-metadata";
 import {
+  SITE_THEME_TOOL_IDS as _SITE_THEME_TOOL_IDS,
+  SITE_THEME_TOOL_METADATA as _SITE_THEME_TOOL_METADATA,
+  type SiteThemeToolId as _SiteThemeToolId,
+} from "./theme-metadata";
+import {
   DATA_TOOL_IDS as _DATA_TOOL_IDS,
   DATA_TOOL_METADATA as _DATA_TOOL_METADATA,
   type DataToolId as _DataToolId,
@@ -223,6 +228,10 @@ export const ORGANIZING_TOOL_IDS = _ORGANIZING_TOOL_IDS;
 export const ORGANIZING_TOOL_METADATA = _ORGANIZING_TOOL_METADATA;
 export type OrganizingToolId = _OrganizingToolId;
 
+export const SITE_THEME_TOOL_IDS = _SITE_THEME_TOOL_IDS;
+export const SITE_THEME_TOOL_METADATA = _SITE_THEME_TOOL_METADATA;
+export type SiteThemeToolId = _SiteThemeToolId;
+
 export const FLASHCARD_TOOL_IDS = _FLASHCARD_TOOL_IDS;
 export const FLASHCARD_TOOL_METADATA = _FLASHCARD_TOOL_METADATA;
 export type FlashcardToolId = _FlashcardToolId;
@@ -250,6 +259,7 @@ export const ALL_TOOL_IDS = [
   ..._WORKFLOW_TOOL_IDS,
   ..._WORKSPACE_TOOL_IDS,
   ..._ORGANIZING_TOOL_IDS,
+  ..._SITE_THEME_TOOL_IDS,
   ..._DATA_TOOL_IDS,
   ..._PAPER_TOOL_IDS,
 ] as const;
@@ -303,6 +313,7 @@ export const ALL_TOOL_METADATA: Record<
   ..._WORKFLOW_TOOL_METADATA,
   ..._WORKSPACE_TOOL_METADATA,
   ..._ORGANIZING_TOOL_METADATA,
+  ..._SITE_THEME_TOOL_METADATA,
   ..._DATA_TOOL_METADATA,
   ..._PAPER_TOOL_METADATA,
 };
@@ -348,6 +359,12 @@ export const TOOL_GROUPS: ReadonlyArray<{
     description:
       "Finding what has drifted out of your folders: tabs left open, notes with no home, duplicates, empty folders. These only look; moving things comes later and will ask first.",
     ids: _ORGANIZING_TOOL_IDS,
+  },
+  {
+    label: "Site themes",
+    description:
+      "The look of your published sites. Changes wait in a draft; publishing always asks you first.",
+    ids: _SITE_THEME_TOOL_IDS,
   },
   {
     label: "Databases",

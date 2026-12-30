@@ -13,6 +13,7 @@ import { PublicItemRenderer } from "@/components/public/renderers/PublicItemRend
 import { PublicPathListing } from "@/components/public/renderers/PublicPathListing";
 import { withPageTrace } from "@/lib/core/logger";
 import { readPageNumber } from "@/lib/domain/publishing/site-listing";
+import { SAMPLE_ID, SAMPLE_SEGMENT, sampleItem } from "@/lib/domain/publishing/themes/samples";
 import { themeByPreviewToken } from "@/lib/domain/publishing/themes/server/store";
 import { resolvePublicPage } from "@/lib/domain/tenancy";
 
@@ -29,7 +30,7 @@ export default async function ThemePreview({
   searchParams,
 }: {
   params: Promise<{ token: string; path?: string[] }>;
-  searchParams: Promise<{ page?: string; now?: string }>;
+  searchParams: Promise<{ page?: string; now?: string; sample?: string }>;
 }) {
   const { token, path = [] } = await params;
   const query = await searchParams;
@@ -43,7 +44,7 @@ export default async function ThemePreview({
     const site = { ...tenant, tenantId: tenant.id };
     const basePath = `/preview/${token}`;
     const previewId = now ? undefined : theme.id;
-    const body = await previewBody(site, path, basePath, previewId, listPage);
+    const body = await previewBody(site, path, basePath, previewId, listPage, query.sample === "1");
 
     return (
       <PublishedFrame site={site} viaSubpath preview={{ themeId: previewId, themeName: theme.name, basePath }}>
@@ -63,7 +64,24 @@ async function previewBody(
   basePath: string,
   previewThemeId: string | undefined,
   listPage: number,
+  sample: boolean,
 ) {
+  // Stand-ins for a site that has no section or article to show yet.
+  if (path[0] === SAMPLE_SEGMENT) {
+    if (path[1] === "article") {
+      return <PublicItemRenderer item={sampleItem(site.tenantId, site.ownerId)} sectionPath="" basePath={basePath} previewThemeId={previewThemeId} />;
+    }
+    const section = {
+      id: SAMPLE_ID,
+      ownerId: site.ownerId,
+      tenantId: site.tenantId,
+      parentId: null,
+      title: "A sample section",
+      description: "What this part of the site collects.",
+      fullPath: `/${SAMPLE_SEGMENT}`,
+    };
+    return <PublicPathListing publicPath={section} basePath={basePath} previewThemeId={previewThemeId} sample />;
+  }
   if (path.length === 0) {
     return <DefaultTenantIndex tenant={site} basePath={basePath} page={listPage} previewThemeId={previewThemeId} />;
   }
@@ -75,7 +93,7 @@ async function previewBody(
     );
   }
   if (page?.kind === "section") {
-    return <PublicPathListing publicPath={page.section} basePath={basePath} page={listPage} previewThemeId={previewThemeId} />;
+    return <PublicPathListing publicPath={page.section} basePath={basePath} page={listPage} previewThemeId={previewThemeId} sample={sample} />;
   }
   notFound();
 }

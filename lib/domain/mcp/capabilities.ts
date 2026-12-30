@@ -48,6 +48,9 @@ export const MCP_CAPABILITIES = [
   // garden's home server and can call any service the user's n8n credentials
   // reach, so editing one is its own consent, apart from writing notes.
   "garden:workflows",
+  // Published site themes (PUBLISHED-THEMES-PLAN §8). Publishing one changes what
+  // every visitor sees, so it is its own consent, apart from writing notes.
+  "garden:themes",
 ] as const;
 
 export type McpCapability = (typeof MCP_CAPABILITIES)[number];

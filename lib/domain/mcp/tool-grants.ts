@@ -49,6 +49,13 @@ export const TOOL_GRANTS: Readonly<Record<string, readonly McpCapability[]>> = {
   garden_dependency_request: ["garden:demos"],
   garden_n8n_edit: ["garden:workflows"],
   garden_n8n_create: ["garden:workflows"],
+  // Reading is gated too: the design guide is only worth its tokens to an app that designs.
+  garden_theme_read: ["garden:themes"],
+  garden_theme_create: ["garden:themes"],
+  garden_theme_write: ["garden:themes"],
+  garden_theme_image: ["garden:themes"],
+  garden_theme_preview: ["garden:themes"],
+  garden_theme_publish: ["garden:themes"],
 };
 
 /** The tools every token has: they need no grant beyond Read. */

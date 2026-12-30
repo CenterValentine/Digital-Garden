@@ -63,31 +63,35 @@ interface RenderContext {
   timeoutMs: number;
 }
 
-async function viaBrowserless(context: RenderContext): Promise<RawDemoRender> {
+/**
+ * One program on a Browserless service. Theme screenshots run their own
+ * program through the same service (lib/domain/publishing/themes/server).
+ */
+export async function runOnBrowserless<T>(code: string, context: object, timeoutMs = RENDER_TIMEOUT_MS): Promise<T> {
   const base = (process.env.DEMO_RENDER_URL as string).replace(/\/+$/, "");
-  const query = new URLSearchParams({ timeout: String(RENDER_TIMEOUT_MS) });
+  const query = new URLSearchParams({ timeout: String(timeoutMs) });
   if (process.env.DEMO_RENDER_TOKEN) query.set("token", process.env.DEMO_RENDER_TOKEN);
   const response = await fetch(`${base}/function?${query}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ code: BROWSERLESS_RENDER_CODE, context }),
-    signal: AbortSignal.timeout(RENDER_TIMEOUT_MS + 5_000),
+    body: JSON.stringify({ code, context }),
+    signal: AbortSignal.timeout(timeoutMs + 5_000),
   });
   if (!response.ok) throw new Error(`the render service answered ${response.status}`);
-  return (await response.json()) as RawDemoRender;
+  return (await response.json()) as T;
 }
 
 /** Dev only: the same Playwright program the sandbox runs, with the repo's @playwright/test. */
-function viaLocalPlaywright(context: RenderContext): Promise<RawDemoRender> {
+export function runLocalPlaywright<T>(code: string, context: object, timeoutMs = RENDER_TIMEOUT_MS): Promise<T> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, ["--input-type=module", "-e", PLAYWRIGHT_RENDER_CODE], {
+    const child = spawn(process.execPath, ["--input-type=module", "-e", code], {
       cwd: process.cwd(),
       env: { ...process.env, DEMO_RENDER_CONTEXT: JSON.stringify(context) },
       stdio: ["ignore", "pipe", "pipe"],
     });
     let out = "";
     let err = "";
-    const timer = setTimeout(() => child.kill("SIGKILL"), RENDER_TIMEOUT_MS);
+    const timer = setTimeout(() => child.kill("SIGKILL"), timeoutMs);
     child.stdout.on("data", (chunk) => (out += chunk));
     child.stderr.on("data", (chunk) => (err += chunk));
     child.on("error", reject);
@@ -95,7 +99,7 @@ function viaLocalPlaywright(context: RenderContext): Promise<RawDemoRender> {
       clearTimeout(timer);
       if (code !== 0) return reject(new Error(err.split("\n").find((line) => line.trim()) ?? `local renderer exited ${code}`));
       try {
-        resolve(JSON.parse(out) as RawDemoRender);
+        resolve(JSON.parse(out) as T);
       } catch {
         reject(new Error("the local renderer returned no result"));
       }
@@ -140,7 +144,7 @@ export async function renderDemoDraft(
   };
 
   if (process.env.DEMO_RENDER_URL) {
-    const done = await attempt("browserless", () => viaBrowserless(context));
+    const done = await attempt("browserless", () => runOnBrowserless<RawDemoRender>(BROWSERLESS_RENDER_CODE, context));
     if (done) return done;
   }
   const sandbox = await sandboxRenderAvailability();
@@ -151,7 +155,7 @@ export async function renderDemoDraft(
     why.push(`sandbox: ${sandbox.reason}`);
   }
   if (process.env.NODE_ENV !== "production") {
-    const done = await attempt("local", () => viaLocalPlaywright(context));
+    const done = await attempt("local", () => runLocalPlaywright<RawDemoRender>(PLAYWRIGHT_RENDER_CODE, context));
     if (done) return done;
   }
   return {

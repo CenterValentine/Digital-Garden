@@ -244,6 +244,7 @@ import { createDataTools } from "@/lib/domain/ai/tools";
 import { createPaperTools } from "@/lib/domain/ai/tools";
 import { createWorkspaceTools } from "@/lib/domain/ai/tools/workspace-tools";
 import { createOrganizingTools } from "@/lib/domain/ai/tools/organizing-tools";
+import { createSiteThemeTools } from "@/lib/domain/ai/tools/theme-tools";
 import { workspacePromptHint } from "@/lib/domain/ai/tools/workspace-tools-pure";
 import { loadAiWorkspaces } from "@/extensions/workplaces/server/ai-visibility";
 import { resolveAiOpen } from "@/lib/domain/content/open-link-preferences";
@@ -1635,6 +1636,12 @@ export async function POST(request: Request) {
         }),
         // Organizing: finding clutter (read-only). Moving things joins it later, each behind approval.
         ...createOrganizingTools({ userId: session.user.id }),
+        // Published-site themes: the MCP theme operations; publishing asks first.
+        ...createSiteThemeTools({
+          userId: session.user.id,
+          origin: new URL(request.url).origin,
+          vision: visionCapable,
+        }),
         ...(editableContentId ? createEditorTools(toolCtx) : {}),
         // Agentic Browsing Phase 0: a CLIENT-executed read tool (no server
         // `execute`) — registered only when the client reports the browser

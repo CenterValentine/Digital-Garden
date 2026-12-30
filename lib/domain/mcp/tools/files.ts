@@ -21,6 +21,7 @@ import { buildNoteEditTarget } from "@/lib/domain/collaboration/note-edit-ops";
 import { buildEditFacts, EDIT_META_KEY } from "../cards/edit-review";
 import { generateUniqueSlug } from "@/lib/domain/content/slug";
 import { validateExternalUrl } from "@/lib/domain/content/external-validation";
+import { readerFetch } from "@/lib/domain/reader/server/http";
 import { NoteEditRefused, writeNoteContent } from "@/lib/domain/content/write-note-content";
 import { linkifyWikiRefsInTiptap } from "@/lib/domain/editor/wiki-link-refs";
 import { sanitizeTipTapJsonWithExtensions } from "@/lib/domain/editor/unsupported-content";
@@ -239,32 +240,12 @@ export async function createFolder(scope: McpScope, input: { parentId: string; t
 async function fetchBytes(url: string): Promise<{ buffer: Buffer; mimeType: string | null } | { refusal: string }> {
   const check = validateExternalUrl(url);
   if (!check.valid) return { refusal: `sourceUrl refused: ${check.error ?? "not a fetchable public URL"}.` };
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), UPLOAD_URL_TIMEOUT_MS);
   try {
-    const res = await fetch(url, { signal: controller.signal, redirect: "follow" });
-    if (!res.ok) return { refusal: `sourceUrl returned HTTP ${res.status}.` };
-    const length = Number(res.headers.get("content-length") ?? 0);
-    if (length > UPLOAD_URL_MAX_BYTES) return { refusal: `sourceUrl is ${length} bytes; the limit is ${UPLOAD_URL_MAX_BYTES}.` };
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    const reader = res.body?.getReader();
-    if (!reader) return { refusal: "sourceUrl returned no body." };
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > UPLOAD_URL_MAX_BYTES) {
-        await reader.cancel();
-        return { refusal: `sourceUrl exceeds ${UPLOAD_URL_MAX_BYTES} bytes.` };
-      }
-      chunks.push(value);
-    }
-    return { buffer: Buffer.concat(chunks), mimeType: res.headers.get("content-type")?.split(";")[0]?.trim() ?? null };
+    // Checks every redirect, and what each host name resolves to.
+    const res = await readerFetch(url, { maxBytes: UPLOAD_URL_MAX_BYTES, timeoutMs: UPLOAD_URL_TIMEOUT_MS });
+    return { buffer: res.body, mimeType: res.contentType.split(";")[0]?.trim() || null };
   } catch (error) {
     return { refusal: `sourceUrl could not be fetched: ${error instanceof Error ? error.message : "unknown error"}.` };
-  } finally {
-    clearTimeout(timer);
   }
 }
 

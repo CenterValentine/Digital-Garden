@@ -201,7 +201,7 @@ const PERCEPTION_TOOL_PARTS = new Set([
  * standing for ~1.5k image tokens, and its presigned URL expires after 7 days
  * (only the current turn's may ever be sent). These fold whatever their length.
  */
-const IMAGE_BEARING_TOOL_PARTS = new Set(["tool-view_screen", "tool-view_image"]);
+const IMAGE_BEARING_TOOL_PARTS = new Set(["tool-view_screen", "tool-view_image", "tool-preview_site_theme"]);
 
 /**
  * Re-readable content whose value ends with the reply that used it — folded
@@ -215,6 +215,8 @@ const TURN_FOLD_TOOL_PARTS = new Set([
   "tool-search_content",
   // A file re-viewable by id (D14) — folds by turn like read_content.
   "tool-view_image",
+  // A draft's screenshots: up to nine pictures, re-takeable at any time.
+  "tool-preview_site_theme",
   // A paper's full text is re-fetchable by its key; long, and spent once the reply used it.
   "tool-read_paper_text",
   // Passages from the user's saved papers — re-findable by asking again.

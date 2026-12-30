@@ -296,7 +296,7 @@ check("no browser library is part of DG (it ran Vercel's build out of memory)", 
   }
   assert.ok(PLAYWRIGHT_RENDER_CODE.startsWith('import { chromium } from "@playwright/test";'), "the Playwright program is text, run by another node");
   const render = read("extensions/live-demos/server/render.ts");
-  assert.ok(render.includes('["--input-type=module", "-e", PLAYWRIGHT_RENDER_CODE]') && render.includes("/function?"), "dev runs the program in a child process; a service is called over HTTP");
+  assert.ok(render.includes('["--input-type=module", "-e", code]') && render.includes("runLocalPlaywright<RawDemoRender>(PLAYWRIGHT_RENDER_CODE") && render.includes("/function?"), "dev runs the program in a child process; a service is called over HTTP");
 });
 check("backend order: the free service, then the sandbox (if switched on), then dev Playwright", () => {
   const render = read("extensions/live-demos/server/render.ts");
