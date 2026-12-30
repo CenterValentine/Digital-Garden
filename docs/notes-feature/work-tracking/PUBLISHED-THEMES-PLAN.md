@@ -72,7 +72,14 @@ The front page's line under the name is the site's tagline, which the owner can 
 
 - The author, or the AI, always says **which** theme to copy. It can be a starting theme or any theme the owner has saved, on any of their sites.
 - A copy takes the design. It doesn't take the version history, or anything that belongs to the site: logo, links and Home.
-- Starting themes can't be edited. Changing one makes a copy first.
+- Starting themes can't be edited by any user or AI. Changing one makes a copy first. They live in code, and the owner changes them there, working with Claude.
+
+### Built-in themes and your own (owner, 2026-12-29)
+
+- **The themes area says loud and clear that you can make your own, and how.** It has two groups, **Built in** and **Your themes**. **Your themes** always shows a **New theme** tile with the steps in plain words: pick a theme to start from, name it, then change anything. With no themes yet, this is the group's whole content.
+- **Built-in themes can be chosen and copied, never edited.** Their menu has **Make a copy** and no Edit, Rename or Delete.
+- **A user sees and edits only the themes they made**, on any of their sites. The server checks ownership on every list, read and write. Built-ins are not database rows, so no write request can reach one, and a new theme can't take a built-in's name.
+- The message ships with the Design dialog, not before: it must not promise something that can't be done yet. It mentions asking an AI only once phase 5 exists.
 
 ### Pages a theme covers
 
