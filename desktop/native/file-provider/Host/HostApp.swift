@@ -2,16 +2,27 @@ import AppKit
 import FileProvider
 import SwiftUI
 
-/// Helper commands (HelperCommands) run and exit before any UI; everything else starts the app.
+/// Helper commands (HelperCommands) and the poller run before any UI; everything else starts the app.
+///
+/// `--poll` must never start the app. Inside the Desktop app this binary shares Electron's
+/// Info.plist, whose NSPrincipalClass (`AtomApplication`) doesn't exist here: AppKit registered
+/// the process as a second "Digital Garden", failed to find the class and exited. launchd
+/// restarted it every 10 s, so the poller never polled and each start left a dead icon in the
+/// Dock's recent apps (2026-12-29). A plain run loop is all the poller needs.
 @main
 enum Entry {
     static func main() {
+        if CommandLine.arguments.contains("--poll") {
+            Poller.shared.start()
+            RunLoop.main.run()
+            exit(1) // only reached if the run loop has nothing left to wait for; launchd restarts us
+        }
         if let code = HelperCommands.run(CommandLine.arguments) { exit(code) }
         HostApp.main()
     }
 }
 
-/// The host: the poller's login agent (`--poll`) and a control panel for the fake server.
+/// The host: a control panel for the fake server (the poller doesn't come through here).
 /// In Phase 3 Electron is the app and execs this binary for HelperCommands (decision D8).
 struct HostApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
@@ -34,13 +45,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// A scripted launch does its work and quits, so terminal checks never leave windows behind.
     func applicationDidFinishLaunching(_ notification: Notification) {
         let args = ProcessInfo.processInfo.arguments
-        // Phase 2 helper: headless, runs until stopped (the login agent keeps it alive).
-        if args.contains("--poll") {
-            NSApp.setActivationPolicy(.prohibited)
-            NSApp.windows.forEach { $0.orderOut(nil) }
-            Poller.shared.start()
-            return
-        }
         func value(after flag: String) -> String? {
             guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
             return args[i + 1]
