@@ -47,8 +47,10 @@ const EDITOR_SELECTOR = ".ProseMirror";
 
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-// Every glyph transparent: what's left in a screenshot is the background.
-const HIDE_TEXT = `*,*::before,*::after,*::placeholder{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;text-decoration-color:transparent!important}`;
+// Every glyph transparent: what's left in a screenshot is the background. Dev-only
+// chrome (branch banner, PR pill) is hidden too: the entries already skip it, and a
+// fixed pill over a text box would otherwise read as that text's ground.
+const HIDE_TEXT = `*,*::before,*::after,*::placeholder{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;text-decoration-color:transparent!important}[data-dev-chrome]{visibility:hidden!important}`;
 
 /**
  * Glass, gradients and translucent overlays: computed styles can't say what

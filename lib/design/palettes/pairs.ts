@@ -59,6 +59,6 @@ export const RAMP_TEXT_PAIRS: Record<"light" | "dark", TextPair[]> = {
 /**
  * `on-gold` is the label on a gold-ramp fill (a button, a badge). It replaces `text-shale-dark`
  * there, which on a dark ramp (paper mode) was dark on dark. All three stops are checked because
- * a hover or gradient steps through them. Same Classic exemption as above.
+ * a hover or gradient steps through them. Classic is checked too: its label used to be 2.99:1.
  */
 export const RAMP_FILL_PAIRS: TextPair[] = on("on-gold", ["gold-primary", "gold-dark", "gold-light"]);
