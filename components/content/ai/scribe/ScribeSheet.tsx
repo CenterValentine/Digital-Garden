@@ -14,8 +14,8 @@
  * is created and a transient "New session · N h idle" line appears above the
  * composer (persisting it onto the first message's metadata is a later PR).
  *
- * Gateway-only (P6): with no Vercel AI Gateway connection the sheet shows the
- * setup card instead of a chat — never a fallback to another key.
+ * Quick and Standard are included, so the chat needs no connection. Deep asks
+ * for the user's Vercel AI Gateway; the picker says so when there is none.
  *
  * Mounted once by `ConditionalNotesLayout`, next to `ExtensionGlobalDialogs`.
  */
@@ -34,10 +34,8 @@ import {
   type ScribeConnSummary,
 } from "@/state/scribe-store";
 import { ScribeSessionRail, fetchScribeSessions } from "./ScribeSessionRail";
-import { ScribeSetupCard } from "./ScribeSetupCard";
-import { findScribeGatewayConnection } from "./ScribeRungPicker";
 import { toggleScribeSheet } from "./ScribeLauncher";
-import { BRAND_ICON, ICON_BUTTON, PRIMARY_BUTTON, QUIET_BUTTON } from "./scribe-classes";
+import { BRAND_ICON, ICON_BUTTON, PRIMARY_BUTTON } from "./scribe-classes";
 
 /** Below the chat's portaled menus (z-130) and above the notes nav (z-100). */
 const SHEET_Z_INDEX = 115;
@@ -143,7 +141,6 @@ export function ScribeSheet() {
   // Loaded on open and refreshed on window focus so a connection added in
   // Settings is picked up when the user comes back.
   const [connectionsFailed, setConnectionsFailed] = useState(false);
-  const [connectionsRetry, setConnectionsRetry] = useState(0);
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
@@ -169,9 +166,7 @@ export function ScribeSheet() {
       cancelled = true;
       window.removeEventListener("focus", load);
     };
-  }, [open, setConnections, connectionsRetry]);
-
-  const hasGateway = findScribeGatewayConnection(connections) !== null;
+  }, [open, setConnections]);
 
   // ── Session policy (P2): validate the active session once per open;
   // create one when there is none or it has gone idle. ──
@@ -210,7 +205,6 @@ export function ScribeSheet() {
       validatedThisOpenRef.current = false;
       return;
     }
-    if (!hasGateway) return;
     if (activeSessionId && validatedThisOpenRef.current) return;
     if (ensuringRef.current) return;
     ensuringRef.current = true;
@@ -254,7 +248,7 @@ export function ScribeSheet() {
     return () => {
       cancelled = true;
     };
-  }, [open, hasGateway, activeSessionId, setActiveSession, startNewSession]);
+  }, [open, activeSessionId, setActiveSession, startNewSession]);
 
   // ── Give focus back to whatever had it when the sheet closes ──
   useEffect(() => {
@@ -268,7 +262,7 @@ export function ScribeSheet() {
 
   // ── Focus the composer whenever the sheet (re)opens on a session ──
   useEffect(() => {
-    if (!open || !activeSessionId || !hasGateway) return;
+    if (!open || !activeSessionId) return;
     const sheet = sheetRef.current;
     if (!sheet) return;
     // The composer is locked until the session's history loads, so wait for
@@ -297,7 +291,7 @@ export function ScribeSheet() {
       cancelAnimationFrame(raf);
       observer.disconnect();
     };
-  }, [open, activeSessionId, hasGateway]);
+  }, [open, activeSessionId]);
 
   // The rail orders by lastMessageAt — refetch when a turn finishes.
   const wasStreamingRef = useRef(false);
@@ -395,22 +389,13 @@ export function ScribeSheet() {
               }}
               onNewSession={() => void startNewSession(null)}
               onDeleted={handleDeleted}
-              busy={creating || !hasGateway}
+              busy={creating}
             />
           </div>
           <div className={cn("min-w-0 flex-1 flex-col md:flex", railOpen ? "hidden" : "flex")}>
-            {connections === null ? (
-              connectionsFailed ? (
-                <ScribeNotice text="Couldn't load your AI connections.">
-                  <button type="button" onClick={() => setConnectionsRetry((n) => n + 1)} className={QUIET_BUTTON}>
-                    Try again
-                  </button>
-                </ScribeNotice>
-              ) : (
-                <ScribeNotice text="Loading…" />
-              )
-            ) : !hasGateway ? (
-              <ScribeSetupCard />
+            {/* Wait for the list so a Deep session isn't sent as Standard. */}
+            {connections === null && !connectionsFailed ? (
+              <ScribeNotice text="Loading…" />
             ) : activeSessionId ? (
               <ChatPanel
                 key={activeSessionId}

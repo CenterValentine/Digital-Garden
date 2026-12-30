@@ -145,7 +145,6 @@ export const MIGRATED_REGIONS: readonly string[] = [
   "components/content/ai/scribe/ScribeLauncher.tsx",
   "components/content/ai/scribe/ScribeRungPicker.tsx",
   "components/content/ai/scribe/ScribeSessionRail.tsx",
-  "components/content/ai/scribe/ScribeSetupCard.tsx",
   "components/content/ai/scribe/ScribeSheet.tsx",
   "components/content/ai/scribe/SegmentedChoice.tsx",
   "components/content/ai/scribe/scribe-classes.ts",

@@ -44,6 +44,7 @@ export type AIModelId =
   | "mixtral-8x7b-32768"
   | "llama-3.3-70b-versatile"
   | "deepseek-v4-pro"
+  | "deepseek-flash"
   | "deepseek-v4-flash";
 
 /** Configuration passed to resolveChatModel() */

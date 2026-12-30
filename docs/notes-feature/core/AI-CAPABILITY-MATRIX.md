@@ -72,6 +72,7 @@ What each provider and model actually gets at runtime — derived from the code 
 | Model | Context | Max output | Capabilities | Cost | Reasoning | Temperature | Cached |
 |---|---|---|---|---|---|---|---|
 | `deepseek-v4-pro` | 128,000 | 65,536 | text, tools, streaming | medium | auto | user setting | — |
+| `deepseek-flash` | 128,000 | 65,536 | text, tools, streaming | low | auto | user setting | — |
 | `deepseek-v4-flash` | 128,000 | 65,536 | text, tools, streaming | low | auto | user setting | — |
 
 ### Groq (`groq`)

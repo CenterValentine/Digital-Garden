@@ -22,6 +22,8 @@
  */
 
 import {
+  APICallError,
+  RetryError,
   streamText,
   generateText,
   convertToModelMessages,
@@ -240,6 +242,8 @@ import { buildSystemPrompt } from "@/lib/domain/ai/system-prompt";
 import { applyScribeToolPolicy } from "@/lib/domain/ai/scribe/policy";
 import { readScribeLedger, recordScribeLedger, renderLedgerForPrompt } from "@/lib/domain/ai/scribe/ledger";
 import { scribeSection } from "@/lib/domain/ai/scribe/prompt";
+import { scribeIncludedLanguageModel, scribeIncludedModel } from "@/lib/domain/ai/scribe/included";
+import { SCRIBE_INCLUDED_PROVIDER_ID } from "@/lib/domain/ai/scribe/rungs";
 import type { ScribeToolContext } from "@/lib/domain/ai/scribe/types";
 import { createBaseTools } from "@/lib/domain/ai/tools";
 import { createAddressBook } from "@/lib/domain/ai/egress/addresses";
@@ -955,6 +959,38 @@ export async function POST(request: Request) {
       const explicitConnectionId =
         typeof body.connectionId === "string" ? body.connectionId : null;
 
+      // Scribe's included levels run on Thinketh's key. The database decides
+      // who gets it: only the caller's own Scribe session, never the
+      // request's say-so. Anything else takes the normal ladder below.
+      const includedRequest = scribeRequested ? scribeIncludedModel(body.scribeRung) : null;
+      const includedTurn =
+        includedRequest &&
+        typeof body.conversationId === "string" &&
+        (await prisma.conversation.findFirst({
+          where: {
+            ...OWNER_CONVERSATION,
+            id: body.conversationId,
+            ownerId: session.user.id,
+            deletedAt: null,
+            kind: "scribe",
+          },
+          select: { id: true },
+        }))
+          ? includedRequest
+          : null;
+      if (includedTurn && !includedTurn.apiKey) {
+        return Response.json(
+          {
+            success: false,
+            error: {
+              code: "SCRIBE_UNAVAILABLE",
+              message: "Scribe isn't set up on this server yet.",
+            },
+          },
+          { status: 503 },
+        );
+      }
+
       let activeConnection: ConnectionWithKey | null = null;
       let activeModelId: string = modelId;
       // "playbook-phase"/"playbook" added in AI 3.4 (review fix): logging
@@ -968,6 +1004,7 @@ export async function POST(request: Request) {
         | "feature-route"
         | "playbook-phase"
         | "playbook"
+        | "scribe-included"
         | "legacy" = "legacy";
 
       // The user's full Connection list — shared by playbook routing (S2b),
@@ -987,7 +1024,7 @@ export async function POST(request: Request) {
       let modelRouteSource: ModelRouteSource = "default";
       let playbookRouteApplied = false;
       const modelRouteNotices: string[] = [];
-      if (!modelPinned && phaseModelResolution) {
+      if (!includedTurn && !modelPinned && phaseModelResolution) {
         const applied = await resolveCharterModelRoute(
           session.user.id,
           phaseModelResolution.directive,
@@ -1008,7 +1045,7 @@ export async function POST(request: Request) {
 
       // Rung 1: a pinned/explicit connection pick. Skipped when a playbook
       // directive already resolved (not pinned) so the phase model wins.
-      if (!playbookRouteApplied && explicitConnectionId) {
+      if (!includedTurn && !playbookRouteApplied && explicitConnectionId) {
         try {
           activeConnection = await getConnectionWithKey(
             session.user.id,
@@ -1020,7 +1057,7 @@ export async function POST(request: Request) {
         }
       }
 
-      if (!activeConnection) {
+      if (!includedTurn && !activeConnection) {
         // Transition shim: pick the first user connection whose presetId
         // matches the legacy providerId from the body.
         const presetMatch: ConnectionView | undefined = userConns.find(
@@ -1042,7 +1079,7 @@ export async function POST(request: Request) {
         }
       }
 
-      if (!activeConnection) {
+      if (!includedTurn && !activeConnection) {
         // Namespaced-model match: gateway Connections (Vercel AI Gateway,
         // OpenRouter, etc.) carry models as `providerId/modelId` strings
         // — so a Vercel Gateway with `anthropic/claude-sonnet-4` in its
@@ -1075,6 +1112,7 @@ export async function POST(request: Request) {
         typeof body.providerId === "string" || typeof body.modelId === "string";
 
       if (
+        !includedTurn &&
         !activeConnection &&
         explicitSelection &&
         typeof body.apiKey !== "string"
@@ -1102,7 +1140,7 @@ export async function POST(request: Request) {
         }
       }
 
-      if (!activeConnection && !explicitSelection) {
+      if (!includedTurn && !activeConnection && !explicitSelection) {
         // No explicit pick — the feature router's primary is a genuine
         // default, not a substitution.
         const primary = await resolvePrimaryRoute(session.user.id, "chat");
@@ -1111,6 +1149,11 @@ export async function POST(request: Request) {
           activeModelId = primary.modelId;
           resolveSource = "feature-route";
         }
+      }
+
+      if (includedTurn) {
+        activeModelId = includedTurn.modelId;
+        resolveSource = "scribe-included";
       }
 
       // Finalize the route source for the inline switch line (AI 3.4). A
@@ -1130,7 +1173,9 @@ export async function POST(request: Request) {
       // exists to prevent. Namespaced ids ("vendor/model") name the vendor
       // in the prefix; direct connections name it in presetId; the legacy
       // no-connection path keeps the body value.
-      const executedVendorId = activeConnection
+      const executedVendorId = includedTurn
+        ? SCRIBE_INCLUDED_PROVIDER_ID
+        : activeConnection
         ? activeModelId.includes("/")
           ? activeModelId.split("/")[0]
           : activeConnection.presetId ?? providerId
@@ -1150,6 +1195,7 @@ export async function POST(request: Request) {
         modelId: activeModelId,
         connectionId: activeConnection?.id,
         source: modelRouteSource,
+        ...(includedTurn && { included: true }),
         ...(playbookRouteApplied && routingPlaybookTitle
           ? {
               playbookTitle: routingPlaybookTitle,
@@ -1202,7 +1248,7 @@ export async function POST(request: Request) {
             provider: executedVendorId,
             requested_provider: providerId,
             model: activeModelId,
-            byok: activeConnection !== null || apiKey !== undefined,
+            byok: !includedTurn && (activeConnection !== null || apiKey !== undefined),
             transport,
             resolve_source: resolveSource,
             model_route_source: modelRouteSource,
@@ -1212,7 +1258,9 @@ export async function POST(request: Request) {
           summary: `${executedVendorId}:${activeModelId} via ${resolveSource}`,
         },
         async () => {
-          const model = activeConnection
+          const model = includedTurn
+            ? await scribeIncludedLanguageModel(includedTurn)
+            : activeConnection
             ? await resolveChatModelFromConnection(
                 activeConnection,
                 activeModelId,
@@ -3930,6 +3978,16 @@ export async function POST(request: Request) {
         // (AI_UIMessageStreamError → browser "network error").
         originalMessages: repairedMessages,
         sendReasoning: true,
+        // A provider's own error can name our account (balance, key). On an
+        // included turn the user gets a plain line; the real one is logged.
+        ...(includedTurn && {
+          onError: (error: unknown) =>
+            APICallError.isInstance(error) || RetryError.isInstance(error)
+              ? "Scribe couldn't reach its model. Try again in a minute."
+              : error instanceof Error
+                ? error.message
+                : String(error),
+        }),
         onFinish: async ({ responseMessage, isAborted }) => {
           // Phantom-resume guard (owner smoke 2026-09-04): the turn is over
           // on EVERY path through here — clear the resumable association so

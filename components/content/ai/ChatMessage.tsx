@@ -1964,13 +1964,18 @@ export const ChatMessage = memo(function ChatMessage({
           }
           writing={<ScribeWorking />}
           done={
-            <AssistantAvatar
-              providerId={providerId}
-              modelId={modelId}
-              metadata={(message as { metadata?: Record<string, unknown> }).metadata}
-              sessionUsage={sessionUsage}
-              trigger={<ScribeFlourish className="cursor-pointer text-ink-brand" />}
-            />
+            // An included turn costs the user nothing: no model or price card.
+            (message as { metadata?: { modelRoute?: { included?: boolean } } }).metadata?.modelRoute?.included ? (
+              <ScribeFlourish className="text-ink-brand" />
+            ) : (
+              <AssistantAvatar
+                providerId={providerId}
+                modelId={modelId}
+                metadata={(message as { metadata?: Record<string, unknown> }).metadata}
+                sessionUsage={sessionUsage}
+                trigger={<ScribeFlourish className="cursor-pointer text-ink-brand" />}
+              />
+            )
           }
         >
         {!isStreaming && messageText && (

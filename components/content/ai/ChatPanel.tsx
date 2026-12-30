@@ -323,6 +323,7 @@ export function ChatPanel({
     scribe: isScribe,
     launchedFrom: isScribe ? scribeLaunchedFrom : null,
     scribeConnectionId: scribeSelection?.connectionId ?? null,
+    scribeRung: scribeSelection?.rungId ?? null,
     scribeModel: scribeSelection
       ? { providerId: scribeSelection.providerId, modelId: scribeSelection.modelId }
       : null,

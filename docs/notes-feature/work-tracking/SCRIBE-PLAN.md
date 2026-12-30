@@ -300,6 +300,12 @@ The seed is the charter-style handoff: what the user asked, the target Scribe ch
 
 ### P6 — Reasoning-only, gateway-only, a ladder not a picker
 
+> **Since D13 (2026-12-30)** this describes the Deep level only.
+
+**Open from D13:**
+- **No per-person limit.** Any account can spend the DeepSeek balance.
+- **Privacy.** Note text Scribe reads goes to DeepSeek and is stored in China. Its privacy policy lists training as a use of input and does not say API input is excluded. Users should be told before launch.
+
 - **Make `reasoning` real.** `effectiveCapabilities` gains a fourth source: `getModelMeta(bareId)?.model.reasoning` set → emit `"reasoning"`. The declared-but-inert `CapabilityFlag` becomes emittable; the `role-*` specs keep `reasoning` as *preferred* (unchanged behavior). Add a drift assertion that `CapabilityFlag` ⊇ emittable set so the two unions stop drifting silently (F4 noted the gap).
 - **Pin the template.** `FeatureSpec` gains `allowedPresetIds?: string[]`, enforced in all three `resolveFeatureRoute` tiers (a user route on another connection is skipped with a reason, the registry default must match, auto-bind only walks allowed connections) and in `AIFeatureRoutingPage` (`FeatureRow` / `listCompatibleModels` filter by it). `scribe` = `{ requiredCapabilities: ["text", "tools", "reasoning"], allowedPresetIds: ["vercel-gateway"], minContextWindow: 128_000, defaultSuggestion: { presetId: "vercel-gateway", modelId: "anthropic/claude-sonnet-4" } }`.
 - **The ladder.** Rungs derive from the gateway connection's models that satisfy the spec, bucketed by catalog `costTier`: **Quick** (low), **Standard** (medium), **Deep** (high); within a bucket, `compareModelRecency` picks the default and the rest sit behind a disclosure. `ScribeRungPicker.tsx` replaces `MakeAndModelPicker` in the Scribe composer; the picked rung rides the body as `providerId`/`modelId` exactly as today, so the route stamp, `ModelSwitchDivider`, and the reasoning renderers work unchanged. No gateway connection → the Scribe view shows the setup card (link to `/settings/ai/connections`), never a fallback to another key.
@@ -363,6 +369,7 @@ A mic affordance in the Scribe composer: `MediaRecorder` → `POST /api/ai/trans
 | D7 | **Reasoning-only, gateway-only**, preset ladder. | `reasoning` becomes emittable; `allowedPresetIds` on `FeatureSpec`; rungs by `costTier`; no fallback to other keys. |
 | D8 | Scribe transcripts stay **off the tree**. | No `chat` ContentNode per session; V4 decides whether outputs materialize as referenced content. |
 | D9 | Prompt-layer over existing tools (carried from 2026-08-31). | No second model pass, no runtime router, no new render path for offers beyond the compound card. |
+| D13 | **Quick and Standard are included** (2026-12-30; replaces D7 for those two levels). | Thinketh pays, on its own DeepSeek key: `SCRIBE_DEEPSEEK_API_KEY`, models from `SCRIBE_QUICK_MODEL` / `SCRIBE_STANDARD_MODEL` (`scribe/included.ts`). Only the caller's own Scribe session gets it. Deep stays on the user's gateway. No connection is needed to use Scribe, and the setup card is gone. |
 | D10 | **Reorganize only on request** (2026-11-04). | `move_content` + `rename_note`, always approval-gated, never inferred; `create_folder` off the allowlist. |
 | D11 | **Located content is always a link** (2026-11-04). | Tool results pre-render `@[Title](id)`; the prompt forbids bare titles and wiki-links for found content. |
 | D12 | Build started 2026-11-04 on `feat/scribe` (worktree `.claude/worktrees/scribe`); view option A chosen for PR 1. Launcher: first built in the left header row, moved to the global nav bar beside Notifications with the `Sparkles` glyph on 2026-11-07 (owner). | The `/scribe` route (option C) waits for PR 3. |

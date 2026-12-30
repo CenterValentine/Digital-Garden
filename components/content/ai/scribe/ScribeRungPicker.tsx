@@ -4,18 +4,14 @@
  * ScribeRungPicker (SCRIBE-PLAN P6) — the fixed Quick / Standard / Deep
  * ladder that replaces `MakeAndModelPicker` in the Scribe composer.
  *
- * Rungs come from `lib/domain/ai/scribe/rungs.ts` over the user's Vercel AI
- * Gateway connection: eligible reasoning models bucketed by catalog
- * `costTier`, newest first. Choosing a non-default model in a bucket records
- * a per-rung override in `useScribeStore.rungModelOverride` (keyed by the
- * full namespaced gateway id).
+ * Quick and Standard are included (`rungs.ts`, `included.ts`): no connection,
+ * no model to choose. Deep runs on the user's Vercel AI Gateway, on catalog
+ * reasoning models, and a non-default pick is remembered in
+ * `useScribeStore.rungModelOverride`.
  *
- * ONE source of truth for the resolved model: `resolveScribeSelection()`
- * below. The picker renders from it; `ChatPanel` (surface="scribe") calls
- * the same function and feeds the result to the engine — session selection
- * `{ providerId, modelId }` with the model pinned, plus the gateway
- * `connectionId` so the route takes its explicit path (the helper's wire
- * contract: without it the preset-match prefers a direct vendor key).
+ * ONE source of truth for what gets sent: `resolveScribeSelection()`. The
+ * picker renders from it and `ChatPanel` (surface="scribe") feeds the same
+ * result to the engine.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -25,9 +21,10 @@ import { cn } from "@/lib/core/utils";
 import { anchorMenuAbove } from "@/lib/core/menu-positioning";
 import {
   deriveScribeRungOptions,
+  SCRIBE_INCLUDED_MODELS,
+  SCRIBE_INCLUDED_PROVIDER_ID,
   SCRIBE_PRESET_ID,
   type ScribeRung,
-  type ScribeRungGroup,
   type ScribeRungId,
   type ScribeRungModelsConfig,
 } from "@/lib/domain/ai/scribe/rungs";
@@ -41,11 +38,13 @@ export function useScribeRungModelsConfig(): ScribeRungModelsConfig | null {
   return useSettingsStore((s) => s.ai?.scribe?.rungModels ?? null);
 }
 
-const RUNG_HINT: Record<ScribeRungId, string> = {
-  quick: "Cheapest reasoning model, for short requests.",
-  standard: "For everyday requests.",
-  deep: "The most capable (and costly) reasoning model.",
-};
+const RUNGS: ReadonlyArray<{ id: ScribeRungId; label: string; hint: string }> = [
+  { id: "quick", label: "Quick", hint: "Fast and light, for short requests." },
+  { id: "standard", label: "Standard", hint: "For everyday requests." },
+  { id: "deep", label: "Deep", hint: "The most capable model on your own AI Gateway." },
+];
+
+const DEEP_UNAVAILABLE = "Deep runs on your own AI Gateway connection. Add one in Settings → AI.";
 
 /** The user's gateway connection, if any. */
 export function findScribeGatewayConnection(
@@ -60,46 +59,53 @@ export function findScribeGatewayConnection(
 }
 
 export interface ScribeSelection {
-  /** Vendor prefix (`anthropic`) — the body's providerId. */
   providerId: string;
-  /** FULL namespaced gateway id (`anthropic/claude-sonnet-4`) — the body's modelId. */
   modelId: string;
-  modelName: string;
-  /** The gateway connection — the body's `connectionId` (explicit route path). */
-  connectionId: string;
-  connectionName: string;
+  /** The gateway connection for Deep; null on an included level. */
+  connectionId: string | null;
+  /** The level that will actually run. */
   rungId: ScribeRungId;
   rungLabel: string;
 }
 
 /**
- * The ONE resolver: rung + per-rung override + the gateway connection's
- * models → what the engine must send. Null when there is no gateway
- * connection or the chosen rung has no eligible model.
+ * Rung + the gateway's models → what the engine must send. Deep with no
+ * gateway model falls back to Standard, so there is always something to send
+ * and never another vendor's key by accident. On an included level the model
+ * id is a placeholder: the server chooses.
  */
 export function resolveScribeSelection(
   connections: ScribeConnSummary[] | null,
   rungId: ScribeRungId,
   overrides: Partial<Record<ScribeRungId, string>>,
   config: ScribeRungModelsConfig | null = null,
-): ScribeSelection | null {
-  const gateway = findScribeGatewayConnection(connections);
-  if (!gateway) return null;
-  const group = deriveScribeRungOptions(gateway.models, config).find((g) => g.id === rungId);
-  if (!group || group.options.length === 0) return null;
-  const overrideId = overrides[rungId];
-  const rung: ScribeRung =
-    (overrideId ? group.options.find((o) => o.modelId === overrideId) : undefined) ??
-    group.options[0];
+): ScribeSelection {
+  if (rungId === "deep") {
+    const gateway = findScribeGatewayConnection(connections);
+    const options = gateway ? deepOptions(gateway, config) : [];
+    const rung = options.find((o) => o.modelId === overrides.deep) ?? options[0];
+    if (gateway && rung) {
+      return {
+        providerId: rung.providerId,
+        modelId: rung.modelId,
+        connectionId: gateway.id,
+        rungId: "deep",
+        rungLabel: "Deep",
+      };
+    }
+  }
+  const included = rungId === "quick" ? "quick" : "standard";
   return {
-    providerId: rung.providerId,
-    modelId: rung.modelId,
-    modelName: rung.name,
-    connectionId: gateway.id,
-    connectionName: gateway.label,
-    rungId,
-    rungLabel: group.label,
+    providerId: SCRIBE_INCLUDED_PROVIDER_ID,
+    modelId: SCRIBE_INCLUDED_MODELS[included],
+    connectionId: null,
+    rungId: included,
+    rungLabel: included === "quick" ? "Quick" : "Standard",
   };
+}
+
+function deepOptions(gateway: ScribeConnSummary, config: ScribeRungModelsConfig | null): ScribeRung[] {
+  return deriveScribeRungOptions(gateway.models, config).find((g) => g.id === "deep")?.options ?? [];
 }
 
 const OPTIONS_MENU_WIDTH = 260;
@@ -121,12 +127,10 @@ export function ScribeRungPicker({
   const setRungModelOverride = useScribeStore((s) => s.setRungModelOverride);
 
   const config = useScribeRungModelsConfig();
-  const gateway = useMemo(() => findScribeGatewayConnection(connections), [connections]);
-  const groups = useMemo<ScribeRungGroup[]>(
-    () => (gateway ? deriveScribeRungOptions(gateway.models, config) : []),
-    [gateway, config],
-  );
-  const activeGroup = groups.find((g) => g.id === value) ?? null;
+  const deep = useMemo(() => {
+    const gateway = findScribeGatewayConnection(connections);
+    return gateway ? deepOptions(gateway, config) : [];
+  }, [connections, config]);
   const selection = useMemo(
     () => resolveScribeSelection(connections, value, overrides, config),
     [connections, value, overrides, config],
@@ -174,25 +178,22 @@ export function ScribeRungPicker({
     };
   }, [menuOpen]);
 
-  const hasAlternatives = (activeGroup?.options.length ?? 0) > 1;
-  const noneEligible = groups.every((g) => g.options.length === 0);
+  const hasAlternatives = selection.rungId === "deep" && deep.length > 1;
 
   return (
     <div className="flex min-w-0 shrink-0 items-center gap-1 text-[11px]">
       <SegmentedChoice
         variant="tabs"
         label="Scribe reasoning level"
-        value={value}
+        value={selection.rungId}
         onChange={onChange}
-        options={groups.map((group) => {
-          const empty = group.options.length === 0;
+        options={RUNGS.map((rung) => {
+          const empty = rung.id === "deep" && deep.length === 0;
           return {
-            id: group.id,
-            label: group.label,
+            id: rung.id,
+            label: rung.label,
             disabled: disabled || empty,
-            title: empty
-              ? `${group.label}: no model assigned. Pick one in Settings → AI → Scribe models`
-              : RUNG_HINT[group.id],
+            title: empty ? DEEP_UNAVAILABLE : rung.hint,
           };
         })}
       />
@@ -206,7 +207,7 @@ export function ScribeRungPicker({
           aria-expanded={menuOpen}
           aria-label="Model for this level"
           // The model's name stays out of sight until someone asks for it.
-          title={selection ? `Click to pick another ${selection.rungLabel} model` : "Model for this level"}
+          title="Click to pick another Deep model"
           className={cn(
             "inline-flex h-6 w-6 items-center justify-center rounded text-ink-muted",
             FOCUS_RING,
@@ -216,16 +217,15 @@ export function ScribeRungPicker({
           <ChevronUp className={cn("h-3 w-3 transition-transform", !menuOpen && "rotate-180")} />
         </button>
       )}
-      {!selection && <span className="text-ink-muted">No model at this level</span>}
 
       {menuOpen &&
-        activeGroup &&
+        hasAlternatives &&
         menuPos &&
         createPortal(
           <div
             ref={menuRef}
             role="listbox"
-            aria-label={`${activeGroup.label} models`}
+            aria-label="Deep models"
             style={{
               position: "fixed",
               left: menuPos.left,
@@ -236,10 +236,10 @@ export function ScribeRungPicker({
             className="surface-overlay z-[130] overflow-y-auto rounded-lg border border-edge shadow-xl"
           >
             <div className="border-b border-hairline px-3 py-1.5 text-[11px] font-medium text-ink-muted">
-              {activeGroup.label} models
+              Deep models
             </div>
-            {activeGroup.options.map((option, index) => {
-              const isSelected = selection?.modelId === option.modelId;
+            {deep.map((option, index) => {
+              const isSelected = selection.modelId === option.modelId;
               const isDefault = index === 0;
               return (
                 <button
@@ -250,7 +250,7 @@ export function ScribeRungPicker({
                   onClick={() => {
                     // The bucket default is "no override" so a newer model
                     // promoted by the catalog takes over without a stale pin.
-                    setRungModelOverride(activeGroup.id, isDefault ? null : option.modelId);
+                    setRungModelOverride("deep", isDefault ? null : option.modelId);
                     setMenuOpen(false);
                   }}
                   className={cn(

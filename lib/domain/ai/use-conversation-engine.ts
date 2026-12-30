@@ -467,6 +467,8 @@ export interface UseConversationEngineParams {
    * preset-match can never prefer a direct vendor key. Scribe-only.
    */
   scribeConnectionId?: string | null;
+  /** The level that will run; the route decides whether it is an included one. */
+  scribeRung?: string | null;
   /**
    * The rung's resolved model (P6 — the rung IS the model). When set, the
    * engine sends THIS provider/model and never reads or writes the shared
@@ -1407,6 +1409,7 @@ export function useConversationEngine({
   scribe = false,
   launchedFrom = null,
   scribeConnectionId = null,
+  scribeRung = null,
   scribeModel = null,
   defaultOutputTargetMode,
   initialMessages,
@@ -3210,6 +3213,7 @@ export function useConversationEngine({
             scribe: true,
             launchedFrom: launchedFrom ?? null,
             ...(scribeConnectionId ? { connectionId: scribeConnectionId } : {}),
+            ...(scribeRung ? { scribeRung } : {}),
           }
         : {}),
     }));
@@ -3233,6 +3237,7 @@ export function useConversationEngine({
     scribe,
     launchedFrom,
     scribeConnectionId,
+    scribeRung,
   ]);
 
   // ── resumable streams (AI 3.3) ──
@@ -3754,6 +3759,7 @@ export function useConversationEngine({
             scribe: true,
             launchedFrom: launchedFrom ?? null,
             ...(scribeConnectionId ? { connectionId: scribeConnectionId } : {}),
+            ...(scribeRung ? { scribeRung } : {}),
           }
         : {}),
         },
@@ -3784,6 +3790,7 @@ export function useConversationEngine({
     scribe,
     launchedFrom,
     scribeConnectionId,
+    scribeRung,
   ]);
 
   // ── edit / regenerate (Session 5a) ──
@@ -3820,6 +3827,7 @@ export function useConversationEngine({
             scribe: true,
             launchedFrom: launchedFrom ?? null,
             ...(scribeConnectionId ? { connectionId: scribeConnectionId } : {}),
+            ...(scribeRung ? { scribeRung } : {}),
           }
         : {}),
     }),
@@ -3837,6 +3845,7 @@ export function useConversationEngine({
       scribe,
       launchedFrom,
       scribeConnectionId,
+      scribeRung,
     ],
   );
 

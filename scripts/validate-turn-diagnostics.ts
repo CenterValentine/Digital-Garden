@@ -368,8 +368,8 @@ console.log("turn-diagnostics contract checks");
     const cost = readCost(merged);
     assert.equal(cost.unpriced, undefined);
     assert.equal(cost.estimated, true);
-    // 1M in @ $0.14 + 1M out @ $0.28
-    assert.ok(Math.abs((cost.usd ?? 0) - 0.42) < 1e-9, `usd=${cost.usd}`);
+    // 1M in @ $0.30 + 1M out @ $1.20
+    assert.ok(Math.abs((cost.usd ?? 0) - 1.5) < 1e-9, `usd=${cost.usd}`);
     assert.ok(typeof cost.priceVersion === "string");
   });
 
@@ -395,7 +395,7 @@ console.log("turn-diagnostics contract checks");
       parts,
     )!;
     const cost = readCost(merged);
-    assert.ok(Math.abs((cost.usd ?? 0) - 0.42) < 1e-9, `usd=${cost.usd}`);
+    assert.ok(Math.abs((cost.usd ?? 0) - 1.5) < 1e-9, `usd=${cost.usd}`);
     assert.equal(accum.get("m-cost-2")!.requestCount, 2);
   });
 
@@ -441,8 +441,8 @@ console.log("turn-diagnostics contract checks");
       }),
       parts,
     )!;
-    // 0.42 restored + 0.14 for the new request — not a re-price of the sums.
-    assert.ok(Math.abs((readCost(after).usd ?? 0) - 0.56) < 1e-9, String(readCost(after).usd));
+    // 1.50 restored + 0.30 for the new request — not a re-price of the sums.
+    assert.ok(Math.abs((readCost(after).usd ?? 0) - 1.8) < 1e-9, String(readCost(after).usd));
     // Segments must not double-append on the seed pass either.
     assert.equal(readTurnDiagnostics(after)!.segments.length, 2);
   });

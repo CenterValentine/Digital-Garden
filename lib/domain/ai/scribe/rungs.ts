@@ -1,7 +1,8 @@
 /**
  * Scribe rungs — the ladder that replaces the model picker (SCRIBE-PLAN P6).
  *
- * Scribe is reasoning-only and gateway-only: it runs through the user's
+ * Quick and Standard are included: they run on Thinketh's own DeepSeek key
+ * (`./included.ts`) and need no connection. Deep runs through the user's
  * Vercel AI Gateway connection, on models whose catalog entry declares a
  * reasoning posture. Instead of enumerating every model the gateway serves,
  * the composer offers three rungs bucketed by catalog `costTier`:
@@ -50,6 +51,21 @@ export const SCRIBE_PRESET_ID = "vercel-gateway";
 export const SCRIBE_FEATURE_ID = "scribe";
 
 export type ScribeRungId = "quick" | "standard" | "deep";
+
+/**
+ * Default models for the included levels. The server has the last word
+ * (SCRIBE_QUICK_MODEL / SCRIBE_STANDARD_MODEL).
+ */
+export const SCRIBE_INCLUDED_MODELS = {
+  quick: "deepseek-flash",
+  standard: "deepseek-v4-pro",
+} as const;
+
+export const SCRIBE_INCLUDED_PROVIDER_ID = "deepseek";
+
+export function isIncludedScribeRung(rung: unknown): rung is keyof typeof SCRIBE_INCLUDED_MODELS {
+  return rung === "quick" || rung === "standard";
+}
 
 export type ScribeRung = {
   id: ScribeRungId;

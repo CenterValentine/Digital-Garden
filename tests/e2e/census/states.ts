@@ -84,6 +84,7 @@ const SCRIBE_GATEWAY: ConnectionView = {
     ["anthropic/claude-sonnet-4", "Claude Sonnet 4"],
     ["deepseek/deepseek-v4-pro", "DeepSeek V4 Pro"],
     ["anthropic/claude-opus-4", "Claude Opus 4"],
+    ["google/gemini-2.5-pro", "Gemini 2.5 Pro"],
   ].map(([id, name]) => ({ id, name, contextWindow: 1_000_000, capabilities: ["tools", "reasoning"] })),
   isPinned: false,
   pinOrder: null,
@@ -246,19 +247,6 @@ export const CENSUS_STATES: CensusStateDef[] = [
   },
   // The Scribe sheet, over the IDE (it has no route of its own).
   {
-    name: "ide:scribe-setup",
-    route: "(authenticated)/content",
-    path: () => "/content",
-    ready: TREE_ROW,
-    settle: TREE_COUNT,
-    act: async (page) => {
-      await openScribe(page);
-      const sheet = page.getByRole("dialog", { name: "Scribe" });
-      await sheet.getByText("Scribe needs a Vercel AI Gateway connection").waitFor({ timeout: 20_000 });
-      await sheet.getByText("No sessions yet.").waitFor({ timeout: 20_000 });
-    },
-  },
-  {
     name: "ide:scribe",
     route: "(authenticated)/content",
     path: () => "/content",
@@ -274,8 +262,9 @@ export const CENSUS_STATES: CensusStateDef[] = [
     settle: TREE_COUNT,
     act: async (page) => {
       await openScribeChat(page);
+      await page.getByRole("group", { name: "Scribe reasoning level" }).getByRole("button", { name: "Deep" }).click();
       await page.locator('button[aria-haspopup="listbox"][title*="Click to pick another"]').click();
-      await page.getByRole("listbox", { name: "Standard models" }).waitFor({ timeout: 5000 });
+      await page.getByRole("listbox", { name: "Deep models" }).waitFor({ timeout: 5000 });
     },
   },
   { name: "ide-focus", route: "(authenticated)/content/focus/[id]", path: (s) => `/content/focus/${s.noteId}`, ready: EDITOR,

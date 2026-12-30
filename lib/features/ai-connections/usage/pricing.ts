@@ -177,8 +177,10 @@ export const MODEL_PRICING: Record<string, ModelPrice> = {
 
   // ── DeepSeek (verified 2026-08-08; input = cache-MISS, cached = HIT;
   //    official page warns of an upcoming "significant" price increase) ─
-  "deepseek-v4-flash": { inputPer1M: 0.14, outputPer1M: 0.28, cachedInputPer1M: 0.0028, asOf: "2026-08-08" },
-  "deepseek-v4-pro": { inputPer1M: 0.435, outputPer1M: 0.87, cachedInputPer1M: 0.003625, asOf: "2026-08-08" },
+  // Peak rates from api-docs.deepseek.com (off-peak is half), 2026-12-30.
+  "deepseek-flash": { inputPer1M: 0.3, outputPer1M: 1.2, cachedInputPer1M: 0.006, asOf: "2026-12-30" },
+  "deepseek-v4-flash": { inputPer1M: 0.3, outputPer1M: 1.2, cachedInputPer1M: 0.006, asOf: "2026-12-30" },
+  "deepseek-v4-pro": { inputPer1M: 1.32, outputPer1M: 3.96, cachedInputPer1M: 0.044, asOf: "2026-12-30" },
 
   // ── Moonshot / Kimi (verified 2026-08-08 on platform.kimi.ai; same
   //    hit/miss shape; automatic caching, no write fees). Account model

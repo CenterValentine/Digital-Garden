@@ -227,7 +227,7 @@ const DEEPSEEK: ConnectionTemplate = {
   // future rename self-heals instead of surprising the user.
   defaultModels: [
     { id: "deepseek-v4-pro", name: "DeepSeek V4 Pro", contextWindow: 128_000, capabilities: ["text", "tools", "streaming"] },
-    { id: "deepseek-v4-flash", name: "DeepSeek V4 Flash", contextWindow: 128_000, capabilities: ["text", "tools", "streaming"] },
+    { id: "deepseek-flash", name: "DeepSeek V4.1 Flash", contextWindow: 128_000, capabilities: ["text", "tools", "streaming"] },
   ],
   apiKeyHint: "Starts with `sk-` — get one from platform.deepseek.com",
   apiKeyDocsURL: "https://platform.deepseek.com/api_keys",

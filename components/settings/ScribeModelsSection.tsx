@@ -41,13 +41,9 @@ type Choice = "auto" | ScribeRungId | "off";
 
 const CHOICES: ReadonlyArray<{ id: Choice; label: string }> = [
   { id: "auto", label: "Auto" },
-  { id: "quick", label: "Quick" },
-  { id: "standard", label: "Standard" },
   { id: "deep", label: "Deep" },
   { id: "off", label: "Off" },
 ];
-
-const RUNG_LABEL: Record<ScribeRungId, string> = { quick: "Quick", standard: "Standard", deep: "Deep" };
 
 const AUTO_REASON_HINT: Record<NonNullable<ScribeCandidateVerdict["autoReason"]>, string> = {
   "no-catalog-entry": "not offered automatically: not in the catalog; pick a level to use it",
@@ -143,14 +139,14 @@ export function ScribeModelsSection() {
   return (
     <SettingSection
       title="Scribe models"
-      description="Choose which gateway models Scribe offers at each level. Auto sorts reasoning models by cost. Pick a level to offer a model there first, or Off to hide it."
+      description="Quick and Standard are included with Scribe. Deep runs on your own AI Gateway: Auto offers your costliest reasoning models, Deep offers a model first, and Off hides it."
       action={<SavedIndicator status={save.status} error={save.error} />}
     >
       {connections === null ? (
         <p className="text-sm text-ink-muted">Loading connections…</p>
       ) : !gateway ? (
         <p className="text-sm text-ink-muted">
-          Scribe runs only through a Vercel AI Gateway connection.{" "}
+          Scribe&apos;s Deep level needs a Vercel AI Gateway connection.{" "}
           <Link href="/settings/ai/connections" className="text-ink-accent underline underline-offset-2">
             Add one under Connections
           </Link>{" "}
@@ -177,9 +173,11 @@ export function ScribeModelsSection() {
                 {group.rows.map((row) => {
                   const choice = choiceFor(config, row.modelId);
                   const hint =
-                    row.autoRung
-                      ? `auto → ${RUNG_LABEL[row.autoRung]}`
-                      : AUTO_REASON_HINT[row.autoReason ?? "no-catalog-entry"];
+                    row.autoRung === "deep"
+                      ? "auto → Deep"
+                      : row.autoRung
+                        ? "not offered on Auto"
+                        : AUTO_REASON_HINT[row.autoReason ?? "no-catalog-entry"];
                   return (
                     <li key={row.modelId} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2">
                       <div className="min-w-0 flex-1">

@@ -31,6 +31,7 @@ import {
   describeScribeCandidate,
   type ScribeCandidateModel,
 } from "../lib/domain/ai/scribe/rungs";
+import { scribeIncludedModel } from "../lib/domain/ai/scribe/included";
 import { ALL_TOOL_IDS, HARNESS_INTERNAL_TOOL_IDS } from "../lib/domain/ai/tools/metadata";
 import { MODE_TOOL_IDS, TOOL_MENU } from "../lib/domain/ai/tools/menu";
 import type { ScribeLedgerEntry } from "../lib/domain/ai/scribe/types";
@@ -131,6 +132,13 @@ for (const m of section.matchAll(/`([a-z_]+)`/g)) {
   if (!name.includes("_")) continue;
   ok(scribeMode.has(name), `prompt-named tool is advertised on a Scribe turn: ${name}`);
 }
+
+// ── included levels: Thinketh's key, never Deep ─────────────────────────
+ok(scribeIncludedModel("deep", { SCRIBE_DEEPSEEK_API_KEY: "k" }) === null, "Deep never uses the included key");
+ok(scribeIncludedModel(undefined, {}) === null, "a turn with no level is not an included turn");
+ok(scribeIncludedModel("quick", {})?.modelId === "deepseek-flash" && scribeIncludedModel("quick", {})?.apiKey === undefined, "unset key is reported as unset, with the default model");
+ok(scribeIncludedModel("standard", { SCRIBE_DEEPSEEK_API_KEY: " k ", SCRIBE_STANDARD_MODEL: "x" })?.modelId === "x", "the environment chooses the model");
+ok(scribeIncludedModel("standard", { SCRIBE_DEEPSEEK_API_KEY: " k " })?.apiKey === "k", "the key is trimmed");
 
 // ── 7. rung ladder: the user's assignments outrank the catalog ───────────
 // (settings.ai.scribe.rungModels — Settings → AI → Scribe models.)

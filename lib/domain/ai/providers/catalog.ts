@@ -260,6 +260,17 @@ export const PROVIDER_CATALOG: ProviderMeta[] = [
         reasoning: "auto",
       },
       {
+        // The current Flash id (V4.1). `deepseek-v4-flash` below is retired
+        // upstream and redirected here; kept for saved connections.
+        id: "deepseek-flash",
+        name: "DeepSeek V4.1 Flash",
+        contextWindow: 128_000,
+        maxOutput: 65_536,
+        capabilities: ["text", "tools", "streaming"],
+        costTier: "low",
+        reasoning: "auto",
+      },
+      {
         id: "deepseek-v4-flash",
         name: "DeepSeek V4 Flash",
         contextWindow: 128_000,
