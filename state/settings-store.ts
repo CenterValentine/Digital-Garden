@@ -51,6 +51,7 @@ interface SettingsStore extends UserSettings {
   setStudioSettings: (studio: Partial<NonNullable<UserSettings["studio"]>>) => Promise<void>;
   setResearchSettings: (research: Partial<NonNullable<UserSettings["research"]>>) => Promise<void>;
   setLinksSettings: (links: Partial<NonNullable<UserSettings["links"]>>) => Promise<void>;
+  setGardenCanvasSettings: (gardenCanvas: Partial<NonNullable<UserSettings["gardenCanvas"]>>) => Promise<void>;
   setAgentAccessSettings: (agentAccess: NonNullable<UserSettings["agentAccess"]>) => Promise<void>;
   setSiteAppearanceSettings: (siteAppearance: NonNullable<UserSettings["siteAppearance"]>) => Promise<void>;
 }
@@ -130,6 +131,7 @@ export const useSettingsStore = create<SettingsStore>()(
               links: current.links,
               agentAccess: current.agentAccess,
               siteAppearance: current.siteAppearance,
+              gardenCanvas: current.gardenCanvas,
             };
 
         set({ isSyncing: true, error: null });
@@ -351,6 +353,15 @@ export const useSettingsStore = create<SettingsStore>()(
         // Scoped: send ONLY the delta, so a stale tab's whole-snapshot save
         // can't resurrect an older choice (same reason as setAISettings).
         await get().saveToBackend({ links } as Partial<UserSettings>);
+      },
+
+      setGardenCanvasSettings: async (gardenCanvas) => {
+        set((state) => ({
+          gardenCanvas: { ...state.gardenCanvas, ...gardenCanvas },
+          hasPendingChanges: true,
+        }));
+        // Scoped, like links: send only the change.
+        await get().saveToBackend({ gardenCanvas });
       },
 
       setAgentAccessSettings: async (agentAccess) => {

@@ -1,0 +1,87 @@
+/* Fog is paler than what it covers, never darker: a breath of the text's colour
+   on a white page, more on a dark one so it shows at all. */
+.patch {
+  --mist: color-mix(in srgb, var(--foreground) 7%, var(--background));
+  position: absolute;
+  display: block;
+  background: var(--mist);
+  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+  will-change: transform, opacity;
+}
+
+:global(.dark) .patch {
+  --mist: color-mix(in srgb, var(--foreground) 17%, var(--background));
+}
+
+/* Water shows as blue-grey against a light page and as light against a dark one. */
+.rain {
+  --water: rgb(86 112 138);
+  --shade: rgb(30 48 66);
+}
+
+:global(.dark) .rain {
+  --water: rgb(196 220 240);
+  --shade: rgb(0 8 16);
+}
+
+/* Faint at the tail, bright near the head. */
+.streak {
+  position: absolute;
+  top: -14rem;
+  display: block;
+  border-radius: 2px;
+  opacity: 0;
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--water) 45%, transparent) 65%,
+    var(--water) 92%,
+    transparent
+  );
+}
+
+/* A drop on glass: a dark rim, a glint high on the left, and the light it
+   gathers low down. */
+.bead {
+  position: absolute;
+  display: block;
+  opacity: 0;
+  border-radius: 48% 48% 50% 50% / 44% 44% 56% 56%;
+  background:
+    radial-gradient(circle at 34% 26%, rgb(255 255 255 / 0.95) 0 7%, transparent 17%),
+    radial-gradient(ellipse 62% 38% at 52% 80%, rgb(255 255 255 / 0.75), transparent 70%),
+    radial-gradient(
+      circle at 50% 42%,
+      color-mix(in srgb, var(--water) 6%, transparent) 40%,
+      color-mix(in srgb, var(--shade) 34%, transparent) 68%,
+      color-mix(in srgb, var(--shade) 12%, transparent)
+    );
+  box-shadow:
+    0 2px 3px color-mix(in srgb, var(--shade) 30%, transparent),
+    inset 0 -1px 1px rgb(255 255 255 / 0.4);
+}
+
+.ring {
+  position: absolute;
+  display: block;
+  opacity: 0;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--water) 75%, transparent);
+}
+
+/* The wet line a running drop leaves: two edges with light between. */
+.trail {
+  position: absolute;
+  display: block;
+  opacity: 0;
+  border-radius: 999px;
+  transform-origin: top;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--shade) 16%, transparent),
+    rgb(255 255 255 / 0.3) 45%,
+    color-mix(in srgb, var(--shade) 10%, transparent)
+  );
+  mask-image: linear-gradient(transparent, black 55%);
+  -webkit-mask-image: linear-gradient(transparent, black 55%);
+}

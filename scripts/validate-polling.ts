@@ -158,6 +158,15 @@ const REGISTRY: Declared[] = [
       "(polling:check runs only in `build`, not CI); audited 2026-10-17.",
   },
   { file: "components/content/folder-views/MediaLightbox.tsx", policy: "ui-only", note: "Slideshow advance." },
+  {
+    file: "extensions/garden/components/GardenHost.tsx",
+    policy: "ui-only",
+    networkUnrelated: true,
+    note:
+      "500ms read of the drawing's own frame statistics, for the lab panel; runs only while the garden is open. " +
+      "The file's fetches load folders when it opens and save the journal on click, unrelated to the timer. " +
+      "Traced 2026-12-30.",
+  },
   { file: "lib/domain/editor/extensions/blocks/stopwatch.ts", policy: "ui-only", note: "33ms stopwatch tick, local block state." },
   {
     file: "lib/core/polling/scheduler.ts",

@@ -10,12 +10,13 @@
  */
 
 import { z } from "zod";
+import { EMPTY_GARDEN_JOURNAL, gardenJournalSchema, type GardenJournal } from "@/extensions/garden/journal";
 
 interface PlatformSettingSpec<T> {
   label: string;
   description: string;
   /** Admin panel section the setting appears in. */
-  section: "live-demos" | "thinketh" | "chat-provenance";
+  section: "live-demos" | "thinketh" | "chat-provenance" | "garden";
   schema: z.ZodType<T>;
   defaultValue: T;
 }
@@ -111,6 +112,24 @@ export const PLATFORM_SETTINGS = {
     section: "chat-provenance",
     schema: z.boolean(),
     defaultValue: false,
+  }),
+  // Garden lab (GARDEN-CANVAS-PLAN.md §5): an unfinished prototype behind the top bar.
+  // "owner" (default) = nobody else gets the click area, the screen or its code.
+  "garden.access": spec<"owner" | "everyone">({
+    label: "Who can open the garden",
+    description: "The garden lab drops down from the top bar of the workspace. Only you until you say otherwise.",
+    section: "garden",
+    schema: z.enum(["owner", "everyone"]),
+    defaultValue: "owner",
+  }),
+  // Written from the lab panel. A value that fails its schema reads as EMPTY and the
+  // next save would overwrite it, so only ever add optional fields (see journal.ts).
+  "garden.journal": spec<GardenJournal>({
+    label: "Garden lab journal",
+    description: "Your status and notes for each garden idea.",
+    section: "garden",
+    schema: gardenJournalSchema,
+    defaultValue: EMPTY_GARDEN_JOURNAL,
   }),
 } as const;
 

@@ -25,6 +25,7 @@ import {
   Palette,
   Puzzle,
   Sparkles,
+  Sprout,
   Trash2,
 } from "lucide-react";
 
@@ -128,7 +129,14 @@ function isItemActive(pathname: string, href: string): boolean {
   return pathname.startsWith(`${href}/`);
 }
 
-export function SettingsSidebar() {
+/** Sits after Appearance, for those the server let into the garden. */
+const GARDEN_CANVAS_ITEM: NavItem = {
+  href: "/settings/garden-canvas",
+  label: "Garden Canvas",
+  icon: <Sprout size={16} />,
+};
+
+export function SettingsSidebar({ showGardenCanvas = false }: { showGardenCanvas?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const glass1 = getSurfaceStyles("glass-1");
@@ -158,7 +166,13 @@ export function SettingsSidebar() {
   ];
 
   const groups: NavGroup[] = [
-    ...CORE_GROUPS,
+    ...(showGardenCanvas
+      ? CORE_GROUPS.map((group) =>
+          group.label === "Workspace"
+            ? { ...group, items: [group.items[0], GARDEN_CANVAS_ITEM, ...group.items.slice(1)] }
+            : group,
+        )
+      : CORE_GROUPS),
     { label: "Extensions", items: extensionItems },
   ];
 

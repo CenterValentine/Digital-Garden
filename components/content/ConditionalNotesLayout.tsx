@@ -24,6 +24,7 @@ import { AuthSessionSync } from "./AuthSessionSync";
 import { useContentFullscreenStore } from "@/state/content-fullscreen-store";
 import { useIsMobileLayout, useIsPhone, useIsLandscape } from "@/components/common/useViewport";
 import { useMobileUiStore } from "@/state/mobile-ui-store";
+import { useGardenStore } from "@/extensions/garden/state/garden-store";
 
 interface ConditionalNotesLayoutProps {
   children: React.ReactNode;
@@ -68,6 +69,9 @@ export function ConditionalNotesLayout({
   // Content full screen (content toolbar) hides the nav too — the content
   // owns the whole window; the left rail stays (state/content-fullscreen-store.ts).
   const contentFullscreen = useContentFullscreenStore((s) => s.active);
+  // Once the garden screen has landed, the workspace stays mounted (edits, tabs
+  // and scroll survive) but stops painting and takes no input.
+  const gardenCovered = useGardenStore((s) => s.covered);
   const navHidden =
     contentFullscreen || (isMobile && (focusMode || (isPhone && isLandscape)) && !chromePeek);
   const isFullscreen = pathname?.includes("/fullscreen");
@@ -118,9 +122,10 @@ export function ConditionalNotesLayout({
           so the document owns the full dynamic viewport. */}
       <div
         data-notes-layout
+        inert={gardenCovered}
         className={`fixed left-0 right-0 flex flex-col overflow-hidden ${
           navHidden ? "top-0 h-dvh" : "top-[56px] h-[calc(100dvh-56px)]"
-        }`}
+        } ${gardenCovered ? "invisible" : ""}`}
       >
         <DndWrapper>
           {/* Scribe command sheet (SCRIBE-PLAN P8 option A) — one mount for

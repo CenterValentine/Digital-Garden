@@ -1,0 +1,208 @@
+/* The dropping line and its light. Brass, like the horizon under the logo. */
+.edge {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 0;
+  --brass: var(--gold-primary);
+  /* On a light sheet a near-white centre disappears, so it deepens instead. */
+  --core: color-mix(in srgb, var(--brass) 70%, black);
+  --spark: color-mix(in srgb, var(--brass) 45%, #ff9d00);
+}
+
+:global(.dark) .edge {
+  --core: color-mix(in srgb, var(--brass) 55%, white);
+  --spark: white;
+}
+
+.aura {
+  position: absolute;
+  inset: 0;
+  /* Glow and shadow stay dark until the line is moving (see GardenLine). */
+  opacity: 0;
+}
+
+.sparks {
+  position: absolute;
+  inset: 0;
+}
+
+.line,
+.glow,
+.shadow,
+.flare,
+.glint {
+  position: absolute;
+  display: block;
+}
+
+.line {
+  inset: auto 0 0 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--brass) 70%, transparent) 12%,
+    var(--core) 50%,
+    color-mix(in srgb, var(--brass) 70%, transparent) 88%,
+    transparent
+  );
+  box-shadow: 0 0 12px color-mix(in srgb, var(--brass) 45%, transparent);
+}
+
+.glow {
+  inset: auto 0 0 0;
+  height: 36vh;
+  background: radial-gradient(
+    60% 100% at 50% 100%,
+    color-mix(in srgb, var(--brass) 30%, transparent),
+    color-mix(in srgb, var(--brass) 8%, transparent) 45%,
+    transparent 100%
+  );
+  transition: opacity 1.2s ease-in-out;
+}
+
+.shadow {
+  inset: 0 0 auto 0;
+  height: 5rem;
+  background: linear-gradient(rgb(0 0 0 / 0.38), transparent);
+}
+
+.flare {
+  inset: auto 10% -12px 10%;
+  height: 26px;
+  opacity: 0;
+  background: radial-gradient(
+    50% 50% at 50% 50%,
+    color-mix(in srgb, var(--brass) 45%, white),
+    color-mix(in srgb, var(--brass) 35%, transparent) 35%,
+    transparent 100%
+  );
+}
+
+.glint {
+  left: 0;
+  bottom: -3px;
+  width: 16%;
+  height: 8px;
+  opacity: 0;
+  background: radial-gradient(50% 50% at 50% 50%, var(--spark), color-mix(in srgb, var(--brass) 60%, transparent) 40%, transparent 100%);
+}
+
+/* The light trailing above has done its work once the line is down. */
+.edge[data-landed] .glow {
+  opacity: 0;
+}
+
+/* The curved lead. Each piece is the lower half of the same ellipse the screen's
+   window is cut to, so light, shadow and line follow one curve. */
+.arcLine,
+.arcGlow,
+.arcShadow,
+.orbit {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: var(--arc);
+}
+
+/* Light and shadow are drawn around a whole box, so its straight top edge has to
+   be far above the screen or it shows as a line across the garden. */
+.arcGlow,
+.arcShadow {
+  display: block;
+  height: calc(var(--arc) + 100dvh);
+  border-radius: 0 0 50% 50% / 0 0 var(--arc) var(--arc);
+}
+
+.arcGlow {
+  box-shadow: inset 0 -5rem 6rem -3rem color-mix(in srgb, var(--brass) 34%, transparent);
+  transition: opacity 1.2s ease-in-out;
+}
+
+.arcShadow {
+  box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.42);
+}
+
+.edge[data-landed] .arcGlow {
+  opacity: 0;
+}
+
+.arcStroke,
+.arcEcho {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.arcStroke {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--brass) 55%, transparent));
+}
+
+/* A second, fainter ring just outside the first. */
+.arcEcho {
+  transform: translateY(11px);
+  opacity: 0.3;
+}
+
+/* The two halves of a straightening curve flatten towards its lowest point. */
+.arcLeft,
+.arcRight {
+  position: absolute;
+  inset: 0 50% 0 0;
+  width: 50%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: bottom;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--brass) 55%, transparent));
+}
+
+.arcRight {
+  inset: 0 0 0 50%;
+}
+
+.spark {
+  position: absolute;
+  top: -8px;
+  left: -90px;
+  display: block;
+  width: 180px;
+  height: 16px;
+  opacity: 0;
+  /* A white-hot centre is what reads as a shimmer against the line. */
+  background: radial-gradient(
+    50% 50% at 50% 50%,
+    color-mix(in srgb, var(--spark) 20%, white),
+    var(--spark) 34%,
+    color-mix(in srgb, var(--brass) 60%, transparent) 64%,
+    transparent 100%
+  );
+}
+
+/* A projector screen's weight bar, riding the line until the screen is down. */
+.roller {
+  position: absolute;
+  inset: auto 0 -7px 0;
+  height: 14px;
+  display: block;
+  transition: opacity 0.6s ease-in-out;
+}
+
+.tube {
+  display: block;
+  height: 100%;
+  border-radius: 7px;
+  background: linear-gradient(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.08) 32%, transparent 55%, rgb(0 0 0 / 0.2)), var(--canvas);
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.22);
+}
+
+.edge[data-landed] .roller {
+  opacity: 0;
+}
+
+/* The screen's own colours: a grey hairline, a pale glimmer and a canvas roll. */
+.edge[data-tone="canvas"] {
+  --brass: color-mix(in srgb, var(--foreground) 24%, var(--background));
+  --core: color-mix(in srgb, var(--foreground) 34%, var(--background));
+  --spark: color-mix(in srgb, var(--foreground) 14%, white);
+}

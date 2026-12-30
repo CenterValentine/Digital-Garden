@@ -41,6 +41,7 @@ export const UNCOVERED_ROUTES: Record<string, string> = {
   "(authenticated)/admin/live-demos": "Owner-only; needs an owner census fixture",
   "(authenticated)/admin/thinketh": "Owner-only; needs an owner census fixture",
   "(authenticated)/admin/users": "Owner-only; needs an owner census fixture",
+  "(authenticated)/settings/garden-canvas": "Owner-only while garden.access is owner (404 for the census user); measure it when the garden opens to everyone",
 
   // Need fixture data the census doesn't create yet.
   "(authenticated)/content/visualization/[id]/fullscreen": "Needs a visualization fixture",
