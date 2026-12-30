@@ -5446,6 +5446,13 @@ mark {
   background: rgba(229, 212, 176, 0.1);
 }
 
+/* The sticky header and name column need a dark fill, or their light text sits on white. */
+.dark :is(.ProseMirror, .public-prose) .habit-tracker-grid-header,
+.dark :is(.ProseMirror, .public-prose) .habit-tracker-habit-cell,
+.dark :is(.ProseMirror, .public-prose) .habit-tracker-interval-cell {
+  background: rgb(15, 25, 35);
+}
+
 /* Day cells (interval grid). */
 .dark :is(.ProseMirror, .public-prose) .habit-tracker-day-cell {
   background: rgba(15, 25, 35, 0.45);
@@ -6205,12 +6212,8 @@ mark {
   margin-bottom: 0.5em;
   line-height: 1.25;
 }
-.dark .public-prose h1,
-.dark .public-prose h2,
-.dark .public-prose h3,
-.dark .public-prose h4 {
-  color: var(--pub-heading);
-}
+/* No .dark copies for headings, links or quotes: the variables already change
+   with the mode, and the extra weight would override a block's own color. */
 .public-prose h1 { font-size: 2em; }
 .public-prose h2 { font-size: 1.5em; }
 .public-prose h3 { font-size: 1.25em; }
@@ -6227,10 +6230,6 @@ mark {
   color: var(--pub-quote-ink);
   font-style: italic;
   margin: 1.5em 0;
-}
-.dark .public-prose blockquote {
-  border-left-color: var(--pub-quote-line);
-  color: var(--pub-quote-ink);
 }
 .public-prose code {
   font-family: ui-monospace, 'Cascadia Code', monospace;
@@ -6267,10 +6266,6 @@ mark {
   text-underline-offset: 3px;
 }
 .public-prose a:hover { color: var(--pub-link-hover); }
-.dark .public-prose a {
-  color: var(--pub-link);
-}
-.dark .public-prose a:hover { color: var(--pub-link-hover); }
 .public-prose hr {
   border: none;
   border-top: 1px solid var(--pub-rule);
@@ -6383,10 +6378,10 @@ mark {
   margin: 1.25em 0;
 }
 .public-prose .block-toc-details {
-  border: 1px solid rgba(255,255,255,0.1);
+  border: 1px solid rgba(0,0,0,0.1);
   border-radius: 8px;
   overflow: hidden;
-  background: rgba(255,255,255,0.04);
+  background: rgba(0,0,0,0.02);
 }
 .public-prose .block-toc-summary {
   display: flex;
@@ -6399,22 +6394,22 @@ mark {
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: rgba(255,255,255,0.35);
-  background: rgba(255,255,255,0.04);
+  color: rgba(0,0,0,0.6);
+  background: rgba(0,0,0,0.03);
   user-select: none;
   border-bottom: 1px solid transparent;
   transition: background 0.12s, color 0.12s;
 }
 .public-prose .block-toc-details[open] .block-toc-summary {
-  border-bottom-color: rgba(255,255,255,0.08);
+  border-bottom-color: rgba(0,0,0,0.08);
 }
-.public-prose .block-toc-summary:hover { background: rgba(165,180,252,0.08); color: #a5b4fc; }
+.public-prose .block-toc-summary:hover { background: rgba(79,70,229,0.08); color: #4338ca; }
 .public-prose .block-toc-summary::-webkit-details-marker { display: none; }
 .public-prose .block-toc-summary::before {
   content: "▾";
   font-size: 0.7rem;
   transition: transform 0.18s ease;
-  color: rgba(165,180,252,0.5);
+  color: #6366f1;
   flex-shrink: 0;
 }
 .public-prose .block-toc-details:not([open]) .block-toc-summary::before {
@@ -6441,23 +6436,32 @@ mark {
 .public-prose .block-toc-link {
   display: block;
   font-size: 0.8125rem;
-  color: #a5b4fc;
+  color: #4338ca;
   text-decoration: none;
   padding: 3px 4px;
   border-radius: 4px;
   transition: background 0.12s, color 0.12s;
 }
 .public-prose .block-toc-link:hover {
-  background: rgba(165,180,252,0.1);
-  color: #c7d2fe;
+  background: rgba(79,70,229,0.08);
+  color: #3730a3;
 }
-.public-prose .block-toc-link:visited { color: #818cf8; }
+.public-prose .block-toc-link:visited { color: #4f46e5; }
 .public-prose .block-toc-empty {
   font-size: 0.8rem;
-  color: rgba(255,255,255,0.25);
+  color: rgba(0,0,0,0.55);
   margin: 0;
   padding: 6px 0;
 }
+.dark .public-prose .block-toc-details { border-color: rgba(255,255,255,0.1); background: rgba(255,255,255,0.04); }
+.dark .public-prose .block-toc-summary { color: rgba(255,255,255,0.55); background: rgba(255,255,255,0.04); }
+.dark .public-prose .block-toc-details[open] .block-toc-summary { border-bottom-color: rgba(255,255,255,0.08); }
+.dark .public-prose .block-toc-summary:hover { background: rgba(165,180,252,0.08); color: #a5b4fc; }
+.dark .public-prose .block-toc-summary::before { color: rgba(165,180,252,0.5); }
+.dark .public-prose .block-toc-link { color: #a5b4fc; }
+.dark .public-prose .block-toc-link:hover { background: rgba(165,180,252,0.1); color: #c7d2fe; }
+.dark .public-prose .block-toc-link:visited { color: #818cf8; }
+.dark .public-prose .block-toc-empty { color: rgba(255,255,255,0.45); }
 
 /* ─── Hero Image ─────────────────────────────────────────────────────────── */
 .public-prose .block-hero {
@@ -6858,9 +6862,10 @@ mark {
   transition: background 0.15s;
 }
 .public-prose .block-project-card-link--live {
-  background: rgba(99,102,241,0.15);
-  color: #a5b4fc;
+  background: rgba(99,102,241,0.12);
+  color: #4338ca;
 }
+.dark .public-prose .block-project-card-link--live { color: #a5b4fc; }
 .public-prose .block-project-card-link--live:hover { background: rgba(99,102,241,0.25); }
 .public-prose .block-project-card-link--repo {
   background: rgba(0,0,0,0.05);
@@ -8500,3 +8505,16 @@ html[data-theme="dark"] .personal-home::after { opacity: .5; }
 @media (prefers-reduced-motion: reduce) {
   .dg-drop-refused { animation: none; }
 }
+
+/* ─── Published blocks, dark mode ────────────────────────────────────────── */
+/* Layouts with no card of their own sit on the page, so their text follows it. */
+.dark .public-prose :is(.block-cta--outline, .block-cta--minimal) .block-cta-headline { color: #fff; }
+.dark .public-prose :is(.block-cta--outline, .block-cta--minimal) .block-cta-btn--secondary { color: rgba(255,255,255,0.9); border-color: rgba(255,255,255,0.3); }
+.dark .public-prose .block-testimonial--minimal .block-testimonial-quote { color: rgba(255,255,255,0.82); }
+.dark .public-prose .block-testimonial--minimal .block-testimonial-name { color: #fff; }
+.dark .public-prose .block-testimonial--minimal .block-testimonial-role { color: rgba(255,255,255,0.6); }
+.dark .public-prose .block-newsletter--minimal .block-newsletter-headline { color: #fff; }
+.dark .public-prose .block-newsletter--minimal .block-newsletter-sub { color: rgba(255,255,255,0.7); }
+/* These cards had dark-mode text and no dark-mode card. */
+.dark .public-prose .block-faq--card .block-faq-item,
+.dark .public-prose .block-feature-list--card .block-feature-item { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.1); }

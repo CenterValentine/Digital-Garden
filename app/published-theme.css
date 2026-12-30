@@ -286,7 +286,7 @@
 .public-route[data-pub-colors] .public-prose .callout-content > :last-child { margin-bottom: 0; }
 .public-route[data-pub-colors] .public-prose .callout-warning { border-left-color: #b45309; }
 .public-route[data-pub-colors] .public-prose .callout-danger { border-left-color: #b91c1c; }
-.public-route[data-pub-colors] .public-prose > blockquote {
+.public-route[data-pub-colors] .public-prose > blockquote:not([data-block-type]) {
   margin: 1.6em 0;
   padding-left: 1.25rem;
   border-left: 3px solid var(--pub-line-mid);
@@ -543,7 +543,7 @@
   color: var(--pub-link);
 }
 .public-route[data-pub-theme="thinketh"][data-pub-colors] .public-prose > h2 { text-align: center; font-style: italic; font-weight: 400; }
-.public-route[data-pub-theme="thinketh"][data-pub-colors] .public-prose > blockquote {
+.public-route[data-pub-theme="thinketh"][data-pub-colors] .public-prose > blockquote:not([data-block-type]) {
   margin: 1.8em 0;
   padding: 1.75rem 0;
   border: 0;
@@ -706,7 +706,7 @@
   color: var(--pub-link);
 }
 .public-route[data-pub-theme="growth-rings"][data-pub-colors] .public-prose > h2 { font-weight: 450; }
-.public-route[data-pub-theme="growth-rings"][data-pub-colors] .public-prose > blockquote {
+.public-route[data-pub-theme="growth-rings"][data-pub-colors] .public-prose > blockquote:not([data-block-type]) {
   padding-left: 2.5rem;
   border-left: 1px solid var(--pub-link);
   font-size: 1.5em;
