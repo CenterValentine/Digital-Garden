@@ -309,11 +309,11 @@ export function ExpandableEditor({
         >
           <ChevronRight
             className={cn(
-              "w-3.5 h-3.5 text-gray-400 transition-transform duration-200 flex-shrink-0",
+              "w-3.5 h-3.5 text-ink-muted transition-transform duration-200 flex-shrink-0",
               isExpanded && "rotate-90"
             )}
           />
-          <span className="text-xs font-medium text-gray-400">
+          <span className="text-xs font-medium text-ink-muted">
             {hasContent ? "Notes" : "Add notes"}
           </span>
           {hasContent && (
