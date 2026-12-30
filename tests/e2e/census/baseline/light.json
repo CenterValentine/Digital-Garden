@@ -6448,6 +6448,18 @@
      "weight": 400,
      "flags": []
     },
+    "main>[split-view-view]>[split-view-view]>button::Description": {
+     "text": "Description",
+     "fg": "#5b6472",
+     "bg": "#ffffff",
+     "ratio": 5.98,
+     "lc": 79.9,
+     "px": 12,
+     "weight": 400,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
+    },
     "main>[split-view-view]>[split-view-view]>button::Show": {
      "text": "Show",
      "fg": "#171717",
@@ -6469,6 +6481,18 @@
      "px": 30,
      "weight": 600,
      "flags": []
+    },
+    "main>[split-view-view]>[split-view-view]>h3::Overview": {
+     "text": "Overview",
+     "fg": "#101828",
+     "bg": "#ffffff",
+     "ratio": 17.74,
+     "lc": 104.5,
+     "px": 14,
+     "weight": 600,
+     "flags": [
+      "unmeasurable:backdrop"
+     ]
     },
     "main>[split-view-view]>[split-view-view]>nav\"File path\">button::Census Fixture": {
      "text": "Census Fixture",
