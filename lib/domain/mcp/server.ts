@@ -310,7 +310,7 @@ function withListedSession<A>(
 }
 
 function requireCapability(s: Session, cap: Parameters<typeof hasCapability>[1], action: string): McpToolResult | null {
-  return hasCapability(s.principal, cap) ? null : needsCapability(cap, action);
+  return hasCapability(s.principal, cap) ? null : needsCapability(cap, action, s.principal.token.issuedVia);
 }
 
 export function createGardenMcpServer(server: McpServer): void {
