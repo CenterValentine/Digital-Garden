@@ -133,8 +133,9 @@ export default function ProfileMenu() {
         aria-haspopup="true"
       >
         {/* Avatar Circle */}
-        <div className="h-8 w-8 rounded-full bg-gold-primary/20 border border-gold-primary flex items-center justify-center">
-          <span className="text-gold-primary font-semibold text-sm">
+        {/* A solid gold disc with the on-gold letter: gold text on a 20% gold tint of itself was 1.95:1. */}
+        <div className="h-8 w-8 rounded-full bg-gold-primary border border-gold-primary flex items-center justify-center">
+          <span className="text-on-gold font-semibold text-sm">
             {userInitial}
           </span>
         </div>
@@ -163,8 +164,8 @@ export default function ProfileMenu() {
           {/* User Info Header */}
           <div className="px-4 py-3 border-b border-white/10">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-full bg-gold-primary/20 border border-gold-primary flex items-center justify-center">
-                <span className="text-gold-primary font-semibold text-base">
+              <div className="h-10 w-10 rounded-full bg-gold-primary border border-gold-primary flex items-center justify-center">
+                <span className="text-on-gold font-semibold text-base">
                   {userInitial}
                 </span>
               </div>

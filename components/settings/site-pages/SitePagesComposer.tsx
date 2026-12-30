@@ -614,7 +614,7 @@ export function SitePagesComposer() {
         ) : (
           <button
             type="button"
-            className="w-full rounded-md border border-dashed border-white/20 px-3 py-2 text-left text-sm text-white/50 hover:border-amber-500/50 hover:text-amber-400"
+            className="w-full rounded-md border border-dashed border-white/20 px-3 py-2 text-left text-sm text-white/70 hover:border-amber-500/50 hover:text-amber-400"
             onClick={() => setShowNewForm(true)}
           >
             + New page…
@@ -648,7 +648,7 @@ export function SitePagesComposer() {
             )}
           </div>
         ) : !working ? (
-          <div className="rounded-lg border border-white/10 p-10 text-center text-sm text-white/40" style={cardStyle}>
+          <div className="rounded-lg border border-white/10 p-10 text-center text-sm text-white/65" style={cardStyle}>
             Select a page — or create one — to start composing.
           </div>
         ) : (

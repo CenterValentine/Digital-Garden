@@ -21,6 +21,12 @@ export interface CensusStateDef {
   /** Visit signed out. */
   anon?: boolean;
   /**
+   * The page shows Classic's own swatches on purpose, so another look's audit
+   * does not judge it (Classic's baseline still does). Say WHY here: this is a
+   * showcase, not a screen a user lives in. Never use it to hide a real screen.
+   */
+  classicOnly?: string;
+  /**
    * Arrive as an in-app navigation (same-origin referrer). Without it a
    * `?content=` URL counts as an opened link and the left pane starts hidden.
    */
@@ -91,7 +97,13 @@ export const CENSUS_STATES: CensusStateDef[] = [
   { name: "sign-up", route: "(auth)/sign-up", path: () => "/sign-up", anon: true, ready: "form" },
   { name: "forgot-password", route: "(auth)/forgot-password", path: () => "/forgot-password", anon: true, ready: "form" },
   { name: "reset-password", route: "(auth)/reset-password", path: () => "/reset-password", anon: true },
-  { name: "design-system", route: "design-system", path: () => "/design-system", anon: true },
+  {
+    name: "design-system",
+    route: "design-system",
+    path: () => "/design-system",
+    anon: true,
+    classicOnly: "developer showcase of Classic's own swatches; nothing links to it, and Classic's baseline still guards it",
+  },
 
   // ── The IDE ─────────────────────────────────────────────────────────────
   { name: "ide", route: "(authenticated)/content", path: () => "/content", ready: TREE_ROW },
@@ -123,6 +135,18 @@ export const CENSUS_STATES: CensusStateDef[] = [
       // ContextMenu.tsx marks its portal with data-context-menu (it has no role="menu" yet).
       await page.locator("[data-context-menu]").first().waitFor({ timeout: 5000 });
     },
+  },
+  // The custom editor blocks, one of each (census-fixture.ts GALLERY_DOC, in the fixture's "Second note").
+  // The "/" menu and the selection toolbar are not states on purpose: both are fixed dark panels that
+  // do not change with the look, and typing "/" would edit the note the other states read.
+  {
+    name: "ide-note:blocks",
+    route: "(authenticated)/content",
+    path: (s) => `/content?content=${s.secondNoteId}`,
+    fromApp: true,
+    ready: EDITOR,
+    // the last paragraph arrives with the document; a capture before it is a half-loaded note
+    settle: "text=Closing paragraph.",
   },
   // The workspace selector (extensions/workplaces): the top-bar chip opens a menu of workspaces, and
   // a row's gear opens the settings dialog. Both are portaled surfaces, so only an open state measures

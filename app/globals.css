@@ -6,6 +6,21 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Placeholders: the field's own text at 70%, not Tailwind's 50%.
+ * 50% reads about 3.2:1 on a light field in every look; 70% clears 4.5:1 there.
+ * It still follows the field's own text color, so it stays right on any ground
+ * (a hard-coded dark field included). In the base layer so an explicit
+ * placeholder:text-* utility still wins. Same Safari guard as Tailwind's own rule.
+ */
+@layer base {
+  @supports (not (-webkit-appearance: -apple-pay-button)) or (contain-intrinsic-size: 1px) {
+    ::placeholder {
+      color: color-mix(in oklab, currentcolor 70%, transparent);
+    }
+  }
+}
+
 .scrollbar-hide {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -682,12 +697,12 @@ nav[class*="fixed"] {
 .dg-fold-chevron {
   font-size: 0.8rem;
   line-height: 1;
-  color: rgba(0, 0, 0, 0.4);
+  color: rgba(0, 0, 0, 0.6);
   transition: transform 0.15s ease, color 0.15s ease;
 }
 
 .dark .dg-fold-chevron {
-  color: rgba(255, 255, 255, 0.4);
+  color: rgba(255, 255, 255, 0.6);
 }
 
 .dg-fold-gutter:hover .dg-fold-chevron {
@@ -755,7 +770,10 @@ nav[class*="fixed"] {
 
 /* Code blocks with syntax highlighting */
 .ProseMirror pre {
-  background: rgba(0, 0, 0, 0.5);
+  /* A dark island on a light page: the syntax colors were made for a dark ground, and
+     50% black over cream is mid-gray, where most of them read under 3:1. Still a little
+     see-through. Dark pages keep the lighter 50% black below. */
+  background: rgba(15, 23, 42, 0.94);
   border-radius: 0.5rem;
   border: 1px solid rgba(255, 255, 255, 0.1);
   color: #E5D4B0;
@@ -766,13 +784,22 @@ nav[class*="fixed"] {
 }
 
 .ProseMirror code {
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(15, 23, 42, 0.94); /* same dark island as pre; gold text needs a dark ground */
   border-radius: 0.25rem;
   color: #FFD700;
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.9em;
   padding: 0.2em 0.4em;
   border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.dark .ProseMirror pre {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+/* Inline code only: `pre code` must keep its own "background: none" below. */
+.dark .ProseMirror :not(pre) > code {
+  background: rgba(0, 0, 0, 0.4);
 }
 
 .ProseMirror pre code {
@@ -813,6 +840,15 @@ nav[class*="fixed"] {
 .hljs-operator { color: #89DDFF; }
 .hljs-punctuation { color: #89DDFF; }
 
+/* The editor's code ground is dark in both modes, so these three get a lighter shade
+   there (comment 2.8:1 -> 6.3:1, params 4.9 -> 6.2, tag 5.3 -> 6.2). Scoped to
+   .ProseMirror on purpose: the AI chat shares the .hljs-* rules above on LIGHT grounds,
+   where the lighter shades would read worse. */
+.ProseMirror .hljs-comment,
+.ProseMirror .hljs-meta { color: #94A9B5; }
+.ProseMirror .hljs-params { color: #FF7A91; }
+.ProseMirror .hljs-tag { color: #F58389; }
+
 /* M6: Task Lists */
 .ProseMirror ul[data-type="taskList"] {
   list-style: none;
@@ -845,22 +881,31 @@ nav[class*="fixed"] {
 
 .ProseMirror ul[data-type="taskList"] li[data-checked="true"] > div {
   text-decoration: line-through;
-  opacity: 0.6;
+  opacity: 0.7; /* 0.6 read 4.4:1 on cream; 0.7 clears 4.5 with room, still clearly "done" */
 }
 
 /* M6: Links */
 .ProseMirror a {
-  color: #82AAFF;
+  color: #1D4ED8; /* 6.2:1 on cream, 6.7:1 on white; #82AAFF was 2.1:1 there */
   text-decoration: underline;
   cursor: pointer;
 }
 
 .ProseMirror a:hover {
-  color: #A5C7FF;
+  color: #1E40AF;
 }
 
 .ProseMirror a.external-link {
+  color: #1D4ED8;
+}
+
+.dark .ProseMirror a,
+.dark .ProseMirror a.external-link {
   color: #82AAFF;
+}
+
+.dark .ProseMirror a:hover {
+  color: #A5C7FF;
 }
 
 /* M6: Wiki Links [[Note Title]] — muted gold for light mode, neon for dark. */
@@ -2186,7 +2231,7 @@ mark {
 }
 
 .ProseMirror .callout-tip .callout-title {
-  color: #047857;
+  color: #065f46;
   background: rgba(16, 185, 129, 0.12);
 }
 
@@ -2208,7 +2253,7 @@ mark {
 }
 
 .ProseMirror .callout-warning .callout-title {
-  color: #b45309;
+  color: #92400e;
   background: rgba(245, 158, 11, 0.12);
 }
 
@@ -2219,7 +2264,7 @@ mark {
   text-align: center;
   width: 20px;
   height: 20px;
-  color: #b45309;
+  color: #92400e;
 }
 
 .dark .ProseMirror .callout-warning .callout-title,
@@ -2234,7 +2279,7 @@ mark {
 }
 
 .ProseMirror .callout-danger .callout-title {
-  color: #b91c1c;
+  color: #991b1b;
   background: rgba(239, 68, 68, 0.12);
 }
 
@@ -3908,13 +3953,24 @@ mark {
   color: rgba(59, 130, 246, 0.7);
 }
 
+/* Editor-only, light mode. The shared 50% / 30% black above reads 3.9:1 and
+   2.1:1 on a cream page; published pages keep theirs (their own snapshot gate).
+   html:not(.dark) keeps these from out-ranking the dark rules below, and
+   :not(:hover) keeps the hover colors winning. */
+html:not(.dark) .ProseMirror .block-tab-btn:not(.block-tab-active):not(:hover) {
+  color: rgba(0, 0, 0, 0.65);
+}
+html:not(.dark) .ProseMirror .block-tab-add-btn:not(:hover) {
+  color: rgba(0, 0, 0, 0.6);
+}
+
 /* Tabs block — dark mode (beige tab text on slate, gold-tinted active). */
 .dark .ProseMirror .block-tabs-bar {
   border-bottom-color: rgba(229, 212, 176, 0.14);
 }
 
 .dark .ProseMirror .block-tab-btn {
-  color: rgba(229, 212, 176, 0.55);
+  color: rgba(229, 212, 176, 0.75);
 }
 
 .dark .ProseMirror .block-tab-btn:hover {
@@ -3947,7 +4003,7 @@ mark {
 }
 
 .dark .ProseMirror .block-tab-add-btn {
-  color: rgba(229, 212, 176, 0.4);
+  color: rgba(229, 212, 176, 0.75);
 }
 
 .dark .ProseMirror .block-tab-add-btn:hover {

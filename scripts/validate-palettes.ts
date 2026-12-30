@@ -234,7 +234,8 @@ for (const p of PALETTES) {
       errors.push((e as Error).message);
       continue;
     }
-    const pairs = p.id === "classic" ? TEXT_PAIRS : [...TEXT_PAIRS, ...RAMP_TEXT_PAIRS[mode], ...RAMP_FILL_PAIRS];
+    // Classic's gold-as-text pairs stay exempt (its gold text is the old look); its gold FILLS are not.
+    const pairs = p.id === "classic" ? [...TEXT_PAIRS, ...RAMP_FILL_PAIRS] : [...TEXT_PAIRS, ...RAMP_TEXT_PAIRS[mode], ...RAMP_FILL_PAIRS];
     for (const pair of pairs) {
       pairCount++;
       try {
