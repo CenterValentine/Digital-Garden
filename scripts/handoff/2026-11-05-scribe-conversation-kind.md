@@ -43,7 +43,7 @@ name shows as pending there and `migrate deploy` would fail on "already
 exists". Mark it applied instead:
 
 ```bash
-pnpm exec prisma migrate resolve --applied 20261226120000_scribe_conversation_kind
+pnpm exec prisma migrate resolve --applied 20261230120000_scribe_conversation_kind
 ```
 
 That database also has older failed rows from other branches and is missing
@@ -67,7 +67,7 @@ DATABASE_URL="<prod url>" pnpm exec prisma migrate deploy
 ```
 
 Commit `prisma/schema.prisma` and
-`prisma/migrations/20261226120000_scribe_conversation_kind/` together in the
+`prisma/migrations/20261230120000_scribe_conversation_kind/` together in the
 same PR, so the `migration-drift` gate (replay the history into a shadow DB,
 assert it reproduces `schema.prisma`) passes.
 

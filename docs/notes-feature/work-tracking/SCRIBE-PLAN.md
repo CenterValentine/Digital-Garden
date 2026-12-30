@@ -33,7 +33,7 @@ Reconstituted from the planning conversations and the branch on 2026-12-10. Ever
 
 | Piece | Plan | State | Notes |
 |---|---|---|---|
-| `ConversationKind`, `parentConversationId`, `lastMessageAt` + backfill | P1 | ✅ Built | Migration `20261226120000_scribe_conversation_kind`; handoff `scripts/handoff/2026-11-05-scribe-conversation-kind.md`. **Not run in production.** |
+| `ConversationKind`, `parentConversationId`, `lastMessageAt` + backfill | P1 | ✅ Built | Migration `20261230120000_scribe_conversation_kind`; handoff `scripts/handoff/2026-11-05-scribe-conversation-kind.md`. **Not run in production.** |
 | `kind` filter on every existing list caller | P1 | ✅ Built | Note tabs and the picker pass `note_chat`. |
 | `reasoning` as an emittable capability; `allowedPresetIds`; `scribe` feature spec | P6 | ✅ Built | `capabilities.ts`, `router.ts`, `registry.ts`; `model-routing:check` extended. |
 | Rung ladder (Quick / Standard / Deep) + `ScribeRungPicker` | P6 | ✅ Built | Plus **Settings → AI → Scribe models** (`settings.ai.scribe.rungModels`, `deriveScribeRungOptions`), added 2026-11-07, which goes beyond the plan. |
@@ -62,7 +62,7 @@ Nothing from P4 (`propose_landing`, `__landingProposal`, compound card, plant/bu
 ### What stands between PR 1 and main, in order
 
 1. **Review and merge PR 1** (opened 2026-12-27). The §6 steps are its post-deploy checklist. AI work is smoked on production.
-2. **Owner runs the production migration** (`20261226120000_scribe_conversation_kind`) before the deploy: the code reads `Conversation.kind` on every conversation read. If main gains a later migration first, re-date this one again.
+2. **Owner runs the production migration** (`20261230120000_scribe_conversation_kind`) before the deploy: the code reads `Conversation.kind` on every conversation read. If main gains a later migration first, re-date this one again.
 3. **Production smoke** with a real gateway connection. This is the first time a locate / land / delegate turn runs.
 
 Done since 2026-12-29: the color census now opens Scribe (setup card, chat, level menu, model settings), which caught a dark-mode header name under the contrast floor; fixed.
