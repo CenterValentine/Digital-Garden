@@ -15,6 +15,7 @@
  */
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { shouldLandDirectly, describeDirectness } from "../lib/domain/ai/scribe/directness";
 import {
   findLedgerHit,
@@ -31,7 +32,11 @@ import {
   describeScribeCandidate,
   type ScribeCandidateModel,
 } from "../lib/domain/ai/scribe/rungs";
-import { scribeIncludedModel } from "../lib/domain/ai/scribe/included";
+import {
+  SCRIBE_SUMMARY_CALLS_PER_DAY,
+  scribeIncludedModel,
+  scribeSummaryWriter,
+} from "../lib/domain/ai/scribe/included";
 import { ALL_TOOL_IDS, HARNESS_INTERNAL_TOOL_IDS } from "../lib/domain/ai/tools/metadata";
 import { MODE_TOOL_IDS, TOOL_MENU } from "../lib/domain/ai/tools/menu";
 import type { ScribeLedgerEntry } from "../lib/domain/ai/scribe/types";
@@ -134,11 +139,11 @@ for (const m of section.matchAll(/`([a-z_]+)`/g)) {
 }
 
 // ── included levels: Thinketh's key, never Deep ─────────────────────────
-ok(scribeIncludedModel("deep", { SCRIBE_DEEPSEEK_API_KEY: "k" }) === null, "Deep never uses the included key");
+ok(scribeIncludedModel("deep", { SCRIBE_MAIN_API_KEY: "k" }) === null, "Deep never uses the included key");
 ok(scribeIncludedModel(undefined, {}) === null, "a turn with no level is not an included turn");
 ok(scribeIncludedModel("quick", {})?.modelId === "deepseek-flash" && scribeIncludedModel("quick", {})?.apiKey === undefined, "unset key is reported as unset, with the default model");
-ok(scribeIncludedModel("standard", { SCRIBE_DEEPSEEK_API_KEY: " k ", SCRIBE_STANDARD_MODEL: "x" })?.modelId === "x", "the environment chooses the model");
-ok(scribeIncludedModel("standard", { SCRIBE_DEEPSEEK_API_KEY: " k " })?.apiKey === "k", "the key is trimmed");
+ok(scribeIncludedModel("standard", { SCRIBE_MAIN_API_KEY: " k ", SCRIBE_STANDARD_MODEL: "x" })?.modelId === "x", "the environment chooses the model");
+ok(scribeIncludedModel("standard", { SCRIBE_MAIN_API_KEY: " k " })?.apiKey === "k", "the key is trimmed");
 
 // ── 7. rung ladder: the user's assignments outrank the catalog ───────────
 // (settings.ai.scribe.rungModels — Settings → AI → Scribe models.)
@@ -192,4 +197,29 @@ ok(ids(retired, "quick") === "", "a provider-retired model is never offered, eve
 ok(configuredScribeModelIds({ quick: ["a"], excluded: ["b"], deep: ["a"] }).size === 2, "configuredScribeModelIds unions every list");
 ok(configuredScribeModelIds(null).size === 0, "no config names nothing");
 
-console.log(`scribe:check passed (${checks} checks)`);
+// ── 8. an included turn never spends the user's connection (D13) ────────
+// Folder summaries and titles are model calls of their own, outside the turn.
+const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+const chatRoute = source("app/api/ai/chat/route.ts");
+const toolRegistry = source("lib/domain/ai/tools/registry.ts");
+const gateCalls = [chatRoute, toolRegistry].flatMap((file) =>
+  [...file.matchAll(/await ensureFolderContextFresh\(([\s\S]{0,160}?)\);/g)].map((m) => m[1]),
+);
+ok(gateCalls.length === 2, "both in-turn summary gates are found (the tool and folder mentions)");
+ok(gateCalls.every((args) => /\bwriter\b/.test(args)), "every in-turn summary gate is handed the writer");
+const mentionCalls = [...chatRoute.matchAll(/(?<!function )buildFolderMentionSection\(([^()]*)\)/g)].map((m) => m[1]);
+ok(mentionCalls.length === 3 && mentionCalls.every((args) => /[wW]riter/.test(args)), "every folder mention passes the writer");
+ok(/refreshContextOnAccess\(session\.user\.id, contentId, \{\s*writer: summaryWriter/.test(chatRoute), "the background refresh after a turn passes the writer");
+ok(/summaryWriter = includedTurn \? await scribeSummaryWriter\(\)/.test(chatRoute), "an included turn takes Scribe's writer");
+ok(/writer \? null : await resolvePrimaryRoute\(userId, "studio-metadata"\)/.test(source("lib/domain/ai-context/context-refresh.ts")), "a writer means the user's connection is never looked up");
+ok(source("lib/domain/ai-context/gate.ts").includes("writer: options.writer"), "the gate hands the writer on");
+ok(/isScribe\s*\?\s*\[\]/.test(source("app/api/conversations/[id]/auto-title/route.ts")), "a Scribe session's title never takes the user's title route");
+ok(source("lib/domain/ai/use-conversation-engine.ts").includes("if (isIncludedScribeRung(scribeRung)) return;"), "the composer doesn't pre-warm summaries on an included level");
+
+void (async () => {
+  ok((await scribeSummaryWriter({})) === undefined, "no key means no writer, never a fallback");
+  const writer = await scribeSummaryWriter({ SCRIBE_MAIN_API_KEY: "k", SCRIBE_STANDARD_MODEL: "x" });
+  ok(writer?.modelId === "deepseek-flash", "summaries use the Quick model, whatever the turn's level");
+  ok(writer?.dailyCallCeiling === SCRIBE_SUMMARY_CALLS_PER_DAY, "Thinketh sets the daily ceiling");
+  console.log(`scribe:check passed (${checks} checks)`);
+})();

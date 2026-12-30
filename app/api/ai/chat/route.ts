@@ -242,7 +242,11 @@ import { buildSystemPrompt } from "@/lib/domain/ai/system-prompt";
 import { applyScribeToolPolicy } from "@/lib/domain/ai/scribe/policy";
 import { readScribeLedger, recordScribeLedger, renderLedgerForPrompt } from "@/lib/domain/ai/scribe/ledger";
 import { scribeSection } from "@/lib/domain/ai/scribe/prompt";
-import { scribeIncludedLanguageModel, scribeIncludedModel } from "@/lib/domain/ai/scribe/included";
+import {
+  scribeIncludedLanguageModel,
+  scribeIncludedModel,
+  scribeSummaryWriter,
+} from "@/lib/domain/ai/scribe/included";
 import { SCRIBE_INCLUDED_PROVIDER_ID } from "@/lib/domain/ai/scribe/rungs";
 import type { ScribeToolContext } from "@/lib/domain/ai/scribe/types";
 import { createBaseTools } from "@/lib/domain/ai/tools";
@@ -313,6 +317,7 @@ import { after } from "next/server";
 import { assembleFolderChatContext } from "@/extensions/studio/server/source-selection";
 import { refreshContextOnAccess } from "@/lib/domain/ai-context/context-refresh";
 import { ensureFolderContextFresh } from "@/lib/domain/ai-context/gate";
+import type { SummaryWriter } from "@/lib/domain/ai-context/context-refresh";
 import { assembleFolderCapsule } from "@/lib/domain/ai-context/capsule";
 import { collectWikiLinkRefs } from "@/lib/domain/editor/wiki-link-refs";
 import {
@@ -400,14 +405,14 @@ async function buildFolderMentionSection(
   userId: string,
   folderId: string,
   title: string,
-  budgetMs?: number,
+  budgetMs: number | undefined,
+  writer: SummaryWriter | undefined,
 ): Promise<string> {
   try {
-    const gate = await ensureFolderContextFresh(
-      userId,
-      folderId,
-      budgetMs ? { budgetMs } : undefined,
-    );
+    const gate = await ensureFolderContextFresh(userId, folderId, {
+      budgetMs,
+      writer,
+    });
     if (gate.status === "optedOut") {
       return `### ${title}\n(folder — its AI context is disabled by the user; only the name is available)`;
     }
@@ -450,6 +455,7 @@ async function resolveCharterReferenceContext(
   userId: string,
   references: CharterReference[],
   activePhaseReferences: CharterReference[],
+  writer: SummaryWriter | undefined,
 ): Promise<{
   manifest: string;
   activeReferenceContentIds: string[];
@@ -517,7 +523,7 @@ async function resolveCharterReferenceContext(
   if (activeFolders.length > 0) {
     const sections = await Promise.all(
       activeFolders.map((folder) =>
-        buildFolderMentionSection(userId, folder.id!, folder.title, 3000),
+        buildFolderMentionSection(userId, folder.id!, folder.title, 3000, writer),
       ),
     );
     folderCapsules =
@@ -978,6 +984,9 @@ export async function POST(request: Request) {
         }))
           ? includedRequest
           : null;
+      // Folder summaries written during an included turn are Thinketh's cost
+      // too, never the user's connection (D13).
+      const summaryWriter = includedTurn ? await scribeSummaryWriter() : undefined;
       if (includedTurn && !includedTurn.apiKey) {
         return Response.json(
           {
@@ -1664,6 +1673,7 @@ export async function POST(request: Request) {
         // what the person sent, before anything is added to their messages.
         addresses: createAddressBook(body.messages ?? []),
         userId: session.user.id,
+        summaryWriter,
         // Scribe (SCRIBE-PLAN P3): the session, intent, ledger, recorder —
         // and whole-tree read scope. Undefined on every note chat.
         scribe: scribeToolContext,
@@ -2333,7 +2343,9 @@ export async function POST(request: Request) {
                   await buildFolderMentionSection(
                     session.user.id,
                     node.id,
-                    node.title
+                    node.title,
+                    undefined,
+                    summaryWriter
                   )
                 );
               })
@@ -2387,7 +2399,8 @@ export async function POST(request: Request) {
                     session.user.id,
                     folder.id,
                     folder.title,
-                    3000
+                    3000,
+                    summaryWriter
                   )
                 );
               }
@@ -2577,7 +2590,9 @@ export async function POST(request: Request) {
             // behind the response so the next message is grounded fresher.
             // Self-gates on the user's autoContextMode.
             after(() =>
-              refreshContextOnAccess(session.user.id, contentId)
+              refreshContextOnAccess(session.user.id, contentId, {
+                writer: summaryWriter,
+              })
             );
           }
         } catch (groundingError) {
@@ -2837,6 +2852,7 @@ export async function POST(request: Request) {
                 session.user.id,
                 allRefs,
                 phase.references,
+                summaryWriter,
               );
               configurePhaseCheckpointGate(phaseCheckpointGate, {
                 phaseTitle: phase.title,
@@ -2946,6 +2962,7 @@ export async function POST(request: Request) {
               session.user.id,
               allReferences,
               activePhase?.references ?? [],
+              summaryWriter,
             );
             if (activePhase) {
               configurePhaseCheckpointGate(phaseCheckpointGate, {

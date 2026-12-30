@@ -131,6 +131,7 @@ import { stopPendingToolCalls } from "@/lib/domain/ai/repair-dangling-tools";
 import { normalizeItemUrl } from "@/lib/domain/ai/tools/iteration-proposal";
 import { getContentWriteRefreshTargets } from "@/lib/domain/ai/content-write-receipts";
 import { MENTION_RE } from "@/lib/domain/ai/mention-markup";
+import { isIncludedScribeRung } from "@/lib/domain/ai/scribe/rungs";
 
 
 /** What an extension viewer in the focused tab says is open (the reader), for the chat's context. */
@@ -1660,6 +1661,9 @@ export function useConversationEngine({
 
   const notifyMentionInserted = useCallback((item: SuggestionItem) => {
     if (item.contentType !== "folder") return;
+    // An included Scribe level writes its summaries at send time on
+    // Thinketh's key; this pre-flight would use the user's connection.
+    if (isIncludedScribeRung(scribeRung)) return;
     const folderId = item.id;
     setFolderGates((prev) => ({
       ...prev,
@@ -1711,7 +1715,7 @@ export function useConversationEngine({
           },
         }));
       });
-  }, []);
+  }, [scribeRung]);
 
   const handleMentionSearch = useCallback((query: string) => {
     if (mentionTimerRef.current) clearTimeout(mentionTimerRef.current);

@@ -73,7 +73,7 @@ assert it reproduces `schema.prisma`) passes.
 
 ## Also before merge: Scribe's key
 
-In Vercel (Production), set `SCRIBE_DEEPSEEK_API_KEY`. Optional:
+In Vercel (Production), set `SCRIBE_MAIN_API_KEY`. Optional:
 `SCRIBE_QUICK_MODEL` (default `deepseek-flash`), `SCRIBE_STANDARD_MODEL`
 (default `deepseek-v4-pro`). Without the key, Quick and Standard answer
 "Scribe isn't set up on this server yet".

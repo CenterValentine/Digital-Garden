@@ -6,6 +6,7 @@
  * plus editor tools (read_first_chunk, apply_diff, etc.) added in Sprint 39.
  */
 
+import type { SummaryWriter } from "@/lib/domain/ai-context/context-refresh";
 import type { CharterOutputDirective } from "../charters/output-directives";
 import type { PhaseCheckpointGate } from "../charters/checkpoint-gate";
 import type { ScribeToolContext } from "../scribe/types";
@@ -13,6 +14,8 @@ import type { ScribeToolContext } from "../scribe/types";
 /** Context passed to tool execute functions from the API route */
 export interface ToolExecuteContext {
   userId: string;
+  /** Set on an included Scribe turn: who writes folder summaries (Thinketh pays). */
+  summaryWriter?: SummaryWriter;
   /**
    * Set ONLY on a Scribe turn (SCRIBE-PLAN P3): the session, the user's
    * latest message as the ledger intent, the ledger itself, and a recorder.

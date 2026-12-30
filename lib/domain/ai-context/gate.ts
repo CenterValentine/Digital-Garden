@@ -20,7 +20,7 @@
 
 import { prisma } from "@/lib/database/client";
 import { ContextMode } from "@/lib/database/generated/prisma";
-import { refreshScope } from "./context-refresh";
+import { refreshScope, type SummaryWriter } from "./context-refresh";
 import { explicitMode, resolveContextMode } from "./mode-resolve";
 
 export type GateStatus = "fresh" | "stale" | "none" | "optedOut";
@@ -39,6 +39,8 @@ export interface GateResult {
 export interface GateOptions {
   /** Wall-clock budget before degrading to the stale rung. */
   budgetMs?: number;
+  /** Writes the summaries instead of the user's connection (Scribe). */
+  writer?: SummaryWriter;
 }
 
 const DEFAULT_BUDGET_MS = 4500;
@@ -149,6 +151,7 @@ export async function ensureFolderContextFresh(
       // B9: bypassSettle — a mention is explicit demand, not background work.
       const outcome = await refreshScope(userId, folderId, {
         bypassSettle: true,
+        writer: options.writer,
       });
       if (outcome.status === "ran") {
         result.generationCalls += outcome.stats.generationCalls;

@@ -3156,6 +3156,7 @@ export function createBaseTools(ctx: ToolExecuteContext) {
         try {
           const gate = await ensureFolderContextFresh(ctx.userId, folderId, {
             budgetMs: 3000,
+            writer: ctx.summaryWriter,
           });
           if (gate.status === "optedOut") {
             return "This folder's AI context is disabled by the user — only its name is available. Do not attempt to read its contents.";

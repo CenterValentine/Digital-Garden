@@ -304,6 +304,7 @@ The seed is the charter-style handoff: what the user asked, the target Scribe ch
 
 **Open from D13:**
 - **No per-person limit.** Any account can spend the DeepSeek balance.
+- **Recorded cost is the turn only.** Summary and title calls are not in a reply's cost figure.
 - **Privacy.** Note text Scribe reads goes to DeepSeek and is stored in China. Its privacy policy lists training as a use of input and does not say API input is excluded. Users should be told before launch.
 
 - **Make `reasoning` real.** `effectiveCapabilities` gains a fourth source: `getModelMeta(bareId)?.model.reasoning` set → emit `"reasoning"`. The declared-but-inert `CapabilityFlag` becomes emittable; the `role-*` specs keep `reasoning` as *preferred* (unchanged behavior). Add a drift assertion that `CapabilityFlag` ⊇ emittable set so the two unions stop drifting silently (F4 noted the gap).
@@ -369,7 +370,7 @@ A mic affordance in the Scribe composer: `MediaRecorder` → `POST /api/ai/trans
 | D7 | **Reasoning-only, gateway-only**, preset ladder. | `reasoning` becomes emittable; `allowedPresetIds` on `FeatureSpec`; rungs by `costTier`; no fallback to other keys. |
 | D8 | Scribe transcripts stay **off the tree**. | No `chat` ContentNode per session; V4 decides whether outputs materialize as referenced content. |
 | D9 | Prompt-layer over existing tools (carried from 2026-08-31). | No second model pass, no runtime router, no new render path for offers beyond the compound card. |
-| D13 | **Quick and Standard are included** (2026-12-30; replaces D7 for those two levels). | Thinketh pays, on its own DeepSeek key: `SCRIBE_DEEPSEEK_API_KEY`, models from `SCRIBE_QUICK_MODEL` / `SCRIBE_STANDARD_MODEL` (`scribe/included.ts`). Only the caller's own Scribe session gets it. Deep stays on the user's gateway. No connection is needed to use Scribe, and the setup card is gone. |
+| D13 | **Quick and Standard are included** (2026-12-30; replaces D7 for those two levels). | Thinketh pays, on its own DeepSeek key: `SCRIBE_MAIN_API_KEY`, models from `SCRIBE_QUICK_MODEL` / `SCRIBE_STANDARD_MODEL` (`scribe/included.ts`). Only the caller's own Scribe session gets it. Deep stays on the user's gateway. No connection is needed to use Scribe, and the setup card is gone. Folder summaries and session titles made for it are Thinketh's cost too (Quick model, thinking off, at most 200 summary calls per person per day) and never fall back to the user's connection. |
 | D10 | **Reorganize only on request** (2026-11-04). | `move_content` + `rename_note`, always approval-gated, never inferred; `create_folder` off the allowlist. |
 | D11 | **Located content is always a link** (2026-11-04). | Tool results pre-render `@[Title](id)`; the prompt forbids bare titles and wiki-links for found content. |
 | D12 | Build started 2026-11-04 on `feat/scribe` (worktree `.claude/worktrees/scribe`); view option A chosen for PR 1. Launcher: first built in the left header row, moved to the global nav bar beside Notifications with the `Sparkles` glyph on 2026-11-07 (owner). | The `/scribe` route (option C) waits for PR 3. |
