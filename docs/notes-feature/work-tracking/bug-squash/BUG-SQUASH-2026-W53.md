@@ -1,7 +1,7 @@
 ---
 title: Bug Squash 2026-W53
 status: in-progress
-last_updated: 2026-12-30
+last_updated: 2026-12-31
 owner: centervalentine
 related:
   - extensions/flashcards/components/FlashcardReviewOverlay.tsx
@@ -20,6 +20,12 @@ related:
   - components/settings/McpSettingsPage.tsx
   - app/palette-motifs.css
   - public/images/palettes/
+  - extensions/studio/components/StudioTab.tsx
+  - extensions/studio/components/ensure-folder-chat.ts
+  - extensions/studio/components/FlashcardsReviewExisting.tsx
+  - lib/domain/ai/use-conversation-engine.ts
+  - state/chat-unread-store.ts
+  - lib/domain/flashcards/folder-scope.ts
 ---
 
 # Bug Squash — 2026-W53
@@ -45,7 +51,7 @@ shippable on its own and the feature half changes a decision the code makes on p
 
 The triage left this PR with a plan and no code. A fix session on 2026-12-30 (continued on 2026-12-31) then worked the
 plan and, because two bugs was a light week, pulled in three small items from earlier documents
-and three from the owner. Each is one commit on this branch; the sections below say what was
+and six from the owner. Each is one commit on this branch; the sections below say what was
 built, and where it departs from the plan.
 
 **Rebased onto `main` on 2026-12-31.** By then PR #422 (the flashcard follow-up) had landed the
@@ -63,6 +69,9 @@ question side — so the fix this session wrote for #412 was dropped as redundan
 | Tree Rings art (no issue) | owner, 2026-12-30 | The look's artwork moved out of the shared stylesheet into two SVG files only that look fetches | — |
 | Flashcards ignore the theme (no issue) | owner, 2026-12-31 | 18 fixed blue-slate backgrounds in 7 files now come from the palette: the sidebar panel shows the theme's ground, floating surfaces use `surface-overlay` | Two input fills and the same slate in other areas (see its section) |
 | Scribe duplicate sessions (no issue) | owner, 2026-12-31 | Asking for a session returns the caller's unused one instead of creating another | Removing the duplicates already made (delete the stale one in the rail) |
+| Studio runs vanish (no issue) | owner, 2026-12-31 | A studio tool now runs in a saved chat the rail lists: the folder gets one if it has none, and the engine holds the prompt until the chat is bound and its history loaded | Nothing blocking; see its section for what was not exercised |
+| Unread chat signal (no issue) | owner, 2026-12-31 | A chat left mid-reply is flagged; the rail's Chat tab and the chat's own tab wear a dot until it is looked at | Two stated limits (not kept across a reload; not detected from the server) |
+| Flashcards: review existing (no issue) | owner, 2026-12-31 | The Flashcards tile has a second option that reviews the cards on or under the folder, disabled with a reason when there are none | — |
 
 **Looked at and not added.** #70 turned out to be already fixed (see *Likely already fixed*).
 #183 (a folder delete leaves its children live) is the best next candidate — it is P0, and the
@@ -484,6 +493,81 @@ killed). `pnpm demos:gateway:check` passes: it reads call sites, which is why `s
 
 ```markdown
 - [ ] **Smoke (Scribe blank session, no issue):** with an empty "Untitled session" in Scribe's list, close Scribe and open it again after the 8-hour idle gap (or press "New session" while the current session is empty) → the sheet shows that one empty session and the list gains no second "Untitled session"; then send a message and press "New session" → a new session is created
+```
+
+### Folder Studio — a tool run lands in a saved chat  *(no issue; owner report, 2026-12-31)*
+
+Picking a studio tool streamed a reply into the AI Chat tab, but leaving the chat rail and coming
+back showed the empty "How can I help?" state, with no tab to find the chat again. The studio
+hand-off stashes the composed prompt and the engine sends it as soon as it can. In a folder with no
+chat the sidebar is in its blank, transient state, and a transient send carries no `conversationId`;
+the chat route persists a turn only when it has one (`app/api/ai/chat/route.ts`, `if (isAborted ||
+!conversationIdForAssoc) return`), so the run was a scratch chat that died with the panel. A typed
+first message avoids this because `ChatPanel` creates the conversation first; the studio hand-off
+never did.
+
+The same effect also won a race when the folder *did* have chats: the sidebar's `activeId` starts
+`null` and is set by an effect, so the engine's first render saw no conversation, and the history
+loader's `setMessages` would have wiped a turn that began before it landed. Both are closed by one
+rule in the engine's studio effect — it now waits for a bound conversation, loaded history and a ready
+chat, leaving the stash in storage until then — plus `StudioTab` saving a chat first
+(`ensureFolderChat`: reuse the folder's chat if it has one, create one if not, then reload the tab
+list), using the same create request the panel sends for a first message.
+
+What stays. The studio prompt still joins the conversation the rail opens on (the most recently
+updated one) rather than always starting a new chat. **Not exercised in a browser or against a model**:
+the decision, the effect's guard and its order against the stash, and `StudioTab`'s order of save, stash
+and switch are pinned in `pnpm studio:chat:check` (mutation-tested); the live flow is the smoke line.
+
+```markdown
+- [ ] **Smoke (Folder Studio saved chat, no issue):** open a folder that has no chats, Studio tab → Mind map → Concept map; once the reply is streaming, switch the rail to another tab and back to AI Chat → the chat is listed as a tab and shows the run, not the empty "How can I help?" state. Repeat in a folder that already has a chat → the prompt lands in that chat
+```
+
+### Unread chat signal on the rail  *(no issue; owner request, 2026-12-31)*
+
+The chat panel unmounts when another rail tab is picked, so a reply that is still arriving is cut off
+from view the moment the user looks away — the easiest way to forget a studio run. A small in-memory
+store (`state/chat-unread-store.ts`) remembers which conversations were left with a turn still
+running: `ChatPanel` clears a conversation's flag when it is viewed and sets it when the conversation
+stops being viewed mid-turn (a rail tab change, or a switch to another conversation). The rail's
+**AI Chat** tab wears a dot while it is not the open rail; each conversation tab, and the overflow
+"…" button, shows which chat holds the unseen reply. It reads the tab cache the chat rail already
+keeps, so it adds no request.
+
+Two limits, stated rather than hidden. The flag is **in memory only** — browser storage is shared
+across accounts, so it is also cleared by `forgetAccountBrowserState` — and so does not survive a
+page reload. And it is set from what *this browser* saw (left mid-turn), not from the server, so a
+reply that finishes while the rail is away on another device is not flagged. **Also unverified, and
+not this change's doing:** fresh assistant turns are persisted by the client (the route's
+`onFinish` only persists continuations with a uuid id), so what happens to a reply that finishes while
+the panel is unmounted depends on the stream re-attaching on return. The dot says "something was left
+unfinished"; whether the finished reply is then in the transcript is worth checking in the smoke.
+
+```markdown
+- [ ] **Smoke (unread chat dot, no issue):** start a Studio run and, while it is still streaming, switch the rail to the Studio tab → the AI Chat tab shows a gold dot; open AI Chat → the dot is gone and the reply is in the transcript. With two chats, leave while the second is replying and open the first → the second's tab shows a dot until you click it
+```
+
+### Flashcards tile — review the cards that already exist  *(no issue; owner request, 2026-12-31)*
+
+The Flashcards tile's description says "or open an existing one", but Run only generates. It now has
+a second option, **Review existing flashcards**, that opens the review overlay on the cards made
+*on or under* the open folder: cards a studio chat made carry the folder as their source, cards made
+from a note carry that note, and decks are not folder items, so the scope is found by source, never
+by deck path. The list and count routes take a `sourceFolderId` and share one helper
+(`folderSourceContentIds`: the folder plus every live item beneath it), so the "N cards" on the button
+and the session it opens always agree; the folder passes the same view check as `sourceContentId`.
+
+Nothing to review is handled twice, as asked: the tile counts first and disables the button with a
+plain line saying so, which is the cheap way to stop it firing; and the launcher toasts instead of
+opening an empty overlay if a count went stale. The session is the one the Flashcards panel's Play
+opens — every active card in scope — rather than only what is due, since the ask was to review
+existing cards, not to clear a schedule. The overlay is hosted by `FlashcardSelectionLauncher`, which the
+extension already mounts globally, through a new `dg:flashcards-review-folder` event, so it works from
+any rail tab and the studio imports no flashcards UI. Not looked at in a browser; the scoping and the
+two guards are pinned in `pnpm studio:chat:check`.
+
+```markdown
+- [ ] **Smoke (flashcards review existing, no issue):** open a folder that has flashcards made on or under it, Studio → Flashcards → "Review existing flashcards" → the review overlay opens on those cards; on a folder with none, the button is disabled and says so
 ```
 
 ## Needs your close
