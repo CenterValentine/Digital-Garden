@@ -22,6 +22,12 @@ import {
   type NoteEditMode,
   type NoteEditOutcome,
 } from "../../lib/domain/collaboration/note-edit-ops";
+import {
+  applyEditorChange,
+  type EditorApplyRequest,
+  type EditorApplyResult,
+} from "../../lib/domain/note-editor/apply";
+import { sealNote } from "../../lib/domain/note-editor/seal";
 import { mergeFinderNote } from "../../lib/domain/sync/note-merge";
 import { nodeNoteCodec } from "../../lib/domain/sync/note-merge-node-codec";
 import {
@@ -244,6 +250,15 @@ interface InternalApplyBody {
 }
 
 /**
+ * One autosave from the chat note editor (lib/domain/note-editor). Its own mode, so a
+ * server that predates it answers 400 instead of misreading it as a blind replace.
+ */
+interface EditorApplyBody extends EditorApplyRequest {
+  contentId: string;
+  expectedOwnerId: string;
+}
+
+/**
  * A malformed request, not a server failure.
  *
  * The distinction is load-bearing rather than cosmetic: the caller falls back to
@@ -288,6 +303,59 @@ function parseFinderMerge(raw: unknown): InternalApplyBody["finderMerge"] {
   return { edited: merge.edited, base: merge.base as string | null };
 }
 
+function parseEditorApplyBody(body: Record<string, unknown>): EditorApplyBody {
+  const { contentId, expectedOwnerId, key, change, earlier } = body;
+  const splice = change as EditorApplyRequest["change"] | null;
+  if (typeof contentId !== "string" || !contentId || typeof expectedOwnerId !== "string" || !expectedOwnerId) {
+    throw new BadApplyRequest("contentId and expectedOwnerId are required");
+  }
+  if (typeof key !== "string" || !key || !splice || typeof splice.base !== "string" || !Array.isArray(splice.insert)) {
+    throw new BadApplyRequest("an editor save needs key and change {base, start, remove, insert}");
+  }
+  return { contentId, expectedOwnerId, key, change: splice, earlier: (earlier ?? undefined) as EditorApplyRequest["earlier"] };
+}
+
+/**
+ * Apply an autosave inside the live document's transaction: whatever an open editor
+ * typed a moment ago is part of the document the change is checked against.
+ */
+async function applyEditorSave(
+  body: EditorApplyBody
+): Promise<{ status: number; payload: Record<string, unknown> }> {
+  const connection = await server.hocuspocus.openDirectConnection(
+    getCollaborationDocumentName(body.contentId)
+  );
+  try {
+    const results: EditorApplyResult[] = [];
+    await connection.transact((document) => {
+      results.push(applyEditorChange(document, body));
+    });
+    const result = results[0];
+    if (!result) throw new Error("editor save produced no result");
+    if (result.status === "saved") {
+      // The store hook logs a failed write and carries on (see `extensions` below), so
+      // reaching this line proves nothing. "Saved" is said only once the row has it.
+      const row = await prisma.notePayload.findUnique({
+        where: { contentId: body.contentId },
+        select: { tiptapJson: true },
+      });
+      const stored = row ? sealNote(row.tiptapJson as JSONContent, body.key).revision : null;
+      if (stored !== result.revision) {
+        // A person typing in the app at this very moment also moves the row on; the
+        // chat editor then reloads, and finds its own change already there.
+        return { status: 503, payload: { ok: false, error: "the change was not confirmed in storage" } };
+      }
+    }
+    return { status: 200, payload: { ok: true, editor: result } };
+  } finally {
+    try {
+      await connection.disconnect();
+    } catch (error) {
+      console.error(`[hocuspocus] editor save disconnect failed for ${body.contentId}:`, getErrorMessage(error));
+    }
+  }
+}
+
 async function handleInternalApplyRequest(data: onRequestPayload) {
   const url = new URL(
     data.request.url ?? "/",
@@ -316,7 +384,12 @@ async function handleInternalApplyRequest(data: onRequestPayload) {
       status = 401;
       payload = { ok: false, error: "unauthorized" };
     } else {
-      const body = parseInternalApplyBody(await readJsonBody(data.request));
+      const raw = await readJsonBody(data.request);
+      const editorSave = (raw as { mode?: unknown } | null)?.mode === "editor"
+        ? parseEditorApplyBody(raw as Record<string, unknown>)
+        : null;
+      // An editor save is answered below, before anything reads the other fields.
+      const body = (editorSave ?? parseInternalApplyBody(raw)) as InternalApplyBody;
 
       // Defense in depth behind the shared secret. Direct connections bypass
       // onAuthenticate entirely, so this is the only ownership check on this path.
@@ -336,6 +409,8 @@ async function handleInternalApplyRequest(data: onRequestPayload) {
       } else if (body.expectedOwnerId && body.expectedOwnerId !== node.ownerId) {
         status = 403;
         payload = { ok: false, error: "owner mismatch" };
+      } else if (editorSave) {
+        ({ status, payload } = await applyEditorSave(editorSave));
       } else {
         const documentName = getCollaborationDocumentName(body.contentId);
         const connection =

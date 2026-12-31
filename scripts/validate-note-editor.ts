@@ -1,0 +1,479 @@
+/**
+ * Chat note editor gate (docs/notes-feature/work-tracking/MCP-NOTE-EDITOR.md):
+ *
+ *   1. NOTHING IS LOST. Every node and mark the garden's schema has survives being
+ *      sealed, edited around, and restored; an untouched block stays byte for byte.
+ *   2. THE VIEW'S SCHEMA KEEPS UP. An editable node that gains an attribute in the
+ *      garden's schema fails here until the View knows it or seals it.
+ *   3. PRIVATE CONTENT STAYS HOME. None of it is in anything the View receives.
+ *   4. A SAVE NEVER OVERWRITES WHAT IT DIDN'T SEE. Stale, foreign, malformed and
+ *      out-of-range changes write nothing.
+ *   5. TWO SETS OF CHANGES COMBINE, and a real collision is a conflict, not a guess.
+ *   6. AUTOSAVE KEEPS EVERY WORD through failures, lost answers and other people's
+ *      edits, says "Saved" only when it is, and never nags after a refusal.
+ *   7. THE VIEW IS A LOCKED BOX that sends nothing towards the model, and the server
+ *      tells nobody that an AI is at work when a person is typing.
+ *
+ *   pnpm note-editor:check
+ */
+import { getSchema, type JSONContent } from "@tiptap/core";
+import type { NodeType } from "@tiptap/pm/model";
+import { getCollaborationServerExtensions } from "@/lib/domain/collaboration/extensions";
+import { canonicalViewBlocks, chatEditorSchema, isEditableHref, NATIVE_MARKS, NATIVE_NODES, SEALED_BLOCK, SEALED_INLINE, SEALED_MARK } from "@/lib/domain/note-editor/schema";
+import { planEditorSave, sealNote, settleEditorSave } from "@/lib/domain/note-editor/seal";
+import { applySplice, mergeBlocks, resolveMerge, spliceBetween } from "@/lib/domain/note-editor/merge";
+import { SaveDeclined, SaveEngine, TIMING, type SaveArgs, type SaveReply, type SaveState } from "@/lib/domain/mcp/cards/note-editor-view/save-engine";
+import { NOTE_EDITOR_HTML } from "@/lib/domain/mcp/cards/note-editor.generated";
+import { NOTE_EDITOR_RESOURCE_META, NOTE_EDITOR_URI } from "@/lib/domain/mcp/cards/note-editor";
+import { readFileSync } from "node:fs";
+
+let failures = 0;
+let passed = 0;
+function check(pass: boolean, label: string): void {
+  if (pass) passed += 1;
+  else {
+    failures += 1;
+    console.error(`  ✗ ${label}`);
+  }
+}
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+const KEY = "gate-key";
+const garden = getSchema(getCollaborationServerExtensions());
+const view = chatEditorSchema();
+const t = (text: string, ...marks: Array<{ type: string; attrs?: Record<string, unknown> }>): JSONContent => ({ type: "text", text, ...(marks.length ? { marks } : {}) });
+const p = (...content: Array<JSONContent | string>): JSONContent => ({ type: "paragraph", content: content.map((c) => (typeof c === "string" ? t(c) : c)) });
+const doc = (...content: JSONContent[]): JSONContent => ({ type: "doc", content });
+const canon = (d: JSONContent) => garden.nodeFromJSON(d).toJSON() as JSONContent;
+/** What the View would send to turn the sealed note into `next`. */
+const change = (from: JSONContent, next: JSONContent[]) => {
+  const sealed = sealNote(from, KEY);
+  return { base: sealed.revision, ...(spliceBetween(sealed.blocks, next) ?? { start: 0, remove: 0, insert: [] }) };
+};
+
+// ── 2. The View's schema keeps up with the garden's ──────────────────────────
+for (const [kind, table] of [["nodes", NATIVE_NODES], ["marks", NATIVE_MARKS]] as const) {
+  for (const [name, attrs] of Object.entries(table)) {
+    const theirs = garden[kind][name];
+    const ours = view[kind][name];
+    check(!!theirs && !!ours, `${name} exists in both schemas`);
+    if (!theirs || !ours) continue;
+    const [g, v] = [theirs.spec.attrs ?? {}, ours.spec.attrs ?? {}] as Array<Record<string, { default?: unknown }>>;
+    check(same(Object.keys(g).sort(), [...attrs].sort()), `${name}: every garden attribute (${Object.keys(g).join(", ") || "none"}) is one the View knows (${attrs.join(", ") || "none"})`);
+    for (const attr of Object.keys(g)) check(same(g[attr]?.default, v[attr]?.default), `${name}.${attr} has the same default in both`);
+  }
+}
+
+// ── 1. Nothing is lost ───────────────────────────────────────────────────────
+/** One valid instance of any block, filled the way the schema requires. */
+function sample(type: NodeType): JSONContent | null {
+  const attrs = Object.fromEntries(Object.entries((type.spec.attrs ?? {}) as Record<string, { default?: unknown }>).map(([k, a]) => [k, k === "blockId" ? `id-${type.name}` : typeof a.default === "string" && a.default === "" ? `v-${k}` : a.default]));
+  const node = type.createAndFill(attrs);
+  return node ? (node.toJSON() as JSONContent) : null;
+}
+const blockTypes = Object.values(garden.nodes).filter((n) => n.isBlock && n.name !== "doc" && garden.nodes.doc.contentMatch.matchType(n));
+const every: JSONContent[] = [];
+for (const type of blockTypes) {
+  const node = sample(type);
+  check(!!node, `${type.name}: a sample can be built`);
+  if (node) every.push(node);
+}
+check(every.length > 40, `the corpus covers the garden's blocks (${every.length})`);
+for (const name of Object.keys(garden.nodes).filter((n) => garden.nodes[n].isInline && n !== "text")) {
+  const node = sample(garden.nodes[name]);
+  if (node) every.push(p("before ", node, " after"));
+}
+for (const name of Object.keys(garden.marks)) {
+  const attrs = name === "link" ? { href: "https://example.com" } : name === "comment" ? { threadId: "th-1" } : undefined;
+  every.push(p("plain ", t(`marked-${name}`, { type: name, ...(attrs ? { attrs } : {}) }), " plain"));
+}
+every.push(p(t("odd link", { type: "link", attrs: { href: "obsidian://open?vault=x" } })));
+every.push(p(t("two comments", { type: "comment", attrs: { threadId: "a" } }, { type: "comment", attrs: { threadId: "b" } })));
+every.push({ type: "bulletList", content: [{ type: "listItem", content: [p("item"), sample(garden.nodes.callout) ?? p("x")] }] });
+
+const all = canon(doc(...every));
+const sealedAll = sealNote(all, KEY);
+check(sealedAll.blocks.length === every.length, "one View block for each stored block");
+check(same(canonicalViewBlocks(sealedAll.blocks), sealedAll.blocks), "the View reads its blocks back exactly as sent, so opening a note is not an edit");
+check(sealNote(all, KEY).revision === sealedAll.revision, "the same note has the same revision");
+check(sealNote(doc(...every), KEY).revision === sealedAll.revision, "spelling out default attributes doesn't change the revision (payload and live copy agree)");
+for (const [i, block] of every.entries()) {
+  const name = block.type === "paragraph" ? JSON.stringify(block).slice(0, 80) : block.type;
+  // Beside: type a new paragraph under it.
+  const one = canon(doc(block));
+  const s = sealNote(one, KEY);
+  const beside = planEditorSave(one, change(one, [...s.blocks, p("typed")]), KEY);
+  check(beside.status === "saved" && same(beside.target?.content?.[0], one.content?.[0]), `${name}: untouched when something is typed below it`);
+  // Rebuilt: a note where the block is moved, so it goes through its reference.
+  const two = canon(doc(p("first"), block));
+  const sealedTwo = sealNote(two, KEY);
+  const moved = planEditorSave(two, change(two, [sealedTwo.blocks[1], p("first, edited")]), KEY);
+  check(moved.status === "saved" && same(moved.target?.content?.[0], two.content?.[1]), `${name}: restored exactly after being moved (${moved.status} ${moved.reason ?? ""})`);
+  // Through its reference alone, with nothing reusable beside it.
+  const viaRef = planEditorSave(canon(doc(p("only"))), change(canon(doc(p("only"))), [sealedAll.blocks[i]]), KEY, sealedAll.originals);
+  const inner = JSON.stringify(viaRef.target?.content?.[0]).replace(/"blockId":"[^"]*"/g, "");
+  check(viaRef.status === "saved" && inner === JSON.stringify(all.content?.[i]).replace(/"blockId":"[^"]*"/g, ""), `${name}: rebuilt exactly from its reference (${viaRef.status} ${viaRef.reason ?? ""})`);
+}
+
+// An edit to the words around a sealed item keeps the item and every carried mark.
+const mixed = canon(doc(p("see ", sample(garden.nodes.wikiLink) ?? "", " and ", t("this", { type: "comment", attrs: { threadId: "t1" } }), " now")));
+const mixedView = structuredClone(sealNote(mixed, KEY).blocks);
+const words = mixedView[0].content ?? [];
+words[0] = { ...words[0], text: "please see " };
+words[words.length - 1] = { ...words[words.length - 1], text: " today" };
+const mixedSave = planEditorSave(mixed, change(mixed, mixedView), KEY);
+const expected = canon(doc(p("please see ", sample(garden.nodes.wikiLink) ?? "", " and ", t("this", { type: "comment", attrs: { threadId: "t1" } }), " today")));
+check(same(mixedSave.target?.content, expected.content), "editing a sentence keeps its note link and its comment anchor");
+
+// An attribute this View has never heard of.
+const future = { type: "doc", content: [{ type: "paragraph", attrs: { align: "right" }, content: [t("later")] }, p("a")] };
+const futureSave = planEditorSave(future, change(future, [...sealNote(future, KEY).blocks, p("b")]), KEY);
+check(same(futureSave.target?.content?.[0], future.content[0]), "an untouched block keeps even attributes no schema knows");
+
+// ── 3. Private content stays home ────────────────────────────────────────────
+const secret = canon(doc(
+  p("open ", t("HUSH-inline", { type: "privateText" }), t("HUSH-bold", { type: "bold" }, { type: "privateText" }), " text"),
+  { type: "privateBlock", content: [p("HUSH-block")] },
+  { type: "callout", attrs: {}, content: [p("shown"), { type: "privateBlock", content: [p("HUSH-nested")] }] },
+  p(t("HUSH-all", { type: "privateText" })),
+));
+const secretSealed = sealNote(secret, KEY);
+check(!JSON.stringify(secretSealed.blocks).includes("HUSH"), "no private words are in what the View receives");
+check(JSON.stringify(secretSealed.blocks).includes("shown"), "a sealed block still previews its open words");
+check((secretSealed.blocks[0].content ?? []).filter((n) => n.type === SEALED_INLINE).length === 1, "one private passage is one item, whatever its formatting");
+const secretSave = planEditorSave(secret, change(secret, [...secretSealed.blocks, p("more")]), KEY);
+check((JSON.stringify(secretSave.target).match(/HUSH/g) ?? []).length === 5, "and all of them are still in the note after a save");
+check(sealNote(secret, "other").blocks[1].attrs?.ref !== secretSealed.blocks[1].attrs?.ref, "references are keyed, so they can't be guessed from the words");
+
+// ── 4. A save never overwrites what it didn't see ────────────────────────────
+const note = canon(doc(p("one"), p("two"), p("three")));
+const good = change(note, [p("one"), p("TWO"), p("three")]);
+check(planEditorSave(note, good, KEY).status === "saved", "a change to the current version is saved");
+check(planEditorSave(canon(doc(p("one!"), p("two"), p("three"))), good, KEY).status === "stale", "a change to an older version is refused");
+check(planEditorSave(note, change(note, sealNote(note, KEY).blocks), KEY).status === "unchanged", "no change writes nothing");
+check(planEditorSave(note, { ...good, start: 9 }, KEY).status === "invalid" && planEditorSave(note, { ...good, remove: -1 }, KEY).status === "invalid", "a change outside the note is refused");
+for (const [label, block] of [
+  ["a block type the View doesn't have", { type: "callout", content: [p("x")] }],
+  ["raw HTML", { type: "htmlBlock", attrs: { html: "<script>" } }],
+  ["a list item with no list", { type: "listItem", content: [p("x")] }],
+  ["a script link", p(t("x", { type: "link", attrs: { href: "javascript:alert(1)" } }))],
+  ["a data link", p(t("x", { type: "link", attrs: { href: "data:text/html,x" } }))],
+  ["a mark the View doesn't have", p(t("x", { type: "comment", attrs: { threadId: "z" } }))],
+] as Array<[string, JSONContent]>) {
+  const r = planEditorSave(note, { base: good.base, start: 0, remove: 0, insert: [block] }, KEY);
+  check(r.status === "invalid" && !r.target, `${label} is refused (${r.status})`);
+}
+const ghost = { type: SEALED_BLOCK, attrs: { ref: "b_nope", kind: "table", label: "Table", preview: "" } };
+const unknown = planEditorSave(note, { base: good.base, start: 0, remove: 0, insert: [ghost, p(t("x", { type: SEALED_MARK, attrs: { ref: "m_nope" } }))] }, KEY);
+check(unknown.status === "unknown-ref" && unknown.unknownRefs?.length === 2 && !unknown.target, "a reference this note doesn't have is named, not dropped");
+check(planEditorSave(note, { base: good.base, start: 0, remove: 0, insert: [{ ...ghost, attrs: { ...ghost.attrs, ref: "constructor" } }] }, KEY).status === "unknown-ref", "a reference named like an object property finds nothing");
+check(["javascript:x", "data:x", "vbscript:x", "//evil.test", "file:///etc", " javascript:x"].every((h) => !isEditableHref(h)) && ["https://a.b", "mailto:a@b.c", "/content?x", "#h"].every(isEditableHref), "only ordinary link addresses can be typed");
+
+const table = sample(garden.nodes.table) as JSONContent;
+const drawing = { ...(sample(garden.nodes.excalidrawBlock) as JSONContent) };
+const rich = canon(doc(p("intro"), table, drawing, p("end")));
+const richBlocks = sealNote(rich, KEY).blocks;
+const removal = planEditorSave(rich, change(rich, [richBlocks[0], richBlocks[2], richBlocks[3]]), KEY);
+check(removal.worthSnapshot === true && removal.sealedChanged === true, "deleting a sealed block asks for a recovery copy");
+check(planEditorSave(rich, change(rich, [p("intro!"), ...richBlocks.slice(1)]), KEY).worthSnapshot === false, "ordinary typing doesn't");
+const afterRemoval = removal.target as JSONContent;
+const undo = change(afterRemoval, richBlocks);
+check(planEditorSave(afterRemoval, undo, KEY).status === "unknown-ref", "undoing that deletion needs the earlier copy");
+check(same(planEditorSave(afterRemoval, undo, KEY, sealNote(rich, KEY).originals).target?.content, rich.content), "with it, the block comes back exactly");
+const copy = change(rich, [...richBlocks, richBlocks[2]]);
+const copied = planEditorSave(rich, copy, KEY).target as JSONContent;
+const ids = (copied.content ?? []).map((n) => n.attrs?.blockId).filter(Boolean);
+check(ids.length === 2 && ids[0] === drawing.attrs?.blockId && ids[1] !== ids[0], "a copied drawing gets its own id; the first keeps its own");
+const settled = settleEditorSave(copied, copy, KEY);
+check(settled.corrected?.length === 1 && settled.revision === sealNote(copied, KEY).revision, "and the View is told the copy's new reference");
+check(settleEditorSave(planEditorSave(note, good, KEY).target as JSONContent, good, KEY).corrected === undefined, "an ordinary save needs no correction");
+const emptied = planEditorSave(note, change(note, [{ type: "paragraph" }]), KEY);
+check(emptied.status === "saved" && same(emptied.target?.content, [{ type: "paragraph" }]), "a note can be emptied");
+
+// ── 5. Two sets of changes combine ───────────────────────────────────────────
+const [a, b, c] = [p("a"), p("b"), p("c")];
+const text = (blocks: JSONContent[]) => JSON.stringify(blocks).match(/"text":"[^"]*"/g)?.map((m) => m.slice(8, -1)).join("|") ?? "";
+const clean = mergeBlocks([a, b, c], [p("a1"), b, c], [a, b, c, p("d")]);
+check(clean.conflicts === 0 && text(resolveMerge(clean, "both")) === "a1|b|c|d", "changes in different places both land");
+const twin = mergeBlocks([a, b], [a, p("b2")], [a, p("b2")]);
+check(twin.conflicts === 0 && text(resolveMerge(twin, "both")) === "a|b2", "the same change twice is one change (a save whose reply was lost)");
+const clash = mergeBlocks([a, b, c], [a, p("mine"), c], [a, p("theirs"), c]);
+check(clash.conflicts === 1, "two changes to one paragraph are a conflict");
+check(text(resolveMerge(clash, "both")) === "a|mine|theirs|c" && text(resolveMerge(clash, "mine")) === "a|mine|c" && text(resolveMerge(clash, "theirs")) === "a|theirs|c", "and each choice does what it says");
+const list = (...items: string[]): JSONContent => ({ type: "bulletList", content: items.map((i) => ({ type: "listItem", content: [p(i)] })) });
+const lists = mergeBlocks([list("1", "2", "3")], [list("1x", "2", "3")], [list("1", "2", "3", "4")]);
+check(lists.conflicts === 0 && text(resolveMerge(lists, "both")) === "1x|2|3|4", "different items of one list are not a conflict");
+check(mergeBlocks([list("1")], [list("1a")], [list("1b")]).conflicts === 1, "the same item is");
+const near = mergeBlocks([a, b], [p("a1"), b], [a, p("b1")]);
+check(near.conflicts === 0 && text(resolveMerge(near, "both")) === "a1|b1", "changes to neighbouring paragraphs both land");
+const under = mergeBlocks([a], [p("a typing")], [a, p("added below")]);
+check(under.conflicts === 0 && text(resolveMerge(under, "both")) === "a typing|added below", "so does a paragraph added under the one being typed in");
+const ends = mergeBlocks([a], [a, p("mine")], [a, p("theirs")]);
+check(ends.conflicts === 0 && text(resolveMerge(ends, "both")) === "a|mine|theirs", "two additions in one place are both kept");
+check(text(resolveMerge(mergeBlocks([a], [a, p("x")], [a, p("x")]), "both")) === "a|x", "the same addition twice is one");
+const gone = mergeBlocks([a, b, c], [a, c], [a, p("b, reworked"), c]);
+check(gone.conflicts === 1, "deleting what someone else reworked is a conflict");
+check(sealNote({ type: "doc", content: [{ content: [{ text: "k", type: "text" }], type: "paragraph" }] }, KEY).revision === sealNote(doc(p("k")), KEY).revision, "the order a database keeps JSON keys in doesn't change the revision");
+let seed = 7;
+/** mulberry32: repeatable, and even in its low bits. */
+const rand = (n: number) => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+  return ((x ^ (x >>> 14)) >>> 0) % n;
+};
+let roundTrips = true;
+for (let i = 0; i < 400; i += 1) {
+  const from = Array.from({ length: rand(6) }, () => p("abc"[rand(3)]));
+  const to = Array.from({ length: rand(6) }, () => p("abc"[rand(3)]));
+  const s = spliceBetween(from, to);
+  if (!same(s ? applySplice(from, s) : from, to)) roundTrips = false;
+}
+let laws = "";
+for (let i = 0; i < 3000 && !laws; i += 1) {
+  const some = () => Array.from({ length: rand(5) }, () => p("abcd"[rand(4)]));
+  const [o, x, y] = [some(), some(), some()];
+  const merged = (m: JSONContent[], n: JSONContent[]) => resolveMerge(mergeBlocks(o, m, n), "both");
+  if (!same(merged(x, o), x) || !same(merged(o, y), y) || !same(merged(x, x), x)) laws = [o, x, y].map(text).join(" / ");
+}
+check(!laws, `merging with an unchanged side, or the same side twice, gives that side (3000 random notes) ${laws}`);
+check(roundTrips, "a splice always rebuilds the new version (400 random pairs)");
+
+// ── 6. Autosave keeps every word ─────────────────────────────────────────────
+type Weather = "ok" | "fail" | "lose" | "deny" | "hang";
+function world(start: JSONContent[]) {
+  let now = 0;
+  let nextTimer = 1;
+  const timers = new Map<number, { at: number; fn: () => void }>();
+  const w = {
+    garden: canon(doc(...start)),
+    title: "T",
+    mine: [] as JSONContent[],
+    myTitle: "T",
+    weather: "ok" as Weather,
+    online: true,
+    latency: 50,
+    states: [] as SaveState[],
+    calls: 0,
+    inFlight: 0,
+    mostInFlight: 0,
+    falseSaved: 0,
+    engine: null as unknown as SaveEngine,
+    view: () => sealNote(w.garden, KEY),
+    async run(ms: number) {
+      const end = now + ms;
+      for (;;) {
+        for (let i = 0; i < 12; i += 1) await Promise.resolve();
+        const due = [...timers].filter(([, x]) => x.at <= end).sort((x, y) => x[1].at - y[1].at)[0];
+        if (!due) break;
+        timers.delete(due[0]);
+        now = due[1].at;
+        due[1].fn();
+      }
+      now = end;
+    },
+  };
+  const later = (ms: number) => new Promise<void>((done) => timers.set(nextTimer++, { at: now + ms, fn: done }));
+  const save = async (args: SaveArgs): Promise<SaveReply> => {
+    w.calls += 1;
+    w.inFlight += 1;
+    w.mostInFlight = Math.max(w.mostInFlight, w.inFlight);
+    const weather = w.weather;
+    try {
+      await later(w.latency);
+      if (weather === "deny") throw new SaveDeclined("no");
+      if (weather === "fail") throw new Error("502");
+      if (weather === "hang") await new Promise(() => undefined);
+      let reply: SaveReply = { status: "unchanged" };
+      if (args.title !== undefined) {
+        if (args.baseTitle === w.title) { w.title = args.title; reply.titleStatus = "saved"; } else { reply.titleStatus = "conflict"; reply.title = w.title; }
+      }
+      if (args.base !== undefined) {
+        const splice = { base: args.base, start: args.start ?? 0, remove: args.remove ?? 0, insert: JSON.parse(args.insert ?? "[]") as JSONContent[] };
+        const plan = planEditorSave(w.garden, splice, KEY);
+        reply = { ...reply, status: plan.status, unknownRefs: plan.unknownRefs };
+        if (plan.target) { w.garden = plan.target; Object.assign(reply, settleEditorSave(w.garden, splice, KEY)); }
+        if (plan.status === "stale") reply.now = { ...w.view(), next: null };
+      }
+      await later(w.latency);
+      if (weather === "lose") throw new Error("reset");
+      return reply;
+    } finally {
+      w.inFlight -= 1;
+    }
+  };
+  w.engine = new SaveEngine({
+    save,
+    load: async (known) => { await later(w.latency); const v = w.view(); return v.revision === known ? "same" : { title: w.title, ...v }; },
+    read: () => ({ title: w.myTitle, blocks: canonicalViewBlocks(w.mine) }),
+    show: (blocks) => { w.mine = structuredClone(blocks); },
+    showTitle: (value) => { w.myTitle = value; },
+    dropSealed: () => undefined,
+    onState: (state) => {
+      w.states.push(state);
+      if (state === "saved" && w.engine?.pending()) w.falseSaved += 1;
+    },
+    online: () => w.online,
+    setTimer: (fn, ms) => { const id = nextTimer++; timers.set(id, { at: now + ms, fn }); return id; },
+    clearTimer: (id) => { timers.delete(id as number); },
+  });
+  const first = w.view();
+  w.mine = structuredClone(first.blocks);
+  w.engine.start({ title: w.title, ...first });
+  return w;
+}
+const typeInto = (blocks: JSONContent[], at: number, word: string) => { const c = (blocks[at].content ??= []); if (c[0]) c[0] = { ...c[0], text: `${c[0].text} ${word}` }; else c.push(t(word)); };
+
+async function autosave(): Promise<void> {
+  const calm = world([p("one"), p("two")]);
+  for (let i = 0; i < 5; i += 1) { typeInto(calm.mine, 0, `w${i}`); calm.engine.changed(); await calm.run(300); }
+  check(calm.calls === 0 && calm.engine.state === "editing", "typing in a burst sends nothing until it pauses");
+  await calm.run(TIMING.debounce + 200);
+  check(calm.calls === 1 && calm.engine.state === "saved" && text(calm.garden.content ?? []).includes("w4"), "then one save holds all of it");
+  await calm.run(60_000);
+  await calm.engine.flush(true);
+  check(calm.calls === 1, "an idle editor sends nothing, even when asked to save");
+  for (let i = 0; i < 100; i += 1) { typeInto(calm.mine, 1, `x${i}`); calm.engine.changed(); await calm.run(200); }
+  check(calm.calls >= 3 && calm.calls <= 6, `twenty seconds of typing without a pause saves every few seconds (${calm.calls - 1} times)`);
+
+  const slow = world([p("one")]);
+  slow.latency = 3000;
+  for (let i = 0; i < 40; i += 1) { typeInto(slow.mine, 0, `s${i}`); slow.engine.changed(); await slow.run(400); }
+  check(slow.mostInFlight === 1, "slow answers never overlap");
+  check(slow.states.includes("waiting"), "a slow save says it may be waiting for the app");
+  await slow.run(30_000);
+  check(text(slow.garden.content ?? []).endsWith("s39") && slow.engine.state === "saved", "and the last word arrives");
+
+  const no = world([p("one")]);
+  no.weather = "deny";
+  typeInto(no.mine, 0, "a");
+  no.engine.changed();
+  await no.run(5000);
+  for (let i = 0; i < 20; i += 1) { typeInto(no.mine, 0, "b"); no.engine.changed(); await no.run(5000); }
+  check(no.calls === 1 && no.engine.state === "paused", "after a refusal it doesn't ask again by itself");
+  no.weather = "ok";
+  await Promise.all([no.engine.flush(true), no.run(1000)]);
+  check(no.calls === 2 && no.engine.state === "saved" && text(no.garden.content ?? []).endsWith("b"), "pressing Save sends everything");
+
+  const dead = world([p("one")]);
+  dead.weather = "fail";
+  typeInto(dead.mine, 0, "a");
+  dead.engine.changed();
+  await dead.run(600_000);
+  check(dead.calls === 1 + TIMING.retries.length && dead.engine.state === "failed" && dead.engine.detail !== "", `an outage is retried ${TIMING.retries.length} times, then says it failed`);
+  dead.weather = "ok";
+  dead.engine.reconnected();
+  await dead.run(1000);
+  check(dead.engine.state === "saved", "and recovers when the connection returns");
+
+  const hung = world([p("one")]);
+  hung.weather = "hang";
+  typeInto(hung.mine, 0, "a");
+  hung.engine.changed();
+  await hung.run(TIMING.lost + 2000);
+  hung.weather = "ok";
+  await hung.run(TIMING.retries[0] + 1000);
+  check(hung.engine.state === "saved" && text(hung.garden.content ?? []) === "one a", "an answer that never comes is given up on");
+
+  const back = world([p("one"), p("two")]);
+  back.garden = canon(doc(p("one"), p("two, theirs")));
+  await Promise.all([back.engine.refresh(), back.run(500)]);
+  check(text(back.mine) === "one|two, theirs" && back.calls === 0, "coming back shows what changed elsewhere, and saves nothing");
+
+  const title = world([p("one")]);
+  title.title = "Theirs";
+  title.myTitle = "Mine";
+  title.engine.changed();
+  await title.run(3000);
+  check(title.engine.titleConflict === "Theirs" && title.title === "Theirs", "a title changed elsewhere is not overwritten");
+  title.engine.resolveTitle("mine");
+  await title.run(3000);
+  check(title.title === "Mine" && title.engine.state === "saved", "until the person says so");
+  title.myTitle = "   ";
+  title.engine.changed();
+  await title.run(3000);
+  check(title.title === "Mine", "a blank title is never saved");
+
+  // Everything at once. Nobody deletes, so every word anyone typed must survive.
+  let lostWords = "";
+  let doubled = "";
+  let unsettled = "";
+  let falseSaved = 0;
+  let questions = 0;
+  for (let round = 0; round < 1000; round += 1) {
+    const w = world([p("p0"), p("p1"), p("p2"), p("p3")]);
+    const words = ["p0", "p1", "p2", "p3"];
+    let asked = 0;
+    for (let step = 0; step < 14; step += 1) {
+      const word = `r${round}s${step}`;
+      const who = rand(3);
+      if (who < 2) {
+        if (rand(4) === 0) w.mine.splice(rand(w.mine.length + 1), 0, p(word));
+        else typeInto(w.mine, rand(w.mine.length), word);
+        w.engine.changed();
+        words.push(word);
+      } else {
+        const theirs = structuredClone(w.garden.content ?? []);
+        if (rand(3) === 0) theirs.push(p(word));
+        else typeInto(theirs, rand(theirs.length), word);
+        w.garden = canon(doc(...theirs));
+        words.push(word);
+      }
+      w.weather = (["ok", "ok", "ok", "fail", "lose"] as const)[rand(5)];
+      await w.run([100, 900, 2500, 7000][rand(4)]);
+      if (rand(6) === 0) { void w.engine.refresh(); await w.run(40); }
+      if (w.engine.conflict) { asked += 1; w.engine.resolve("both"); }
+    }
+    w.weather = "ok";
+    for (let i = 0; i < 12 && (w.engine.state !== "saved" || i < 2); i += 1) {
+      if (w.engine.conflict) { asked += 1; w.engine.resolve("both"); }
+      void w.engine.flush(true);
+      await w.run(20_000);
+      // Coming back to the editor: it doesn't poll, so this is when it looks.
+      void w.engine.refresh();
+      await w.run(1000);
+    }
+    const end = (text(w.garden.content ?? [])).split(/[ |]/);
+    questions += asked;
+    falseSaved += w.falseSaved;
+    const missing = words.filter((word) => !end.includes(word));
+    if (missing.length > 0) lostWords ||= `round ${round}: ${missing.join()} not in ${end.join(" ")}`;
+    if (asked === 0 && end.length !== new Set(end).size) doubled ||= `round ${round}: ${end.join(" ")}`;
+    if (w.engine.state !== "saved" || text(w.mine) !== text(w.view().blocks)) unsettled ||= `round ${round}: ${w.engine.state}`;
+  }
+  check(!lostWords, `1,000 stormy sessions, two people: no word is lost ${lostWords}`);
+  check(!doubled, `and none is written twice unless "Keep both" was chosen ${doubled}`);
+  check(!unsettled, `and the editor and the garden always end the same ${unsettled}`);
+  check(falseSaved === 0, `and "Saved" was never said with words still unsaved (${falseSaved})`);
+  check(questions > 20, `and real collisions did ask (${questions} times)`);
+}
+
+// ── 7. A locked box, and no AI where there is none ───────────────────────────
+const script = NOTE_EDITOR_HTML.slice(NOTE_EDITOR_HTML.indexOf("<script>"));
+for (const banned of ["XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon", "importScripts", "localStorage", "sessionStorage", "indexedDB", "document.cookie", "ui/update-model-context", "ui/message", "sampling/createMessage", "new Function"]) {
+  check(!script.includes(banned), `the View never uses ${banned}`);
+}
+check(!/\bfetch\(/.test(script) && !/\beval\(/.test(script), "the View never fetches or evaluates");
+check(!/<(script|link|img|iframe)[^>]+(src|href)=/i.test(NOTE_EDITOR_HTML.slice(0, NOTE_EDITOR_HTML.indexOf("<script>"))) && !/url\(|@import/.test(NOTE_EDITOR_HTML.slice(0, NOTE_EDITOR_HTML.indexOf("<script>"))), "the View loads nothing from outside");
+check((NOTE_EDITOR_HTML.match(/<\/script/gi) ?? []).length === 1, "nothing in the bundle ends its script early");
+check(NOTE_EDITOR_HTML.length < 480_000, `the View stays under 480,000 characters (${NOTE_EDITOR_HTML.length})`);
+check(Object.values(NOTE_EDITOR_RESOURCE_META.ui.csp).every((l) => l.length === 0) && /\.v\d+\.html$/.test(NOTE_EDITOR_URI), "its CSP is declared empty and its address is versioned");
+const strip = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+const source = (file: string) => strip(readFileSync(file, "utf8"));
+const mcp = source("lib/domain/mcp/server.ts");
+const quiet = /function withEditorSession<A>\([\s\S]*?\n}\n/.exec(mcp)?.[0] ?? "";
+check(quiet.length > 0 && !/markAiActive|notePresence|noteItemEdit|recordAiPresence/.test(quiet), "the editor's own calls never say an AI is at work");
+for (const tool of ["garden_load_editor", "garden_save_editor"]) {
+  const block = mcp.split("server.registerTool(").find((c) => c.trimStart().startsWith(`"${tool}"`)) ?? "";
+  check(block.includes("withEditorSession(") && block.includes("_meta: APP_ONLY_TOOL_META") && block.includes('requireCapability(s, "garden:write-files"'), `${tool} is app-only, quiet, and checks the grant`);
+}
+check(/"garden_save_editor",[\s\S]{0,500}?annotations: WRITE,/.test(mcp), "saving is declared as the write it is");
+const tools = source("lib/domain/mcp/tools/note-editor.ts");
+check(!/ok\([^)]*ticket/.test(tools) && (tools.match(/ticketIsValid\(/g) ?? []).length === 2, "both app-only tools check the ticket, and it never goes in text");
+const hocuspocus = source("server/hocuspocus/server.ts");
+check(/stored !== result\.revision/.test(hocuspocus), "the collaboration server confirms storage before it says saved");
+
+autosave().then(() => {
+console.log(failures === 0 ? `✓ note-editor:check — ${passed} checks` : `✗ note-editor:check — ${failures} failed, ${passed} passed`);
+process.exit(failures === 0 ? 0 : 1);
+});

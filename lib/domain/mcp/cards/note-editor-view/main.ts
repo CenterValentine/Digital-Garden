@@ -1,0 +1,480 @@
+/**
+ * The chat note editor: a garden note, editable inside an AI conversation.
+ *
+ * It holds no credential and reaches no network. Everything goes through the host's
+ * `tools/call` to two app-only tools, and nothing here ever calls
+ * `ui/update-model-context` or `ui/message`: what a person writes is theirs until they
+ * ask the assistant to read it.
+ */
+
+import { Editor, type JSONContent } from "@tiptap/core";
+import Placeholder from "@tiptap/extension-placeholder";
+import { applySplice } from "@/lib/domain/note-editor/merge";
+import { canonicalViewBlocks, chatEditorExtensions, isEditableHref, SEALED_BLOCK } from "@/lib/domain/note-editor/schema";
+import { EDITOR_LOAD_TOOL, EDITOR_META_KEY, EDITOR_SAVE_TOOL } from "../note-editor";
+import { Host, type HostContext, type ToolResult } from "./host";
+import { SaveDeclined, SaveEngine, type NotePage, type SaveReply, type SaveState } from "./save-engine";
+import { collectRefs, spellOut, spellOutSlice } from "./sealed";
+import { buildToolbar } from "./toolbar";
+
+const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const FROM_GARDEN = "fromGarden";
+const REFRESH_EVERY_MS = 15_000;
+
+let note: { id: string; ticket: string } | null = null;
+let openUrl: string | null = null;
+let editor: Editor | null = null;
+let engine: SaveEngine | null = null;
+let canRename = false;
+let checkedAt = 0;
+let notice = "";
+const knownRefs = new Set<string>();
+
+// ── talking to the garden ─────────────────────────────────────────────────────
+
+/** Refusals that trying again can't change. The words are the hosts' and vary. */
+const DECLINED = /\b(den(y|ied)|declin\w*|reject\w*|disallow\w*|blocked|not (allowed|approved|permitted|authorized)|user cancel\w*|cancel+ed by)\b/i;
+const SIGNED_OUT = /\b(401|unauthori[sz]ed|unauthenticated|re-?authenticat\w*|sign(ed)? (in|out)|reconnect|no valid mcp token)\b/i;
+
+function refusal(message: string): Error {
+  if (SIGNED_OUT.test(message)) return new SaveDeclined("This app is no longer connected to your garden. Reconnect it, then press Save. Your text is still here.");
+  if (DECLINED.test(message)) return new SaveDeclined("This app didn't allow saving. Your text is still here. Press Save to be asked again.");
+  return new Error(message);
+}
+
+async function callGarden(tool: string, args: Record<string, unknown>): Promise<Record<string, unknown>> {
+  if (!note) throw new Error("no note");
+  let result: ToolResult;
+  try {
+    result = await host.callTool(tool, { id: note.id, ticket: note.ticket, ...args });
+  } catch (error) {
+    throw refusal(error instanceof Error ? error.message : String(error));
+  }
+  const facts = result?._meta?.[EDITOR_META_KEY];
+  if (result?.isError || !facts || typeof facts !== "object") {
+    if (result?.structuredContent?.missingCapability) throw new SaveDeclined("This connection may not edit notes. Reconnect it with Write files allowed.");
+    throw refusal(result?.content?.map((part) => part.text ?? "").join(" ") || "no answer");
+  }
+  return facts as Record<string, unknown>;
+}
+
+async function loadNote(known?: string): Promise<{ title: string; blocks: JSONContent[]; revision: string } | "same" | null> {
+  // Restarted if the note changes between two pages of it.
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const first = await callGarden(EDITOR_LOAD_TOOL, known ? { known } : {});
+    if (first.status === "gone") return null;
+    canRename = first.canRename === true;
+    if (first.status === "current") return "same";
+    const { revision } = first as unknown as NotePage;
+    const blocks = [...(first.blocks as JSONContent[])];
+    let next = first.next as number | null;
+    while (next !== null) {
+      const more = await callGarden(EDITOR_LOAD_TOOL, { from: next });
+      if (more.revision !== revision) break;
+      blocks.push(...(more.blocks as JSONContent[]));
+      next = more.next as number | null;
+    }
+    if (next === null) {
+      // Read through this View's own schema, so equal content compares equal.
+      const own = canonicalViewBlocks(blocks, editor?.schema);
+      collectRefs(own, knownRefs);
+      return { title: String(first.title ?? ""), blocks: own, revision };
+    }
+  }
+  throw new Error("the note kept changing while it was loading");
+}
+
+// ── what the person sees ──────────────────────────────────────────────────────
+
+const STATUS: Record<SaveState, string> = {
+  saved: "Saved",
+  editing: "Editing…",
+  saving: "Saving…",
+  waiting: "Saving… If this app asks, allow it.",
+  offline: "Offline. Your text will be saved when you're back.",
+  unsaved: "Unsaved changes. Trying again…",
+  paused: "Not saved",
+  failed: "Save failed",
+  conflict: "Changed elsewhere",
+  gone: "Not saved",
+};
+const BAD: ReadonlySet<SaveState> = new Set(["paused", "failed", "conflict", "gone"]);
+
+function say(message: string): void {
+  if (el("live").textContent !== message) el("live").textContent = message;
+}
+
+function banner(message: string, choices: Array<[string, () => void]> = []): void {
+  el("banner").hidden = !message;
+  if (el("why").textContent !== message) el("why").textContent = message;
+  el("choices").replaceChildren(
+    ...choices.map(([label, run]) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn";
+      button.textContent = label;
+      button.style.marginLeft = "6px";
+      button.addEventListener("click", () => {
+        run();
+        // The button is about to go; typing should carry on in the text.
+        editor?.commands.focus();
+      });
+      return button;
+    }),
+  );
+}
+
+function render(): void {
+  if (!engine) return;
+  const { state, titleConflict, detail } = engine;
+  const status = el("status");
+  status.textContent = titleConflict !== null && state === "saved" ? "Title not saved" : STATUS[state];
+  status.dataset.tone = BAD.has(state) || titleConflict !== null ? "bad" : "";
+  // Announced only when it matters: not every keystroke's "Editing".
+  if (BAD.has(state) || state === "offline") say(STATUS[state]);
+  else if (state === "saved" && el("live").textContent) say("Saved");
+
+  const save: [string, () => void] = ["Save", () => void engine?.flush(true)];
+  if (state === "conflict") {
+    banner("Someone changed the same part of this note somewhere else. Your version is still here.", [
+      ["Keep both", () => engine?.resolve("both")],
+      ["Use mine", () => engine?.resolve("mine")],
+      ["Use theirs", () => engine?.resolve("theirs")],
+    ]);
+  } else if (state === "gone") banner("This note was deleted, or this app can no longer reach it. Copy your text if you want to keep it.");
+  else if (state === "paused" || state === "failed") banner(detail, [save]);
+  else if (titleConflict !== null) {
+    banner(`This note was renamed to “${titleConflict}” somewhere else.`, [
+      ["Keep my title", () => engine?.resolveTitle("mine")],
+      ["Use that one", () => engine?.resolveTitle("theirs")],
+    ]);
+  } else banner(notice, notice ? [["OK", () => { notice = ""; render(); }]] : []);
+}
+
+let wordTimer = 0;
+function countWords(): void {
+  window.clearTimeout(wordTimer);
+  wordTimer = window.setTimeout(() => {
+    if (!editor) return;
+    const { doc } = editor.state;
+    const count = (doc.textBetween(0, doc.content.size, " ", " ").match(/\S+/g) ?? []).length;
+    el("words").textContent = `${count.toLocaleString()} ${count === 1 ? "word" : "words"}`;
+  }, 250);
+}
+
+function message(text: string, retry?: () => void): void {
+  el("app").hidden = true;
+  const box = el("message");
+  box.hidden = false;
+  box.textContent = text;
+  const add = (label: string, run: () => void) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn";
+    button.style.marginLeft = "8px";
+    button.textContent = label;
+    button.addEventListener("click", run);
+    box.append(button);
+  };
+  if (retry) add("Try again", retry);
+  if (openUrl) add("Open in Thinketh", () => void host.openLink(openUrl as string));
+}
+
+// ── the editor ────────────────────────────────────────────────────────────────
+
+/** Replace only what differs, so the cursor and the undo history stay where they were. */
+function show(blocks: JSONContent[]): void {
+  if (!editor) return;
+  collectRefs(blocks, knownRefs);
+  const { doc, schema, tr } = editor.state;
+  const next = schema.nodeFromJSON({ type: "doc", content: blocks.length > 0 ? blocks : [{ type: "paragraph" }] });
+  const start = doc.content.findDiffStart(next.content);
+  const ends = doc.content.findDiffEnd(next.content);
+  if (start === null || !ends) return;
+  const overlap = Math.max(0, start - Math.min(ends.a, ends.b));
+  editor.view.dispatch(tr.replace(start, ends.a + overlap, next.slice(start, ends.b + overlap)).setMeta("addToHistory", false).setMeta(FROM_GARDEN, true));
+  countWords();
+}
+
+function dropSealed(refs: string[]): void {
+  if (!editor) return;
+  const { doc, schema, tr } = editor.state;
+  const gone = new Set(refs);
+  refs.forEach((ref) => knownRefs.delete(ref));
+  editor.view.dispatch(tr.replaceWith(0, doc.content.size, spellOut(doc.content, schema, (ref) => gone.has(ref))).setMeta(FROM_GARDEN, true));
+  notice = "Something you brought back could no longer be restored, so its name was left in its place.";
+}
+
+function readBlocks(): JSONContent[] {
+  return editor ? canonicalViewBlocks(editor.getJSON().content ?? [], editor.schema) : [];
+}
+
+function keepDraft(): void {
+  if (!engine || !note) return;
+  const pending = engine.state === "gone" ? null : engine.pending();
+  host.setViewState(pending ? { v: 1, id: note.id, ...pending } : null);
+}
+
+let draftTimer = 0;
+function edited(): void {
+  engine?.changed();
+  window.clearTimeout(draftTimer);
+  draftTimer = window.setTimeout(keepDraft, 400);
+}
+
+/** Text the host kept from a View that closed before it could save. */
+function restoreDraft(blocks: JSONContent[], title: string, revision: string): void {
+  const draft = host.context.viewState as { v?: number; id?: string; base?: string; start?: number; removed?: JSONContent[]; insert?: JSONContent[]; title?: string } | null | undefined;
+  if (!draft || draft.v !== 1 || draft.id !== note?.id || !Array.isArray(draft.insert) || !Array.isArray(draft.removed)) return;
+  const at = Math.min(Math.max(0, Number(draft.start) || 0), blocks.length);
+  const was = JSON.stringify(draft.removed);
+  const here = JSON.stringify(blocks.slice(at, at + draft.removed.length)) === was;
+  const landed = JSON.stringify(blocks.slice(at, at + draft.insert.length)) === JSON.stringify(draft.insert);
+  if ((draft.insert.length > 0 || draft.removed.length > 0) && !(landed && draft.base !== revision)) {
+    try {
+      // Where its paragraph is unchanged it goes back in place; otherwise it is added beside it.
+      show(applySplice(blocks, { start: at, remove: here ? draft.removed.length : 0, insert: draft.insert }));
+      notice = "Restored text that wasn't saved last time.";
+    } catch {
+      /* a draft this View can't read is left with the host */
+    }
+  }
+  if (draft.title && draft.title !== title && canRename) el<HTMLInputElement>("title").value = draft.title;
+  edited();
+}
+
+function normalizeHref(raw: string): string {
+  const value = raw.trim();
+  return /^[a-z][a-z0-9+.-]*:/i.test(value) || /^[/#?]/.test(value) || !value ? value : `https://${value}`;
+}
+
+function openLinkBar(): void {
+  if (!editor) return;
+  const active = editor.isActive("link");
+  if (active) editor.commands.extendMarkRange("link");
+  el("linkbar").hidden = false;
+  el("unlink").hidden = !active;
+  const input = el<HTMLInputElement>("href");
+  input.value = active ? String(editor.getAttributes("link").href ?? "") : "";
+  input.setCustomValidity("");
+  input.focus();
+  input.select();
+}
+
+function wireLinkBar(): void {
+  const input = el<HTMLInputElement>("href");
+  const close = () => {
+    el("linkbar").hidden = true;
+    editor?.commands.focus();
+  };
+  input.addEventListener("input", () => input.setCustomValidity(""));
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") close();
+  });
+  el("unlink").addEventListener("click", () => {
+    editor?.chain().focus().unsetLink().run();
+    close();
+  });
+  el<HTMLFormElement>("linkbar").addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!editor) return;
+    const href = normalizeHref(input.value);
+    if (!isEditableHref(href)) {
+      input.setCustomValidity("Use a web, email or phone address.");
+      input.reportValidity();
+      return;
+    }
+    if (editor.state.selection.empty && !editor.isActive("link")) {
+      editor.chain().focus().insertContent({ type: "text", text: input.value.trim(), marks: [{ type: "link", attrs: { href } }] }).run();
+    } else editor.chain().focus().setLink({ href }).run();
+    close();
+  });
+}
+
+function buildEditor(blocks: JSONContent[]): Editor {
+  const made = new Editor({
+    element: el("page"),
+    extensions: [...chatEditorExtensions(), Placeholder.configure({ placeholder: "Start writing…" })],
+    content: { type: "doc", content: blocks },
+    injectCSS: false,
+    editorProps: {
+      attributes: { class: "editor", role: "textbox", "aria-multiline": "true", "aria-label": "Note text" },
+      transformPasted: (slice, view) => spellOutSlice(slice, view.state.schema, (ref) => !knownRefs.has(ref)),
+      handleClick: (_view, _pos, event) => {
+        const link = (event.target as HTMLElement).closest?.("a[href]");
+        if (!link || !(event.metaKey || event.ctrlKey)) return false;
+        const href = link.getAttribute("href") ?? "";
+        if (/^https?:/i.test(href)) void host.openLink(href);
+        return true;
+      },
+    },
+    onTransaction: ({ transaction }) => {
+      refreshTools();
+      if (transaction.docChanged && !transaction.getMeta(FROM_GARDEN)) edited();
+      if (transaction.docChanged) countWords();
+    },
+  });
+  const refreshTools = buildToolbar(el("tools"), made, openLinkBar);
+  refreshTools();
+  // A note that ends in a sealed block still needs somewhere to type.
+  el("page").addEventListener("mousedown", (event) => {
+    const last = made.state.doc.lastChild;
+    const below = event.clientY > (made.view.dom.lastElementChild?.getBoundingClientRect().bottom ?? 0);
+    if (!below || !last) return;
+    if (last.type.name === SEALED_BLOCK || last.type.name === "horizontalRule" || last.type.name === "codeBlock") {
+      event.preventDefault();
+      made.chain().insertContentAt(made.state.doc.content.size, { type: "paragraph" }).focus("end").run();
+    } else if (event.target === el("page")) {
+      event.preventDefault();
+      made.commands.focus("end");
+    }
+  });
+  return made;
+}
+
+async function open(): Promise<void> {
+  if (!note) return;
+  let loaded: Awaited<ReturnType<typeof loadNote>>;
+  try {
+    loaded = await loadNote();
+  } catch (error) {
+    return message(error instanceof SaveDeclined ? "This app didn't allow the note to load." : "The note couldn't be loaded.", () => {
+      message("Opening your note…");
+      void open();
+    });
+  }
+  if (!loaded || loaded === "same") return message("This note was deleted, or this app can no longer reach it.");
+
+  const title = el<HTMLInputElement>("title");
+  title.value = loaded.title;
+  title.readOnly = !canRename;
+  title.title = canRename ? "" : "To rename notes here, reconnect this app with Organize allowed.";
+  editor = buildEditor(loaded.blocks);
+  engine = new SaveEngine({
+    save: async (args) => (await callGarden(EDITOR_SAVE_TOOL, { ...args })) as unknown as SaveReply,
+    load: loadNote,
+    read: () => ({ title: canRename ? title.value : "", blocks: readBlocks() }),
+    show,
+    showTitle: (value) => { title.value = value; },
+    dropSealed,
+    onState: (state) => {
+      render();
+      if (state === "saved" || state === "failed" || state === "paused") keepDraft();
+    },
+    online: () => navigator.onLine !== false,
+    setTimer: (fn, ms) => window.setTimeout(fn, ms),
+    clearTimer: (id) => window.clearTimeout(id as number),
+  });
+  engine.start(loaded);
+  checkedAt = Date.now();
+  title.addEventListener("input", edited);
+  title.addEventListener("blur", () => {
+    if (!title.value.trim() && engine) title.value = engine.savedTitle;
+  });
+  title.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.isComposing) {
+      event.preventDefault();
+      editor?.commands.focus("start");
+    }
+  });
+  el("message").hidden = true;
+  el("app").hidden = false;
+  restoreDraft(loaded.blocks, loaded.title, loaded.revision);
+  countWords();
+  render();
+}
+
+function comeBack(): void {
+  if (!engine || document.hidden || Date.now() - checkedAt < REFRESH_EVERY_MS) return;
+  checkedAt = Date.now();
+  void engine.refresh();
+}
+
+// ── the host ──────────────────────────────────────────────────────────────────
+
+/** Only this garden's own launcher links are followed. */
+function launcher(value: unknown): string | null {
+  try {
+    const url = new URL(String(value));
+    return /^https?:$/.test(url.protocol) && url.pathname.startsWith("/open/") ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function applyContext(context: HostContext): void {
+  const root = document.documentElement;
+  if (context.theme === "dark" || context.theme === "light") root.style.colorScheme = context.theme;
+  for (const [name, value] of Object.entries(context.styles?.variables ?? {})) {
+    if (/^--[a-z0-9-]+$/.test(name) && typeof value === "string" && value.length <= 200 && !value.includes("url(")) root.style.setProperty(name, value);
+  }
+  const large = context.displayMode === "fullscreen";
+  document.body.classList.toggle("large", large);
+  const inset = context.safeAreaInsets ?? {};
+  document.body.style.padding = large ? [inset.top, inset.right, inset.bottom, inset.left].map((side) => `${Math.max(0, Number(side) || 0)}px`).join(" ") : "";
+  const expand = el("expand");
+  expand.hidden = !(context.availableDisplayModes ?? []).includes(large ? "inline" : "fullscreen");
+  expand.textContent = large ? "Shrink" : "Expand";
+}
+
+const host = new Host({
+  result(result) {
+    if (note) return; // Sent again when the app re-draws the conversation.
+    const facts = result?._meta?.[EDITOR_META_KEY] as { id?: unknown; ticket?: unknown } | undefined;
+    const links = (result?.structuredContent ?? {}) as { openUrl?: unknown; openUrls?: { launcher?: unknown; browser?: unknown } };
+    openUrl = launcher(links.openUrl) ?? launcher(links.openUrls?.launcher) ?? launcher(links.openUrls?.browser);
+    el("open").hidden = !openUrl;
+    if (result?.isError || typeof facts?.id !== "string" || typeof facts.ticket !== "string") {
+      return message(openUrl ? "This app can't show the editor here." : "No note was opened.");
+    }
+    note = { id: facts.id, ticket: facts.ticket };
+    if (!host.capabilities.serverTools) return message("This app can't edit notes in the chat yet.");
+    void open();
+  },
+  context: applyContext,
+  cancelled: () => message("This request was cancelled."),
+  async teardown() {
+    keepDraft();
+    // The app is waiting to remove this View, so not for long.
+    await Promise.race([engine?.flush(), new Promise((done) => setTimeout(done, 3000))]);
+    engine?.stop();
+  },
+});
+
+wireLinkBar();
+el("open").addEventListener("click", () => {
+  void engine?.flush();
+  if (openUrl) void host.openLink(openUrl);
+});
+el("expand").addEventListener("click", () => {
+  host.requestDisplayMode(host.context.displayMode === "fullscreen" ? "inline" : "fullscreen").catch(() => undefined);
+});
+document.addEventListener("keydown", (event) => {
+  if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
+  const key = event.key.toLowerCase();
+  if (key === "s" && !event.shiftKey) {
+    event.preventDefault();
+    void engine?.flush(true);
+  } else if (key === "k" && editor?.isFocused) {
+    event.preventDefault();
+    openLinkBar();
+  }
+});
+window.addEventListener("blur", () => void engine?.flush());
+window.addEventListener("focus", comeBack);
+window.addEventListener("online", () => engine?.reconnected());
+window.addEventListener("offline", () => engine?.changed());
+window.addEventListener("pagehide", () => void engine?.flush());
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) void engine?.flush();
+  else comeBack();
+});
+new ResizeObserver(() => {
+  const box = document.body.getBoundingClientRect();
+  host.resized(Math.ceil(box.width), Math.ceil(box.height));
+}).observe(document.body);
+
+host.connect().catch((error: Error) => {
+  console.error(`garden-note-editor: the host refused ui/initialize: ${error.message}`);
+  message("This app can't show the editor here.");
+});

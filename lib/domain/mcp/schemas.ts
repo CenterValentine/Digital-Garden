@@ -799,3 +799,33 @@ export const flashcardGradeInput = z.object({
   userSaid: z.string().max(200).describe("Their rating reply, word for word."),
   responseTimeMs: z.number().int().min(0).optional().describe("Time taken to answer."),
 });
+
+// ── Note editor in the chat ─────────────────────────────────────────────────
+
+export const openEditorInput = z.object({
+  id: z.string().optional().describe("An existing note to open."),
+  title: z.string().max(255).optional().describe("For a new note. Default Untitled."),
+  parentId: z.string().optional().describe("For a new note: the folder it goes in."),
+  another: z.boolean().optional().describe("Create it even if that folder has a note with this title."),
+});
+
+// The ticket vouches for the id: no uuid pattern here, twice, in every tool list.
+const editorTicketField = z.string().max(100).describe("From the editor.");
+
+export const loadEditorInput = z.object({
+  id: z.string().max(36).describe("The note."),
+  ticket: editorTicketField,
+  from: z.number().int().min(0).max(1e6).optional().describe("First block of the page."),
+  known: z.string().max(100).optional().describe("Revision the editor has."),
+});
+
+export const saveEditorInput = z.object({
+  id: z.string().max(36).describe("The note."),
+  ticket: editorTicketField,
+  base: z.string().max(100).optional().describe("Revision the change was made to."),
+  start: z.number().int().min(0).max(1e6).optional().describe("First changed block."),
+  remove: z.number().int().min(0).max(1e6).optional().describe("Blocks replaced."),
+  insert: z.string().max(2_000_000).optional().describe("New blocks, as JSON."),
+  title: z.string().max(255).optional().describe("New title."),
+  baseTitle: z.string().max(1000).optional().describe("Title it replaces."),
+});

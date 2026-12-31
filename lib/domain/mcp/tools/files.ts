@@ -41,7 +41,7 @@ const UPLOAD_URL_TIMEOUT_MS = 30_000;
 /** Notes hold content too (containers.ts, 2026-12-02); the wording follows the table. */
 const PARENT_REFUSAL = `That parent is not reachable with this token, or can't hold content (it must be ${holdingTypesPhrase()}).`;
 
-async function ownedNode(scope: McpScope, id: string, types?: string[]) {
+export async function ownedNode(scope: McpScope, id: string, types?: string[]) {
   if (!(await scope.nodeInScope(id))) return null;
   const node = await prisma.contentNode.findFirst({
     where: { id, ownerId: scope.userId, deletedAt: null, ...(types ? { contentType: { in: types as never[] } } : {}) },
@@ -59,7 +59,7 @@ async function stampAfter(id: string): Promise<string | null> {
   return node ? contentUpdatedAt(node).toISOString() : null;
 }
 
-async function resolveParentFolder(scope: McpScope, parentId: string | undefined): Promise<{ id: string } | { refusal: string }> {
+export async function resolveParentFolder(scope: McpScope, parentId: string | undefined): Promise<{ id: string } | { refusal: string }> {
   const candidate = parentId ?? (await scope.soleRootFolder());
   if (!candidate) {
     return {

@@ -74,7 +74,9 @@ function asToken(capabilities: readonly string[]): typeof fetch {
 // permission; the read-only listing below is unchanged.
 // 69_000 → 73_000 (2026-12-30): create, edit and delete for flashcards, listed
 // only to a token granted a flashcard permission.
-const LISTING_MAX_CHARS = 73_000;
+// 73_000 → 74_000 (2026-12-31): the note editor's three tools (about 3,100
+// characters), listed only to a token that may write files.
+const LISTING_MAX_CHARS = 74_000;
 const READ_ONLY_LISTING_MAX_CHARS = 20_000;
 const TOOL_MAX_CHARS = 5_500;
 // 6_500 → 6_800 (#365, 2026-12-30): the tools-first / browser-only-for-a-step

@@ -93,6 +93,9 @@ import {
   themeWriteInput,
   flashcardGradeInput,
   flashcardReviewInput,
+  openEditorInput,
+  loadEditorInput,
+  saveEditorInput,
 } from "./schemas";
 import { read, search, tree } from "./tools/read";
 import { deleteRows, insertRows, queryRows, updateRows } from "./tools/data";
@@ -105,6 +108,8 @@ import { chatInScope, readChat, searchChats } from "./tools/chats";
 import { reportIssue } from "./tools/issues";
 import { gradeFlashcard, reviewFlashcards } from "./tools/flashcards";
 import { REVIEW_CARD_HTML, REVIEW_CARD_TOOL_META, REVIEW_CARD_URI } from "./cards/review-card";
+import { loadEditor, openEditor, saveEditor } from "./tools/note-editor";
+import { NOTE_EDITOR_RESOURCE_META, NOTE_EDITOR_TOOL_META, NOTE_EDITOR_URI } from "./cards/note-editor";
 import { cardFacts, itemStatus } from "./tools/card";
 import { revertEdit } from "./tools/revert";
 import { recordPhase } from "./tools/phase";
@@ -235,6 +240,19 @@ function withSession<A>(
     // for the next few minutes (§1.5). Not awaited, never fails the call.
     void markAiActive(s.principal.userId);
     return fn(s, args, ctx);
+  };
+}
+
+/**
+ * For calls the chat note editor makes while a person types in it. No AI is at work,
+ * so nothing says one is: no `markAiActive`, no "Claude is editing", no chat stamp.
+ */
+function withEditorSession<A>(
+  fn: (s: Session, args: A) => Promise<ToolReturn>
+): (args: A, ctx: ServerContext) => Promise<ToolReturn> {
+  return async (args, ctx) => {
+    const s = sessionFrom(ctx);
+    return s ? fn(s, args) : (UNAUTHENTICATED as CallToolResult);
   };
 }
 
@@ -1199,6 +1217,52 @@ export function createGardenMcpServer(server: McpServer): void {
     withSession(async (s, args) => requireCapability(s, "garden:review-flashcards", "record flashcard ratings") ?? gradeFlashcard(s.scope, args))
   );
 
+  // ── note editor in the chat ───────────────────────────────────────────
+  server.registerTool(
+    "garden_open_editor",
+    {
+      title: "Open a note editor",
+      description:
+        "Open a note in an editor inside this chat so the USER can write in it: a new blank note (title, parentId) or an existing one (id). Use it when they ask to open, start or write a note themselves. To write a note for them, use garden_write_note.",
+      inputSchema: openEditorInput,
+      annotations: WRITE,
+      _meta: NOTE_EDITOR_TOOL_META,
+    },
+    withSession(async (s, args) => {
+      const gate = requireCapability(s, "garden:write-files", "open notes for editing");
+      if (gate) return gate;
+      const result = await openEditor(s.scope, s.principal, args);
+      const itemId = result.isError ? null : linkedItemId(args, result);
+      // Creating the note is the assistant's doing; writing in it is not.
+      if (result.structuredContent?.created === true) noteItemEdit(s, itemId, "editing", result);
+      return withOpenUrl(result, s.principal.origin, itemId, itemId ? await openInFor(s.principal.userId) : "ask");
+    })
+  );
+
+  server.registerTool(
+    "garden_load_editor",
+    {
+      title: "Load the note editor",
+      description: "The note editor calls this. You want garden_read.",
+      inputSchema: loadEditorInput,
+      annotations: READ,
+      _meta: APP_ONLY_TOOL_META,
+    },
+    withEditorSession(async (s, args) => requireCapability(s, "garden:write-files", "open notes for editing") ?? loadEditor(s.principal, args))
+  );
+
+  server.registerTool(
+    "garden_save_editor",
+    {
+      title: "Save the note editor",
+      description: "The note editor calls this. You want garden_write_note.",
+      inputSchema: saveEditorInput,
+      annotations: WRITE,
+      _meta: APP_ONLY_TOOL_META,
+    },
+    withEditorSession(async (s, args) => requireCapability(s, "garden:write-files", "save notes") ?? saveEditor(s.principal, args))
+  );
+
   // ── resources (§3) ────────────────────────────────────────────────────
   const notFound = (uri: URL) => ({ contents: [{ uri: uri.href, mimeType: "text/plain", text: "Not found or not reachable with this token." }] });
 
@@ -1286,6 +1350,17 @@ export function createGardenMcpServer(server: McpServer): void {
     REVIEW_CARD_URI,
     { title: "Flashcard review card", description: "Flip and rate due flashcards inside the chat", mimeType: CARD_MIME, _meta: NOTE_CARD_RESOURCE_META },
     async (uri) => ({ contents: [{ uri: uri.href, mimeType: CARD_MIME, text: REVIEW_CARD_HTML, _meta: NOTE_CARD_RESOURCE_META }] })
+  );
+
+  // The note editor's View. Loaded only when asked for: it is by far the largest.
+  server.registerResource(
+    "note-editor",
+    NOTE_EDITOR_URI,
+    { title: "Note editor", description: "Write in a garden note inside the chat", mimeType: CARD_MIME, _meta: NOTE_EDITOR_RESOURCE_META },
+    async (uri) => {
+      const { NOTE_EDITOR_HTML } = await import("./cards/note-editor.generated");
+      return { contents: [{ uri: uri.href, mimeType: CARD_MIME, text: NOTE_EDITOR_HTML, _meta: NOTE_EDITOR_RESOURCE_META }] };
+    }
   );
 
   // The note card's View (MCP-APPS-PLAN §2). Static, versioned, with an explicit
