@@ -1,6 +1,6 @@
 /**
  * One chat-editor save against a live Y.Doc. Runs in the collaboration server, inside
- * its transaction; `save.ts` is the same decision for a note with no live copy.
+ * its transaction; `saveToPayload` in server.ts is the same decision for a note with no live copy.
  */
 
 import type { JSONContent } from "@tiptap/core";

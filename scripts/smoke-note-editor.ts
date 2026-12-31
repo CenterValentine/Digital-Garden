@@ -118,6 +118,8 @@ async function main() {
     console.log("\nTitles");
     const named = facts(await call("garden_save_editor", { id, ticket, title: "On Learning", baseTitle: "Learning Philosophy" }));
     check(named.titleStatus === "saved" && (await prisma.contentNode.findUniqueOrThrow({ where: { id } })).title === "On Learning", "a new title is saved without touching the text");
+    const again = facts(await call("garden_save_editor", { id, ticket, title: "On Learning", baseTitle: "Learning Philosophy" }));
+    check(again.titleStatus === "saved", "the same rename sent twice is confirmed, not a conflict");
     const lost = facts(await call("garden_save_editor", { id, ticket, title: "Mine", baseTitle: "Learning Philosophy" }));
     check(lost.titleStatus === "conflict" && lost.title === "On Learning", "a title changed elsewhere is not overwritten");
     const noOrganize = await connectAs(userId, ["garden:read", "garden:write-files"]);

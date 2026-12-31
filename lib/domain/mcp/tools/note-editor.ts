@@ -136,7 +136,9 @@ export async function saveEditor(
     if (!note) return forView("gone");
 
     let title: Record<string, unknown> = {};
-    if (input.title !== undefined && input.title !== note.title) {
+    // Already so: a rename whose answer was lost, sent again. Say it is done.
+    if (input.title === note.title) title = { titleStatus: "saved", title: note.title };
+    else if (input.title !== undefined) {
       if (!mayRename(principal)) title = { titleStatus: "not-allowed", title: note.title };
       else if (input.baseTitle !== note.title) title = { titleStatus: "conflict", title: note.title };
       else {

@@ -286,7 +286,8 @@ function world(start: JSONContent[]) {
       if (weather === "hang") await new Promise(() => undefined);
       let reply: SaveReply = { status: "unchanged" };
       if (args.title !== undefined) {
-        if (args.baseTitle === w.title) { w.title = args.title; reply.titleStatus = "saved"; } else { reply.titleStatus = "conflict"; reply.title = w.title; }
+        if (args.title === w.title) reply.titleStatus = "saved";
+        else if (args.baseTitle === w.title) { w.title = args.title; reply.titleStatus = "saved"; } else { reply.titleStatus = "conflict"; reply.title = w.title; }
       }
       if (args.base !== undefined) {
         const splice = { base: args.base, start: args.start ?? 0, remove: args.remove ?? 0, insert: JSON.parse(args.insert ?? "[]") as JSONContent[] };
@@ -393,6 +394,13 @@ async function autosave(): Promise<void> {
   title.engine.changed();
   await title.run(3000);
   check(title.title === "Mine", "a blank title is never saved");
+  title.weather = "lose";
+  title.myTitle = "Mine, again";
+  title.engine.changed();
+  await title.run(2500);
+  title.weather = "ok";
+  await title.run(10_000);
+  check(title.title === "Mine, again" && title.engine.state === "saved" && !title.engine.titleConflict, "a rename whose answer was lost settles by itself");
 
   // SEED=101 SESSIONS=5000 pnpm note-editor:check searches harder (minutes).
   const SESSIONS = Number(process.env.SESSIONS ?? 250);
