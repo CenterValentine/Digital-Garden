@@ -21,6 +21,7 @@ import { isUuid } from "@/lib/domain/content/uuid";
 import { getStudioToolById, getStudioToolsGroupedByShelf } from "../registry";
 import type { StudioShelf } from "../types";
 import { StudioToolTile } from "./StudioToolTile";
+import { STUDIO_TILE_EXTRAS } from "./tile-extras";
 import { SourcePicker } from "./SourcePicker";
 import { RunsPanel } from "./RunsPanel";
 import { ensureFolderChat, folderChatCreateBody } from "./ensure-folder-chat";
@@ -147,20 +148,28 @@ export function StudioTab() {
               {SHELF_HINTS[shelf]}
             </p>
             <div className="flex flex-col gap-1.5">
-              {tools.map((tool) => (
-                <StudioToolTile
-                  key={tool.id}
-                  tool={tool}
-                  open={openToolId === tool.id}
-                  onToggle={() =>
-                    setOpenToolId((current) =>
-                      current === tool.id ? null : tool.id
-                    )
-                  }
-                  onInvoke={handleInvoke}
-                  invokingToolId={invokingToolId}
-                />
-              ))}
+              {tools.map((tool) => {
+                const Extras = STUDIO_TILE_EXTRAS[tool.id];
+                return (
+                  <StudioToolTile
+                    key={tool.id}
+                    tool={tool}
+                    open={openToolId === tool.id}
+                    onToggle={() =>
+                      setOpenToolId((current) =>
+                        current === tool.id ? null : tool.id
+                      )
+                    }
+                    onInvoke={handleInvoke}
+                    invokingToolId={invokingToolId}
+                    extras={
+                      Extras && selectedContentId ? (
+                        <Extras folderId={selectedContentId} />
+                      ) : undefined
+                    }
+                  />
+                );
+              })}
             </div>
           </section>
         )

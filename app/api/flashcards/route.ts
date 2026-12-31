@@ -28,6 +28,7 @@ import {
 } from "@/lib/domain/flashcards/legacy-compat";
 import { fileFlashcardMediaUnderDeck } from "@/lib/domain/flashcards/media-folder";
 import { syncStaleDataDecks } from "@/lib/domain/flashcards/from-data";
+import { folderSourceContentIds } from "@/lib/domain/flashcards/folder-scope";
 
 // Sprint 6 changes:
 //  - POST: deckId is the source of truth. If the request only carries
@@ -90,6 +91,9 @@ export async function GET(request: NextRequest) {
     const category = searchParams.get("category");
     const subcategory = searchParams.get("subcategory");
     const sourceContentId = searchParams.get("sourceContentId");
+    // Cards made on or under a folder (Folder Studio's "review existing").
+    // Wins over `sourceContentId` when both are sent: it is the wider scope.
+    const sourceFolderId = searchParams.get("sourceFolderId");
     const reviewStatus = parseLegacyReviewStatus(searchParams.get("reviewStatus"));
     // Subtree mode: play this deck PLUS every descendant deck. Pairs
     // with an explicit deckId (the file-tree's "play this whole skill").
@@ -155,11 +159,22 @@ export async function GET(request: NextRequest) {
       // Browsing must not block on sync.
     }
 
+    // No view access to the folder means no cards, the same as an unknown folder.
+    let folderSourceIds: string[] | null = null;
+    if (sourceFolderId) {
+      const folderId = await assertSourceContentAccess(
+        sourceFolderId,
+        session.user.id,
+      );
+      folderSourceIds = folderId ? await folderSourceContentIds(folderId) : [];
+    }
+
     const where: Prisma.FlashcardWhereInput = {
       ownerId: session.user.id,
       deletedAt: null,
       ...deckClause,
       ...(sourceContentId ? { sourceContentId } : {}),
+      ...(folderSourceIds ? { sourceContentId: { in: folderSourceIds } } : {}),
       ...(reviewStatus
         ? { state: { in: statesForLegacyStatus(reviewStatus) } }
         : { state: { not: "archived" } }),

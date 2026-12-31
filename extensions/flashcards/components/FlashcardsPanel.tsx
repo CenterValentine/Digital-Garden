@@ -35,6 +35,7 @@ import FlashcardsSettingsDialog from "../settings/FlashcardsSettingsDialog";
 import {
   FLASHCARD_CHANGED_EVENT,
   FLASHCARD_QUICK_ADD_EVENT,
+  FLASHCARD_REVIEW_SESSION_LIMIT,
   FLASHCARD_VIEW_SOURCE_EVENT,
   type FlashcardViewSourceEventDetail,
 } from "../events";
@@ -50,7 +51,7 @@ const DECK_SETTINGS_STORAGE_KEY = "flashcards:panel-review-settings";
 // How many cards a single review session may pull. Generous so a large
 // "Play all" / subtree session isn't silently truncated; the server
 // clamps to its own ceiling too.
-const REVIEW_SESSION_LIMIT = 2000;
+const REVIEW_SESSION_LIMIT = FLASHCARD_REVIEW_SESSION_LIMIT;
 
 function getUsableSourceContentId(id: string | null): string | null {
   if (!id || id.startsWith("temp-") || id.startsWith("person:")) return null;

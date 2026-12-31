@@ -17,6 +17,8 @@
  *  3. StudioTab saves a chat before it stashes the prompt and switches to chat.
  *  4. Unread: the store flags/clears, forgets on sign-out, ChatPanel flags a
  *     conversation left mid-turn, and the rail + tab strip show it.
+ *  5. Review existing: the list and count routes share ONE folder scope, the
+ *     tile disables on a zero count, the launcher toasts on an empty set.
  */
 
 import assert from "node:assert/strict";
@@ -209,6 +211,45 @@ async function main() {
     const tabs = read("components/content/ai/SidebarChatTabs.tsx");
     assert.ok(tabs.includes("useIsChatUnread(conversationId)"));
     assert.ok(tabs.includes("overflowHasUnread"));
+  });
+
+  // ── 5. review existing ──
+  await check("the list and count routes use the SAME folder scope helper", () => {
+    for (const route of ["app/api/flashcards/route.ts", "app/api/flashcards/count/route.ts"]) {
+      const src = read(route);
+      assert.ok(
+        /import \{ folderSourceContentIds \} from "@\/lib\/domain\/flashcards\/folder-scope"/.test(src),
+        `${route} must import folderSourceContentIds`,
+      );
+      assert.ok(/folderSourceContentIds\(/.test(src), `${route} must CALL folderSourceContentIds`);
+      assert.ok(src.includes("sourceFolderId"), `${route} must read sourceFolderId`);
+    }
+  });
+  await check("the list route checks view access on the folder before listing", () => {
+    const src = read("app/api/flashcards/route.ts");
+    assert.ok(
+      /assertSourceContentAccess\(\s*sourceFolderId/.test(src),
+      "the folder must pass the same view-access check as sourceContentId",
+    );
+  });
+  await check("the folder scope drops soft-deleted items and non-UUIDs", () => {
+    const src = read("lib/domain/flashcards/folder-scope.ts");
+    assert.ok(src.includes("deletedAt === null"));
+    assert.ok(src.includes("isUuid(folderId)"));
+  });
+  await check("the tile disables on a zero count and says why", () => {
+    const src = read("extensions/studio/components/FlashcardsReviewExisting.tsx");
+    assert.ok(src.includes("disabled={loading || none}"));
+    assert.ok(src.includes("No flashcards on or under this folder yet"));
+  });
+  await check("the launcher toasts on an empty set instead of opening an empty overlay", () => {
+    const src = read("extensions/flashcards/components/FlashcardSelectionLauncher.tsx");
+    assert.ok(src.includes("cards.length === 0"));
+    assert.ok(src.includes("No flashcards to review here"));
+  });
+  await check("the Flashcards tile has the extra registered", () => {
+    const src = read("extensions/studio/components/tile-extras.ts");
+    assert.ok(/flashcards:\s*FlashcardsReviewExisting/.test(src));
   });
 
   console.log(`\nStudio chat gate: ${checks} checks passed.`);
