@@ -14,6 +14,11 @@ import {
   organizeFlashcardsForAi,
   reviewStatsForAi,
 } from "@/lib/domain/mcp/tools/flashcard-library";
+import {
+  createFlashcardsForAi,
+  deleteFlashcardForAi,
+  editFlashcardForAi,
+} from "@/lib/domain/mcp/tools/flashcard-cards";
 
 if (!/@(localhost|127\.0\.0\.1)[:/]/.test(process.env.DATABASE_URL ?? "")) {
   console.error("flashcards:tools:smoke runs only against a local database");
@@ -35,7 +40,8 @@ async function main() {
   const run = async (fn: any, args: Any, roots: string[] = []): Promise<Any> => { // eslint-disable-line @typescript-eslint/no-explicit-any -- smoke script
     const p = principal(roots);
     const scope = new McpScope(p);
-    const r = fn === organizeFlashcardsForAi ? await fn(scope, p, args) : await fn(scope, args);
+    const reads = fn === reviewStatsForAi || fn === flashcardDecksForAi;
+    const r = reads ? await fn(scope, args) : await fn(scope, p, args);
     return { ...(r.structuredContent ?? {}), isError: Boolean(r.isError), text: r.content[0].text as string };
   };
 
@@ -115,6 +121,32 @@ async function main() {
     const freshDone = await run(organizeFlashcardsForAi, { ...fresh, mode: "apply", fingerprint: freshPlan.fingerprint });
     check(freshDone.status === "moved" && (await paths()).includes("french/past-tense"), "a named new deck is created and filled", freshDone.text);
     check((await run(organizeFlashcardsForAi, { ...fresh, mode: "apply", fingerprint: freshPlan.fingerprint })).status === "unchanged", "and a repeat creates no second one");
+
+    // ── create, edit, delete ──
+    const cardAsk = { userRequest: "make two French cards" };
+    const two = { ...cardAsk, deckId: french, cards: [{ front: "chien", back: "dog" }, { front: "chat", back: "cat" }] };
+    const made = await run(createFlashcardsForAi, two);
+    check(made.cardIds?.length === 2 && made.skipped === 0, "two cards go into a deck", made.text);
+    const again = await run(createFlashcardsForAi, two);
+    check(again.cardIds?.length === 0 && again.skipped === 2, "and a repeat adds neither twice", again.text);
+    check((await run(createFlashcardsForAi, { ...two, cards: [{ front: "x", back: " " }] })).isError, "a blank side creates nothing");
+    check((await run(createFlashcardsForAi, two, [spanish])).isError, "a folder-limited connection creates nothing");
+
+    const lines = { ...cardAsk, deckId: french, cards: [{ front: "one", back: "first\nsecond" }] };
+    const multi = await run(createFlashcardsForAi, lines);
+    check((await run(flashcardDecksForAi, { cardId: multi.cardIds[0] })).back === "first\nsecond", "line breaks survive a full read");
+    check((await run(createFlashcardsForAi, lines)).skipped === 1, "and a repeat of a multi-line card is still seen");
+
+    const id = made.cardIds[0] as string;
+    const edited = await run(editFlashcardForAi, { ...cardAsk, cardId: id, back: "hound" });
+    check(edited.before?.back === "dog" && edited.before?.front === undefined, "an edit changes only what it was given", edited.text);
+    const full = await run(flashcardDecksForAi, { cardId: id });
+    check(full.front === "chien" && full.back === "hound", "one card reads in full", full.text);
+    check((await run(editFlashcardForAi, { ...cardAsk, cardId: c1, front: "overwrite" })).isError, "a private passage is never overwritten");
+
+    check((await run(deleteFlashcardForAi, { ...cardAsk, cardId: id })).status === "deleted", "a card is deleted");
+    check((await run(flashcardDecksForAi, { cardId: id })).isError, "and no longer read");
+    check((await run(deleteFlashcardForAi, { ...cardAsk, cardId: id, restore: true })).status === "restored", "and restored");
   } finally {
     await prisma.flashcard.deleteMany({ where: { ownerId } });
     await prisma.flashcardDeck.deleteMany({ where: { ownerId } });

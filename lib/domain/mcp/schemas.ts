@@ -337,9 +337,35 @@ export const reviewStatsInput = z.object({
 
 export const flashcardDecksInput = z.object({
   deckId: z.string().optional().describe("List this deck's cards. Leave out to list decks."),
+  cardId: z.string().optional().describe("Or one card: its whole front and back."),
   includeSubdecks: z.boolean().optional().describe("With deckId: subdecks' cards too."),
   offset: z.number().optional().describe("Skip this many."),
   limit: z.number().optional().describe("Default 50, max 200."),
+});
+
+const cardText = z.string().describe("Plain text.");
+
+export const createFlashcardsInput = z.object({
+  deckId: z.string().describe("An existing deck."),
+  cards: z
+    .array(z.object({ front: cardText, back: cardText, frontLabel: z.string().optional(), backLabel: z.string().optional() }))
+    .describe("1 to 50 cards."),
+  userRequest: organizeRequest,
+});
+
+export const editFlashcardInput = z.object({
+  cardId: z.string().describe("From garden_flashcard_decks."),
+  front: cardText.optional(),
+  back: cardText.optional(),
+  frontLabel: z.string().optional().describe("Heading over the front."),
+  backLabel: z.string().optional().describe("Heading over the back."),
+  userRequest: organizeRequest,
+});
+
+export const deleteFlashcardInput = z.object({
+  cardId: z.string().describe("From garden_flashcard_decks."),
+  restore: z.boolean().optional().describe("Bring a deleted card back."),
+  userRequest: organizeRequest,
 });
 
 export const organizeFlashcardsInput = z.object({

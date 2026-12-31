@@ -39,6 +39,9 @@ export const TOOL_GRANTS: Readonly<Record<string, readonly McpCapability[]>> = {
   garden_flashcard_decks: ["garden:read-flashcards"],
   // Nothing can be chosen to move without reading the decks first.
   garden_organize_flashcards: ["garden:read-flashcards", "garden:organize-flashcards"],
+  garden_create_flashcards: ["garden:read-flashcards", "garden:write-flashcards"],
+  garden_edit_flashcard: ["garden:read-flashcards", "garden:write-flashcards"],
+  garden_delete_flashcard: ["garden:read-flashcards", "garden:delete-flashcards"],
   garden_chats_search: ["garden:read-chats"],
   garden_chat_read: ["garden:read-chats"],
   garden_report_issue: ["garden:report-issues"],

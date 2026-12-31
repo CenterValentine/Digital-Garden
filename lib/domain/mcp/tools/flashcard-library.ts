@@ -14,6 +14,9 @@ import type { z } from "zod";
 import { prisma } from "@/lib/database/client";
 import { logger } from "@/lib/core/logger";
 import { getReviewStats } from "@/lib/domain/flashcards/review-stats";
+import { sideText } from "@/lib/domain/flashcards/card-edit-pure";
+import { isTiptapDoc } from "@/lib/domain/flashcards/content";
+import { stripPrivateContent } from "@/lib/domain/content/private-content";
 import {
   applyFlashcardMove,
   cardExcerpt,
@@ -66,6 +69,23 @@ export async function flashcardDecksForAi(scope: McpScope, args: z.infer<typeof 
   try {
     if (!scope.wholeGarden) return refuse(FOLDER_LIMITED);
     const ownerId = scope.userId;
+    if (args.cardId) {
+      const card = await prisma.flashcard.findFirst({
+        where: { id: args.cardId, ownerId, deletedAt: null },
+        select: { id: true, deckId: true, frontContent: true, backContent: true, frontLabel: true, backLabel: true },
+      });
+      if (!card) return refuse(`There is no card ${args.cardId}.`);
+      // Whole and with its line breaks, so an edit made from it loses nothing.
+      const whole = (side: unknown) => sideText(isTiptapDoc(side) ? stripPrivateContent(side) : side);
+      const front = whole(card.frontContent);
+      const back = whole(card.backContent);
+      return ok(`Card ${card.id} in deck ${card.deckId}\n${card.frontLabel}: ${front}\n${card.backLabel}: ${back}`, {
+        cardId: card.id,
+        deckId: card.deckId,
+        front,
+        back,
+      });
+    }
     const offset = Math.max(0, Math.trunc(args.offset ?? 0));
     const limit = Math.min(200, Math.max(1, Math.trunc(args.limit ?? 50)));
     const decks = await prisma.flashcardDeck.findMany({

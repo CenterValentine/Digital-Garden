@@ -52,6 +52,9 @@ import {
   findClutterInput,
   flashcardDecksInput,
   organizeFlashcardsInput,
+  createFlashcardsInput,
+  editFlashcardInput,
+  deleteFlashcardInput,
   reviewStatsInput,
   moveItemsInput,
   renameItemsInput,
@@ -113,6 +116,7 @@ import {
   organizeFlashcardsForAi,
   reviewStatsForAi,
 } from "./tools/flashcard-library";
+import { createFlashcardsForAi, deleteFlashcardForAi, editFlashcardForAi } from "./tools/flashcard-cards";
 import { moveItemsForAi, renameItemsForAi, restoreItemsForAi, trashItemsForAi } from "./tools/organize";
 import { tailorToolList } from "./tool-list";
 import { markAiActive } from "./open-inbox";
@@ -599,11 +603,56 @@ export function createGardenMcpServer(server: McpServer): void {
     "garden_flashcard_decks",
     {
       title: "List flashcard decks and cards",
-      description: "Flashcard decks with ids and card counts, or with deckId that deck's cards (id and front), paged.",
+      description: "Flashcard decks with ids and card counts, or with deckId that deck's cards (id and front), paged; with cardId one card in full.",
       inputSchema: flashcardDecksInput,
       annotations: READ,
     },
     withSession(async (s, args) => requireCapability(s, "garden:read-flashcards", "read flashcards") ?? flashcardDecksForAi(s.scope, args))
+  );
+
+  server.registerTool(
+    "garden_create_flashcards",
+    {
+      title: "Add flashcards",
+      description: "Add cards to an existing deck, when the user asks. All or none; a card already there with the same text is skipped.",
+      inputSchema: createFlashcardsInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) =>
+      requireCapability(s, "garden:read-flashcards", "read flashcards")
+        ?? requireCapability(s, "garden:write-flashcards", "write flashcards")
+        ?? createFlashcardsForAi(s.scope, s.principal, args)
+    )
+  );
+
+  server.registerTool(
+    "garden_edit_flashcard",
+    {
+      title: "Edit a flashcard",
+      description: "Replace one card's front, back or labels with plain text, when the user asks. Read the card in full first.",
+      inputSchema: editFlashcardInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) =>
+      requireCapability(s, "garden:read-flashcards", "read flashcards")
+        ?? requireCapability(s, "garden:write-flashcards", "edit flashcards")
+        ?? editFlashcardForAi(s.scope, s.principal, args)
+    )
+  );
+
+  server.registerTool(
+    "garden_delete_flashcard",
+    {
+      title: "Delete a flashcard",
+      description: "Delete one card, when the user asks. restore brings it back.",
+      inputSchema: deleteFlashcardInput,
+      annotations: DESTRUCTIVE,
+    },
+    withSession(async (s, args) =>
+      requireCapability(s, "garden:read-flashcards", "read flashcards")
+        ?? requireCapability(s, "garden:delete-flashcards", "delete flashcards")
+        ?? deleteFlashcardForAi(s.scope, s.principal, args)
+    )
   );
 
   server.registerTool(

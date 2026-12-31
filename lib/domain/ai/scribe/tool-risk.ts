@@ -41,6 +41,9 @@ export const SCRIBE_TOOL_RISK: Readonly<Record<string, ScribeToolRisk>> = {
   open_scoped_chat: "ask",
 
   // ── MCP tools: reads ──
+  garden_review_stats: "read",
+  garden_flashcard_decks: "read",
+  garden_review_flashcards: "read",
   garden_list_tree: "read",
   garden_read: "read",
   garden_item_status: "read",
@@ -58,6 +61,10 @@ export const SCRIBE_TOOL_RISK: Readonly<Record<string, ScribeToolRisk>> = {
   garden_n8n_runs: "read",
 
   // ── MCP tools: changes ──
+  garden_organize_flashcards: "change",
+  garden_grade_flashcard: "change",
+  garden_create_flashcards: "change",
+  garden_edit_flashcard: "change",
   garden_revert_edit: "change",
   garden_change_columns: "change",
   garden_rename_columns: "change",
@@ -72,6 +79,7 @@ export const SCRIBE_TOOL_RISK: Readonly<Record<string, ScribeToolRisk>> = {
 
   // ── MCP tools: always a card ──
   garden_delete_rows: "ask",
+  garden_delete_flashcard: "ask",
   garden_delete_columns: "ask",
   garden_trash_items: "ask",
   garden_demo_delete: "ask",
@@ -100,7 +108,12 @@ export const SCRIBE_TOOL_RISK: Readonly<Record<string, ScribeToolRisk>> = {
 };
 
 /**
- * MCP tools Scribe is not given, and why. Everything else is bridged. Where the
+ * MCP tools Scribe is not given, and why.
+ *
+ * Owner rule (2026-12-30): every new tool is included in Scribe. Add a name here
+ * only when Scribe already has its own tool for the same job, or the tool only
+ * means something inside an outside app. "Not yet" is not a reason; the gate
+ * pins this list. Everything else is bridged. Where the
  * app already has a tool for the same job, Scribe keeps the app's: its prompts
  * name it, and it renders links and Undo.
  */
@@ -109,16 +122,11 @@ export const SCRIBE_LEFT_OUT: Readonly<Record<string, string>> = {
   garden_query_rows: "Scribe has query_database",
   garden_insert_rows: "Scribe's insert_rows has Undo and the landing ledger",
   garden_update_rows: "Scribe's update_row has Undo",
-  garden_review_stats: "flashcards: not offered to Scribe yet",
-  garden_flashcard_decks: "flashcards: not offered to Scribe yet",
-  garden_organize_flashcards: "flashcards: not offered to Scribe yet",
   garden_move_items: "Scribe's move_content has Undo",
   garden_rename_items: "Scribe's rename_note has Undo",
   search: "alias of garden_search for one connector",
   fetch: "alias of garden_read for one connector",
   garden_open: "opens a card inside an outside app",
-  garden_review_flashcards: "review in chat is for outside apps; the app has its Flashcards panel",
-  garden_grade_flashcard: "goes with garden_review_flashcards",
 };
 
 /**

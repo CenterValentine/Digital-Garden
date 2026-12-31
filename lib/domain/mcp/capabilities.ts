@@ -38,6 +38,9 @@ export const MCP_CAPABILITIES = [
   // and moving cards or decks is another (#414).
   "garden:read-flashcards",
   "garden:organize-flashcards",
+  // Writing and deleting cards are apart, as with rows and columns.
+  "garden:write-flashcards",
+  "garden:delete-flashcards",
   // Live Demos (LIVE-DEMOS-PLAN §14.3): create demos, write their files,
   // publish / unpublish / extend. Publishing makes a site public, so it is
   // its own consent, apart from writing notes and code elsewhere.
