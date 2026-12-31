@@ -88,6 +88,9 @@ export async function POST(request: NextRequest) {
           // The folder kept a sort and this drag reordered it: the sort is
           // off now, and the client says so.
           sortCleared: moved.sortCleared,
+          // Where it came from — the move's own Undo sends it back here.
+          previousParentId: moved.previousParentId,
+          previousAfterId: moved.previousAfterId,
           message: "Content moved successfully",
         },
       });

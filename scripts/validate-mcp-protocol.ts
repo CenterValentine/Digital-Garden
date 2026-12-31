@@ -77,7 +77,10 @@ function asToken(capabilities: readonly string[]): typeof fetch {
 const LISTING_MAX_CHARS = 73_000;
 const READ_ONLY_LISTING_MAX_CHARS = 20_000;
 const TOOL_MAX_CHARS = 5_500;
-const INSTRUCTIONS_MAX_CHARS = 6_500;
+// 6_500 → 6_800 (#365, 2026-12-30): the tools-first / browser-only-for-a-step
+// rule went in as the second line, for clients that show only a prefix. Every
+// other line is pinned by a phrase gate, so it was not paid for by cuts.
+const INSTRUCTIONS_MAX_CHARS = 6_800;
 
 async function connect(options?: ConstructorParameters<typeof Client>[1], fetchAs: typeof fetch = inProcess) {
   const client = new Client({ name: "mcp-protocol-check", version: "0" }, options);
@@ -165,6 +168,14 @@ async function main() {
   check(total <= LISTING_MAX_CHARS, `the full listing is ${total} characters (ceiling ${LISTING_MAX_CHARS})`);
   check(readOnlyChars > 0 && readOnlyChars <= READ_ONLY_LISTING_MAX_CHARS, `a read-only token's listing is ${readOnlyChars} characters (ceiling ${READ_ONLY_LISTING_MAX_CHARS})`);
   for (const t of legacy.listed) check(JSON.stringify(t).length <= TOOL_MAX_CHARS, `${t.name} is ${JSON.stringify(t).length} characters (ceiling ${TOOL_MAX_CHARS} per tool)`);
+  // #365: some clients show only the start of the instructions, so the
+  // routing rule (these tools first; a browser only for the one step none of
+  // them does, said aloud) must sit in that prefix.
+  const prefix = SERVER_INSTRUCTIONS.slice(0, 500);
+  check(
+    /these tools first/.test(prefix) && /browser only for a step no tool here does/.test(prefix) && /which step and why before switching/.test(prefix),
+    "the tools-first routing rule is in the first 500 characters of the instructions",
+  );
   check(SERVER_INSTRUCTIONS.length <= INSTRUCTIONS_MAX_CHARS, `the server instructions are ${SERVER_INSTRUCTIONS.length} characters (ceiling ${INSTRUCTIONS_MAX_CHARS})`);
 
   // The block catalog left the listing; it must be one call away, in MCP's own terms.

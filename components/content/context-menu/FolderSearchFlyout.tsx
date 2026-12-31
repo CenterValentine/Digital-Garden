@@ -29,6 +29,7 @@ import {
   moveNodesToFolder,
   type FolderSearchResult,
 } from "@/lib/features/content/move";
+import { toastMovedWithUndo } from "@/lib/features/content/move-toast";
 import { useFolderMoveStore } from "@/state/folder-move-store";
 import { useFolderAssistantStore } from "@/state/folder-assistant-store";
 
@@ -136,7 +137,7 @@ export function FolderSearchFlyout({
         `Moving ${count(ids.length)} to "${folder.title}"…`,
       );
       try {
-        const { moved, failed } = await moveNodesToFolder(ids, folder.id);
+        const { moved, failed, undo } = await moveNodesToFolder(ids, folder.id);
         if (moved.length > 0) {
           pushRecent({
             id: folder.id,
@@ -146,7 +147,7 @@ export function FolderSearchFlyout({
           window.dispatchEvent(new CustomEvent("dg:tree-refresh"));
         }
         if (failed.length === 0) {
-          toast.success(`Moved ${count(moved.length)} to "${folder.title}"`, {
+          toastMovedWithUndo(`Moved ${count(moved.length)} to "${folder.title}"`, undo, {
             id: toastId,
           });
         } else if (moved.length === 0) {
@@ -155,9 +156,10 @@ export function FolderSearchFlyout({
             description: failed[0].message,
           });
         } else {
-          toast.warning(
+          toastMovedWithUndo(
             `Moved ${count(moved.length)}; ${failed.length} couldn't be moved`,
-            { id: toastId, description: failed[0].message },
+            undo,
+            { id: toastId, variant: "warning", description: failed[0].message },
           );
         }
       } finally {

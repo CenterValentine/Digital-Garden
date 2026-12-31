@@ -30,6 +30,9 @@ import { logger } from "@/lib/core/logger";
 import type { MetadataSectionKind, MetadataSectionOwner } from "./types";
 import { METADATA_SECTION_OWNERS } from "./types";
 import { createSourceContentResolver } from "./source-resolver";
+import type { ContextRunReport } from "./run-report";
+import { computeTurnCost } from "@/lib/features/ai-connections/usage/pricing";
+import { vendorOf } from "@/lib/domain/ai/context-ledger";
 
 // ── Shapes ────────────────────────────────────────────────────────────────
 
@@ -666,6 +669,18 @@ export class StudioModelUnavailableError extends Error {
   }
 }
 
+/** The model call itself failed; carries which model was asked. */
+export class StudioGenerationError extends Error {
+  constructor(
+    readonly reason: unknown,
+    readonly modelId: string,
+    readonly connectionLabel: string
+  ) {
+    super("Context generation failed");
+    this.name = "StudioGenerationError";
+  }
+}
+
 /**
  * Generate (or regenerate) the Context doc for one node.
  *
@@ -677,7 +692,7 @@ export class StudioModelUnavailableError extends Error {
 export async function generateMetadataForNode(
   userId: string,
   nodeId: string
-): Promise<MetadataView | null> {
+): Promise<{ view: MetadataView; run: ContextRunReport } | null> {
   const node = await loadOwnedNode(userId, nodeId);
   if (!node) return null;
 
@@ -689,12 +704,8 @@ export async function generateMetadataForNode(
   const routing = await resolveContextGenerationRoute(userId, enhanced);
   if (!routing) throw new StudioModelUnavailableError();
   const { route } = routing;
-  const model = await resolveChatModelFromConnection(
-    route.connection,
-    route.modelId
-  );
 
-  const record = await prisma.agenticMetadata.findUnique({ where: { nodeId } });
+  const record =await prisma.agenticMetadata.findUnique({ where: { nodeId } });
   const existingSections = readSections(record?.tiptapJson ?? null);
   const meta: SectionsMeta = {
     ...defaultMeta(),
@@ -731,23 +742,36 @@ export async function generateMetadataForNode(
     roleStrategy: string;
     signals?: string;
   };
-  if (enhanced) {
-    const { object } = await generateObject({
-      model,
-      schema: EnhancedGeneratedSectionsSchema,
-      prompt,
-      temperature: 0,
-    });
-    generated = object;
-  } else {
-    const { object } = await generateObject({
-      model,
-      schema: GeneratedSectionsSchema,
-      prompt,
-      temperature: 0,
-    });
-    generated = object;
+  let usage: Awaited<ReturnType<typeof generateObject>>["usage"];
+  const startedAt = Date.now();
+  try {
+    const model = await resolveChatModelFromConnection(
+      route.connection,
+      route.modelId
+    );
+    if (enhanced) {
+      const result = await generateObject({
+        model,
+        schema: EnhancedGeneratedSectionsSchema,
+        prompt,
+        temperature: 0,
+      });
+      generated = result.object;
+      usage = result.usage;
+    } else {
+      const result = await generateObject({
+        model,
+        schema: GeneratedSectionsSchema,
+        prompt,
+        temperature: 0,
+      });
+      generated = result.object;
+      usage = result.usage;
+    }
+  } catch (error) {
+    throw new StudioGenerationError(error, route.modelId, route.connection.label);
   }
+  const durationMs = Date.now() - startedAt;
 
   const now = new Date();
   const stamp = { generatedAt: now.toISOString(), model: route.modelId };
@@ -799,7 +823,37 @@ export async function generateMetadataForNode(
     attrs: { nodeId, model: route.modelId, promptChars: sourceText.length },
   });
 
-  return getMetadataForNode(userId, nodeId);
+  const view = await getMetadataForNode(userId, nodeId);
+  if (!view) return null;
+  const cost = computeTurnCost(
+    {
+      inputTokens: usage.inputTokens,
+      outputTokens: usage.outputTokens,
+      cachedInputTokens: usage.inputTokenDetails?.cacheReadTokens,
+    },
+    route.modelId,
+    vendorOf(route.connection.adapterKind, route.modelId)
+  );
+  const aiKinds = SECTION_KINDS.filter((kind) => kind !== "directives");
+  const firstRun = !existingSections.summary.trim();
+  return {
+    view,
+    run: {
+      modelId: route.modelId,
+      connectionLabel: route.connection.label,
+      mode: enhanced ? "ENHANCED" : "STANDARD",
+      enhancedFellBack: routing.enhancedFellBack,
+      inputTokens: usage.inputTokens,
+      outputTokens: usage.outputTokens,
+      costUsd: cost?.usd,
+      durationMs,
+      sourceEmpty: !sourceText.trim(),
+      firstRun,
+      unchanged:
+        !firstRun &&
+        aiKinds.every((kind) => sections[kind] === existingSections[kind]),
+    },
+  };
 }
 
 export async function assembleSourceText(node: {

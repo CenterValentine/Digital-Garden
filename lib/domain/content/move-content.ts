@@ -63,6 +63,8 @@ export interface MovedContent {
   /** The folder kept a sort and this move reordered it, so the sort was turned off. */
   sortCleared: boolean;
   previousParentId: string | null;
+  /** The sibling it sat after in the list it left (`null` = first) — what Undo sends back. */
+  previousAfterId: string | null;
   finalParentId: string | null;
 }
 
@@ -433,6 +435,7 @@ export async function moveContent(input: MoveContentInput): Promise<MoveContentO
       stillReferencedBy,
       sortCleared: updated.sortCleared,
       previousParentId: content.parentId,
+      previousAfterId: updated.previousAfterId,
       finalParentId,
     },
   };
@@ -540,6 +543,21 @@ async function moveContentToPosition(
       }));
     if (!movedItem) throw new Error("Content not found");
 
+    // Where the row stood BEFORE this move, as the sibling it sat after
+    // (null = first), so an Undo can send it back with the same anchor the
+    // move used. Read inside the lock, from the list the row is leaving.
+    const leaving =
+      current.parentId === parentId
+        ? base
+        : (
+            await tx.contentNode.findMany({
+              where: { parentId: current.parentId, ownerId, deletedAt: null },
+              select: { id: true, title: true, displayOrder: true, contentType: true },
+            })
+          ).sort(compareSiblings);
+    const leavingIndex = leaving.findIndex((row) => row.id === contentId);
+    const previousAfterId = leavingIndex > 0 ? leaving[leavingIndex - 1].id : null;
+
     // The same placement the client's optimistic update uses, so the row
     // lands where it was shown.
     const ordered = placeAmongSiblings(base, movedItem, placement);
@@ -554,6 +572,6 @@ async function moveContentToPosition(
       data: { parentId, displayOrder: ordered.findIndex((row) => row.id === contentId) },
       select: { id: true, parentId: true, displayOrder: true },
     });
-    return { ...moved, sortCleared: Boolean(kept) };
+    return { ...moved, sortCleared: Boolean(kept), previousAfterId };
   }, ORDER_TRANSACTION);
 }
