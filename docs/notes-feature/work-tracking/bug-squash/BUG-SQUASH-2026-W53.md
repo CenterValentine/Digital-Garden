@@ -43,9 +43,9 @@ shippable on its own and the feature half changes a decision the code makes on p
 
 ## Fix session — what this PR now contains
 
-The triage left this PR with a plan and no code. A fix session on 2026-12-30 then worked the
+The triage left this PR with a plan and no code. A fix session on 2026-12-30 (continued on 2026-12-31) then worked the
 plan and, because two bugs was a light week, pulled in three small items from earlier documents
-and one from the owner. Each is one commit on this branch; the sections below say what was
+and three from the owner. Each is one commit on this branch; the sections below say what was
 built, and where it departs from the plan.
 
 **Rebased onto `main` on 2026-12-31.** By then PR #422 (the flashcard follow-up) had landed the
@@ -61,6 +61,8 @@ question side — so the fix this session wrote for #412 was dropped as redundan
 | #329 OAuth scope message | W50 | The refusal now tells an OAuth connection to reconnect; PAT wording unchanged; one sentence in MCP settings | The "offer a reconnect action" affordance (a new flow, out of scope) |
 | #366 MCP guidance | W51 | Block-choice guidance and a wider report trigger, mirrored in the three places that state the rule | — |
 | Tree Rings art (no issue) | owner, 2026-12-30 | The look's artwork moved out of the shared stylesheet into two SVG files only that look fetches | — |
+| Flashcards ignore the theme (no issue) | owner, 2026-12-31 | 18 fixed blue-slate backgrounds in 7 files now come from the palette: the sidebar panel shows the theme's ground, floating surfaces use `surface-overlay` | Two input fills and the same slate in other areas (see its section) |
+| Scribe duplicate sessions (no issue) | owner, 2026-12-31 | Asking for a session returns the caller's unused one instead of creating another | Removing the duplicates already made (delete the stale one in the rail) |
 
 **Looked at and not added.** #70 turned out to be already fixed (see *Likely already fixed*).
 #183 (a folder delete leaves its children live) is the best next candidate — it is P0, and the
@@ -409,6 +411,79 @@ match.
 
 ```markdown
 - [ ] **Smoke (Tree Rings art, no issue):** in Settings → Appearance switch to Tree Rings, then to Classic and to Thinketh → the rings show only under Tree Rings (file tree corner, note canvas corner, one ring under the right panel's tabs), in light and dark; with the network panel open, `growth-rings.svg` / `growth-disc.svg` load only while Tree Rings is selected
+```
+
+### Flashcards ignore the design theme — fixed blue-slate backgrounds  *(no issue; owner report, 2026-12-31)*
+
+Switching design theme left the Flashcards sidebar on a cool blue-slate while the rail above it
+turned warm. `FlashcardsPanel` painted its own `bg-white dark:bg-[#1a2530]` over the sidebar's
+ground; People and Workflows paint nothing there, so the theme shows through them. The same family
+of literals sat in 18 places across 7 files (`#1a2530`, `#111318`, `#0f1620`, `#1e2d3a`,
+`#202935`, `#1e2733`, `#252f3a`), which is why only the panel was reported: it is the one you see
+first.
+
+All 18 now come from palette roles, the way `ConfirmDialog` already does it:
+
+- the **panel root** takes no background of its own (like People and Workflows);
+- **floating surfaces** — the three settings / rename / delete dialogs in the panel, the review
+  overlay and its footer, the quick-add dialog and its footer, the deck picker and the deck context
+  menu — use `surface-overlay`;
+- the **flipped card face** and the **flashcards embedded in a note** use `surface-raised`, and the
+  deck picker's two inputs `surface-sunken`.
+
+Not done, and why. The files are **not** added to `MIGRATED_REGIONS`: they still carry `dark:` text
+pairs, so the migrated-regions gate would fail them; that is a migration of its own. Two input fills
+(`bg-white dark:bg-gray-900/95` in `FlashcardsPanel.tsx` and `FlashcardsSettingsDialog.tsx`) are
+unchanged — they are near-neutral and each fights a second `dark:bg-white/10` on the same element,
+which I did not want to untangle blind. The same `bg-white dark:bg-[#1a2530]` literal also appears
+outside flashcards (the People dialogs, the Excalidraw / Mermaid / diagrams.net toolbars,
+`DeckPathField`); I left those, since they are other owners' surfaces.
+
+Checked: typecheck, lint (7 warnings in these files before and after), `palettes:check`,
+`regions:check`, `contrast:check`, `census:coverage:check`. **Not looked at in a browser.** The
+colour census measures Classic and has no flashcards screen, so no baseline change is expected; CI
+judges that. In Classic the surfaces now take Classic's own values, so they may differ slightly from
+the old slate.
+
+```markdown
+- [ ] **Smoke (flashcards theme, no issue):** in Settings → Appearance switch to Thinketh, then Tree Rings and Classic → open the Flashcards sidebar, a deck's settings (gear), Play all, and a flashcard embedded in a note → every background matches the surrounding theme and none stays blue-slate, in light and dark
+```
+
+### Scribe — an unused session is reused, not stacked  *(no issue; owner request, 2026-12-31)*
+
+Opening Scribe a day after leaving an empty "Untitled session" created a second one beside it.
+On open the sheet judges the active (or newest) session idle after 8 hours, measured from
+`lastMessageAt ?? updatedAt`; an empty session has no `lastMessageAt`, so it is measured from when
+it was created, and an unused session more than 8 hours old is "idle" and replaced — on every such
+open. The client cannot see that a session is blank, because the wire fills a null `lastMessageAt`
+from `updatedAt` (`toSummary`).
+
+The fix is at the one place every caller passes through. `createConversation` now answers a *bare*
+Scribe create — no seed, title, parent, target folder or attachments — with the caller's newest
+**blank** Scribe session when there is one: live, no message ever written, no title, not a
+delegated child, not a Live Demo's chat (`lib/features/conversations/blank-session.ts`, one indexed
+query). That covers the idle reopen, the rail's "New session" button, and a second tab or device,
+and keeps the invariant that a person has at most one blank session. The sheet only had to stop
+printing "New session · N h idle" when the id it gets back is the one it was leaving.
+
+**Why not "create nothing until the first message".** It is the cleaner model, but the chat needs a
+conversation id to load history, stream, attach and persist (the client owns persisting fresh
+turns), so it means teaching `ChatPanel` and the engine to compose without one and create on send.
+This gets the same visible result for one query and no change to the streaming path. It can still be
+done later; nothing here makes it harder.
+
+What stays. The duplicates that already exist stay until used or deleted; the next create returns
+the **newest** blank one, so delete the older "Untitled session" from the rail (trash icon). Two
+simultaneous first-ever opens could each insert a blank (no lock, on purpose); the next create
+converges them. **Not exercised against a live database** — the query's fields all typecheck and
+are the ones the list query already uses, and the logic and wiring are pinned in
+`pnpm scribe:check` (the rules for "bare" and "blank", that `createConversation` reuses before it
+inserts, and the sheet's boundary line), each new assertion mutation-tested (seven mutations, all
+killed). `pnpm demos:gateway:check` passes: it reads call sites, which is why `service.ts` spreads
+`OWNER_CONVERSATION` at the call as well as inside the helper.
+
+```markdown
+- [ ] **Smoke (Scribe blank session, no issue):** with an empty "Untitled session" in Scribe's list, close Scribe and open it again after the 8-hour idle gap (or press "New session" while the current session is empty) → the sheet shows that one empty session and the list gains no second "Untitled session"; then send a message and press "New session" → a new session is created
 ```
 
 ## Needs your close
