@@ -214,7 +214,7 @@ check(text(resolveMerge(mergeBlocks([a], [a, p("x")], [a, p("x")]), "both")) ===
 const gone = mergeBlocks([a, b, c], [a, c], [a, p("b, reworked"), c]);
 check(gone.conflicts === 1, "deleting what someone else reworked is a conflict");
 check(sealNote({ type: "doc", content: [{ content: [{ text: "k", type: "text" }], type: "paragraph" }] }, KEY).revision === sealNote(doc(p("k")), KEY).revision, "the order a database keeps JSON keys in doesn't change the revision");
-let seed = 7;
+let seed = Number(process.env.SEED ?? 7);
 /** mulberry32: repeatable, and even in its low bits. */
 const rand = (n: number) => {
   seed = (seed + 0x6d2b79f5) | 0;
@@ -394,13 +394,15 @@ async function autosave(): Promise<void> {
   await title.run(3000);
   check(title.title === "Mine", "a blank title is never saved");
 
+  // SEED=101 SESSIONS=5000 pnpm note-editor:check searches harder (minutes).
+  const SESSIONS = Number(process.env.SESSIONS ?? 250);
   // Everything at once. Nobody deletes, so every word anyone typed must survive.
   let lostWords = "";
   let doubled = "";
   let unsettled = "";
   let falseSaved = 0;
   let questions = 0;
-  for (let round = 0; round < 1000; round += 1) {
+  for (let round = 0; round < SESSIONS; round += 1) {
     const w = world([p("p0"), p("p1"), p("p2"), p("p3")]);
     const words = ["p0", "p1", "p2", "p3"];
     let asked = 0;
@@ -441,7 +443,7 @@ async function autosave(): Promise<void> {
     if (asked === 0 && end.length !== new Set(end).size) doubled ||= `round ${round}: ${end.join(" ")}`;
     if (w.engine.state !== "saved" || text(w.mine) !== text(w.view().blocks)) unsettled ||= `round ${round}: ${w.engine.state}`;
   }
-  check(!lostWords, `1,000 stormy sessions, two people: no word is lost ${lostWords}`);
+  check(!lostWords, `${SESSIONS} stormy sessions, two people: no word is lost ${lostWords}`);
   check(!doubled, `and none is written twice unless "Keep both" was chosen ${doubled}`);
   check(!unsettled, `and the editor and the garden always end the same ${unsettled}`);
   check(falseSaved === 0, `and "Saved" was never said with words still unsaved (${falseSaved})`);

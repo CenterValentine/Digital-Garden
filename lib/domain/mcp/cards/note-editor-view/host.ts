@@ -52,6 +52,7 @@ export class Host {
   }
 
   async connect(): Promise<void> {
+    // eslint-disable-next-line no-console -- the only trace of a stuck host, in its own iframe
     const slow = setTimeout(() => console.warn("garden-note-editor: no reply to ui/initialize yet"), 3000);
     try {
       const reply = (await this.request("ui/initialize", {

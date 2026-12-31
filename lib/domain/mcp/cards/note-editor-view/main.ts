@@ -475,6 +475,7 @@ new ResizeObserver(() => {
 }).observe(document.body);
 
 host.connect().catch((error: Error) => {
+  // eslint-disable-next-line no-console -- the only trace of a refusal, in the host's own iframe
   console.error(`garden-note-editor: the host refused ui/initialize: ${error.message}`);
   message("This app can't show the editor here.");
 });
