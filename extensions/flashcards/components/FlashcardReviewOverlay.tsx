@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { toast } from "sonner";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowUpDown,
@@ -147,6 +148,16 @@ export function FlashcardReviewOverlay({
   const [shownSide, setShownSide] = useState<FlashcardShownSide>(() =>
     getInitialSide(mode)
   );
+  // The side the current card was first shown on: the question. In
+  // back→front review that is the back, so "flipped" alone can't say whether
+  // the answer is showing.
+  const [promptSide, setPromptSide] = useState<FlashcardShownSide>(shownSide);
+  // A rating chosen on the question side (#412). The card turns to its answer
+  // and waits there for Next.
+  const [frontRating, setFrontRating] = useState<{
+    cardId: string;
+    rating: FlashcardRating;
+  } | null>(null);
   const [sessionCards, setSessionCards] = useState<FlashcardDto[]>(cards ?? []);
   const [intent, setIntent] = useState<SlideIntent | null>(null);
   const [editing, setEditing] = useState(false);
@@ -157,8 +168,18 @@ export function FlashcardReviewOverlay({
   const [queueError, setQueueError] = useState<string | null>(null);
   const wasOpenRef = useRef(false);
   const viewedCardIdsRef = useRef<Set<string>>(new Set());
+  // True from the moment a rating is sent until the next card is on screen.
+  // A ref, not state: two keydowns (or a double-click) in the same tick both
+  // read the same stale render, so state cannot be the lock. Each unlocked
+  // submit writes its own FlashcardReviewAttempt and advances the FSRS
+  // schedule again, and nothing in the UI can undo either (#412).
+  const submittingRef = useRef(false);
   const reducedMotion = useReducedMotion();
   const current = sessionCards[index] ?? null;
+  const revealed = shownSide !== promptSide;
+  const ratedOnFront =
+    current && frontRating?.cardId === current.id ? frontRating.rating : null;
+  const isLast = index + 1 >= sessionCards.length;
 
   // Stable JSON serialization of the filter so React can compare it as
   // a dep without spurious re-fetches when callers pass a freshly-built
@@ -176,10 +197,13 @@ export function FlashcardReviewOverlay({
     if (wasOpenRef.current) return;
     wasOpenRef.current = true;
     viewedCardIdsRef.current.clear();
+    submittingRef.current = false;
+    setFrontRating(null);
     setIndex(0);
     setEffectiveMode(mode);
     const side = getInitialSide(mode);
     setShownSide(side);
+    setPromptSide(side);
     setFlipped(side === "back");
     setEditing(false);
     setStartedAt(Date.now());
@@ -235,7 +259,10 @@ export function FlashcardReviewOverlay({
 
   const resetSide = useCallback(() => {
     const side = getInitialSide(effectiveMode);
+    submittingRef.current = false;
+    setFrontRating(null);
     setShownSide(side);
+    setPromptSide(side);
     setFlipped(side === "back");
     setStartedAt(Date.now());
   }, [effectiveMode]);
@@ -249,7 +276,9 @@ export function FlashcardReviewOverlay({
         prev === "back_to_front" ? "front_to_back" : "back_to_front";
       const side: FlashcardShownSide =
         next === "back_to_front" ? "back" : "front";
+      setFrontRating(null);
       setShownSide(side);
+      setPromptSide(side);
       setFlipped(side === "back");
       setStartedAt(Date.now());
       return next;
@@ -301,11 +330,16 @@ export function FlashcardReviewOverlay({
   );
   const goNext = useCallback(() => {
     if (index + 1 >= sessionCards.length) {
+      // A rated last card ends the session; an unrated one restarts it.
+      if (ratedOnFront) {
+        onClose();
+        return;
+      }
       goToIndex(0, "previous");
       return;
     }
     goToIndex(index + 1, "next");
-  }, [goToIndex, index, sessionCards.length]);
+  }, [goToIndex, index, onClose, ratedOnFront, sessionCards.length]);
 
   const skipCard = useCallback(() => {
     if (index + 1 >= sessionCards.length) {
@@ -336,10 +370,10 @@ export function FlashcardReviewOverlay({
     }, reducedMotion ? 80 : 180);
   }, [current, index, reducedMotion, resetSide, sessionCards.length]);
 
-  const submitReview = useCallback(
-    async (rating: FlashcardRating) => {
-      if (!current) return;
-      setIntent(rating);
+  // POST one rating. False means nothing was saved, and the user was told.
+  const sendReview = useCallback(
+    async (rating: FlashcardRating, answerSide: FlashcardShownSide) => {
+      if (!current) return false;
       try {
         // Session 3 endpoint: POST /api/flashcards/review with cardId in
         // body + 4-button rating. Server runs FSRS scheduler, writes
@@ -352,7 +386,7 @@ export function FlashcardReviewOverlay({
             cardId: current.id,
             rating,
             reviewMode: effectiveMode,
-            shownSide,
+            shownSide: answerSide,
             responseTimeMs: Date.now() - startedAt,
           }),
         });
@@ -368,32 +402,66 @@ export function FlashcardReviewOverlay({
           setSessionCards((existing) =>
             existing.map((c) => (c.id === data.card.id ? data.card : c)),
           );
+          return true;
         }
-      } finally {
-        window.setTimeout(() => {
-          const nextIndex = index + 1;
-          if (nextIndex >= sessionCards.length) {
-            onClose();
-            return;
-          }
-          setIndex(nextIndex);
-          resetSide();
-          setIntent(null);
-        }, reducedMotion ? 80 : 180);
+      } catch {
+        // Falls through to the same message as a refused rating.
       }
+      toast.error("That rating wasn't saved", { description: "Rate the card again." });
+      return false;
+    },
+    [current, effectiveMode, onCardUpdated, startedAt],
+  );
+
+  const submitReview = useCallback(
+    async (rating: FlashcardRating) => {
+      if (!current || submittingRef.current || ratedOnFront) return;
+      submittingRef.current = true;
+
+      // Rated from the question: turn to the answer and stay until Next.
+      if (!revealed) {
+        const answerSide = promptSide === "front" ? "back" : "front";
+        setFrontRating({ cardId: current.id, rating });
+        setShownSide(answerSide);
+        setFlipped(answerSide === "back");
+        if (!(await sendReview(rating, answerSide))) {
+          submittingRef.current = false;
+          setFrontRating(null);
+        }
+        return;
+      }
+
+      // Rated from the answer: save, then move on.
+      setIntent(rating);
+      if (!(await sendReview(rating, shownSide))) {
+        submittingRef.current = false;
+        setIntent(null);
+        return;
+      }
+      window.setTimeout(() => {
+        const nextIndex = index + 1;
+        if (nextIndex >= sessionCards.length) {
+          onClose();
+          return;
+        }
+        setIndex(nextIndex);
+        resetSide();
+        setIntent(null);
+      }, reducedMotion ? 80 : 180);
     },
     [
       current,
       index,
-      effectiveMode,
       onClose,
-      onCardUpdated,
+      promptSide,
+      ratedOnFront,
       reducedMotion,
       resetSide,
+      revealed,
+      sendReview,
       sessionCards.length,
       shownSide,
-      startedAt,
-    ]
+    ],
   );
 
   // Compute the predicted next interval for each of the 4 rating
@@ -432,11 +500,9 @@ export function FlashcardReviewOverlay({
       }
       if (event.key === "ArrowRight") goNext();
       if (event.key === "ArrowLeft") goToIndex(index - 1, "previous");
-      // FSRS 4-button rating shortcuts (Anki-compatible). Only fire
-      // when the card is showing its answer side — rating before
-      // flipping is a usability hazard (you'd be guessing on the
-      // question alone).
-      if (flipped) {
+      // FSRS 4-button rating shortcuts (Anki-compatible), from either side.
+      // A held key is never a grade: it would rate the next card unread.
+      if (!event.repeat) {
         if (event.key === "1") void submitReview("again");
         if (event.key === "2") void submitReview("hard");
         if (event.key === "3") void submitReview("good");
@@ -449,7 +515,6 @@ export function FlashcardReviewOverlay({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [
     flipCard,
-    flipped,
     goNext,
     goToIndex,
     index,
@@ -623,7 +688,7 @@ export function FlashcardReviewOverlay({
                   tabIndex={editing ? undefined : 0}
                   aria-label={editing ? "Editing flashcard" : "Flip flashcard"}
                   className={`relative h-[min(60dvh,540px)] w-[calc(100vw-128px)] rounded-lg border border-gold-primary/30 bg-gray-50 dark:bg-[#202935] text-left shadow-2xl outline-none md:h-[min(40vh,440px)] md:w-[min(52vw,760px)] ${
-                    editing ? "cursor-default" : "cursor-pointer"
+                    editing || revealed ? "cursor-default" : "cursor-pointer"
                   }`}
                   style={{
                     transformStyle: "preserve-3d",
@@ -661,11 +726,14 @@ export function FlashcardReviewOverlay({
                   drag={reducedMotion || editing ? false : true}
                   dragElastic={0.12}
                   whileDrag={reducedMotion || editing ? undefined : { rotateX: 3 }}
-                  onClick={editing ? undefined : flipCard}
+                  // Clicking turns the question over; on the answer it does nothing.
+                  onClick={editing || revealed ? undefined : flipCard}
                   onKeyDown={(event) => {
                     if (editing) return;
                     if (event.key !== "Enter" && event.key !== " ") return;
                     event.preventDefault();
+                    // The window listener flips too; without this they cancel out.
+                    event.stopPropagation();
                     flipCard();
                   }}
                 >
@@ -702,13 +770,11 @@ export function FlashcardReviewOverlay({
             </div>
             <SideNavButton
               label={
-                index + 1 >= sessionCards.length
-                  ? "Restart deck"
-                  : "Next card"
+                !isLast ? "Next card" : ratedOnFront ? "Finish review" : "Restart deck"
               }
               onClick={goNext}
             >
-              {index + 1 >= sessionCards.length ? (
+              {isLast && !ratedOnFront ? (
                 <RotateCcw className="h-5 w-5" />
               ) : (
                 <ChevronRight className="h-5 w-5" />
@@ -719,9 +785,8 @@ export function FlashcardReviewOverlay({
 
         {/* FSRS 4-button rating row. Predicted next-interval label
             sits under each button (Anki convention) so the user has
-            calibration on how aggressive each rating is. Buttons are
-            disabled until the user flips to the answer side — rating
-            blind before seeing the back is a usability hazard. */}
+            calibration on how aggressive each rating is. Rating from the
+            question saves it and reveals the answer (#412). */}
         <div className="shrink-0 border-t border-black/10 dark:border-white/10 bg-white/95 dark:bg-[#1a2530]/95 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 md:px-4 md:pt-4">
           {/* Secondary action strip: skip + recycle. These don't update
               the FSRS schedule — they're session-flow helpers. Kept
@@ -765,18 +830,26 @@ export function FlashcardReviewOverlay({
                   label={btn.label}
                   shortcut={btn.shortcut}
                   intervalLabel={intervalLabel}
-                  disabled={!flipped}
+                  disabled={intent !== null || ratedOnFront !== null}
+                  selected={ratedOnFront === btn.rating}
                   className={btn.className}
                   onClick={() => void submitReview(btn.rating)}
                 />
               );
             })}
           </div>
-          {!flipped && (
-            <p className="mt-2 text-center text-xs text-gray-500 dark:text-gray-500">
-              Flip the card (space) to see the answer before rating.
+          {ratedOnFront ? (
+            <p
+              className="mt-2 text-center text-xs text-gray-600 dark:text-gray-400"
+              role="status"
+            >
+              Rating saved. Press → when you are ready{isLast ? " to finish" : ""}.
             </p>
-          )}
+          ) : !revealed ? (
+            <p className="mt-2 text-center text-xs text-gray-500 dark:text-gray-500">
+              Rate now to see the answer, or flip it first (space).
+            </p>
+          ) : null}
         </div>
       </div>
     </div>,
@@ -819,6 +892,7 @@ function RatingButton({
   onClick,
   className,
   disabled = false,
+  selected = false,
 }: {
   label: string;
   shortcut: string;
@@ -826,14 +900,18 @@ function RatingButton({
   onClick: () => void;
   className: string;
   disabled?: boolean;
+  selected?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
+      aria-pressed={selected}
       aria-label={`${label} — predicted next interval ${intervalLabel}`}
-      className={`flex min-h-14 flex-col items-center justify-center rounded-md border px-2 py-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${className}`}
+      className={`flex min-h-14 flex-col items-center justify-center rounded-md border px-2 py-1.5 transition-colors disabled:cursor-not-allowed ${
+        selected ? "ring-2 ring-current" : "disabled:opacity-40"
+      } ${className}`}
     >
       <span className="flex items-baseline gap-1.5">
         <span className="text-sm font-semibold">{label}</span>

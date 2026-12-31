@@ -308,8 +308,8 @@ export function FlashcardsPanel() {
     [launchReview],
   );
 
-  // A deck link (#410): select that deck once the tree is in. Only selects —
-  // reviewing stays a press of Play.
+  // A deck link (#410): once the tree is in, select that deck and start its
+  // review — the link is the request to review, so no second press.
   const linkedDeckId = useDeckLinkStore((state) => state.pendingDeckId);
   useEffect(() => {
     if (!linkedDeckId || !treeLoaded) return;
@@ -326,10 +326,7 @@ export function FlashcardsPanel() {
       setSourceFilter(null);
       setSelectedDeckId(deck.id);
       setRevealDeckId(deck.id);
-      toast(`Opened “${deck.name}”`, {
-        duration: 10_000,
-        action: { label: "Review", onClick: () => playDeck(deck) },
-      });
+      playDeck(deck);
     };
     // After this pass, so the selection isn't set from inside the effect body.
     const timer = window.setTimeout(consume, 0);
