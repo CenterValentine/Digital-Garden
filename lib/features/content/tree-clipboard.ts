@@ -25,7 +25,8 @@
  */
 
 import { toast } from "sonner";
-import { moveNodesToFolder } from "@/lib/features/content/move";
+import { moveNodesAfter, moveNodesToFolder } from "@/lib/features/content/move";
+import { toastMovedWithUndo } from "@/lib/features/content/move-toast";
 
 export interface TreeClipboardItem {
   id: string;
@@ -149,46 +150,22 @@ export async function pasteTreeClipboard(target: TreePasteTarget): Promise<void>
   entry = null;
   if (ids.length === 0) return;
 
-  let movedCount = 0;
-  let failedCount = 0;
-  if (target.isFolder) {
-    const { moved, failed } = await moveNodesToFolder(ids, target.id);
-    movedCount = moved.length;
-    failedCount = failed.length;
-  } else {
-    // Sibling insert AFTER the clicked item, preserving the pasted order:
-    // each item goes after the one before it. Anchors, not numbers — this
-    // used to send the clicked row's displayOrder + 1 as the move route's
-    // INDEX, which is only the same thing when a folder is numbered 0, 1, 2…
-    // with no gaps (deletes leave them), ties (uploads and imports store 0)
-    // or negatives (create-at-top). Otherwise the paste landed somewhere else.
-    let afterId = target.id;
-    for (let i = 0; i < ids.length; i++) {
-      try {
-        const res = await fetch("/api/content/content/move", {
-          method: "POST",
-          credentials: "include",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contentId: ids[i],
-            targetParentId: target.parentId,
-            afterId,
-          }),
-        });
-        const body = await res.json().catch(() => null);
-        if (res.ok && body?.success) {
-          movedCount++;
-          afterId = ids[i];
-        } else failedCount++;
-      } catch {
-        failedCount++;
-      }
-    }
-  }
+  // Folder → the top of its children. Item → a sibling insert AFTER the
+  // clicked item. Either way each item goes after the one before it, which
+  // keeps the pasted order. Anchors, not numbers — this used to send the
+  // clicked row's displayOrder + 1 as the move route's INDEX, which is only
+  // the same thing when a folder is numbered 0, 1, 2… with no gaps (deletes
+  // leave them), ties (uploads and imports store 0) or negatives
+  // (create-at-top). Otherwise the paste landed somewhere else.
+  const { moved, failed, undo } = target.isFolder
+    ? await moveNodesToFolder(ids, target.id)
+    : await moveNodesAfter(ids, target.parentId, target.id);
+  const movedCount = moved.length;
+  const failedCount = failed.length;
 
   if (movedCount > 0) {
     window.dispatchEvent(new CustomEvent("dg:tree-refresh"));
-    toast.success(`Moved ${movedCount > 1 ? `${movedCount} items` : "item"}`);
+    toastMovedWithUndo(`Moved ${movedCount > 1 ? `${movedCount} items` : "item"}`, undo);
   }
   if (failedCount > 0) {
     toast.error(`${failedCount} item${failedCount > 1 ? "s" : ""} could not be moved`);

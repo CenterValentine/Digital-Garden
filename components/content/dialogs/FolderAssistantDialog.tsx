@@ -26,6 +26,7 @@ import {
 import { Button } from "@/components/ui/glass/button";
 import { Sparkles, FolderInput, FolderPlus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { TOAST_DURATION_MS } from "@/lib/core/toast-durations";
 import { useFolderAssistantStore } from "@/state/folder-assistant-store";
 import { useFolderMoveStore } from "@/state/folder-move-store";
 import type {
@@ -101,7 +102,8 @@ function Body({
     }
     onClose();
     toast.success(`Moved ${result.movedLabel} to "${result.targetPath}"`, {
-      duration: 8000,
+      // The same window as every targeted move's Undo (#189).
+      duration: TOAST_DURATION_MS.undo,
       action: {
         label: "Undo & try again",
         onClick: () => void undoAndRetry(result.undo, usedPrompt),
