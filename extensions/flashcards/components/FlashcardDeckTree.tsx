@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Link2,
   ChevronDown,
   ChevronRight,
   Loader2,
@@ -15,6 +16,7 @@ import { toast } from "sonner";
 import type { FlashcardDeckRecordDto } from "@/lib/domain/flashcards";
 import { useDataFlashcardsLinksStore } from "@/state/data-flashcards-links-store";
 import { FLASHCARD_CHANGED_EVENT } from "../events";
+import { deckLinkUrl } from "../deck-link";
 
 // ─── Tree model ──────────────────────────────────────────────────
 
@@ -112,6 +114,8 @@ interface FlashcardDeckTreeProps {
   onRename: (deck: FlashcardDeckRecordDto) => void;
   onDelete: (deck: FlashcardDeckRecordDto) => void;
   onQuickAdd?: (deckPath: string) => void;
+  /** A deck to open the tree down to and scroll into view (deck links). */
+  revealDeckId?: string | null;
   /**
    * Render prop called for the selected deck's node, giving the panel
    * control over what inline content appears beneath it. Receives the
@@ -134,6 +138,7 @@ export function FlashcardDeckTree({
   onRename,
   onDelete,
   onQuickAdd,
+  revealDeckId,
   renderInlineCards,
 }: FlashcardDeckTreeProps) {
   const tree = useMemo(() => buildDeckTree(decks), [decks]);
@@ -183,6 +188,23 @@ export function FlashcardDeckTree({
     },
     [],
   );
+
+  // Open every ancestor of a linked deck, then bring its row into view.
+  useEffect(() => {
+    if (!revealDeckId) return;
+    const parentOf = new Map(decks.map((d) => [d.id, d.parentDeckId]));
+    const open: string[] = [];
+    for (let id: string | null | undefined = revealDeckId; id && !open.includes(id); id = parentOf.get(id)) {
+      open.push(id);
+    }
+    const timer = window.setTimeout(() => {
+      setExpanded((current) => new Set([...current, ...open]));
+      window.requestAnimationFrame(() =>
+        document.querySelector(`[data-deck-id="${revealDeckId}"]`)?.scrollIntoView({ block: "nearest" }),
+      );
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [revealDeckId, decks]);
 
   // Load the database→deck link cache so linked rows show their sync
   // button without depending on another surface having fetched it first.
@@ -259,6 +281,20 @@ export function FlashcardDeckTree({
           >
             <Plus className="h-4 w-4 text-gold-primary" />
             Add card here
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              void navigator.clipboard
+                .writeText(deckLinkUrl(window.location.origin, cm.deck.id))
+                .then(() => toast.success("Deck link copied"))
+                .catch(() => toast.error("Couldn't copy the link"));
+              setContextMenu(null);
+            }}
+            className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-gray-700 dark:text-gray-200 hover:bg-black/[0.05] dark:hover:bg-white/[0.06]"
+          >
+            <Link2 className="h-4 w-4 text-gold-primary" />
+            Copy deck link
           </button>
           <div className="my-1 border-t border-black/10 dark:border-white/10" />
           <button
@@ -400,6 +436,7 @@ function DeckTreeRow({
         role="treeitem"
         aria-expanded={hasChildren ? isOpen : undefined}
         aria-selected={isSelected}
+        data-deck-id={deck.id}
         className={`group flex items-center gap-1 rounded-md pr-1 transition-colors ${
           isSelected
             ? "bg-gold-primary/10 text-gold-primary"
