@@ -339,6 +339,8 @@ AI SDK v6 integration with BYOK (Bring Your Own Key) support.
 - `maxTokens` → `maxOutputTokens` in V3 call options
 - `ChatStatus`: `'ready' | 'submitted' | 'streaming' | 'error'`
 
+**Every new tool ships in Scribe too (owner rule, 2026-12-30).** An MCP tool reaches Scribe through `lib/domain/ai/scribe/mcp-bridge.ts` with no extra code; label it in `scribe/tool-risk.ts`. `SCRIBE_LEFT_OUT` is only for a job Scribe already has its own tool for, or a tool that means nothing outside an outside app — `pnpm scribe:guard:check` pins the list.
+
 **AI tools ≠ Tool Surfaces** — separate directories (`lib/domain/ai/tools/` vs `lib/domain/tools/`), separate registries.
 
 ## API Routes

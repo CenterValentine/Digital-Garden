@@ -27,6 +27,8 @@ export const MCP_CAP_LABELS: Record<McpCapability, McpPermission> = {
   "garden:organize": { label: "Organize", group: "Write", hint: "Move, reorder and rename items when you ask. You're told of every change and can undo it." },
   "garden:trash": { label: "Trash & restore", group: "Write", hint: "Trash items after you confirm, and restore them. The trash keeps them for 30 days.", caution: "move items to the trash" },
   "garden:organize-flashcards": { label: "Organize flashcards", group: "Write", hint: "Move cards and decks when you ask. Schedules and review history stay. Needs Read flashcards too." },
+  "garden:write-flashcards": { label: "Write flashcards", group: "Write", hint: "Add cards to a deck and edit their text when you ask. Sides with images or audio aren't overwritten. Needs Read flashcards too." },
+  "garden:delete-flashcards": { label: "Delete flashcards", group: "Write", hint: "Delete one card at a time when you ask. It can be restored. Needs Read flashcards too.", caution: "delete flashcards" },
   "garden:write-workspaces": { label: "Edit workspace descriptions", group: "Write", hint: "Rewrite what a workspace says it is for, when you ask. You can restore the old text. Workspaces hidden from AI stay hidden." },
   "garden:write-rows": { label: "Write rows", group: "Databases", hint: "Add rows and update them. An update never overwrites a newer change." },
   "garden:write-schema": { label: "Change columns", group: "Databases", hint: "Add, describe and reorder columns and add select options, when you ask. Only in databases you own." },

@@ -10,6 +10,7 @@ import {
   tallyReviews,
   type AttemptGroup,
 } from "@/lib/domain/flashcards/review-stats-pure";
+import { textReplaceRefusal } from "@/lib/domain/flashcards/card-edit-pure";
 import { planOrganize, type CardRow, type DeckRow } from "@/lib/domain/flashcards/organize-pure";
 
 let failures = 0;
@@ -117,6 +118,15 @@ check(undo.moves.length === 1 && undo.moves[0].id === "3" && undo.skipped[0] ===
 check(cardMove.fingerprint === plan({ cardIds: ["3", "2", "1"], to: "fr" }).fingerprint, "the fingerprint ignores order");
 const moved = planOrganize({ cardIds: ["1", "2", "3"], to: "fr" }, decks, [{ id: "1", deckId: "es" }, cards[1], cards[2]]);
 check(moved.fingerprint !== cardMove.fingerprint, "and changes when a card has moved since the plan");
+
+// ── what plain text may overwrite ─────────────────────────────────────
+const side = (...content: unknown[]) => ({ type: "doc", content });
+const para = (...content: unknown[]) => ({ type: "paragraph", content });
+const word = (text: string, marks?: Array<{ type: string }>) => ({ type: "text", text, ...(marks ? { marks } : {}) });
+check(textReplaceRefusal(side(para(word("hola"), { type: "hardBreak" }, word("!", [{ type: "bold" }])))) === null, "a text side can be replaced");
+check(textReplaceRefusal(side(para(word("x")), { type: "image", attrs: { src: "a.png" } })) !== null, "an image side can't");
+check(textReplaceRefusal(side({ type: "bulletList", content: [] })) !== null, "nor a list");
+check(/private/.test(textReplaceRefusal(side(para(word("a"), word("secret", [{ type: "privateText" }])))) ?? ""), "nor one with a private passage");
 
 console.log(failures ? `flashcards:tools:check — ${failures} of ${total} failed` : `flashcards:tools:check passed (${total} checks)`);
 process.exit(failures ? 1 : 0);

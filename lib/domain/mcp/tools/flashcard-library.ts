@@ -66,6 +66,21 @@ export async function flashcardDecksForAi(scope: McpScope, args: z.infer<typeof 
   try {
     if (!scope.wholeGarden) return refuse(FOLDER_LIMITED);
     const ownerId = scope.userId;
+    if (args.cardId) {
+      const card = await prisma.flashcard.findFirst({
+        where: { id: args.cardId, ownerId, deletedAt: null },
+        select: { id: true, deckId: true, frontContent: true, backContent: true, frontLabel: true, backLabel: true },
+      });
+      if (!card) return refuse(`There is no card ${args.cardId}.`);
+      const front = cardExcerpt(card.frontContent, 8000);
+      const back = cardExcerpt(card.backContent, 8000);
+      return ok(`Card ${card.id} in deck ${card.deckId}\n${card.frontLabel}: ${front}\n${card.backLabel}: ${back}`, {
+        cardId: card.id,
+        deckId: card.deckId,
+        front,
+        back,
+      });
+    }
     const offset = Math.max(0, Math.trunc(args.offset ?? 0));
     const limit = Math.min(200, Math.max(1, Math.trunc(args.limit ?? 50)));
     const decks = await prisma.flashcardDeck.findMany({
