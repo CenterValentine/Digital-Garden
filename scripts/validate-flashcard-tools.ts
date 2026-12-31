@@ -104,6 +104,7 @@ check(Boolean(plan({ deckIds: ["verbs"], to: "fr" }).refusal), "a same-named dec
 const deletedName = planOrganize({ deckIds: ["old2"], to: "fr" }, [...decks, deck("old2", "old")], cards);
 check(Boolean(deletedName.refusal), "a deleted deck still holds its name", deletedName);
 
+check(Boolean(plan({ deckIds: ["verbs", "frverbs"], to: "root" }).refusal), "two same-named decks can't land in one place together");
 const created = plan({ cardIds: ["1"], to: "fr", newDeckName: "Past Tense" });
 check(!created.refusal && created.createDeck?.path === "french/past-tense" && created.moves[0].toPath === "french/past-tense", "a new deck is created only when named", created);
 check(Boolean(plan({ cardIds: ["1"], to: "fr", newDeckName: "Verbs" }).refusal), "a new deck never reuses an existing one");
