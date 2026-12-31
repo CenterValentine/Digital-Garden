@@ -13,6 +13,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDown, RefreshCw, Sparkles } from "lucide-react";
+import { toast } from "sonner";
+import { TOAST_DURATION_MS } from "@/lib/core/toast-durations";
+import {
+  describeContextRun,
+  type ContextRunReport,
+} from "@/lib/domain/ai-context/run-report";
 import { useContentStore } from "@/state/content-store";
 import {
   AiContextUnconfiguredBanner,
@@ -231,25 +237,62 @@ export function ContextAiPanel() {
   const handleGenerate = () => {
     if (!selectedContentId || busy) return;
     const nodeId = selectedContentId;
+    const itemTitle = selectedContentTitle ?? "this content";
+    const toastId = `context-generate-${nodeId}`;
+    // The reply can land after the user has moved to another item. It must
+    // not replace that item's result, or the panel reads "Loading…" for good.
+    const showUnlessMovedOn = (next: NonNullable<typeof result>) =>
+      setResult((prev) => (prev && prev.forNodeId !== nodeId ? prev : next));
+    let modelLine = "";
+
     setBusy("generate");
+    toast.loading(`Generating context: ${itemTitle}`, { id: toastId });
     fetch(`/api/studio/metadata/${nodeId}/generate`, { method: "POST" })
       .then(async (res) => {
-        const body = await res.json();
-        if (!res.ok || !body.success) {
-          throw new Error(body.error ?? "Generation failed");
+        // A gateway timeout answers with HTML; never show the parse error.
+        const body = (await res.json().catch(() => null)) as {
+          success?: boolean;
+          error?: string;
+          data?: MetadataViewDto;
+          run?: ContextRunReport;
+          model?: { modelId: string; connectionLabel: string };
+        } | null;
+        if (!res.ok || !body?.success || !body.data || !body.run) {
+          if (body?.model) {
+            modelLine = `\n${body.model.modelId} · ${body.model.connectionLabel}`;
+          }
+          throw new Error(
+            body?.error ??
+              `The server returned no result (HTTP ${res.status}). The model may have taken too long, so try again.`
+          );
         }
-        setResult({ forNodeId: nodeId, data: body.data, error: null });
+        showUnlessMovedOn({ forNodeId: nodeId, data: body.data, error: null });
+        const report = describeContextRun(body.run, itemTitle);
+        toast.success(report.title, {
+          id: toastId,
+          description: report.description,
+          duration: TOAST_DURATION_MS.report,
+          classNames: { description: "whitespace-pre-line" },
+        });
       })
       .catch((err: unknown) => {
-        setResult({
-          forNodeId: nodeId,
-          data: view,
-          error: err instanceof Error ? err.message : "Generation failed",
+        // fetch rejects with a TypeError when the request never got through.
+        const message =
+          err instanceof TypeError
+            ? "Couldn't reach the server. Check your connection and try again."
+            : err instanceof Error
+              ? err.message
+              : "Generation failed";
+        showUnlessMovedOn({ forNodeId: nodeId, data: view, error: message });
+        toast.error(`Couldn't generate context: ${itemTitle}`, {
+          id: toastId,
+          description: `${message}${modelLine}`,
+          duration: TOAST_DURATION_MS.report,
+          classNames: { description: "whitespace-pre-line" },
         });
       })
       .finally(() => setBusy(null));
   };
-
 
   if (!selectedContentId) {
     return (

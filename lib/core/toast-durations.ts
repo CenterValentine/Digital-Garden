@@ -11,4 +11,6 @@ export const TOAST_DURATION_MS = {
    * enough to notice a wrong target and reach the button (#189).
    */
   undo: 5000,
+  /** A result to read: a few lines of what just ran and what it cost (#224). */
+  report: 8000,
 } as const;
