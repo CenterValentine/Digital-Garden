@@ -35,6 +35,10 @@ export const TOOL_GRANTS: Readonly<Record<string, readonly McpCapability[]>> = {
   garden_rename_items: ["garden:organize"],
   garden_trash_items: ["garden:trash"],
   garden_restore_items: ["garden:trash"],
+  garden_review_stats: ["garden:read-flashcards"],
+  garden_flashcard_decks: ["garden:read-flashcards"],
+  // Nothing can be chosen to move without reading the decks first.
+  garden_organize_flashcards: ["garden:read-flashcards", "garden:organize-flashcards"],
   garden_chats_search: ["garden:read-chats"],
   garden_chat_read: ["garden:read-chats"],
   garden_report_issue: ["garden:report-issues"],
@@ -56,6 +60,8 @@ export const TOOL_GRANTS: Readonly<Record<string, readonly McpCapability[]>> = {
   garden_theme_image: ["garden:themes"],
   garden_theme_preview: ["garden:themes"],
   garden_theme_publish: ["garden:themes"],
+  garden_review_flashcards: ["garden:review-flashcards"],
+  garden_grade_flashcard: ["garden:review-flashcards"],
 };
 
 /** The tools every token has: they need no grant beyond Read. */

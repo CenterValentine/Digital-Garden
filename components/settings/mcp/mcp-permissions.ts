@@ -21,10 +21,12 @@ export interface McpPermission {
 export const MCP_CAP_LABELS: Record<McpCapability, McpPermission> = {
   "garden:read": { label: "Read", group: "Look", hint: "Search and read notes, files, databases and Flows. Always on." },
   "garden:read-chats": { label: "Read chats", group: "Look", hint: "Find and read past assistant chats about content it can reach." },
+  "garden:read-flashcards": { label: "Read flashcards", group: "Look", hint: "See your decks, card fronts and review counts. Not for connections limited to folders." },
   "garden:sync": { label: "Sync to Finder", group: "Look", hint: "For the Digital Garden Mac app: list and download your garden in Finder. Read-only." },
   "garden:write-files": { label: "Write files", group: "Write", hint: "Create and edit notes, code, uploads, folders, blocks and AI context." },
   "garden:organize": { label: "Organize", group: "Write", hint: "Move, reorder and rename items when you ask. You're told of every change and can undo it." },
   "garden:trash": { label: "Trash & restore", group: "Write", hint: "Trash items after you confirm, and restore them. The trash keeps them for 30 days.", caution: "move items to the trash" },
+  "garden:organize-flashcards": { label: "Organize flashcards", group: "Write", hint: "Move cards and decks when you ask. Schedules and review history stay. Needs Read flashcards too." },
   "garden:write-workspaces": { label: "Edit workspace descriptions", group: "Write", hint: "Rewrite what a workspace says it is for, when you ask. You can restore the old text. Workspaces hidden from AI stay hidden." },
   "garden:write-rows": { label: "Write rows", group: "Databases", hint: "Add rows and update them. An update never overwrites a newer change." },
   "garden:write-schema": { label: "Change columns", group: "Databases", hint: "Add, describe and reorder columns and add select options, when you ask. Only in databases you own." },
@@ -34,6 +36,7 @@ export const MCP_CAP_LABELS: Record<McpCapability, McpPermission> = {
   "garden:demos-run": { label: "Run demo commands", group: "Build", hint: "Run installs and builds in a paid cloud workspace, capped at $5 a month. Needs Live Demos too.", caution: "spend up to $5 a month" },
   "garden:workflows": { label: "n8n Flows", group: "Build", hint: "Create and change Flows with your own n8n account. Changes to an active Flow are live at once.", caution: "change live n8n Flows" },
   "garden:themes": { label: "Site themes", group: "Build", hint: "Design your published sites. It previews a draft before publishing, and you can undo.", caution: "change your public site's design" },
+  "garden:review-flashcards": { label: "Review flashcards", group: "Write", hint: "Quiz you on due cards in chat and record the ratings you give. A folder-limited app gets only cards made from notes it can read." },
   "garden:report-issues": { label: "File issues", group: "Feedback", hint: "Report bugs and requests to the project's public GitHub repository.", caution: "post public issues" },
 };
 

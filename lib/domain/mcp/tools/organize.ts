@@ -35,7 +35,7 @@ async function reachOf(scope: McpScope): Promise<OrganizeReach> {
 const toResult = (r: OrganizeResult): McpToolResult => (r.refused ? refuse(r.text, r.data) : ok(r.text, r.data));
 
 /** The user hears about every change, wherever the assistant runs. Never fails the call. */
-async function notify(scope: McpScope, principal: McpPrincipal, title: string, request: string, result: OrganizeResult): Promise<void> {
+export async function notify(scope: McpScope, principal: McpPrincipal, title: string, request: string, result: Pick<OrganizeResult, "changed" | "text">): Promise<void> {
   if (result.changed === 0) return;
   try {
     await publishEvent(prisma, {

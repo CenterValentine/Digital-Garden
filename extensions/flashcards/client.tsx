@@ -1,4 +1,5 @@
 import type { ExtensionRuntime } from "@/lib/extensions/types";
+import { FlashcardDeckLinkOpener } from "./components/FlashcardDeckLinkOpener";
 import { FlashcardQuickAddDialog } from "./components/FlashcardQuickAddDialog";
 import { FlashcardSelectionCommit } from "./components/FlashcardSelectionCommit";
 import { FlashcardSelectionLauncher } from "./components/FlashcardSelectionLauncher";
@@ -17,6 +18,7 @@ export const flashcardsExtensionRuntime: ExtensionRuntime = {
     FlashcardSelectionStarter,
     FlashcardSelectionCommit,
     FlashcardSelectionLauncher,
+    FlashcardDeckLinkOpener,
   ],
   settingsDialog: FlashcardsSettingsDialog,
 };

@@ -7,16 +7,10 @@ import {
   slugifyDeckName,
   toFlashcardDeckRecordDto,
 } from "@/lib/domain/flashcards";
+import { composeDeckPath } from "@/lib/domain/flashcards/organize-pure";
+import { rebaseDeckPaths } from "@/lib/domain/flashcards/organize-service";
 
 type Params = Promise<{ id: string }>;
-
-// Compose a materialized path from a deck name + its parent's path.
-// Empty parentPath → root deck (path equals slug). Used by both GET
-// (read-only check) and PATCH (path rebuild on rename/reparent).
-function composePath(parentPath: string | null, slug: string): string {
-  if (!parentPath) return slug;
-  return `${parentPath}/${slug.split("/").at(-1) ?? slug}`;
-}
 
 // GET /api/flashcards/decks/[id]
 //
@@ -173,29 +167,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Params }
 
     const result = await prisma.$transaction(async (tx) => {
       if (pathRebuildNeeded) {
-        const newPath = composePath(newParentPath ?? null, newSlug);
-        // Rebuild path on this deck.
+        const newPath = composeDeckPath(newParentPath ?? null, newSlug);
+        // Rebuild path on this deck, then on every deck inside it.
         data.path = newPath;
-        // Rebuild paths of every descendant — replace the path prefix.
-        // Done by reading descendant rows and updating one-by-one;
-        // groupBy/raw could be faster but per-row update is simpler and
-        // the descendant set is small in practice.
-        const oldPrefix = `${existing.path}/`;
-        const descendants = await tx.flashcardDeck.findMany({
-          where: {
-            ownerId: session.user.id,
-            path: { startsWith: oldPrefix },
-            deletedAt: null,
-          },
-          select: { id: true, path: true },
-        });
-        for (const desc of descendants) {
-          const tail = desc.path.slice(existing.path.length); // includes leading "/"
-          await tx.flashcardDeck.update({
-            where: { id: desc.id },
-            data: { path: `${newPath}${tail}` },
-          });
-        }
+        await rebaseDeckPaths(tx, session.user.id, existing.path, newPath);
       }
       return tx.flashcardDeck.update({
         where: { id },
