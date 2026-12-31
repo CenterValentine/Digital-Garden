@@ -69,10 +69,10 @@ function asToken(capabilities: readonly string[]): typeof fetch {
  * Over one? First cut words that repeat the schema or another tool, or move detail
  * into the tool's result. Raise a ceiling only for a tool that earns its place.
  */
-// 64_000 → 67_000 (#413 + #414, 2026-12-30): three flashcard tools. Only a
-// token granted the flashcard permissions is shown them; the read-only
-// listing below is unchanged.
-const LISTING_MAX_CHARS = 67_000;
+// 64_000 → 69_000 (2026-12-30): three flashcard library tools (#413, #414) and
+// the two review tools. Each is listed only to a token granted a flashcard
+// permission; the read-only listing below is unchanged.
+const LISTING_MAX_CHARS = 69_000;
 const READ_ONLY_LISTING_MAX_CHARS = 20_000;
 const TOOL_MAX_CHARS = 5_500;
 const INSTRUCTIONS_MAX_CHARS = 6_500;

@@ -116,6 +116,9 @@ const SEAMS: Array<[string, RegExp]> = [
   // reads through the garden's MCP server renders through this one function.
   // Registered before the server exists, so the gate knows the seam first.
   ["lib/domain/mcp/read.ts", /stripPrivateContent\(/],
+  // The flashcard chat-review seam: every card side an assistant or the review
+  // card is given goes through cardSideText.
+  ["lib/domain/flashcards/chat-review.ts", /stripPrivateContent\(/],
   // The Finder seam (FILE-PROVIDER-SYNC-API.md D7): a note downloaded into Finder as a
   // .dgnote renders through this one function, like the MCP reader.
   ["lib/domain/sync/render.ts", /stripPrivateContent\(/],

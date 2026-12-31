@@ -60,6 +60,8 @@ export const TOOL_GRANTS: Readonly<Record<string, readonly McpCapability[]>> = {
   garden_theme_image: ["garden:themes"],
   garden_theme_preview: ["garden:themes"],
   garden_theme_publish: ["garden:themes"],
+  garden_review_flashcards: ["garden:review-flashcards"],
+  garden_grade_flashcard: ["garden:review-flashcards"],
 };
 
 /** The tools every token has: they need no grant beyond Read. */

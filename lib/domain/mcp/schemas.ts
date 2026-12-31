@@ -757,3 +757,19 @@ export const themePublishInput = z.object({
   themeId: themeIdField,
   revision: themeRevisionField,
 });
+
+// ── Flashcard review ────────────────────────────────────────────────────────
+
+export const flashcardReviewInput = z.object({
+  deck: z.string().max(500).optional().describe("Deck name, path or id. Default: every deck."),
+  limit: z.number().int().min(1).max(20).optional().describe("Cards in the session. Default 20."),
+  reveal: z.string().optional().describe("A cardId: return that card's answer instead."),
+});
+
+export const flashcardGradeInput = z.object({
+  cardId: z.string().describe("From garden_review_flashcards."),
+  stamp: z.string().describe("That card's stamp, unchanged."),
+  rating: z.enum(["again", "hard", "good", "easy"]).describe("The rating the user chose."),
+  userSaid: z.string().max(200).describe("Their rating reply, word for word."),
+  responseTimeMs: z.number().int().min(0).optional().describe("Time taken to answer."),
+});

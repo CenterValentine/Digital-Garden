@@ -117,6 +117,8 @@ export const SCRIBE_LEFT_OUT: Readonly<Record<string, string>> = {
   search: "alias of garden_search for one connector",
   fetch: "alias of garden_read for one connector",
   garden_open: "opens a card inside an outside app",
+  garden_review_flashcards: "review in chat is for outside apps; the app has its Flashcards panel",
+  garden_grade_flashcard: "goes with garden_review_flashcards",
 };
 
 /**

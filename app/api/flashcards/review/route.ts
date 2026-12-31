@@ -1,12 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/database/client";
 import { requireAuth } from "@/lib/infrastructure/auth/middleware";
-import {
-  FLASHCARD_SELECT,
-  getEffectiveParameters,
-  scheduleReview,
-  toFlashcardDto,
-} from "@/lib/domain/flashcards";
+import { FLASHCARD_SELECT, toFlashcardDto } from "@/lib/domain/flashcards";
+import { recordScoredReview } from "@/lib/domain/flashcards/review-service";
 import type {
   FlashcardRating,
   FlashcardReviewMode,
@@ -126,22 +122,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const user = await prisma.user.findUniqueOrThrow({
-      where: { id: session.user.id },
-      select: {
-        fsrsParameters: true,
-        desiredRetention: true,
-        fsrsMaxInterval: true,
-      },
-    });
-    const params = getEffectiveParameters(user);
-    const now = new Date();
-
-    const result = await prisma.$transaction(async (tx) => {
-      if (isReference) {
-        // Reference-mode skim: log the attempt, never call scheduler.
-        // rating is NULL so the optimizer filters this row out.
-        await tx.flashcardReviewAttempt.create({
+    // Reference-mode skim: log the attempt, never call the scheduler. rating
+    // is NULL so the optimizer filters the row out.
+    const skim = async () => {
+      const [, updated] = await prisma.$transaction([
+        prisma.flashcardReviewAttempt.create({
           data: {
             flashcardId: card.id,
             ownerId: session.user.id,
@@ -153,85 +138,27 @@ export async function POST(request: NextRequest) {
               : null,
             // rating omitted ⇒ NULL
           },
-        });
+        }),
         // Touch lastViewedAt + viewCount but NOT the schedule.
-        const updated = await tx.flashcard.update({
+        prisma.flashcard.update({
           where: { id: card.id },
-          data: {
-            viewCount: { increment: 1 },
-            lastViewedAt: now,
-          },
+          data: { viewCount: { increment: 1 }, lastViewedAt: new Date() },
           select: FLASHCARD_SELECT,
-        });
-        return { updated, log: null };
-      }
+        }),
+      ]);
+      return { card: updated, log: null };
+    };
 
-      // Scored review.
-      const schedule = scheduleReview({
-        card: {
-          state: card.state,
-          due: card.due,
-          stability: card.stability,
-          difficulty: card.difficulty,
-          elapsedDays: card.elapsedDays,
-          scheduledDays: card.scheduledDays,
-          reps: card.reps,
-          lapses: card.lapses,
-          learningSteps: card.learningSteps,
-          lastReviewedAt: card.lastReviewedAt,
-        },
-        rating: rating!,
-        now,
-        parameters: params,
-      });
-
-      await tx.flashcardReviewAttempt.create({
-        data: {
-          flashcardId: card.id,
+    const result = isReference
+      ? await skim()
+      : await recordScoredReview({
           ownerId: session.user.id,
-          // Legacy outcome column: "mastered" only when card reaches
-          // review state via Easy; "review" otherwise. Approximation,
-          // not load-bearing — only there for back-compat aggregates.
-          outcome: schedule.next.state === "review" && rating === "easy" ? "mastered" : "review",
+          card,
+          rating: rating!,
           reviewMode,
           shownSide,
-          responseTimeMs: Number.isFinite(responseTimeMs)
-            ? Math.max(0, Math.trunc(responseTimeMs))
-            : null,
-          rating,
-          stateBefore: schedule.log.previousState,
-          stateAfter: schedule.log.nextState,
-          previousDue: schedule.log.previousDue,
-          scheduledDue: schedule.log.scheduledDue,
-          previousStability: schedule.log.previousStability,
-          newStability: schedule.log.newStability,
-          previousDifficulty: schedule.log.previousDifficulty,
-          newDifficulty: schedule.log.newDifficulty,
-        },
-      });
-
-      const updated = await tx.flashcard.update({
-        where: { id: card.id },
-        data: {
-          state: schedule.next.state,
-          due: schedule.next.due,
-          stability: schedule.next.stability,
-          difficulty: schedule.next.difficulty,
-          elapsedDays: schedule.next.elapsedDays,
-          scheduledDays: schedule.next.scheduledDays,
-          reps: schedule.next.reps,
-          lapses: schedule.next.lapses,
-          learningSteps: schedule.next.learningSteps,
-          lastReviewedAt: now,
-          // Sprint 6: legacy reviewStatus + reviewCount columns dropped
-          // by Migration C. UI now reads derived legacy fields from
-          // toFlashcardDto via lib/domain/flashcards/legacy-compat.ts.
-        },
-        select: FLASHCARD_SELECT,
-      });
-
-      return { updated, log: schedule.log };
-    });
+          responseTimeMs,
+        });
 
     // Look up the next due card (excluding the one we just scored, since
     // it's no longer due). Scoped to the same deck so multi-deck review
@@ -253,7 +180,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       data: {
-        card: toFlashcardDto(result.updated),
+        card: toFlashcardDto(result.card),
         log: result.log,
         nextCardId: nextCard?.id ?? null,
       },

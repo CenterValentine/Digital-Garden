@@ -56,6 +56,10 @@ export const MCP_CAPABILITIES = [
   // Published site themes (PUBLISHED-THEMES-PLAN §8). Publishing one changes what
   // every visitor sees, so it is its own consent, apart from writing notes.
   "garden:themes",
+  // Quizzing the user on their due flashcards and recording the ratings THEY
+  // give. It changes when cards come back, and decks are not folder items, so
+  // it is its own consent (reads included).
+  "garden:review-flashcards",
 ] as const;
 
 export type McpCapability = (typeof MCP_CAPABILITIES)[number];

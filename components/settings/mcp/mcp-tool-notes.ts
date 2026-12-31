@@ -11,6 +11,8 @@ export const MCP_TOOL_NOTES: Readonly<Record<string, string>> = {
   garden_list_tree: "Lists folders and what is in them, up to three levels at a time.",
   garden_query_rows: "Reads database rows, with filters, search or a saved view.",
   garden_open: "Opens an item in your garden window when you ask to see it.",
+  garden_review_flashcards: "Quizzes you on your due flashcards, in the chat or on a card.",
+  garden_grade_flashcard: "Records the rating you give a card, which reschedules it.",
   garden_item_status: "Lets a note card in the chat show if its item still exists.",
   garden_workspaces: "Lists your workspaces and what each is for, except hidden ones.",
   garden_find_clutter: "Looks for stale tabs, stray notes, duplicates and empty folders. Changes nothing.",

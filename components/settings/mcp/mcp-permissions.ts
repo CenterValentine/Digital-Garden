@@ -36,6 +36,7 @@ export const MCP_CAP_LABELS: Record<McpCapability, McpPermission> = {
   "garden:demos-run": { label: "Run demo commands", group: "Build", hint: "Run installs and builds in a paid cloud workspace, capped at $5 a month. Needs Live Demos too.", caution: "spend up to $5 a month" },
   "garden:workflows": { label: "n8n Flows", group: "Build", hint: "Create and change Flows with your own n8n account. Changes to an active Flow are live at once.", caution: "change live n8n Flows" },
   "garden:themes": { label: "Site themes", group: "Build", hint: "Design your published sites. It previews a draft before publishing, and you can undo.", caution: "change your public site's design" },
+  "garden:review-flashcards": { label: "Review flashcards", group: "Write", hint: "Quiz you on due cards in chat and record the ratings you give. A folder-limited app gets only cards made from notes it can read." },
   "garden:report-issues": { label: "File issues", group: "Feedback", hint: "Report bugs and requests to the project's public GitHub repository.", caution: "post public issues" },
 };
 
