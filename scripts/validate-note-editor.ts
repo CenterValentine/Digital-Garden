@@ -25,6 +25,9 @@ import { applySplice, mergeBlocks, resolveMerge, spliceBetween } from "@/lib/dom
 import { SaveDeclined, SaveEngine, TIMING, type SaveArgs, type SaveReply, type SaveState } from "@/lib/domain/mcp/cards/note-editor-view/save-engine";
 import { NOTE_EDITOR_HTML } from "@/lib/domain/mcp/cards/note-editor.generated";
 import { NOTE_EDITOR_RESOURCE_META, NOTE_EDITOR_URI } from "@/lib/domain/mcp/cards/note-editor";
+import { applyEditorChange } from "@/lib/domain/note-editor/apply";
+import { applyNoteEdit, readNoteDocument } from "@/lib/domain/collaboration/note-edit-ops";
+import * as Y from "yjs";
 import { readFileSync } from "node:fs";
 
 let failures = 0;
@@ -44,6 +47,7 @@ const view = chatEditorSchema();
 const t = (text: string, ...marks: Array<{ type: string; attrs?: Record<string, unknown> }>): JSONContent => ({ type: "text", text, ...(marks.length ? { marks } : {}) });
 const p = (...content: Array<JSONContent | string>): JSONContent => ({ type: "paragraph", content: content.map((c) => (typeof c === "string" ? t(c) : c)) });
 const doc = (...content: JSONContent[]): JSONContent => ({ type: "doc", content });
+const text = (blocks: JSONContent[]) => JSON.stringify(blocks).match(/"text":"[^"]*"/g)?.map((m) => m.slice(8, -1)).join("|") ?? "";
 const canon = (d: JSONContent) => garden.nodeFromJSON(d).toJSON() as JSONContent;
 /** What the View would send to turn the sealed note into `next`. */
 const change = (from: JSONContent, next: JSONContent[]) => {
@@ -190,9 +194,15 @@ check(settleEditorSave(planEditorSave(note, good, KEY).target as JSONContent, go
 const emptied = planEditorSave(note, change(note, [{ type: "paragraph" }]), KEY);
 check(emptied.status === "saved" && same(emptied.target?.content, [{ type: "paragraph" }]), "a note can be emptied");
 
+const ydoc = new Y.Doc();
+applyNoteEdit(ydoc, { mode: "replace", content: canon(doc(p("live"))), destructiveApproved: true });
+const blanking = applyEditorChange(ydoc, { key: KEY, change: change(readNoteDocument(ydoc), [{ type: "paragraph" }]) });
+check(blanking.status === "cannot-empty" && text(readNoteDocument(ydoc).content ?? []) === "live", "a live note is not blanked: its store would refuse, and nobody would know");
+const liveSave = applyEditorChange(ydoc, { key: KEY, change: change(readNoteDocument(ydoc), [p("live, edited")]) });
+check(liveSave.status === "saved" && text(readNoteDocument(ydoc).content ?? []) === "live, edited" && liveSave.revision === sealNote(readNoteDocument(ydoc), KEY).revision, "a live note takes an ordinary save");
+
 // ── 5. Two sets of changes combine ───────────────────────────────────────────
 const [a, b, c] = [p("a"), p("b"), p("c")];
-const text = (blocks: JSONContent[]) => JSON.stringify(blocks).match(/"text":"[^"]*"/g)?.map((m) => m.slice(8, -1)).join("|") ?? "";
 const clean = mergeBlocks([a, b, c], [p("a1"), b, c], [a, b, c, p("d")]);
 check(clean.conflicts === 0 && text(resolveMerge(clean, "both")) === "a1|b|c|d", "changes in different places both land");
 const twin = mergeBlocks([a, b], [a, p("b2")], [a, p("b2")]);
@@ -204,6 +214,7 @@ const list = (...items: string[]): JSONContent => ({ type: "bulletList", content
 const lists = mergeBlocks([list("1", "2", "3")], [list("1x", "2", "3")], [list("1", "2", "3", "4")]);
 check(lists.conflicts === 0 && text(resolveMerge(lists, "both")) === "1x|2|3|4", "different items of one list are not a conflict");
 check(mergeBlocks([list("1")], [list("1a")], [list("1b")]).conflicts === 1, "the same item is");
+check(mergeBlocks([list("1", "2")], [list("1a", "2")], [list("1b", "2")]).conflicts === 1, "even when the list has other items, and none of them hides it");
 const near = mergeBlocks([a, b], [p("a1"), b], [a, p("b1")]);
 check(near.conflicts === 0 && text(resolveMerge(near, "both")) === "a1|b1", "changes to neighbouring paragraphs both land");
 const under = mergeBlocks([a], [p("a typing")], [a, p("added below")]);
@@ -344,6 +355,19 @@ async function autosave(): Promise<void> {
   check(slow.states.includes("waiting"), "a slow save says it may be waiting for the app");
   await slow.run(30_000);
   check(text(slow.garden.content ?? []).endsWith("s39") && slow.engine.state === "saved", "and the last word arrives");
+
+  // What teardown relies on: the last words go too, not only the save already on its way.
+  const leaving = world([p("one")]);
+  leaving.latency = 500;
+  typeInto(leaving.mine, 0, "a");
+  const last = leaving.engine.flush();
+  typeInto(leaving.mine, 0, "b");
+  leaving.engine.changed();
+  let left = "";
+  void leaving.engine.flush().then(() => { left = text(leaving.garden.content ?? []); });
+  await leaving.run(5000);
+  await last;
+  check(left === "one a b", "flushing during a save waits for it, then sends the rest");
 
   const no = world([p("one")]);
   no.weather = "deny";
