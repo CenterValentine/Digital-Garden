@@ -75,6 +75,7 @@ import { LedgerRow, ScribeEmptyState, ScribeWorking, useLedgerTimes } from "./sc
 import ledgerStyles from "./scribe/scribe.module.css";
 import { FOCUS_RING, HOVER_WASH } from "./scribe/scribe-classes";
 import { useScribeStore } from "@/state/scribe-store";
+import { useChatUnreadStore } from "@/state/chat-unread-store";
 import {
   useConversationEngine,
   type ClientEditOutcome,
@@ -426,6 +427,24 @@ export function ChatPanel({
     setScribeStreaming(isActive);
     return () => setScribeStreaming(false);
   }, [isScribe, isActive, setScribeStreaming]);
+
+  // Unread signal. The rail drops this panel when another tab is picked, which
+  // cuts a reply that is still arriving off from view — the easiest way to lose
+  // track of a Folder Studio run. Looking at a chat clears its flag; leaving it
+  // mid-reply sets the flag, and the rail wears a dot until it is looked at
+  // again. The cleanup also runs when the rail switches to another conversation.
+  const turnRunningRef = useRef(isActive);
+  useEffect(() => {
+    turnRunningRef.current = isActive;
+  }, [isActive]);
+  useEffect(() => {
+    if (isScribe || !conversationId) return;
+    const { markRead, markUnread } = useChatUnreadStore.getState();
+    markRead(conversationId);
+    return () => {
+      if (turnRunningRef.current) markUnread(conversationId);
+    };
+  }, [isScribe, conversationId]);
 
   // Seed the local context selection from the bound conversation whenever
   // it (re)loads. Transient mode resolves to null. User changes after load

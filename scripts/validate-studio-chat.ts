@@ -15,6 +15,8 @@
  *  2. The engine's studio effect waits to be bound AND for history, and the
  *     stash stays in storage until then.
  *  3. StudioTab saves a chat before it stashes the prompt and switches to chat.
+ *  4. Unread: the store flags/clears, forgets on sign-out, ChatPanel flags a
+ *     conversation left mid-turn, and the rail + tab strip show it.
  */
 
 import assert from "node:assert/strict";
@@ -129,6 +131,84 @@ async function main() {
   await check("the chat is created through the conversations API with the folder snapshot", () => {
     assert.ok(tab.includes('fetch("/api/conversations"'));
     assert.ok(tab.includes("folderChatCreateBody(id)"));
+  });
+
+  // ── 4. unread ──
+  // The store persists nothing, but it imports the tab cache, which touches the
+  // browser; give it the globals it reads at load.
+  const memory = new Map<string, string>();
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (k: string) => memory.get(k) ?? null,
+      setItem: (k: string, v: string) => void memory.set(k, v),
+      removeItem: (k: string) => void memory.delete(k),
+      clear: () => memory.clear(),
+      key: (i: number) => Array.from(memory.keys())[i] ?? null,
+      get length() {
+        return memory.size;
+      },
+    },
+  });
+  const unreadMod = await import("../state/chat-unread-store");
+  const { useChatUnreadStore, hasUnreadChat, forgetChatUnreadBrowserState } = unreadMod;
+  const s = () => useChatUnreadStore.getState();
+
+  await check("leaving a chat mid-reply flags it; viewing it clears the flag", () => {
+    s().markUnread("c1");
+    assert.equal(s().unread.c1, true);
+    s().markRead("c1");
+    assert.equal(s().unread.c1, undefined);
+  });
+  await check("flagging twice, and clearing a chat that was never flagged, change nothing", () => {
+    s().markUnread("c1");
+    const before = s().unread;
+    s().markUnread("c1");
+    assert.equal(s().unread, before, "re-flagging must not allocate a new map");
+    s().markRead("never-flagged");
+    assert.equal(s().unread, before, "clearing an unflagged chat must not allocate a new map");
+    s().markRead("c1");
+  });
+  await check("hasUnreadChat answers for THIS content's tabs only", () => {
+    const flags = { c1: true as const };
+    assert.equal(hasUnreadChat([{ conversationId: "c1" }, { conversationId: "c2" }], flags), true);
+    assert.equal(hasUnreadChat([{ conversationId: "c2" }], flags), false);
+    assert.equal(hasUnreadChat([], flags), false);
+    assert.equal(hasUnreadChat(undefined, flags), false);
+  });
+  await check("sign-out forgets every flag", () => {
+    s().markUnread("c1");
+    s().markUnread("c2");
+    forgetChatUnreadBrowserState();
+    assert.deepEqual(s().unread, {});
+  });
+  await check("the unread store persists nothing (storage is shared across accounts)", () => {
+    const src = read("state/chat-unread-store.ts");
+    assert.ok(!/persist\(|localStorage|sessionStorage/.test(src.replace(/\/\*[\s\S]*?\*\//g, "")));
+  });
+  await check("forgetAccountBrowserState clears the unread flags", () => {
+    const src = read("state/account-browser-state.ts");
+    assert.ok(src.includes("forgetChatUnreadBrowserState()"));
+  });
+
+  const panel = read("components/content/ai/ChatPanel.tsx");
+  await check("ChatPanel flags a conversation left mid-turn and clears it on view (not Scribe)", () => {
+    const at = panel.indexOf("turnRunningRef");
+    assert.ok(at !== -1, "turn-running tracking missing");
+    const block = panel.slice(at, at + 900);
+    assert.ok(block.includes("if (isScribe || !conversationId) return;"));
+    assert.ok(block.includes("markRead(conversationId)"));
+    assert.ok(block.includes("if (turnRunningRef.current) markUnread(conversationId)"));
+  });
+  await check("the rail's Chat tab wears a dot, but not while it is the open rail", () => {
+    const header = read("components/content/headers/RightSidebarHeader.tsx");
+    assert.ok(header.includes("useHasUnreadChat(selectedContentId)"));
+    assert.ok(header.includes('tabKey === "chat" && unreadChat && activeTab !== "chat"'));
+  });
+  await check("each conversation tab, and the folded-away overflow, show an unread dot", () => {
+    const tabs = read("components/content/ai/SidebarChatTabs.tsx");
+    assert.ok(tabs.includes("useIsChatUnread(conversationId)"));
+    assert.ok(tabs.includes("overflowHasUnread"));
   });
 
   console.log(`\nStudio chat gate: ${checks} checks passed.`);
