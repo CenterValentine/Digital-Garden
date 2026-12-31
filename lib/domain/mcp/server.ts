@@ -50,6 +50,9 @@ import {
   workspacesInput,
   updateWorkspaceInput,
   findClutterInput,
+  flashcardDecksInput,
+  organizeFlashcardsInput,
+  reviewStatsInput,
   moveItemsInput,
   renameItemsInput,
   trashItemsInput,
@@ -85,6 +88,8 @@ import {
   themePublishInput,
   themeReadInput,
   themeWriteInput,
+  flashcardGradeInput,
+  flashcardReviewInput,
 } from "./schemas";
 import { read, search, tree } from "./tools/read";
 import { deleteRows, insertRows, queryRows, updateRows } from "./tools/data";
@@ -95,12 +100,19 @@ import { recordSitting } from "./tools/sitting";
 import { deleteColumns, renameColumns } from "./tools/restructure";
 import { chatInScope, readChat, searchChats } from "./tools/chats";
 import { reportIssue } from "./tools/issues";
+import { gradeFlashcard, reviewFlashcards } from "./tools/flashcards";
+import { REVIEW_CARD_HTML, REVIEW_CARD_TOOL_META, REVIEW_CARD_URI } from "./cards/review-card";
 import { cardFacts, itemStatus } from "./tools/card";
 import { revertEdit } from "./tools/revert";
 import { recordPhase } from "./tools/phase";
 import { openForUser } from "./tools/open";
 import { listWorkspacesForAi, updateWorkspaceForAi } from "./tools/workspaces";
 import { findClutterForAi } from "./tools/clutter";
+import {
+  flashcardDecksForAi,
+  organizeFlashcardsForAi,
+  reviewStatsForAi,
+} from "./tools/flashcard-library";
 import { moveItemsForAi, renameItemsForAi, restoreItemsForAi, trashItemsForAi } from "./tools/organize";
 import { tailorToolList } from "./tool-list";
 import { markAiActive } from "./open-inbox";
@@ -126,7 +138,7 @@ export const SERVER_INFO = { name: "digital-garden", version: "1.0.0" } as const
 
 export const SERVER_INSTRUCTIONS = `This is a user's Digital Garden: notes, folders, databases (tables with typed columns and rows), files, chats and Live Demos (websites — see the end).
 Find before you guess: garden_search (empty query + types lists what exists), garden_list_tree, then garden_read for one item. For databases, garden_read gives the schema and garden_query_rows the rows: start from the index tier, narrow, and follow nextCursor until it is null before claiming completeness. Rows are addressed by [8-hex handles].
-You are shown only the tools the user granted this connection. If they ask for something no listed tool does, don't work around it: tell them which grant it needs (Write rows, Delete rows, Write files, Change columns, Rename & delete columns, Read chats, Edit workspace descriptions, Organize, Trash & restore, Live Demos, Run demo commands, n8n Flows, Site themes, File issues) and to reconnect this app, or make a new token on Settings → MCP, with it ticked.
+You are shown only the tools the user granted this connection. If they ask for something no listed tool does, don't work around it: tell them which grant it needs (Write rows, Delete rows, Write files, Change columns, Rename & delete columns, Read chats, Edit workspace descriptions, Organize, Trash & restore, Read flashcards, Organize flashcards, Review flashcards, Live Demos, Run demo commands, n8n Flows, Site themes, File issues) and to reconnect this app, or make a new token on Settings → MCP, with it ticked.
 Change the user's things only as they asked. Use garden_open (only when the user asked to be shown something). Never create at the garden root. Leave any \`\`\`dg-block fences exactly as read.
 Two writable text slots on every item: its NOTES (garden_write_note: a note's body, or the notes panel of a database, folder, file or chat) and its AI CONTEXT (garden_update_ai_context). Notes are what the user reads; context is what agents read. A summary or write-up the user asks for goes in the notes unless they say "context"; then mention that the context can be updated too. If you cannot tell which is meant, ask before writing.
 Items marked CHARTER are the user's operating procedures for recurring tasks. When one is involved, read it with garden_read (its default read is the compiled procedure) and follow it — standing rules always, phases in order — rather than summarising it or improvising. Report each phase with garden_record_phase and close the run once with garden_record_sitting.
@@ -567,6 +579,46 @@ export function createGardenMcpServer(server: McpServer): void {
       annotations: WRITE,
     },
     withSession(async (s, args) => requireCapability(s, "garden:trash", "restore items") ?? restoreItemsForAi(s.scope, s.principal, args))
+  );
+
+  // ── flashcards (#413, #414) ───────────────────────────────────────────
+  server.registerTool(
+    "garden_review_stats",
+    {
+      title: "Count flashcard reviews",
+      description:
+        "Flashcards graded on a day or range, by rating and deck, and how many are due. For a study goal compare the different-card count. An error is not zero.",
+      inputSchema: reviewStatsInput,
+      annotations: READ,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:read-flashcards", "read flashcards") ?? reviewStatsForAi(s.scope, args))
+  );
+
+  server.registerTool(
+    "garden_flashcard_decks",
+    {
+      title: "List flashcard decks and cards",
+      description: "Flashcard decks with ids and card counts, or with deckId that deck's cards (id and front), paged.",
+      inputSchema: flashcardDecksInput,
+      annotations: READ,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:read-flashcards", "read flashcards") ?? flashcardDecksForAi(s.scope, args))
+  );
+
+  server.registerTool(
+    "garden_organize_flashcards",
+    {
+      title: "Move flashcards or decks",
+      description:
+        "Move cards to another deck, or decks under another deck, only when the user asks. Call \"plan\" first, show the from → to, then \"apply\". All or nothing; schedules and review history are kept.",
+      inputSchema: organizeFlashcardsInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) =>
+      requireCapability(s, "garden:read-flashcards", "read flashcards")
+        ?? requireCapability(s, "garden:organize-flashcards", "move flashcards")
+        ?? organizeFlashcardsForAi(s.scope, s.principal, args)
+    )
   );
 
   server.registerTool(
@@ -1071,6 +1123,32 @@ export function createGardenMcpServer(server: McpServer): void {
     })
   );
 
+  // ── flashcard review ──────────────────────────────────────────────────
+  server.registerTool(
+    "garden_review_flashcards",
+    {
+      title: "Review flashcards",
+      description:
+        "Start a review of the user's due flashcards, only when they ask to study or be quizzed. Where the chat draws a review card, they flip and rate there. Otherwise quiz them one card at a time from this result. Answers are withheld until you pass reveal.",
+      inputSchema: flashcardReviewInput,
+      annotations: READ,
+      _meta: REVIEW_CARD_TOOL_META,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:review-flashcards", "review flashcards") ?? reviewFlashcards(s.scope, args))
+  );
+
+  server.registerTool(
+    "garden_grade_flashcard",
+    {
+      title: "Record a flashcard rating",
+      description:
+        "Record the user's own rating of one card, which reschedules it. Never rate for them or guess from their answer: suggest if you like, then wait for their reply.",
+      inputSchema: flashcardGradeInput,
+      annotations: WRITE,
+    },
+    withSession(async (s, args) => requireCapability(s, "garden:review-flashcards", "record flashcard ratings") ?? gradeFlashcard(s.scope, args))
+  );
+
   // ── resources (§3) ────────────────────────────────────────────────────
   const notFound = (uri: URL) => ({ contents: [{ uri: uri.href, mimeType: "text/plain", text: "Not found or not reachable with this token." }] });
 
@@ -1150,6 +1228,14 @@ export function createGardenMcpServer(server: McpServer): void {
       const text = s ? await rowResource(s.scope, String(vars.tableId), String(vars.rowId)) : null;
       return text === null ? notFound(uri) : { contents: [{ uri: uri.href, mimeType: "text/markdown", text }] };
     }
+  );
+
+  // The review card's View: the same locked box as the note card.
+  server.registerResource(
+    "review-card",
+    REVIEW_CARD_URI,
+    { title: "Flashcard review card", description: "Flip and rate due flashcards inside the chat", mimeType: CARD_MIME, _meta: NOTE_CARD_RESOURCE_META },
+    async (uri) => ({ contents: [{ uri: uri.href, mimeType: CARD_MIME, text: REVIEW_CARD_HTML, _meta: NOTE_CARD_RESOURCE_META }] })
   );
 
   // The note card's View (MCP-APPS-PLAN §2). Static, versioned, with an explicit

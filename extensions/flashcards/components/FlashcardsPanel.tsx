@@ -27,6 +27,7 @@ import {
   DialogContent,
   DialogTitle,
 } from "@/components/client/ui/dialog";
+import { useDeckLinkStore } from "../deck-link";
 import { FlashcardInlineEditor } from "./FlashcardInlineEditor";
 import { FlashcardReviewOverlay } from "./FlashcardReviewOverlay";
 import { FlashcardDeckTree, buildDeckTree } from "./FlashcardDeckTree";
@@ -93,6 +94,8 @@ export function FlashcardsPanel() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [treeLoading, setTreeLoading] = useState(true);
+  const [treeLoaded, setTreeLoaded] = useState(false);
+  const [revealDeckId, setRevealDeckId] = useState<string | null>(null);
   const [cardsLoading, setCardsLoading] = useState(true);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [mutatingId, setMutatingId] = useState<string | null>(null);
@@ -145,6 +148,7 @@ export function FlashcardsPanel() {
       const result = await response.json();
       if (result?.success) {
         setDecks(result.data as FlashcardDeckRecordDto[]);
+        setTreeLoaded(true);
       }
     } finally {
       setTreeLoading(false);
@@ -303,6 +307,34 @@ export function FlashcardsPanel() {
     },
     [launchReview],
   );
+
+  // A deck link (#410): select that deck once the tree is in. Only selects —
+  // reviewing stays a press of Play.
+  const linkedDeckId = useDeckLinkStore((state) => state.pendingDeckId);
+  useEffect(() => {
+    if (!linkedDeckId || !treeLoaded) return;
+    const consume = () => {
+      useDeckLinkStore.getState().setPending(null);
+      const deck = decks.find((d) => d.id === linkedDeckId);
+      if (!deck) {
+        toast.error("That deck isn't available", {
+          description: "It was deleted, or it belongs to another account.",
+        });
+        return;
+      }
+      setSearch("");
+      setSourceFilter(null);
+      setSelectedDeckId(deck.id);
+      setRevealDeckId(deck.id);
+      toast(`Opened “${deck.name}”`, {
+        duration: 10_000,
+        action: { label: "Review", onClick: () => playDeck(deck) },
+      });
+    };
+    // After this pass, so the selection isn't set from inside the effect body.
+    const timer = window.setTimeout(consume, 0);
+    return () => window.clearTimeout(timer);
+  }, [linkedDeckId, treeLoaded, decks, playDeck]);
 
   // Play every non-archived card across all decks.
   const playAll = useCallback(() => {
@@ -623,6 +655,7 @@ export function FlashcardsPanel() {
           onPlay={playDeck}
           onRename={openRename}
           onDelete={openDelete}
+          revealDeckId={revealDeckId}
           onQuickAdd={(deckPath) => {
             window.dispatchEvent(
               new CustomEvent(FLASHCARD_QUICK_ADD_EVENT, {

@@ -11,6 +11,8 @@ export const MCP_TOOL_NOTES: Readonly<Record<string, string>> = {
   garden_list_tree: "Lists folders and what is in them, up to three levels at a time.",
   garden_query_rows: "Reads database rows, with filters, search or a saved view.",
   garden_open: "Opens an item in your garden window when you ask to see it.",
+  garden_review_flashcards: "Quizzes you on your due flashcards, in the chat or on a card.",
+  garden_grade_flashcard: "Records the rating you give a card, which reschedules it.",
   garden_item_status: "Lets a note card in the chat show if its item still exists.",
   garden_workspaces: "Lists your workspaces and what each is for, except hidden ones.",
   garden_find_clutter: "Looks for stale tabs, stray notes, duplicates and empty folders. Changes nothing.",
@@ -44,6 +46,9 @@ export const MCP_TOOL_NOTES: Readonly<Record<string, string>> = {
   garden_update_block: "Changes the settings of a block already in a note.",
   garden_update_ai_context: "Writes the description AI assistants read first about an item.",
   // Organize, trash, workspaces
+  garden_review_stats: "Counts the flashcards you graded on a day or over a range. No card text.",
+  garden_flashcard_decks: "Lists your flashcard decks and the fronts of the cards in one.",
+  garden_organize_flashcards: "Moves cards or decks to another deck, after showing you the from and to.",
   garden_move_items: "Moves items into a folder you already have, or reorders them.",
   garden_rename_items: "Changes titles. The contents stay the same.",
   garden_trash_items: "Moves items to the trash after you confirm.",

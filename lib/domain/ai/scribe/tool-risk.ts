@@ -109,11 +109,16 @@ export const SCRIBE_LEFT_OUT: Readonly<Record<string, string>> = {
   garden_query_rows: "Scribe has query_database",
   garden_insert_rows: "Scribe's insert_rows has Undo and the landing ledger",
   garden_update_rows: "Scribe's update_row has Undo",
+  garden_review_stats: "flashcards: not offered to Scribe yet",
+  garden_flashcard_decks: "flashcards: not offered to Scribe yet",
+  garden_organize_flashcards: "flashcards: not offered to Scribe yet",
   garden_move_items: "Scribe's move_content has Undo",
   garden_rename_items: "Scribe's rename_note has Undo",
   search: "alias of garden_search for one connector",
   fetch: "alias of garden_read for one connector",
   garden_open: "opens a card inside an outside app",
+  garden_review_flashcards: "review in chat is for outside apps; the app has its Flashcards panel",
+  garden_grade_flashcard: "goes with garden_review_flashcards",
 };
 
 /**
