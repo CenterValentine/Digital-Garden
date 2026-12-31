@@ -945,14 +945,22 @@ console.log("\ndrags that stick (source pins)");
     assert.ok(move.includes("const queued = moveRequestChainRef.current.then(sendMoves);"));
     assert.ok(move.includes("await queued;"));
   });
+  // Paste and Move-to share one loop (moveNodesAfter): each item is sent after
+  // the one that went before it, by id.
   check("paste places by anchor after the clicked row, keeping its order", () => {
     assert.equal(paste.includes("newDisplayOrder"), false);
-    assert.ok(paste.includes("let afterId = target.id;") && paste.includes("afterId = ids[i];"));
+    assert.ok(paste.includes("moveNodesAfter(ids, target.parentId, target.id)"));
+    assert.ok(moveToFolder.includes("let afterId = firstAfterId;") && moveToFolder.includes("afterId = id;"));
+    assert.ok(moveToFolder.includes("body: JSON.stringify({ contentId, targetParentId, afterId }),"));
   });
   check("Move to folder keeps the group's order (top, then each after the last)", () => {
-    assert.ok(moveToFolder.includes("let afterId: string | null = null;"));
-    assert.ok(moveToFolder.includes("body: JSON.stringify({ contentId: id, targetParentId, afterId }),"));
-    assert.ok(moveToFolder.includes("afterId = id;"));
+    assert.ok(moveToFolder.includes("return moveNodesAfter(ids, targetParentId, null);"));
+  });
+  // #189: each anchor was read after the earlier moves had happened, so two
+  // neighbours only come back in order when the last one moved goes back first.
+  check("undoing a group move restores it newest first", () => {
+    assert.ok(moveToFolder.includes("for (const entry of [...entries].reverse())"));
+    assert.ok(moveToFolder.includes("moveOne(entry.id, entry.previousParentId, entry.previousAfterId)"));
   });
   check("the folder views sort manual order exactly like the tree", () => {
     for (const view of ["ListView", "GalleryView"]) {
