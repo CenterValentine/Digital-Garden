@@ -14,6 +14,9 @@ import type { z } from "zod";
 import { prisma } from "@/lib/database/client";
 import { logger } from "@/lib/core/logger";
 import { getReviewStats } from "@/lib/domain/flashcards/review-stats";
+import { sideText } from "@/lib/domain/flashcards/card-edit-pure";
+import { isTiptapDoc } from "@/lib/domain/flashcards/content";
+import { stripPrivateContent } from "@/lib/domain/content/private-content";
 import {
   applyFlashcardMove,
   cardExcerpt,
@@ -72,8 +75,10 @@ export async function flashcardDecksForAi(scope: McpScope, args: z.infer<typeof 
         select: { id: true, deckId: true, frontContent: true, backContent: true, frontLabel: true, backLabel: true },
       });
       if (!card) return refuse(`There is no card ${args.cardId}.`);
-      const front = cardExcerpt(card.frontContent, 8000);
-      const back = cardExcerpt(card.backContent, 8000);
+      // Whole and with its line breaks, so an edit made from it loses nothing.
+      const whole = (side: unknown) => sideText(isTiptapDoc(side) ? stripPrivateContent(side) : side);
+      const front = whole(card.frontContent);
+      const back = whole(card.backContent);
       return ok(`Card ${card.id} in deck ${card.deckId}\n${card.frontLabel}: ${front}\n${card.backLabel}: ${back}`, {
         cardId: card.id,
         deckId: card.deckId,

@@ -132,6 +132,11 @@ async function main() {
     check((await run(createFlashcardsForAi, { ...two, cards: [{ front: "x", back: " " }] })).isError, "a blank side creates nothing");
     check((await run(createFlashcardsForAi, two, [spanish])).isError, "a folder-limited connection creates nothing");
 
+    const lines = { ...cardAsk, deckId: french, cards: [{ front: "one", back: "first\nsecond" }] };
+    const multi = await run(createFlashcardsForAi, lines);
+    check((await run(flashcardDecksForAi, { cardId: multi.cardIds[0] })).back === "first\nsecond", "line breaks survive a full read");
+    check((await run(createFlashcardsForAi, lines)).skipped === 1, "and a repeat of a multi-line card is still seen");
+
     const id = made.cardIds[0] as string;
     const edited = await run(editFlashcardForAi, { ...cardAsk, cardId: id, back: "hound" });
     check(edited.before?.back === "dog" && edited.before?.front === undefined, "an edit changes only what it was given", edited.text);

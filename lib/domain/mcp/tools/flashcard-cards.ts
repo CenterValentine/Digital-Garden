@@ -13,12 +13,8 @@ import type { z } from "zod";
 import { Prisma } from "@/lib/database/generated/prisma";
 import { prisma } from "@/lib/database/client";
 import { logger } from "@/lib/core/logger";
-import { textReplaceRefusal } from "@/lib/domain/flashcards/card-edit-pure";
-import {
-  createTextTiptapDoc,
-  extractPlainTextFromTiptap,
-  sanitizeFlashcardLabel,
-} from "@/lib/domain/flashcards/content";
+import { sideText, textReplaceRefusal } from "@/lib/domain/flashcards/card-edit-pure";
+import { createTextTiptapDoc, sanitizeFlashcardLabel } from "@/lib/domain/flashcards/content";
 import { cardExcerpt } from "@/lib/domain/flashcards/organize-service";
 import type { McpPrincipal } from "../auth";
 import type { McpScope } from "../jurisdiction";
@@ -64,7 +60,7 @@ export async function createFlashcardsForAi(
       select: { frontContent: true, backContent: true },
     });
     const seen = new Set(
-      existing.map((c) => sameText(extractPlainTextFromTiptap(c.frontContent), extractPlainTextFromTiptap(c.backContent))),
+      existing.map((c) => sameText(sideText(c.frontContent), sideText(c.backContent))),
     );
     const fresh = args.cards.filter((c) => {
       const key = sameText(c.front, c.back);
@@ -139,11 +135,11 @@ export async function editFlashcardForAi(
     const before: Record<string, string> = {};
     if (front !== undefined) {
       data.frontContent = asJson(createTextTiptapDoc(front));
-      before.front = extractPlainTextFromTiptap(card.frontContent);
+      before.front = sideText(card.frontContent);
     }
     if (back !== undefined) {
       data.backContent = asJson(createTextTiptapDoc(back));
-      before.back = extractPlainTextFromTiptap(card.backContent);
+      before.back = sideText(card.backContent);
     }
     if (frontLabel !== undefined) {
       data.frontLabel = sanitizeFlashcardLabel(frontLabel, "Question");

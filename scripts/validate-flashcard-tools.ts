@@ -10,7 +10,7 @@ import {
   tallyReviews,
   type AttemptGroup,
 } from "@/lib/domain/flashcards/review-stats-pure";
-import { textReplaceRefusal } from "@/lib/domain/flashcards/card-edit-pure";
+import { sideText, textReplaceRefusal } from "@/lib/domain/flashcards/card-edit-pure";
 import { planOrganize, type CardRow, type DeckRow } from "@/lib/domain/flashcards/organize-pure";
 
 let failures = 0;
@@ -127,6 +127,8 @@ check(textReplaceRefusal(side(para(word("hola"), { type: "hardBreak" }, word("!"
 check(textReplaceRefusal(side(para(word("x")), { type: "image", attrs: { src: "a.png" } })) !== null, "an image side can't");
 check(textReplaceRefusal(side({ type: "bulletList", content: [] })) !== null, "nor a list");
 check(/private/.test(textReplaceRefusal(side(para(word("a"), word("secret", [{ type: "privateText" }])))) ?? ""), "nor one with a private passage");
+
+check(sideText(side(para(word("a\nb")), para(word("c"), { type: "hardBreak" }, word("d")))) === "a\nb\nc\nd", "a side's text keeps its line breaks");
 
 console.log(failures ? `flashcards:tools:check — ${failures} of ${total} failed` : `flashcards:tools:check passed (${total} checks)`);
 process.exit(failures ? 1 : 0);

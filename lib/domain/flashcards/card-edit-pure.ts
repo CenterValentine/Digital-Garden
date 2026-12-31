@@ -23,3 +23,12 @@ export function textReplaceRefusal(side: unknown): string | null {
   }
   return onlyText(side) ? null : "holds more than plain text (such as an image, audio, a list or code)";
 }
+
+/** A side's words as written: line breaks kept, unlike the one-line summary. */
+export function sideText(side: unknown): string {
+  const { type, text, content } = (side ?? {}) as { type?: unknown; text?: unknown; content?: unknown };
+  if (type === "hardBreak") return "\n";
+  if (typeof text === "string") return text;
+  if (!Array.isArray(content)) return "";
+  return content.map(sideText).join(type === "doc" ? "\n" : "").trim();
+}

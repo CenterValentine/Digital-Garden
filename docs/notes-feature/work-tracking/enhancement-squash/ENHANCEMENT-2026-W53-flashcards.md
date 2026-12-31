@@ -1,6 +1,6 @@
 ---
 title: Minor enhancements 2026-W53 — flashcards
-status: in review
+status: merged (#421); follow-up in review (#422)
 last_updated: 2026-12-30
 ---
 
@@ -44,3 +44,15 @@ what is still where the move put it. Nothing is merged or deleted.
 **Decisions taken on defaults.** "Apply" always needs a plan, even for one card. An undo leaves a
 newly created deck in place, empty.
 **Smoke.** `- [ ] **Smoke #414:** on prod, ask an assistant to move two cards and one subdeck → it lists from → to before moving; due dates are unchanged; asking it to undo puts them back`
+
+## Follow-up after #421 (owner, 2026-12-30) — PR #422
+
+**Deck link (#410).** It now starts the review itself instead of showing a toast with a Review button.
+**Ratings from the question (#412).** A rating saves at once, turns the card to its answer and waits
+for Next. No reading countdown (owner: "forget the timer"), so no pause or cancel either. Clicking
+the answer side does nothing. A card flipped by hand is rated as before.
+**Card editing over MCP (#414).** `garden_create_flashcards`, `garden_edit_flashcard`,
+`garden_delete_flashcard`; grants "Write flashcards" and "Delete flashcards". Text only: a side with
+media, a list, code or a private passage is not overwritten.
+**Scribe.** Every flashcard tool is in Scribe. Rule: new tools ship in Scribe (CLAUDE.md, pinned by
+`scribe:guard:check`).

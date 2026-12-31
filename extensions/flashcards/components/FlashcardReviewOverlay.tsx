@@ -154,9 +154,12 @@ export function FlashcardReviewOverlay({
   const [promptSide, setPromptSide] = useState<FlashcardShownSide>(shownSide);
   // A rating chosen on the question side (#412). The card turns to its answer
   // and waits there for Next.
+  // It keeps the intervals as they stood when the rating was chosen: saving
+  // updates the card, and the captions would jump to the NEXT round's.
   const [frontRating, setFrontRating] = useState<{
     cardId: string;
     rating: FlashcardRating;
+    previews: ReturnType<typeof previewIntervals> | null;
   } | null>(null);
   const [sessionCards, setSessionCards] = useState<FlashcardDto[]>(cards ?? []);
   const [intent, setIntent] = useState<SlideIntent | null>(null);
@@ -276,7 +279,6 @@ export function FlashcardReviewOverlay({
         prev === "back_to_front" ? "front_to_back" : "back_to_front";
       const side: FlashcardShownSide =
         next === "back_to_front" ? "back" : "front";
-      setFrontRating(null);
       setShownSide(side);
       setPromptSide(side);
       setFlipped(side === "back");
@@ -370,6 +372,31 @@ export function FlashcardReviewOverlay({
     }, reducedMotion ? 80 : 180);
   }, [current, index, reducedMotion, resetSide, sessionCards.length]);
 
+  // Compute the predicted next interval for each of the 4 rating
+  // buttons. v1 uses default FSRS parameters — until the optimizer
+  // ships in v1.1, this is exactly what the server uses too, so the
+  // preview matches the actual scheduled outcome.
+  const defaultParams = useMemo(() => getDefaultParameters(), []);
+  const previews = useMemo(() => {
+    if (!current) return null;
+    return previewIntervals(
+      {
+        state: current.state ?? "new",
+        due: current.due ? new Date(current.due) : new Date(),
+        stability: current.stability ?? 0,
+        difficulty: current.difficulty ?? 0,
+        elapsedDays: 0,
+        scheduledDays: 0,
+        reps: current.reps ?? 0,
+        lapses: current.lapses ?? 0,
+        learningSteps: current.learningSteps ?? 0,
+        lastReviewedAt: null,
+      },
+      defaultParams,
+      new Date(),
+    );
+  }, [current, defaultParams]);
+
   // POST one rating. False means nothing was saved, and the user was told.
   const sendReview = useCallback(
     async (rating: FlashcardRating, answerSide: FlashcardShownSide) => {
@@ -421,7 +448,7 @@ export function FlashcardReviewOverlay({
       // Rated from the question: turn to the answer and stay until Next.
       if (!revealed) {
         const answerSide = promptSide === "front" ? "back" : "front";
-        setFrontRating({ cardId: current.id, rating });
+        setFrontRating({ cardId: current.id, rating, previews });
         setShownSide(answerSide);
         setFlipped(answerSide === "back");
         if (!(await sendReview(rating, answerSide))) {
@@ -453,6 +480,7 @@ export function FlashcardReviewOverlay({
       current,
       index,
       onClose,
+      previews,
       promptSide,
       ratedOnFront,
       reducedMotion,
@@ -464,31 +492,6 @@ export function FlashcardReviewOverlay({
     ],
   );
 
-  // Compute the predicted next interval for each of the 4 rating
-  // buttons. v1 uses default FSRS parameters — until the optimizer
-  // ships in v1.1, this is exactly what the server uses too, so the
-  // preview matches the actual scheduled outcome.
-  const defaultParams = useMemo(() => getDefaultParameters(), []);
-  const previews = useMemo(() => {
-    if (!current) return null;
-    return previewIntervals(
-      {
-        state: current.state ?? "new",
-        due: current.due ? new Date(current.due) : new Date(),
-        stability: current.stability ?? 0,
-        difficulty: current.difficulty ?? 0,
-        elapsedDays: 0,
-        scheduledDays: 0,
-        reps: current.reps ?? 0,
-        lapses: current.lapses ?? 0,
-        learningSteps: current.learningSteps ?? 0,
-        lastReviewedAt: null,
-      },
-      defaultParams,
-      new Date(),
-    );
-  }, [current, defaultParams]);
-
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -499,7 +502,7 @@ export function FlashcardReviewOverlay({
         flipCard();
       }
       if (event.key === "ArrowRight") goNext();
-      if (event.key === "ArrowLeft") goToIndex(index - 1, "previous");
+      if (event.key === "ArrowLeft" && index > 0) goToIndex(index - 1, "previous");
       // FSRS 4-button rating shortcuts (Anki-compatible), from either side.
       // A held key is never a grade: it would rate the next card unread.
       if (!event.repeat) {
@@ -667,7 +670,11 @@ export function FlashcardReviewOverlay({
                   event.stopPropagation();
                   setEditing((value) => {
                     const next = !value;
-                    if (next) setFlipped(false);
+                    // The editor shows the front; keep the side in step.
+                    if (next) {
+                      setFlipped(false);
+                      setShownSide("front");
+                    }
                     return next;
                   });
                 }}
@@ -822,8 +829,8 @@ export function FlashcardReviewOverlay({
           </div>
           <div className="grid grid-cols-4 gap-2">
             {RATING_BUTTONS.map((btn) => {
-              const intervalDays = previews ? previews[btn.rating].intervalDays : 0;
-              const intervalLabel = previews ? formatInterval(intervalDays) : "—";
+              const shown = ratedOnFront ? frontRating?.previews : previews;
+              const intervalLabel = shown ? formatInterval(shown[btn.rating].intervalDays) : "—";
               return (
                 <RatingButton
                   key={btn.rating}
