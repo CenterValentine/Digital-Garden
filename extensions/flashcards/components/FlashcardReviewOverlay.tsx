@@ -588,7 +588,7 @@ export function FlashcardReviewOverlay({
   if (emptyState) {
     return createPortal(
       <div className="fixed inset-0 z-[220] flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm md:p-6">
-        <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-white text-gray-900 dark:bg-[#1a2530] dark:text-white md:h-[min(72vh,760px)] md:w-[min(66vw,960px)] md:rounded-lg md:border md:border-black/10 dark:md:border-black/10 dark:border-white/10">
+        <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden surface-overlay text-gray-900 dark:text-white md:h-[min(72vh,760px)] md:w-[min(66vw,960px)] md:rounded-lg md:border md:border-black/10 dark:md:border-black/10 dark:border-white/10">
           <div className="flex shrink-0 items-center justify-between border-b border-black/10 dark:border-white/10 px-4 py-3">
             <div>
               <h2 className="text-sm font-semibold">Review Flashcards</h2>
@@ -620,7 +620,7 @@ export function FlashcardReviewOverlay({
 
   return createPortal(
     <div className="fixed inset-0 z-[220] flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm md:p-6">
-      <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-white text-gray-900 dark:bg-[#1a2530] dark:text-white md:h-[min(72vh,760px)] md:w-[min(66vw,960px)] md:rounded-lg md:border md:border-black/10 dark:md:border-black/10 dark:border-white/10">
+      <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden surface-overlay text-gray-900 dark:text-white md:h-[min(72vh,760px)] md:w-[min(66vw,960px)] md:rounded-lg md:border md:border-black/10 dark:md:border-black/10 dark:border-white/10">
         <div className="flex shrink-0 items-center justify-between border-b border-black/10 dark:border-white/10 px-4 py-3">
           <div>
             <h2 className="text-sm font-semibold">Review Flashcards</h2>
@@ -694,7 +694,7 @@ export function FlashcardReviewOverlay({
                   role={editing ? undefined : "button"}
                   tabIndex={editing ? undefined : 0}
                   aria-label={editing ? "Editing flashcard" : "Flip flashcard"}
-                  className={`relative h-[min(60dvh,540px)] w-[calc(100vw-128px)] rounded-lg border border-gold-primary/30 bg-gray-50 dark:bg-[#202935] text-left shadow-2xl outline-none md:h-[min(40vh,440px)] md:w-[min(52vw,760px)] ${
+                  className={`relative h-[min(60dvh,540px)] w-[calc(100vw-128px)] rounded-lg border border-gold-primary/30 surface-raised text-left shadow-2xl outline-none md:h-[min(40vh,440px)] md:w-[min(52vw,760px)] ${
                     editing || revealed ? "cursor-default" : "cursor-pointer"
                   }`}
                   style={{
@@ -794,7 +794,7 @@ export function FlashcardReviewOverlay({
             sits under each button (Anki convention) so the user has
             calibration on how aggressive each rating is. Rating from the
             question saves it and reveals the answer (#412). */}
-        <div className="shrink-0 border-t border-black/10 dark:border-white/10 bg-white/95 dark:bg-[#1a2530]/95 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 md:px-4 md:pt-4">
+        <div className="shrink-0 border-t border-black/10 dark:border-white/10 surface-overlay px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 md:px-4 md:pt-4">
           {/* Secondary action strip: skip + recycle. These don't update
               the FSRS schedule — they're session-flow helpers. Kept
               small to give visual primacy to the rating row below. */}

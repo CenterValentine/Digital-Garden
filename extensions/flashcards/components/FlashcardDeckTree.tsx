@@ -268,7 +268,7 @@ export function FlashcardDeckTree({
       {cm && (
         <div
           ref={menuRef}
-          className="fixed z-50 min-w-[160px] overflow-hidden rounded-lg border border-black/10 dark:border-white/10 bg-white dark:bg-[#1e2d3a] py-1 shadow-xl"
+          className="fixed z-50 min-w-[160px] overflow-hidden rounded-lg border border-black/10 dark:border-white/10 surface-overlay py-1 shadow-xl"
           style={{ left: cm.x, top: cm.y }}
         >
           <button

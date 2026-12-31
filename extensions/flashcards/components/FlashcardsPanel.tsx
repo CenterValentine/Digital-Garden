@@ -546,7 +546,7 @@ export function FlashcardsPanel() {
           : "Select a skill, or add a card.";
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-white text-gray-900 dark:bg-[#1a2530] dark:text-white">
+    <div className="flex h-full min-h-0 flex-col text-gray-900 dark:text-white">
       {/* Header — FLASHCARDS label on its own row so it can never be
           overrun by the action buttons regardless of panel width. */}
       <div className="border-b border-black/10 dark:border-white/10 px-3 pt-3 pb-2">
@@ -925,7 +925,7 @@ export function FlashcardsPanel() {
       />
 
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
-        <DialogContent className="max-h-[calc(100vh-4rem)] w-[min(760px,92vw)] overflow-y-auto border-black/10 dark:border-white/10 bg-white dark:bg-[#1a2530] p-6 text-gray-900 dark:text-white">
+        <DialogContent className="max-h-[calc(100vh-4rem)] w-[min(760px,92vw)] overflow-y-auto border-black/10 dark:border-white/10 surface-overlay p-6 text-gray-900 dark:text-white">
           <DialogTitle className="sr-only">Flashcard settings</DialogTitle>
           <FlashcardsSettingsDialog />
         </DialogContent>
@@ -938,7 +938,7 @@ export function FlashcardsPanel() {
           if (!open && !renameInFlight) setRenamingDeck(null);
         }}
       >
-        <DialogContent className="w-[min(440px,92vw)] border-black/10 dark:border-white/10 bg-white dark:bg-[#1a2530] p-6 text-gray-900 dark:text-gray-100">
+        <DialogContent className="w-[min(440px,92vw)] border-black/10 dark:border-white/10 surface-overlay p-6 text-gray-900 dark:text-gray-100">
           {renamingDeck && (
             <div className="space-y-4">
               <div>
@@ -992,7 +992,7 @@ export function FlashcardsPanel() {
           if (!open && !deletingInFlight) setDeletingDeck(null);
         }}
       >
-        <DialogContent className="w-[min(520px,92vw)] border-black/10 dark:border-white/10 bg-white dark:bg-[#1a2530] p-6 text-gray-900 dark:text-gray-100">
+        <DialogContent className="w-[min(520px,92vw)] border-black/10 dark:border-white/10 surface-overlay p-6 text-gray-900 dark:text-gray-100">
           {deletingDeck &&
             (() => {
               const cardCount = subtreeCountByDeck.get(deletingDeck.id) ?? 0;

@@ -263,7 +263,7 @@ export function FlashcardEmbedNodeView({ attrs, editor, getPos }: NodeViewProps)
   const dueCount = deck.dueCount ?? 0;
 
   return (
-    <div className="rounded-md border border-black/10 dark:border-white/10 bg-white dark:bg-[#1e2733] p-4">
+    <div className="rounded-md border border-black/10 dark:border-white/10 surface-raised p-4">
       {/* Header strip — deck label + due counter. Mode pill removed
           per Sprint 8 follow-up: inline preview is always non-scoring,
           only Play opens the FSRS-graded overlay. */}
@@ -291,7 +291,7 @@ export function FlashcardEmbedNodeView({ attrs, editor, getPos }: NodeViewProps)
           <button
             type="button"
             onClick={flipCard}
-            className="group relative block w-full overflow-hidden rounded-md border border-gold-primary/20 bg-gray-50 p-4 text-left transition-shadow hover:shadow-md dark:bg-[#252f3a]"
+            className="group relative block w-full overflow-hidden rounded-md border border-gold-primary/20 surface-raised p-4 text-left transition-shadow hover:shadow-md"
             aria-label={flipped ? "Show front" : "Show back"}
           >
             <div className="text-[10px] font-semibold uppercase tracking-wide text-gold-primary">
@@ -320,7 +320,7 @@ export function FlashcardEmbedNodeView({ attrs, editor, getPos }: NodeViewProps)
                 onClick={goPrev}
                 aria-label="Previous card"
                 title="Previous card"
-                className="absolute left-1.5 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full border border-black/10 dark:border-white/10 bg-white/95 dark:bg-[#1e2733]/95 text-gray-700 dark:text-gray-300 shadow-sm hover:bg-black/[0.05] dark:hover:bg-white/10"
+                className="absolute left-1.5 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full border border-black/10 dark:border-white/10 surface-raised text-gray-700 dark:text-gray-300 shadow-sm hover:bg-black/[0.05] dark:hover:bg-white/10"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
               </button>
@@ -329,7 +329,7 @@ export function FlashcardEmbedNodeView({ attrs, editor, getPos }: NodeViewProps)
                 onClick={goNext}
                 aria-label="Next card"
                 title="Next card"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full border border-black/10 dark:border-white/10 bg-white/95 dark:bg-[#1e2733]/95 text-gray-700 dark:text-gray-300 shadow-sm hover:bg-black/[0.05] dark:hover:bg-white/10"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full border border-black/10 dark:border-white/10 surface-raised text-gray-700 dark:text-gray-300 shadow-sm hover:bg-black/[0.05] dark:hover:bg-white/10"
               >
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
