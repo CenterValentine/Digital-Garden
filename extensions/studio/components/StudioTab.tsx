@@ -16,11 +16,14 @@
 import { useCallback, useMemo, useState } from "react";
 import { useContentStore } from "@/state/content-store";
 import { useRightSidebarStateStore } from "@/state/right-sidebar-state-store";
+import { useConversationCacheStore } from "@/state/conversation-cache-store";
+import { isUuid } from "@/lib/domain/content/uuid";
 import { getStudioToolById, getStudioToolsGroupedByShelf } from "../registry";
 import type { StudioShelf } from "../types";
 import { StudioToolTile } from "./StudioToolTile";
 import { SourcePicker } from "./SourcePicker";
 import { RunsPanel } from "./RunsPanel";
+import { ensureFolderChat, folderChatCreateBody } from "./ensure-folder-chat";
 
 const SHELF_LABELS: Record<StudioShelf, string> = {
   create: "Create",
@@ -33,6 +36,26 @@ const SHELF_HINTS: Record<StudioShelf, string> = {
   practice: "Graded sessions — nothing is saved",
   analyze: "Insight built on folder context",
 };
+
+/** The real store + network behind `ensureFolderChat` (see that module for why). */
+function ensureSavedFolderChat(folderId: string) {
+  const cache = useConversationCacheStore.getState();
+  return ensureFolderChat(folderId, {
+    loadTabs: (id) => cache.loadTabs(id, true),
+    reloadTabs: (id) => cache.loadTabs(id, true),
+    createChat: async (id) => {
+      const res = await fetch("/api/conversations", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(folderChatCreateBody(id)),
+      });
+      if (!res.ok) throw new Error("Couldn't start the folder chat");
+      // Creating the chat nests a node under the folder: show it in the tree.
+      window.dispatchEvent(new CustomEvent("dg:tree-refresh"));
+    },
+  });
+}
 
 export function StudioTab() {
   const selectedContentId = useContentStore((s) => s.selectedContentId);
@@ -79,6 +102,9 @@ export function StudioTab() {
           if (isJob) {
             setRunsRefreshKey((k) => k + 1);
           } else {
+            // A saved chat first: the run lands in a conversation the rail
+            // lists, not a scratch chat that vanishes when the user leaves.
+            if (isUuid(folderId)) await ensureSavedFolderChat(folderId);
             window.sessionStorage.setItem(
               `dg:studio-invoke:${folderId}`,
               body.data.prompt
