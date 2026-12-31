@@ -89,6 +89,9 @@ const WRITE_TOOLS: Record<string, string> = {
   garden_change_columns: "garden:write-schema",
   garden_update_workspace: "garden:write-workspaces",
   garden_organize_flashcards: "garden:organize-flashcards",
+  garden_create_flashcards: "garden:write-flashcards",
+  garden_edit_flashcard: "garden:write-flashcards",
+  garden_delete_flashcard: "garden:delete-flashcards",
   garden_move_items: "garden:organize",
   garden_rename_items: "garden:organize",
   // Isolated from organizing: a token that may tidy cannot throw anything away.

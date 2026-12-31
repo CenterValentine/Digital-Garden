@@ -48,6 +48,9 @@ export const MCP_TOOL_NOTES: Readonly<Record<string, string>> = {
   // Organize, trash, workspaces
   garden_review_stats: "Counts the flashcards you graded on a day or over a range. No card text.",
   garden_flashcard_decks: "Lists your flashcard decks and the fronts of the cards in one.",
+  garden_create_flashcards: "Adds cards to a deck you already have.",
+  garden_edit_flashcard: "Changes the text of one flashcard, keeping its schedule.",
+  garden_delete_flashcard: "Deletes one flashcard, or brings a deleted one back.",
   garden_organize_flashcards: "Moves cards or decks to another deck, after showing you the from and to.",
   garden_move_items: "Moves items into a folder you already have, or reorders them.",
   garden_rename_items: "Changes titles. The contents stay the same.",
