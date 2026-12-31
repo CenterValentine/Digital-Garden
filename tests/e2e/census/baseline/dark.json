@@ -41603,6 +41603,18 @@
       "sampled"
      ]
     },
+    "main>toolbar>group\"Look\">button::Read flashcards": {
+     "text": "Read flashcards",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>toolbar>group\"Look\">button::Sync to Finder": {
      "text": "Sync to Finder",
      "fg": "#e5d4b0",
@@ -41641,6 +41653,30 @@
     },
     "main>toolbar>group\"Write\">button::Organize": {
      "text": "Organize",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>toolbar>group\"Write\">button::Organize flashcards": {
+     "text": "Organize flashcards",
+     "fg": "#e5d4b0",
+     "bg": "#304150",
+     "ratio": 7.19,
+     "lc": -71.9,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>toolbar>group\"Write\">button::Review flashcards": {
+     "text": "Review flashcards",
      "fg": "#e5d4b0",
      "bg": "#304150",
      "ratio": 7.19,
