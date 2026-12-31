@@ -117,7 +117,11 @@ export async function reviewFlashcards(
   let deckId: string | null = null;
   if (args.deck) {
     const deck = await resolveDeck(scope.userId, args.deck);
-    if (!deck.id) return refuse(deck.problem!);
+    // The problem text names the user's decks, which a folder-limited token
+    // is not owed.
+    if (!deck.id) {
+      return refuse(scope.wholeGarden ? deck.problem! : `"${args.deck}" doesn't name one deck. Pass its exact path, or leave deck out.`);
+    }
     deckId = deck.id;
   }
 
