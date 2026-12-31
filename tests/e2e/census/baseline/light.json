@@ -41631,6 +41631,18 @@
       "sampled"
      ]
     },
+    "main>toolbar>group\"Write\">button::Delete flashcards": {
+     "text": "Delete flashcards",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>toolbar>group\"Write\">button::Edit workspace descriptions": {
      "text": "Edit workspace descriptions",
      "fg": "#171717",
@@ -41693,6 +41705,18 @@
     },
     "main>toolbar>group\"Write\">button::Write files": {
      "text": "Write files",
+     "fg": "#171717",
+     "bg": "#ffffff",
+     "ratio": 17.92,
+     "lc": 104.7,
+     "px": 12,
+     "weight": 500,
+     "flags": [
+      "sampled"
+     ]
+    },
+    "main>toolbar>group\"Write\">button::Write flashcards": {
+     "text": "Write flashcards",
      "fg": "#171717",
      "bg": "#ffffff",
      "ratio": 17.92,
