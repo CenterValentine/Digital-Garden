@@ -326,6 +326,33 @@ export const renameItemsInput = z.object({
   userRequest: organizeRequest,
 });
 
+/** Flashcards (#413, #414). Ids, batch sizes and dates are judged in execute. */
+export const reviewStatsInput = z.object({
+  timezone: z.string().describe('The user\'s IANA zone, e.g. "America/Denver". Ask if unknown.'),
+  from: z.string().optional().describe("First day, YYYY-MM-DD. Default: today."),
+  to: z.string().optional().describe("Last day, inclusive. Default: today."),
+  deckId: z.string().optional().describe("Only this deck."),
+  includeSubdecks: z.boolean().optional().describe("With deckId: subdecks too (default true)."),
+});
+
+export const flashcardDecksInput = z.object({
+  deckId: z.string().optional().describe("List this deck's cards. Leave out to list decks."),
+  includeSubdecks: z.boolean().optional().describe("With deckId: subdecks' cards too."),
+  offset: z.number().optional().describe("Skip this many."),
+  limit: z.number().optional().describe("Default 50, max 200."),
+});
+
+export const organizeFlashcardsInput = z.object({
+  cardIds: z.array(z.string()).optional().describe("Cards to move; max 200."),
+  deckIds: z.array(z.string()).optional().describe("Or decks to move, with everything in them; max 20."),
+  to: z.string().describe('Destination deck id; "root" is the top level.'),
+  newDeckName: z.string().optional().describe("Create this deck under `to` and move into it; only if asked."),
+  onlyIfIn: z.string().optional().describe('Move only what is still in this deck (or "root"); used by undo.'),
+  mode: z.enum(["plan", "apply"]).optional().describe('Default "plan".'),
+  fingerprint: z.string().optional().describe("From the plan."),
+  userRequest: organizeRequest,
+});
+
 export const trashItemsInput = z.object({
   items: z.array(z.string()).describe("Item ids; max 25."),
   userRequest: organizeRequest,

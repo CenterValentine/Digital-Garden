@@ -44,6 +44,9 @@ export const MCP_TOOL_NOTES: Readonly<Record<string, string>> = {
   garden_update_block: "Changes the settings of a block already in a note.",
   garden_update_ai_context: "Writes the description AI assistants read first about an item.",
   // Organize, trash, workspaces
+  garden_review_stats: "Counts the flashcards you graded on a day or over a range. No card text.",
+  garden_flashcard_decks: "Lists your flashcard decks and the fronts of the cards in one.",
+  garden_organize_flashcards: "Moves cards or decks to another deck, after showing you the from and to.",
   garden_move_items: "Moves items into a folder you already have, or reorders them.",
   garden_rename_items: "Changes titles. The contents stay the same.",
   garden_trash_items: "Moves items to the trash after you confirm.",

@@ -33,6 +33,11 @@ export const MCP_CAPABILITIES = [
   // Trash and restore are ISOLATED from organizing, as column and row deletes are
   // from their writes: a token that may tidy cannot throw anything away.
   "garden:trash",
+  // Flashcard decks live in their own tables, not in folders, so folder roots
+  // cannot scope them (as with chats): reading them is its own grant (#413),
+  // and moving cards or decks is another (#414).
+  "garden:read-flashcards",
+  "garden:organize-flashcards",
   // Live Demos (LIVE-DEMOS-PLAN §14.3): create demos, write their files,
   // publish / unpublish / extend. Publishing makes a site public, so it is
   // its own consent, apart from writing notes and code elsewhere.
