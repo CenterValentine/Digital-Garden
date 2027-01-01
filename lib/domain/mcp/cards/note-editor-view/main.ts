@@ -249,7 +249,7 @@ function normalizeHref(raw: string): string {
 }
 
 function openLinkBar(): void {
-  if (!editor) return;
+  if (!editor || editor.isActive("codeBlock")) return;
   const active = editor.isActive("link");
   if (active) editor.commands.extendMarkRange("link");
   el("linkbar").hidden = false;

@@ -35,7 +35,7 @@ export async function connectAs(userId: string, capabilities: string[] = EDITOR_
 export async function withPerson(label: string, run: (person: { userId: string; folderId: string }) => Promise<void>): Promise<void> {
   const host = new URL(process.env.DATABASE_URL ?? "").hostname;
   if (!["localhost", "127.0.0.1", "::1"].includes(host)) throw new Error(`refusing to create a throwaway user on ${host}`);
-  const stamp = `${label}-${Date.now()}`;
+  const stamp = `${label}-${crypto.randomUUID().slice(0, 13)}`;
   const user = await prisma.user.create({ data: { username: `note_editor_${stamp}`, email: `note-editor-${stamp}@test.local`, role: "member" } });
   try {
     const folder = await prisma.contentNode.create({ data: { ownerId: user.id, title: "Essays", slug: `essays-${stamp}`, contentType: "folder" } });

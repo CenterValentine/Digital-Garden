@@ -144,7 +144,10 @@ const writing: Run = async ({ browser, call, folderId }) => {
   await box.click();
   check((await frame.inputValue("#title")) === "Why I Write", "[writing] an emptied title goes back to the last one");
 
-  await page.keyboard.press("ControlOrMeta+Home");
+  await frame.locator(".editor pre").click();
+  await page.keyboard.press("ControlOrMeta+k");
+  check((await frame.locator('button[aria-label="Link"]').isDisabled()) && !(await frame.locator("#linkbar").isVisible()), "[writing] a code block doesn't offer a link it can't hold");
+  await frame.locator(".editor h1").click();
   await page.keyboard.press("ControlOrMeta+k");
   await frame.fill("#href", "javascript:alert(1)");
   await frame.locator('#linkbar button[type="submit"]').click();

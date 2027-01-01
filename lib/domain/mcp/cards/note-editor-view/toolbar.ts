@@ -14,18 +14,20 @@ const mod = /Mac|iP(hone|ad)/.test(navigator.platform) ? "⌘" : "Ctrl+";
 const shift = mod === "⌘" ? "⇧⌘" : "Ctrl+Shift+";
 
 const mark = (label: string, name: string, keys: string, icon: string, run: (e: Editor) => void): Tool => ({ label, keys, icon, run, active: (e) => e.isActive(name) });
+/** Words in a code block take no formatting, so the button doesn't pretend. */
+const format = (...args: Parameters<typeof mark>): Tool => ({ ...mark(...args), enabled: (e) => !e.isActive("codeBlock") });
 
 function tools(openLink: () => void): Array<Tool | null> {
   return [
     { label: "Undo", keys: `${mod}Z`, icon: "M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3", run: (e) => e.chain().focus().undo().run(), enabled: (e) => e.can().undo() },
     { label: "Redo", keys: `${shift}Z`, icon: "m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3", run: (e) => e.chain().focus().redo().run(), enabled: (e) => e.can().redo() },
     null,
-    mark("Bold", "bold", `${mod}B`, "M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z", (e) => e.chain().focus().toggleBold().run()),
-    mark("Italic", "italic", `${mod}I`, "M19 5h-8M13 19H5M15 5 9 19", (e) => e.chain().focus().toggleItalic().run()),
-    mark("Underline", "underline", `${mod}U`, "M7 4v7a5 5 0 0 0 10 0V4M5 20h14", (e) => e.chain().focus().toggleUnderline().run()),
-    mark("Strikethrough", "strike", `${shift}S`, "M4 12h16M16.5 7A4 4 0 0 0 13 5h-2a3.5 3.5 0 0 0-2.5 6M7.5 17a4 4 0 0 0 3.5 2h2a3.5 3.5 0 0 0 3-5", (e) => e.chain().focus().toggleStrike().run()),
-    mark("Inline code", "code", `${mod}E`, "m8 7-5 5 5 5M16 7l5 5-5 5", (e) => e.chain().focus().toggleCode().run()),
-    mark("Link", "link", `${mod}K`, "M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 6 6l1-1", openLink),
+    format("Bold", "bold", `${mod}B`, "M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z", (e) => e.chain().focus().toggleBold().run()),
+    format("Italic", "italic", `${mod}I`, "M19 5h-8M13 19H5M15 5 9 19", (e) => e.chain().focus().toggleItalic().run()),
+    format("Underline", "underline", `${mod}U`, "M7 4v7a5 5 0 0 0 10 0V4M5 20h14", (e) => e.chain().focus().toggleUnderline().run()),
+    format("Strikethrough", "strike", `${shift}S`, "M4 12h16M16.5 7A4 4 0 0 0 13 5h-2a3.5 3.5 0 0 0-2.5 6M7.5 17a4 4 0 0 0 3.5 2h2a3.5 3.5 0 0 0 3-5", (e) => e.chain().focus().toggleStrike().run()),
+    format("Inline code", "code", `${mod}E`, "m8 7-5 5 5 5M16 7l5 5-5 5", (e) => e.chain().focus().toggleCode().run()),
+    format("Link", "link", `${mod}K`, "M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 6 6l1-1", openLink),
     null,
     mark("Bulleted list", "bulletList", `${shift}8`, "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01", (e) => e.chain().focus().toggleBulletList().run()),
     mark("Numbered list", "orderedList", `${shift}7`, "M10 6h10M10 12h10M10 18h10M4 5l1.5-1v5M3.5 15a1.3 1.3 0 0 1 2.5.5C6 17 3.5 18 3.5 19H6", (e) => e.chain().focus().toggleOrderedList().run()),
