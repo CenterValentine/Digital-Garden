@@ -74,6 +74,7 @@
     "note-editor:check": "tsx --import ./scripts/lib/stub-server-only.mjs --import ./scripts/lib/tiptap-cjs-interop.mjs scripts/validate-note-editor.ts",
     "note-editor:smoke": "tsx --env-file=.env.local --import ./scripts/lib/stub-server-only.mjs --import ./scripts/lib/tiptap-cjs-interop.mjs scripts/smoke-note-editor.ts",
     "note-editor:browser-smoke": "tsx --env-file=.env.local --import ./scripts/lib/stub-server-only.mjs --import ./scripts/lib/tiptap-cjs-interop.mjs scripts/note-editor-browser-smoke.ts",
+    "note-editor:app-smoke": "tsx --env-file=.env.local --import ./scripts/lib/stub-server-only.mjs --import ./scripts/lib/tiptap-cjs-interop.mjs scripts/note-editor-app-smoke.ts",
     "mcp:protocol:check": "tsx --import ./scripts/lib/stub-server-only.mjs --import ./scripts/lib/tiptap-cjs-interop.mjs scripts/validate-mcp-protocol.ts",
     "mcp:runs:check": "tsx --import ./scripts/lib/stub-server-only.mjs scripts/validate-mcp-runs.ts",
     "mcp:approvals:check": "tsx --import ./scripts/lib/stub-server-only.mjs scripts/validate-mcp-approvals.ts",

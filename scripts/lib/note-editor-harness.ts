@@ -15,9 +15,11 @@ export interface ToolReply {
   isError?: boolean;
 }
 
+export type CallTool = (name: string, args: Record<string, unknown>) => Promise<ToolReply>;
+
 export const EDITOR_CAPS = ["garden:read", "garden:write-files", "garden:organize"];
 
-export async function connectAs(userId: string, capabilities: string[] = EDITOR_CAPS, rootIds: string[] = []): Promise<(name: string, args: Record<string, unknown>) => Promise<ToolReply>> {
+export async function connectAs(userId: string, capabilities: string[] = EDITOR_CAPS, rootIds: string[] = []): Promise<CallTool> {
   const now = new Date().toISOString();
   const principal = {
     userId,
