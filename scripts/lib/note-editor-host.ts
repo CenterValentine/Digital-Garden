@@ -24,6 +24,7 @@ const HOST = `
     else if (m.method === "tools/call") {
       const rule = m.params.name === "garden_save_editor" ? window.__rule : "allow";
       if (rule === "deny") return send({ id: m.id, error: { code: -32000, message: "User denied the tool call" } });
+      if (rule === "expired") return send({ id: m.id, error: { code: -32001, message: "401 Unauthorized: No valid MCP token" } });
       if (rule === "fail") return send({ id: m.id, error: { code: -32000, message: "upstream 502" } });
       if (rule === "hold") await new Promise((go) => window.__held.push(go));
       const result = await window.__garden(m.params.name, m.params.arguments);

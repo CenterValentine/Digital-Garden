@@ -138,6 +138,13 @@ const trouble: Run = async ({ browser, call, folderId }) => {
   await frame.locator("#choices button").click();
   check((await status(frame, "Saved")) && (await textOf(id)).endsWith("declined more"), "[trouble] pressing Save saves all of it");
 
+  await rule(page, "expired");
+  await page.keyboard.type(" signed out");
+  check((await status(frame, "Not saved")) && ((await frame.locator("#why").textContent()) ?? "").includes("no longer connected") && ((await frame.locator(".editor").textContent()) ?? "").includes("signed out"), "[trouble] an expired connection is named, and the words stay");
+  await rule(page, "allow");
+  await frame.locator("#choices button").first().click();
+  check((await status(frame, "Saved")) && (await textOf(id)).includes("signed out"), "[trouble] after reconnecting, Save sends them");
+
   await frame.evaluate(() => { Object.defineProperty(navigator, "onLine", { value: false, configurable: true }); window.dispatchEvent(new Event("offline")); });
   await page.keyboard.type(" offline");
   check(await status(frame, "Offline"), "[trouble] offline is said plainly");

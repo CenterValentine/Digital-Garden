@@ -1,0 +1,196 @@
+# Chat note editor: implementation report
+
+An editor for a real garden note that opens inside an AI conversation. The person types, it saves by itself, and the assistant isn't involved and isn't shown the text.
+
+**Status:** built, tested locally, frozen for comparative review. **It has not been run inside ChatGPT or Claude.** Nothing was pushed or deployed.
+
+Three things need a person before this could ship:
+
+1. **Try it in the real apps** ([steps](#real-host-test)). The open question is whether each autosave asks for approval. Neither vendor documents it.
+2. **Decide how the save tool is labelled** ([below](#open-decision-destructivehint)). It changes how often the apps ask.
+3. **Redeploy the collaboration server with the app.** Until then, notes that have been opened in Thinketh's own editor can't be saved from the chat. They say "Save failed", and nothing is written.
+
+## Baseline
+
+| | |
+|---|---|
+| Agent | Claude Code (VS Code), model Claude Opus 5.6 (`claude-opus-5-6`) |
+| Starting commit | `b58c8b85dac27a3fd594ba93b0dc09a9adb47f4e`, chosen by the user as the common baseline |
+| Branch | `experiment/mcp-editor-claude`, in its own worktree, clean at the start |
+| Machine | macOS (Darwin 25.5.0), 24 GB RAM, Node 25.9.0, pnpm 10.25.0 |
+| Isolation | own local database `dg_mcp_editor_claude`; app on port 3061 and collaboration server on 1377 or a free port |
+| Constraints | no push, no deployment, no production data, so no real chat app could reach it |
+
+## How it works
+
+```
+assistant ── garden_open_editor ──▶ garden      finds or creates the note; the reply names it, no text
+chat app  ── draws ui://garden/note-editor.v1.html in a sandbox with no network access
+View      ── garden_load_editor ──▶ garden      text arrives in _meta
+View      ── garden_save_editor ──▶ garden      only the changed blocks, and the version they were made to
+```
+
+The two View tools are marked app-only. The View has no credential and no network access: it can only ask the chat app to call them over the person's existing connection.
+
+### Main decisions
+
+| Decision | Why | Considered instead |
+|---|---|---|
+| **Save through app-only MCP tools** | One standard path in every host, with the existing sign-in, grants and approval controls | A direct API from the View: needs a new credential in the page, CORS and a second write path, and it would sidestep the host's approval. It stays the fallback if hosts turn out to ask every time |
+| **TipTap with a small schema; everything else "sealed"** | The full editor can't be bundled for a sandbox (it pulls in React and Excalidraw). A block the View can't edit becomes a labelled placeholder, and the server puts the original back on save | Markdown round trips (lossy for custom blocks); read-only notes when a custom block is present |
+| **Save the changed blocks against a version** | Small requests. A save made to an old version writes nothing and returns the current note | Whole-note saves; last write wins |
+| **Merge by block, ask on a real collision** | Edits in different paragraphs, or different items of a list, combine. The same paragraph changed twice asks: keep both, mine or theirs | Always asking; word-level merging, which can produce sentences nobody wrote |
+| **Write where the note's truth is** | Thinketh keeps a live copy of any note opened in its editor. Those saves go through the collaboration server or not at all | Writing the database copy and letting the live one catch up: the live copy would undo it |
+| **Nothing about a typing person says "AI"** | The editor's calls skip the "Claude is editing" mark and the chat stamp | Reusing the normal tool wrapper |
+
+**Reused unchanged:** sign-in, grants, folder limits, note creation, renaming, recovery history, tag/mention/image syncing, the collaboration write path, "Open in Thinketh" links, and the packaging pattern of the flashcard and note cards.
+
+### Saving
+
+- It saves 1.2 s after typing stops, every 6 s during continuous typing, on focus loss, on Cmd/Ctrl+S and when the app closes the View. An idle editor sends nothing.
+- One save at a time. Failures retry after 2, 6, 15 and 40 s, then it says "Save failed" and offers a button.
+- If the chat app refuses a save, automatic saving pauses until the person presses Save, so it can't nag.
+- "Saved" appears only after the garden confirms. For a live note the server reads the database back first, because the collaboration server logs a failed store and carries on.
+- If a save may have landed but its answer was lost, and someone has since edited the same new paragraph, it asks instead of writing the paragraph twice.
+- Recovery copies: one per 15 minutes of writing, plus one whenever a sealed item or more than half of the text is removed.
+
+### Duplicates and placement
+
+Opening with a title reuses a blank note of that name in that folder. If that note already has writing in it, the tool returns its id and asks which is wanted. Identical requests arriving together make one note. With no folder named, it creates nothing and lists the folders, which follows the garden's rule of never creating at the root. There is no `workspaceId`: notes live in folders here, and workspaces only arrange tabs.
+
+### Security
+
+- Every call checks the connection's token, the Write files grant, ownership, and the connection's folder limits, including trashed parent folders. Renaming also needs Organize, as elsewhere.
+- Each View gets a ticket tied to one person and one note. It isn't a credential: it only stops a model from calling the app-only tools in a host that ignores that marking.
+- Commented-out (private) passages reach the View only as "Private text", with none of their words.
+- No database change, migration or new dependency.
+
+## Who can see the text
+
+| | Claude | ChatGPT | Evidence |
+|---|---|---|---|
+| The View and Thinketh | yes | yes | by design |
+| The chat app's own servers | **yes**: saves pass through them as tool arguments, loads as `_meta` | **yes**, same | follows from using the host's connection |
+| The model, during editing | not intended | not intended: `_meta` is "hidden from the model" | OpenAI documents this for `_meta`. For Claude, and for tool *arguments* in either app, no explicit guarantee was found |
+| The model, when asked to look | yes, through `garden_read` | same | tested with the real server |
+
+The View never calls `ui/update-model-context` or `ui/message`; the gate checks that the bundle doesn't contain them.
+
+## Open decision: `destructiveHint`
+
+The save tool is declared as a write (`readOnlyHint: false`) with `destructiveHint: false`. That follows this repo's rule for `garden_write_note`. Both vendors word the hint more broadly: Claude's review criteria ask for `true` on "tools that modify or delete data", and OpenAI's reference on tools that "may delete or overwrite user data".
+
+- **For `false`:** a save can't overwrite a version it hasn't seen, and removed content stays in the recovery history.
+- **For `true`:** it's the literal reading, and a directory review may insist. The likely cost is an approval for every autosave. In May 2026, ChatGPT users reported a prompt on each such call on web and iOS, and a block on Android.
+
+To change it, set `annotations: DESTRUCTIVE` on `garden_save_editor` in `lib/domain/mcp/server.ts` and update the matching check in the gate.
+
+## Verification
+
+Labels are the brief's. **No row is "Verified in a real host".**
+
+| Scenario | Result | How |
+|---|---|---|
+| Create blank or named, open, rename, reopen without duplicates | Verified through automated integration tests | real MCP server and database |
+| Rich text, every toolbar format, links | Verified through a mock or simulator | real View in Chromium, fake chat app, real server and database |
+| Same note in Thinketh, both editors open, words from both kept | Verified through a local development environment | production build over HTTP, real web editor, real collaboration server |
+| Autosave with no AI message | Verified through a mock or simulator | as above |
+| Approval prompts on autosave | **Blocked by environment limitations** | needs the real apps |
+| Continuous typing, slow or lost answers, outages, offline, refusal, expired sign-in | Verified through a mock or simulator | fake chat app; the expired sign-in is a simulated 401 |
+| Conflicts | Verified through automated integration tests | plus 20,000 simulated two-person sessions: no word lost, none doubled unasked |
+| Recovery after the View is removed | Verified through a mock or simulator | needs the host's draft `viewState` feature; otherwise up to about 6 s of typing can be lost |
+| Dark mode, 320 px width, expand, keyboard toolbar | Verified through a mock or simulator | no screen reader was tried |
+| Rendering in ChatGPT and Claude | Supported by documentation but unverified | standard MCP Apps calls only |
+| Hosts that can't show or edit | Verified through a mock or simulator | a link to the note; the tool's text reply works alone |
+| Custom blocks and private text preserved | Verified through automated integration tests | every node and mark in the garden's schema |
+| Ownership, folder limits, grants, forged tickets | Verified through automated integration tests | |
+| Existing flashcards, MCP, OAuth, columns, charters, web editor | Verified through a local development environment | existing smokes, all 113 build gates, production build |
+
+The new gate was mutation-tested with 26 deliberate breakages. It caught 21 at first. Three of the five misses were real gaps and now have tests. The other two change nothing today, because another safeguard covers each.
+
+### Known defects and limits
+
+- **Typing lost in Thinketh's own editor, twice in about 45 page loads, cause unknown.** In the app smoke, a sentence typed there just after the page opened never appeared. It happened before the chat side had written to the live copy, and this branch doesn't change that editor's code. It wasn't checked at the baseline commit. The smoke now records the page's state if it recurs.
+- `pnpm mcp:rows:smoke` has 2 failures. It expects wording that the baseline's row-deletion approval no longer uses, in files this branch doesn't touch.
+- The editor looks for changes made elsewhere when the person returns to it, not continuously.
+- A note opened in Thinketh can't be emptied from the chat, because its live store refuses blank notes. The editor says so.
+- No slash menu and no way to add a new internal link. Existing ones are kept and shown, and markdown shortcuts work.
+- After a lost answer, "Keep both" can repeat a few unchanged paragraphs around the collision.
+
+### Reproduce
+
+```bash
+pnpm note-editor:check
+pnpm note-editor:smoke
+pnpm note-editor:browser-smoke
+APP_PORT=3061 pnpm note-editor:app-smoke
+```
+
+The first needs nothing. The others need a migrated **local** database and refuse any other; the browser ones need Playwright's Chromium. The last needs a production build made with `NEXT_PUBLIC_HOCUSPOCUS_URL` on a free localhost port. `SEED=101 SESSIONS=5000 pnpm note-editor:check` searches harder. After changing the View, run `pnpm note-editor:build`.
+
+### Real-host test
+
+Needs the branch on an HTTPS address the chat apps can reach, with its own database, plus the collaboration server from this branch. Connect with **Write files** and **Organize**. In each app:
+
+1. Say "Open a blank Digital Garden note called Learning Philosophy". An editor should appear.
+2. Type for a minute without pausing. **Write down every approval prompt**, and whether "Always allow" ends them.
+3. Ask "What have I written so far?" It should call `garden_read`. Before that, ask it to repeat what is in the editor *without* using tools: it shouldn't know.
+4. Press Expand, then reload the conversation. The text should still be there.
+5. Open the note in Thinketh, edit the same paragraph in both, and check that the chat editor asks.
+6. Repeat step 2 on the ChatGPT and Claude phone and desktop apps.
+
+## Measurements
+
+Local machine, headless Chromium, no internet between the parts. Real hosts will be slower.
+
+| | |
+|---|---|
+| View bundle | 416 KB, 128 KB gzipped, one file |
+| Open a note, to ready | 238–327 ms |
+| Open a 1,500-paragraph note (3 pages) | 260–365 ms |
+| Typing in that note | 4–8 ms a key |
+| One autosave over HTTP, database copy | 26–29 ms median |
+| One autosave over HTTP, live copy | 78–95 ms median |
+| One-paragraph save in that note | about 400 characters |
+| Requests during 20 s of non-stop typing | 3–6 |
+| Database writes per save | 1 note row, or for a live note 2 (live document and note) |
+| New dependencies | 0 |
+| Production build | passes, peak 4.15 GB |
+
+**Cost:** each save is one short function call. A live-note save may also wake the collaboration server, which sleeps when idle; that first save can take several seconds. No cost in money was measured.
+
+## Resource usage
+
+| | |
+|---|---|
+| Elapsed | about 1 h 50 min from creating the branch (15:44, 2026-12-31) |
+| Output tokens | about 216,000, from the session log shortly before the end |
+| Input tokens | about 19.2 million read from cache and 1.0 million written to it |
+| Tool calls | about 146, of which 136 were shell commands |
+| Cost in money | unavailable |
+| Code added | about 4,000 lines excluding the generated bundle, a third of it tests |
+
+## Retrospective
+
+- **Worked well:** sealing. One rule covers every present and future custom block, and the gate fails if an editable block gains an attribute the View would lose. Keeping the save logic free of the browser let it be tested with thousands of simulated sessions.
+- **Harder than expected:** lost answers. A save that landed without a reply looks like someone else's edit. Simulation found three variants of that bug that hand-written tests had missed.
+- **With more time:** real-host testing first, then live updates while both editors are open, and adding internal links.
+- **Decisions that matter most:** the View has no credential; saves name the version they change; "Saved" means stored.
+- **Main risk:** if a host asks for approval on every autosave, the experience fails there, and the direct-API alternative must be reconsidered.
+
+### Other garden widgets
+
+`host.ts` (the chat-app bridge), the build script, the app-only tool pattern and the test host aren't specific to notes. A table or habit tracker would add its own View, one open tool, and load/save tools with a version check. `save-engine.ts` is tied to note blocks. The four collaboration modes map as follows: independent writing and review on request exist now; suggestions needing acceptance could reuse the merge and its question banner; collaborative editing already works at the document level through the live copy.
+
+## Independence
+
+The isolation rules were kept, with one accidental exposure and no effect on the work:
+
+- A process listing, run to find my own hung test, showed one process path inside the other experiment's worktree, and nothing about what it does.
+- My test assumed port 1299 was free. Another checkout's collaboration server was listening there. It rejected my test's write with a message that exists in the baseline, and a test client tried to connect.
+
+I stopped at once, looked no further, used nothing from it and ended only my own processes. My tests now pick a free port or stop if theirs is taken. I opened no file, commit, branch or document of the other implementation.
+
+## Sources
+
+[MCP Apps 2026-01-26](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx) and its [draft](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/draft/apps.mdx) (`viewState`) · [OpenAI Apps SDK reference](https://developers.openai.com/apps-sdk/reference) · [MCP Apps in ChatGPT](https://developers.openai.com/apps-sdk/mcp-apps-in-chatgpt) · Claude: [getting started](https://claude.com/docs/connectors/building/mcp-apps/getting-started), [troubleshooting](https://claude.com/docs/connectors/building/mcp-apps/troubleshooting.md) (the ~150,000-character result limit, why long notes load in pages), [display modes](https://claude.com/docs/connectors/building/mcp-apps/display-modes.md). Reports of ChatGPT approval behaviour come from its developer forum, not its documentation.
