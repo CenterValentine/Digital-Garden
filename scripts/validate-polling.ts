@@ -237,6 +237,15 @@ const REGISTRY: Declared[] = [
       "Traced 2026-09-10.",
   },
   {
+    file: "lib/domain/ai/use-conversation-binding.ts",
+    policy: "ui-only",
+    networkUnrelated: true,
+    note:
+      "One timer: a chat view closed mid-reply passes the reply it is still receiving to the other views of that chat, " +
+      "every 250ms, from memory. Armed only while another view shows the chat; cleared once the turn is saved, stopped " +
+      "or fails. The file's fetches load on mount or settle, and save on finish — never from this timer. Traced 2027-01-02.",
+  },
+  {
     file: "state/conversation-cache-store.ts",
     policy: "pause-when-hidden",
     note:
