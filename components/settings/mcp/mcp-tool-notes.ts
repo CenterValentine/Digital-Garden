@@ -42,7 +42,7 @@ export const MCP_TOOL_NOTES: Readonly<Record<string, string>> = {
   garden_write_code: "Creates or overwrites a code file.",
   garden_upload_file: "Saves a file of up to 25 MB in one of your folders.",
   garden_create_folder: "Creates a folder, or finds the one already there.",
-  garden_insert_block: "Adds a rich block, such as a card or an accordion, to a note.",
+  garden_insert_block: "Adds a rich block, such as a card or a pocket, to a note.",
   garden_update_block: "Changes the settings of a block already in a note.",
   garden_update_ai_context: "Writes the description AI assistants read first about an item.",
   // Organize, trash, workspaces

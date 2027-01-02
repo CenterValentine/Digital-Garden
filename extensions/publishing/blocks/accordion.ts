@@ -1,5 +1,10 @@
 /**
- * Accordion Block
+ * Accordion Block, shown to people as "Pocket".
+ *
+ * Only the visible name changed: the node type, attrs, CSS classes and
+ * markdown form stay "accordion", so saved notes and published pages need no
+ * migration. Heading folds collapse whole sections; a pocket is for a detail
+ * in the middle of one, because it has an end of its own.
  *
  * Collapsible content section with an inline-editable summary header.
  * Custom NodeView with ignoreMutation to prevent ProseMirror from
@@ -33,7 +38,7 @@ const { schema: accordionSchema, defaults: accordionDefaults } =
       .enum(["expanded", "collapsed", "lastInteraction"])
       .default("lastInteraction")
       .describe(
-        "Controls how the accordion opens by default. Last Interaction keeps the last state you left it in."
+        "Controls how the pocket opens by default. Last Interaction keeps the last state you left it in."
       ),
     openState: z.boolean().default(true).describe("Persisted open state"),
     showContainer: z
@@ -48,10 +53,10 @@ const { schema: accordionSchema, defaults: accordionDefaults } =
 
 registerBlock({
   type: "accordion",
-  label: "Accordion",
-  description: "Collapsible content section",
+  label: "Pocket",
+  description: "Tuck a detail away mid-section",
   aiHint:
-    "A collapsible container whose body is hidden until the reader expands it — use for optional or secondary detail. For a dedicated Q&A list use faqAccordion; for an always-visible box use cardPanel.",
+    "The user knows this block as a Pocket. A collapsible container whose body is hidden until the reader expands it — use for optional or secondary detail. For a dedicated Q&A list use faqAccordion; for an always-visible box use cardPanel.",
   iconName: "ChevronsUpDown",
   family: "content",
   group: "container",
@@ -59,8 +64,8 @@ registerBlock({
   atom: false,
   attrsSchema: accordionSchema,
   defaultAttrs: accordionDefaults(),
-  slashCommand: "/accordion",
-  searchTerms: ["accordion", "collapse", "expand", "toggle", "spoiler", "details"],
+  slashCommand: "/pocket",
+  searchTerms: ["pocket", "accordion", "accordian", "collapse", "collapsible", "fold", "drawer", "expand", "toggle", "spoiler", "details"],
   hiddenFields: ["headerText"],
 });
 
@@ -418,13 +423,13 @@ export const Accordion = Node.create({
 
       const badge = document.createElement("span");
       badge.classList.add("block-type-badge");
-      badge.textContent = "Accordion";
+      badge.textContent = "Pocket";
       chrome.appendChild(badge);
 
       const menuBtn = document.createElement("button");
       menuBtn.classList.add("block-menu-btn");
       menuBtn.textContent = "⋯";
-      menuBtn.title = "Accordion properties";
+      menuBtn.title = "Pocket properties";
       menuBtn.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -469,7 +474,7 @@ export const Accordion = Node.create({
       title.classList.add("block-accordion-title");
       title.contentEditable = "true";
       title.textContent = currentNode.attrs.headerText || "";
-      title.setAttribute("data-placeholder", "Accordion title...");
+      title.setAttribute("data-placeholder", "Pocket title...");
       title.setAttribute("data-header-level", currentNode.attrs.headerLevel || "2");
 
       // Sync title edits back to node attrs.
