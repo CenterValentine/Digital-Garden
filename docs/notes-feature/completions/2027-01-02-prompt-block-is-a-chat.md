@@ -15,5 +15,8 @@ question and answer still publishes as before. A published page never contains
 the chat, its title or an unsent draft. Chat surfaces now share one event
 stream instead of opening one each.
 
+Chats answer in the language you write in, and comments are now a sticky note
+everywhere, so the Comments tab no longer looks like AI Chat beside it.
+
 Needs a Hocuspocus redeploy after merge: an older server drops the block's link
 to its chat, and doesn't write the shortcut.

@@ -17,7 +17,8 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, MessageSquare, PanelRight, Pencil, Reply, RotateCcw, Trash2 } from "lucide-react";
+import { Check, PanelRight, Pencil, Reply, RotateCcw, Trash2 } from "lucide-react";
+import { CommentIcon } from "@/lib/domain/comments/comment-icons";
 import { toast } from "sonner";
 import { cn } from "@/lib/core/utils";
 import type { CommentDto, CommentThreadDto } from "@/lib/domain/comments/types";
@@ -266,7 +267,7 @@ export function ThreadCard(props: ThreadCardProps) {
       <div className="mt-1 flex items-center gap-3 pl-8 text-xs text-muted-foreground">
         {moreReplies > 0 && (
           <span className="inline-flex items-center gap-1">
-            <MessageSquare className="h-3 w-3" />
+            <CommentIcon className="h-3 w-3" />
             {moreReplies} more {moreReplies === 1 ? "reply" : "replies"}
           </span>
         )}

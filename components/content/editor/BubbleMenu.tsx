@@ -29,7 +29,6 @@ import {
   LayoutTemplate,
   Link2Off,
   Link as LinkIcon,
-  MessageSquarePlus,
   Paintbrush,
   Strikethrough,
   Code,
@@ -42,6 +41,7 @@ import {
   Heading,
   MoreHorizontal,
 } from "lucide-react";
+import { AddCommentIcon } from "@/lib/domain/comments/comment-icons";
 import type { JSONContent } from "@tiptap/core";
 import { toast } from "sonner";
 import { queryTools } from "@/lib/domain/tools";
@@ -223,7 +223,7 @@ const TOOLBELT_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   "code-inline": Code,
   private: EyeOff,
   link: LinkIcon,
-  comment: MessageSquarePlus,
+  comment: AddCommentIcon,
   "heading-1": Heading1,
   "heading-2": Heading2,
   "heading-3": Heading3,

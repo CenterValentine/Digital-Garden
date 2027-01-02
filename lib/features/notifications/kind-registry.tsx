@@ -15,12 +15,12 @@ import {
   Bell,
   Check,
   MessageCircle,
-  MessageSquare,
   Sparkles,
   UserPlus,
   Users,
   X,
 } from "lucide-react";
+import { CommentIcon } from "@/lib/domain/comments/comment-icons";
 import { toast } from "sonner";
 import type { NotificationDTO } from "@/lib/domain/notifications/types";
 import { useNotificationsStore } from "@/state/notifications-store";
@@ -246,7 +246,7 @@ function CommentBody({ notification }: { notification: NotificationDTO }) {
 }
 
 const COMMENT_RENDERER: NotificationKindRenderer = {
-  icon: MessageSquare,
+  icon: CommentIcon,
   Body: CommentBody,
   getHref: (notification) => {
     const contentId = payloadString(notification, "contentId");
