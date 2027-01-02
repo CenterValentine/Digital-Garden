@@ -362,6 +362,72 @@ const blocks: Run = async ({ browser, call, folderId, userId }) => {
   await page.waitForTimeout(1500);
   check((await saves(page)) === 0, "[blocks] and following links changes nothing");
 
+  // New note links, made by typing [[.
+  const inEssays = await prisma.contentNode.create({ data: { ownerId: userId, title: "On Practising", slug: `on-practising-${Date.now()}`, contentType: "note", parentId: folderId } });
+  const m = await fresh("Menu");
+  const offers = m.frame.locator('#notemenu [role="option"]');
+  const offered = async (n: number) => { await m.frame.waitForFunction((k) => document.querySelectorAll('#notemenu [role="option"]').length === k, n, { timeout: 4000 }).catch(() => undefined); return (await offers.allTextContents()).join("|"); };
+  await m.frame.locator(".editor").click();
+  await page.keyboard.type("As I said in [[on pract", { delay: 15 });
+  check((await offered(2)).includes("On PractisingEssays"), `[blocks] typing [[ offers the notes with those words, and where they are (${await offered(2)})`);
+  const shownAt = await m.frame.evaluate(() => { const b = (document.getElementById("notemenu") as HTMLElement).getBoundingClientRect(); return b.top >= 0 && b.left >= 0 && b.bottom <= innerHeight && b.right <= innerWidth; });
+  check(shownAt, "[blocks] the menu fits in the editor's own frame");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/note-menu.png` });
+  while (!((await m.frame.locator('#notemenu [aria-selected="true"]').textContent()) ?? "").includes("Practising")) await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type(" and elsewhere");
+  await settled(m.frame);
+  const line = (await stored(m.id)).content?.[0].content ?? [];
+  check(line.length === 3 && line[0].text === "As I said in " && line[1].type === "wikiLink" && line[1].attrs?.targetId === inEssays.id && line[2].text === " and elsewhere", "[blocks] Enter puts the link in the sentence, and the garden has it");
+  await m.frame.locator(".note-link").click();
+  await page.waitForTimeout(100);
+  check((await opens()).at(-1) === `https://garden.example/open/${inEssays.id}`, "[blocks] it opens its note at once");
+  await clickBelow(m.frame);
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("([[On Practice", { delay: 15 });
+  await offered(1);
+  await page.keyboard.type("]])", { delay: 15 });
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("[[on pract", { delay: 15 });
+  await offered(2);
+  await page.keyboard.press("Escape");
+  await page.keyboard.type("ice", { delay: 15 });
+  check((await m.frame.locator("#notemenu").count()) === 0, "[blocks] Escape closes the menu, and it stays closed while typing on");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("- [[on pract", { delay: 15 });
+  await offered(2);
+  await offers.last().click();
+  await settled(m.frame);
+  const made = (await stored(m.id)).content ?? [];
+  const kinds = (n: Json | undefined): string => (n?.content ? `${n.type}(${n.content.map(kinds).join()})` : (n?.type ?? ""));
+  check(made.some((n) => kinds(n) === "paragraph(text,wikiLink,text)" && n.content?.[0].text === "(" && n.content[1].attrs?.targetId === target.id), "[blocks] [[a full title]] is a link too");
+  check(made.some((n) => n.content?.[0].text === "[[on practice"), "[blocks] words left alone stay words");
+  check(made.some((n) => kinds(n) === "bulletList(listItem(paragraph(wikiLink)))"), `[blocks] a click works as well, in a list (${made.map(kinds).join(" ")})`);
+  await page.keyboard.press("ControlOrMeta+z");
+  check((await m.frame.locator(".editor li").textContent())?.includes("[[on pract") === true, "[blocks] undo gives the typed words back");
+
+  // Web addresses.
+  const w = await fresh("Addresses");
+  await w.frame.locator(".editor").click();
+  for (const words of ["google.com ", "https://a.example/x?y=1 ", "me@example.com ", "README.md "]) {
+    await page.keyboard.type(words, { delay: 4 });
+    await page.keyboard.press("Enter");
+  }
+  const over = async (address: string) => {
+    await page.keyboard.type("my words", { delay: 4 });
+    for (let i = 0; i < 8; i += 1) await page.keyboard.press("Shift+ArrowLeft");
+    await page.waitForTimeout(40);
+    await w.frame.locator(".editor").evaluate((e, text) => { const d = new DataTransfer(); d.setData("text/plain", text); e.dispatchEvent(new ClipboardEvent("paste", { clipboardData: d, bubbles: true, cancelable: true })); }, address);
+    await page.waitForTimeout(40);
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+  };
+  for (const address of ["https://example.com/a", "example.com", "ftp://files.example/a", "other words"]) await over(address);
+  await settled(w.frame);
+  const addressed = ((await stored(w.id)).content ?? []).slice(0, 8).map((n) => `${n.content?.[0].text}>${(n.content?.[0] as { marks?: Json[] } | undefined)?.marks?.[0]?.attrs?.href ?? ""}`);
+  check(addressed.slice(0, 4).join() === "google.com>https://google.com,https://a.example/x?y=1>https://a.example/x?y=1,me@example.com>mailto:me@example.com,README.md >", `[blocks] addresses become links as they are typed (${addressed.slice(0, 4).join()})`);
+  check(addressed.slice(4).join() === "my words>https://example.com/a,my words>https://example.com,ftp://files.example/a>,other words>", `[blocks] an address pasted over words links them; anything else replaces them (${addressed.slice(4).join()})`);
+
   // Folded headings. Two are named like parts of this page.
   const f = await fresh("Folds", [head(1, "Status"), para("one"), head(2, "Words"), para("two"), head(1, "Next"), para("three")]);
   const visible = async () => (await f.frame.locator(".editor > *").evaluateAll((all) => all.filter((e) => e.getClientRects().length > 0).map((e) => e.textContent?.replace("▾", "")))).join("|");

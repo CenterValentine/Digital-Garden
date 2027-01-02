@@ -18,7 +18,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { JSONContent } from "@tiptap/core";
 import { prisma } from "@/lib/database/client";
-import type { Prisma } from "@/lib/database/generated/prisma";
+import { Prisma } from "@/lib/database/generated/prisma";
 import { logger } from "@/lib/core/logger";
 import { hasMeaningfulTipTapContent } from "@/lib/domain/collaboration/content-safety";
 import { invalidateCachedContent } from "@/lib/domain/content/content-cache";
@@ -34,7 +34,7 @@ import { internalApplyUrl } from "@/lib/domain/content/write-note-content";
 import type { EditorApplyRequest, EditorApplyResult } from "./apply";
 import type { BlockSplice } from "./merge";
 import { SEALED_INLINE } from "./schema";
-import { planEditorSave, sealNote, settleEditorSave, type Originals } from "./seal";
+import { newNoteLink, planEditorSave, sealNote, settleEditorSave, type Originals } from "./seal";
 
 /** Claude moves tool results past ~150,000 characters into a file the View never gets. */
 export const PAGE_CHARS = 100_000;
@@ -160,6 +160,59 @@ async function withLinks(reach: EditorReach, page: EditorPage, originals: Origin
   return { ...page, links };
 }
 
+/** As in the app's own `[[` menu; secrets are left out too. */
+const NOT_LINKABLE = ["template", "shortcut", "env"];
+const MENU_LENGTH = 8;
+
+interface Linkable {
+  id: string;
+  title: string;
+  type: string;
+  folder: string | null;
+}
+
+/** Items a link may lead to: this person's, not deleted, and inside the folders the connection may reach. */
+async function linkable({ userId, rootIds }: EditorReach, only: Prisma.Sql, order: Prisma.Sql, limit: number): Promise<Linkable[]> {
+  const limited = rootIds.length > 0;
+  return prisma.$queryRaw<Linkable[]>`
+    WITH RECURSIVE reach AS (
+      SELECT id FROM "ContentNode" WHERE id = ANY(${[...rootIds]}::uuid[]) AND "ownerId" = ${userId}::uuid AND "deletedAt" IS NULL
+      UNION
+      SELECT c.id FROM "ContentNode" c JOIN reach r ON c."parentId" = r.id WHERE c."ownerId" = ${userId}::uuid AND c."deletedAt" IS NULL
+    )
+    SELECT n.id, n.title, n."contentType"::text AS type, f.title AS folder
+    FROM "ContentNode" n
+    LEFT JOIN "ContentNode" f ON f.id = n."parentId" AND (NOT ${limited} OR f.id IN (SELECT id FROM reach))
+    WHERE n."ownerId" = ${userId}::uuid AND n."deletedAt" IS NULL AND n."contentType"::text <> ALL(${NOT_LINKABLE}::text[])
+      AND (NOT ${limited} OR n.id IN (SELECT id FROM reach)) AND ${only}
+    ORDER BY ${order} LIMIT ${limit}`;
+}
+
+/** What the `[[` menu offers: titles with these words in them, the closest first; the latest when there are none. */
+export async function findNotesToLink(reach: EditorReach, noteId: string, words: string, withChats: boolean): Promise<Array<Linkable & { ref: string }>> {
+  const wanted = words.trim().toLowerCase();
+  const found = await linkable(
+    reach,
+    Prisma.sql`n.id <> ${noteId}::uuid AND (${withChats} OR n."contentType"::text <> 'chat') AND strpos(lower(n.title), ${wanted}) > 0`,
+    Prisma.sql`lower(n.title) = ${wanted} DESC, starts_with(lower(n.title), ${wanted}) DESC, n."updatedAt" DESC`,
+    MENU_LENGTH,
+  );
+  const key = noteKey(noteId);
+  return found.map((item) => ({ ...item, ref: newNoteLink(item, key).ref }));
+}
+
+/** Links picked from that menu. The View says which note each leads to; whether it may is checked again here. */
+async function newLinks(reach: EditorReach, key: string, picked: Record<string, unknown>, wanted: readonly string[]): Promise<Originals> {
+  const asked = wanted.flatMap((ref) => {
+    const id = Object.hasOwn(picked, ref) ? normalizeContentId(picked[ref]) : null;
+    return id ? [{ ref, id }] : [];
+  });
+  if (asked.length === 0) return {};
+  const ids = [...new Set(asked.map(({ id }) => id))];
+  const items = new Map((await linkable(reach, Prisma.sql`n.id = ANY(${ids}::uuid[])`, Prisma.sql`n.id`, ids.length)).map((item) => [item.id, item]));
+  return Object.fromEntries(asked.flatMap(({ ref, id }) => (items.has(id) ? [[ref, newNoteLink(items.get(id) as Linkable, key).original]] : [])));
+}
+
 export type EditorChange = BlockSplice & { base: string };
 
 export interface EditorSaveResult {
@@ -172,13 +225,21 @@ export interface EditorSaveResult {
   reason?: string;
 }
 
-export async function saveEditorNote(input: { reach: EditorReach; noteId: string; change: EditorChange }): Promise<EditorSaveResult> {
+export async function saveEditorNote(input: {
+  reach: EditorReach;
+  noteId: string;
+  change: EditorChange;
+  /** Links picked from the `[[` menu: reference → note. */
+  picked?: Record<string, unknown>;
+}): Promise<EditorSaveResult> {
   const { reach, noteId, change } = input;
   const { userId } = reach;
   const key = noteKey(noteId);
   let result = await saveWhereItLives(userId, noteId, { key, change });
   if (result.status === "unknown-ref" && result.unknownRefs?.length) {
-    const earlier = await findInHistory(noteId, key, result.unknownRefs);
+    const fresh = await newLinks(reach, key, input.picked ?? {}, result.unknownRefs);
+    const others = result.unknownRefs.filter((ref) => !fresh[ref]);
+    const earlier = { ...fresh, ...(others.length > 0 ? await findInHistory(noteId, key, others) : {}) };
     if (Object.keys(earlier).length > 0) result = await saveWhereItLives(userId, noteId, { key, change, earlier });
   }
 

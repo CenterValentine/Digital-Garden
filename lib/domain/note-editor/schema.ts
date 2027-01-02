@@ -70,6 +70,16 @@ export function isEditableHref(href: unknown): href is string {
   return /^[/#?]/.test(href) && !href.startsWith("//");
 }
 
+/** An address typed the short way: `google.com/maps`, `me@example.com`. */
+const SHORT_ADDRESS = /^(?:[^\s:/?#@]+@)?[^\s:/?#@]+\.\p{L}{2,}(?:[:/?#]|$)/u;
+/** Endings that are also web domains, but in a note are nearly always files. */
+const FILE_NAME = /^[^\s/?#@]+\.(?:md|py|rs|sh|pl|zip|mov)$/i;
+
+/** Should these words become a link when typed, or make one when pasted over other words? */
+export function isLinkableAddress(words: string): boolean {
+  return /^[a-z][a-z0-9+.-]*:\/\//i.test(words) || /^(mailto|tel):/i.test(words) ? isEditableHref(words) : SHORT_ADDRESS.test(words) && !FILE_NAME.test(words);
+}
+
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
 
 function sealedAttrs() {
@@ -155,9 +165,14 @@ export function chatEditorExtensions(): Extensions {
     DGHeading.configure({ levels: [1, 2, 3, 4, 5, 6] }),
     TaskList,
     TaskItem.configure({ nested: true }),
-    Link.configure({
+    Link.extend({
+      // `isAllowedUri` must also pass short addresses, which are not yet hrefs. A pasted one has to be.
+      parseHTML: () => [{ tag: "a[href]", getAttrs: (element) => (isEditableHref(element.getAttribute("href")) ? null : false) }],
+    }).configure({
       openOnClick: false,
-      isAllowedUri: (url) => isEditableHref(url),
+      defaultProtocol: "https",
+      isAllowedUri: (url) => isEditableHref(url) || isLinkableAddress(url),
+      shouldAutoLink: isLinkableAddress,
       HTMLAttributes: { class: "external-link", target: "_blank", rel: "noopener noreferrer" },
     }),
     HeadingHardbreakSplit,

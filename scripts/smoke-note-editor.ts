@@ -44,6 +44,9 @@ async function edit(call: Call, id: string, ticket: string) {
   return {
     get blocks() { return blocks; },
     get revision() { return revision; },
+    async reload() {
+      ({ revision, blocks } = facts(await call("garden_load_editor", { id, ticket })) as { revision: string; blocks: JSONContent[] });
+    },
     async save(next: JSONContent[]) {
       const splice = spliceBetween(blocks, next) ?? { start: 0, remove: 0, insert: [] };
       const reply = facts(await call("garden_save_editor", { id, ticket, base: revision, start: splice.start, remove: splice.remove, insert: JSON.stringify(splice.insert) }));
@@ -138,6 +141,41 @@ async function main() {
     check(equal(await linksSeen(call), [target.id, target.id, null, null, null, null]), "a link leads to its note by id, whatever it is called now, or by exact title, in a table too; one that leads nowhere doesn't pretend");
     check(equal(await linksSeen(await connectAs(userId, EDITOR_CAPS, [folderId])), [target.id, null, null, null, null, null]), "a connection limited to a folder isn't told what titles exist outside it");
 
+    console.log("\nMaking note links");
+    const linkTicket = ticketFor(userId, linked);
+    const item = (title: string, contentType: "note" | "chat" | "template" | "env" | "data", parentId: string | null = null) => prisma.contentNode.create({ data: { ownerId: userId, title, slug: `made-${crypto.randomUUID()}`, contentType, parentId } });
+    const near = await item("Practice log", "note", folderId);
+    await Promise.all([item("Practice chat", "chat"), item("Practice template", "template"), item("Practice keys", "env"), item("Practice table", "data"), item("100% practice_", "note"), item("Another", "note"), item("And another", "note")]);
+    const find = async (as: Call, words: string) => facts(await as("garden_load_editor", { id: linked, ticket: linkTicket, find: words })).notes as Array<{ id: string; ref: string; title: string; folder: string | null }>;
+    const titles = (found: Array<{ title: string }>) => found.map((n) => n.title).join("|");
+    const offered = await find(call, "PRACTICE");
+    check(["Practice log", "Practice table"].includes(offered[0]?.title) && titles([...offered].sort((a, b) => a.title.localeCompare(b.title))) === "100% practice_|On Practice|Practice log|Practice table", `titles with the words in them, those that start with them first; no templates, secrets, deleted items or ungranted chats (${titles(offered)})`);
+    check((await find(call, "on practice"))[0]?.id === target.id && offered.find((n) => n.id === near.id)?.folder === "Essays", "an exact title leads, and each says which folder it is in");
+    check(titles(await find(call, "%")) === "100% practice_" && titles(await find(call, "e_")) === "100% practice_", "a % or _ is only a character");
+    const latest = await find(call, "");
+    check(latest.length === 8 && latest.every((n) => n.id !== linked) && (await find(call, "links")).length === 0, `nothing typed offers the latest eight, and a note isn't offered itself (${titles(latest)})`);
+    const chats = await connectAs(userId, [...EDITOR_CAPS, "garden:read-chats"]);
+    check(titles(await find(chats, "practice chat")) === "Practice chat", "chats are offered when the connection may read them");
+    const narrow = await connectAs(userId, EDITOR_CAPS, [folderId]);
+    check(titles(await find(narrow, "practice")) === "Practice log", "a connection limited to a folder is offered only what is in it");
+    const asked = await call("garden_load_editor", { id: linked, ticket: linkTicket, find: "practice" });
+    check(!said(asked).includes("ractice"), "the titles go to the editor, not to the model");
+
+    const linkEditor = await edit(call, linked, linkTicket);
+    const madeLink = (n: { ref: string; title: string }): JSONContent => ({ type: "paragraph", content: [{ type: "sealedInline", attrs: { ref: n.ref, kind: "wikiLink", label: n.title, preview: "" } }] });
+    const saveLink = async (as: Call, n: { ref: string; title: string }, to: string) => facts(await as("garden_save_editor", { id: linked, ticket: linkTicket, base: linkEditor.revision, start: 0, remove: 0, insert: JSON.stringify([madeLink(n)]), links: JSON.stringify({ [n.ref]: to }) }));
+    check((await saveLink(call, { ref: "i_made-up", title: "Binned" }, binned.id)).status === "unknown-ref", "a link to a deleted note is refused");
+    check((await saveLink(narrow, { ref: "i_made-up", title: "On Practice" }, target.id)).status === "unknown-ref", "so is one to a note this connection can't reach");
+    await withPerson("linked", async (stranger) => {
+      const theirs = await prisma.contentNode.create({ data: { ownerId: stranger.userId, title: "Practice of theirs", slug: `theirs-${Date.now()}`, contentType: "note" } });
+      check((await saveLink(call, { ref: "i_made-up", title: "x" }, theirs.id)).status === "unknown-ref" && !titles(await find(call, "practice of")).length, "another person's note is neither offered nor linked");
+    });
+    const choice = (await find(call, "On Practice"))[0];
+    const linkSaved = await saveLink(call, choice, choice.id);
+    const storedLink = (await jsonOf(linked)).content?.[0].content?.[0];
+    check(linkSaved.status === "saved" && !linkSaved.corrected && storedLink?.type === "wikiLink" && storedLink.attrs?.targetId === target.id && storedLink.attrs.targetTitle === "On Practice", "a picked note is stored as Thinketh's own link to it");
+    check((await linksSeen(call))[0] === target.id, "and leads there when the note is opened again");
+
     console.log("\nTitles");
     const named = facts(await call("garden_save_editor", { id, ticket, title: "On Learning", baseTitle: "Learning Philosophy" }));
     check(named.titleStatus === "saved" && (await prisma.contentNode.findUniqueOrThrow({ where: { id } })).title === "On Learning", "a new title is saved without touching the text");
@@ -208,6 +246,11 @@ async function main() {
       const both = await caught.save([p("one, again"), ...caught.blocks.slice(1)]);
       await wait(150);
       check(both.status === "saved" && webText().includes("one, again") && webText().includes("typed in the app"), "after catching up, both people's words are in the note");
+      const offer = facts(await call("garden_load_editor", { id: live, ticket: liveTicket, find: "on practice" })).notes[0];
+      const linkedLive = facts(await call("garden_save_editor", { id: live, ticket: liveTicket, base: caught.revision, start: 1, remove: 0, insert: JSON.stringify([madeLink(offer)]), links: JSON.stringify({ [offer.ref]: offer.id }) }));
+      await wait(150);
+      check(linkedLive.status === "saved" && webText().includes(`"targetId":"${target.id}"`), "a note link made in the chat arrives in the open web editor");
+      await caught.reload();
       const blank = await caught.save([{ type: "paragraph" }]);
       check(blank.status === "cannot-empty" && (await textOf(live)).includes("one, again"), "emptying a note the live store would refuse to blank is declined, not faked");
       const old = await fetch(`http://localhost:${port}/internal/apply`, { method: "POST", headers: { "x-dg-collab-write": process.env.COLLABORATION_WRITE_SECRET ?? "" }, body: JSON.stringify({ mode: "editor", contentId: live, expectedOwnerId: folderId, key: "k", change: { base: "x", start: 0, remove: 0, insert: [] } }) });

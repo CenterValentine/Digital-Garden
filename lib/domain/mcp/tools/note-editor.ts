@@ -5,7 +5,8 @@ import "server-only";
  *
  *   garden_open_editor  the model calls it. Finds or creates the note. Its result
  *                       names the note and nothing in it.
- *   garden_load_editor  the View calls it, for the text and to see if it changed.
+ *   garden_load_editor  the View calls it, for the text, to see if it changed, and
+ *                       for notes to link to.
  *   garden_save_editor  the View calls it, for every autosave.
  *
  * What the model may read is `content` and `structuredContent`, so note text and the
@@ -19,7 +20,7 @@ import { hasMeaningfulTipTapContent } from "@/lib/domain/collaboration/content-s
 import { createNoteFromMarkdown } from "@/lib/domain/content/create-note";
 import { renameContent, titleProblem } from "@/lib/domain/content/rename-content";
 import { editorLook } from "@/lib/domain/note-editor/look";
-import { editorTicket, loadEditorNote, noteInReach, saveEditorNote, ticketIsValid } from "@/lib/domain/note-editor/server";
+import { editorTicket, findNotesToLink, loadEditorNote, noteInReach, saveEditorNote, ticketIsValid } from "@/lib/domain/note-editor/server";
 import { hasCapability, type McpPrincipal } from "../auth";
 import type { McpScope } from "../jurisdiction";
 import { EDITOR_META_KEY } from "../cards/note-editor";
@@ -114,12 +115,16 @@ const mayRename = (principal: McpPrincipal) => hasCapability(principal, "garden:
 
 export async function loadEditor(
   principal: McpPrincipal,
-  input: { id: string; ticket: string; from?: number; known?: string },
+  input: { id: string; ticket: string; from?: number; known?: string; find?: string },
 ): Promise<McpToolResult> {
   if (!ticketIsValid(input.ticket, principal.userId, input.id)) return refuse(NOT_AN_EDITOR);
   try {
     const note = await noteInReach(principal.userId, principal.token.rootIds, input.id);
     if (!note) return forView("gone");
+    if (input.find !== undefined) {
+      if (!hasCapability(principal, "garden:read")) return forView("not-allowed");
+      return forView("found", { notes: await findNotesToLink(reachOf(principal), input.id, input.find, hasCapability(principal, "garden:read-chats")) });
+    }
     const page = await loadEditorNote(reachOf(principal), input.id, input.from ?? 0);
     const facts = { title: note.title, canRename: mayRename(principal) };
     if (input.known === page.revision) return forView("current", facts);
@@ -134,7 +139,7 @@ export async function loadEditor(
 
 export async function saveEditor(
   principal: McpPrincipal,
-  input: { id: string; ticket: string; base?: string; start?: number; remove?: number; insert?: string; title?: string; baseTitle?: string },
+  input: { id: string; ticket: string; base?: string; start?: number; remove?: number; insert?: string; links?: string; title?: string; baseTitle?: string },
 ): Promise<McpToolResult> {
   if (!ticketIsValid(input.ticket, principal.userId, input.id)) return refuse(NOT_AN_EDITOR);
   try {
@@ -155,16 +160,19 @@ export async function saveEditor(
 
     if (input.base === undefined) return forView("unchanged", title);
     let insert: unknown;
+    let picked: unknown;
     try {
       insert = JSON.parse(input.insert ?? "[]");
+      picked = JSON.parse(input.links ?? "{}");
     } catch {
       insert = null;
     }
-    if (!Array.isArray(insert)) return forView("invalid", title);
+    if (!Array.isArray(insert) || !picked || typeof picked !== "object") return forView("invalid", title);
     const { reason, ...saved } = await saveEditorNote({
       reach: reachOf(principal),
       noteId: input.id,
       change: { base: input.base, start: input.start ?? 0, remove: input.remove ?? 0, insert: insert as JSONContent[] },
+      picked: picked as Record<string, unknown>,
     });
     if (saved.status === "invalid") {
       logger.warn({ layer: "ai", event: "mcp:save_editor_invalid", summary: "a chat editor change was refused", attrs: { content_id: input.id, reason: reason ?? "" } });

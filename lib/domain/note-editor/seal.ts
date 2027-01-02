@@ -109,6 +109,17 @@ function attrsAreNative(schema: Schema, kind: "nodes" | "marks", type: string, a
   );
 }
 
+const hashed = (key: string, label: string, value: unknown) =>
+  createHmac("sha256", key).update(`${label}\n${stable(value)}`).digest("base64url").slice(0, 22);
+const refTo = (key: string, prefix: string, original: Originals[string]) => `${prefix}_${hashed(key, prefix, original)}`;
+
+/** A link to a note, as Thinketh's own `[[` menu makes it, and the reference it has once it is in this note. */
+export function newNoteLink(target: { id: string; title: string }, key: string): { ref: string; original: Originals[string] } {
+  const node = gardenSchema().nodeFromJSON({ type: "wikiLink", attrs: { targetId: target.id, targetTitle: target.title } });
+  const original = { nodes: [node.toJSON() as JSONContent] };
+  return { ref: refTo(key, "i", original), original };
+}
+
 export function sealNote(document: JSONContent, key: string): SealedNote {
   const schema = gardenSchema();
   const given = Array.isArray(document.content) && document.content.length > 0 ? document.content : [{ type: "paragraph" }];
@@ -118,10 +129,8 @@ export function sealNote(document: JSONContent, key: string): SealedNote {
   const canonical = clean.map((block) => schema.nodeFromJSON(block).toJSON() as JSONContent);
 
   const originals: Originals = {};
-  const hash = (label: string, value: unknown) =>
-    createHmac("sha256", key).update(`${label}\n${stable(value)}`).digest("base64url").slice(0, 22);
   const keep = (prefix: string, original: Originals[string]): string => {
-    const ref = `${prefix}_${hash(prefix, original)}`;
+    const ref = refTo(key, prefix, original);
     originals[ref] = original;
     return ref;
   };
@@ -183,7 +192,7 @@ export function sealNote(document: JSONContent, key: string): SealedNote {
     return canonicalViewBlocks([sealBlock(node)])[0];
   });
 
-  return { blocks, stored, originals, revision: hash("rev", canonical) };
+  return { blocks, stored, originals, revision: hashed(key, "rev", canonical) };
 }
 
 export type EditorSaveStatus = "saved" | "unchanged" | "stale" | "unknown-ref" | "invalid";

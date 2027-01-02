@@ -88,6 +88,12 @@
   .sealed-preview { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--quiet); }
   .sealed-inline { padding: 0 .35em; border-radius: 4px; background: var(--raised); color: var(--g-well-ink, var(--ink)); cursor: default; }
   .sealed-inline.note-link { padding: 0; background: none; color: var(--ring); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+  #notemenu { position: fixed; z-index: 5; overflow-y: auto; overscroll-behavior: contain; padding: 4px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--paper); color: var(--ink); box-shadow: 0 6px 20px rgb(0 0 0 / .22); font-size: 14px; }
+  #notemenu p { margin: 0; padding: 6px 8px; color: var(--quiet); }
+  #notemenu [role="option"] { display: flex; align-items: baseline; gap: 10px; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+  #notemenu [aria-selected="true"] { background: var(--g-on, var(--raised)); color: var(--g-on-ink, var(--ink)); }
+  #notemenu span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #notemenu span + span { flex: 0 1 auto; max-width: 45%; margin-left: auto; font-size: 12px; opacity: .8; }
   .dg-fold-hidden { display: none !important; }
   /* The triangle sits in the margin, over the heading's first line. */
   .dg-fold-gutter { position: absolute; left: -24px; top: 0; display: grid; place-items: center; width: 24px; height: 1.25em; opacity: .6; cursor: pointer; user-select: none; }

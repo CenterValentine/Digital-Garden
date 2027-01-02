@@ -19,8 +19,8 @@
 import { getSchema, type JSONContent } from "@tiptap/core";
 import type { NodeType } from "@tiptap/pm/model";
 import { getCollaborationServerExtensions } from "@/lib/domain/collaboration/extensions";
-import { canonicalViewBlocks, chatEditorSchema, isEditableHref, NATIVE_MARKS, NATIVE_NODES, SEALED_BLOCK, SEALED_INLINE, SEALED_MARK } from "@/lib/domain/note-editor/schema";
-import { MAX_BLOCK_CHARS, planEditorSave, sealNote, settleEditorSave } from "@/lib/domain/note-editor/seal";
+import { canonicalViewBlocks, chatEditorSchema, isEditableHref, isLinkableAddress, NATIVE_MARKS, NATIVE_NODES, SEALED_BLOCK, SEALED_INLINE, SEALED_MARK } from "@/lib/domain/note-editor/schema";
+import { MAX_BLOCK_CHARS, planEditorSave, sealNote, settleEditorSave, newNoteLink } from "@/lib/domain/note-editor/seal";
 import { applySplice, mergeBlocks, resolveMerge, spliceBetween } from "@/lib/domain/note-editor/merge";
 import { SaveDeclined, SaveEngine, TIMING, type SaveArgs, type SaveReply, type SaveState } from "@/lib/domain/mcp/cards/note-editor-view/save-engine";
 import { NOTE_EDITOR_HTML } from "@/lib/domain/mcp/cards/note-editor.generated";
@@ -179,6 +179,18 @@ const unknown = planEditorSave(note, { base: good.base, start: 0, remove: 0, ins
 check(unknown.status === "unknown-ref" && unknown.unknownRefs?.length === 2 && !unknown.target, "a reference this note doesn't have is named, not dropped");
 check(planEditorSave(note, { base: good.base, start: 0, remove: 0, insert: [{ ...ghost, attrs: { ...ghost.attrs, ref: "constructor" } }] }, KEY).status === "unknown-ref", "a reference named like an object property finds nothing");
 check(["javascript:x", "data:x", "vbscript:x", "//evil.test", "file:///etc", " javascript:x"].every((h) => !isEditableHref(h)) && ["https://a.b", "mailto:a@b.c", "/content?x", "#h"].every(isEditableHref), "only ordinary link addresses can be typed");
+check(["google.com", "www.example.org/a?b=c", "example.com:8080/x", "me@example.com", "https://localhost:3000/a", "mailto:a@b.c", "https://x.test/README.md", "bücher.de"].every(isLinkableAddress), "web and email addresses become links, with or without https://");
+check(["README.md", "setup.sh", "1.5", "e.g.", "192.168.1.1", "localhost:3000", "two words.com", "javascript:alert(1)", "ftp://a.example/x", "obsidian://open", "data:text/html,x"].every((w) => !isLinkableAddress(w)), "file names, numbers and addresses a note can't hold don't");
+{
+  const picked = newNoteLink({ id: "0b6f2f9e-3f43-4f0e-8a55-9a7f0f0c1d2e", title: "On Practice" }, KEY);
+  const made = { type: "paragraph", content: [{ type: SEALED_INLINE, attrs: { ref: picked.ref, kind: "wikiLink", label: "On Practice", preview: "" } }] };
+  const change = { base: good.base, start: 0, remove: 0, insert: [made] };
+  check(planEditorSave(note, change, KEY).status === "unknown-ref", "a new note link means nothing until the server supplies it");
+  const plan = planEditorSave(note, change, KEY, { [picked.ref]: picked.original });
+  const attrs = plan.target?.content?.[0].content?.[0].attrs;
+  check(plan.status === "saved" && plan.sealedChanged === true && attrs?.targetId === "0b6f2f9e-3f43-4f0e-8a55-9a7f0f0c1d2e" && attrs.targetTitle === "On Practice", "and is then stored as Thinketh's own kind of link");
+  check(!settleEditorSave(plan.target as JSONContent, change, KEY).corrected, "the editor already shows it exactly as it will come back");
+}
 
 const cell = (type: "tableCell" | "tableHeader", attrs: Record<string, unknown>, ...content: JSONContent[]): JSONContent => ({ type, attrs: { colspan: 1, rowspan: 1, colwidth: null, ...attrs }, content });
 const grid = (...rows: string[][]): JSONContent => ({ type: "table", content: rows.map((row) => ({ type: "tableRow", content: row.map((word) => cell("tableCell", {}, p(word))) })) });

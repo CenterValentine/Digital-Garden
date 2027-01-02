@@ -18,7 +18,8 @@ import { EDITOR_LOAD_TOOL, EDITOR_META_KEY, EDITOR_SAVE_TOOL } from "../note-edi
 import { CalloutControls } from "./callout";
 import { CheckboxShortcut } from "./checkbox-shortcut";
 import { Host, type HostContext, type ToolResult } from "./host";
-import { NoteLinks, takeLinks } from "./note-links";
+import { NoteLinks, pickedIn, pickLink, takeLinks } from "./note-links";
+import { NoteMenu, type NoteChoice } from "./note-menu";
 import { SaveDeclined, SaveEngine, type NotePage, type SaveReply, type SaveState } from "./save-engine";
 import { collectRefs, spellOut, spellOutSlice } from "./sealed";
 import { buildTableBar, buildToolbar } from "./toolbar";
@@ -231,7 +232,7 @@ function readBlocks(): JSONContent[] {
 function keepDraft(): void {
   if (!engine || !note) return;
   const pending = engine.state === "gone" ? null : engine.pending();
-  host.setViewState(pending ? { v: 1, id: note.id, ...pending } : null);
+  host.setViewState(pending ? { v: 1, id: note.id, ...pending, links: pickedIn(JSON.stringify(pending.insert)) } : null);
 }
 
 let draftTimer = 0;
@@ -243,8 +244,9 @@ function edited(): void {
 
 /** Text the host kept from a View that closed before it could save. */
 function restoreDraft(blocks: JSONContent[], title: string, revision: string): void {
-  const draft = host.context.viewState as { v?: number; id?: string; base?: string; start?: number; removed?: JSONContent[]; insert?: JSONContent[]; title?: string } | null | undefined;
+  const draft = host.context.viewState as { v?: number; id?: string; base?: string; start?: number; removed?: JSONContent[]; insert?: JSONContent[]; title?: string; links?: Record<string, string> } | null | undefined;
   if (!draft || draft.v !== 1 || draft.id !== note?.id || !Array.isArray(draft.insert) || !Array.isArray(draft.removed)) return;
+  for (const [ref, id] of Object.entries(draft.links ?? {})) pickLink(ref, String(id));
   const at = Math.min(Math.max(0, Number(draft.start) || 0), blocks.length);
   const was = JSON.stringify(draft.removed);
   const here = JSON.stringify(blocks.slice(at, at + draft.removed.length)) === was;
@@ -347,6 +349,14 @@ function buildEditor(blocks: JSONContent[]): Editor {
       CheckboxShortcut,
       CalloutControls,
       NoteLinks.configure({ open: openNote }),
+      NoteMenu.configure({
+        find: async (words) => (await callGarden(EDITOR_LOAD_TOOL, { find: words })).notes as NoteChoice[],
+        picked: ({ ref, id }) => {
+          pickLink(ref, id);
+          knownRefs.add(ref);
+        },
+        say,
+      }),
       // No heading ids: one called "Status" would take the place of this page's own.
       HeadingFold.configure({ anchorIds: false }),
       Placeholder.configure({ placeholder: "Start writing…" }),
@@ -423,7 +433,8 @@ async function open(): Promise<void> {
   editor = buildEditor(loaded.blocks);
   engine = new SaveEngine({
     save: async (args) => {
-      const reply = (await callGarden(EDITOR_SAVE_TOOL, { ...args })) as unknown as SaveReply;
+      const links = pickedIn(args.insert ?? "");
+      const reply = (await callGarden(EDITOR_SAVE_TOOL, { ...args, ...(Object.keys(links).length > 0 ? { links: JSON.stringify(links) } : {}) })) as unknown as SaveReply;
       takeLinks(reply.now);
       return reply;
     },

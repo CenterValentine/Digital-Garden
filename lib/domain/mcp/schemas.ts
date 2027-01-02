@@ -817,6 +817,7 @@ export const loadEditorInput = z.object({
   ticket: editorTicketField,
   from: z.number().int().min(0).max(1e6).optional().describe("First block of the page."),
   known: z.string().max(100).optional().describe("Revision the editor has."),
+  find: z.string().max(200).optional().describe("Words in a title."),
 });
 
 export const saveEditorInput = z.object({
@@ -826,6 +827,7 @@ export const saveEditorInput = z.object({
   start: z.number().int().min(0).max(1e6).optional().describe("First changed block."),
   remove: z.number().int().min(0).max(1e6).optional().describe("Blocks replaced."),
   insert: z.string().max(2_000_000).optional().describe("New blocks, as JSON."),
+  links: z.string().max(20_000).optional().describe("Notes newly linked."),
   title: z.string().max(255).optional().describe("New title."),
   baseTitle: z.string().max(1000).optional().describe("Title it replaces."),
 });

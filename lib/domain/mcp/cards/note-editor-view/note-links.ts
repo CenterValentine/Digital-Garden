@@ -15,6 +15,17 @@ export function takeLinks(page: { links?: unknown } | null | undefined): void {
   }
 }
 
+/** Links made here with `[[`. Until it has saved them, the garden has to be told where they lead. */
+const picked = new Set<string>();
+export function pickLink(ref: string, id: string): void {
+  noteLinks.set(ref, id);
+  picked.add(ref);
+}
+/** The links made here that this text has in it, for the save or the draft that carries it. */
+export function pickedIn(text: string): Record<string, string> {
+  return Object.fromEntries([...picked].filter((ref) => text.includes(`"${ref}"`)).map((ref) => [ref, noteLinks.get(ref) as string]));
+}
+
 const targetOf = (node: PMNode | null | undefined) => (node?.type.name === SEALED_INLINE ? noteLinks.get(String(node.attrs.ref)) : undefined);
 
 export const NoteLinks = Extension.create<{ open(id: string): void }>({
