@@ -567,6 +567,8 @@ for (const tool of ["garden_load_editor", "garden_save_editor"]) {
   check(block.includes("withEditorSession(") && block.includes("_meta: APP_ONLY_TOOL_META") && block.includes('requireCapability(s, "garden:write-files"'), `${tool} is app-only, quiet, and checks the grant`);
 }
 check(/"garden_save_editor",[\s\S]{0,500}?annotations: WRITE,/.test(mcp), "saving is declared as the write it is");
+const described = (tool: string) => new RegExp(`"${tool}",[\\s\\S]{0,200}?description:\\s*"((?:[^"\\\\]|\\\\.)*)"`).exec(mcp)?.[1] ?? "";
+check(described("garden_open_editor").includes("blank note") && described("garden_write_note").includes("use garden_open_editor") && /the USER is, so call garden_open_editor/.test(mcp), "asked for a blank note, an assistant is sent to the editor from the instructions and from both tools");
 const tools = source("lib/domain/mcp/tools/note-editor.ts");
 check(!/ok\([^)]*ticket/.test(tools) && (tools.match(/ticketIsValid\(/g) ?? []).length === 2, "both app-only tools check the ticket, and it never goes in text");
 const hocuspocus = source("server/hocuspocus/server.ts");

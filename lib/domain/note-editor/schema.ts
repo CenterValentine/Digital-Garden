@@ -98,6 +98,7 @@ export const SealedBlock = Node.create({
       { ...HTMLAttributes, "data-sealed-block": "", class: "sealed-block", role: "group", "aria-label": `${label}. Edit it in Thinketh.` },
       ["span", { class: "sealed-label" }, label],
       ...(preview ? [["span", { class: "sealed-preview" }, preview] as const] : []),
+      ["span", { class: "sealed-open", role: "link" }, "Edit in Thinketh ↗"],
     ];
   },
   renderText: ({ node }) => `[${text(node.attrs.label) || "Block"}]`,

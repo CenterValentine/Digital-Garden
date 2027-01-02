@@ -22,7 +22,7 @@ const HOST = `
       send({ id: m.id, result: { protocolVersion: "2026-01-26", hostCapabilities: sc.capabilities, hostInfo: { name: "fake-host", version: "0" }, hostContext: sc.context } });
     } else if (m.method === "ui/notifications/initialized") send({ method: "ui/notifications/tool-result", params: sc.result });
     else if (m.method === "tools/call") {
-      const rule = m.params.name === "garden_save_editor" ? window.__rule : "allow";
+      const rule = m.params.name === "garden_save_editor" ? window.__rule : window.__loadRule || "allow";
       if (rule === "deny") return send({ id: m.id, error: { code: -32000, message: "User denied the tool call" } });
       if (rule === "expired") return send({ id: m.id, error: { code: -32001, message: "401 Unauthorized: No valid MCP token" } });
       if (rule === "fail") return send({ id: m.id, error: { code: -32000, message: "upstream 502" } });
@@ -40,7 +40,7 @@ const HOST = `
 export const CAPS = { serverTools: {}, openLinks: {}, viewState: { maxBytes: 65536 }, updateModelContext: {} };
 export const CONTEXT = { theme: "light", displayMode: "inline", availableDisplayModes: ["inline", "fullscreen"] };
 
-export interface HostWindow { __log: Array<{ at: number; method?: string; params?: Record<string, any>; id?: number; result?: unknown }>; __rule: string; __held: Array<() => void>; __viewState: unknown; __send(m: unknown): void; __scenario: unknown } // eslint-disable-line @typescript-eslint/no-explicit-any -- loose JSON from the page
+export interface HostWindow { __log: Array<{ at: number; method?: string; params?: Record<string, any>; id?: number; result?: unknown }>; __rule: string; __loadRule?: string; __held: Array<() => void>; __viewState: unknown; __send(m: unknown): void; __scenario: unknown } // eslint-disable-line @typescript-eslint/no-explicit-any -- loose JSON from the page
 export const inHost = <T,>(page: Page, fn: (w: HostWindow) => T) => page.evaluate(`(${fn.toString()})(window)`) as Promise<T>;
 export const rule = (page: Page, value: string) => page.evaluate((v) => { (window as unknown as HostWindow).__rule = v; }, value);
 

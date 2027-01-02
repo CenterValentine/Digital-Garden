@@ -101,7 +101,7 @@ export async function writeNote(
       if ("refusal" in parent) return refuse(parent.refusal);
       const created = await createNoteFromMarkdown({ ownerId: scope.userId, title, parentId: parent.id, markdown: input.content });
       return ok(
-        `Created "${title}" (${created.id}) in folder ${parent.id}.${created.degraded ? " Some markdown could not be parsed as rich text and was kept as plain paragraphs." : ""}`,
+        `Created "${title}" (${created.id}) in folder ${parent.id}.${created.degraded ? " Some markdown could not be parsed as rich text and was kept as plain paragraphs." : ""}${input.content.trim() ? "" : " It is blank. If the user wants to write in it, call garden_open_editor with this id: it opens an editor in this chat."}`,
         { id: created.id, slug: created.slug, parentId: parent.id, created: true, degraded: created.degraded }
       );
     }

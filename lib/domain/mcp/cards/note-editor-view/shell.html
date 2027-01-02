@@ -81,6 +81,10 @@
   .editor hr { margin: 1.2em 0; border: 0; border-top: 1px solid var(--line); }
   .sealed-block { display: flex; gap: 10px; align-items: baseline; margin: 0 0 .7em; padding: 9px 12px; border: 1px dashed var(--line); border-radius: var(--radius); font-size: 13px; cursor: default; }
   .sealed-label { flex: none; font-weight: 600; }
+  .sealed-open { flex: none; margin-left: auto; color: var(--ring); cursor: pointer; }
+  .sealed-open:hover { text-decoration: underline; }
+  /* Without this note's address there is nowhere to send anyone. */
+  body:not(.linked) .sealed-open { display: none; }
   .sealed-preview { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--quiet); }
   .sealed-inline { padding: 0 .35em; border-radius: 4px; background: var(--raised); color: var(--g-well-ink, var(--ink)); cursor: default; }
   .sealed-inline.note-link { padding: 0; background: none; color: var(--ring); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }

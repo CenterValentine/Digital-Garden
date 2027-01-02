@@ -137,6 +137,24 @@ async function main(): Promise<void> {
       }
       console.log(`  · one autosave over HTTP, median of ${saves.length}: ${median(saves)} ms (local, production build, live copy)`);
 
+      console.log("\nA table, and a folded heading");
+      await text.locator("p").last().click();
+      await chat.keyboard.press("End");
+      await chat.keyboard.press("Enter");
+      await chat.keyboard.type("## Kept together");
+      await chat.keyboard.press("Enter");
+      await view.locator('[aria-label="Table"]').first().click();
+      await chat.keyboard.type("Cell from the chat");
+      await status(view, "Editing");
+      check(await status(view, "Saved", 20_000), "a table written in the chat is saved through the live copy");
+      const webTable = web.locator(".ProseMirror table", { hasText: "Cell from the chat" });
+      check(await webTable.waitFor({ timeout: 10_000 }).then(() => true, () => false), "the open Thinketh editor draws it as a table");
+      await view.locator(".editor h2 .dg-fold-gutter").click();
+      await status(view, "Editing");
+      await status(view, "Saved", 20_000);
+      check(await webTable.waitFor({ state: "hidden", timeout: 10_000 }).then(() => true, () => false), "a heading folded in the chat is folded there too");
+      check((await web.locator(".ProseMirror h2#kept-together").count()) === 1, "where headings still have their link addresses");
+
       console.log("\nAsking the AI to look");
       const read = (await client.callTool({ name: "garden_read", arguments: { id } })) as ToolReply;
       check(JSON.stringify(read.content).includes("Then back in the chat."), "garden_read gives the latest saved version");

@@ -17,9 +17,9 @@ Three things need a person before this could ship:
 **Seen in ChatGPT on the web**
 
 - The editor draws inside the conversation. This is the first real-host result; Claude is still untried.
-- Asked to "open a blank note", ChatGPT chose `garden_write_note` twice. It used the editor when the tool was named. The server's instructions never mention the editor. Not fixed yet.
+- Asked to "open a blank note", ChatGPT chose `garden_write_note` twice. It used the editor when the tool was named. The server's instructions never mentioned the editor. They now do, and so do both tools' descriptions; whether that is enough is untested in ChatGPT.
 - **Autosave works.** Five headings typed in the editor were in the garden within seconds, with a request about every four seconds while typing. That pace rules out an approval for every save. Whether there was one at the start wasn't recorded.
-- When the test server went offline, a returning editor said only "The note couldn't be loaded", while the assistant said the note was open.
+- When the test server went offline, a returning editor said only "The note couldn't be loaded", while the assistant said the note was open. It now says that the garden didn't answer and that saved text is safe. The assistant still can't tell.
 - The editor asked for too little height (15 px short; 43 px for a message), which gave it a second scrollbar. Fixed.
 
 **Correction.** This report says neither vendor documents whether autosaves ask for approval. OpenAI [does say](https://developers.openai.com/api/docs/guides/custom-mcp-server) that write actions need confirmation by default, and that a choice can be remembered for the conversation. It doesn't say whether that covers calls made by a View.
@@ -31,7 +31,15 @@ Three things need a person before this could ship:
 - The header carries Thinketh's favicon, built in from `public/images/thinketh/mark.svg`.
 - The header's actions are plain text ("Expand", "Open in Thinketh ↗"). **The user chose this from a picture that appears to be the other implementation's header** and asked for it here. Only the picture was used.
 - The editor wears the palette chosen in Settings → Appearance. `garden_load_editor` sends its surface colors in `_meta`. The chat app still decides light or dark. The gate checks the contrast of each text color on its background, in every palette.
-- The View's address is now `note-editor.v2.html`. The `v1` address still answers, with the current View.
+- **Tables and callouts are edited in place**, with every attribute kept (column widths, merged cells, callout types this editor has no name for). Tables can be added and given or relieved of rows and columns. Callouts have a type menu and a title, and `> [!tip] ` makes one. Anything inside them that the editor can't show is still a placeholder there.
+- **Note links open their note.** The server resolves each by the app's rule (id, then exact title) and sends the ids beside the note, so the note's own content doesn't change. A connection limited to some folders gets no title lookups. Adding a new link here isn't possible yet.
+- **Headings fold** with the app's own `HeadingFold`, which gained one option, `anchorIds` (default on, so the app is unchanged). Here it is off: a heading called "Status" would have taken the id of the editor's own status line. As in the app, folding is saved with the note, and the triangle has no keyboard equivalent.
+- Merging looks inside callouts and tables. Different cells combine. The same cell, or rows and columns that moved, ask.
+- A single block over 90,000 characters of JSON stays a placeholder, because it travels whole in each save. Deleting a table makes a recovery copy.
+- Placeholder blocks have an "Edit in Thinketh ↗" link.
+- The View grew from 446 KB to 504 KB (154 KB compressed), nearly all of it TipTap's table editing. No new dependency.
+- The View's address is now `note-editor.v3.html`. The `v1` and `v2` addresses still answer, with the current View.
+- **The app and the collaboration server must be deployed together:** an older collaboration server refuses an edit to a table or callout.
 
 **Second exposure.** The user's message asking for these changes included a screenshot that appears to show the top of the other implementation's editor: its name, a star icon, two header actions and its colors. The changes were made from the written request and Thinketh's own assets. The request itself may have been prompted by that design, so leave these commits out of a comparison of independent work.
 

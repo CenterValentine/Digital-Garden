@@ -159,6 +159,17 @@ const trouble: Run = async ({ browser, call, folderId }) => {
   await page.waitForFunction(() => (window as unknown as HostWindow).__log.some((m) => m.id === 900 && m.result), null, { timeout: 5000 });
   check((await textOf(id)).endsWith("last words"), "[trouble] when the app closes the editor, the last words are saved before it answers");
 
+  for (const [loadRule, words] of [["fail", "didn't answer"], ["expired", "no longer connected"]]) {
+    await page.evaluate((r) => { (window as unknown as HostWindow).__loadRule = r; }, loadRule);
+    const shut = await mount(page, opened);
+    const says = (await shut.locator("#message").textContent()) ?? "";
+    check(says.includes(words) && says.includes("Everything that was saved is safe"), `[trouble] a note that can't open says why, and that saved text is safe (${loadRule})`);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/cannot-open-${loadRule}.png` });
+    await page.evaluate(() => { (window as unknown as HostWindow).__loadRule = "allow"; });
+    await shut.locator("#message button", { hasText: "Try again" }).click();
+    check(await status(shut, "Saved"), `[trouble] and Try again opens it (${loadRule})`);
+  }
+
   const reborn = await mount(page, opened);
   await reborn.locator(".editor").click();
   await page.keyboard.press("ControlOrMeta+End");
@@ -182,6 +193,9 @@ const together: Run = async ({ browser, call, folderId, userId }) => {
   check(((await frame.locator(".sealed-block").textContent()) ?? "").includes("Card panel") && ((await frame.locator(".editor").textContent()) ?? "").includes("Private text"), "[together] blocks it can't edit are shown by name");
   check(!(await inHost(page, (w) => JSON.stringify(w.__log))).includes("secret") && !((await frame.locator(".editor").textContent()) ?? "").includes("secret"), "[together] private words never arrive");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/editor-sealed.png` });
+  await frame.locator(".sealed-open").click();
+  await page.waitForTimeout(100);
+  check((await inHost(page, (w) => String(w.__log.filter((m) => m.method === "ui/open-link").pop()?.params?.url))).endsWith(`/open/${id}`), "[together] and each has a way to edit it in Thinketh");
   await frame.locator(".editor p", { hasText: "alpha" }).click();
   await page.keyboard.press("End");
   await page.keyboard.type(" mine");

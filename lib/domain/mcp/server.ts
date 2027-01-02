@@ -151,6 +151,7 @@ Find before you guess: garden_search (empty query + types lists what exists), ga
 You are shown only the tools the user granted this connection. If they ask for something no listed tool does, don't work around it: tell them which grant it needs (Write rows, Delete rows, Write files, Change columns, Rename & delete columns, Read chats, Edit workspace descriptions, Organize, Trash & restore, Read flashcards, Organize flashcards, Review flashcards, Live Demos, Run demo commands, n8n Flows, Site themes, File issues) and to reconnect this app, or make a new token on Settings → MCP, with it ticked.
 Change the user's things only as they asked. Use garden_open (only when the user asked to be shown something). Never create at the garden root. Leave any \`\`\`dg-block fences exactly as read.
 Two writable text slots on every item: its NOTES (garden_write_note: a note's body, or the notes panel of a database, folder, file or chat) and its AI CONTEXT (garden_update_ai_context). Notes are what the user reads; context is what agents read. A summary or write-up the user asks for goes in the notes unless they say "context"; then mention that the context can be updated too. If you cannot tell which is meant, ask before writing.
+Who is writing? "Open a blank note", "start a note", "let me write": the USER is, so call garden_open_editor, which puts an editor in this chat. garden_write_note is for words you write.
 Items marked CHARTER are the user's operating procedures for recurring tasks. When one is involved, read it with garden_read (its default read is the compiled procedure) and follow it — standing rules always, phases in order — rather than summarising it or improvising. Report each phase with garden_record_phase and close the run once with garden_record_sitting.
 Results that name an item end with "Open in the garden: <link>" (structuredContent.openUrl; lists give one openUrlTemplate). After you create or change something, offer that link. The first link is the way the user chose to open garden links; the line names the others (structuredContent.openUrls). Which to give is your call; offering both, app and browser, is recommended. Present another when they ask for it, are on a phone, or a link did not open: Claude Code's VS Code panel can't open digitalgarden: links, but openUrls.launcher reaches the app from there.
 Several items that belong together: don't hand over a link each. Call garden_open with id plus alongside and you get ONE link that opens them arranged in the user's workspace. Let garden_open build it: the shape is /content?content=<id>&arrange=1&layout=dual-vertical (or dual-horizontal, quad) with &tabs_top_left=<id,id> and so on per pane, and a link without it will not arrange anything (arrange=1 is the marker). It opens in the browser, not the desktop app; say it "should" open arranged, never that it did.
@@ -1004,7 +1005,7 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Write a note",
       description:
-        "Create a note (omit id; give title and parentId, never the garden root) or write to an existing item: a note's body, or the notes panel of a database, folder, file or chat, which is where a summary the USER asked for belongs. AI context is a different slot (garden_update_ai_context). Append can never lose content; replace is refused if it would destroy most of the note.",
+        "Write words YOU compose; for a blank note, or one the user will write in, use garden_open_editor. Creates a note (omit id; give title and parentId, never the garden root) or writes to an existing item: a note's body, or the notes panel of a database, folder, file or chat, which is where a summary the USER asked for belongs. AI context is a different slot (garden_update_ai_context). Append can never lose content; replace is refused if it would destroy most of the note.",
       inputSchema: writeNoteInput,
       annotations: WRITE,
       _meta: CARD_TOOL_META,
@@ -1223,7 +1224,7 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Open a note editor",
       description:
-        "Open a note in an editor inside this chat so the USER can write in it: a new blank note (title, parentId) or an existing one (id). Use it when they ask to open, start or write a note themselves. To write a note for them, use garden_write_note.",
+        "Open a note in an editor inside this chat so the USER can write in it: a new blank note (title, parentId) or an existing one (id). Use it for \"open a blank note\", \"start a note called…\", \"let me write\". To write a note for them, use garden_write_note.",
       inputSchema: openEditorInput,
       annotations: WRITE,
       _meta: NOTE_EDITOR_TOOL_META,

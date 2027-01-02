@@ -43,11 +43,13 @@ const knownRefs = new Set<string>();
 
 /** Refusals that trying again can't change. The words are the hosts' and vary. */
 const DECLINED = /\b(den(y|ied)|declin\w*|reject\w*|disallow\w*|blocked|not (allowed|approved|permitted|authorized)|user cancel\w*|cancel+ed by)\b/i;
+const SAFE = "Everything that was saved is safe in your garden.";
 const SIGNED_OUT = /\b(401|unauthori[sz]ed|unauthenticated|re-?authenticat\w*|sign(ed)? (in|out)|reconnect|no valid mcp token)\b/i;
 
 function refusal(message: string): Error {
-  if (SIGNED_OUT.test(message)) return new SaveDeclined("This app is no longer connected to your garden. Reconnect it, then press Save. Your text is still here.");
-  if (DECLINED.test(message)) return new SaveDeclined("This app didn't allow saving. Your text is still here. Press Save to be asked again.");
+  // Before a note has opened there is no text here to speak of, only what was saved.
+  if (SIGNED_OUT.test(message)) return new SaveDeclined(`This app is no longer connected to your garden. Reconnect it, then ${engine ? "press Save. Your text is still here." : `try again. ${SAFE}`}`);
+  if (DECLINED.test(message)) return new SaveDeclined(engine ? "This app didn't allow saving. Your text is still here. Press Save to be asked again." : `This app didn't allow the note to open. ${SAFE}`);
   return new Error(message);
 }
 
@@ -322,6 +324,12 @@ const AsTheGardenHasIt = Extension.create({
   ],
 });
 
+/** This note, in Thinketh. What was just typed goes ahead of the person. */
+function openHere(): void {
+  void engine?.flush();
+  if (openUrl) void host.openLink(openUrl);
+}
+
 /** Another note's page, beside this one's: the same garden, the same way of opening. */
 function openNote(id: string): void {
   if (!openUrl) return;
@@ -348,7 +356,16 @@ function buildEditor(blocks: JSONContent[]): Editor {
     editorProps: {
       attributes: { class: "editor", role: "textbox", "aria-multiline": "true", "aria-label": "Note text" },
       transformPasted: (slice, view) => spellOutSlice(slice, view.state.schema, (ref) => !knownRefs.has(ref)),
+      handleKeyDown: ({ state: { selection } }, event) => {
+        if (event.key !== "Enter" || (selection as { node?: { type: { name: string } } }).node?.type.name !== SEALED_BLOCK || !openUrl) return false;
+        openHere();
+        return true;
+      },
       handleClick: (_view, _pos, event) => {
+        if ((event.target as HTMLElement).closest?.(".sealed-open")) {
+          openHere();
+          return true;
+        }
         const link = (event.target as HTMLElement).closest?.("a[href]");
         if (!link || !(event.metaKey || event.ctrlKey)) return false;
         const href = link.getAttribute("href") ?? "";
@@ -392,7 +409,7 @@ async function open(): Promise<void> {
   try {
     loaded = await loadNote();
   } catch (error) {
-    return message(error instanceof SaveDeclined ? "This app didn't allow the note to load." : "The note couldn't be loaded.", () => {
+    return message(error instanceof SaveDeclined ? error.message : `Your garden didn't answer, so this note can't open right now. ${SAFE}`, () => {
       message("Opening your note…");
       void open();
     });
@@ -482,6 +499,7 @@ const host = new Host({
     const links = (result?.structuredContent ?? {}) as { openUrl?: unknown; openUrls?: { launcher?: unknown; browser?: unknown } };
     openUrl = launcher(links.openUrl) ?? launcher(links.openUrls?.launcher) ?? launcher(links.openUrls?.browser);
     el("open").hidden = !openUrl;
+    document.body.classList.toggle("linked", !!openUrl);
     if (result?.isError || typeof facts?.id !== "string" || typeof facts.ticket !== "string") {
       return message(openUrl ? "This app can't show the editor here." : "No note was opened.");
     }
@@ -500,10 +518,7 @@ const host = new Host({
 });
 
 wireLinkBar();
-el("open").addEventListener("click", () => {
-  void engine?.flush();
-  if (openUrl) void host.openLink(openUrl);
-});
+el("open").addEventListener("click", openHere);
 el("expand").addEventListener("click", () => {
   host.requestDisplayMode(host.context.displayMode === "fullscreen" ? "inline" : "fullscreen").catch(() => undefined);
 });
