@@ -27,6 +27,8 @@ export interface SaveArgs {
 }
 
 export interface NotePage {
+  /** Where this page's note links lead (note-links.ts). */
+  links?: Record<string, string>;
   revision: string;
   blocks: JSONContent[];
   next: number | null;

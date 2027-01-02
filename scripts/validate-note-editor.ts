@@ -31,6 +31,9 @@ import { over, parseColor, wcagRatio, WCAG_TEXT_MIN } from "@/lib/design/palette
 import { applyEditorChange } from "@/lib/domain/note-editor/apply";
 import { applyNoteEdit, readNoteDocument } from "@/lib/domain/collaboration/note-edit-ops";
 import * as Y from "yjs";
+import { EditorState, Selection } from "@tiptap/pm/state";
+import { Fragment, Slice } from "@tiptap/pm/model";
+import { HeadingFold } from "@/lib/domain/editor/extensions/heading-fold";
 import { readFileSync } from "node:fs";
 
 let failures = 0;
@@ -545,6 +548,22 @@ async function autosave(): Promise<void> {
   check(falseSaved === 0, `and "Saved" was never said with words still unsaved (${falseSaved})`);
   check(questions > 20, `and real collisions did ask (${questions} times)`);
 }
+
+// ── 6b. A fold made here stays folded in an open Thinketh editor ─────────────
+// Collaboration hands that editor every change as a replacement of the whole document.
+const foldPlugins = (HeadingFold.config.addProseMirrorPlugins as unknown as (this: unknown) => EditorState["plugins"]).call({ editor: { isEditable: true }, options: { anchorIds: true } });
+const H = (title: string, collapsed: boolean): JSONContent => ({ type: "heading", attrs: { level: 2, collapsed }, content: [t(title)] });
+const arrives = (from: JSONContent[], to: JSONContent[]) => {
+  const [was, now] = [from, to].map((content) => garden.nodeFromJSON(doc(...content)));
+  const state = EditorState.create({ doc: was, plugins: foldPlugins });
+  const tr = state.tr.replace(0, was.content.size, new Slice(Fragment.from(now.content), 0, 0)).setMeta("y-sync$", { isChangeOrigin: true });
+  // It puts the cursor back where it was, too: here, in the first heading.
+  const next = state.apply(tr.setSelection(Selection.atStart(tr.doc)));
+  return (next.doc.toJSON().content as JSONContent[]).filter((n) => n.type === "heading").map((n) => (n.attrs?.collapsed ? "folded" : "open")).join();
+};
+check(arrives([H("A", false), p("a"), H("B", true), p("b")], [H("A", true), p("a"), H("B", true), p("b")]) === "folded,folded", "a fold that arrives by sync stays folded, and opens no other");
+check(arrives([H("A", true), p("a"), H("B", false), p("b")], [H("A", true), p("a"), H("B", false), p("b, edited")]) === "folded,open", "so does a folded section when something else in the note changes");
+check(arrives([H("A", true), p("a"), H("B", true), p("b")], [H("A", true), p("a, edited"), H("B", true), p("b")]) === "open,folded", "one that is itself changed opens, as it always has");
 
 // ── 7. A locked box, and no AI where there is none ───────────────────────────
 const script = NOTE_EDITOR_HTML.slice(NOTE_EDITOR_HTML.indexOf("<script>"));
