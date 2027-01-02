@@ -18,6 +18,7 @@ import { logger } from "@/lib/core/logger";
 import { hasMeaningfulTipTapContent } from "@/lib/domain/collaboration/content-safety";
 import { createNoteFromMarkdown } from "@/lib/domain/content/create-note";
 import { renameContent, titleProblem } from "@/lib/domain/content/rename-content";
+import { editorLook } from "@/lib/domain/note-editor/look";
 import { editorTicket, loadEditorNote, noteInReach, saveEditorNote, ticketIsValid } from "@/lib/domain/note-editor/server";
 import { hasCapability, type McpPrincipal } from "../auth";
 import type { McpScope } from "../jurisdiction";
@@ -119,7 +120,10 @@ export async function loadEditor(
     if (!note) return forView("gone");
     const page = await loadEditorNote(input.id, input.from ?? 0);
     const facts = { title: note.title, canRename: mayRename(principal) };
-    return input.known === page.revision ? forView("current", facts) : forView("loaded", { ...facts, ...page });
+    if (input.known === page.revision) return forView("current", facts);
+    if (input.from) return forView("loaded", { ...facts, ...page });
+    const person = await prisma.user.findUnique({ where: { id: principal.userId }, select: { settings: true } });
+    return forView("loaded", { ...facts, ...page, look: editorLook(person?.settings) });
   } catch (error) {
     logger.warn({ layer: "ai", event: "mcp:load_editor_caught", summary: "garden_load_editor failed", error });
     return internalError("garden_load_editor", error, Object.keys(input));

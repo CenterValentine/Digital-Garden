@@ -24,7 +24,10 @@ import { planEditorSave, sealNote, settleEditorSave } from "@/lib/domain/note-ed
 import { applySplice, mergeBlocks, resolveMerge, spliceBetween } from "@/lib/domain/note-editor/merge";
 import { SaveDeclined, SaveEngine, TIMING, type SaveArgs, type SaveReply, type SaveState } from "@/lib/domain/mcp/cards/note-editor-view/save-engine";
 import { NOTE_EDITOR_HTML } from "@/lib/domain/mcp/cards/note-editor.generated";
-import { NOTE_EDITOR_RESOURCE_META, NOTE_EDITOR_URI } from "@/lib/domain/mcp/cards/note-editor";
+import { NOTE_EDITOR_PAST_URIS, NOTE_EDITOR_RESOURCE_META, NOTE_EDITOR_URI } from "@/lib/domain/mcp/cards/note-editor";
+import { editorLook, lookVariables, type LookRoles } from "@/lib/domain/note-editor/look";
+import { DEFAULT_PALETTE_ID, PALETTES } from "@/lib/design/palettes";
+import { over, parseColor, wcagRatio, WCAG_TEXT_MIN } from "@/lib/design/palettes/contrast";
 import { applyEditorChange } from "@/lib/domain/note-editor/apply";
 import { applyNoteEdit, readNoteDocument } from "@/lib/domain/collaboration/note-edit-ops";
 import * as Y from "yjs";
@@ -506,6 +509,36 @@ const tools = source("lib/domain/mcp/tools/note-editor.ts");
 check(!/ok\([^)]*ticket/.test(tools) && (tools.match(/ticketIsValid\(/g) ?? []).length === 2, "both app-only tools check the ticket, and it never goes in text");
 const hocuspocus = source("server/hocuspocus/server.ts");
 check(/stored !== result\.revision/.test(hocuspocus), "the collaboration server confirms storage before it says saved");
+
+// ── 8. The garden's own look ─────────────────────────────────────────────────
+// Every text color on every ground the View's stylesheet puts it on, hovered or not.
+const WORN: Array<[text: keyof LookRoles, ground: keyof LookRoles]> = [
+  ["ink", "paper"], ["quiet", "paper"], ["heading", "paper"], ["accent", "paper"],
+  ["bar-ink", "bar"], ["bar-quiet", "bar"], ["bar-heading", "bar"], ["bar-bad", "bar"],
+  ["well-ink", "well"], ["on-ink", "on"],
+];
+const roleCount = Object.keys(editorLook(null).light).length;
+for (const palette of PALETTES) {
+  const look = editorLook({ ui: { palette: palette.id } });
+  check(lookVariables(JSON.parse(JSON.stringify(look))).length === roleCount, `${palette.id}: every role reaches the View as a plain color`);
+  for (const mode of ["light", "dark"] as const) {
+    for (const [text, ground] of WORN) {
+      const under = parseColor(look[mode][ground]);
+      const grounds = [over(under, [255, 255, 255]), over(parseColor(look[mode].wash), over(under, [255, 255, 255]))];
+      const worst = Math.min(...grounds.map((g) => wcagRatio(over(parseColor(look[mode][text]), g), g)));
+      check(worst >= WCAG_TEXT_MIN, `${palette.id} ${mode}: ${text} on ${ground} is ${worst.toFixed(2)}:1`);
+    }
+  }
+}
+const shell = readFileSync("lib/domain/mcp/cards/note-editor-view/shell.html", "utf8");
+const asked = new Set([...shell.matchAll(/var\(--g-([a-z-]+)/g)].map((m) => m[1]));
+check(same([...asked].sort(), Object.keys(editorLook(null).light).sort()), `the stylesheet reads exactly the roles the server sends (${[...asked].join()})`);
+for (const none of [null, {}, { ui: { palette: "gone" } }, { ui: { palette: 7 } }]) check(same(editorLook(none), editorLook({ ui: { palette: DEFAULT_PALETTE_ID } })), "no palette, or one that no longer exists, is the default");
+check(lookVariables({ light: { ink: "url(https://x)", paper: "#fff", "a;b": "#000" }, dark: { ink: "#000", paper: "#000", "a;b": "#000" } }).length === 1 && lookVariables(undefined).length === 0, "the View takes plain colors and nothing else");
+const nodes = (svg: string) => [...svg.matchAll(/ d="([^"]+)"|<circle ([^/]+)\/>/g)].map((m) => m[1] ?? m[2]);
+const drawn = nodes(readFileSync("app/icon.svg", "utf8"));
+check(drawn.length > 3 && same(nodes(/<svg class="mark"[\s\S]*?<\/svg>/.exec(NOTE_EDITOR_HTML)?.[0] ?? ""), drawn), "the mark in the header is the site's favicon");
+check(!(NOTE_EDITOR_PAST_URIS as readonly string[]).includes(NOTE_EDITOR_URI), "the View's address is not one of its past ones");
 
 autosave().then(() => {
 console.log(failures === 0 ? `✓ note-editor:check — ${passed} checks` : `✗ note-editor:check — ${failures} failed, ${passed} passed`);

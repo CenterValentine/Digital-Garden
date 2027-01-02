@@ -10,6 +10,7 @@
 import { chromium, type Browser, type Page } from "@playwright/test";
 import { prisma } from "@/lib/database/client";
 import type { Prisma } from "@/lib/database/generated/prisma";
+import { PALETTES } from "@/lib/design/palettes";
 import { extractSearchTextFromTipTap } from "@/lib/domain/content/search-text";
 import { checker, connectAs, withPerson, type CallTool } from "./lib/note-editor-harness";
 import { CAPS, CONTEXT, inHost, mount, newHost, rule, status, type HostWindow } from "./lib/note-editor-host";
@@ -57,8 +58,10 @@ const writing: Run = async ({ browser, call, folderId }) => {
     if (!type.endsWith("List")) await frame.locator(`[aria-label="${button}"]`).click();
     else for (const _ of [1, 2]) await page.keyboard.press("Enter");
   }
-  await frame.selectOption("#style", "quote");
+  await frame.locator('[aria-label="Quote"]').click();
   await page.keyboard.type("quoted", { delay: 5 });
+  check((await frame.getAttribute('[aria-label="Quote"]', "aria-pressed")) === "true", "[writing] the Quote button shows when the cursor is in one");
+  await page.keyboard.press("Enter");
   await page.keyboard.press("Enter");
   await frame.selectOption("#style", "code");
   await page.keyboard.type("let x = 1", { delay: 5 });
@@ -261,12 +264,88 @@ const shapes: Run = async ({ browser, call, folderId }) => {
   await page.close();
 };
 
+/** Markdown as it is typed, and the look: the person's palette, the favicon, the height told to the app. */
+const wearing: Run = async ({ browser, call, folderId, userId }) => {
+  const page = await newHost(browser, call);
+  page.setDefaultTimeout(8000);
+  const shape = (node: { type?: string; attrs?: { checked?: boolean }; text?: string; content?: unknown[] }): string =>
+    node.text ?? `${node.type}${node.attrs?.checked ? "+" : ""}(${(node.content ?? []).map((c) => shape(c as typeof node)).join(",")})`;
+  const P = (t: string) => `paragraph(${t})`;
+  const cases: Array<[string[], string]> = [
+    [["> said"], `blockquote(${P("said")})`],
+    [["[ ] one"], `taskList(taskItem(${P("one")}))`],
+    [["[] one"], `taskList(taskItem(${P("one")}))`],
+    [["- [ ] one", "two"], `taskList(taskItem(${P("one")}),taskItem(${P("two")}))`],
+    [["- [x] done"], `taskList(taskItem+(${P("done")}))`],
+    [["- a", "b", "[ ] c"], `bulletList(listItem(${P("a")}),listItem(${P("b")})),taskList(taskItem(${P("c")}))`],
+    [["- see [ ] here"], `bulletList(listItem(${P("see [ ] here")}))`],
+  ];
+  for (const [index, [lines, want]] of cases.entries()) {
+    const opened = await call("garden_open_editor", { title: `Typed ${index}`, parentId: folderId });
+    const frame = await mount(page, opened);
+    await frame.locator(".editor").click();
+    for (const [i, line] of lines.entries()) {
+      if (i) await page.keyboard.press("Enter");
+      await page.keyboard.type(line, { delay: 3 });
+    }
+    await status(frame, "Editing", 1000);
+    const saved = await status(frame, "Saved");
+    const got = shape(JSON.parse(await jsonOf(String(opened.structuredContent?.id)))).replace(/^doc\((.*)\)$/, "$1");
+    check(saved && got === want, `[wearing] typing ${lines.join(" ⏎ ")} is saved as ${want}${got === want ? "" : `, not ${got}`}`);
+  }
+
+  const opened = await call("garden_open_editor", { title: "Dressed", parentId: folderId });
+  const id = String(opened.structuredContent?.id);
+  // A bullet in the middle of a list, one level down: only its own line changes.
+  const item = (t: string, ...more: object[]) => ({ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: t }] }, ...more] });
+  await prisma.notePayload.update({ where: { contentId: id }, data: { tiptapJson: { type: "doc", content: [{ type: "bulletList", content: [item("top", { type: "bulletList", content: [item("a"), item("b"), item("c")] })] }] } as unknown as Prisma.InputJsonValue } });
+  let frame = await mount(page, opened);
+  await frame.locator(".editor li li p", { hasText: "b" }).click({ position: { x: 1, y: 8 } });
+  await page.keyboard.type("[ ] ", { delay: 3 });
+  await page.keyboard.type("now ", { delay: 3 });
+  await status(frame, "Editing", 1000);
+  await status(frame, "Saved");
+  const nested = shape(JSON.parse(await jsonOf(id)));
+  check(nested.includes(`bulletList(listItem(${P("a")})),taskList(taskItem(${P("now b")})),bulletList(listItem(${P("c")}))`), `[wearing] a checkbox in the middle of a nested list leaves its neighbors alone ${nested}`);
+  await frame.locator('.editor input[type="checkbox"]').click();
+  await status(frame, "Editing", 1000);
+  check((await status(frame, "Saved")) && (await jsonOf(id)).includes('"checked":true'), "[wearing] ticking a box is saved");
+
+  const paper = () => frame.evaluate(() => [getComputedStyle(document.getElementById("app") as HTMLElement).backgroundColor, getComputedStyle(document.querySelector("header") as HTMLElement).backgroundColor].join(" "));
+  const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
+  for (const palette of PALETTES) {
+    await prisma.user.update({ where: { id: userId }, data: { settings: { ui: { palette: palette.id } } } });
+    for (const theme of ["light", "dark"] as const) {
+      frame = await mount(page, opened, { context: { theme } });
+      const want = `${rgb(palette.surfaces[theme].base.bg)} ${rgb(palette.surfaces[theme].chrome.bg)}`;
+      const got = await paper();
+      if (got !== want) check(false, `[wearing] ${palette.id} ${theme} is ${got}, not ${want}`);
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/look-${palette.id}-${theme}.png` });
+    }
+  }
+  check(true, `[wearing] it wears each of the ${PALETTES.length} palettes, light and dark`);
+  check((await frame.locator("header svg.mark").boundingBox())?.width === 28, "[wearing] the favicon is in the header");
+
+  // At exactly the height it asks for, nothing is cut off and no second scrollbar appears.
+  const fits = async () => {
+    const height = await inHost(page, (w) => Number(w.__log.filter((m) => m.method === "ui/notifications/size-changed").pop()?.params?.height));
+    await page.evaluate((h) => { (document.getElementById("view") as HTMLElement).style.height = `${h}px`; }, height);
+    return frame.evaluate(() => document.documentElement.scrollHeight <= document.documentElement.clientHeight && document.documentElement.clientHeight > 20);
+  };
+  await page.waitForTimeout(100);
+  check(await fits(), "[wearing] the editor fits the height it asks for");
+  frame = await mount(page, opened, { capabilities: {} });
+  await page.waitForTimeout(100);
+  check(await fits(), "[wearing] and so does a message");
+  await page.close();
+};
+
 async function main() {
   await withPerson("browser", async ({ userId, folderId }) => {
     const call = await connectAs(userId);
     const browser = await chromium.launch();
     try {
-      const outcomes = await Promise.allSettled([writing, trouble, together, shapes].map((run) => run({ browser, call, folderId, userId })));
+      const outcomes = await Promise.allSettled([writing, trouble, together, shapes, wearing].map((run) => run({ browser, call, folderId, userId })));
       for (const outcome of outcomes) if (outcome.status === "rejected") check(false, `a scenario stopped: ${String(outcome.reason).slice(0, 400)}`);
     } finally {
       await browser.close();

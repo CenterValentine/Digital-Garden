@@ -9,9 +9,11 @@
 
 import { Editor, type JSONContent } from "@tiptap/core";
 import Placeholder from "@tiptap/extension-placeholder";
+import { lookVariables } from "@/lib/domain/note-editor/look";
 import { applySplice } from "@/lib/domain/note-editor/merge";
 import { canonicalViewBlocks, chatEditorExtensions, isEditableHref, SEALED_BLOCK } from "@/lib/domain/note-editor/schema";
 import { EDITOR_LOAD_TOOL, EDITOR_META_KEY, EDITOR_SAVE_TOOL } from "../note-editor";
+import { CheckboxShortcut } from "./checkbox-shortcut";
 import { Host, type HostContext, type ToolResult } from "./host";
 import { SaveDeclined, SaveEngine, type NotePage, type SaveReply, type SaveState } from "./save-engine";
 import { collectRefs, spellOut, spellOutSlice } from "./sealed";
@@ -65,6 +67,7 @@ async function loadNote(known?: string): Promise<{ title: string; blocks: JSONCo
     if (first.status === "gone") return null;
     canRename = first.canRename === true;
     if (first.status === "current") return "same";
+    for (const [name, value] of lookVariables(first.look)) document.documentElement.style.setProperty(name, value);
     const { revision } = first as unknown as NotePage;
     const blocks = [...(first.blocks as JSONContent[])];
     let next = first.next as number | null;
@@ -294,7 +297,7 @@ function wireLinkBar(): void {
 function buildEditor(blocks: JSONContent[]): Editor {
   const made = new Editor({
     element: el("page"),
-    extensions: [...chatEditorExtensions(), Placeholder.configure({ placeholder: "Start writing…" })],
+    extensions: [...chatEditorExtensions(), CheckboxShortcut, Placeholder.configure({ placeholder: "Start writing…" })],
     content: { type: "doc", content: blocks },
     injectCSS: false,
     editorProps: {

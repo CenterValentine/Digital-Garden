@@ -109,7 +109,7 @@ import { reportIssue } from "./tools/issues";
 import { gradeFlashcard, reviewFlashcards } from "./tools/flashcards";
 import { REVIEW_CARD_HTML, REVIEW_CARD_TOOL_META, REVIEW_CARD_URI } from "./cards/review-card";
 import { loadEditor, openEditor, saveEditor } from "./tools/note-editor";
-import { NOTE_EDITOR_RESOURCE_META, NOTE_EDITOR_TOOL_META, NOTE_EDITOR_URI } from "./cards/note-editor";
+import { NOTE_EDITOR_PAST_URIS, NOTE_EDITOR_RESOURCE_META, NOTE_EDITOR_TOOL_META, NOTE_EDITOR_URI } from "./cards/note-editor";
 import { cardFacts, itemStatus } from "./tools/card";
 import { revertEdit } from "./tools/revert";
 import { recordPhase } from "./tools/phase";
@@ -1353,15 +1353,17 @@ export function createGardenMcpServer(server: McpServer): void {
   );
 
   // The note editor's View. Loaded only when asked for: it is by far the largest.
-  server.registerResource(
-    "note-editor",
-    NOTE_EDITOR_URI,
-    { title: "Note editor", description: "Write in a garden note inside the chat", mimeType: CARD_MIME, _meta: NOTE_EDITOR_RESOURCE_META },
-    async (uri) => {
-      const { NOTE_EDITOR_HTML } = await import("./cards/note-editor.generated");
-      return { contents: [{ uri: uri.href, mimeType: CARD_MIME, text: NOTE_EDITOR_HTML, _meta: NOTE_EDITOR_RESOURCE_META }] };
-    }
-  );
+  [NOTE_EDITOR_URI, ...NOTE_EDITOR_PAST_URIS].forEach((address, age) => {
+    server.registerResource(
+      age === 0 ? "note-editor" : `note-editor-past-${age}`,
+      address,
+      { title: "Note editor", description: "Write in a garden note inside the chat", mimeType: CARD_MIME, _meta: NOTE_EDITOR_RESOURCE_META },
+      async (uri) => {
+        const { NOTE_EDITOR_HTML } = await import("./cards/note-editor.generated");
+        return { contents: [{ uri: uri.href, mimeType: CARD_MIME, text: NOTE_EDITOR_HTML, _meta: NOTE_EDITOR_RESOURCE_META }] };
+      }
+    );
+  });
 
   // The note card's View (MCP-APPS-PLAN §2). Static, versioned, with an explicit
   // empty CSP: it connects nowhere and loads nothing from outside.

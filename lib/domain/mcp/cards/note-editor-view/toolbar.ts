@@ -31,25 +31,23 @@ function tools(openLink: () => void): Array<Tool | null> {
     null,
     mark("Bulleted list", "bulletList", `${shift}8`, "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01", (e) => e.chain().focus().toggleBulletList().run()),
     mark("Numbered list", "orderedList", `${shift}7`, "M10 6h10M10 12h10M10 18h10M4 5l1.5-1v5M3.5 15a1.3 1.3 0 0 1 2.5.5C6 17 3.5 18 3.5 19H6", (e) => e.chain().focus().toggleOrderedList().run()),
-    mark("Checklist", "taskList", `${shift}9`, "m3 6 1.5 1.5L7 5M3 17l1.5 1.5L7 16M11 6h9M11 17h9", (e) => e.chain().focus().toggleTaskList().run()),
+    mark("Checklist", "taskList", `${shift}9, or type [ ] and a space`, "m8.5 11 3 3L20 5.5M20 12v5.5a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11A2.5 2.5 0 0 1 6.5 4H15", (e) => e.chain().focus().toggleTaskList().run()),
+    { ...mark("Quote", "blockquote", `${shift}B, or type > and a space`, "M5 5v14M10 7h10M10 12h10M10 17h6", (e) => e.chain().focus().toggleBlockquote().run()), enabled: (e) => e.isActive("blockquote") || e.can().toggleBlockquote() },
     { label: "Divider", icon: "M4 12h16", run: (e) => e.chain().focus().setHorizontalRule().run() },
   ];
 }
 
-const STYLES: Array<[string, string]> = [["p", "Text"], ["1", "Heading 1"], ["2", "Heading 2"], ["3", "Heading 3"], ["quote", "Quote"], ["code", "Code block"]];
+const STYLES: Array<[string, string]> = [["p", "Text"], ["1", "Heading 1"], ["2", "Heading 2"], ["3", "Heading 3"], ["code", "Code block"]];
 
 function currentStyle(editor: Editor): string {
   if (editor.isActive("codeBlock")) return "code";
-  if (editor.isActive("heading")) return String(Math.min(3, Number(editor.getAttributes("heading").level)));
-  return editor.isActive("blockquote") ? "quote" : "p";
+  return editor.isActive("heading") ? String(Math.min(3, Number(editor.getAttributes("heading").level))) : "p";
 }
 
 function setStyle(editor: Editor, value: string): void {
   const chain = editor.chain().focus();
-  if (editor.isActive("blockquote") && value !== "quote") chain.unsetBlockquote();
   if (value === "p") chain.setParagraph().run();
   else if (value === "code") chain.setCodeBlock().run();
-  else if (value === "quote") chain.setParagraph().setBlockquote().run();
   else chain.setHeading({ level: Number(value) as 1 | 2 | 3 }).run();
 }
 
