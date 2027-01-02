@@ -2,7 +2,7 @@
 
 An editor for a real garden note that opens inside an AI conversation. The person types, it saves by itself, and the assistant isn't involved and isn't shown the text.
 
-**Status:** built, tested locally, frozen for comparative review at `db21f6dc`, then changed at the user's request ([what and why](#after-the-freeze)). **It has been opened in ChatGPT but not fully tested there, and not tried in Claude.** Nothing was pushed or deployed.
+**Status:** built, tested locally, frozen for comparative review at `db21f6dc`, then changed at the user's request ([what and why](#after-the-freeze)). **It has been used in ChatGPT, where autosave works, but the later changes haven't been seen there, and it hasn't been tried in Claude.** The user chose this version for a pull request on 2027-01-02. It isn't deployed.
 
 Three things need a person before this could ship:
 
@@ -163,9 +163,9 @@ The new gate was mutation-tested with 26 deliberate breakages. It caught 21 at f
 
 - **Typing lost in Thinketh's own editor, twice in about 45 page loads, cause unknown.** In the app smoke, a sentence typed there just after the page opened never appeared. It happened before the chat side had written to the live copy, and this branch doesn't change that editor's code. It wasn't checked at the baseline commit. The smoke now records the page's state if it recurs.
 - `pnpm mcp:rows:smoke` has 2 failures. It expects wording that the baseline's row-deletion approval no longer uses, in files this branch doesn't touch.
-- The editor looks for changes made elsewhere when the person returns to it, not continuously.
+- The editor looks for changes made elsewhere when the person returns to it, not continuously. (Changed since: see [After the freeze](#after-the-freeze).)
 - A note opened in Thinketh can't be emptied from the chat, because its live store refuses blank notes. The editor says so.
-- No slash menu and no way to add a new internal link. Existing ones are kept and shown, and markdown shortcuts work.
+- No slash menu and no way to add a new internal link (`[[` was added after the freeze). Existing ones are kept and shown, and markdown shortcuts work.
 - After a lost answer, "Keep both" can repeat a few unchanged paragraphs around the collision.
 
 ### Reproduce
