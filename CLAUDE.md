@@ -499,7 +499,7 @@ Measured 2026-12-12 (pairwise `git merge-tree` over the open PRs, plus commit co
 
 | File | Why it collides | Resolve |
 |---|---|---|
-| `scripts/build-gates.txt`, `package.json` `scripts` | Two branches added a line at the same spot. Rare: new entries go beside a related one, not at the end | Keep both sides' lines, then run `pnpm ci:gates`; it names a gate that went missing. **A branch cut before 2027-01-02** that adds a gate to the old one-line `build` script conflicts once: take main's `build` line and add the gate's name to `scripts/build-gates.txt` |
+| `scripts/build-gates.txt`, `package.json` `scripts` | Two branches added a line at the same spot. Rare: new entries go beside a related one, not at the end | Keep both sides' lines, then run `pnpm ci:gates`; it names any `*:check` that was dropped. **A branch cut before 2027-01-02** that adds a gate to the old one-line `build` script conflicts once: take main's `build` line and add the gate's name to `scripts/build-gates.txt` |
 | `pnpm-lock.yaml`, `dist/variables.css` (`pnpm build:tokens`), `AI-CAPABILITY-MATRIX.md` (`pnpm ai:matrix`) | Generated | Take main's copy, then regenerate (`pnpm install`, `pnpm build:tokens`, `pnpm ai:matrix`). Never hand-merge |
 | `lib/domain/editor/schema-version.ts` | One semver string, so two PRs that both changed the schema conflict on meaning, not text | Resolve to a version above **both** sides, never either side's value; follow the bump rules in that file |
 | `lib/extensions/icons.tsx` | Alphabetical icon imports; collides when two PRs add an extension | Keep both imports, in alphabetical order |
