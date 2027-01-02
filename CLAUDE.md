@@ -42,6 +42,7 @@ pnpm organizing:check # CI gate: the AI's hygiene reads (find_clutter / garden_f
 pnpm ai:drift:check   # CI gate: AI parallel-table drift (provider catalog ↔ connection templates ↔ type unions ↔ settings enum; tool inventory ↔ settings metadata; prompt tool references; adapter branches; run-loop schemas describe-only)
 pnpm context:diet:check  # CI gate: the model-facing transcript folds (distillation/turn), dedupe, write-input supersession, header retention — fixture transcripts, mutation-tested
 pnpm proposal:shape:check  # CI gate: the propose_item_iteration payloads that died in prod parse and resolve by meaning (lib/domain/ai/tools/iteration-proposal.ts — "schemas describe shape; execute judges")
+pnpm note-editor:check  # CI gate: the note editor that opens in AI chats (lib/domain/note-editor, cards/note-editor-view) — sealed blocks, splice saves, merges, autosave. After changing the View, run `pnpm note-editor:build` (the bundle is committed). Report: work-tracking/MCP-NOTE-EDITOR.md
 pnpm reader:check     # Reader gate: OPDS 1/2 parsing, EPUB DRM detection + metadata, Kindle clippings — fixture-based, no network (scripts/validate-reader.ts)
 pnpm research:check   # Research gate: identifier parsing, adapter response→Work mapping, cross-source merge, federation, faces — fixture-based, no network (scripts/validate-research.ts)
 pnpm research:matrix:check  # CI gate: docs/notes-feature/core/RESEARCH-SOURCE-MATRIX.md matches the source catalog + adapter registry (regenerate: pnpm research:matrix)

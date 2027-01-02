@@ -93,6 +93,9 @@ import {
   themeWriteInput,
   flashcardGradeInput,
   flashcardReviewInput,
+  openEditorInput,
+  loadEditorInput,
+  saveEditorInput,
 } from "./schemas";
 import { read, search, tree } from "./tools/read";
 import { deleteRows, insertRows, queryRows, updateRows } from "./tools/data";
@@ -105,6 +108,8 @@ import { chatInScope, readChat, searchChats } from "./tools/chats";
 import { reportIssue } from "./tools/issues";
 import { gradeFlashcard, reviewFlashcards } from "./tools/flashcards";
 import { REVIEW_CARD_HTML, REVIEW_CARD_TOOL_META, REVIEW_CARD_URI } from "./cards/review-card";
+import { loadEditor, openEditor, saveEditor } from "./tools/note-editor";
+import { NOTE_EDITOR_PAST_URIS, NOTE_EDITOR_RESOURCE_META, NOTE_EDITOR_TOOL_META, NOTE_EDITOR_URI } from "./cards/note-editor";
 import { cardFacts, itemStatus } from "./tools/card";
 import { revertEdit } from "./tools/revert";
 import { recordPhase } from "./tools/phase";
@@ -122,7 +127,7 @@ import { tailorToolList } from "./tool-list";
 import { markAiActive } from "./open-inbox";
 import { recordAiPresence } from "./ai-presence";
 import type { AiPresenceAction } from "./ai-presence-pure";
-import { announceItemEdit } from "@/lib/domain/mcp/edit-observer";
+import { announceItemEdit, type ItemUse } from "@/lib/domain/mcp/edit-observer";
 import { APP_ONLY_TOOL_META, CARD_MIME, CARD_TOOL_META, NOTE_CARD_HTML, NOTE_CARD_RESOURCE_META, NOTE_CARD_URI, withCardMeta } from "./cards/note-card";
 import { n8nCreate, n8nEdit, n8nRead, n8nRuns } from "./tools/n8n";
 import { demoCheck, demoCreate, demoData, demoDelete, demoEdit, demoFiles, demoPublish, demoRead, demoRender, demoRun, demoSearch, demoWrite, dependencyRequest, dependencyStatusTool } from "./tools/demos";
@@ -145,17 +150,18 @@ Do garden work with these tools first unless the user or a rule below says other
 Find before you guess: garden_search (empty query + types lists what exists), garden_list_tree, then garden_read for one item. For databases, garden_read gives the schema and garden_query_rows the rows: start from the index tier, narrow, and follow nextCursor until it is null before claiming completeness. Rows are addressed by [8-hex handles].
 You are shown only the tools the user granted this connection. If they ask for something no listed tool does, don't work around it: tell them which grant it needs (Write rows, Delete rows, Write files, Change columns, Rename & delete columns, Read chats, Edit workspace descriptions, Organize, Trash & restore, Read flashcards, Organize flashcards, Review flashcards, Live Demos, Run demo commands, n8n Flows, Site themes, File issues) and to reconnect this app, or make a new token on Settings → MCP, with it ticked.
 Change the user's things only as they asked. Use garden_open (only when the user asked to be shown something). Never create at the garden root. Leave any \`\`\`dg-block fences exactly as read.
-If garden_insert_block is listed, check its catalog before drafting structured content (a project, steps, a comparison) as prose: a native block often reads better.
+If garden_insert_block is listed, check its catalog before writing a project, steps or a comparison as prose: a native block often reads better.
 Two writable text slots on every item: its NOTES (garden_write_note: a note's body, or the notes panel of a database, folder, file or chat) and its AI CONTEXT (garden_update_ai_context). Notes are what the user reads; context is what agents read. A summary or write-up the user asks for goes in the notes unless they say "context"; then mention that the context can be updated too. If you cannot tell which is meant, ask before writing.
+Who is writing? "Open a blank note", "start a note", "let me write": the USER is, so call garden_open_editor, which puts an editor in this chat. garden_write_note is for words you write.
 Items marked CHARTER are the user's operating procedures for recurring tasks. When one is involved, read it with garden_read (its default read is the compiled procedure) and follow it — standing rules always, phases in order — rather than summarising it or improvising. Report each phase with garden_record_phase and close the run once with garden_record_sitting.
-Results that name an item end with "Open in the garden: <link>" (structuredContent.openUrl; lists give one openUrlTemplate). After you create or change something, offer that link. The first link is the way the user chose to open garden links; the line names the others (structuredContent.openUrls). Which to give is your call; offering both, app and browser, is recommended. Present another when they ask for it, are on a phone, or a link did not open: Claude Code's VS Code panel can't open digitalgarden: links, but openUrls.launcher reaches the app from there.
-Several items that belong together: don't hand over a link each. Call garden_open with id plus alongside and you get ONE link that opens them arranged in the user's workspace. Let garden_open build it: the shape is /content?content=<id>&arrange=1&layout=dual-vertical (or dual-horizontal, quad) with &tabs_top_left=<id,id> and so on per pane, and a link without it will not arrange anything (arrange=1 is the marker). It opens in the browser, not the desktop app; say it "should" open arranged, never that it did.
-Workspaces keep a user's work together: garden_workspaces lists their workspaces and what each is for. Open related items in the SAME workspace by passing workspaceId to garden_open; if none fits, leave it out (Main). A workspace the user hid from AI is simply not listed.
+Results that name an item end with "Open in the garden: <link>" (structuredContent.openUrl; lists give one openUrlTemplate). After you create or change something, offer that link. The first link is the way the user chose; the line names the others (structuredContent.openUrls). Which to give is your call; offering both, app and browser, is recommended. Present another when asked, on a phone, or if a link did not open: Claude Code's VS Code panel can't open digitalgarden: links, but openUrls.launcher reaches the app from there.
+For several items that belong together, call garden_open with id plus alongside: ONE link, arranged in the user's workspace, not a link each. Let garden_open build it: /content?content=<id>&arrange=1&layout=dual-vertical (or dual-horizontal, quad) with &tabs_top_left=<id,id> per pane. arrange=1 is the marker: a link without it will not arrange anything. It opens in the browser, not the desktop app. Say it "should" open arranged, never that it did.
+Workspaces group a user's work: garden_workspaces lists their workspaces and what each is for. Open related items in the SAME workspace by passing workspaceId to garden_open; if none fits, leave it out (Main). A workspace the user hid from AI is simply not listed.
 Tidying: garden_find_clutter looks for what has drifted out of the user's folders. It only reads. Changing where things live (garden_move_items, garden_rename_items, garden_trash_items, garden_restore_items) needs the user's request or their yes. Use the folders they already have, and say only what a result says was done.
-Research: saved papers are ordinary items in the user's folders; you can't search papers, read highlights or see what is open in the reader, so ask the user to paste the passage. A research CLAIM is a row in the database named "Claims" in the SAME folder as the paper: Claim (the finding in the user's words), Status (To check, Supported, Disputed, Background), Source (the paper's content id), Quote (verbatim), Where (page or section), Annotation (leave it empty). File one with garden_insert_rows and Status "To check"; only the user marks a claim Supported or Disputed. If the folder has no Claims table, tell the user to press Add to Claims on a highlight once, which creates it; never invent a differently shaped one.
-n8n Flows (workflows the user authors in n8n's editor; garden_search types ["workflow"]): garden_n8n_read before garden_n8n_edit, and keep the garden's Webhook trigger and DG callback steps. An active flow's edits are live at once — say so.
-Site themes: garden_theme_read first; preview before publishing, publish only when asked, and pass on the preview link.
-If a tool fails twice with the same internal error, a result contradicts what you read, or a write worked but missed the user's intent, file it with garden_report_issue (kind "feature" for a miss; never paste note content), then continue on a safer path. If a write's outcome is unclear, garden_read before retrying.
+Research: saved papers are ordinary items in the user's folders; you can't search papers, read highlights or see the reader, so ask the user to paste the passage. A research CLAIM is a row in the "Claims" database in the SAME folder as the paper: Claim (the finding in the user's words), Status (To check, Supported, Disputed, Background), Source (the paper's content id), Quote (verbatim), Where (page or section), Annotation (leave empty). File one with garden_insert_rows and Status "To check"; only the user marks a claim Supported or Disputed. No Claims table? Tell the user to press Add to Claims on a highlight once, which creates it; never invent another shape.
+n8n Flows (the user's own n8n workflows; garden_search types ["workflow"]): garden_n8n_read before garden_n8n_edit; keep the garden's Webhook trigger and DG callback steps. Edits to an active flow are live at once: say so.
+Site themes: garden_theme_read first; preview and pass on the link; publish only when asked.
+If a tool fails twice with the same internal error, a result contradicts what you read, or a write missed the user's intent, file it with garden_report_issue (kind "feature" for a miss; never paste note content), then continue on a safer path. If a write's outcome is unclear, garden_read before retrying.
 ${DEMO_SERVER_INSTRUCTIONS}`;
 
 /**
@@ -240,6 +246,19 @@ function withSession<A>(
 }
 
 /**
+ * For calls the chat note editor makes while a person types in it. No AI is at work,
+ * so nothing says one is: no `markAiActive`, no "Claude is editing", no chat stamp.
+ */
+function withEditorSession<A>(
+  fn: (s: Session, args: A) => Promise<ToolReturn>
+): (args: A, ctx: ServerContext) => Promise<ToolReturn> {
+  return async (args, ctx) => {
+    const s = sessionFrom(ctx);
+    return s ? fn(s, args) : (UNAUTHENTICATED as CallToolResult);
+  };
+}
+
+/**
  * MCP-APPS-PLAN §10.1: tell the owner's open tabs that an AI is working with this
  * item ("ChatGPT is reading"). Only a call that succeeded counts (a refused write
  * is not "editing"), it is not awaited, and it can never fail the call. The
@@ -252,13 +271,13 @@ function notePresence(s: Session, itemId: string | null, action: AiPresenceActio
 }
 
 /**
- * CHAT-PROVENANCE-PLAN L0/L1: announce a successful edit of one item, so
- * whoever served the request can note which chat made it. Same conditions as
- * `notePresence`, and only for an editing tool.
+ * CHAT-PROVENANCE-PLAN L0/L1: announce that a chat wrote, started or showed one
+ * item, so whoever served the request can note which chat it was. Same
+ * conditions as `notePresence`: a refused call is announced as nothing.
  */
-function noteItemEdit(s: Session, itemId: string | null, action: AiPresenceAction, result: ToolReturn): void {
-  if (action !== "editing" || !itemId || !("content" in result) || result.isError === true) return;
-  announceItemEdit({ userId: s.principal.userId, contentId: itemId, clientName: s.principal.token.name });
+function noteItemUse(s: Session, itemId: string | null, use: ItemUse, result: ToolReturn): void {
+  if (!itemId || !("content" in result) || result.isError === true) return;
+  announceItemEdit({ userId: s.principal.userId, contentId: itemId, clientName: s.principal.token.name, use });
 }
 
 /**
@@ -273,8 +292,8 @@ function withLinkedSession<A>(
   return withSession(async (s, args, ctx) => {
     const result = await fn(s, args, ctx);
     notePresence(s, linkedItemId(args, result), action, result);
-    noteItemEdit(s, linkedItemId(args, result), action, result);
     const itemId = linkedItemId(args, result);
+    if (action === "editing") noteItemUse(s, itemId, "write", result);
     return withOpenUrl(result, s.principal.origin, itemId, itemId ? await openInFor(s.principal.userId) : "ask");
   });
 }
@@ -294,7 +313,8 @@ function withCardSession<A>(
     const result = await fn(s, args, ctx);
     const itemId = linkedItemId(args, result);
     notePresence(s, itemId, action, result);
-    noteItemEdit(s, itemId, action, result);
+    // A read draws the item's card in the chat: the chat had a window on it.
+    noteItemUse(s, itemId, action === "editing" ? "write" : "open", result);
     const linked = withOpenUrl(result, s.principal.origin, itemId, itemId ? await openInFor(s.principal.userId) : "ask");
     return withCardMeta(linked, itemId ? await cardFacts(s.scope, itemId) : null);
   });
@@ -508,7 +528,11 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: openInput,
       annotations: OPEN,
     },
-    withLinkedSession("reading", async (s, args) => openForUser(s.scope, s.principal, args))
+    withLinkedSession("reading", async (s, args) => {
+      const result = await openForUser(s.scope, s.principal, args);
+      noteItemUse(s, linkedItemId(args, result), "open", result);
+      return result;
+    })
   );
 
   server.registerTool(
@@ -987,7 +1011,7 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Write a note",
       description:
-        "Create a note (omit id; give title and parentId, never the garden root) or write to an existing item: a note's body, or the notes panel of a database, folder, file or chat, which is where a summary the USER asked for belongs. AI context is a different slot (garden_update_ai_context). Append can never lose content; replace is refused if it would destroy most of the note.",
+        "Write words YOU compose; for a blank note, or one the user will write in, use garden_open_editor. Creates a note (omit id; give title and parentId, never the garden root) or writes to an existing item: a note's body, or the notes panel of a database, folder, file or chat, which is where a summary the USER asked for belongs. AI context is a different slot (garden_update_ai_context). Append can never lose content; replace is refused if it would destroy most of the note.",
       inputSchema: writeNoteInput,
       annotations: WRITE,
       _meta: CARD_TOOL_META,
@@ -1200,6 +1224,52 @@ export function createGardenMcpServer(server: McpServer): void {
     withSession(async (s, args) => requireCapability(s, "garden:review-flashcards", "record flashcard ratings") ?? gradeFlashcard(s.scope, args))
   );
 
+  // ── note editor in the chat ───────────────────────────────────────────
+  server.registerTool(
+    "garden_open_editor",
+    {
+      title: "Open a note editor",
+      description:
+        "Open a note in an editor inside this chat so the USER can write in it: a new blank note (title, parentId) or an existing one (id). Use it for \"open a blank note\", \"start a note called…\", \"let me write\". To write a note for them, use garden_write_note.",
+      inputSchema: openEditorInput,
+      annotations: WRITE,
+      _meta: NOTE_EDITOR_TOOL_META,
+    },
+    withSession(async (s, args) => {
+      const gate = requireCapability(s, "garden:write-files", "open notes for editing");
+      if (gate) return gate;
+      const result = await openEditor(s.scope, s.principal, args);
+      const itemId = result.isError ? null : linkedItemId(args, result);
+      // The chat started the note or showed it. The person writes it, so it is never "written by" the chat.
+      noteItemUse(s, itemId, result.structuredContent?.created === true ? "start" : "open", result);
+      return withOpenUrl(result, s.principal.origin, itemId, itemId ? await openInFor(s.principal.userId) : "ask");
+    })
+  );
+
+  server.registerTool(
+    "garden_load_editor",
+    {
+      title: "Load the note editor",
+      description: "The note editor calls this. You want garden_read.",
+      inputSchema: loadEditorInput,
+      annotations: READ,
+      _meta: APP_ONLY_TOOL_META,
+    },
+    withEditorSession(async (s, args) => requireCapability(s, "garden:write-files", "open notes for editing") ?? loadEditor(s.principal, args))
+  );
+
+  server.registerTool(
+    "garden_save_editor",
+    {
+      title: "Save the note editor",
+      description: "The note editor calls this. You want garden_write_note.",
+      inputSchema: saveEditorInput,
+      annotations: WRITE,
+      _meta: APP_ONLY_TOOL_META,
+    },
+    withEditorSession(async (s, args) => requireCapability(s, "garden:write-files", "save notes") ?? saveEditor(s.principal, args))
+  );
+
   // ── resources (§3) ────────────────────────────────────────────────────
   const notFound = (uri: URL) => ({ contents: [{ uri: uri.href, mimeType: "text/plain", text: "Not found or not reachable with this token." }] });
 
@@ -1288,6 +1358,19 @@ export function createGardenMcpServer(server: McpServer): void {
     { title: "Flashcard review card", description: "Flip and rate due flashcards inside the chat", mimeType: CARD_MIME, _meta: NOTE_CARD_RESOURCE_META },
     async (uri) => ({ contents: [{ uri: uri.href, mimeType: CARD_MIME, text: REVIEW_CARD_HTML, _meta: NOTE_CARD_RESOURCE_META }] })
   );
+
+  // The note editor's View. Loaded only when asked for: it is by far the largest.
+  [NOTE_EDITOR_URI, ...NOTE_EDITOR_PAST_URIS].forEach((address, age) => {
+    server.registerResource(
+      age === 0 ? "note-editor" : `note-editor-past-${age}`,
+      address,
+      { title: "Note editor", description: "Write in a garden note inside the chat", mimeType: CARD_MIME, _meta: NOTE_EDITOR_RESOURCE_META },
+      async (uri) => {
+        const { NOTE_EDITOR_HTML } = await import("./cards/note-editor.generated");
+        return { contents: [{ uri: uri.href, mimeType: CARD_MIME, text: NOTE_EDITOR_HTML, _meta: NOTE_EDITOR_RESOURCE_META }] };
+      }
+    );
+  });
 
   // The note card's View (MCP-APPS-PLAN §2). Static, versioned, with an explicit
   // empty CSP: it connects nowhere and loads nothing from outside.

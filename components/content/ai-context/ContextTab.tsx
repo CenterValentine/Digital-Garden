@@ -81,7 +81,8 @@ export function ContextTab() {
   const detailsFor = useChatProvenanceStore((s) => s.detailsFor);
 
   const available: ContextSubTab[] = ["overview"];
-  if (selectedContentType && LINKS_CONTENT_TYPES.has(selectedContentType)) {
+  // A folder or file has no backlinks, but the chats it has been in are listed in Links too.
+  if ((selectedContentType && LINKS_CONTENT_TYPES.has(selectedContentType)) || chat.rows.length > 0) {
     available.push("links");
   }
   available.push("tags");
@@ -93,7 +94,7 @@ export function ContextTab() {
   if (selectedContentType && PUBLISH_CONTENT_TYPES.has(selectedContentType)) {
     available.push("publish");
   }
-  if (chat.rows.length > 0) {
+  if (chat.details.length > 0) {
     available.push("chat");
   }
 

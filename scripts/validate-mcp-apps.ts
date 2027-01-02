@@ -219,7 +219,7 @@ async function inspect(label: string, options?: ConstructorParameters<typeof Cli
   await client.connect(new StreamableHTTPClientTransport(new URL("http://localhost:3015/api/mcp"), { fetch: inProcess }));
   const tools = (await client.listTools()).tools;
   const withCard = tools.filter((t) => (t._meta as { ui?: { resourceUri?: string } } | undefined)?.ui?.resourceUri !== undefined).map((t) => t.name);
-  check(JSON.stringify([...withCard].sort()) === JSON.stringify([...CARD_TOOLS, "garden_review_flashcards"].sort()), `${label}: exactly the four note-card tools and the review tool link to a card (got ${withCard.join(", ")})`);
+  check(JSON.stringify([...withCard].sort()) === JSON.stringify([...CARD_TOOLS, "garden_review_flashcards", "garden_open_editor"].sort()), `${label}: exactly the four note-card tools, the review tool and the editor link to a card (got ${withCard.join(", ")})`);
   for (const t of tools.filter((x) => (CARD_TOOLS as readonly string[]).includes(x.name))) {
     check((t._meta as { ui?: { resourceUri?: string } } | undefined)?.ui?.resourceUri === NOTE_CARD_URI, `${label}: ${t.name} links to ${NOTE_CARD_URI}`);
   }

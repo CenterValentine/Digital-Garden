@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@/lib/database/generated/prisma";
 import { chatIdOfUrl, classifyChatUrl } from "./chat-url-pure";
 import { chatKeyOf, type ChatIdentity } from "./identity-pure";
+import { brandOf, OPEN_SOURCE } from "./view-pure";
 
 /**
  * The write side of the chat chip, free of the database client and the logger so
@@ -19,8 +20,14 @@ import { chatKeyOf, type ChatIdentity } from "./identity-pure";
  *      name and Prisma code only.
  */
 
-/** The latest N chats are kept per item per user; older rows are pruned on write. */
+/** The latest N chats that wrote, started or were linked to an item are kept per user; older rows are pruned on write. */
 export const MAX_CHATS_PER_ITEM = 3;
+/** Chats that only showed the item have their own allowance, so reading a note often can never push out the chat that wrote it. */
+export const MAX_OPENS_PER_ITEM = 10;
+
+/** What the chat did with the item; the MCP server's `ItemUse`, which this module cannot be imported by. */
+export type ChatUse = "write" | "start" | "open";
+const SOURCE: Record<ChatUse, string> = { write: "mcp-write", start: "mcp-start", open: OPEN_SOURCE };
 
 /** The delegate methods the stamp and the paste use, typed from the real client so a schema change breaks the build here. */
 export interface ChatLinkDb {
@@ -34,10 +41,12 @@ export interface StampRequest {
   identity: ChatIdentity;
   /** The token's display name: a label for "which client", never an identifier. */
   clientName: string;
+  use: ChatUse;
 }
 
 export interface StampOutcome {
-  status: "stamped" | "table_missing" | "failed";
+  /** "skipped": an app we cannot name only looked at the item, which says nothing worth showing. */
+  status: "stamped" | "skipped" | "table_missing" | "failed";
   /** The error's class name (e.g. `PrismaClientValidationError`). Never its message. */
   errorName?: string;
   /** A Prisma error code such as `P2021`, when the error carries one. */
@@ -60,12 +69,12 @@ export function describeError(error: unknown): { errorName?: string; errorCode?:
   return { errorName, errorCode };
 }
 
-/** Keep this user's latest chats for the item and drop the rest. Keyed by the user, like every query here. */
-async function pruneOld(db: ChatLinkDb, userId: string, contentId: string): Promise<void> {
+/** Keep this user's latest chats of one kind for the item and drop the rest. Keyed by the user, like every query here. */
+async function pruneOld(db: ChatLinkDb, userId: string, contentId: string, opens = false): Promise<void> {
   const stale = await db.contentChatLink.findMany({
-    where: { userId, contentId },
+    where: { userId, contentId, source: opens ? OPEN_SOURCE : { not: OPEN_SOURCE } },
     orderBy: { lastAt: "desc" },
-    skip: MAX_CHATS_PER_ITEM,
+    skip: opens ? MAX_OPENS_PER_ITEM : MAX_CHATS_PER_ITEM,
     select: { id: true },
   });
   if (stale.length > 0) {
@@ -74,14 +83,21 @@ async function pruneOld(db: ChatLinkDb, userId: string, contentId: string): Prom
 }
 
 /**
- * Record that this chat edited this item (L0, and L1 where the client sent an id
- * the vendor documents a link for). Never throws: a provenance write must not be
- * able to fail or slow an MCP call.
+ * Record that this chat wrote, started or showed this item (L0, and L1 where the
+ * client sent an id the vendor documents a link for). Never throws: a provenance
+ * write must not be able to fail or slow an MCP call.
+ *
+ * One chat is one row, and the row says the most the chat did. Showing a note a
+ * chat wrote changes neither the claim nor its time ("last written" stays true);
+ * writing in a note it had only shown turns the row into a written one, dated from
+ * that write. A chat that started the note stays the one that started it.
  */
 export async function stampWith(db: ChatLinkDb, request: StampRequest, now: Date = new Date()): Promise<StampOutcome> {
-  const { userId, contentId, identity } = request;
+  const { userId, contentId, identity, use } = request;
+  const opens = use === "open";
   const chatKey = chatKeyOf(identity);
   const clientName = request.clientName.slice(0, 80);
+  if (opens && brandOf({ vendor: identity.vendor, clientName }) === "other") return { status: "skipped" };
 
   try {
     await db.contentChatLink.upsert({
@@ -93,14 +109,20 @@ export async function stampWith(db: ChatLinkDb, request: StampRequest, now: Date
         chatKey,
         url: identity.url,
         clientName,
-        source: "mcp-write",
+        source: SOURCE[use],
         firstAt: now,
         lastAt: now,
       },
-      update: { lastAt: now, clientName, ...(identity.url ? { url: identity.url } : {}) },
+      update: { ...(opens ? {} : { lastAt: now, clientName }), ...(identity.url ? { url: identity.url } : {}) },
     });
+    const thisChat = { userId, contentId, vendor: identity.vendor, chatKey };
+    if (opens) {
+      await db.contentChatLink.updateMany({ where: { ...thisChat, userId, source: OPEN_SOURCE }, data: { lastAt: now, clientName } });
+    } else {
+      await db.contentChatLink.updateMany({ where: { ...thisChat, userId, source: { in: [OPEN_SOURCE, "paste"] } }, data: { source: SOURCE[use], firstAt: now } });
+    }
 
-    await pruneOld(db, userId, contentId);
+    await pruneOld(db, userId, contentId, opens);
     return { status: "stamped" };
   } catch (error) {
     const described = describeError(error);
@@ -154,10 +176,12 @@ export async function linkWith(db: ChatLinkDb, request: LinkRequest, now: Date =
     const sameApp = await db.contentChatLink.findMany({
       where: { userId, contentId, vendor: chat.vendor },
       orderBy: { lastAt: "desc" },
-      select: { id: true, chatKey: true, url: true },
+      select: { id: true, chatKey: true, url: true, source: true },
     });
     const sameChat = sameApp.some((row) => row.chatKey === chatKey);
-    const bare = sameChat ? undefined : sameApp.find((row) => !row.url);
+    // The chat the chip leads with is the one being linked: a writer before a chat that only showed the item.
+    const bareRows = sameChat ? [] : sameApp.filter((row) => !row.url);
+    const bare = bareRows.find((row) => row.source !== OPEN_SOURCE) ?? bareRows[0];
 
     if (bare) {
       await db.contentChatLink.updateMany({ where: { userId, id: bare.id }, data: { url: chat.href, lastAt: now } });

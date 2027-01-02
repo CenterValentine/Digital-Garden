@@ -41,7 +41,7 @@ const UPLOAD_URL_TIMEOUT_MS = 30_000;
 /** Notes hold content too (containers.ts, 2026-12-02); the wording follows the table. */
 const PARENT_REFUSAL = `That parent is not reachable with this token, or can't hold content (it must be ${holdingTypesPhrase()}).`;
 
-async function ownedNode(scope: McpScope, id: string, types?: string[]) {
+export async function ownedNode(scope: McpScope, id: string, types?: string[]) {
   if (!(await scope.nodeInScope(id))) return null;
   const node = await prisma.contentNode.findFirst({
     where: { id, ownerId: scope.userId, deletedAt: null, ...(types ? { contentType: { in: types as never[] } } : {}) },
@@ -59,7 +59,7 @@ async function stampAfter(id: string): Promise<string | null> {
   return node ? contentUpdatedAt(node).toISOString() : null;
 }
 
-async function resolveParentFolder(scope: McpScope, parentId: string | undefined): Promise<{ id: string } | { refusal: string }> {
+export async function resolveParentFolder(scope: McpScope, parentId: string | undefined): Promise<{ id: string } | { refusal: string }> {
   const candidate = parentId ?? (await scope.soleRootFolder());
   if (!candidate) {
     return {
@@ -101,7 +101,7 @@ export async function writeNote(
       if ("refusal" in parent) return refuse(parent.refusal);
       const created = await createNoteFromMarkdown({ ownerId: scope.userId, title, parentId: parent.id, markdown: input.content });
       return ok(
-        `Created "${title}" (${created.id}) in folder ${parent.id}.${created.degraded ? " Some markdown could not be parsed as rich text and was kept as plain paragraphs." : ""}`,
+        `Created "${title}" (${created.id}) in folder ${parent.id}.${created.degraded ? " Some markdown could not be parsed as rich text and was kept as plain paragraphs." : ""}${input.content.trim() ? "" : " It is blank. If the user wants to write in it, call garden_open_editor with this id: it opens an editor in this chat."}`,
         { id: created.id, slug: created.slug, parentId: parent.id, created: true, degraded: created.degraded }
       );
     }

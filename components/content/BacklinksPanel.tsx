@@ -12,6 +12,8 @@ import { ArrowLeft, ExternalLink, Link2 } from "lucide-react";
 import { toast } from "sonner";
 import { isUuid } from "@/lib/domain/content/uuid";
 import { resolveExtensionVirtualContentType } from "@/lib/extensions/client-registry";
+import { ChatLinksSection } from "@/components/content/chat-provenance/ChatLinksSection";
+import { useChatProvenance } from "@/components/content/chat-provenance/useChatProvenance";
 import { useContentStore } from "@/state/content-store";
 import { useFadeScrollbar } from "@/components/common/useFadeScrollbar";
 import { clientLogger } from "@/lib/core/logger/client";
@@ -78,6 +80,8 @@ export function BacklinksPanel({ contentId }: BacklinksPanelProps) {
   const scrollRef = useFadeScrollbar<HTMLDivElement>();
   const setSelectedContentId = useContentStore((state) => state.setSelectedContentId);
   const clearSelection = useContentStore((state) => state.clearSelection);
+  // The owner's own record of which chats had this item, from its own endpoint (never the links API).
+  const hasChats = useChatProvenance(contentId).rows.length > 0;
   const [data, setData] = useState<LinksResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -183,7 +187,7 @@ export function BacklinksPanel({ contentId }: BacklinksPanelProps) {
   const hasResources = Boolean(data?.associatedWebResources.length);
   const hasAssociatedContent = Boolean(data?.associatedContent.length);
 
-  if (data && !hasBacklinks && !hasResources && !hasAssociatedContent) {
+  if (data && !hasChats && !hasBacklinks && !hasResources && !hasAssociatedContent) {
     return (
       <div className="flex h-full flex-col items-center justify-center p-4 text-center">
         <div className="mb-2 text-sm font-medium text-ink">No links yet</div>
@@ -199,11 +203,13 @@ export function BacklinksPanel({ contentId }: BacklinksPanelProps) {
       <div className="shrink-0 border-b border-black/10 dark:border-white/10 px-4 py-3">
         <div className="text-sm font-medium text-ink">Links</div>
         <div className="text-xs text-ink-muted">
-          Backlinks and webpage associations for “{data?.content.title}”
+          Chats, backlinks and webpages for “{data?.content.title}”
         </div>
       </div>
 
       <div ref={scrollRef} className="fade-scroll flex-1 overflow-y-auto p-4 space-y-5">
+        <ChatLinksSection contentId={contentId} />
+
         {hasBacklinks && (
           <section className="space-y-3">
             <div className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-muted">

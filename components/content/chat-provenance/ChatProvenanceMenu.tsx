@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { VENDOR_NOUN, type ChipView } from "@/lib/domain/chat-provenance/view-pure";
+import type { ChipView } from "@/lib/domain/chat-provenance/view-pure";
+import { revealContextSubTab } from "@/state/context-rail-store";
 import { activateChatApp, canActivateChatApp } from "./activateChatApp";
 import { ChatLinkForm } from "./ChatLinkForm";
 import { ChatGlyph, GLYPH } from "./ChatMark";
@@ -34,7 +35,6 @@ interface ChatProvenanceMenuBodyProps {
  */
 export function ChatProvenanceMenuBody({ contentId, view, variant, onDetails, onClear, onDone }: ChatProvenanceMenuBodyProps) {
   const [linking, setLinking] = useState(false);
-  const noun = VENDOR_NOUN[view.vendor];
   const open = (): void => {
     if (view.url) openChatLink(view.url);
     onDone();
@@ -47,6 +47,13 @@ export function ChatProvenanceMenuBody({ contentId, view, variant, onDetails, on
     onClear();
     onDone();
   };
+  const links = (): void => {
+    revealContextSubTab(contentId, "links");
+    onDone();
+  };
+  // "Written by" has nothing to say about a chat that only had the item open; Links lists every chat.
+  const authored = view.role === "author";
+  const offersLinks = !authored || view.others > 0;
   const switchable = !view.url && canActivateChatApp(view.vendor);
   const switchTo = (): void => {
     activateChatApp(view.vendor);
@@ -79,11 +86,20 @@ export function ChatProvenanceMenuBody({ contentId, view, variant, onDetails, on
             Link this chat…
           </button>
         )}
-        <button type="button" role="menuitem" onClick={details}>
-          <ChatGlyph path={GLYPH.eye} />
-          Details
-          <span className="dg-chat-hint">right sidebar</span>
-        </button>
+        {authored && (
+          <button type="button" role="menuitem" onClick={details}>
+            <ChatGlyph path={GLYPH.eye} />
+            Details
+            <span className="dg-chat-hint">right sidebar</span>
+          </button>
+        )}
+        {offersLinks && (
+          <button type="button" role="menuitem" onClick={links}>
+            <ChatGlyph path={GLYPH.link} />
+            All chats
+            <span className="dg-chat-hint">in Links</span>
+          </button>
+        )}
         <hr />
         <button type="button" role="menuitem" onClick={clear}>
           {clearLabel}
@@ -92,8 +108,8 @@ export function ChatProvenanceMenuBody({ contentId, view, variant, onDetails, on
     );
   }
 
-  const head = view.url ? `Linked to a ${view.name} ${noun}` : `Drafted by ${view.name}`;
-  const parts = [view.when.short, view.url ? "opens the exact thread" : null, view.others > 0 ? `+${view.others} more` : null].filter(
+  const head = !authored || view.prefix === "Started in" ? `${view.prefix} ${view.name}` : view.url ? `Linked to a ${view.name} ${view.noun}` : `Drafted by ${view.name}`;
+  const parts = [view.when.short, view.url ? `opens the exact ${view.noun}` : null, view.others > 0 ? `+${view.others} more` : null].filter(
     (part): part is string => Boolean(part),
   );
 
@@ -113,7 +129,7 @@ export function ChatProvenanceMenuBody({ contentId, view, variant, onDetails, on
         <div>
           <button type="button" className="dg-chat-btn dg-chat-btn-primary" onClick={open}>
             <ChatGlyph path={GLYPH.up} />
-            Back to {view.name} {noun}
+            Back to {view.name} {view.noun}
           </button>
         </div>
       )}
@@ -126,9 +142,17 @@ export function ChatProvenanceMenuBody({ contentId, view, variant, onDetails, on
             {" · "}
           </>
         )}
-        <button type="button" onClick={details}>
-          Details
-        </button>
+        {authored && (
+          <button type="button" onClick={details}>
+            Details
+          </button>
+        )}
+        {authored && offersLinks && " · "}
+        {offersLinks && (
+          <button type="button" onClick={links}>
+            All chats
+          </button>
+        )}
         {" · "}
         <button type="button" onClick={clear}>
           {clearLabel}

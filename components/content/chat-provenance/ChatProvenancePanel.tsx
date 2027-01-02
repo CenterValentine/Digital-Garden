@@ -2,13 +2,13 @@
 
 import { useEffect, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import type { ChatVendor } from "@/lib/domain/chat-provenance/identity-pure";
+import type { ChatBrand } from "@/lib/domain/chat-provenance/view-pure";
 import "./chat-provenance.css";
 
 interface ChatProvenancePanelProps {
   menuRef: RefObject<HTMLDivElement | null>;
   menuStyle: CSSProperties | undefined;
-  vendor: ChatVendor;
+  brand: ChatBrand;
   children: ReactNode;
 }
 
@@ -24,14 +24,14 @@ interface ChatProvenancePanelProps {
  * keyboard focus on the first action, the way the toolbar's Copy menu does, so
  * the menu is usable without a mouse.
  */
-export function ChatProvenancePanel({ menuRef, menuStyle, vendor, children }: ChatProvenancePanelProps) {
+export function ChatProvenancePanel({ menuRef, menuStyle, brand, children }: ChatProvenancePanelProps) {
   useEffect(() => {
     menuRef.current?.querySelector<HTMLElement>('[role="menuitem"], button')?.focus();
   }, [menuRef]);
 
   if (!menuStyle) return null;
   return createPortal(
-    <div ref={menuRef} style={menuStyle} className={`dg-chat-panel dg-chat-v-${vendor} z-[130]`}>
+    <div ref={menuRef} style={menuStyle} className={`dg-chat-panel dg-chat-v-${brand} z-[130]`}>
       {children}
     </div>,
     document.body,

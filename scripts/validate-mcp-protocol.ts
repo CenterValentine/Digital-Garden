@@ -74,16 +74,17 @@ function asToken(capabilities: readonly string[]): typeof fetch {
 // permission; the read-only listing below is unchanged.
 // 69_000 → 73_000 (2026-12-30): create, edit and delete for flashcards, listed
 // only to a token granted a flashcard permission.
-const LISTING_MAX_CHARS = 73_000;
+// 73_000 → 74_000 (2026-12-31): the note editor's three tools (about 3,100
+// characters), listed only to a token that may write files.
+const LISTING_MAX_CHARS = 74_000;
 const READ_ONLY_LISTING_MAX_CHARS = 20_000;
 const TOOL_MAX_CHARS = 5_500;
 // 6_500 → 6_800 (#365, 2026-12-30): the tools-first / browser-only-for-a-step
 // rule went in as the second line, for clients that show only a prefix. Every
 // other line is pinned by a phrase gate, so it was not paid for by cuts.
-// 6_800 → 7_100 (#366, 2026-12-31): the native-block pointer and the "write worked but missed
-// the intent" report trigger, ~225 characters of owner-requested text. This is the second raise in
-// two days; the next addition should cut words from another line before raising it again.
-const INSTRUCTIONS_MAX_CHARS = 7_100;
+// 7_100 → 7_000 (2027-01-02): #366 and the chat note editor each added a rule. Repeated words
+// were cut from other lines to fit both, so this came down. Cut before raising it again.
+const INSTRUCTIONS_MAX_CHARS = 7_000;
 
 async function connect(options?: ConstructorParameters<typeof Client>[1], fetchAs: typeof fetch = inProcess) {
   const client = new Client({ name: "mcp-protocol-check", version: "0" }, options);
