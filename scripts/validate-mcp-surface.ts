@@ -180,6 +180,12 @@ for (const [name, note] of Object.entries(MCP_TOOL_NOTES)) check(note.length > 0
 for (const name of Object.keys(TOOL_GRANTS)) check(registered.includes(name), `grants: ${name} in the table is a registered tool`);
 check(/SERVER_INSTRUCTIONS = `[\s\S]*garden_report_issue[\s\S]*`/.test(server), "registration: the instructions name garden_report_issue");
 check(/SERVER_INSTRUCTIONS = `[\s\S]*dg-block[\s\S]*`/.test(server), "registration: the instructions carry the fence rule");
+// #366: choose a native block over prose, and report a write that worked but missed the intent. The
+// trigger is stated in three places (instructions, tool description, prompt) and they must agree.
+check(/SERVER_INSTRUCTIONS = `[\s\S]*garden_insert_block is listed[\s\S]*native block[\s\S]*`/.test(server), "registration: the instructions point clients at the native block catalog (#366)");
+check(/SERVER_INSTRUCTIONS = `[\s\S]*missed the user's intent[\s\S]*garden_report_issue[\s\S]*`/.test(server), "registration: the instructions' report trigger covers a write that missed the intent (#366)");
+check(/"garden_report_issue",[\s\S]*?a write missed the user's intent/.test(server), "registration: garden_report_issue's description carries the same trigger (#366)");
+check(/missed the user's intent/.test(src("lib/domain/mcp/prompts.ts")), "registration: the report-garden-issue prompt carries the same trigger (#366)");
 for (const template of ["garden://note/{id}", "garden://file/{id}", "garden://database/{id}", "garden://database/{id}/view/{viewId}", "garden://row/{tableId}/{rowId}"]) {
   check(server.includes(template), `registration: resource template ${template}`);
 }

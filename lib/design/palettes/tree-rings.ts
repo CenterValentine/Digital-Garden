@@ -25,9 +25,11 @@
  */
 import type { Palette } from "./types";
 
-// The look's artwork: a trunk cross-section laid in the bottom corner of each side panel and the
-// note canvas (app/palette-motifs.css owns the structure and the art library; a look only opts
-// in). Same switches in both modes; only the ink and the strength differ, below.
+// The look's artwork: a trunk cross-section in the top-right corner of the file tree and the
+// bottom-right corner of the note canvas, and one complete ring under the right panel's tab rail
+// (app/palette-motifs.css owns the structure; the drawings are SVG files in
+// public/images/palettes/, fetched only by a look that sets motif-art). Same switches in both
+// modes; only the ink and the strength differ, below.
 const MOTIF = {
   "motif-host": "relative",
   "motif-display": "block",

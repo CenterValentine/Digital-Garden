@@ -4,14 +4,15 @@
  * Handles client-side interactions for fullscreen mode:
  * - Close button with window.close()
  * - Escape key handler
- * - Toaster notifications
+ *
+ * Toasts need nothing here: this page is an ordinary tab under the root layout, which mounts the
+ * one app-wide <Toaster>. A second mount here stacked a hidden duplicate of every toast (#333).
  */
 
 "use client";
 
 import { useEffect } from "react";
 import { X } from "lucide-react";
-import { Toaster } from "sonner";
 
 interface FullscreenVisualizationWrapperProps {
   children: React.ReactNode;
@@ -65,9 +66,6 @@ export function FullscreenVisualizationWrapper({
           <X className="h-4 w-4 text-white group-hover:text-gray-300" />
         </button>
       </div>
-
-      {/* Toaster works in full screen (top-right corner) */}
-      <Toaster position="top-right" />
     </>
   );
 }

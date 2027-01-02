@@ -56,7 +56,7 @@
 
 | Block | To draw |
 |---|---|
-| Accordion | Header at its level, with a triangle that opens and closes it here only |
+| Pocket (node type `accordion`) | Header at its level, with a triangle that opens and closes it here only |
 | Card / Panel | Header, border and background, with the content inside |
 | Section Header | The title at its level, with its rule |
 | Pull Quote | The quote and who said it |
@@ -75,11 +75,11 @@
 
 - Keep the seal. The stored block stays on the server and is swapped back at save, so a drawing that is wrong or out of date can never damage the note. Only what is shown changes.
 - `seal.ts` sends a small description beside the reference (`{ heading, text, items, … }`), built by one function per block and run through `stripPrivateContent` first. No HTML from the server is put in the page.
-- Content inside an Accordion or Card goes through the same sealing as the rest of the note, shown with editing off.
+- Content inside a Pocket or Card goes through the same sealing as the rest of the note, shown with editing off.
 - Count the description towards `MAX_BLOCK_CHARS`. A block that is too long falls back to today's box. So does a block type with no drawing.
 - Gate: each block in Round 1 and 2 has a description, and none contains private text. The browser smoke draws one of each in light and dark.
 
-**Worth asking when it is planned:** Accordion and Card hold ordinary paragraphs, like columns do. Making them editable is about the same work as drawing them read-only.
+**Worth asking when it is planned:** Pocket and Card hold ordinary paragraphs, like columns do. Making them editable is about the same work as drawing them read-only.
 
 ## Settings a block loses when the server edits its note (found 2027-01-02, same branch) — ⚪ not planned
 

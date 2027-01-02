@@ -23,6 +23,7 @@ import { cn } from "@/lib/core/utils";
 import { toast } from "sonner";
 import { getProviderTheme } from "@/lib/design/system/ai-providers";
 import { useResolvedTheme } from "@/lib/features/theme/useResolvedTheme";
+import { useChatUnreadStore, useIsChatUnread } from "@/state/chat-unread-store";
 
 export interface SidebarTabEntry {
   conversationId: string;
@@ -72,6 +73,9 @@ export function SidebarChatTabs({
   const visible = tabs.slice(0, maxVisible);
   const overflow = tabs.slice(maxVisible);
   const [overflowOpen, setOverflowOpen] = useState(false);
+  // A reply waiting in a tab the strip has folded away must still show.
+  const unreadByConversation = useChatUnreadStore((s) => s.unread);
+  const overflowHasUnread = overflow.some((t) => unreadByConversation[t.conversationId]);
 
   // A11y: arrow-key nav across the visible tab strip. Left/Right move
   // focus *and* activate (chat tabs are inexpensive to switch into);
@@ -132,9 +136,15 @@ export function SidebarChatTabs({
             <button
               onClick={() => setOverflowOpen((v) => !v)}
               className="rounded-full px-2 py-1 text-[11px] text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-black/[0.06] dark:hover:bg-white/10 transition-colors"
-              title={`${overflow.length} more`}
+              title={`${overflow.length} more${overflowHasUnread ? " — has an unread reply" : ""}`}
             >
               …
+              {overflowHasUnread && (
+                <span
+                  aria-hidden
+                  className="ml-0.5 inline-block h-1.5 w-1.5 rounded-full bg-gold-primary align-middle"
+                />
+              )}
             </button>
             {overflowOpen && (
               <div className="absolute top-full right-0 mt-1 min-w-[180px] rounded-lg border border-black/10 dark:border-white/10 bg-white dark:bg-[#1a1a1a] shadow-xl z-50 overflow-hidden">
@@ -155,6 +165,7 @@ export function SidebarChatTabs({
                     <span className="truncate">
                       {tabLabel(t)} {t.source === "auto" && "↪"}
                     </span>
+                    <UnreadDot conversationId={t.conversationId} />
                   </button>
                 ))}
               </div>
@@ -264,6 +275,7 @@ function TabButton({
 }) {
   const theme = getProviderTheme(tab.providerId, useResolvedTheme());
   const label = tabLabel(tab);
+  const unread = useIsChatUnread(tab.conversationId);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(label);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -299,7 +311,7 @@ function TabButton({
       role="tab"
       aria-selected={active}
       tabIndex={active ? 0 : -1}
-      aria-label={`Conversation: ${label}${active ? " (active)" : ""}`}
+      aria-label={`Conversation: ${label}${active ? " (active)" : ""}${unread ? " (unread reply)" : ""}`}
       className={cn(
         "dg-chat-tab group/tab relative inline-flex items-center gap-1 px-2.5 py-1.5",
         "rounded-t-md border border-b-0 text-[11px] transition-colors max-w-[180px] shrink-0",
@@ -362,6 +374,7 @@ function TabButton({
               <span className="ml-0.5 opacity-70">↪</span>
             )}
           </span>
+          <UnreadDot conversationId={tab.conversationId} />
           {onUnpin && (
             <span
               role="button"
@@ -386,6 +399,23 @@ function TabButton({
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * A mark for a chat the user left with a reply still arriving. It clears the
+ * moment the chat is viewed (ChatPanel binds it), so it never sits on the tab
+ * being read.
+ */
+function UnreadDot({ conversationId }: { conversationId: string }) {
+  const unread = useIsChatUnread(conversationId);
+  if (!unread) return null;
+  return (
+    <span
+      role="img"
+      aria-label="Unread reply"
+      className="h-1.5 w-1.5 shrink-0 rounded-full bg-gold-primary"
+    />
   );
 }
 

@@ -35,6 +35,7 @@ import FlashcardsSettingsDialog from "../settings/FlashcardsSettingsDialog";
 import {
   FLASHCARD_CHANGED_EVENT,
   FLASHCARD_QUICK_ADD_EVENT,
+  FLASHCARD_REVIEW_SESSION_LIMIT,
   FLASHCARD_VIEW_SOURCE_EVENT,
   type FlashcardViewSourceEventDetail,
 } from "../events";
@@ -50,7 +51,7 @@ const DECK_SETTINGS_STORAGE_KEY = "flashcards:panel-review-settings";
 // How many cards a single review session may pull. Generous so a large
 // "Play all" / subtree session isn't silently truncated; the server
 // clamps to its own ceiling too.
-const REVIEW_SESSION_LIMIT = 2000;
+const REVIEW_SESSION_LIMIT = FLASHCARD_REVIEW_SESSION_LIMIT;
 
 function getUsableSourceContentId(id: string | null): string | null {
   if (!id || id.startsWith("temp-") || id.startsWith("person:")) return null;
@@ -546,7 +547,7 @@ export function FlashcardsPanel() {
           : "Select a skill, or add a card.";
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-white text-gray-900 dark:bg-[#1a2530] dark:text-white">
+    <div className="flex h-full min-h-0 flex-col text-gray-900 dark:text-white">
       {/* Header — FLASHCARDS label on its own row so it can never be
           overrun by the action buttons regardless of panel width. */}
       <div className="border-b border-black/10 dark:border-white/10 px-3 pt-3 pb-2">
@@ -925,7 +926,7 @@ export function FlashcardsPanel() {
       />
 
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
-        <DialogContent className="max-h-[calc(100vh-4rem)] w-[min(760px,92vw)] overflow-y-auto border-black/10 dark:border-white/10 bg-white dark:bg-[#1a2530] p-6 text-gray-900 dark:text-white">
+        <DialogContent className="max-h-[calc(100vh-4rem)] w-[min(760px,92vw)] overflow-y-auto border-black/10 dark:border-white/10 surface-overlay p-6 text-gray-900 dark:text-white">
           <DialogTitle className="sr-only">Flashcard settings</DialogTitle>
           <FlashcardsSettingsDialog />
         </DialogContent>
@@ -938,7 +939,7 @@ export function FlashcardsPanel() {
           if (!open && !renameInFlight) setRenamingDeck(null);
         }}
       >
-        <DialogContent className="w-[min(440px,92vw)] border-black/10 dark:border-white/10 bg-white dark:bg-[#1a2530] p-6 text-gray-900 dark:text-gray-100">
+        <DialogContent className="w-[min(440px,92vw)] border-black/10 dark:border-white/10 surface-overlay p-6 text-gray-900 dark:text-gray-100">
           {renamingDeck && (
             <div className="space-y-4">
               <div>
@@ -992,7 +993,7 @@ export function FlashcardsPanel() {
           if (!open && !deletingInFlight) setDeletingDeck(null);
         }}
       >
-        <DialogContent className="w-[min(520px,92vw)] border-black/10 dark:border-white/10 bg-white dark:bg-[#1a2530] p-6 text-gray-900 dark:text-gray-100">
+        <DialogContent className="w-[min(520px,92vw)] border-black/10 dark:border-white/10 surface-overlay p-6 text-gray-900 dark:text-gray-100">
           {deletingDeck &&
             (() => {
               const cardCount = subtreeCountByDeck.get(deletingDeck.id) ?? 0;

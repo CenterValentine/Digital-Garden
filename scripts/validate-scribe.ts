@@ -10,6 +10,9 @@
  *  4. The `## Scribe` prompt section names only tools that exist (gate 4
  *     covers the system prompt; this covers the Scribe section itself).
  *  5. Receipt parsing round-trips the three sentinels.
+ *  6. One blank session at most: a bare create reuses the caller's blank
+ *     Scribe session (what counts as bare, what counts as blank, and that the
+ *     server's create seam and the sheet's boundary line are wired to it).
  *
  * Run: pnpm scribe:check
  */
@@ -41,6 +44,8 @@ import {
 import { ALL_TOOL_IDS, HARNESS_INTERNAL_TOOL_IDS } from "../lib/domain/ai/tools/metadata";
 import { MODE_TOOL_IDS, TOOL_MENU } from "../lib/domain/ai/tools/menu";
 import type { ScribeLedgerEntry } from "../lib/domain/ai/scribe/types";
+import { blankScribeWhere, isBareScribeCreate } from "../lib/features/conversations/blank-session";
+import type { CreateConversationInput } from "../lib/features/conversations/types";
 
 let checks = 0;
 function ok(cond: boolean, msg: string) {
@@ -218,6 +223,38 @@ ok(source("lib/domain/ai-context/gate.ts").includes("writer: options.writer"), "
 ok(/isScribe\s*\?\s*\[\]/.test(source("app/api/conversations/[id]/auto-title/route.ts")), "a Scribe session's title never takes the user's title route");
 ok(source("lib/domain/ai/use-conversation-engine.ts").includes("if (isIncludedScribeRung(scribeRung)) return;"), "the composer doesn't pre-warm summaries on an included level");
 ok(/const fetchFollowUps = useCallback\([\s\S]{0,700}?isIncludedScribeRung\(scribeRung\)\) return;/.test(source("lib/domain/ai/use-conversation-engine.ts")), "no follow-up suggestions on the user's connection after an included turn");
+
+// ── 6. one blank session at most ───────────────────────────────────────
+ok(isBareScribeCreate({ kind: "scribe" }), "a bare Scribe create reuses a blank session");
+ok(isBareScribeCreate({ kind: "scribe", snapshotContentNodeIds: [] }), "an empty attachment list is still bare");
+ok(!isBareScribeCreate({}), "a create with no kind is a note chat, never a Scribe reuse");
+ok(!isBareScribeCreate({ kind: "note_chat" }), "a note chat never reuses a blank Scribe session");
+const specificCreates: Array<[string, Partial<CreateConversationInput>]> = [
+  ["a seed message", { seedMessage: { text: "hi" } }],
+  ["a title", { title: "Plan" }],
+  ["a parent", { parentConversationId: "p" }],
+  ["a target folder", { targetFolderId: "f" }],
+  ["attachments", { snapshotContentNodeIds: ["n"] }],
+  ["an origin node", { originContentNodeId: "o" }],
+  ["a promoted node", { fromContentNodeId: "c" }],
+];
+for (const [what, extra] of specificCreates) {
+  ok(!isBareScribeCreate({ kind: "scribe", ...extra }), `a Scribe create with ${what} asks for something specific, so it never reuses a blank`);
+}
+const blank = blankScribeWhere("user-1");
+ok(blank.ownerId === "user-1" && blank.kind === "scribe", "a blank session is the caller's own Scribe session");
+ok(blank.demoId === null, "a Live Demo's chat is never handed out as the owner's blank session");
+ok(blank.deletedAt === null, "a deleted session is never reused");
+ok(blank.lastMessageAt === null && blank.title === null, "blank means no message ever and no title");
+ok(blank.parentConversationId === null, "a delegated child chat is never reused");
+const conversationService = source("lib/features/conversations/service.ts");
+const reuseAt = conversationService.indexOf("if (isBareScribeCreate(input))");
+ok(reuseAt > 0 && conversationService.indexOf("...blankScribeWhere(userId)", reuseAt) > reuseAt, "createConversation looks for the caller's blank session");
+ok(reuseAt < conversationService.indexOf("prisma.conversation.create({"), "...before it inserts a row");
+ok(
+  /boundary\.previousSessionId !== id/.test(source("components/content/ai/scribe/ScribeSheet.tsx")),
+  "reopening the same blank session shows no 'New session' boundary line",
+);
 
 void (async () => {
   ok((await scribeSummaryWriter({})) === undefined, "no key means no writer, never a fallback");

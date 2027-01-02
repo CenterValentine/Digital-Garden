@@ -82,8 +82,8 @@ const TOOL_MAX_CHARS = 5_500;
 // 6_500 → 6_800 (#365, 2026-12-30): the tools-first / browser-only-for-a-step
 // rule went in as the second line, for clients that show only a prefix. Every
 // other line is pinned by a phrase gate, so it was not paid for by cuts.
-// 6_800 → 7_000 (2027-01-01): which tool to use when the user will do the writing.
-// Asked for "a blank note", ChatGPT twice chose garden_write_note instead of the editor.
+// 7_100 → 7_000 (2027-01-02): #366 and the chat note editor each added a rule. Repeated words
+// were cut from other lines to fit both, so this came down. Cut before raising it again.
 const INSTRUCTIONS_MAX_CHARS = 7_000;
 
 async function connect(options?: ConstructorParameters<typeof Client>[1], fetchAs: typeof fetch = inProcess) {
