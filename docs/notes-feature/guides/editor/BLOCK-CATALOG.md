@@ -5,7 +5,7 @@
 
 Every registered block, the description a model sees when authoring it, and the **authoring mode** that governs how the AI may create it. The model-facing text is the block's `aiHint` when present (✎), otherwise its human tooltip `description`.
 
-**51** registered · **48** authorable · **3** deferred · **15** calibrated with an aiHint · 1 non-literal-type placeholder(s) skipped.
+**52** registered · **49** authorable · **3** deferred · **16** calibrated with an aiHint · 1 non-literal-type placeholder(s) skipped.
 
 **Authoring modes** — `full` (model writes all attrs) · `container` (full + nested child blocks, Phase 2) · `seed` (inserted empty; payload supplied later) · `reference` (points at existing content) · `computed` (config only; block derives content) · `⏸ deferred` (needs a bespoke tool; not yet authorable). Policy lives in [`lib/domain/blocks/ai-authoring.ts`](../../../../lib/domain/blocks/ai-authoring.ts).
 
@@ -13,7 +13,7 @@ Every registered block, the description a model sees when authoring it, and the 
 
 | Block | Mode | AI-facing description | Source |
 | --- | --- | --- | --- |
-| `accordion` | container | ✎ A collapsible container whose body is hidden until the reader expands it — use for optional or secondary detail. For a dedicated Q&A list use faqAccordion; for an always-visible box use cardPanel. | `accordion.ts` |
+| `accordion` | container | ✎ The user knows this block as a Pocket. A collapsible container whose body is hidden until the reader expands it — use for optional or secondary detail. For a dedicated Q&A list use faqAccordion; for an always-visible box use cardPanel. | `accordion.ts` |
 | `cardPanel` | container | ✎ A bordered, always-visible container that groups blocks under an optional header. For a section that collapses/expands use accordion; for a question-and-answer list use faqAccordion. | `card-panel.ts` |
 | `calendarViewBlock` | computed | Mini calendar block with month, week, day, and agenda views | `calendar-view-block.ts` |
 | `dailySummary` | computed | Files created or edited during one workday | `periodic-summary.ts` |
@@ -21,6 +21,7 @@ Every registered block, the description a model sees when authoring it, and the 
 | `flashcardEmbed` | ⏸ deferred | Embed a flashcard deck or card subset; tap to flip, Play to review | `flashcard-embed.tsx` |
 | `habitTracker` | computed | Preset-driven habit tracking block with stats and period navigation | `habit-tracker.ts` |
 | `mermaidBlock` | ⏸ deferred | Embedded text-based diagram — collapses to a pill when not in use | `mermaid-block.ts` |
+| `noteWindow` | reference | ✎ Reference block: set targetContentId to an EXISTING ContentNode id | `note-window.tsx` |
 | `stopwatch` | computed | Persisted count-up stopwatch with laps and style variants | `stopwatch.ts` |
 | `timestamp` | computed | Frozen date stamp — captures today's date at insertion | `timestamp.ts` |
 | `weeklySummary` | computed | Files created or edited during one ISO week | `periodic-summary.ts` |

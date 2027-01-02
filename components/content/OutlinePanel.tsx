@@ -134,7 +134,7 @@ export function OutlinePanel({
                     className={`shrink-0 text-[8px] leading-none ${
                       isActive ? "text-ink-brand" : "text-ink-muted"
                     }`}
-                    aria-label="accordion"
+                    aria-label="pocket"
                   >
                     ▶
                   </span>

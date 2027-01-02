@@ -70,7 +70,7 @@ flowchart LR
 | TipTap rich-text editor | ✅ | Markdown shortcuts, tables, code blocks (50+ languages), auto-save w/ indicator | `lib/domain/editor/` |
 | Wiki-links | ✅ | `[[Note Title]]` / `[[slug\|Display]]`, autocomplete, click-through, backlink tracking | `extensions/wiki-link.ts` |
 | Callouts | ✅ | Obsidian syntax, 6 types | `extensions/callout.ts` |
-| Block library | ✅ | Section headers, cards, accordions, tabs, columns, pull quotes, TOC, daily/weekly summaries | `extensions/blocks/` |
+| Block library | ✅ | Section headers, cards, pockets (collapsible asides), tabs, columns, pull quotes, TOC, daily/weekly summaries | `extensions/blocks/` |
 | Diagram blocks | ✅ | Excalidraw + Mermaid + diagrams.net, each multiplayer-editable — several people can sketch on the same diagram at once via Y.js sub-documents | `lib/domain/visualization/` |
 | Inline atoms | ✅ | Tags (colored pills), person mentions, clickable timestamps w/ picker | `extensions/tag.ts`, `inline-timestamp.ts` |
 | Slash commands | ✅ | `/` insertion menu | `commands/slash-commands.tsx` |
