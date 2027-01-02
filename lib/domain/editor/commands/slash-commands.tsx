@@ -871,8 +871,9 @@ export function getSlashCommands(): SlashCommand[] {
       aliases: ["tab", "tabs", "panel", "panels"],
     },
     {
-      title: "Accordion",
-      description: "Collapsible content section",
+      // Node type stays "accordion"; "Pocket" is the name people see.
+      title: "Pocket",
+      description: "Tuck a detail away mid-section",
       icon: ChevronsDownUp,
       command: ({ editor, range }) => {
         editor.chain().focus().deleteRange(range).insertContent({
@@ -888,7 +889,8 @@ export function getSlashCommands(): SlashCommand[] {
           content: [{ type: "paragraph" }],
         }).run();
       },
-      aliases: ["accordion", "collapse", "expand", "toggle"],
+      // "accordian" is a common misspelling; the menu matches by substring.
+      aliases: ["accordion", "accordian", "collapse", "collapsible", "fold", "drawer", "expand", "toggle"],
     },
     {
       title: "Card",
