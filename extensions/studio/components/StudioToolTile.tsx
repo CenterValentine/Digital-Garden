@@ -15,7 +15,7 @@
 
 "use client";
 
-import { createElement, useEffect, useState } from "react";
+import { createElement, useEffect, useState, type ReactNode } from "react";
 import { ChevronDown, Play, RefreshCw } from "lucide-react";
 import { resolveStudioToolVariants } from "../registry";
 import { isInvocable } from "../invocable";
@@ -38,6 +38,8 @@ interface StudioToolTileProps {
   onInvoke?: (toolId: string, variantId?: string) => void;
   /** Tool id currently being composed/dispatched, for the busy spinner. */
   invokingToolId?: string | null;
+  /** A control that isn't a chat prompt or a run (e.g. flashcards' "review existing"), shown beside Run. */
+  extras?: ReactNode;
 }
 
 export function StudioToolTile({
@@ -46,6 +48,7 @@ export function StudioToolTile({
   onToggle,
   onInvoke,
   invokingToolId,
+  extras,
 }: StudioToolTileProps) {
   const [variants, setVariants] = useState<StudioToolVariant[]>([]);
 
@@ -150,6 +153,8 @@ export function StudioToolTile({
               <Play className="h-3 w-3" /> Run
             </button>
           )}
+
+          {extras}
 
           <p className="mt-2 flex items-center gap-2 text-[11px] text-gray-400 dark:text-gray-500">
             <span className="rounded border border-black/10 px-1 py-px uppercase tracking-wide dark:border-white/15">

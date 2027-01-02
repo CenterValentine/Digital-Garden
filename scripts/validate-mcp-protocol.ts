@@ -80,7 +80,10 @@ const TOOL_MAX_CHARS = 5_500;
 // 6_500 → 6_800 (#365, 2026-12-30): the tools-first / browser-only-for-a-step
 // rule went in as the second line, for clients that show only a prefix. Every
 // other line is pinned by a phrase gate, so it was not paid for by cuts.
-const INSTRUCTIONS_MAX_CHARS = 6_800;
+// 6_800 → 7_100 (#366, 2026-12-31): the native-block pointer and the "write worked but missed
+// the intent" report trigger, ~225 characters of owner-requested text. This is the second raise in
+// two days; the next addition should cut words from another line before raising it again.
+const INSTRUCTIONS_MAX_CHARS = 7_100;
 
 async function connect(options?: ConstructorParameters<typeof Client>[1], fetchAs: typeof fetch = inProcess) {
   const client = new Client({ name: "mcp-protocol-check", version: "0" }, options);

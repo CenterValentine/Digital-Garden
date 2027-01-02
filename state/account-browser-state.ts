@@ -12,6 +12,7 @@ import { forgetCachedSettings } from "./settings-store";
 import { forgetLastSection } from "@/extensions/publishing/lib/last-section";
 import { forgetChatProvenanceBrowserState } from "./chat-provenance-store";
 import { forgetScribeBrowserState } from "./scribe-store";
+import { forgetChatUnreadBrowserState } from "./chat-unread-store";
 
 export function forgetAccountBrowserState(): void {
   if (typeof window === "undefined") return;
@@ -21,4 +22,5 @@ export function forgetAccountBrowserState(): void {
   forgetLastSection();
   forgetChatProvenanceBrowserState();
   forgetScribeBrowserState();
+  forgetChatUnreadBrowserState();
 }

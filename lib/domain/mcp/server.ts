@@ -145,6 +145,7 @@ Do garden work with these tools first unless the user or a rule below says other
 Find before you guess: garden_search (empty query + types lists what exists), garden_list_tree, then garden_read for one item. For databases, garden_read gives the schema and garden_query_rows the rows: start from the index tier, narrow, and follow nextCursor until it is null before claiming completeness. Rows are addressed by [8-hex handles].
 You are shown only the tools the user granted this connection. If they ask for something no listed tool does, don't work around it: tell them which grant it needs (Write rows, Delete rows, Write files, Change columns, Rename & delete columns, Read chats, Edit workspace descriptions, Organize, Trash & restore, Read flashcards, Organize flashcards, Review flashcards, Live Demos, Run demo commands, n8n Flows, Site themes, File issues) and to reconnect this app, or make a new token on Settings → MCP, with it ticked.
 Change the user's things only as they asked. Use garden_open (only when the user asked to be shown something). Never create at the garden root. Leave any \`\`\`dg-block fences exactly as read.
+If garden_insert_block is listed, check its catalog before drafting structured content (a project, steps, a comparison) as prose: a native block often reads better.
 Two writable text slots on every item: its NOTES (garden_write_note: a note's body, or the notes panel of a database, folder, file or chat) and its AI CONTEXT (garden_update_ai_context). Notes are what the user reads; context is what agents read. A summary or write-up the user asks for goes in the notes unless they say "context"; then mention that the context can be updated too. If you cannot tell which is meant, ask before writing.
 Items marked CHARTER are the user's operating procedures for recurring tasks. When one is involved, read it with garden_read (its default read is the compiled procedure) and follow it — standing rules always, phases in order — rather than summarising it or improvising. Report each phase with garden_record_phase and close the run once with garden_record_sitting.
 Results that name an item end with "Open in the garden: <link>" (structuredContent.openUrl; lists give one openUrlTemplate). After you create or change something, offer that link. The first link is the way the user chose to open garden links; the line names the others (structuredContent.openUrls). Which to give is your call; offering both, app and browser, is recommended. Present another when they ask for it, are on a phone, or a link did not open: Claude Code's VS Code panel can't open digitalgarden: links, but openUrls.launcher reaches the app from there.
@@ -154,7 +155,7 @@ Tidying: garden_find_clutter looks for what has drifted out of the user's folder
 Research: saved papers are ordinary items in the user's folders; you can't search papers, read highlights or see what is open in the reader, so ask the user to paste the passage. A research CLAIM is a row in the database named "Claims" in the SAME folder as the paper: Claim (the finding in the user's words), Status (To check, Supported, Disputed, Background), Source (the paper's content id), Quote (verbatim), Where (page or section), Annotation (leave it empty). File one with garden_insert_rows and Status "To check"; only the user marks a claim Supported or Disputed. If the folder has no Claims table, tell the user to press Add to Claims on a highlight once, which creates it; never invent a differently shaped one.
 n8n Flows (workflows the user authors in n8n's editor; garden_search types ["workflow"]): garden_n8n_read before garden_n8n_edit, and keep the garden's Webhook trigger and DG callback steps. An active flow's edits are live at once — say so.
 Site themes: garden_theme_read first; preview before publishing, publish only when asked, and pass on the preview link.
-If a tool fails twice with the same internal error, or a result contradicts what you just read, file it with garden_report_issue (never paste note content), then continue on a safer path. If a write's outcome is unclear, garden_read before retrying.
+If a tool fails twice with the same internal error, a result contradicts what you read, or a write worked but missed the user's intent, file it with garden_report_issue (kind "feature" for a miss; never paste note content), then continue on a safer path. If a write's outcome is unclear, garden_read before retrying.
 ${DEMO_SERVER_INSTRUCTIONS}`;
 
 /**
@@ -310,7 +311,7 @@ function withListedSession<A>(
 }
 
 function requireCapability(s: Session, cap: Parameters<typeof hasCapability>[1], action: string): McpToolResult | null {
-  return hasCapability(s.principal, cap) ? null : needsCapability(cap, action);
+  return hasCapability(s.principal, cap) ? null : needsCapability(cap, action, s.principal.token.issuedVia);
 }
 
 export function createGardenMcpServer(server: McpServer): void {
@@ -1125,7 +1126,7 @@ export function createGardenMcpServer(server: McpServer): void {
     {
       title: "Report a bug or request a feature",
       description:
-        "File a bug, feature request or small change on the garden's public repository. Use it when a garden tool fails twice with the same internal error or a result contradicts what you just read. Never paste note content; describe the tool, the inputs' shape and the errorId.",
+        "File a bug, feature or small change on the garden's public repository. Use it when a tool fails twice with the same internal error, a result contradicts what you read, or a write missed the user's intent. Never paste note content; describe the tool, input shape and errorId.",
       inputSchema: reportIssueInput,
       annotations: { ...WRITE, openWorldHint: true },
     },

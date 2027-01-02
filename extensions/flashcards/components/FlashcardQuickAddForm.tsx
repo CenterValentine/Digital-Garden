@@ -369,7 +369,7 @@ export function FlashcardQuickAddForm({
       </div>
 
       <div
-        className={`flex shrink-0 gap-2 border-t border-black/10 dark:border-white/10 bg-white/95 dark:bg-[#1a2530]/95 p-3 ${
+        className={`flex shrink-0 gap-2 border-t border-black/10 dark:border-white/10 surface-overlay p-3 ${
           mobileSheet ? "pb-[calc(0.75rem+env(safe-area-inset-bottom))]" : ""
         }`}
       >

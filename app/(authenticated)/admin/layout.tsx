@@ -9,7 +9,6 @@ import { redirect } from "next/navigation";
 import { getSurfaceStyles } from "@/lib/design/system";
 import NotesNavBar from "@/components/client/nav/NotesNavBar";
 import { NotesLayoutMarker } from "@/components/content/NotesLayoutMarker";
-import { Toaster } from "@/components/client/ui/sonner";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { requireRole } from "@/lib/infrastructure/auth/middleware";
 
@@ -66,8 +65,8 @@ export default async function AdminLayout({
         </div>
       </div>
 
-      {/* Toast notifications */}
-      <Toaster position="top-center" expand={true} richColors visibleToasts={5} />
+      {/* Toasts come from the root layout's one <Toaster>; a second mount here showed every
+          notification twice (#333). */}
     </>
   );
 }
