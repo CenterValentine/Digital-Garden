@@ -1,36 +1,32 @@
 /**
- * Run every validation gate the `build` chain runs — derived, not listed.
+ * Run every validation gate listed in `scripts/build-gates.txt`.
  *
- * WHY THIS EXISTS: `pnpm build` chains ~24 `*:check` / `*:smoke` gates, but no
- * workflow ran `pnpm build` and `quality.yml` enumerated its gates BY NAME. So
- * adding a gate needed two registrations — the build chain and a workflow step —
- * and nothing failed if you skipped the second. 11 of the 24 had drifted that
- * way by 2026-10-15 (`handles:check`, `private:content:check`,
- * `blockid:hygiene:check`, `extensions:check`, …), each guarding a silent-failure
- * class that nothing else catches.
+ * One list, two callers: `pnpm build` and the `gates` job in quality.yml both
+ * run `pnpm ci:gates`, so a gate cannot run in one and be forgotten in the other.
  *
- * A hand-maintained second list would just drift again. This reads the `build`
- * script itself, so a gate added to `build` is enforced in CI by existing rather
- * than by someone remembering.
- *
- * Deliberately NOT part of `build` (it would recurse). CI-only: `pnpm ci:gates`.
+ * WHY A FILE: the gates used to be ~115 `&&` steps on the one-line `build`
+ * script, and this runner parsed that line. Git merges by line, so any two
+ * branches that each added a gate conflicted, and a bad resolution could drop a
+ * gate from the build and CI at once without failing anything. One name per
+ * line merges cleanly, and the checks below catch a gate that goes missing.
  */
 
 import { spawnSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+const GATES_FILE = "scripts/build-gates.txt";
+
 /**
- * pnpm sub-scripts in `build` that this runner must NOT run.
- *
- * Not gates, or already covered by a dedicated job with its own setup — running
- * them here would duplicate minutes for no extra signal. Everything else in the
- * chain runs, including any gate added later.
+ * `*:check` scripts that are deliberately NOT gates, each with its reason. Any
+ * other `*:check` script must be in the gate file.
  */
-const SKIP = new Set([
-  "build:tokens", // asset generation, not a gate
-  "lint", // its own job, with the --max-warnings ratchet
-]);
+const NOT_GATES: Record<string, string> = {
+  "collab:env:check": "reads this machine's environment variables, not the code",
+  "reader:check": "run by hand; was never in the build chain",
+  "capture:check": "run by hand; was never in the build chain",
+  "blocks:catalog:check": "run by hand; was never in the build chain",
+};
 
 interface GateResult {
   name: string;
@@ -38,38 +34,65 @@ interface GateResult {
   seconds: number;
 }
 
-function buildChainGates(): string[] {
-  const pkgPath = resolve(process.cwd(), "package.json");
-  const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as {
-    scripts?: Record<string, string>;
-  };
-  const build = pkg.scripts?.build;
-  if (!build) {
-    console.error("run-build-gates: package.json has no `build` script.");
-    process.exit(1);
-  }
-
-  // Every `pnpm <name>` the chain invokes, in order, de-duplicated.
-  const names: string[] = [];
-  for (const segment of build.split("&&")) {
-    const match = /^\s*pnpm\s+([A-Za-z0-9:_-]+)\s*$/.exec(segment);
-    if (!match) continue; // `tsc --noEmit`, `prisma generate`, `next build …`
-    const name = match[1];
-    if (SKIP.has(name)) continue;
-    if (!names.includes(name)) names.push(name);
-  }
-
-  if (names.length === 0) {
-    console.error(
-      "run-build-gates: parsed 0 gates out of the `build` script. The chain's shape probably changed — fix the parser rather than letting CI pass vacuously."
-    );
-    process.exit(1);
-  }
-  return names;
+function readGates(): string[] {
+  return readFileSync(resolve(process.cwd(), GATES_FILE), "utf8")
+    .split("\n")
+    .map((line) => line.replace(/#.*/, "").trim())
+    .filter(Boolean);
 }
 
-const gates = buildChainGates();
-console.log(`Running ${gates.length} gates derived from the \`build\` chain:\n`);
+/** Everything wrong with the list itself, found before any gate runs. */
+function findListProblems(gates: string[], scripts: Record<string, string>): string[] {
+  const problems: string[] = [];
+  const listed = new Set(gates);
+
+  if (gates.length === 0) problems.push(`${GATES_FILE} lists no gates, so this run would prove nothing.`);
+
+  for (const name of listed) {
+    if (!scripts[name]) problems.push(`${GATES_FILE} lists "${name}", but package.json has no such script.`);
+    if (name in NOT_GATES) problems.push(`"${name}" is both in ${GATES_FILE} and in NOT_GATES. Remove one.`);
+  }
+  for (const name of gates.filter((gate, index) => gates.indexOf(gate) !== index)) {
+    problems.push(`${GATES_FILE} lists "${name}" twice.`);
+  }
+  for (const name of Object.keys(scripts)) {
+    if (name.endsWith(":check") && !listed.has(name) && !(name in NOT_GATES)) {
+      problems.push(
+        `"${name}" is a check that nothing runs. Add it to ${GATES_FILE}, or to NOT_GATES in scripts/run-build-gates.ts with a reason.`
+      );
+    }
+  }
+  for (const name of Object.keys(NOT_GATES)) {
+    if (!scripts[name]) problems.push(`NOT_GATES names "${name}", but package.json has no such script.`);
+  }
+
+  // A branch cut before this file existed still adds its gate to `build`.
+  const buildSteps = (scripts.build ?? "").split("&&").map((step) => step.trim());
+  if (!buildSteps.includes("pnpm ci:gates")) {
+    problems.push("The `build` script does not run `pnpm ci:gates`, so a local build would skip every gate.");
+  }
+  for (const step of buildSteps) {
+    if (/^pnpm\s.*:(check|smoke)$/.test(step)) {
+      problems.push(`The \`build\` script runs "${step}" directly. Move it to ${GATES_FILE}, or CI will not run it.`);
+    }
+  }
+  return problems;
+}
+
+const { scripts = {} } = JSON.parse(readFileSync(resolve(process.cwd(), "package.json"), "utf8")) as {
+  scripts?: Record<string, string>;
+};
+const gates = readGates();
+const problems = findListProblems(gates, scripts);
+if (problems.length > 0) {
+  console.error(`The gate list has ${problems.length} problem(s); no gate was run:\n`);
+  for (const problem of problems) {
+    console.error(`  ✗ ${problem}`);
+    if (process.env.GITHUB_ACTIONS) console.log(`::error title=Gate list::${problem}`);
+  }
+  process.exit(1);
+}
+console.log(`Running ${gates.length} gates from ${GATES_FILE}:\n`);
 
 const results: GateResult[] = [];
 for (const name of gates) {
@@ -85,7 +108,9 @@ for (const name of gates) {
     );
     // One job runs every gate, so name the failing one where the PR shows it:
     // a red check with this annotation says which area broke without a log dive.
-    console.log(`::error title=Gate failed: ${name}::pnpm ${name} failed. Run it locally to iterate.`);
+    if (process.env.GITHUB_ACTIONS) {
+      console.log(`::error title=Gate failed: ${name}::pnpm ${name} failed. Run it locally to iterate.`);
+    }
     break;
   }
 }
@@ -115,4 +140,4 @@ if (failed.length > 0) {
   );
   process.exit(1);
 }
-console.log(`\nAll ${results.length} build-chain gates passed.`);
+console.log(`\nAll ${results.length} gates passed.`);
