@@ -6,6 +6,42 @@
 
 ---
 
+## Chat note editor — an older copy in the same chat retires itself (owner idea, 2027-01-01, branch `experiment/mcp-editor-claude`; report `MCP-NOTE-EDITOR.md`) — ⚪ not planned
+
+**Why.** Each time the AI opens a note, the chat app draws another editor and leaves the earlier ones live. One chat can hold several editors on the same note, and nothing says which is current.
+
+**What the person sees**
+
+- When the same note is opened again further down the same chat, the older editor shrinks to one line: **"Open further down ↓"**. Clicking it scrolls to the newer editor.
+- Beside it, **"Bring it back here"** reopens the editor where it was, for when the note is needed at that point in the chat.
+- Only for the same note in the same chat. A different note, or the same note in another chat, is left alone.
+
+**Rules**
+
+- **Unsaved typing is saved first.** The older copy folds only once the garden confirms the save. If the save fails, the app is offline, a conflict is waiting for an answer, or the person is typing in it, it stays open.
+- **"Bring it back here" lasts.** Returning to the chat must not fold it again. A later opening of the note may.
+- **If in doubt, stay open.** Two live copies are safe today, because saves are checked against a version and merged. A wrongly folded editor is worse than a spare one.
+
+**How (checked 2027-01-01)**
+
+- **Finding the newer copy:** Claude documents this pattern ([Supersede older widget instances](https://claude.com/docs/connectors/building/mcp-apps/instance-supersession)): the server puts an order key in each tool result, and the copies compare keys over a `BroadcastChannel`. In Claude the channel covers one conversation by default. Include the note id in the channel name.
+- **The order key is new work.** `garden_open_editor` returns the same ticket every time for a note, so two openings can't be told apart. Use the server's time, never the moment a copy loads: chat apps load old copies late, as they scroll into view. Results from before this change have no key and never fold.
+- **Only loaded copies hear each other.** Claude can unload one that is far out of view. For those, the older copy could ask the garden when it loads or regains focus (`garden_load_editor` already runs then). That needs the chat's identity: ChatGPT sends one, Claude doesn't.
+- **Scrolling:** no MCP Apps, ChatGPT or Claude call for it was found in their docs. A probe in headless Chromium worked another way: the older copy messages the newer one, which calls `scrollIntoView()` on itself, and the page scrolls. It needs both copies to share an origin; without `allow-same-origin` nothing moved. Untried in a real chat app. Where no newer copy answers, show the line without the scroll action.
+- **Remembering the choice:** the View already keeps unsaved text with the host (`ui/set-view-state`). "Kept open here" can go beside it, where the host supports that.
+
+**To decide**
+
+- After "Bring it back here", does the newer copy fold to "Open further up ↑"? Recommended: yes, so one copy is live at a time.
+
+**Done when**
+
+- [ ] Open a note twice in one chat → the first folds to one line, and clicking it scrolls to the second.
+- [ ] Type in the first and open the note again straight away → the typing is in the second.
+- [ ] Go offline with unsaved typing in the first → it stays open.
+- [ ] Bring it back in place, leave the chat and return → it is still open there.
+- [ ] Tried in ChatGPT and in Claude; record which of them scroll.
+
 ## Settings → AI is unreadable in places once a connection exists (2026-12-29, found by PR #399's census state)
 
 The census test user had no connection, so these were never measured. `settings/ai:scribe-models` measures them now and they sit in the baseline as known debt. All are in `AIFeatureRoutingPage.tsx`, `AIConnectionsPage.tsx` and their cards, and all predate Scribe.
