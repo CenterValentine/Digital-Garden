@@ -592,7 +592,7 @@ const strip = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, "").replac
 const source = (file: string) => strip(readFileSync(file, "utf8"));
 const mcp = source("lib/domain/mcp/server.ts");
 const quiet = /function withEditorSession<A>\([\s\S]*?\n}\n/.exec(mcp)?.[0] ?? "";
-check(quiet.length > 0 && !/markAiActive|notePresence|noteItemEdit|recordAiPresence/.test(quiet), "the editor's own calls never say an AI is at work");
+check(quiet.length > 0 && !/markAiActive|notePresence|noteItemUse|recordAiPresence/.test(quiet), "the editor's own calls never say an AI is at work");
 for (const tool of ["garden_load_editor", "garden_save_editor"]) {
   const block = mcp.split("server.registerTool(").find((c) => c.trimStart().startsWith(`"${tool}"`)) ?? "";
   check(block.includes("withEditorSession(") && block.includes("_meta: APP_ONLY_TOOL_META") && block.includes('requireCapability(s, "garden:write-files"'), `${tool} is app-only, quiet, and checks the grant`);

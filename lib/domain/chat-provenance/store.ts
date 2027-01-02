@@ -5,7 +5,7 @@ import { prisma } from "@/lib/database/client";
 import { normalizeContentId } from "@/lib/domain/content/open-link";
 import { allowedChatUrl } from "./chat-url-pure";
 import { CHAT_VENDORS, type ChatIdentity, type ChatVendor } from "./identity-pure";
-import { describeError, isMissingTable, linkWith, MAX_CHATS_PER_ITEM, stampWith } from "./stamp-pure";
+import { describeError, isMissingTable, linkWith, MAX_CHATS_PER_ITEM, MAX_OPENS_PER_ITEM, stampWith, type ChatUse } from "./stamp-pure";
 import type { ChatLinkRow } from "./view-pure";
 
 export { MAX_CHATS_PER_ITEM } from "./stamp-pure";
@@ -54,10 +54,11 @@ export interface StampInput {
   identity: ChatIdentity;
   /** The token's display name: a label for "which client", never an identifier. */
   clientName: string;
+  use: ChatUse;
 }
 
 /**
- * Record that this chat edited this item. Awaited by nobody that matters: it can
+ * Record that this chat wrote, started or showed this item. Awaited by nobody that matters: it can
  * never fail or slow an MCP call.
  */
 export async function stampChatProvenance(input: StampInput): Promise<void> {
@@ -66,13 +67,13 @@ export async function stampChatProvenance(input: StampInput): Promise<void> {
   if (!contentId) return;
 
   const outcome = await stampWith(prisma, { ...input, contentId });
-  if (outcome.status === "stamped") return;
+  if (outcome.status === "stamped" || outcome.status === "skipped") return;
 
   if (outcome.status === "table_missing") {
     logFailure("mcp:chat_provenance_table_missing", TABLE_MISSING_SUMMARY, outcome);
     return;
   }
-  logFailure("mcp:chat_provenance_failed", "recording which chat edited an item failed", outcome);
+  logFailure("mcp:chat_provenance_failed", "recording which chat used an item failed", outcome);
 }
 
 const asVendor = (value: string): ChatVendor => ((CHAT_VENDORS as readonly string[]).includes(value) ? (value as ChatVendor) : "other");
@@ -89,7 +90,7 @@ export async function listChatLinks(input: { userId: string; contentId: string }
     const rows = await prisma.contentChatLink.findMany({
       where: { userId: input.userId, contentId },
       orderBy: { lastAt: "desc" },
-      take: MAX_CHATS_PER_ITEM,
+      take: MAX_CHATS_PER_ITEM + MAX_OPENS_PER_ITEM,
       select: { id: true, vendor: true, url: true, clientName: true, source: true, firstAt: true, lastAt: true },
     });
     return rows.map((row) => ({

@@ -14,7 +14,7 @@ Three things need a person before this could ship:
 
 **The frozen entry for comparison is commit `db21f6dc`.** The rest of this report describes that commit, except where this section corrects it. On 2027-01-01 the user tried it in ChatGPT through a temporary public address and asked for changes, which are in later commits.
 
-**Seen in ChatGPT on the web**
+**Seen in ChatGPT.** Its calls carried the thread fields the desktop app sends, so this was probably the desktop app. ChatGPT in a browser may be untried.
 
 - The editor draws inside the conversation. This is the first real-host result; Claude is still untried.
 - Asked to "open a blank note", ChatGPT chose `garden_write_note` twice. It used the editor when the tool was named. The server's instructions never mentioned the editor. They now do, and so do both tools' descriptions; whether that is enough is untested in ChatGPT.
@@ -41,6 +41,7 @@ Three things need a person before this could ship:
 - Merging looks inside callouts and tables. Different cells combine. The same cell, or rows and columns that moved, ask.
 - A single block over 90,000 characters of JSON stays a placeholder, because it travels whole in each save. Deleting a table makes a recovery copy.
 - Placeholder blocks have an "Edit in Thinketh ↗" link.
+- **Chats are links.** Opening a note here, or showing its card, records which chat it was, for the owner only. The breadcrumb chip leads with the chat that wrote or started the note, else the last that had it open, and Links lists them all. A note made here says "Started", never "Written by": the person writes it. Rules and decisions: `CHAT-PROVENANCE-PLAN.md`, D32 and D33. `pnpm chat-links:smoke` covers it end to end.
 - The View grew from 446 KB to 514 KB (158 KB compressed), most of it TipTap's table editing. No new dependency.
 - The View's address is now `note-editor.v4.html`. The earlier addresses still answer, with the current View.
 - **The app and the collaboration server must be deployed together:** an older collaboration server refuses an edit to a table or callout.

@@ -127,7 +127,7 @@ import { tailorToolList } from "./tool-list";
 import { markAiActive } from "./open-inbox";
 import { recordAiPresence } from "./ai-presence";
 import type { AiPresenceAction } from "./ai-presence-pure";
-import { announceItemEdit } from "@/lib/domain/mcp/edit-observer";
+import { announceItemEdit, type ItemUse } from "@/lib/domain/mcp/edit-observer";
 import { APP_ONLY_TOOL_META, CARD_MIME, CARD_TOOL_META, NOTE_CARD_HTML, NOTE_CARD_RESOURCE_META, NOTE_CARD_URI, withCardMeta } from "./cards/note-card";
 import { n8nCreate, n8nEdit, n8nRead, n8nRuns } from "./tools/n8n";
 import { demoCheck, demoCreate, demoData, demoDelete, demoEdit, demoFiles, demoPublish, demoRead, demoRender, demoRun, demoSearch, demoWrite, dependencyRequest, dependencyStatusTool } from "./tools/demos";
@@ -270,13 +270,13 @@ function notePresence(s: Session, itemId: string | null, action: AiPresenceActio
 }
 
 /**
- * CHAT-PROVENANCE-PLAN L0/L1: announce a successful edit of one item, so
- * whoever served the request can note which chat made it. Same conditions as
- * `notePresence`, and only for an editing tool.
+ * CHAT-PROVENANCE-PLAN L0/L1: announce that a chat wrote, started or showed one
+ * item, so whoever served the request can note which chat it was. Same
+ * conditions as `notePresence`: a refused call is announced as nothing.
  */
-function noteItemEdit(s: Session, itemId: string | null, action: AiPresenceAction, result: ToolReturn): void {
-  if (action !== "editing" || !itemId || !("content" in result) || result.isError === true) return;
-  announceItemEdit({ userId: s.principal.userId, contentId: itemId, clientName: s.principal.token.name });
+function noteItemUse(s: Session, itemId: string | null, use: ItemUse, result: ToolReturn): void {
+  if (!itemId || !("content" in result) || result.isError === true) return;
+  announceItemEdit({ userId: s.principal.userId, contentId: itemId, clientName: s.principal.token.name, use });
 }
 
 /**
@@ -291,8 +291,8 @@ function withLinkedSession<A>(
   return withSession(async (s, args, ctx) => {
     const result = await fn(s, args, ctx);
     notePresence(s, linkedItemId(args, result), action, result);
-    noteItemEdit(s, linkedItemId(args, result), action, result);
     const itemId = linkedItemId(args, result);
+    if (action === "editing") noteItemUse(s, itemId, "write", result);
     return withOpenUrl(result, s.principal.origin, itemId, itemId ? await openInFor(s.principal.userId) : "ask");
   });
 }
@@ -312,7 +312,8 @@ function withCardSession<A>(
     const result = await fn(s, args, ctx);
     const itemId = linkedItemId(args, result);
     notePresence(s, itemId, action, result);
-    noteItemEdit(s, itemId, action, result);
+    // A read draws the item's card in the chat: the chat had a window on it.
+    noteItemUse(s, itemId, action === "editing" ? "write" : "open", result);
     const linked = withOpenUrl(result, s.principal.origin, itemId, itemId ? await openInFor(s.principal.userId) : "ask");
     return withCardMeta(linked, itemId ? await cardFacts(s.scope, itemId) : null);
   });
@@ -526,7 +527,11 @@ export function createGardenMcpServer(server: McpServer): void {
       inputSchema: openInput,
       annotations: OPEN,
     },
-    withLinkedSession("reading", async (s, args) => openForUser(s.scope, s.principal, args))
+    withLinkedSession("reading", async (s, args) => {
+      const result = await openForUser(s.scope, s.principal, args);
+      noteItemUse(s, linkedItemId(args, result), "open", result);
+      return result;
+    })
   );
 
   server.registerTool(
@@ -1234,8 +1239,8 @@ export function createGardenMcpServer(server: McpServer): void {
       if (gate) return gate;
       const result = await openEditor(s.scope, s.principal, args);
       const itemId = result.isError ? null : linkedItemId(args, result);
-      // Creating the note is the assistant's doing; writing in it is not.
-      if (result.structuredContent?.created === true) noteItemEdit(s, itemId, "editing", result);
+      // The chat started the note or showed it. The person writes it, so it is never "written by" the chat.
+      noteItemUse(s, itemId, result.structuredContent?.created === true ? "start" : "open", result);
       return withOpenUrl(result, s.principal.origin, itemId, itemId ? await openInFor(s.principal.userId) : "ask");
     })
   );
