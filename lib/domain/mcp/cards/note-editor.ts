@@ -8,9 +8,9 @@
 import { NOTE_CARD_RESOURCE_META } from "./note-card";
 
 /** Versioned: a changed contract between View and server is a new URI. */
-export const NOTE_EDITOR_URI = "ui://garden/note-editor.v5.html";
+export const NOTE_EDITOR_URI = "ui://garden/note-editor.v6.html";
 /** Conversations and connections that remember an older address get today's View. */
-export const NOTE_EDITOR_PAST_URIS = ["ui://garden/note-editor.v4.html", "ui://garden/note-editor.v3.html", "ui://garden/note-editor.v2.html", "ui://garden/note-editor.v1.html"] as const;
+export const NOTE_EDITOR_PAST_URIS = ["ui://garden/note-editor.v5.html", "ui://garden/note-editor.v4.html", "ui://garden/note-editor.v3.html", "ui://garden/note-editor.v2.html", "ui://garden/note-editor.v1.html"] as const;
 
 /** `_meta` key for everything only the View may read: the ticket, and note text. */
 export const EDITOR_META_KEY = "garden/editor";

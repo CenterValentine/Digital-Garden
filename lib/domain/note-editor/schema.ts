@@ -27,6 +27,7 @@ import { Callout } from "@/lib/domain/editor/extensions/callout";
 import { DGHeading } from "@/lib/domain/editor/extensions/heading";
 import { HeadingHardbreakSplit } from "@/lib/domain/editor/extensions/heading-hardbreak-split";
 import { BlockquoteLineOnly } from "@/lib/domain/editor/extensions/blockquote-line-only";
+import { LAYOUT_NODES } from "./layout-nodes";
 
 export const SEALED_BLOCK = "sealedBlock";
 export const SEALED_INLINE = "sealedInline";
@@ -51,6 +52,12 @@ export const NATIVE_NODES: Readonly<Record<string, readonly string[]>> = {
   tableRow: [],
   tableHeader: ["colspan", "rowspan", "colwidth"],
   tableCell: ["colspan", "rowspan", "colwidth"],
+  columns: ["blockId", "blockType", "columnCount", "gapSize", "columnBorder", "showContainer", "showBackground"],
+  column: [],
+  blockColumns: ["blockId", "blockType", "columnCount", "gapSize", "columnBorder", "showContainer"],
+  blockColumn: [],
+  tabs: ["blockId", "blockType", "activeTab", "tabStyle", "showContainer"],
+  tabPanel: ["label"],
 };
 
 export const NATIVE_MARKS: Readonly<Record<string, readonly string[]>> = {
@@ -184,6 +191,7 @@ export function chatEditorExtensions(): Extensions {
     TableRow,
     TableHeader,
     TableCell,
+    ...LAYOUT_NODES,
     SealedBlock,
     SealedInline,
     SealedMark,

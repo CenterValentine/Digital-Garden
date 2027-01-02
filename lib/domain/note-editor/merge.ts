@@ -1,6 +1,6 @@
 /**
  * What changed between two versions of a note, and how two sets of changes combine.
- * Block granularity, looking inside one list, callout or table. Pure; runs in the View and the gate.
+ * Block granularity, looking inside one list, callout, table or layout. Pure; runs in the View and the gate.
  *
  * Library: the diff from `node-diff3`, already used for Finder saves (lib/domain/sync/note-merge.ts).
  */
@@ -47,18 +47,38 @@ export interface MergeResult {
 /** Blocks made of blocks: their parts are merged as a note's are. */
 const CONTAINERS = new Set(["bulletList", "orderedList", "taskList", "callout", "tableCell", "tableHeader"]);
 /** Their parts belong to a place, so they are merged place by place or not at all. */
-const GRIDS = new Set(["table", "tableRow"]);
+const GRIDS = new Set(["table", "tableRow", "columns", "blockColumns", "tabs"]);
+/** Their settings (a tab's name, the gap between columns) have nothing to do with the words inside. */
+const LAYOUTS = new Set(["columns", "column", "blockColumns", "blockColumn", "tabs", "tabPanel"]);
 
 /** Rows or cells were moved, not only edited: the same place no longer means the same thing. */
 const shifted = (was: string[], now: string[]): boolean => now.some((part, i) => part !== was[i] && was.includes(part));
 
+/** Both sides' settings together, or null when they can't both be had. */
+function mergeAttrs(o: JSONContent, a: JSONContent, b: JSONContent): Pick<JSONContent, "attrs"> | null {
+  const [was, mine, theirs] = [o.attrs ?? {}, a.attrs ?? {}, b.attrs ?? {}];
+  if (JSON.stringify(mine) === JSON.stringify(was) && JSON.stringify(theirs) === JSON.stringify(was)) return o.attrs ? { attrs: o.attrs } : {};
+  if (!LAYOUTS.has(o.type ?? "")) return null;
+  const attrs: Record<string, unknown> = {};
+  for (const name of Object.keys({ ...was, ...mine, ...theirs })) {
+    const [x, y, z] = [was[name], mine[name], theirs[name]].map((value) => JSON.stringify(value));
+    // Which tab was last looked at in Thinketh is not worth asking anyone about.
+    if (y !== x && z !== x && y !== z && name !== "activeTab") return null;
+    attrs[name] = z !== x ? theirs[name] : mine[name];
+  }
+  return { attrs };
+}
+
 /** Two people editing different parts of one block is not a collision. */
 function mergeInside(o: JSONContent, a: JSONContent, b: JSONContent, askAboutTwins: boolean): JSONContent | null {
   if (!o.type || a.type !== o.type || b.type !== o.type) return null;
-  const attrs = JSON.stringify(o.attrs);
-  if (JSON.stringify(a.attrs) !== attrs || JSON.stringify(b.attrs) !== attrs) return null;
+  const settings = mergeAttrs(o, a, b);
+  if (!settings) return null;
+  const whole = (content: JSONContent[]): JSONContent => ({ ...o, ...settings, content });
   const [was, mine, theirs] = [o.content ?? [], a.content ?? [], b.content ?? []];
-  if (GRIDS.has(o.type)) {
+  // A tab or column added on one side, while the other wrote in one that was there.
+  const grew = LAYOUTS.has(o.type) && (mine.length === was.length) !== (theirs.length === was.length) && new Set(was.map(key)).size === was.length;
+  if (GRIDS.has(o.type) && !grew) {
     if (mine.length !== was.length || theirs.length !== was.length) return null;
     const [xs, ys, zs] = [was.map(key), mine.map(key), theirs.map(key)];
     if (shifted(xs, ys) || shifted(xs, zs)) return null;
@@ -69,12 +89,12 @@ function mergeInside(o: JSONContent, a: JSONContent, b: JSONContent, askAboutTwi
       if (!part) return null;
       content.push(part);
     }
-    return { ...o, content };
+    return whole(content);
   }
-  if (!CONTAINERS.has(o.type)) return null;
+  if (!CONTAINERS.has(o.type) && !LAYOUTS.has(o.type)) return null;
   const inner = mergeBlocks(was, mine, theirs, askAboutTwins);
   const content = inner.parts.flatMap((part) => part.blocks ?? []);
-  return inner.conflicts === 0 && content.length > 0 ? { ...o, content } : null;
+  return inner.conflicts === 0 && content.length > 0 ? whole(content) : null;
 }
 
 interface Hunk {

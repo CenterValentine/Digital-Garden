@@ -364,20 +364,20 @@ const blocks: Run = async ({ browser, call, folderId, userId }) => {
   // Tables.
   const t = await fresh("Table");
   await t.frame.locator(".editor").click();
-  check(!(await t.frame.locator("#tablebar").isVisible()), "[blocks] the table actions stay out of the way");
+  check(!(await t.frame.locator("#blockbar").isVisible()), "[blocks] the table actions stay out of the way");
   await t.frame.locator('[aria-label="Table"]').first().click();
   for (const word of ["Name", "Born", "Known for", "Ada", "1815", "Notes", "Alan", "1912", "Machines"]) {
     await page.keyboard.type(word, { delay: 2 });
     if (word !== "Machines") await page.keyboard.press("Tab");
   }
-  await t.frame.locator("#tablebar button", { hasText: "Add row" }).click();
-  await t.frame.locator("#tablebar button", { hasText: "Add column" }).click();
+  await t.frame.locator("#blockbar button", { hasText: "Add row" }).click();
+  await t.frame.locator("#blockbar button", { hasText: "Add column" }).click();
   await settled(t.frame);
   let table = (await stored(t.id)).content?.find((n) => n.type === "table");
   check(table?.content?.length === 4 && table.content.every((r) => r.content?.length === 4) && words(table.content[0]) === "Name|Born|Known for|" && words(table.content[2]).startsWith("Alan|1912|Machines"), `[blocks] a table is added, filled with Tab, and given a row and a column (${words(table)})`);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/table.png` });
   await t.frame.locator(".editor td", { hasText: "Ada" }).click();
-  await t.frame.locator("#tablebar button", { hasText: "Delete row" }).click();
+  await t.frame.locator("#blockbar button", { hasText: "Delete row" }).click();
   await settled(t.frame);
   table = (await stored(t.id)).content?.find((n) => n.type === "table");
   check(table?.content?.length === 3 && !words(table).includes("Ada") && words(table).includes("Alan"), "[blocks] Delete row takes that row");
@@ -498,6 +498,187 @@ const blocks: Run = async ({ browser, call, folderId, userId }) => {
   await page.close();
 };
 
+/** Columns and tabs: writing in them, moving around them, and what the garden is left with. */
+const layouts: Run = async ({ browser, call, folderId }) => {
+  const page = await newHost(browser, call);
+  page.setDefaultTimeout(8000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  type Json = { type?: string; attrs?: Record<string, unknown>; text?: string; content?: Json[] };
+  type View = Awaited<ReturnType<typeof mount>>;
+  const settled = async (frame: View) => { await status(frame, "Editing", 1500); return status(frame, "Saved"); };
+  const fresh = async (title: string, content?: object[]) => {
+    const opened = await call("garden_open_editor", { title, parentId: folderId });
+    const id = String(opened.structuredContent?.id);
+    if (content) await prisma.notePayload.update({ where: { contentId: id }, data: { tiptapJson: { type: "doc", content } as unknown as Prisma.InputJsonValue } });
+    return { id, opened, frame: await mount(page, opened) };
+  };
+  const para = (text: string) => ({ type: "paragraph", content: [{ type: "text", text }] });
+  /** "columns(a|b) / tabs(One:a|Two:b) / words" */
+  const shape = async (id: string) => {
+    const words = (n: Json): string => n.text ?? (n.content ?? []).map(words).join("+");
+    const part = (n: Json): string => (n.type === "tabPanel" ? `${n.attrs?.label}:` : "") + words(n);
+    return ((JSON.parse(await jsonOf(id)) as Json).content ?? []).map((n) => (/columns|tabs/i.test(n.type ?? "") ? `${n.type}(${(n.content ?? []).map(part).join("|")})` : words(n))).join(" / ");
+  };
+  const first = async (id: string, type: string) => (JSON.parse(await jsonOf(id)) as Json).content?.find((n) => n.type === type);
+  const act = (frame: View, label: string) => frame.locator("#blockbar button", { hasText: new RegExp(`^${label}$`) });
+  const tab = (frame: View, name: string) => frame.locator('.tab-row [role="tab"]', { hasText: name });
+  const is = async (id: string, want: string, label: string) => { const got = await shape(id); check(got === want, `[layouts] ${label} (${got})`); };
+
+  // Columns, from nothing.
+  const c = await fresh("Columns");
+  await c.frame.locator(".editor").click();
+  await page.keyboard.type("Intro");
+  await c.frame.locator('.tools [aria-label="Columns"]').click();
+  await page.keyboard.type("Left words", { delay: 3 });
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("Right words", { delay: 3 });
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("## And a heading", { delay: 3 });
+  await settled(c.frame);
+  await is(c.id, "Intro / columns(Left words|Right words+And a heading) / ", "columns go under the line being written, and Tab goes to the next one");
+  const made = await first(c.id, "columns");
+  check(/^[0-9a-f-]{36}$/.test(String(made?.attrs?.blockId)) && made?.attrs?.columnCount === 2 && made.attrs.showContainer === false && made.attrs.gapSize === "medium", `[layouts] they are made as Thinketh makes them (${JSON.stringify(made?.attrs)})`);
+  const edges = async () => c.frame.locator(".block-column").evaluateAll((all) => all.map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width)]; }));
+  const [l, r] = await edges();
+  check(l[1] === r[1] && r[0] > l[0] + l[2] && Math.abs(l[2] - r[2]) <= 1, `[layouts] side by side, and as wide as each other (${JSON.stringify([l, r])})`);
+  await act(c.frame, "Add column").click();
+  await page.keyboard.type("Third");
+  await act(c.frame, "Add column").click();
+  await page.keyboard.type("Fourth");
+  check((await act(c.frame, "Add column").isDisabled()) && (await c.frame.locator('.tools [aria-label="Columns"]').isDisabled()), "[layouts] four is the most, and there are none inside one another");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/columns.png` });
+  await c.frame.locator(".block-column", { hasText: "Third" }).click();
+  await act(c.frame, "Delete column").click();
+  await settled(c.frame);
+  await is(c.id, "Intro / columns(Left words|Right words+And a heading|Fourth) / ", "columns are added beside the cursor and deleted");
+  check((await first(c.id, "columns"))?.attrs?.columnCount === 3, "[layouts] and the note says how many there are");
+  await page.keyboard.press("ControlOrMeta+z");
+  await settled(c.frame);
+  check((await shape(c.id)).includes("|Third|"), "[layouts] undo brings a deleted one back, words and all");
+  await page.setViewportSize({ width: 360, height: 640 });
+  const stack = await edges();
+  check(stack.every((box, i) => box[0] === stack[0][0] && (i === 0 || box[1] > stack[i - 1][1])), "[layouts] on a phone they are under one another");
+  await page.setViewportSize({ width: 760, height: 640 });
+  await c.frame.locator(".editor > p").last().click();
+  await page.keyboard.press("Backspace");
+  check((await c.frame.locator(".block-column").count()) === 4 && (await c.frame.locator("#blockbar").isVisible()), "[layouts] Backspace on an empty line below goes back into them, and never makes another column");
+  await page.keyboard.press("ControlOrMeta+z");
+
+  const two = await fresh("Two columns", [{ type: "blockColumns", attrs: { blockId: "b1", columnCount: 2, columnBorder: "none" }, content: [{ type: "blockColumn", content: [para("keep"), para("this")] }, { type: "blockColumn", content: [para("not this")] }] }]);
+  await two.frame.locator(".block-column-cell", { hasText: "not this" }).click();
+  await act(two.frame, "Delete column").click();
+  await settled(two.frame);
+  await is(two.id, "keep / this", "with one column left, its words are ordinary text again");
+
+  // Tabs, from nothing.
+  const t = await fresh("Tabs");
+  await t.frame.locator(".editor").click();
+  await t.frame.locator('.tools [aria-label="Tabs"]').click();
+  await page.keyboard.type("In the first", { delay: 3 });
+  await tab(t.frame, "Tab 2").click();
+  await page.keyboard.type("In the second", { delay: 3 });
+  await tab(t.frame, "Tab 2").dblclick();
+  await page.keyboard.type("Plans");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Well. ");
+  await t.frame.locator(".tab-add").click();
+  await page.keyboard.type("In the third");
+  await settled(t.frame);
+  await is(t.id, "tabs(Tab 1:In the first|Plans:Well. In the second|Tab 3:In the third) / ", "what is typed goes in the tab on show, through renaming and adding");
+  const seen = async (frame: View) => (await frame.locator(".block-tab-panel").evaluateAll((all) => all.filter((e) => e.getClientRects().length > 0).map((e) => e.textContent))).join("|");
+  check((await seen(t.frame)) === "In the third" && (await tab(t.frame, "Tab 3").getAttribute("aria-selected")) === "true", "[layouts] only one tab's words are shown, and its name says so");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/tabs.png` });
+  await act(t.frame, "Rename tab").click();
+  await page.keyboard.type("Nope");
+  await page.keyboard.press("Escape");
+  check((await t.frame.locator(".tab-row").textContent()) === "Tab 1PlansTab 3+", "[layouts] Escape leaves a name as it was");
+  await act(t.frame, "Delete tab").click();
+  await settled(t.frame);
+  await is(t.id, "tabs(Tab 1:In the first|Plans:Well. In the second) / ", "a tab can be deleted");
+  check((await seen(t.frame)) === "Well. In the second", "[layouts] and the one beside it is shown");
+  await tab(t.frame, "Tab 1").click();
+  await page.keyboard.press("ControlOrMeta+z");
+  check((await seen(t.frame)) === "In the third", `[layouts] undoing shows the tab that came back (${await seen(t.frame)})`);
+  await settled(t.frame);
+
+  // Reading is not editing.
+  const filled = (active: number) => [para("above"), { type: "tabs", attrs: { blockId: "t1", activeTab: active, tabStyle: "pills", showContainer: true }, content: ["One", "Two", "Three"].map((label) => ({ type: "tabPanel", attrs: { label }, content: [para(`${label} words`)] })) }, para("below")];
+  const q = await fresh("Reading", filled(1));
+  check((await seen(q.frame)) === "Two words", "[layouts] it opens on the tab Thinketh was left on");
+  const saved = await saves(page);
+  await tab(q.frame, "Three").click();
+  check((await seen(q.frame)) === "Three words" && !(await q.frame.locator("#blockbar").isVisible()), "[layouts] a click turns to another tab, without moving a cursor that was somewhere else");
+  await page.keyboard.press("Tab");
+  await tab(q.frame, "Three").focus();
+  await page.keyboard.press("ArrowRight");
+  check((await seen(q.frame)) === "One words" && (await q.frame.evaluate(() => document.activeElement?.textContent)) === "One", "[layouts] so do the arrow keys on the names");
+  await page.waitForTimeout(1600);
+  check((await saves(page)) === saved, "[layouts] and none of that is saved as a change");
+  await q.frame.locator(".editor p", { hasText: "above" }).click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.type("~");
+  await settled(q.frame);
+  check(/Two:Two words\|Three:Three words/.test(await shape(q.id)) && !(await seen(q.frame)).includes("Two"), `[layouts] the arrow keys never type into a tab that isn't shown (${await shape(q.id)})`);
+  // Someone turns to another tab and writes there, in Thinketh.
+  await tab(q.frame, "One").click();
+  await q.frame.locator(".block-tab-panel p", { hasText: "One" }).click();
+  await page.keyboard.press("End");
+  const theirs = JSON.parse(await jsonOf(q.id)) as Json;
+  Object.assign(theirs.content?.[1].attrs ?? {}, { activeTab: 2 });
+  theirs.content?.[1].content?.splice(2, 1, { type: "tabPanel", attrs: { label: "Third" }, content: [para("Three words, more")] });
+  await page.keyboard.type(" mi");
+  await prisma.notePayload.update({ where: { contentId: q.id }, data: { tiptapJson: theirs as unknown as Prisma.InputJsonValue } });
+  await page.keyboard.type("ne");
+  await settled(q.frame);
+  const both = await shape(q.id);
+  check(/One:One ~?words~? mine\|Two:Two words\|Third:Three words, more/.test(both) && !(await q.frame.locator("#banner").isVisible()), `[layouts] words in two tabs, written in two places, are both kept without a question (${both})`);
+  await page.keyboard.type(", still");
+  check((await seen(q.frame)) === "One ~words mine, still" && (await tab(q.frame, "Third").count()) === 1, `[layouts] and the tab being written in stays on show, cursor and all (${await seen(q.frame)})`);
+
+  // A copied layout is a new one; its words are its own.
+  await q.frame.locator(".editor > p", { hasText: "below" }).click({ position: { x: 1, y: 8 } });
+  await page.keyboard.press("Backspace");
+  check((await q.frame.locator(".block-tabs.ProseMirror-selectednode").count()) === 1, "[layouts] Backspace below tabs selects them, before it would delete them");
+  const copy = await q.frame.locator(".editor").evaluate((e) => { const d = new DataTransfer(); e.dispatchEvent(new ClipboardEvent("copy", { clipboardData: d, bubbles: true, cancelable: true })); return d.getData("text/html"); });
+  await q.frame.locator(".editor > p", { hasText: "below" }).click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await q.frame.locator(".editor").evaluate((e, html) => { const d = new DataTransfer(); d.setData("text/html", html); e.dispatchEvent(new ClipboardEvent("paste", { clipboardData: d, bubbles: true, cancelable: true })); }, copy);
+  await page.keyboard.type("!");
+  await settled(q.frame);
+  const ids = ((JSON.parse(await jsonOf(q.id)) as Json).content ?? []).filter((n) => n.type === "tabs").map((n) => n.attrs?.blockId);
+  check(ids.length === 2 && ids[0] === "t1" && ids[1] !== "t1" && !!ids[1], `[layouts] pasted tabs get their own id (${ids.join()}) ${await shape(q.id)} ${ids.length === 2 ? "" : copy.slice(0, 300)}`);
+
+  // The same, for someone who never touched a tab's name: theirs was simply the one on show.
+  const u = await fresh("Unpicked", filled(0));
+  await u.frame.locator(".block-tab-panel p", { hasText: "One" }).click();
+  await page.keyboard.press("End");
+  const turned = filled(1) as Json[];
+  turned[1].content?.splice(1, 1, { type: "tabPanel", attrs: { label: "Two" }, content: [para("Two words, theirs")] });
+  await prisma.notePayload.update({ where: { contentId: u.id }, data: { tiptapJson: { type: "doc", content: turned } as unknown as Prisma.InputJsonValue } });
+  await u.frame.locator(".block-tab-panel", { hasText: "theirs" }).waitFor({ state: "attached" });
+  await page.keyboard.type(" mine");
+  await settled(u.frame);
+  await is(u.id, "above / tabs(One:One words mine|Two:Two words, theirs|Three:Three words) / below", "a tab turned in Thinketh never moves the one being written in");
+  const idle = await fresh("Idle", filled(0));
+  await prisma.notePayload.update({ where: { contentId: idle.id }, data: { tiptapJson: { type: "doc", content: turned } as unknown as Prisma.InputJsonValue } });
+  await idle.frame.locator(".block-tab-panel", { hasText: "theirs" }).waitFor();
+  check((await seen(idle.frame)) === "Two words, theirs", "[layouts] someone only looking on is shown the tab turned to there");
+
+  // In the dark, every setting drawn.
+  const look = await mount(page, (await fresh("Look", [
+    { type: "columns", attrs: { blockId: "x", columnCount: 3, columnBorder: "solid", showContainer: true }, content: ["One side", "The middle", "The other"].map((text) => ({ type: "column", content: [{ type: "heading", attrs: { level: 3, collapsed: false }, content: [{ type: "text", text }] }, para("Some words that take up more than one line.")] })) },
+    ...filled(0).slice(1, 2),
+    { type: "tabs", attrs: { blockId: "y", tabStyle: "boxed" }, content: [{ type: "tabPanel", attrs: { label: "Boxed" }, content: [para("words")] }, { type: "tabPanel", attrs: { label: "Other" }, content: [para("words")] }] },
+  ])).opened, { context: { theme: "dark" } });
+  check((await look.locator(".block-tabs").count()) === 2 && !(await look.locator("#blockbar").isVisible()), "[layouts] each style of tabs is drawn, with no actions until someone clicks in the text");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/layouts-dark.png` });
+  check(errors.length === 0, `[layouts] no errors on the page ${errors.slice(0, 2).join(" | ")}`);
+  await page.close();
+};
+
 /** Markdown as it is typed, and the look: the person's palette, the favicon, the height told to the app. */
 const wearing: Run = async ({ browser, call, folderId, userId }) => {
   const page = await newHost(browser, call);
@@ -603,7 +784,7 @@ async function main() {
     const call = await connectAs(userId);
     const browser = await chromium.launch();
     try {
-      const all = { writing, trouble, together, live, shapes, blocks, wearing };
+      const all = { writing, trouble, together, live, shapes, blocks, layouts, wearing };
       const chosen = Object.entries(all).flatMap(([name, run]) => (!process.env.ONLY || process.env.ONLY === name ? [run] : []));
       const outcomes = await Promise.allSettled(chosen.map((run) => run({ browser, call, folderId, userId })));
       for (const outcome of outcomes) if (outcome.status === "rejected") check(false, `a scenario stopped: ${String(outcome.reason).slice(0, 400)}`);

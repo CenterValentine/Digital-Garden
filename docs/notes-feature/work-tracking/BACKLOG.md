@@ -44,6 +44,51 @@
 - [ ] Bring it back in place, leave the chat and return → it is still open there.
 - [ ] Tried in ChatGPT and in Claude; record which of them scroll.
 
+## Chat note editor — formatting blocks readable in the chat (owner request, 2027-01-02, branch `experiment/mcp-editor-claude`; report `MCP-NOTE-EDITOR.md`) — ⚪ not planned
+
+**Why.** A formatting block the chat editor can't edit is a dashed box with its name and the first 160 characters of its text. The note's own shape is lost there: a card, a quote and a section title all look the same.
+
+**What the person sees.** The block drawn as it reads in Thinketh: its text, its layout and its links, in the person's own palette. It can be moved, copied or deleted as a whole, and "Edit in Thinketh ↗" shows on hover or when it is selected. Its words can't be typed in.
+
+**Already editable, so not part of this:** headings, lists, checklists, quotes, code, tables, callouts, and (2027-01-02) **columns, block columns and tabs**. Inside a column or tab, a block from the lists below is read-only like anywhere else.
+
+**Round 1: blocks that hold writing.** They need the garden's text and a few settings, nothing from the network.
+
+| Block | To draw |
+|---|---|
+| Accordion | Header at its level, with a triangle that opens and closes it here only |
+| Card / Panel | Header, border and background, with the content inside |
+| Section Header | The title at its level, with its rule |
+| Pull Quote | The quote and who said it |
+| List (styled) | Its marker and columns |
+| Styled Divider, Spacer | The line, its label, the gap |
+
+**Round 2: blocks made of short fields**, drawn from their settings alone: Table of Contents, Timeline, Process Steps, Feature List, FAQ, Stat Block, Metrics Strip, Stats Table, Skill Badges, Tag Cloud, CTA Banner, Pricing Card, and the text of Testimonial, Person, Project, Post and Bookmark cards without their pictures.
+
+**Needs its own design first**
+
+- **Anything with a picture, sound or video** (Image, Gallery, Hero, Logo Strip, Audio, Video). The View has no network access on purpose, so pictures would have to come through the chat app. Until then: a frame with the caption or alt text.
+- **Live blocks** (calendar, habits, stopwatch, summaries, recent posts, note windows, flashcards, drawings, diagrams, form fields). Their content isn't in the note. They stay as boxes.
+- **Private text** stays a label with nothing of its content. That is not a gap.
+
+**How**
+
+- Keep the seal. The stored block stays on the server and is swapped back at save, so a drawing that is wrong or out of date can never damage the note. Only what is shown changes.
+- `seal.ts` sends a small description beside the reference (`{ heading, text, items, … }`), built by one function per block and run through `stripPrivateContent` first. No HTML from the server is put in the page.
+- Content inside an Accordion or Card goes through the same sealing as the rest of the note, shown with editing off.
+- Count the description towards `MAX_BLOCK_CHARS`. A block that is too long falls back to today's box. So does a block type with no drawing.
+- Gate: each block in Round 1 and 2 has a description, and none contains private text. The browser smoke draws one of each in light and dark.
+
+**Worth asking when it is planned:** Accordion and Card hold ordinary paragraphs, like columns do. Making them editable is about the same work as drawing them read-only.
+
+## Settings a block loses when the server edits its note (found 2027-01-02, same branch) — ⚪ not planned
+
+Thinketh's editor and the server each have a copy of every block's settings. Where the server's copy lacks one, any edit made on the server to that block (an AI's, for instance) drops it. Tabs lost "Show border" this way; that is fixed, and `note-editor:check` compares the two for columns and tabs.
+
+- ⚪ Still missing on the server: Date Input (`displayFormat`, `customFormat`, `showContainer`), Rating and Timestamp (`showContainer`), Daily and Weekly Summary (`templateDateMode`). `image.uploading` is also absent, which is right: it only matters during an upload.
+- ⚪ Columns and Block Column disagree on a default: with no stored value, the server says "show border" and the app says not to.
+- ⚪ Widen the check to every block, so it can't happen again.
+
 ## Settings → AI is unreadable in places once a connection exists (2026-12-29, found by PR #399's census state)
 
 The census test user had no connection, so these were never measured. `settings/ai:scribe-models` measures them now and they sit in the baseline as known debt. All are in `AIFeatureRoutingPage.tsx`, `AIConnectionsPage.tsx` and their cards, and all predate Scribe.

@@ -34,6 +34,9 @@ import { applyNoteEdit, readNoteDocument } from "@/lib/domain/collaboration/note
 import * as Y from "yjs";
 import { EditorState, Selection } from "@tiptap/pm/state";
 import { Fragment, Slice } from "@tiptap/pm/model";
+import { BlockColumns, ServerBlockColumns } from "@/lib/domain/editor/extensions/blocks/block-columns";
+import { Columns, ServerColumns } from "@/lib/domain/editor/extensions/blocks/columns";
+import { ServerTabPanel, ServerTabs, TabPanel, Tabs } from "@/lib/domain/editor/extensions/blocks/tabs";
 import { HeadingFold } from "@/lib/domain/editor/extensions/heading-fold";
 import { readFileSync } from "node:fs";
 
@@ -256,6 +259,45 @@ const vastSealed = sealNote(vast, KEY);
 check(vastSealed.blocks[0].type === SEALED_BLOCK && vastSealed.blocks.every((block) => JSON.stringify(block).length <= MAX_BLOCK_CHARS), "a table too big to travel in one piece stays sealed");
 check(same(planEditorSave(vast, change(vast, [vastSealed.blocks[0], p("end!")]), KEY).target?.content?.[0], vast.content?.[0]), "and whole");
 
+// Columns and tabs are written in where they are, and keep their shape.
+const columns = (...parts: JSONContent[][]): JSONContent => ({ type: "columns", attrs: { blockId: "cols", columnCount: parts.length, gapSize: "large", columnBorder: "dashed", showContainer: false, showBackground: false }, content: parts.map((content) => ({ type: "column", content })) });
+const tabs = (active: number, ...parts: Array<[string, ...JSONContent[]]>): JSONContent => ({ type: "tabs", attrs: { blockId: "tabs", activeTab: active, tabStyle: "pills", showContainer: true }, content: parts.map(([label, ...content]) => ({ type: "tabPanel", attrs: { label }, content })) });
+const laid = canon(doc(
+  columns([p("left"), { ...drawing, attrs: { ...drawing.attrs, blockId: "third" } }], [p("right"), table]),
+  tabs(1, ["First", p("one")], ["Second", p("two"), { type: "privateBlock", content: [p("HUSH-tab")] }]),
+  { type: "blockColumns", attrs: { blockId: "blocks" }, content: [{ type: "blockColumn", content: [p("here")] }, { type: "blockColumn", content: [p("there")] }] },
+  p("end"),
+));
+const laidBlocks = sealNote(laid, KEY).blocks;
+check(laidBlocks.map((b) => b.type).join() === "columns,tabs,blockColumns,paragraph" && !JSON.stringify(laidBlocks).includes("HUSH"), "columns and tabs open as themselves, private words still left at home");
+check(laid.content?.[1].attrs?.showContainer === true, "the garden's server keeps the border around a set of tabs");
+for (const [from, to] of [["left", "the left"], ["a1", "a one"], ["First", "Renamed"], ["two", "too"], ["there", "over there"]]) {
+  const saved = planEditorSave(laid, change(laid, reword(laidBlocks, from, to)), KEY);
+  check(saved.status === "saved" && same(saved.target, reword(laid, from, to)) && !saved.worthSnapshot, `changing "${from}" in columns or tabs changes that and nothing else (${saved.status} ${saved.reason ?? ""})`);
+}
+const liveLaid = new Y.Doc();
+applyNoteEdit(liveLaid, { mode: "replace", content: laid, destructiveApproved: true });
+const laidBase = readNoteDocument(liveLaid);
+const laidEdit = applyEditorChange(liveLaid, { key: KEY, change: change(laidBase, reword(sealNote(laidBase, KEY).blocks, "two", "too")) });
+check(laidEdit.status === "saved" && !laidEdit.corrected && same(canon(readNoteDocument(liveLaid)), reword(laid, "two", "too")), "a live copy takes an edit inside a tab, settings and all");
+const fewer = structuredClone(laidBlocks);
+fewer[1].content?.shift(); // the one with nothing sealed in it
+check(planEditorSave(laid, change(laid, fewer), KEY).worthSnapshot === true, "deleting a tab makes a recovery copy");
+check(sealNote({ type: "doc", content: [{ type: "tabs", attrs: {}, content: [{ type: "tabPanel", attrs: { label: 7 }, content: [p("x")] }] }] }, KEY).blocks[0].type === SEALED_BLOCK, "tabs whose name isn't text are sealed, not drawn");
+const attrsOf = (extension: { config: { addAttributes?: unknown } }) => Object.keys((extension.config.addAttributes as (() => object) | undefined)?.call(extension) ?? {}).sort();
+for (const [name, app, server] of [["columns", Columns, ServerColumns], ["blockColumns", BlockColumns, ServerBlockColumns], ["tabs", Tabs, ServerTabs], ["tabPanel", TabPanel, ServerTabPanel]] as const) {
+  check(same(attrsOf(app), attrsOf(server)), `${name}: Thinketh and its server know the same settings (${attrsOf(app).filter((a) => !attrsOf(server).includes(a)).join()})`);
+}
+/** What is put on the clipboard, without the one attribute the garden also writes under its bare name. */
+const html = (from: typeof garden, block: JSONContent) => {
+  const node = from.nodeFromJSON(block);
+  return JSON.stringify(node.type.spec.toDOM?.(node), (key, value) => (key === "blockType" ? undefined : value && typeof value === "object" && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).sort(([x], [y]) => (x < y ? -1 : 1))) : value));
+};
+for (const [i, block] of (laid.content ?? []).slice(0, 3).entries()) {
+  const pairs = [[block, laidBlocks[i]], [block.content?.[0], laidBlocks[i].content?.[0]]] as Array<[JSONContent, JSONContent]>;
+  for (const [stored, shown] of pairs) check(html(garden, stored) === html(view, shown), `${shown.type} is copied as the same HTML from both (${html(garden, stored)} ${html(view, shown)})`);
+}
+
 // ── 5. Two sets of changes combine ───────────────────────────────────────────
 const [a, b, c] = [p("a"), p("b"), p("c")];
 const clean = mergeBlocks([a, b, c], [p("a1"), b, c], [a, b, c, p("d")]);
@@ -281,6 +323,17 @@ check(cells.conflicts === 0 && text(resolveMerge(cells, "both")) === "a|b|c1|d1|
 check(mergeBlocks([o3], [grid(["a", "b"], ["c1", "d"], ["e", "f"])], [grid(["a", "b"], ["c2", "d"], ["e", "f"])]).conflicts === 1, "the same cell is");
 check(mergeBlocks([o3], [grid(["a", "b", ""], ["c", "d", ""], ["e", "f", ""])], [grid(["a", "b"], ["c", "d"], ["e", "f"], ["g", "h"])]).conflicts === 1, "a new column here and a new row there are asked about, never made ragged");
 check(mergeBlocks([o3], [grid(["c", "d"], ["e", "f"], ["g", "h"])], [grid(["a", "b"], ["c1", "d"], ["e", "f"])]).conflicts === 1, "so are rows that moved while someone edited one of them");
+const [T0, sideways] = [tabs(0, ["A", p("a")], ["B", p("b")]), columns([p("a")], [p("b")])];
+const lands = (o: JSONContent, x: JSONContent, y: JSONContent) => { const m = mergeBlocks([o], [x], [y]); return m.conflicts > 0 ? "asks" : resolveMerge(m, "both")[0]; };
+check(same(lands(T0, tabs(0, ["A", p("a1")], ["B", p("b")]), tabs(1, ["A", p("a")], ["B!", p("b1")])), tabs(1, ["A", p("a1")], ["B!", p("b1")])), "writing in one tab here, and turning to, renaming and writing in another there, both land");
+check(same(lands(T0, tabs(0, ["A", p("a1")], ["B", p("b")]), tabs(0, ["A!", p("a")], ["B", p("b")])), tabs(0, ["A!", p("a1")], ["B", p("b")])), "so do a tab's new name and new words in it");
+check(same(lands(T0, tabs(0, ["A", p("a1")], ["B", p("b")]), tabs(2, ["A", p("a")], ["B", p("b")], ["C", p("c")])), tabs(2, ["A", p("a1")], ["B", p("b")], ["C", p("c")])), "and a tab added there while someone writes here");
+check(lands(T0, tabs(0, ["A", p("a1")], ["B", p("b")]), tabs(0, ["A", p("a2")], ["B", p("b")])) === "asks" && lands(T0, tabs(0, ["X", p("a")], ["B", p("b")]), tabs(0, ["Y", p("a")], ["B", p("b")])) === "asks", "one paragraph written twice, or a tab given two names, is asked about");
+check(lands(T0, tabs(1, ["A", p("a1")], ["B", p("b")]), tabs(2, ["A", p("a")], ["B", p("b1")])) !== "asks", "which tab each side was last on is never a question");
+check(lands(T0, tabs(0, ["A", p("a1")], ["B", p("b")]), tabs(0, ["B", p("b")])) === "asks", "so is a tab deleted there while someone writes in it here");
+check(same(lands(sideways, columns([p("a1")], [p("b")]), columns([p("a")], [p("b1")])), columns([p("a1")], [p("b1")])), "different columns are not a conflict");
+check(same(lands(sideways, columns([p("a1")], [p("b")]), columns([p("a")], [p("b")], [p("c")])), columns([p("a1")], [p("b")], [p("c")])), "nor is a new column, and there are as many as it says");
+check(lands(columns([p("")], [p("")]), columns([p("x")], [p("")]), columns([p("")], [p("")], [p("z")])) === "asks", "columns that can't be told apart are not guessed at");
 const near = mergeBlocks([a, b], [p("a1"), b], [a, p("b1")]);
 check(near.conflicts === 0 && text(resolveMerge(near, "both")) === "a1|b1", "changes to neighbouring paragraphs both land");
 const under = mergeBlocks([a], [p("a typing")], [a, p("added below")]);
@@ -326,6 +379,27 @@ for (let i = 0; i < 3000 && !misplaced; i += 1) {
   const want = start.map((row, r) => row.map((word, c) => (x[r][c] !== word ? x[r][c] : y[r][c])));
   if (!same(resolveMerge(both, "both"), [grid(...want)])) misplaced = `${start.join("/")} + ${x.join("/")} + ${y.join("/")}`;
 }
+// The same for tabs and columns, with names changing and parts coming and going.
+let astray = "";
+let together = 0;
+for (let i = 0; i < 3000 && !astray; i += 1) {
+  const width = 2 + rand(2);
+  const start = Array.from({ length: width }, (_, n) => `w${n}`);
+  const side = (who: string) => {
+    const now = start.map((word, n) => (rand(4) === 0 ? `${who}${n}` : word));
+    if (rand(6) === 0) now.push(`${who}-new`);
+    return now;
+  };
+  const build = rand(2) ? (words: string[]) => tabs(rand(3), ...words.map((word, n): [string, JSONContent] => [`T${n}`, p(word)])) : (words: string[]) => columns(...words.map((word) => [p(word)]));
+  const [x, y] = [side("m"), side("t")];
+  const both = mergeBlocks([build(start)], [build(x)], [build(y)]);
+  if (both.conflicts > 0) continue;
+  together += 1;
+  const want = start.map((word, n) => (x[n] !== word ? x[n] : y[n])).concat(x.slice(width), y.slice(width));
+  const got = resolveMerge(both, "both")[0];
+  if (text([got]) !== want.join("|") || (got.type === "columns" && got.attrs?.columnCount !== got.content?.length)) astray = `${start} + ${x} + ${y} = ${text([got])}`;
+}
+check(!astray && together > 1000, `the same for tabs and columns (${together} of 3000 combined) ${astray}`);
 check(!misplaced && combined > 1000, `words typed by two people in one table each land in their own cell (${combined} of 3000 combined) ${misplaced}`);
 check(!laws, `merging with an unchanged side, or the same side twice, gives that side (3000 random notes) ${laws}`);
 check(roundTrips, "a splice always rebuilds the new version (400 random pairs)");
@@ -675,7 +749,8 @@ check(!/\bfetch\(/.test(script) && !/\beval\(/.test(script), "the View never fet
 check(!/<(script|link|img|iframe)[^>]+(src|href)=/i.test(NOTE_EDITOR_HTML.slice(0, NOTE_EDITOR_HTML.indexOf("<script>"))) && !/url\(|@import/.test(NOTE_EDITOR_HTML.slice(0, NOTE_EDITOR_HTML.indexOf("<script>"))), "the View loads nothing from outside");
 check((NOTE_EDITOR_HTML.match(/<\/script/gi) ?? []).length === 1, "nothing in the bundle ends its script early");
 // 480,000 → 540,000 (2027-01-01): tables brought TipTap's table editing with them (about 55,000).
-check(NOTE_EDITOR_HTML.length < 540_000, `the View stays under 540,000 characters (${NOTE_EDITOR_HTML.length})`);
+// → 560,000 (2027-01-02): columns and tabs (about 16,000).
+check(NOTE_EDITOR_HTML.length < 560_000, `the View stays under 560,000 characters (${NOTE_EDITOR_HTML.length})`);
 check(Object.values(NOTE_EDITOR_RESOURCE_META.ui.csp).every((l) => l.length === 0) && /\.v\d+\.html$/.test(NOTE_EDITOR_URI), "its CSP is declared empty and its address is versioned");
 const strip = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 const source = (file: string) => strip(readFileSync(file, "utf8"));

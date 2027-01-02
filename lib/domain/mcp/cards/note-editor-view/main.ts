@@ -18,16 +18,17 @@ import { EDITOR_LOAD_TOOL, EDITOR_META_KEY, EDITOR_SAVE_TOOL } from "../note-edi
 import { CalloutControls } from "./callout";
 import { CheckboxShortcut } from "./checkbox-shortcut";
 import { Host, type HostContext, type ToolResult } from "./host";
+import { LayoutControls, takeSettings, withOwnIds } from "./layout";
 import { NoteLinks, pickedIn, pickLink, takeLinks } from "./note-links";
 import { NoteMenu, type NoteChoice } from "./note-menu";
 import { SaveDeclined, SaveEngine, type NoteNow, type NotePage, type SaveReply, type SaveState } from "./save-engine";
 import { collectRefs, spellOut, spellOutSlice } from "./sealed";
-import { buildTableBar, buildToolbar } from "./toolbar";
+import { buildBlockBar, buildToolbar } from "./toolbar";
 import { Watcher } from "./watch";
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const FROM_GARDEN = "fromGarden";
-const NO_ROOM_BELOW: ReadonlySet<string> = new Set([SEALED_BLOCK, "horizontalRule", "codeBlock", "table", "callout"]);
+const NO_ROOM_BELOW: ReadonlySet<string> = new Set([SEALED_BLOCK, "horizontalRule", "codeBlock", "table", "callout", "columns", "blockColumns", "tabs"]);
 
 let note: { id: string; ticket: string } | null = null;
 let openUrl: string | null = null;
@@ -202,15 +203,19 @@ function message(text: string, retry?: () => void): void {
 function show(blocks: JSONContent[]): void {
   if (!editor) return;
   collectRefs(blocks, knownRefs);
-  const { doc, schema, tr } = editor.state;
+  const { schema, tr } = editor.state;
   const next = schema.nodeFromJSON({ type: "doc", content: blocks.length > 0 ? blocks : [{ type: "paragraph" }] });
-  const start = doc.content.findDiffStart(next.content);
-  const ends = doc.content.findDiffEnd(next.content);
-  if (start === null || !ends) return;
-  const overlap = Math.max(0, start - Math.min(ends.a, ends.b));
+  takeSettings(tr, next);
+  const start = tr.doc.content.findDiffStart(next.content);
+  const ends = tr.doc.content.findDiffEnd(next.content);
+  if (start !== null && ends) {
+    const overlap = Math.max(0, start - Math.min(ends.a, ends.b));
+    tr.replace(start, ends.a + overlap, next.slice(start, ends.b + overlap));
+  }
+  if (!tr.docChanged) return;
   arriving = true;
   try {
-    editor.view.dispatch(tr.replace(start, ends.a + overlap, next.slice(start, ends.b + overlap)).setMeta("addToHistory", false).setMeta(FROM_GARDEN, true));
+    editor.view.dispatch(tr.setMeta("addToHistory", false).setMeta(FROM_GARDEN, true));
   } finally {
     arriving = false;
   }
@@ -350,6 +355,7 @@ function buildEditor(blocks: JSONContent[]): Editor {
       AsTheGardenHasIt,
       CheckboxShortcut,
       CalloutControls,
+      LayoutControls,
       NoteLinks.configure({ open: openNote }),
       NoteMenu.configure({
         find: async (words) => (await callGarden(EDITOR_LOAD_TOOL, { find: words })).notes as NoteChoice[],
@@ -367,7 +373,7 @@ function buildEditor(blocks: JSONContent[]): Editor {
     injectCSS: false,
     editorProps: {
       attributes: { class: "editor", role: "textbox", "aria-multiline": "true", "aria-label": "Note text" },
-      transformPasted: (slice, view) => spellOutSlice(slice, view.state.schema, (ref) => !knownRefs.has(ref)),
+      transformPasted: (slice, view) => withOwnIds(spellOutSlice(slice, view.state.schema, (ref) => !knownRefs.has(ref)), view),
       handleKeyDown: ({ state: { selection } }, event) => {
         if (event.key !== "Enter" || (selection as { node?: { type: { name: string } } }).node?.type.name !== SEALED_BLOCK || !openUrl) return false;
         openHere();
@@ -391,7 +397,7 @@ function buildEditor(blocks: JSONContent[]): Editor {
       if (transaction.docChanged) countWords();
     },
   });
-  const bars = [buildToolbar(el("tools"), made, openLinkBar), buildTableBar(el("tablebar"), made)];
+  const bars = [buildToolbar(el("tools"), made, openLinkBar), buildBlockBar(el("blockbar"), made)];
   const refreshTools = () => bars.forEach((refresh) => refresh());
   refreshTools();
   // A note that ends in one of these still needs somewhere to type.

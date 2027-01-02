@@ -34,7 +34,8 @@
   header, .tools, footer { background: var(--bar); color: var(--bar-ink); }
   header { display: flex; align-items: center; gap: 6px; padding: 10px 14px 4px; }
   .act { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 0 8px; border: 0; border-radius: 6px; background: none; font-size: 13.5px; cursor: pointer; }
-  .act:hover { background: var(--wash); }
+  .act:hover:not([disabled]) { background: var(--wash); }
+  .act[disabled] { opacity: .4; cursor: default; }
   #open { margin-right: -8px; color: var(--g-bar-accent, var(--ring)); }
   .act svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .mark { flex: none; width: 28px; height: 28px; }
@@ -111,7 +112,38 @@
   .editor :is(th, td) > :is(h1, h2, h3, h4, h5, h6) { margin-top: 0; padding-left: 18px; }
   .editor :is(th, td) .dg-fold-gutter { left: -6px; }
   .editor .selectedCell { background-image: linear-gradient(var(--wash), var(--wash)); box-shadow: inset 0 0 0 1px var(--ring); }
-  .tablebar { display: flex; flex-wrap: wrap; padding: 3px 10px; border-top: 1px solid var(--line); background: var(--bar); color: var(--bar-ink); }
+  .blockbar { display: flex; flex-wrap: wrap; padding: 3px 10px; border-top: 1px solid var(--line); background: var(--bar); color: var(--bar-ink); }
+  .block-columns, .block-block-columns, .block-tabs { margin: 0 0 .9em; }
+  .editor [data-show-container="true"]:is(.block-columns, .block-block-columns, .block-tabs) { padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); }
+  .block-columns-grid { --n: 2; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 16px; }
+  [data-columns="3"] > .block-columns-grid { --n: 3; } [data-columns="4"] > .block-columns-grid { --n: 4; }
+  [data-gap="none"] > .block-columns-grid { gap: 0; } [data-gap="small"] > .block-columns-grid { gap: 8px; } [data-gap="large"] > .block-columns-grid { gap: 24px; }
+  :is(.block-column, .block-column-cell) { min-width: 0; min-height: 2.6em; padding: 8px 10px; border: 1px solid transparent; border-radius: 4px; }
+  [data-col-border="subtle"] > * > :is(.block-column, .block-column-cell) { border-color: color-mix(in srgb, var(--line) 60%, transparent); background: color-mix(in srgb, var(--ink) 2.5%, transparent); }
+  [data-col-border="solid"] > * > :is(.block-column, .block-column-cell) { border-color: var(--line); }
+  [data-col-border="dashed"] > * > :is(.block-column, .block-column-cell) { border: 1px dashed var(--line); }
+  /* Columns with no lines show where they are while someone is in them. */
+  [data-col-border="none"]:is(:hover, :focus-within) > * > :is(.block-column, .block-column-cell) { border: 1px dashed color-mix(in srgb, var(--line) 60%, transparent); }
+  [data-col-bg="hidden"] > * > .block-column { background: none; }
+  :is(.block-column, .block-column-cell, .block-tab-panel) > :first-child { margin-top: 0; }
+  :is(.block-column, .block-column-cell, .block-tab-panel) > :last-child { margin-bottom: 0; }
+  :is(.block-column, .block-column-cell) > :is(h1, h2, h3, h4, h5, h6) { padding-left: 16px; }
+  :is(.block-column, .block-column-cell) > * > .dg-fold-gutter { left: -7px; }
+  .tab-hidden { display: none; }
+  .tab-row { display: flex; align-items: stretch; margin-bottom: 8px; padding: 2px 2px 0; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; font-size: 13.5px; line-height: 1.4; }
+  .tab-row::-webkit-scrollbar { display: none; }
+  .tab, .tab-add { position: relative; flex: none; min-height: 32px; padding: 4px 11px; border: 0; background: none; color: var(--quiet); white-space: nowrap; cursor: pointer; }
+  .tab:hover, .tab-add:hover { color: var(--ink); }
+  .tab:focus-visible, .tab-add:focus-visible { outline-offset: -2px; }
+  .tab[aria-selected="true"] { color: var(--ink); font-weight: 600; }
+  .tab[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: var(--ring); }
+  [data-tab-style="pills"] > .tab-row > .tab[aria-selected="true"] { border-radius: 6px; background: var(--g-on, var(--raised)); color: var(--g-on-ink, var(--ink)); }
+  [data-tab-style="boxed"] > .tab-row > .tab[aria-selected="true"] { border-radius: 4px 4px 0 0; box-shadow: inset 0 0 0 1px var(--line); }
+  :is([data-tab-style="pills"], [data-tab-style="boxed"]) > .tab-row > .tab::after { display: none; }
+  .tab-name { flex: none; align-self: center; height: 28px; max-width: 240px; margin: 0 4px; padding: 0 6px; border: 1px solid var(--edge); border-radius: 4px; background: var(--paper); color: var(--ink); font: inherit; font-weight: 600; }
+  .block-tab-panel { min-height: 2em; }
+  @media (max-width: 560px) { :is([data-columns="3"], [data-columns="4"]) > .block-columns-grid { --n: 2; } }
+  @media (max-width: 420px) { .block-columns-grid.block-columns-grid { grid-template-columns: minmax(0, 1fr); } }
   /* The garden's own colors for the five kinds, on the person's own paper. */
   .callout { --hue: #3b82f6; margin: 0 0 .9em; border-left: 4px solid var(--hue); border-radius: 6px; background: color-mix(in srgb, var(--hue) 9%, transparent); }
   .callout[data-type="tip"] { --hue: #10b981; } .callout[data-type="warning"] { --hue: #f59e0b; } .callout[data-type="danger"] { --hue: #ef4444; } .callout[data-type="info"] { --hue: #8b5cf6; }
@@ -159,7 +191,7 @@
   </form>
   <div class="banner" id="banner" role="alert" hidden><p id="why"></p><span id="choices"></span></div>
   <div id="page"></div>
-  <div class="tablebar" id="tablebar" role="group" aria-label="Table" hidden></div>
+  <div class="blockbar" id="blockbar" role="group" hidden></div>
   <footer><span id="status"></span><span id="words"></span></footer>
 </main>
 <p class="sr" id="live" role="status" aria-live="polite"></p>

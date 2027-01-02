@@ -177,6 +177,7 @@ export function sealNote(document: JSONContent, key: string): SealedNote {
     if (!attrsAreNative(schema, "nodes", type, node.attrs)) return sealBlock(node);
     // Its header is drawn from these, so anything else in them can't be.
     if (type === "callout" && (typeof node.attrs?.type !== "string" || typeof (node.attrs.title ?? "") !== "string")) return sealBlock(node);
+    if (type === "tabPanel" && typeof node.attrs?.label !== "string") return sealBlock(node);
     if (!Array.isArray(node.content)) return node;
     const inline = type === "paragraph" || type === "heading" || type === "codeBlock";
     return { ...node, content: inline ? sealInline(node.content) : node.content.map(view) };
@@ -203,7 +204,7 @@ export interface EditorSavePlan {
   target?: JSONContent;
   /** References the change uses that this note doesn't have now. */
   unknownRefs?: string[];
-  /** A sealed item or a table left the note, or more than half of its text did. */
+  /** A sealed item, a table, a column or a tab left the note, or more than half of its text did. */
   worthSnapshot?: boolean;
   /** A sealed item was added or removed, so derived links may have changed. */
   sealedChanged?: boolean;
@@ -256,7 +257,8 @@ function withFreshIds(node: JSONContent, taken: Set<string>): JSONContent {
   };
 }
 
-const tablesIn = (value: unknown): number => (JSON.stringify(value).match(/"type":"table"/g) ?? []).length;
+/** Blocks that hold other writing: one click can take away a whole table, column or tab. */
+const holdersIn = (value: unknown): number => (JSON.stringify(value).match(/"type":"(?:table|columns?|blockColumns?|tabs|tabPanel)"/g) ?? []).length;
 const refsIn = (value: unknown): string[] => (JSON.stringify(value).match(/"ref":"[bim]_[\w-]+"/g) ?? []).sort();
 
 /**
@@ -322,7 +324,7 @@ export function planEditorSave(
     status: "saved",
     target,
     sealedChanged: before.join() !== after.join(),
-    worthSnapshot: before.some((ref) => !left.has(ref)) || tablesIn(next) < tablesIn(sealed.blocks) || (charsBefore >= 200 && charsAfter < charsBefore / 2),
+    worthSnapshot: before.some((ref) => !left.has(ref)) || holdersIn(next) < holdersIn(sealed.blocks) || (charsBefore >= 200 && charsAfter < charsBefore / 2),
   };
 }
 

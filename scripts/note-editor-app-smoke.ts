@@ -161,6 +161,40 @@ async function main(): Promise<void> {
       check(await status(view, "Saved", 20_000), "a table written in the chat is saved through the live copy");
       const webTable = web.locator(".ProseMirror table", { hasText: "Cell from the chat" });
       check(await webTable.waitFor({ timeout: 10_000 }).then(() => true, () => false), "the open Thinketh editor draws it as a table");
+
+      await view.locator(".editor > p").last().click();
+      await view.locator('.tools [aria-label="Columns"]').click();
+      await chat.keyboard.type("Left from the chat");
+      await chat.keyboard.press("Tab");
+      await chat.keyboard.type("Right from the chat");
+      await view.locator(".editor > p").last().click();
+      await view.locator('.tools [aria-label="Tabs"]').click();
+      await chat.keyboard.type("Tab one from the chat");
+      await status(view, "Editing");
+      check(await status(view, "Saved", 20_000), "columns and tabs written in the chat are saved through the live copy");
+      const webTabs = web.locator(".ProseMirror .block-tabs", { hasText: "Tab one from the chat" });
+      check(await webTabs.waitFor({ timeout: 10_000 }).then(() => true, () => false), "the open Thinketh editor draws the tabs");
+      const beside = await web.locator(".ProseMirror .block-column").evaluateAll((all) => all.map((e) => e.getBoundingClientRect()).map((b) => [Math.round(b.left), Math.round(b.top)]));
+      check(beside.length === 2 && beside[0][1] === beside[1][1] && beside[0][0] < beside[1][0], `and the columns, side by side (${JSON.stringify(beside)})`);
+      // "Confirm your email" lies over the end of the note until it is closed.
+      await web.locator('[role="status"] [aria-label="Dismiss"]').click({ timeout: 2000 }).catch(() => undefined);
+      await webTabs.locator(".block-tab-btn").nth(1).click();
+      await webTabs.locator(".block-tab-panel-active p").first().click();
+      await web.keyboard.type("Tab two from Thinketh");
+      await chat.keyboard.type(", and more");
+      await view.locator(".block-tab-panel", { hasText: "Tab two from Thinketh" }).waitFor({ state: "attached", timeout: 15_000 }).catch(() => undefined);
+      await chat.keyboard.type(", and still");
+      await status(view, "Editing");
+      await status(view, "Saved", 20_000);
+      check((await view.locator(".block-tab-panel:not(.tab-hidden)").textContent()) === "Tab one from the chat, and more, and still" && !(await view.locator("#banner").isVisible()), `someone working in another tab there takes neither the tab nor the cursor here (on show: ${await view.locator(".block-tab-panel:not(.tab-hidden)").textContent()}; ${await view.locator("#status").textContent()} ${await view.locator("#why").textContent()})`);
+      const inBoth = async () => { const now = JSON.stringify(await textOf(id)); return now.includes("Tab two from Thinketh") && now.includes("and more, and still"); };
+      let kept = false;
+      for (let i = 0; i < 40 && !kept; i += 1) { kept = await inBoth(); await wait(250); }
+      check(kept, "and the garden has both");
+      if (process.env.SHOTS) await web.screenshot({ path: `${process.env.SHOTS}/app-layouts.png` });
+
+      // Thinketh opens any section its cursor is in, so that is moved out of this one first.
+      await web.locator(".ProseMirror p", { hasText: "Written in the chat." }).first().click();
       await view.locator(".editor h2 .dg-fold-gutter").click();
       await status(view, "Editing");
       await status(view, "Saved", 20_000);

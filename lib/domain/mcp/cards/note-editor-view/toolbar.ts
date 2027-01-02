@@ -1,5 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import { toggleCallout } from "./callout";
+import { addColumns, addTabs, COLUMN_ACTIONS, layoutAt, TAB_ACTIONS, type LayoutAction } from "./layout";
 
 interface Tool {
   label: string;
@@ -36,9 +37,14 @@ function tools(openLink: () => void): Array<Tool | null> {
     { ...mark("Quote", "blockquote", `${shift}B, or type > and a space`, "M5 5v14M10 7h10M10 12h10M10 17h6", (e) => e.chain().focus().toggleBlockquote().run()), enabled: (e) => e.isActive("blockquote") || e.can().toggleBlockquote() },
     { ...mark("Callout", "callout", "type > [!tip] and a space", "M4 5h16v11H11l-4 4v-4H4zM12 8v3.5M12 13.6h.01", toggleCallout), enabled: (e) => e.isActive("callout") || e.can().wrapIn("callout") },
     { label: "Table", icon: "M4 5h16v14H4zM4 10h16M4 14.5h16M12 5v14", run: addTable, active: (e) => e.isActive("table"), enabled: (e) => !e.isActive("table") && !e.isActive("codeBlock") },
+    { label: "Columns", icon: "M4 5h16v14H4zM12 5v14", run: addColumns, active: (e) => e.isActive("columns") || e.isActive("blockColumns"), enabled: hasRoom },
+    { label: "Tabs", icon: "M4 19V5h7v4h9v10zM11 9H4M15.5 5H20", run: addTabs, active: (e) => e.isActive("tabs"), enabled: hasRoom },
     { label: "Divider", icon: "M4 12h16", run: (e) => e.chain().focus().setHorizontalRule().run() },
   ];
 }
+
+/** A layout inside a layout, or in a cell, is too narrow to write in. */
+const hasRoom = (e: Editor) => !["table", "columns", "blockColumns", "tabs", "codeBlock"].some((name) => e.isActive(name));
 
 function addTable(editor: Editor): void {
   const { $from } = editor.state.selection;
@@ -54,27 +60,49 @@ function addTable(editor: Editor): void {
   chain.run();
 }
 
-const TABLE_ACTIONS: Array<[string, (editor: Editor) => void]> = [
-  ["Add row", (e) => e.chain().focus().addRowAfter().run()],
-  ["Add column", (e) => e.chain().focus().addColumnAfter().run()],
-  ["Delete row", (e) => e.chain().focus().deleteRow().run()],
-  ["Delete column", (e) => e.chain().focus().deleteColumn().run()],
-  ["Delete table", (e) => e.chain().focus().deleteTable().run()],
+const TABLE_ACTIONS: readonly LayoutAction[] = [
+  { label: "Add row", run: (e) => e.chain().focus().addRowAfter().run() },
+  { label: "Add column", run: (e) => e.chain().focus().addColumnAfter().run() },
+  { label: "Delete row", run: (e) => e.chain().focus().deleteRow().run() },
+  { label: "Delete column", run: (e) => e.chain().focus().deleteColumn().run() },
+  { label: "Delete table", run: (e) => e.chain().focus().deleteTable().run() },
 ];
 
-/** Under the text, so the cell just clicked doesn't move. Shown while the cursor is in a table. */
-export function buildTableBar(root: HTMLElement, editor: Editor): () => void {
-  for (const [label, run] of TABLE_ACTIONS) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "act";
-    button.textContent = label;
-    button.addEventListener("mousedown", (event) => event.preventDefault());
-    button.addEventListener("click", () => run(editor));
-    root.append(button);
-  }
+/** What can be done to the table, columns or tabs the cursor is in: the nearest one. */
+function actionsHere(editor: Editor): [string, readonly LayoutAction[]] | null {
+  const layout = layoutAt(editor.state);
+  if (layout) return layout.parent.type.name === "tabs" ? ["Tabs", TAB_ACTIONS] : ["Columns", COLUMN_ACTIONS];
+  return editor.isActive("table") ? ["Table", TABLE_ACTIONS] : null;
+}
+
+/** Under the text, so the place just clicked doesn't move. */
+export function buildBlockBar(root: HTMLElement, editor: Editor): () => void {
+  let drawn = "";
+  let buttons: HTMLButtonElement[] = [];
+  // Before anyone has clicked in the text, its cursor is at the top, in whatever is there.
+  let entered = false;
   return () => {
-    root.hidden = !editor.isActive("table");
+    entered ||= editor.isFocused;
+    const [name, actions] = (entered && actionsHere(editor)) || ["", []];
+    root.hidden = !name;
+    if (!name) return;
+    if (name !== drawn) {
+      drawn = name;
+      root.setAttribute("aria-label", name);
+      buttons = actions.map(({ label, run }) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "act";
+        button.textContent = label;
+        button.addEventListener("mousedown", (event) => event.preventDefault());
+        button.addEventListener("click", () => run(editor));
+        return button;
+      });
+      root.replaceChildren(...buttons);
+    }
+    actions.forEach(({ enabled }, i) => {
+      buttons[i].disabled = enabled ? !enabled(editor) : false;
+    });
   };
 }
 

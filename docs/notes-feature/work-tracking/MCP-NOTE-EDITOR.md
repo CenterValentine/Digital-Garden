@@ -40,9 +40,15 @@ Three things need a person before this could ship:
 - **A fix in Thinketh's own editor came with this.** Any change arriving from elsewhere (another tab, an AI edit, this editor) reopened every folded section in an open tab, because collaboration replaces the whole document and the fold guard took that for an edit everywhere. The guard now compares the documents, so only a folded section that changed opens.
 - Merging looks inside callouts and tables. Different cells combine. The same cell, or rows and columns that moved, ask.
 - A single block over 90,000 characters of JSON stays a placeholder, because it travels whole in each save. Deleting a table makes a recovery copy.
-- Placeholder blocks have an "Edit in Thinketh ↗" link.
+- **Columns and tabs are written in where they are** (2027-01-02), with their own look and every setting kept. Both can be added from the toolbar. Columns: up to four, Tab goes to the next, and they stack at phone width. Tabs: add, rename (double-click, F2 or the action bar) and delete. Block Column works the same way, but can't be added here.
+  - **Turning to a tab here is not saved.** Thinketh keeps the last tab in the note, so each click there is an edit. Here it would be a save per click for someone only reading. The editor opens on the note's own tab and follows it, until the person picks a tab here or puts the cursor in one. (The real-app smoke caught the version without that last part: a tab switched in Thinketh hid the one being written in, and the next words went into the other tab.)
+  - Merging looks inside them. Words in different columns or tabs combine, and so do a tab's new name and new words in it. A tab switched in Thinketh is never a question. A tab deleted on one side and written in on the other is.
+  - Settings that arrive from elsewhere are applied on their own (`takeSettings`). Before, a tab switched in Thinketh replaced the whole block here, and took the cursor with it.
+  - `ServerTabs` gained `showContainer`, which only the app's copy had. Any edit made on the server dropped the border.
+  - The View has its own copy of these nodes (`layout-nodes.ts`), because the garden's files bring the block registry and the app's stores. The gate compares attributes, defaults and HTML.
+- Placeholder blocks have an "Edit in Thinketh ↗" link. Drawing formatting blocks read-only is in `BACKLOG.md`.
 - **Chats are links.** Opening a note here, or showing its card, records which chat it was, for the owner only. The breadcrumb chip leads with the chat that wrote or started the note, else the last that had it open, and Links lists them all. A note made here says "Started", never "Written by": the person writes it. Rules and decisions: `CHAT-PROVENANCE-PLAN.md`, D32 and D33. `pnpm chat-links:smoke` covers it end to end.
-- The View grew from 446 KB to 514 KB (158 KB compressed), most of it TipTap's table editing. No new dependency.
+- The View grew from 446 KB to 532 KB (163 KB compressed), most of it TipTap's table editing. No new dependency.
 - **Changes made elsewhere now arrive by themselves.** Before, the editor looked only when the person clicked into it, at most every 15 seconds, so typing in Thinketh beside an open chat changed nothing in the chat. It also missed renames. Now it asks the garden (`watch.ts`):
   - every 3 seconds while either side has changed in the last two minutes, then every 10, then every 30;
   - not at all while it is scrolled out of sight or its window is hidden, after half an hour with no change, or after the chat app refuses. Returning to the editor starts it again at once;
@@ -50,8 +56,8 @@ Three things need a person before this could ship:
 
   Asking is all a sandboxed View can do: it has no live connection. Thinketh stores a pause in typing after about 2 seconds, and continuous typing at least every 10, so the chat follows by a few seconds, not letter by letter.
 - A connection's "last used" time is now written at most once a minute. It was a database write on every call.
-- The View's address is now `note-editor.v5.html`. The earlier addresses still answer, with the current View.
-- **The app and the collaboration server must be deployed together:** an older collaboration server refuses an edit to a table or callout.
+- The View's address is now `note-editor.v6.html`. The earlier addresses still answer, with the current View.
+- **The app and the collaboration server must be deployed together:** an older collaboration server refuses an edit to a table, callout, column or tab.
 
 **Second exposure.** The user's message asking for these changes included a screenshot that appears to show the top of the other implementation's editor: its name, a star icon, two header actions and its colors. The changes were made from the written request and Thinketh's own assets. The request itself may have been prompted by that design, so leave these commits out of a comparison of independent work.
 
