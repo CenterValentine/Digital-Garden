@@ -39,6 +39,9 @@ export const MCP_TOOL_NOTES: Readonly<Record<string, string>> = {
   // Files
   garden_write_note: "Creates a note, adds to one or replaces its text.",
   garden_revert_edit: "Undoes an AI edit from its card, if the note hasn't changed since.",
+  garden_open_editor: "Opens a new or existing note in an editor in the chat, for you to write in.",
+  garden_load_editor: "Lets that editor show your note. The AI is not sent the text.",
+  garden_save_editor: "Lets that editor save what you type.",
   garden_write_code: "Creates or overwrites a code file.",
   garden_upload_file: "Saves a file of up to 25 MB in one of your folders.",
   garden_create_folder: "Creates a folder, or finds the one already there.",

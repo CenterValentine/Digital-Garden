@@ -95,11 +95,11 @@ async function labels(): Promise<void> {
   }
   ok(scribeToolRisk("a_tool_added_next_month") === "ask", "a tool nobody has labelled asks");
 
-  // Owner rule (2026-12-30): every new tool is in Scribe. These nine are left out
+  // Owner rule (2026-12-30): every new tool is in Scribe. These are left out
   // because Scribe has its own for the job, or they only work in outside apps.
   const LEFT_OUT = [
-    "fetch", "garden_insert_rows", "garden_move_items", "garden_open", "garden_query_rows",
-    "garden_rename_items", "garden_search", "garden_update_rows", "search",
+    "fetch", "garden_insert_rows", "garden_load_editor", "garden_move_items", "garden_open",
+    "garden_open_editor", "garden_query_rows", "garden_rename_items", "garden_save_editor", "garden_search", "garden_update_rows", "search",
   ];
   ok(Object.keys(SCRIBE_LEFT_OUT).sort().join() === LEFT_OUT.join(), "no new tool is left out of Scribe");
 }

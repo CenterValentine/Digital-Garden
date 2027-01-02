@@ -31,6 +31,9 @@ The Digital Garden editor uses TipTap 3.15.3 with a combination of built-in and 
 **Additional Built-In:**
 - **CodeBlockLowlight** - Syntax highlighting (50+ languages via lowlight)
 - **Link** - Hyperlinks with `target="_blank"` for external URLs
+  - Type a web or email address, then a space or Enter, and it becomes a link (`google.com` as well as `https://google.com`)
+  - Select some words and paste an address over them: the words stay and become a link to it. Anything that isn't an address replaces the words as usual
+  - Both also work in the chat note editor (`lib/domain/note-editor/schema.ts`)
 - **Image** - Inline image support
 - **Table** - Full table support (create, edit, add/delete rows/columns)
 - **TaskList + TaskItem** - Interactive checkboxes

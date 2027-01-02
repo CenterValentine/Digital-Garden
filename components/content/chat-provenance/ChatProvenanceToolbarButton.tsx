@@ -36,17 +36,17 @@ export function ChatProvenanceToolbarButton({ contentId }: { contentId: string |
       <button
         ref={triggerRef}
         type="button"
-        className={`dg-chat-tbmark dg-chat-v-${view.vendor}`}
+        className={`dg-chat-tbmark dg-chat-v-${view.brand}`}
         onClick={toggle}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label="Chat details"
         title={view.accessibleName}
       >
-        <ChatMark vendor={view.vendor} glyph={13} />
+        <ChatMark brand={view.brand} glyph={13} />
       </button>
       {open && (
-        <ChatProvenancePanel menuRef={menuRef} menuStyle={menuStyle} vendor={view.vendor}>
+        <ChatProvenancePanel menuRef={menuRef} menuStyle={menuStyle} brand={view.brand}>
           <ChatProvenanceMenuBody
             contentId={contentId}
             view={view}

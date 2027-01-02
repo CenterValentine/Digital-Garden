@@ -3,7 +3,8 @@
 import { useCallback, useState, type CSSProperties, type ReactNode } from "react";
 import { useAnchoredMenu } from "@/lib/core/use-anchored-menu";
 import { cn } from "@/lib/core/utils";
-import { VENDOR_NOUN, type ChipView } from "@/lib/domain/chat-provenance/view-pure";
+import type { ChipView } from "@/lib/domain/chat-provenance/view-pure";
+import { revealContextSubTab } from "@/state/context-rail-store";
 import { useChatProvenanceStore } from "@/state/chat-provenance-store";
 import { ChatGlyph, ChatMark, GLYPH } from "./ChatMark";
 import { ChatProvenanceMenuBody } from "./ChatProvenanceMenu";
@@ -22,12 +23,16 @@ interface ChipProps {
 }
 
 /**
- * The chip itself (CHAT-PROVENANCE-PLAN D30): a rounded pill with up to three
+ * The chip itself (CHAT-PROVENANCE-PLAN D30, D32): a rounded pill with up to four
  * segments.
  *
  *   link     [ mark  Back to Codex thread ↗ ] [ ⌄ ]       main segment opens the thread
  *   written  [ mark  Written by Claude · Dec 17, 2:14 pm ] [ Switch to Claude ↗ ] [ ⌄ ]
  *            main segment opens the menu; "Switch" (desktop app only) brings the app forward
+ *   open     [ mark  Last used in ChatGPT ↗ ] [ +2 ] [ ⌄ ]  no chat wrote it: the last one that had
+ *            it open, drawn without a fill
+ *
+ * "+2" is there whenever the item has been in other chats, and lists them in Links.
  *
  * How much of the words show is decided by CSS container queries on the slot
  * (see chat-provenance.css), so each split pane chooses for itself and nothing
@@ -53,20 +58,20 @@ function ChatProvenanceChip({ contentId, view }: ChipProps) {
 
   return (
     <>
-      <div ref={triggerRef} role="group" aria-label={view.accessibleName} className="dg-chat-chip">
+      <div ref={triggerRef} role="group" aria-label={view.accessibleName} className="dg-chat-chip" data-role={view.role}>
         <button type="button" className="dg-chat-seg dg-chat-seg-main" onClick={onMain} title={view.accessibleName}>
-          <ChatMark vendor={view.vendor} />
+          <ChatMark brand={view.brand} />
           {view.url ? (
             <>
               <span className="dg-chat-t-full">{view.label}</span>
               <span className="dg-chat-t-mid">
-                {view.name} {VENDOR_NOUN[view.vendor]}
+                {view.name} {view.noun}
               </span>
               <ChatGlyph path={GLYPH.up} size={12} />
             </>
           ) : (
             <>
-              <span className="dg-chat-t-prefix">Written by&nbsp;</span>
+              <span className="dg-chat-t-prefix">{view.prefix}&nbsp;</span>
               <b className="dg-chat-t-name">{view.name}</b>
               {view.when.short && <span className="dg-chat-t-meta">&nbsp;· {view.when.short}</span>}
             </>
@@ -84,6 +89,20 @@ function ChatProvenanceChip({ contentId, view }: ChipProps) {
             <ChatGlyph path={GLYPH.up} size={12} />
           </button>
         )}
+        {view.others > 0 && (
+          <button
+            type="button"
+            className="dg-chat-seg dg-chat-seg-others"
+            onClick={() => {
+              close();
+              revealContextSubTab(contentId, "links");
+            }}
+            title="Show every chat in Links"
+            aria-label={`${view.others} more ${view.others === 1 ? "chat" : "chats"}, show in Links`}
+          >
+            +{view.others}
+          </button>
+        )}
         <button
           type="button"
           className="dg-chat-seg dg-chat-seg-more"
@@ -96,7 +115,7 @@ function ChatProvenanceChip({ contentId, view }: ChipProps) {
         </button>
       </div>
       {open && (
-        <ChatProvenancePanel menuRef={menuRef} menuStyle={menuStyle} vendor={view.vendor}>
+        <ChatProvenancePanel menuRef={menuRef} menuStyle={menuStyle} brand={view.brand}>
           <ChatProvenanceMenuBody
             contentId={contentId}
             view={view}
@@ -152,7 +171,7 @@ export function ChatProvenanceSlot({ contentId, className, children }: SlotProps
     >
       {children}
       {view && contentId && (
-        <div ref={observe} className={`dg-chat-chipwrap dg-chat-v-${view.vendor}`}>
+        <div ref={observe} className={`dg-chat-chipwrap dg-chat-v-${view.brand}`}>
           <ChatProvenanceChip contentId={contentId} view={view} />
         </div>
       )}

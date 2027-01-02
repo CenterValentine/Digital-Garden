@@ -108,7 +108,7 @@ export const PLATFORM_SETTINGS = {
   "chatProvenance.show": spec({
     label: "Show where an AI-written note came from",
     description:
-      "A small chip under the note title returns to the chat that wrote it. Only you see it. It never appears in shared, published or exported content. The garden keeps recording which chat wrote each note while this is off, so notes written before you turn it on already have their link.",
+      "A small chip under the note title returns to the chat that wrote it, or to the last chat that had it open. Every chat is listed under Links. Only you see it. It never appears in shared, published or exported content. The garden keeps recording which chat wrote each note while this is off, so notes written before you turn it on already have their link.",
     section: "chat-provenance",
     schema: z.boolean(),
     defaultValue: false,

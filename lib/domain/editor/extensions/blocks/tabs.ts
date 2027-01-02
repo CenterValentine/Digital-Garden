@@ -931,6 +931,12 @@ export const ServerTabs = Node.create({
         parseHTML: (el) => el.getAttribute("data-tab-style") || "underline",
         renderHTML: (attrs) => ({ "data-tab-style": attrs.tabStyle }),
       },
+      // Without it here, any edit made on the server (an AI's, the chat editor's) dropped the border.
+      showContainer: {
+        default: false,
+        parseHTML: (el) => el.getAttribute("data-show-container") === "true",
+        renderHTML: (attrs) => attrs.showContainer ? { "data-show-container": "true" } : {},
+      },
     };
   },
 

@@ -127,6 +127,9 @@ export const SCRIBE_LEFT_OUT: Readonly<Record<string, string>> = {
   search: "alias of garden_search for one connector",
   fetch: "alias of garden_read for one connector",
   garden_open: "opens a card inside an outside app",
+  garden_open_editor: "opens an editor inside an outside app; the garden has its own",
+  garden_load_editor: "called by that editor, never by an AI",
+  garden_save_editor: "called by that editor, never by an AI",
 };
 
 /**

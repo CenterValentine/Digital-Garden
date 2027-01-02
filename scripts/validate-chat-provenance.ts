@@ -65,13 +65,13 @@ import {
   vendorFromUserAgent,
   type ChatIdentity,
 } from "../lib/domain/chat-provenance/identity-pure";
-import { linkWith, MAX_CHATS_PER_ITEM, stampWith, type ChatLinkDb } from "../lib/domain/chat-provenance/stamp-pure";
+import { linkWith, MAX_CHATS_PER_ITEM, MAX_OPENS_PER_ITEM, stampWith, type ChatUse, type ChatLinkDb } from "../lib/domain/chat-provenance/stamp-pure";
 import { chatIdOfUrl, classifyChatUrl as classifyChatUrlWeb, describeRefusal } from "../lib/domain/chat-provenance/chat-url-pure";
 import { classifyChatUrl as classifyChatUrlDesktop } from "../desktop/src/shared/chat-link";
 import { CHAT_APP_BUNDLE_IDS, CHAT_APP_VENDORS } from "../desktop/src/shared/chat-app";
 import { NOT_SYNCED, SYNCED_MODELS } from "../lib/domain/sync/synced-models";
 import { parseWebToNativeMessage } from "../desktop/src/shared/messages";
-import { chipViewOf, detailRowsOf, formatWhen, type ChatLinkRow } from "../lib/domain/chat-provenance/view-pure";
+import { brandOf, chipViewOf, detailRowsOf, formatWhen, linkedChatsOf, type ChatLinkRow } from "../lib/domain/chat-provenance/view-pure";
 
 const ROOT = resolve(__dirname, "..");
 
@@ -91,6 +91,7 @@ const MODULE_IMPORTERS = new Set([
   "components/content/content/ContentPathBreadcrumb.tsx", // mounts the chip slot over the breadcrumb row
   "components/content/toolbar/ContentToolbar.tsx", // mounts the toolbar mark
   "components/content/ai-context/ContextTab.tsx", // the "Written by" sub-tab
+  "components/content/BacklinksPanel.tsx", // mounts "Chats" in the Links view; the rows come from the owner-only hook
   "state/chat-provenance-store.ts", // type-only: the row shape the endpoint sends
   "scripts/validate-chat-provenance.ts",
 ]);
@@ -105,9 +106,10 @@ const UI_DIR = "components/content/chat-provenance/";
 /**
  * Files that may name the table or its back-relation. Everything in this module is exempt.
  * The sync classification list names it as a data key ("never synced"); G7 pins that the
- * file stays pure data, so the name there can never be a query.
+ * file stays pure data, so the name there can never be a query. The smoke reads the rows of
+ * the throwaway user it creates, in a local database only.
  */
-const TABLE_USERS = new Set(["scripts/validate-chat-provenance.ts", "lib/domain/sync/synced-models.ts"]);
+const TABLE_USERS = new Set(["scripts/validate-chat-provenance.ts", "lib/domain/sync/synced-models.ts", "scripts/chat-links-smoke.ts"]);
 
 const MODULE_DIR = "lib/domain/chat-provenance/";
 const SCAN_ROOTS = ["app", "components", "extensions", "lib", "prisma", "scripts", "server", "state", "desktop", "mobile", "tests"];
@@ -435,7 +437,7 @@ function recorder(overrides: Record<string, (args: Record<string, unknown>) => u
 }
 
 const dump = (value: unknown): string => JSON.stringify(value) ?? "";
-const request = (identity: ChatIdentity = CANARY_IDENTITY, clientName = "Codex") => ({ userId: USER, contentId: ITEM, identity, clientName });
+const request = (identity: ChatIdentity = CANARY_IDENTITY, clientName = "Codex", use: ChatUse = "write") => ({ userId: USER, contentId: ITEM, identity, clientName, use });
 
 async function writerAgainstCanary(): Promise<void> {
   {
@@ -443,7 +445,7 @@ async function writerAgainstCanary(): Promise<void> {
     const outcome = await stampWith(db, request());
     check(outcome.status === "stamped", "stamp: a normal write is stamped");
     check(calls.every((call) => call.model === "contentChatLink"), "stamp: touches only contentChatLink", [...new Set(calls.map((call) => call.model))].join(","));
-    check(calls.every((call) => ["upsert", "findMany", "deleteMany"].includes(call.op)), "stamp: uses only upsert, findMany and deleteMany", calls.map((call) => call.op).join(","));
+    check(calls.every((call) => ["upsert", "updateMany", "findMany", "deleteMany"].includes(call.op)), "stamp: uses only upsert, updateMany, findMany and deleteMany", calls.map((call) => call.op).join(","));
     const upsert = calls.find((call) => call.op === "upsert");
     check((upsert?.args.create as { url?: string } | undefined)?.url === CANARY_URL, "stamp: the link is stored in the row's url");
     check(!dump(calls).includes(CANARY_ID), "stamp: the raw chat id is never stored (only its hash and the link)");
@@ -463,6 +465,28 @@ async function writerAgainstCanary(): Promise<void> {
     const none = recorder();
     await stampWith(none.db, request());
     check(none.calls.every((call) => call.op !== "deleteMany"), "prune: deletes nothing when nothing is stale");
+  }
+
+  // What the chat did: wrote, started, or only showed the item. A weaker claim never overwrites a stronger one.
+  {
+    type Args = { where?: { userId?: string; chatKey?: string; source?: unknown }; data?: Record<string, unknown>; create?: { source?: string }; update?: Record<string, unknown>; skip?: number };
+    const run = async (use: ChatUse, identity: ChatIdentity = CANARY_IDENTITY, name = "Codex") => {
+      const { db, calls } = recorder();
+      const outcome = await stampWith(db, request(identity, name, use));
+      const one = (op: string): Args => (calls.find((call) => call.op === op)?.args ?? {}) as Args;
+      return { outcome, calls, upsert: one("upsert"), move: one("updateMany"), prune: one("findMany") };
+    };
+    const [write, start, open] = [await run("write"), await run("start"), await run("open")];
+    check(write.upsert.create?.source === "mcp-write" && start.upsert.create?.source === "mcp-start" && open.upsert.create?.source === "mcp-open", "stamp: a new row says whether the chat wrote, started or only opened the item");
+    check(!("lastAt" in (open.upsert.update ?? {})) && !("source" in (open.upsert.update ?? {})), "open: showing an item never changes the time or the claim of a chat that wrote it", dump(open.upsert.update));
+    check(open.move.where?.source === "mcp-open" && dump(Object.keys(open.move.data ?? {}).sort()) === dump(["clientName", "lastAt"]), "open: only a row that is itself an open is refreshed");
+    check(dump(write.move.where?.source) === dump({ in: ["mcp-open", "paste"] }) && write.move.data?.source === "mcp-write" && "firstAt" in (write.move.data ?? {}), "write: a chat that had only opened the item becomes a writer, dated from the write; one that started it stays the starter");
+    for (const { move } of [write, start, open]) check(move.where?.userId === USER && typeof move.where.chatKey === "string", "stamp: the second write is one chat's row, scoped to the user");
+    check(write.prune.skip === MAX_CHATS_PER_ITEM && dump(write.prune.where?.source) === dump({ not: "mcp-open" }), "prune: a write trims only chats with a claim");
+    check(open.prune.skip === MAX_OPENS_PER_ITEM && open.prune.where?.source === "mcp-open", "prune: opens trim only opens, so they never push out the chat that wrote the item");
+    const nameless = await run("open", { vendor: "other", chatId: null, url: null }, "My script");
+    check(nameless.outcome.status === "skipped" && nameless.calls.length === 0, "open: an app we cannot name leaves no record of looking");
+    check((await run("open", { vendor: "other", chatId: null, url: null }, "Gemini")).outcome.status === "stamped", "open: an app named by its connection is recorded");
   }
 
   // A database error whose message embeds the call's arguments (a Prisma validation error does).
@@ -526,6 +550,13 @@ async function writerAgainstCanary(): Promise<void> {
     const where = updates[0]?.args.where as { userId?: string; id?: string; chatKey?: unknown } | undefined;
     check(updates.length === 1 && where?.userId === USER && where.id === "bare-1" && where.chatKey === undefined, "link: an address-less row of that app learns the address; one row, matched by id, scoped to the user");
     check(!calls.some((call) => call.op === "upsert"), "link: no second row is made when an address-less row can take it");
+  }
+  {
+    // Two address-less rows: the one the chip leads with (a writer) is the one being linked, even if an open is newer.
+    const rows = [{ id: "open-1", chatKey: "a", url: null, source: "mcp-open" }, { id: "wrote-1", chatKey: "b", url: null, source: "mcp-write" }];
+    const { db, calls } = recorder({ findMany: (args) => (hasChatKey(args) ? rows : []) });
+    await linkWith(db, pasteRequest(`https://chatgpt.com/c/${THREAD_B}`));
+    check((calls.find((call) => call.op === "updateMany")?.args.where as { id?: string } | undefined)?.id === "wrote-1", "link: the chat the chip leads with learns the address, not one that only had the item open");
   }
   {
     // The same chat already has a row: it is refreshed in place, never duplicated and never spread.
@@ -670,6 +701,37 @@ const detail = detailRowsOf(
 );
 check(detail[0].opensIn === "the Codex app" && detail[0].noun === "Thread" && detail[0].connection === "Codex on this Mac", "Details: a Codex thread opens in the app, is called a thread, and names its connection");
 check(detail[1].opensIn === "chatgpt.com" && detail[1].noun === "Chat", "Details: a ChatGPT chat opens on chatgpt.com and is called a chat");
+
+// G2b. Brand, and the one chip's order: a chat with a claim leads, else the last that had the item open.
+check(brandOf({ vendor: "codex", clientName: "ChatGPT (OAuth)" }) === "chatgpt" && brandOf({ vendor: "codex", clientName: "Codex on this Mac" }) === "codex" && brandOf({ vendor: "codex", clientName: null }) === "codex", "brand: the ChatGPT app sends Codex's fields, so its connection's name decides; anything else there is Codex");
+check(brandOf({ vendor: "claude", clientName: "ChatGPT" }) === "claude" && brandOf({ vendor: "chatgpt", clientName: "Claude" }) === "chatgpt", "brand: a name never overrules an app that identified itself");
+check(brandOf({ vendor: "other", clientName: "Gemini" }) === "gemini" && brandOf({ vendor: "other", clientName: "My script" }) === "other" && brandOf({ vendor: "other", clientName: null }) === "other", "brand: an unrecognised app is known only by its connection's name");
+const gptRow = (over: Partial<ChatLinkRow>): ChatLinkRow => chatRow({ clientName: "ChatGPT (OAuth)", ...over });
+check(chipViewOf([gptRow({})], NOW_OPTIONS)?.label === "Back to ChatGPT chat", "a ChatGPT app chat reads 'Back to ChatGPT chat'");
+const openView = chipViewOf([gptRow({ source: "mcp-open" })], NOW_OPTIONS);
+check(openView?.role === "open" && openView.label === "Last used in ChatGPT" && openView.url !== null && openView.accessibleName === "Last used in ChatGPT, Dec 17 at 2:14 pm, opens that chat", "a chat that only had the item open says so and still opens", JSON.stringify(openView));
+const startView = chipViewOf([gptRow({ source: "mcp-start", url: null, lastAt: "2026-12-18T09:00:00Z" })], NOW_OPTIONS);
+check(startView?.role === "author" && startView.label === "Started in ChatGPT" && startView.when.short === "Dec 17, 2:14 pm", "a note started in the chat editor says 'Started in', never 'Written by', and when it was started", JSON.stringify(startView));
+const mixed = [
+  gptRow({ id: "open-new", source: "mcp-open", lastAt: "2026-12-19T09:00:00Z" }),
+  gptRow({ id: "wrote-old", lastAt: "2026-12-10T09:00:00Z" }),
+  gptRow({ id: "open-old", source: "mcp-open", lastAt: "2026-12-09T09:00:00Z" }),
+];
+const mixedView = chipViewOf(mixed, NOW_OPTIONS);
+check(mixedView?.id === "wrote-old" && mixedView.others === 2, "the chat that wrote the item leads over a newer one that only had it open, and the others are counted");
+check(chipViewOf(mixed.filter((row) => row.source === "mcp-open"), NOW_OPTIONS)?.id === "open-new", "with no writer the chip leads with the most recent open");
+check(detailRowsOf(mixed, NOW_OPTIONS).map((row) => row.id).join() === "wrote-old", "'Written by' lists only chats with a claim");
+const linked = linkedChatsOf([...mixed, gptRow({ id: "pasted", source: "paste", url: `https://chatgpt.com/share/${SAMPLE}`, lastAt: "2026-12-01T09:00:00Z" })], NOW_OPTIONS);
+check(linked.map((chat) => chat.id).join() === "open-new,wrote-old,open-old,pasted", "Links lists every chat, newest first");
+check(linked.map((chat) => chat.did).join() === "Had this open,Wrote in this,Had this open,Linked by you" && linked[0].title === "ChatGPT chat", "Links says what each chat did");
+check(linked[3].url === null, "Links drops an address that fails the allowlist");
+
+// G2c. The server announces what really happened: the editor's notes are started, never written, by a chat.
+const mcpServer = stripComments(readText("lib/domain/mcp/server.ts"));
+check(/noteItemUse\(s, itemId, result\.structuredContent\?\.created === true \? "start" : "open", result\)/.test(mcpServer), "garden_open_editor must announce a new note as started and an existing one as opened");
+check(/if \(action === "editing"\) noteItemUse\(s, itemId, "write", result\)/.test(mcpServer), "a linked tool must announce a write only when it edits");
+const linksPanel = stripComments(readText("components/content/BacklinksPanel.tsx"));
+check(!/fetch\([^)]*chat-provenance/.test(linksPanel) && /<ChatLinksSection\b/.test(linksPanel), "the Links view shows chats only through ChatLinksSection and its hook");
 
 // G3. One owner-only door: signed in, switch checked before the read, never cached.
 const READER_CALLS = /\b(?:listChatLinks|clearChatLinks|linkChatByUrl)\s*\(/;

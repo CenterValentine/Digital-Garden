@@ -10,8 +10,8 @@ import { useChatProvenance } from "./useChatProvenance";
  * (CHAT-PROVENANCE-PLAN, "Where it shows"). Supporting views for the open
  * content live in the right sidebar, never in a panel of the chip's own.
  *
- * One card per chat that has written this note (the server keeps the latest
- * three). Each says which app, where "Open" would go, which connection wrote,
+ * One card per chat that wrote, started or was linked to this note (the server
+ * keeps the latest three). Chats that only had it open are in Links. Each says which app, where "Open" would go, which connection wrote,
  * and when, with the two actions: open it, or clear the link.
  *
  * The words are plain on purpose. "Connection" is the token's display name, a
@@ -24,7 +24,7 @@ export function ChatProvenanceDetails({ contentId }: { contentId: string }) {
   if (details.length === 0) {
     return (
       <div className="dg-chat-details">
-        <p className="dg-chat-note">No chat has written this note.</p>
+        <p className="dg-chat-note">No chat has written this note. Chats that had it open are in Links.</p>
       </div>
     );
   }
@@ -32,9 +32,9 @@ export function ChatProvenanceDetails({ contentId }: { contentId: string }) {
   return (
     <div className="dg-chat-details">
       {details.map((row) => (
-        <section key={row.id} className={`dg-chat-card dg-chat-v-${row.vendor}`} aria-label={`${row.name} ${row.noun.toLowerCase()}`}>
+        <section key={row.id} className={`dg-chat-card dg-chat-v-${row.brand}`} aria-label={`${row.name} ${row.noun.toLowerCase()}`}>
           <h4>
-            <ChatMark vendor={row.vendor} />
+            <ChatMark brand={row.brand} />
             {row.name} {row.noun.toLowerCase()}
           </h4>
           <dl>
@@ -52,7 +52,7 @@ export function ChatProvenanceDetails({ contentId }: { contentId: string }) {
             )}
             {row.first.short && (
               <>
-                <dt>First written</dt>
+                <dt>{row.firstLabel}</dt>
                 <dd>{row.first.short}</dd>
               </>
             )}

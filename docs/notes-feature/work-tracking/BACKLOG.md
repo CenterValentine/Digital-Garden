@@ -6,6 +6,89 @@
 
 ---
 
+## Chat note editor — an older copy in the same chat retires itself (owner idea, 2027-01-01, branch `experiment/mcp-editor-claude`; report `MCP-NOTE-EDITOR.md`) — ⚪ not planned
+
+**Why.** Each time the AI opens a note, the chat app draws another editor and leaves the earlier ones live. One chat can hold several editors on the same note, and nothing says which is current.
+
+**What the person sees**
+
+- When the same note is opened again further down the same chat, the older editor shrinks to one line: **"Open further down ↓"**. Clicking it scrolls to the newer editor.
+- Beside it, **"Bring it back here"** reopens the editor where it was, for when the note is needed at that point in the chat.
+- Only for the same note in the same chat. A different note, or the same note in another chat, is left alone.
+
+**Rules**
+
+- **Unsaved typing is saved first.** The older copy folds only once the garden confirms the save. If the save fails, the app is offline, a conflict is waiting for an answer, or the person is typing in it, it stays open.
+- **"Bring it back here" lasts.** Returning to the chat must not fold it again. A later opening of the note may.
+- **If in doubt, stay open.** Two live copies are safe today, because saves are checked against a version and merged. A wrongly folded editor is worse than a spare one.
+
+**How (checked 2027-01-01)**
+
+- **Finding the newer copy:** Claude documents this pattern ([Supersede older widget instances](https://claude.com/docs/connectors/building/mcp-apps/instance-supersession)): the server puts an order key in each tool result, and the copies compare keys over a `BroadcastChannel`. In Claude the channel covers one conversation by default. Include the note id in the channel name.
+- **The order key is new work.** `garden_open_editor` returns the same ticket every time for a note, so two openings can't be told apart. Use the server's time, never the moment a copy loads: chat apps load old copies late, as they scroll into view. Results from before this change have no key and never fold.
+- **Only loaded copies hear each other.** Claude can unload one that is far out of view. For those, the older copy could ask the garden when it loads or regains focus (`garden_load_editor` already runs then). That needs the chat's identity: ChatGPT sends one, Claude doesn't.
+- **Scrolling:** no MCP Apps, ChatGPT or Claude call for it was found in their docs. A probe in headless Chromium worked another way: the older copy messages the newer one, which calls `scrollIntoView()` on itself, and the page scrolls. It needs both copies to share an origin; without `allow-same-origin` nothing moved. Untried in a real chat app. Where no newer copy answers, show the line without the scroll action.
+- **Remembering the choice:** the View already keeps unsaved text with the host (`ui/set-view-state`). "Kept open here" can go beside it, where the host supports that.
+
+**Decided (owner, 2027-01-02): the most recent copy is the preferred one, never the oldest.**
+
+- The newest copy stays open. Older ones fold, and "Open further down ↓" always leads to the newest.
+- "Bring it back here" opens an older copy as an extra. It doesn't fold the newest or take its place. Both stay current, because an open editor now picks up changes made elsewhere.
+- **Possible later, only if someone asks:** a setting for which copy stays open (newest or first). Keep the rule in one function so it could be added. Don't build the setting now.
+
+**Done when**
+
+- [ ] Open a note twice in one chat → the first folds to one line, and clicking it scrolls to the second.
+- [ ] Type in the first and open the note again straight away → the typing is in the second.
+- [ ] Go offline with unsaved typing in the first → it stays open.
+- [ ] Bring it back in place, leave the chat and return → it is still open there.
+- [ ] Tried in ChatGPT and in Claude; record which of them scroll.
+
+## Chat note editor — formatting blocks readable in the chat (owner request, 2027-01-02, branch `experiment/mcp-editor-claude`; report `MCP-NOTE-EDITOR.md`) — ⚪ not planned
+
+**Why.** A formatting block the chat editor can't edit is a dashed box with its name and the first 160 characters of its text. The note's own shape is lost there: a card, a quote and a section title all look the same.
+
+**What the person sees.** The block drawn as it reads in Thinketh: its text, its layout and its links, in the person's own palette. It can be moved, copied or deleted as a whole, and "Edit in Thinketh ↗" shows on hover or when it is selected. Its words can't be typed in.
+
+**Already editable, so not part of this:** headings, lists, checklists, quotes, code, tables, callouts, and (2027-01-02) **columns, block columns and tabs**. Inside a column or tab, a block from the lists below is read-only like anywhere else.
+
+**Round 1: blocks that hold writing.** They need the garden's text and a few settings, nothing from the network.
+
+| Block | To draw |
+|---|---|
+| Pocket (node type `accordion`) | Header at its level, with a triangle that opens and closes it here only |
+| Card / Panel | Header, border and background, with the content inside |
+| Section Header | The title at its level, with its rule |
+| Pull Quote | The quote and who said it |
+| List (styled) | Its marker and columns |
+| Styled Divider, Spacer | The line, its label, the gap |
+
+**Round 2: blocks made of short fields**, drawn from their settings alone: Table of Contents, Timeline, Process Steps, Feature List, FAQ, Stat Block, Metrics Strip, Stats Table, Skill Badges, Tag Cloud, CTA Banner, Pricing Card, and the text of Testimonial, Person, Project, Post and Bookmark cards without their pictures.
+
+**Needs its own design first**
+
+- **Anything with a picture, sound or video** (Image, Gallery, Hero, Logo Strip, Audio, Video). The View has no network access on purpose, so pictures would have to come through the chat app. Until then: a frame with the caption or alt text.
+- **Live blocks** (calendar, habits, stopwatch, summaries, recent posts, note windows, flashcards, drawings, diagrams, form fields). Their content isn't in the note. They stay as boxes.
+- **Private text** stays a label with nothing of its content. That is not a gap.
+
+**How**
+
+- Keep the seal. The stored block stays on the server and is swapped back at save, so a drawing that is wrong or out of date can never damage the note. Only what is shown changes.
+- `seal.ts` sends a small description beside the reference (`{ heading, text, items, … }`), built by one function per block and run through `stripPrivateContent` first. No HTML from the server is put in the page.
+- Content inside a Pocket or Card goes through the same sealing as the rest of the note, shown with editing off.
+- Count the description towards `MAX_BLOCK_CHARS`. A block that is too long falls back to today's box. So does a block type with no drawing.
+- Gate: each block in Round 1 and 2 has a description, and none contains private text. The browser smoke draws one of each in light and dark.
+
+**Worth asking when it is planned:** Pocket and Card hold ordinary paragraphs, like columns do. Making them editable is about the same work as drawing them read-only.
+
+## Settings a block loses when the server edits its note (found 2027-01-02, same branch) — ⚪ not planned
+
+Thinketh's editor and the server each have a copy of every block's settings. Where the server's copy lacks one, any edit made on the server to that block (an AI's, for instance) drops it. Tabs lost "Show border" this way; that is fixed, and `note-editor:check` compares the two for columns and tabs.
+
+- ⚪ Still missing on the server: Date Input (`displayFormat`, `customFormat`, `showContainer`), Rating and Timestamp (`showContainer`), Daily and Weekly Summary (`templateDateMode`). `image.uploading` is also absent, which is right: it only matters during an upload.
+- ⚪ Columns and Block Column disagree on a default: with no stored value, the server says "show border" and the app says not to.
+- ⚪ Widen the check to every block, so it can't happen again.
+
 ## Settings → AI is unreadable in places once a connection exists (2026-12-29, found by PR #399's census state)
 
 The census test user had no connection, so these were never measured. `settings/ai:scribe-models` measures them now and they sit in the baseline as known debt. All are in `AIFeatureRoutingPage.tsx`, `AIConnectionsPage.tsx` and their cards, and all predate Scribe.

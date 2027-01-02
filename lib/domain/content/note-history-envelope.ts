@@ -18,7 +18,8 @@ export type NoteHistorySource =
   | "write-note-content"
   | "source-view"
   | "content-patch-markdown"
-  | "run-ledger";
+  | "run-ledger"
+  | "chat-editor";
 
 /**
  * How long a snapshot lives (owner, 2026-10-12: one day). A snapshot is a

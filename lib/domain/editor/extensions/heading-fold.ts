@@ -138,6 +138,28 @@ export function expandFoldsContaining(tr: Transaction, pos: number): boolean {
 
 // ─── Guard helpers ───────────────────────────────────────────────────────────
 
+/** Where collaboration marks its own transactions (`ySyncPluginKey`, by name: no Y.js import here). */
+const SYNC_META = "y-sync$";
+
+/**
+ * What a batch changed, in the final doc's positions. Collaboration replaces the WHOLE
+ * document for any change from elsewhere (and for undo), so its steps would say every
+ * fold was edited, and every fold would open. There, the documents are compared instead.
+ */
+function editedRanges(
+  transactions: readonly Transaction[],
+  before: ProseMirrorNode,
+  after: ProseMirrorNode,
+): Array<[number, number]> {
+  if (!transactions.some((tr) => tr.docChanged && tr.getMeta(SYNC_META))) {
+    return collectEditedRanges(transactions);
+  }
+  const from = before.content.findDiffStart(after.content);
+  const end = before.content.findDiffEnd(after.content);
+  if (from === null || !end) return [];
+  return [[from, Math.max(from, end.b)]];
+}
+
 /**
  * Ranges each step replaced, mapped into the coordinate space of the final
  * doc (through the remaining steps of its own transaction, then through every
@@ -240,8 +262,20 @@ interface FoldDecorations {
 
 const headingFoldKey = new PluginKey<FoldDecorations>("headingFold");
 
-export const HeadingFold = Extension.create({
+export interface HeadingFoldOptions {
+  /**
+   * Give each heading's DOM element its slug as `id`. Off where the page around the
+   * editor has ids of its own (the chat note editor), which a heading could repeat.
+   */
+  anchorIds: boolean;
+}
+
+export const HeadingFold = Extension.create<HeadingFoldOptions>({
   name: "headingFold",
+
+  addOptions() {
+    return { anchorIds: true };
+  },
 
   addKeyboardShortcuts() {
     return {
@@ -281,6 +315,7 @@ export const HeadingFold = Extension.create({
 
   addProseMirrorPlugins() {
     const editor = this.editor;
+    const { anchorIds } = this.options;
 
     // Both variants are kept so an editability flip (which happens without a
     // transaction) always renders the right set: editors get folds + widgets,
@@ -291,13 +326,13 @@ export const HeadingFold = Extension.create({
       const readonlyDecos: Decoration[] = [];
 
       for (const fold of data.ranges) {
-        if (fold.slug) {
+        if (fold.slug && anchorIds) {
           readonlyDecos.push(
             Decoration.node(fold.headingPos, fold.headingEnd, { id: fold.slug }),
           );
         }
         const attrs: Record<string, string> = {};
-        if (fold.slug) attrs.id = fold.slug;
+        if (fold.slug && anchorIds) attrs.id = fold.slug;
         if (fold.collapsed) attrs.class = "dg-heading-collapsed";
         if (Object.keys(attrs).length > 0) {
           editableDecos.push(Decoration.node(fold.headingPos, fold.headingEnd, attrs));
@@ -375,7 +410,7 @@ export const HeadingFold = Extension.create({
           const tr = newState.tr;
 
           if (docChanged) {
-            const edited = collectEditedRanges(transactions);
+            const edited = editedRanges(transactions, oldState.doc, newState.doc);
             const toExpand = new Set<number>();
 
             for (const fold of collapsedFolds) {
