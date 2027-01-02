@@ -95,13 +95,19 @@ export function collectTextColors(): RawEntry[] {
     : [255, 255, 255];
 
   // ── Stable keys: built from landmarks, roles and labels, never classes
-  // (classes are exactly what migrations change). Digits and ids are
-  // normalized so timestamps and UUIDs don't churn the key.
+  // (classes are exactly what migrations change). Digits, ids and the month in
+  // a date are normalized so timestamps and UUIDs don't churn the key.
+  // A month beside a number is a date ("Dec #", "# January"); left in, it made
+  // the baseline stale every time the month changed. Alone it is just a word
+  // ("May Scribe make changes"), so it stays.
+  const MONTH = "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)";
+  const DATE_MONTH = new RegExp(`\\b${MONTH}\\b(?=\\.?,? #)|(?<=# )${MONTH}\\b`, "g");
   const norm = (s: string) =>
     s
       .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>")
       .replace(/\d+/g, "#")
       .replace(/\s+/g, " ")
+      .replace(DATE_MONTH, "<month>")
       .trim();
   const LANDMARK_TAGS = new Set(["nav", "aside", "main", "header", "footer", "dialog", "form", "table", "ul", "ol"]);
   const describe = (el: Element): string | null => {

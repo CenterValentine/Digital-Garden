@@ -6619,6 +6619,18 @@
      "weight": 400,
      "flags": []
     },
+    "main>[split-view-view]>[split-view-view]>prosemirror>div::<month> #": {
+     "text": "December 2026",
+     "fg": "#f1e5c6",
+     "bg": "#384957",
+     "ratio": 7.42,
+     "lc": -79.3,
+     "px": 16.8,
+     "weight": 800,
+     "flags": [
+      "sampled"
+     ]
+    },
     "main>[split-view-view]>[split-view-view]>prosemirror>div::A pull quote reads larger than the text around i": {
      "text": "A pull quote reads larger than the text around it.",
      "fg": "#f1e5c6",
@@ -6638,18 +6650,6 @@
      "px": 13.6,
      "weight": 600,
      "flags": []
-    },
-    "main>[split-view-view]>[split-view-view]>prosemirror>div::December #": {
-     "text": "December 2026",
-     "fg": "#f1e5c6",
-     "bg": "#384957",
-     "ratio": 7.42,
-     "lc": -79.3,
-     "px": 16.8,
-     "weight": 800,
-     "flags": [
-      "sampled"
-     ]
     },
     "main>[split-view-view]>[split-view-view]>prosemirror>div::Habit Tracker": {
      "text": "Habit Tracker",
@@ -11896,6 +11896,16 @@
      "weight": 600,
      "flags": []
     },
+    "main>span::<month> #": {
+     "text": "Dec 30",
+     "fg": "#e1d2af",
+     "bg": "#1f2937",
+     "ratio": 9.81,
+     "lc": -76.4,
+     "px": 13,
+     "weight": 400,
+     "flags": []
+    },
     "main>span::AI Setup": {
      "text": "AI Setup",
      "fg": "#f9fafb",
@@ -11934,16 +11944,6 @@
      "lc": -100.9,
      "px": 15,
      "weight": 500,
-     "flags": []
-    },
-    "main>span::Dec #": {
-     "text": "Dec 30",
-     "fg": "#e1d2af",
-     "bg": "#1f2937",
-     "ratio": 9.81,
-     "lc": -76.4,
-     "px": 13,
-     "weight": 400,
      "flags": []
     },
     "main>span::Open Workspace": {
