@@ -13,7 +13,7 @@ Every registered block, the description a model sees when authoring it, and the 
 
 | Block | Mode | AI-facing description | Source |
 | --- | --- | --- | --- |
-| `accordion` | container | ✎ A collapsible container whose body is hidden until the reader expands it — use for optional or secondary detail. For a dedicated Q&A list use faqAccordion; for an always-visible box use cardPanel. | `accordion.ts` |
+| `accordion` | container | ✎ The user knows this block as a Pocket. A collapsible container whose body is hidden until the reader expands it — use for optional or secondary detail. For a dedicated Q&A list use faqAccordion; for an always-visible box use cardPanel. | `accordion.ts` |
 | `cardPanel` | container | ✎ A bordered, always-visible container that groups blocks under an optional header. For a section that collapses/expands use accordion; for a question-and-answer list use faqAccordion. | `card-panel.ts` |
 | `calendarViewBlock` | computed | Mini calendar block with month, week, day, and agenda views | `calendar-view-block.ts` |
 | `dailySummary` | computed | Files created or edited during one workday | `periodic-summary.ts` |
