@@ -3560,8 +3560,20 @@ export function useConversationEngine({
   // once as soon as it can send. Storage (not a CustomEvent) makes the
   // hand-off survive the tab-mount race; removeItem-before-send makes it
   // single-shot even under StrictMode double-effects.
+  //
+  // It also waits to be BOUND to a saved conversation with its transcript
+  // loaded. An unbound send is a scratch chat: the server only persists a turn
+  // that carries a conversationId, so the run vanished the moment the user left
+  // the chat rail (and never appeared in the tab list). The sidebar's activeId
+  // is null for its first render, so this effect used to win that race even
+  // when the folder already had chats. Waiting for history matters too: the
+  // loader's setMessages() would wipe a turn that started before it landed.
+  // The stash stays in storage until then; StudioTab makes sure a conversation
+  // exists to bind to.
   useEffect(() => {
-    if (!contentId || status !== "ready") return;
+    if (!contentId || !conversationId || !historyReady || status !== "ready") {
+      return;
+    }
     let prompt: string | null = null;
     try {
       const key = `dg:studio-invoke:${contentId}`;
@@ -3597,6 +3609,7 @@ export function useConversationEngine({
   }, [
     contentId,
     status,
+    historyReady,
     sendMessage,
     conversationId,
     activeContextId,

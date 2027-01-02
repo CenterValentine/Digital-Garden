@@ -159,7 +159,7 @@ export default function McpSettingsPage() {
 
   return (
     <SettingsPage title="MCP" description="Let Claude Code, Codex, Gemini and other agents work in this garden through the Model Context Protocol.">
-      <SettingSection title="Server" description="Streamable HTTP. Agents you run take a bearer token from below; hosted apps that only speak OAuth (claude.ai, ChatGPT) add this URL as a connector and you approve them here — the token they receive appears in the list below, tagged oauth.">
+      <SettingSection title="Server" description="Streamable HTTP. Agents you run take a bearer token from below; hosted apps that only speak OAuth (claude.ai, ChatGPT) add this URL as a connector and you approve them here — the token they receive appears in the list below, tagged oauth. An oauth connection keeps the access you approved; to change it, reconnect the app (minting a token here makes a separate key).">
         <div className="flex items-center gap-2">
           <code className="min-w-0 flex-1 truncate rounded-md bg-wash-1 px-3 py-2 font-mono text-xs">{serverUrl}</code>
           <Button type="button" size="sm" variant="outline" onClick={() => copy("url", serverUrl)}>

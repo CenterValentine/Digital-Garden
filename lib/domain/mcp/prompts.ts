@@ -37,8 +37,8 @@ export async function renderCharter(scope: McpScope, charterId: string): Promise
   return (await compileCharterForMcp(scope, charterId))?.text ?? null;
 }
 
-export const REPORT_ISSUE_PROMPT = `You are working in a Digital Garden through its MCP server. Something misbehaved: a tool returned an unexpected error twice with the same inputs, or a result contradicted what you had just read. File it with garden_report_issue:
-- kind "bug", a title that names the tool and the symptom
+export const REPORT_ISSUE_PROMPT = `You are working in a Digital Garden through its MCP server. Something misbehaved: a tool returned an unexpected error twice with the same inputs, a result contradicted what you had just read, or a write worked but missed the user's intent. File it with garden_report_issue:
+- kind "bug" (or "feature" when the write worked but missed the request), a title that names the tool and the symptom
 - body: what you called (tool and input shape, never the user's content), what came back, what you expected, and the errorId if a result carried one
 - area "mcp"
 Then tell the user the issue number and continue with a safer path (append instead of replace, narrow instead of whole-table reads).`;

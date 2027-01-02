@@ -53,11 +53,11 @@ async function main() {
   const other = listen("chat-2", c);
   check(!m.hasLiveTurn("chat-1"), "a chat nobody is streaming has no live turn");
   check(m.publishLiveTurn("chat-1", turn(a)), "the sender can publish its turn");
-  check(m.hasLiveTurn("chat-1") && m.ownsLiveTurn("chat-1", a) && !m.ownsLiveTurn("chat-1", b), "the sender owns the turn, nobody else does");
+  check(m.hasLiveTurn("chat-1") && m.ownLiveTurn("chat-1", a) && !m.ownLiveTurn("chat-1", b), "the sender owns the turn, nobody else does");
   check(m.liveTurnElsewhere("chat-1", b)?.ownerId === a, "another surface sees the turn is running elsewhere");
   check(m.liveTurnElsewhere("chat-1", a) === null, "the owner is not blocked by its own turn");
   check(!m.publishLiveTurn("chat-1", turn(b, "rival")), "a second surface cannot take over a running turn");
-  check(m.ownsLiveTurn("chat-1", a), "a refused publish leaves the owner in place");
+  check(m.ownLiveTurn("chat-1", a) !== null, "a refused publish leaves the owner in place");
 
   // ── 2. Who hears it ───────────────────────────────────────────────────────
   const live = inB.events[0];
@@ -67,7 +67,7 @@ async function main() {
 
   // ── 3. Settling ───────────────────────────────────────────────────────────
   m.settleConversation("chat-1", b);
-  check(m.ownsLiveTurn("chat-1", a) && inA.events.length === 0, "a surface that isn't the owner cannot end the turn");
+  check(m.ownLiveTurn("chat-1", a) && inA.events.length === 0, "a surface that isn't the owner cannot end the turn");
   m.settleConversation("chat-1", a);
   check(!m.hasLiveTurn("chat-1"), "the owner settling releases the chat");
   check(inB.events.at(-1)?.type === "settled" && inA.events.length === 0, "the others are told to reload, the sender is not");
@@ -76,7 +76,9 @@ async function main() {
   const count = inB.events.length;
   m.settleConversation("chat-1", a);
   check(inB.events.length === count + 1, "a change outside a turn (a saved title, a mark) still tells the others");
+  check(m.viewCount("chat-1") === 2 && m.viewCount("nobody") === 0, "the views of a chat are counted");
   inB.off();
+  check(m.viewCount("chat-1") === 1, "a view that closed is not counted");
   m.settleConversation("chat-1", a);
   check(inB.events.length === count + 1, "an unmounted surface hears nothing more");
   const first = listen("chat-3", a);
@@ -95,6 +97,14 @@ async function main() {
   check(/publishLiveTurn\(/.test(binding) && /settleConversation\(/.test(binding) && /subscribeToMirror\(/.test(binding), "the binding publishes, settles and listens");
   const resume = engine.search(/hasLiveTurn\(conversationId\)/);
   check(resume >= 0 && resume < engine.search(/void resumeStream\(\);/), "the engine does not re-attach to a stream another surface is reading");
+  const block = read("lib/domain/editor/extensions/blocks/prompt-input-client.tsx");
+  const parked = block.split("function park(")[1]?.split("\nfunction ")[0] ?? "";
+  const retaken = block.split("function takeParked(")[1]?.split("\nfunction ")[0] ?? "";
+  check(/viewCount\(chat\.conversationId\) <= 1\) \{\s*useChatUnreadStore\.getState\(\)\.markUnread\(/.test(parked), "a note closed mid-reply marks its chat unread, unless another view shows it");
+  check(/markRead\(chat\.conversationId\)/.test(retaken), "coming back to the note clears the mark");
+  const leaving = binding.split("// Leaving (unmount")[1]?.split("// Viewer side")[0] ?? "";
+  check(/!closedRef\.current \|\| !isActiveRef\.current \|\| viewCount\(conversationId\) <= 1\)/.test(leaving) && /publishLiveTurn\(/.test(leaving), "a view closed mid-reply keeps its turn, and keeps passing it on, while another view shows the chat");
+  check(/\|\| closedRef\.current\) settleConversation\(/.test(persist), "a closed view releases its turn once it has saved");
   check(!/new EventSource\(/.test(binding), "a chat surface does not open an event stream of its own");
 
   if (failures > 0) {

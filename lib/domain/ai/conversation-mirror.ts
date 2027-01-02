@@ -110,12 +110,18 @@ export function hasLiveTurn(conversationId: string): boolean {
   return liveTurns.has(conversationId);
 }
 
-/** True while this surface is the one streaming into the conversation. */
-export function ownsLiveTurn(
+/** The turn this surface is streaming into the conversation, or null. */
+export function ownLiveTurn(
   conversationId: string,
   surfaceId: string,
-): boolean {
-  return liveTurns.get(conversationId)?.ownerId === surfaceId;
+): LiveTurn | null {
+  const turn = liveTurns.get(conversationId);
+  return turn?.ownerId === surfaceId ? turn : null;
+}
+
+/** How many surfaces in this tab are showing the conversation. */
+export function viewCount(conversationId: string): number {
+  return listeners.get(conversationId)?.size ?? 0;
 }
 
 export function subscribeToMirror(

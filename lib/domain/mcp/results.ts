@@ -52,12 +52,21 @@ export function refuse(reason: string, structured?: Record<string, unknown>): Mc
   };
 }
 
-/** The capability refusal, worded so the agent names the grant to the user. */
-export function needsCapability(cap: string, action: string): McpToolResult {
-  return refuse(
-    `This token cannot ${action}: it lacks the "${cap}" capability. Ask the user to mint a token with it on Settings → MCP, or to do this in the app.`,
-    { missingCapability: cap }
-  );
+/**
+ * The capability refusal, worded so the agent names the grant to the user.
+ *
+ * How a grant changes depends on how the token was issued (`issuedVia`): a token the user
+ * minted on Settings → MCP is replaced by minting another, but a connection approved through
+ * OAuth keeps what it was approved for until the user reconnects it (#329). Refreshing the
+ * tool list only re-discovers actions; it never adds a grant. Anything that is not OAuth keeps
+ * the mint-a-token wording.
+ */
+export function needsCapability(cap: string, action: string, issuedVia?: string): McpToolResult {
+  const recovery =
+    issuedVia === "oauth"
+      ? `This connection was approved through OAuth, so its access changes when the user reconnects it from their MCP client and approves "${cap}"; refreshing the tool list does not add access. Or ask the user to do this in the app.`
+      : "Ask the user to mint a token with it on Settings → MCP, or to do this in the app.";
+  return refuse(`This token cannot ${action}: it lacks the "${cap}" capability. ${recovery}`, { missingCapability: cap });
 }
 
 /**

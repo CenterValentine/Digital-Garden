@@ -2,8 +2,9 @@ import { Node, mergeAttributes, type Editor } from "@tiptap/core";
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
-import { hasLiveTurn } from "@/lib/domain/ai/conversation-mirror";
+import { hasLiveTurn, viewCount } from "@/lib/domain/ai/conversation-mirror";
 import { createBlockNodeView } from "@/lib/domain/blocks/node-view-factory";
+import { useChatUnreadStore } from "@/state/chat-unread-store";
 import { promptInputAttrSpec, type PromptInputAttrs } from "./prompt-input";
 
 // Client half of the chat block; the server half is ./prompt-input.
@@ -80,8 +81,12 @@ function park(chat: MountedChat) {
   const expire = () => {
     if (!parkedChats.has(chat)) return;
     // The user left the note mid-reply. Let the chat finish and save it;
-    // coming back in the meantime finds it still going.
+    // coming back in the meantime finds it still going. Unless another view is
+    // showing it, the sidebar marks the reply unread.
     if (chat.conversationId && hasLiveTurn(chat.conversationId)) {
+      if (viewCount(chat.conversationId) <= 1) {
+        useChatUnreadStore.getState().markUnread(chat.conversationId);
+      }
       setTimeout(expire, PARK_MS);
       return;
     }
@@ -98,6 +103,9 @@ function takeParked(key: string | null): MountedChat | null {
   for (const chat of parkedChats) {
     if (chat.key !== key) continue;
     parkedChats.delete(chat);
+    if (chat.conversationId) {
+      useChatUnreadStore.getState().markRead(chat.conversationId);
+    }
     return chat;
   }
   return null;

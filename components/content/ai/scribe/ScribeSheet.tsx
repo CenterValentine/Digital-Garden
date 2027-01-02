@@ -13,6 +13,9 @@
  * has sat idle longer than `SCRIBE_SESSION_IDLE_MS`, in which case a new one
  * is created and a transient "New session · N h idle" line appears above the
  * composer (persisting it onto the first message's metadata is a later PR).
+ * "Created" means asked for: the server returns the person's blank session
+ * when they have one (lib/features/conversations/blank-session.ts), so an idle
+ * session nobody wrote in is reopened, not stacked beside a second blank one.
  *
  * Quick and Standard are included, so the chat needs no connection. Deep asks
  * for the user's Vercel AI Gateway; the picker says so when there is none.
@@ -222,8 +225,10 @@ export function ScribeSheet() {
         if (!id) return false;
         setRailOpen(false);
         setActiveSession(id);
+        // The server hands back the caller's blank session instead of a second one, so "new" can
+        // be the very session that sat idle: nothing was left behind, so no boundary line.
         setSessionBoundary(
-          boundary && boundary.previousSessionId
+          boundary && boundary.previousSessionId && boundary.previousSessionId !== id
             ? { reason: "idle", idleHours: boundary.idleHours, previousSessionId: boundary.previousSessionId }
             : null,
         );

@@ -52,7 +52,7 @@ export function FlashcardQuickAddDialog() {
 
   return (
     <div className="fixed inset-0 z-[220] flex items-end justify-center bg-black/55 backdrop-blur-sm md:items-center">
-      <div className="flex h-[100dvh] w-full flex-col border-black/10 dark:border-white/10 bg-white dark:bg-[#111318] shadow-2xl md:h-[min(86vh,820px)] md:max-w-3xl md:rounded-lg md:border">
+      <div className="flex h-[100dvh] w-full flex-col border-black/10 dark:border-white/10 surface-overlay shadow-2xl md:h-[min(86vh,820px)] md:max-w-3xl md:rounded-lg md:border">
         <div className="flex shrink-0 items-center justify-between border-b border-black/10 dark:border-white/10 px-4 py-3">
           <div>
             <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Quick Add Flashcard</h2>

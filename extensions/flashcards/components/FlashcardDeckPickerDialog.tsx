@@ -187,7 +187,7 @@ export function FlashcardDeckPickerDialog({
 
   return createPortal(
     <div className="fixed inset-0 z-[220] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-      <div className="flex max-h-[80vh] w-full max-w-md flex-col overflow-hidden rounded-lg border border-black/10 dark:border-white/10 bg-white dark:bg-[#1a2530] text-gray-900 dark:text-white shadow-2xl">
+      <div className="flex max-h-[80vh] w-full max-w-md flex-col overflow-hidden rounded-lg border border-black/10 dark:border-white/10 surface-overlay text-gray-900 dark:text-white shadow-2xl">
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between border-b border-black/10 dark:border-white/10 px-4 py-3">
           <div>
@@ -213,7 +213,7 @@ export function FlashcardDeckPickerDialog({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search decks…"
-            className="w-full rounded-md border border-black/10 dark:border-white/10 bg-white dark:bg-[#0f1620] px-3 py-1.5 text-sm outline-none focus:border-gold-primary"
+            className="w-full rounded-md border border-black/10 dark:border-white/10 surface-sunken px-3 py-1.5 text-sm outline-none focus:border-gold-primary"
             autoFocus
           />
         </div>
@@ -288,7 +288,7 @@ export function FlashcardDeckPickerDialog({
                 }
               }}
               placeholder="Deck name (e.g. Spanish Verbs)"
-              className="flex-1 rounded-md border border-black/10 dark:border-white/10 bg-white dark:bg-[#0f1620] px-3 py-1.5 text-sm outline-none focus:border-gold-primary"
+              className="flex-1 rounded-md border border-black/10 dark:border-white/10 surface-sunken px-3 py-1.5 text-sm outline-none focus:border-gold-primary"
               disabled={creating}
             />
             <button

@@ -32,6 +32,7 @@ import type { RightSidebarTab } from "@/state/right-sidebar-state-store";
 import { useDocxFillStore } from "@/state/docx-fill-store";
 import { useOpenCommentCount } from "@/state/comments-store";
 import { COMMENT_ICON_PATH } from "@/lib/domain/comments/comment-icons";
+import { useHasUnreadChat } from "@/state/chat-unread-store";
 
 /** Inline SVG paths keyed by tabKey (project pattern: inline SVG in headers) */
 const TAB_SVG_PATHS: Record<string, string> = {
@@ -122,6 +123,9 @@ export function RightSidebarHeader({
   const selectedBlockId = useBlockStore((s) => s.selectedBlockId);
   // The Comments tab wears the note's unresolved count.
   const openComments = useOpenCommentCount(selectedContentId);
+  // The Chat tab wears a dot while a chat left mid-reply hasn't been looked at
+  // again, so a Folder Studio run the user moved away from isn't forgotten.
+  const unreadChat = useHasUnreadChat(selectedContentId);
   const activeView = useLeftPanelViewStore((state) => state.activeView);
   const extensionManifest = getExtensionManifestForView(activeView);
 
@@ -211,6 +215,8 @@ export function RightSidebarHeader({
 
           const tabDisabled = disabled || (disabledTabs?.includes(tabKey) ?? false);
           const badge = tabKey === "comments" && openComments > 0 ? openComments : null;
+          // Not on the rail that already shows it: the conversation's own tab marks it there.
+          const chatDot = tabKey === "chat" && unreadChat && activeTab !== "chat";
 
           return (
             <button
@@ -225,7 +231,7 @@ export function RightSidebarHeader({
                   ? "border-b-2 border-gold-primary text-ink-brand"
                   : "text-ink-muted hover:text-ink"
               }`}
-              title={claimed ? claimedPanel.label : tabKey === "view" ? tool.label : TAB_TITLES[tabKey] ?? tool.label}
+              title={claimed ? claimedPanel.label : tabKey === "view" ? tool.label : `${TAB_TITLES[tabKey] ?? tool.label}${chatDot ? " — unread reply" : ""}`}
               type="button"
             >
               <svg
@@ -241,6 +247,13 @@ export function RightSidebarHeader({
                   d={svgPath}
                 />
               </svg>
+              {chatDot && (
+                <span
+                  role="img"
+                  aria-label="Unread chat reply"
+                  className="absolute left-1/2 top-2.5 ml-2 h-2 w-2 rounded-full bg-gold-primary"
+                />
+              )}
               {badge !== null && (
                 <span
                   aria-label={`${badge} open comment${badge === 1 ? "" : "s"}`}

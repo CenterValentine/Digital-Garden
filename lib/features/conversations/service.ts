@@ -40,6 +40,7 @@ import type {
   UpdateConversationPatch,
 } from "./types";
 import { OWNER_CONVERSATION } from "./owner-scope";
+import { blankScribeWhere, isBareScribeCreate } from "./blank-session";
 
 /** Thrown when a conversation lookup matches a row not owned by the requester. */
 export class ConversationNotFoundError extends Error {
@@ -250,6 +251,19 @@ export async function createConversation(
     throw new ConversationInputError(
       "A scribe conversation cannot take originContentNodeId or fromContentNodeId — Scribe sessions never materialize a chat ContentNode",
     );
+  }
+
+  // One blank Scribe session at most: a bare request for a session gets the
+  // blank one the caller already has, newest first, instead of a second
+  // "Untitled session" (blank-session.ts says why this is the seam).
+  if (isBareScribeCreate(input)) {
+    const blank = await prisma.conversation.findFirst({
+      // The spread is repeated on purpose: `pnpm demos:gateway:check` reads each call site.
+      where: { ...OWNER_CONVERSATION, ...blankScribeWhere(userId) },
+      orderBy: { createdAt: "desc" },
+      select: { id: true },
+    });
+    if (blank) return getConversation(userId, blank.id);
   }
 
   // ─── Promotion path ───

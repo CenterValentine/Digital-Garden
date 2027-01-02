@@ -36,10 +36,11 @@ import { subscribeConversationEvents } from "@/state/conversation-cache-store";
 import {
   createChatSurfaceId,
   liveTurnElsewhere,
-  ownsLiveTurn,
+  ownLiveTurn,
   publishLiveTurn,
   settleConversation,
   subscribeToMirror,
+  viewCount,
 } from "@/lib/domain/ai/conversation-mirror";
 // Usage, segments AND cost all fold in one place — turn-diagnostics owns
 // the per-request accumulator (it imports the client-safe pricing module
@@ -51,6 +52,8 @@ import {
 
 /** How long a finished turn may go unsaved before other views stop waiting. */
 const MIRROR_SETTLE_BACKSTOP_MS = 8_000;
+/** How often a closed view passes on the reply it is still receiving. */
+const CLOSED_VIEW_PUBLISH_MS = 250;
 
 /**
  * Optional payload that flows through `persistRef.current(...)` to
@@ -309,6 +312,7 @@ export function useConversationBinding({
   // Live values for callbacks that outlive the render that made them.
   const isActiveRef = useRef(isActive);
   const stopRef = useRef(stop);
+  const closedRef = useRef(false);
   useEffect(() => {
     isActiveRef.current = isActive;
     stopRef.current = stop;
@@ -778,7 +782,8 @@ export function useConversationBinding({
     // Saved: the other views of this chat can load it. Not while the next
     // request of the same turn is already running (a tool result resumes the
     // model at once) — that request's own save settles it.
-    if (!isActiveRef.current) settleConversation(conversationId, surfaceId);
+    // A closed view has no later render to notice the end, so it settles here.
+    if (!isActiveRef.current || closedRef.current) settleConversation(conversationId, surfaceId);
 
     // Auto-title after the first complete turn. Idempotent server-side.
     if (
@@ -798,7 +803,7 @@ export function useConversationBinding({
             if (titleBody?.data?.title && titleBody?.data?.skipped === false) {
               setTitleOf({ id: conversationId, title: titleBody.data.title });
               onTitleChanged?.(conversationId);
-              if (!isActiveRef.current) settleConversation(conversationId, surfaceId);
+              if (!isActiveRef.current || closedRef.current) settleConversation(conversationId, surfaceId);
             }
           }
         } catch {
@@ -901,22 +906,49 @@ export function useConversationBinding({
   useEffect(() => {
     if (!conversationId || isActive) return;
     const timer = setTimeout(() => {
-      if (ownsLiveTurn(conversationId, surfaceId)) {
+      if (ownLiveTurn(conversationId, surfaceId)) {
         settleConversation(conversationId, surfaceId);
       }
     }, MIRROR_SETTLE_BACKSTOP_MS);
     return () => clearTimeout(timer);
   }, [conversationId, isActive, surfaceId]);
 
-  // Leaving (unmount, or switching to another chat) gives up the turn.
+  // Declared before the effect below: on unmount its cleanup runs first.
+  useEffect(() => {
+    closedRef.current = false;
+    return () => {
+      closedRef.current = true;
+    };
+  }, []);
+
+  // Leaving (unmount, or switching to another chat) gives up the turn, with
+  // one exception. A view closed mid-reply still receives the rest and saves
+  // it, so while another view shows this chat it keeps the turn and keeps
+  // passing the reply on. Giving up early made the others reload before the
+  // save, and the question and its answer vanished from them.
   useEffect(() => {
     if (!conversationId) return;
     return () => {
-      if (ownsLiveTurn(conversationId, surfaceId)) {
+      if (!ownLiveTurn(conversationId, surfaceId)) return;
+      // This view is still counted: it stops listening in a later cleanup.
+      if (!closedRef.current || !isActiveRef.current || viewCount(conversationId) <= 1) {
         settleConversation(conversationId, surfaceId);
+        return;
       }
+      const timer = setInterval(() => {
+        const turn = ownLiveTurn(conversationId, surfaceId);
+        if (!turn) {
+          clearInterval(timer);
+          return;
+        }
+        // No render delivers messages any more; the updater form reads them.
+        (setMessages as (updater: (prev: unknown[]) => unknown[]) => void)((current) => {
+          publishLiveTurn(conversationId, { ...turn, messages: current });
+          return current;
+        });
+      }, CLOSED_VIEW_PUBLISH_MS);
     };
-  }, [conversationId, surfaceId]);
+  }, [conversationId, surfaceId, setMessages]);
 
   // Viewer side: show the owner's turn, then reload what it saved.
   useEffect(() => {
