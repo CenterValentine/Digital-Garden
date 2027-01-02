@@ -514,7 +514,7 @@ check(/stored !== result\.revision/.test(hocuspocus), "the collaboration server 
 // Every text color on every ground the View's stylesheet puts it on, hovered or not.
 const WORN: Array<[text: keyof LookRoles, ground: keyof LookRoles]> = [
   ["ink", "paper"], ["quiet", "paper"], ["heading", "paper"], ["accent", "paper"],
-  ["bar-ink", "bar"], ["bar-quiet", "bar"], ["bar-heading", "bar"], ["bar-bad", "bar"],
+  ["bar-ink", "bar"], ["bar-quiet", "bar"], ["bar-heading", "bar"], ["bar-bad", "bar"], ["bar-accent", "bar"],
   ["well-ink", "well"], ["on-ink", "on"],
 ];
 const roleCount = Object.keys(editorLook(null).light).length;

@@ -325,6 +325,9 @@ const wearing: Run = async ({ browser, call, folderId, userId }) => {
   }
   check(true, `[wearing] it wears each of the ${PALETTES.length} palettes, light and dark`);
   check((await frame.locator("header svg.mark").boundingBox())?.width === 28, "[wearing] the favicon is in the header");
+  const [title, expand, open] = await Promise.all(["#title", "#expand", "#open"].map(async (id) => (await frame.locator(id).boundingBox()) ?? { y: 0, height: 999, width: 0 }));
+  const above = title.y >= Math.max(expand.y + expand.height, open.y + open.height) && title.width > 680;
+  check(above, "[wearing] the title has a line to itself, under the actions");
 
   // At exactly the height it asks for, nothing is cut off and no second scrollbar appears.
   const fits = async () => {

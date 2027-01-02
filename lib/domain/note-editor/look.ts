@@ -13,7 +13,7 @@ function roles({ surfaces, washes }: Palette, mode: "light" | "dark") {
   return {
     paper: base.bg, ink: base.ink, quiet: base.muted, heading: base.heading,
     accent: base.accent, brand: base.brand, line: base.hairline, edge: base.edge,
-    bar: chrome.bg, "bar-ink": chrome.ink, "bar-quiet": chrome.muted, "bar-heading": chrome.heading, "bar-bad": chrome.danger,
+    bar: chrome.bg, "bar-ink": chrome.ink, "bar-quiet": chrome.muted, "bar-heading": chrome.heading, "bar-bad": chrome.danger, "bar-accent": chrome.accent,
     well: sunken.bg, "well-ink": sunken.ink,
     on: selected.bg, "on-ink": selected.ink, wash: washes[mode][0],
   };
