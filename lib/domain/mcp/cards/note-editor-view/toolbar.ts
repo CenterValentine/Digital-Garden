@@ -1,4 +1,5 @@
 import type { Editor } from "@tiptap/core";
+import { toggleCallout } from "./callout";
 
 interface Tool {
   label: string;
@@ -33,8 +34,48 @@ function tools(openLink: () => void): Array<Tool | null> {
     mark("Numbered list", "orderedList", `${shift}7`, "M10 6h10M10 12h10M10 18h10M4 5l1.5-1v5M3.5 15a1.3 1.3 0 0 1 2.5.5C6 17 3.5 18 3.5 19H6", (e) => e.chain().focus().toggleOrderedList().run()),
     mark("Checklist", "taskList", `${shift}9, or type [ ] and a space`, "m8.5 11 3 3L20 5.5M20 12v5.5a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11A2.5 2.5 0 0 1 6.5 4H15", (e) => e.chain().focus().toggleTaskList().run()),
     { ...mark("Quote", "blockquote", `${shift}B, or type > and a space`, "M5 5v14M10 7h10M10 12h10M10 17h6", (e) => e.chain().focus().toggleBlockquote().run()), enabled: (e) => e.isActive("blockquote") || e.can().toggleBlockquote() },
+    { ...mark("Callout", "callout", "type > [!tip] and a space", "M4 5h16v11H11l-4 4v-4H4zM12 8v3.5M12 13.6h.01", toggleCallout), enabled: (e) => e.isActive("callout") || e.can().wrapIn("callout") },
+    { label: "Table", icon: "M4 5h16v14H4zM4 10h16M4 14.5h16M12 5v14", run: addTable, active: (e) => e.isActive("table"), enabled: (e) => !e.isActive("table") && !e.isActive("codeBlock") },
     { label: "Divider", icon: "M4 12h16", run: (e) => e.chain().focus().setHorizontalRule().run() },
   ];
+}
+
+function addTable(editor: Editor): void {
+  const { $from } = editor.state.selection;
+  const last = $from.index(0) === editor.state.doc.childCount - 1;
+  const chain = editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true });
+  // At the end of the note, leave a line to go on from.
+  if (last) {
+    chain.command(({ tr, state }) => {
+      if (tr.doc.lastChild?.type.name === "table") tr.insert(tr.doc.content.size, state.schema.nodes.paragraph.create());
+      return true;
+    });
+  }
+  chain.run();
+}
+
+const TABLE_ACTIONS: Array<[string, (editor: Editor) => void]> = [
+  ["Add row", (e) => e.chain().focus().addRowAfter().run()],
+  ["Add column", (e) => e.chain().focus().addColumnAfter().run()],
+  ["Delete row", (e) => e.chain().focus().deleteRow().run()],
+  ["Delete column", (e) => e.chain().focus().deleteColumn().run()],
+  ["Delete table", (e) => e.chain().focus().deleteTable().run()],
+];
+
+/** Under the text, so the cell just clicked doesn't move. Shown while the cursor is in a table. */
+export function buildTableBar(root: HTMLElement, editor: Editor): () => void {
+  for (const [label, run] of TABLE_ACTIONS) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "act";
+    button.textContent = label;
+    button.addEventListener("mousedown", (event) => event.preventDefault());
+    button.addEventListener("click", () => run(editor));
+    root.append(button);
+  }
+  return () => {
+    root.hidden = !editor.isActive("table");
+  };
 }
 
 const STYLES: Array<[string, string]> = [["p", "Text"], ["1", "Heading 1"], ["2", "Heading 2"], ["3", "Heading 3"], ["4", "Heading 4"], ["5", "Heading 5"], ["6", "Heading 6"], ["code", "Code block"]];

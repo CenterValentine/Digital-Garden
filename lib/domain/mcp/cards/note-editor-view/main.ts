@@ -7,21 +7,26 @@
  * ask the assistant to read it.
  */
 
-import { Editor, type JSONContent } from "@tiptap/core";
+import { Editor, Extension, type JSONContent } from "@tiptap/core";
 import Placeholder from "@tiptap/extension-placeholder";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { HeadingFold } from "@/lib/domain/editor/extensions/heading-fold";
 import { lookVariables } from "@/lib/domain/note-editor/look";
 import { applySplice } from "@/lib/domain/note-editor/merge";
 import { canonicalViewBlocks, chatEditorExtensions, isEditableHref, SEALED_BLOCK } from "@/lib/domain/note-editor/schema";
 import { EDITOR_LOAD_TOOL, EDITOR_META_KEY, EDITOR_SAVE_TOOL } from "../note-editor";
+import { CalloutControls } from "./callout";
 import { CheckboxShortcut } from "./checkbox-shortcut";
 import { Host, type HostContext, type ToolResult } from "./host";
+import { NoteLinks, takeLinks } from "./note-links";
 import { SaveDeclined, SaveEngine, type NotePage, type SaveReply, type SaveState } from "./save-engine";
 import { collectRefs, spellOut, spellOutSlice } from "./sealed";
-import { buildToolbar } from "./toolbar";
+import { buildTableBar, buildToolbar } from "./toolbar";
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const FROM_GARDEN = "fromGarden";
 const REFRESH_EVERY_MS = 15_000;
+const NO_ROOM_BELOW: ReadonlySet<string> = new Set([SEALED_BLOCK, "horizontalRule", "codeBlock", "table", "callout"]);
 
 let note: { id: string; ticket: string } | null = null;
 let openUrl: string | null = null;
@@ -30,6 +35,8 @@ let engine: SaveEngine | null = null;
 let canRename = false;
 let checkedAt = 0;
 let notice = "";
+/** True while the garden's version is being put on the page. */
+let arriving = false;
 const knownRefs = new Set<string>();
 
 // ── talking to the garden ─────────────────────────────────────────────────────
@@ -70,11 +77,13 @@ async function loadNote(known?: string): Promise<{ title: string; blocks: JSONCo
     for (const [name, value] of lookVariables(first.look)) document.documentElement.style.setProperty(name, value);
     const { revision } = first as unknown as NotePage;
     const blocks = [...(first.blocks as JSONContent[])];
+    takeLinks(first);
     let next = first.next as number | null;
     while (next !== null) {
       const more = await callGarden(EDITOR_LOAD_TOOL, { from: next });
       if (more.revision !== revision) break;
       blocks.push(...(more.blocks as JSONContent[]));
+      takeLinks(more);
       next = more.next as number | null;
     }
     if (next === null) {
@@ -195,7 +204,12 @@ function show(blocks: JSONContent[]): void {
   const ends = doc.content.findDiffEnd(next.content);
   if (start === null || !ends) return;
   const overlap = Math.max(0, start - Math.min(ends.a, ends.b));
-  editor.view.dispatch(tr.replace(start, ends.a + overlap, next.slice(start, ends.b + overlap)).setMeta("addToHistory", false).setMeta(FROM_GARDEN, true));
+  arriving = true;
+  try {
+    editor.view.dispatch(tr.replace(start, ends.a + overlap, next.slice(start, ends.b + overlap)).setMeta("addToHistory", false).setMeta(FROM_GARDEN, true));
+  } finally {
+    arriving = false;
+  }
   countWords();
 }
 
@@ -294,10 +308,41 @@ function wireLinkBar(): void {
   });
 }
 
+/**
+ * What arrives from the garden is shown as it is. The editor's own tidying (squaring up
+ * a table, opening a folded section something changed in) waits for the person's next edit.
+ */
+const AsTheGardenHasIt = Extension.create({
+  name: "asTheGardenHasIt",
+  addProseMirrorPlugins: () => [
+    new Plugin({
+      key: new PluginKey("asTheGardenHasIt"),
+      filterTransaction: (tr) => !arriving || tr.getMeta(FROM_GARDEN) === true,
+    }),
+  ],
+});
+
+/** Another note's page, beside this one's: the same garden, the same way of opening. */
+function openNote(id: string): void {
+  if (!openUrl) return;
+  const url = new URL(openUrl);
+  url.pathname = url.pathname.replace(/^\/open\/[^/]+/, `/open/${id}`);
+  void host.openLink(url.href);
+}
+
 function buildEditor(blocks: JSONContent[]): Editor {
   const made = new Editor({
     element: el("page"),
-    extensions: [...chatEditorExtensions(), CheckboxShortcut, Placeholder.configure({ placeholder: "Start writing…" })],
+    extensions: [
+      ...chatEditorExtensions(),
+      AsTheGardenHasIt,
+      CheckboxShortcut,
+      CalloutControls,
+      NoteLinks.configure({ open: openNote }),
+      // No heading ids: one called "Status" would take the place of this page's own.
+      HeadingFold.configure({ anchorIds: false }),
+      Placeholder.configure({ placeholder: "Start writing…" }),
+    ],
     content: { type: "doc", content: blocks },
     injectCSS: false,
     editorProps: {
@@ -317,14 +362,20 @@ function buildEditor(blocks: JSONContent[]): Editor {
       if (transaction.docChanged) countWords();
     },
   });
-  const refreshTools = buildToolbar(el("tools"), made, openLinkBar);
+  const bars = [buildToolbar(el("tools"), made, openLinkBar), buildTableBar(el("tablebar"), made)];
+  const refreshTools = () => bars.forEach((refresh) => refresh());
   refreshTools();
-  // A note that ends in a sealed block still needs somewhere to type.
+  // A note that ends in one of these still needs somewhere to type.
   el("page").addEventListener("mousedown", (event) => {
     const last = made.state.doc.lastChild;
-    const below = event.clientY > (made.view.dom.lastElementChild?.getBoundingClientRect().bottom ?? 0);
-    if (!below || !last) return;
-    if (last.type.name === SEALED_BLOCK || last.type.name === "horizontalRule" || last.type.name === "codeBlock") {
+    const shown = [...made.view.dom.children].filter((child) => child.getClientRects().length > 0);
+    const end = shown[shown.length - 1];
+    if (!last || !end || event.clientY <= end.getBoundingClientRect().bottom) return;
+    if (end !== made.view.dom.lastElementChild) {
+      // The end is folded away. Its heading is the last thing that can be seen.
+      event.preventDefault();
+      made.chain().setTextSelection(made.view.posAtDOM(end, end.childNodes.length)).focus().run();
+    } else if (NO_ROOM_BELOW.has(last.type.name)) {
       event.preventDefault();
       made.chain().insertContentAt(made.state.doc.content.size, { type: "paragraph" }).focus("end").run();
     } else if (event.target === el("page")) {
@@ -354,7 +405,11 @@ async function open(): Promise<void> {
   title.title = canRename ? "" : "To rename notes here, reconnect this app with Organize allowed.";
   editor = buildEditor(loaded.blocks);
   engine = new SaveEngine({
-    save: async (args) => (await callGarden(EDITOR_SAVE_TOOL, { ...args })) as unknown as SaveReply,
+    save: async (args) => {
+      const reply = (await callGarden(EDITOR_SAVE_TOOL, { ...args })) as unknown as SaveReply;
+      takeLinks(reply.now);
+      return reply;
+    },
     load: loadNote,
     read: () => ({ title: canRename ? title.value : "", blocks: readBlocks() }),
     show,

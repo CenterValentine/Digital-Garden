@@ -50,6 +50,11 @@ export interface SealedNote {
 }
 
 const PREVIEW_CHARS = 160;
+/**
+ * A block longer than this (as JSON) stays sealed. It travels whole, in one page and in
+ * every save that touches it, and Claude keeps results past ~150,000 characters from the View.
+ */
+export const MAX_BLOCK_CHARS = 90_000;
 
 /** Postgres stores JSON with its keys in its own order; the same value must hash the same. */
 function stable(value: unknown): string {
@@ -161,6 +166,8 @@ export function sealNote(document: JSONContent, key: string): SealedNote {
   const view = (node: JSONContent): JSONContent => {
     const type = node.type ?? "";
     if (!attrsAreNative(schema, "nodes", type, node.attrs)) return sealBlock(node);
+    // Its header is drawn from these, so anything else in them can't be.
+    if (type === "callout" && (typeof node.attrs?.type !== "string" || typeof (node.attrs.title ?? "") !== "string")) return sealBlock(node);
     if (!Array.isArray(node.content)) return node;
     const inline = type === "paragraph" || type === "heading" || type === "codeBlock";
     return { ...node, content: inline ? sealInline(node.content) : node.content.map(view) };
@@ -168,11 +175,12 @@ export function sealNote(document: JSONContent, key: string): SealedNote {
 
   const blocks = canonical.map((node) => {
     try {
-      return canonicalViewBlocks([view(node)])[0];
+      const [block] = canonicalViewBlocks([view(node)]);
+      if (JSON.stringify(block).length <= MAX_BLOCK_CHARS) return block;
     } catch {
-      // The pieces are native but don't fit together the way the View allows.
-      return canonicalViewBlocks([sealBlock(node)])[0];
+      /* The pieces are native but don't fit together the way the View allows. */
     }
+    return canonicalViewBlocks([sealBlock(node)])[0];
   });
 
   return { blocks, stored, originals, revision: hash("rev", canonical) };
@@ -186,7 +194,7 @@ export interface EditorSavePlan {
   target?: JSONContent;
   /** References the change uses that this note doesn't have now. */
   unknownRefs?: string[];
-  /** A sealed item left the note, or more than half of its text did. */
+  /** A sealed item or a table left the note, or more than half of its text did. */
   worthSnapshot?: boolean;
   /** A sealed item was added or removed, so derived links may have changed. */
   sealedChanged?: boolean;
@@ -239,6 +247,7 @@ function withFreshIds(node: JSONContent, taken: Set<string>): JSONContent {
   };
 }
 
+const tablesIn = (value: unknown): number => (JSON.stringify(value).match(/"type":"table"/g) ?? []).length;
 const refsIn = (value: unknown): string[] => (JSON.stringify(value).match(/"ref":"[bim]_[\w-]+"/g) ?? []).sort();
 
 /**
@@ -295,7 +304,8 @@ export function planEditorSave(
   if (sealNote(target, key).revision === sealed.revision) return { status: "unchanged" };
 
   const before = refsIn(sealed.blocks);
-  const after = refsIn(applySplice(sealed.blocks, { start, remove, insert }));
+  const next = applySplice(sealed.blocks, { start, remove, insert });
+  const after = refsIn(next);
   const left = new Set(after);
   const charsBefore = extractSearchTextFromTipTap(current).length;
   const charsAfter = extractSearchTextFromTipTap(target).length;
@@ -303,7 +313,7 @@ export function planEditorSave(
     status: "saved",
     target,
     sealedChanged: before.join() !== after.join(),
-    worthSnapshot: before.some((ref) => !left.has(ref)) || (charsBefore >= 200 && charsAfter < charsBefore / 2),
+    worthSnapshot: before.some((ref) => !left.has(ref)) || tablesIn(next) < tablesIn(sealed.blocks) || (charsBefore >= 200 && charsAfter < charsBefore / 2),
   };
 }
 

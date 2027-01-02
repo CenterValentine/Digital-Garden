@@ -20,7 +20,7 @@ import { getSchema, type JSONContent } from "@tiptap/core";
 import type { NodeType } from "@tiptap/pm/model";
 import { getCollaborationServerExtensions } from "@/lib/domain/collaboration/extensions";
 import { canonicalViewBlocks, chatEditorSchema, isEditableHref, NATIVE_MARKS, NATIVE_NODES, SEALED_BLOCK, SEALED_INLINE, SEALED_MARK } from "@/lib/domain/note-editor/schema";
-import { planEditorSave, sealNote, settleEditorSave } from "@/lib/domain/note-editor/seal";
+import { MAX_BLOCK_CHARS, planEditorSave, sealNote, settleEditorSave } from "@/lib/domain/note-editor/seal";
 import { applySplice, mergeBlocks, resolveMerge, spliceBetween } from "@/lib/domain/note-editor/merge";
 import { SaveDeclined, SaveEngine, TIMING, type SaveArgs, type SaveReply, type SaveState } from "@/lib/domain/mcp/cards/note-editor-view/save-engine";
 import { NOTE_EDITOR_HTML } from "@/lib/domain/mcp/cards/note-editor.generated";
@@ -141,7 +141,8 @@ check(same(futureSave.target?.content?.[0], future.content[0]), "an untouched bl
 const secret = canon(doc(
   p("open ", t("HUSH-inline", { type: "privateText" }), t("HUSH-bold", { type: "bold" }, { type: "privateText" }), " text"),
   { type: "privateBlock", content: [p("HUSH-block")] },
-  { type: "callout", attrs: {}, content: [p("shown"), { type: "privateBlock", content: [p("HUSH-nested")] }] },
+  { type: "callout", attrs: {}, content: [p("aside"), { type: "privateBlock", content: [p("HUSH-nested")] }] },
+  { ...(sample(garden.nodes.cardPanel) as JSONContent), content: [p("shown"), { type: "privateBlock", content: [p("HUSH-in-card")] }] },
   p(t("HUSH-all", { type: "privateText" })),
 ));
 const secretSealed = sealNote(secret, KEY);
@@ -149,7 +150,7 @@ check(!JSON.stringify(secretSealed.blocks).includes("HUSH"), "no private words a
 check(JSON.stringify(secretSealed.blocks).includes("shown"), "a sealed block still previews its open words");
 check((secretSealed.blocks[0].content ?? []).filter((n) => n.type === SEALED_INLINE).length === 1, "one private passage is one item, whatever its formatting");
 const secretSave = planEditorSave(secret, change(secret, [...secretSealed.blocks, p("more")]), KEY);
-check((JSON.stringify(secretSave.target).match(/HUSH/g) ?? []).length === 5, "and all of them are still in the note after a save");
+check((JSON.stringify(secretSave.target).match(/HUSH/g) ?? []).length === 6, "and all of them are still in the note after a save");
 check(sealNote(secret, "other").blocks[1].attrs?.ref !== secretSealed.blocks[1].attrs?.ref, "references are keyed, so they can't be guessed from the words");
 
 // ── 4. A save never overwrites what it didn't see ────────────────────────────
@@ -160,7 +161,7 @@ check(planEditorSave(canon(doc(p("one!"), p("two"), p("three"))), good, KEY).sta
 check(planEditorSave(note, change(note, sealNote(note, KEY).blocks), KEY).status === "unchanged", "no change writes nothing");
 check(planEditorSave(note, { ...good, start: 9 }, KEY).status === "invalid" && planEditorSave(note, { ...good, remove: -1 }, KEY).status === "invalid", "a change outside the note is refused");
 for (const [label, block] of [
-  ["a block type the View doesn't have", { type: "callout", content: [p("x")] }],
+  ["a block type the View doesn't have", { type: "privateBlock", content: [p("x")] }],
   ["raw HTML", { type: "htmlBlock", attrs: { html: "<script>" } }],
   ["a list item with no list", { type: "listItem", content: [p("x")] }],
   ["a script link", p(t("x", { type: "link", attrs: { href: "javascript:alert(1)" } }))],
@@ -176,12 +177,16 @@ check(unknown.status === "unknown-ref" && unknown.unknownRefs?.length === 2 && !
 check(planEditorSave(note, { base: good.base, start: 0, remove: 0, insert: [{ ...ghost, attrs: { ...ghost.attrs, ref: "constructor" } }] }, KEY).status === "unknown-ref", "a reference named like an object property finds nothing");
 check(["javascript:x", "data:x", "vbscript:x", "//evil.test", "file:///etc", " javascript:x"].every((h) => !isEditableHref(h)) && ["https://a.b", "mailto:a@b.c", "/content?x", "#h"].every(isEditableHref), "only ordinary link addresses can be typed");
 
-const table = sample(garden.nodes.table) as JSONContent;
+const cell = (type: "tableCell" | "tableHeader", attrs: Record<string, unknown>, ...content: JSONContent[]): JSONContent => ({ type, attrs: { colspan: 1, rowspan: 1, colwidth: null, ...attrs }, content });
+const grid = (...rows: string[][]): JSONContent => ({ type: "table", content: rows.map((row) => ({ type: "tableRow", content: row.map((word) => cell("tableCell", {}, p(word))) })) });
+const table = grid(["a1", "b1"], ["a2", "b2"]);
 const drawing = { ...(sample(garden.nodes.excalidrawBlock) as JSONContent) };
 const rich = canon(doc(p("intro"), table, drawing, p("end")));
 const richBlocks = sealNote(rich, KEY).blocks;
-const removal = planEditorSave(rich, change(rich, [richBlocks[0], richBlocks[2], richBlocks[3]]), KEY);
+const removal = planEditorSave(rich, change(rich, [richBlocks[0], richBlocks[1], richBlocks[3]]), KEY);
 check(removal.worthSnapshot === true && removal.sealedChanged === true, "deleting a sealed block asks for a recovery copy");
+const tableGone = planEditorSave(rich, change(rich, [richBlocks[0], richBlocks[2], richBlocks[3]]), KEY);
+check(tableGone.worthSnapshot === true && tableGone.sealedChanged === false, "so does deleting a table");
 check(planEditorSave(rich, change(rich, [p("intro!"), ...richBlocks.slice(1)]), KEY).worthSnapshot === false, "ordinary typing doesn't");
 const afterRemoval = removal.target as JSONContent;
 const undo = change(afterRemoval, richBlocks);
@@ -204,6 +209,37 @@ check(blanking.status === "cannot-empty" && text(readNoteDocument(ydoc).content 
 const liveSave = applyEditorChange(ydoc, { key: KEY, change: change(readNoteDocument(ydoc), [p("live, edited")]) });
 check(liveSave.status === "saved" && text(readNoteDocument(ydoc).content ?? []) === "live, edited" && liveSave.revision === sealNote(readNoteDocument(ydoc), KEY).revision, "a live note takes an ordinary save");
 
+// Tables and callouts are edited in place, and keep what the View can't show.
+const styled = canon(doc(
+  { type: "table", content: [
+    { type: "tableRow", content: [cell("tableHeader", { colwidth: [120, 80], colspan: 2 }, p("Head"))] },
+    { type: "tableRow", content: [cell("tableCell", { colwidth: [120] }, p("see ", sample(garden.nodes.wikiLink) ?? "", " ", t("noted", { type: "comment", attrs: { threadId: "t2" } }))), cell("tableCell", { colwidth: [80] }, p("x"), drawing)] },
+  ] },
+  { type: "callout", attrs: { type: "warning", title: "Mind this" }, content: [p("body"), { ...drawing, attrs: { ...drawing.attrs, blockId: "second" } }, { type: "privateBlock", content: [p("HUSH")] }] },
+));
+const styledBlocks = sealNote(styled, KEY).blocks;
+check(styledBlocks.map((b) => b.type).join() === "table,callout" && !JSON.stringify(styledBlocks).includes("HUSH"), "a table and a callout open as themselves, private words still left at home");
+const reword = (value: unknown, from: string, to: string) => JSON.parse(JSON.stringify(value).replace(`"${from}"`, `"${to}"`));
+const edits: Array<[string, string]> = [["Head", "Heading"], ["x", "why"], ["body", "the body"], ["Mind this", "Mind that"], ["warning", "tip"]];
+for (const [from, to] of edits) {
+  const saved = planEditorSave(styled, change(styled, reword(styledBlocks, from, to)), KEY);
+  check(saved.status === "saved" && same(saved.target, reword(styled, from, to)), `changing "${from}" in a table or callout changes that and nothing else (${saved.status} ${saved.reason ?? ""})`);
+}
+const liveStyled = new Y.Doc();
+applyNoteEdit(liveStyled, { mode: "replace", content: styled, destructiveApproved: true });
+const liveBase = readNoteDocument(liveStyled);
+check(sealNote(liveBase, KEY).revision === sealNote(styled, KEY).revision, "a live copy of them has the same revision as the stored one");
+const liveEdit = applyEditorChange(liveStyled, { key: KEY, change: change(liveBase, reword(sealNote(liveBase, KEY).blocks, "x", "why")) });
+check(liveEdit.status === "saved" && !liveEdit.corrected && same(canon(readNoteDocument(liveStyled)), reword(styled, "x", "why")), "and takes an edit to a cell, widths and all");
+const odd = sealNote({ type: "doc", content: [{ type: "callout", attrs: { type: null, title: null }, content: [p("x")] }, { type: "callout", attrs: { type: "tip", title: 7 }, content: [p("x")] }] }, KEY);
+check(odd.blocks.every((block) => block.type === SEALED_BLOCK), "a callout whose type or title isn't text is sealed, not drawn");
+const success = canon(doc({ type: "callout", attrs: { type: "success", title: null }, content: [p("x")] }));
+check(same(planEditorSave(success, change(success, reword(sealNote(success, KEY).blocks, "x", "y")), KEY).target, reword(success, "x", "y")), "a callout type the View has no name for is kept");
+const vast = canon(doc(grid(...Array.from({ length: 400 }, (_, i) => [`r${i}`, "words", "words"])), p("end")));
+const vastSealed = sealNote(vast, KEY);
+check(vastSealed.blocks[0].type === SEALED_BLOCK && vastSealed.blocks.every((block) => JSON.stringify(block).length <= MAX_BLOCK_CHARS), "a table too big to travel in one piece stays sealed");
+check(same(planEditorSave(vast, change(vast, [vastSealed.blocks[0], p("end!")]), KEY).target?.content?.[0], vast.content?.[0]), "and whole");
+
 // ── 5. Two sets of changes combine ───────────────────────────────────────────
 const [a, b, c] = [p("a"), p("b"), p("c")];
 const clean = mergeBlocks([a, b, c], [p("a1"), b, c], [a, b, c, p("d")]);
@@ -218,6 +254,17 @@ const lists = mergeBlocks([list("1", "2", "3")], [list("1x", "2", "3")], [list("
 check(lists.conflicts === 0 && text(resolveMerge(lists, "both")) === "1x|2|3|4", "different items of one list are not a conflict");
 check(mergeBlocks([list("1")], [list("1a")], [list("1b")]).conflicts === 1, "the same item is");
 check(mergeBlocks([list("1", "2")], [list("1a", "2")], [list("1b", "2")]).conflicts === 1, "even when the list has other items, and none of them hides it");
+const box = (title: string | null, ...words: string[]): JSONContent => ({ type: "callout", attrs: { type: "note", title }, content: words.map((word) => p(word)) });
+const boxes = mergeBlocks([box(null, "1", "2")], [box(null, "1x", "2")], [box(null, "1", "2", "3")]);
+check(boxes.conflicts === 0 && text(resolveMerge(boxes, "both")) === "1x|2|3", "nor are different paragraphs of one callout");
+check(mergeBlocks([box(null, "1")], [box("Mine", "1")], [box(null, "1b")]).conflicts === 1, "a new title and new words in one callout are, since neither side saw the other");
+check(mergeBlocks([box(null, "1", "2")], [box(null, "1", "2", "new")], [box(null, "1", "2", "new, edited")], true).conflicts === 1, "inside a callout too, one new paragraph seen twice is asked about");
+const o3 = grid(["a", "b"], ["c", "d"], ["e", "f"]);
+const cells = mergeBlocks([o3], [grid(["a", "b"], ["c1", "d"], ["e", "f"])], [grid(["a", "b"], ["c", "d1"], ["e", "f1"])]);
+check(cells.conflicts === 0 && text(resolveMerge(cells, "both")) === "a|b|c1|d1|e|f1", "different cells of one table are not a conflict, even in one row");
+check(mergeBlocks([o3], [grid(["a", "b"], ["c1", "d"], ["e", "f"])], [grid(["a", "b"], ["c2", "d"], ["e", "f"])]).conflicts === 1, "the same cell is");
+check(mergeBlocks([o3], [grid(["a", "b", ""], ["c", "d", ""], ["e", "f", ""])], [grid(["a", "b"], ["c", "d"], ["e", "f"], ["g", "h"])]).conflicts === 1, "a new column here and a new row there are asked about, never made ragged");
+check(mergeBlocks([o3], [grid(["c", "d"], ["e", "f"], ["g", "h"])], [grid(["a", "b"], ["c1", "d"], ["e", "f"])]).conflicts === 1, "so are rows that moved while someone edited one of them");
 const near = mergeBlocks([a, b], [p("a1"), b], [a, p("b1")]);
 check(near.conflicts === 0 && text(resolveMerge(near, "both")) === "a1|b1", "changes to neighbouring paragraphs both land");
 const under = mergeBlocks([a], [p("a typing")], [a, p("added below")]);
@@ -250,6 +297,20 @@ for (let i = 0; i < 3000 && !laws; i += 1) {
   const merged = (m: JSONContent[], n: JSONContent[]) => resolveMerge(mergeBlocks(o, m, n), "both");
   if (!same(merged(x, o), x) || !same(merged(o, y), y) || !same(merged(x, x), x)) laws = [o, x, y].map(text).join(" / ");
 }
+// Two people in one table, each typing in cells: every word lands in its own cell, or it asks.
+let misplaced = "";
+let combined = 0;
+for (let i = 0; i < 3000 && !misplaced; i += 1) {
+  const start = Array.from({ length: 3 }, (_, r) => Array.from({ length: 3 }, (_, c) => (rand(2) ? `${r}${c}` : "-")));
+  const type = (who: string) => start.map((row, r) => row.map((word, c) => (rand(5) === 0 ? `${who}${r}${c}` : word)));
+  const [x, y] = [type("m"), type("t")];
+  const both = mergeBlocks([grid(...start)], [grid(...x)], [grid(...y)]);
+  if (both.conflicts > 0) continue;
+  combined += 1;
+  const want = start.map((row, r) => row.map((word, c) => (x[r][c] !== word ? x[r][c] : y[r][c])));
+  if (!same(resolveMerge(both, "both"), [grid(...want)])) misplaced = `${start.join("/")} + ${x.join("/")} + ${y.join("/")}`;
+}
+check(!misplaced && combined > 1000, `words typed by two people in one table each land in their own cell (${combined} of 3000 combined) ${misplaced}`);
 check(!laws, `merging with an unchanged side, or the same side twice, gives that side (3000 random notes) ${laws}`);
 check(roundTrips, "a splice always rebuilds the new version (400 random pairs)");
 
@@ -493,7 +554,8 @@ for (const banned of ["XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon"
 check(!/\bfetch\(/.test(script) && !/\beval\(/.test(script), "the View never fetches or evaluates");
 check(!/<(script|link|img|iframe)[^>]+(src|href)=/i.test(NOTE_EDITOR_HTML.slice(0, NOTE_EDITOR_HTML.indexOf("<script>"))) && !/url\(|@import/.test(NOTE_EDITOR_HTML.slice(0, NOTE_EDITOR_HTML.indexOf("<script>"))), "the View loads nothing from outside");
 check((NOTE_EDITOR_HTML.match(/<\/script/gi) ?? []).length === 1, "nothing in the bundle ends its script early");
-check(NOTE_EDITOR_HTML.length < 480_000, `the View stays under 480,000 characters (${NOTE_EDITOR_HTML.length})`);
+// 480,000 → 540,000 (2027-01-01): tables brought TipTap's table editing with them (about 55,000).
+check(NOTE_EDITOR_HTML.length < 540_000, `the View stays under 540,000 characters (${NOTE_EDITOR_HTML.length})`);
 check(Object.values(NOTE_EDITOR_RESOURCE_META.ui.csp).every((l) => l.length === 0) && /\.v\d+\.html$/.test(NOTE_EDITOR_URI), "its CSP is declared empty and its address is versioned");
 const strip = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 const source = (file: string) => strip(readFileSync(file, "utf8"));

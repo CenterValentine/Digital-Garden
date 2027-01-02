@@ -19,6 +19,11 @@ import StarterKit from "@tiptap/starter-kit";
 import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
 import Link from "@tiptap/extension-link";
+import { Table } from "@tiptap/extension-table";
+import TableCell from "@tiptap/extension-table-cell";
+import TableHeader from "@tiptap/extension-table-header";
+import TableRow from "@tiptap/extension-table-row";
+import { Callout } from "@/lib/domain/editor/extensions/callout";
 import { DGHeading } from "@/lib/domain/editor/extensions/heading";
 import { HeadingHardbreakSplit } from "@/lib/domain/editor/extensions/heading-hardbreak-split";
 import { BlockquoteLineOnly } from "@/lib/domain/editor/extensions/blockquote-line-only";
@@ -41,6 +46,11 @@ export const NATIVE_NODES: Readonly<Record<string, readonly string[]>> = {
   blockquote: [],
   codeBlock: ["language"],
   horizontalRule: [],
+  callout: ["type", "title"],
+  table: [],
+  tableRow: [],
+  tableHeader: ["colspan", "rowspan", "colwidth"],
+  tableCell: ["colspan", "rowspan", "colwidth"],
 };
 
 export const NATIVE_MARKS: Readonly<Record<string, readonly string[]>> = {
@@ -151,6 +161,13 @@ export function chatEditorExtensions(): Extensions {
     }),
     HeadingHardbreakSplit,
     BlockquoteLineOnly,
+    // Its own shorthand needs `>[!tip]` typed without the space; the View has one that doesn't.
+    Callout.extend({ addInputRules: () => [] }),
+    // The wrapper lets a wide table scroll by itself.
+    Table.configure({ renderWrapper: true }),
+    TableRow,
+    TableHeader,
+    TableCell,
     SealedBlock,
     SealedInline,
     SealedMark,

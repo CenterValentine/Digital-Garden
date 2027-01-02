@@ -89,7 +89,7 @@ async function main() {
       type: "doc",
       content: [
         p("intro"),
-        { type: "callout", content: [p("keep me")] },
+        { type: "cardPanel", content: [p("keep me")] },
         { type: "paragraph", content: [{ type: "text", text: "tagged " }, { type: "tag", attrs: { tagId: null, tagName: "ideas", slug: "ideas", color: null } }] },
         p("PRIVATE-WORDS", [{ type: "privateText" }]),
         { type: "excalidrawBlock", attrs: { blockId: "draw-1" } },
@@ -114,6 +114,29 @@ async function main() {
     check(undone.status === "saved" && equal((await jsonOf(id)).content?.[1], rich.content?.[1]), "undoing that brings the block back exactly");
     const bad = await call("garden_save_editor", { id, ticket, base: richEditor.revision, start: 0, remove: 0, insert: "{not json" });
     check(facts(bad).status === "invalid", "a malformed change is refused");
+
+    console.log("\nNote links");
+    const target = await prisma.contentNode.create({ data: { ownerId: userId, title: "On Practice", slug: `practice-${Date.now()}`, contentType: "note" } });
+    const binned = await prisma.contentNode.create({ data: { ownerId: userId, title: "Binned", slug: `binned-${Date.now()}`, contentType: "note", deletedAt: new Date() } });
+    const link = (attrs: Record<string, unknown>) => ({ type: "wikiLink", attrs });
+    const linked = String((await call("garden_open_editor", { title: "Links", parentId: folderId })).structuredContent?.id);
+    const linkLine = (...nodes: object[]) => ({ type: "paragraph", content: nodes });
+    await prisma.notePayload.update({ where: { contentId: linked }, data: { tiptapJson: { type: "doc", content: [
+      linkLine(link({ targetId: target.id, targetTitle: "An old name" })),
+      { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", content: [linkLine(link({ targetId: null, targetTitle: "on practice" }))] }] }] },
+      linkLine(link({ targetId: binned.id, targetTitle: "Binned" })),
+      linkLine(link({ targetId: "reader:scripture/kjv", targetTitle: "On Practice" })),
+      linkLine(link({ targetId: null, targetTitle: "No such note" })),
+      linkLine(link({ targetId: null, targetTitle: "On Practice", headingSlug: "on-practice" })),
+    ] } as unknown as Prisma.InputJsonValue } });
+    const { editorTicket: ticketFor } = await import("@/lib/domain/note-editor/server");
+    const linksSeen = async (as: Call) => {
+      const page = facts(await as("garden_load_editor", { id: linked, ticket: ticketFor(userId, linked) }));
+      const inner = (b: JSONContent): JSONContent => (b.type === "sealedInline" ? b : inner((b.content as JSONContent[])[0]));
+      return (page.blocks as JSONContent[]).map((b) => page.links[inner(b).attrs?.ref] ?? null);
+    };
+    check(equal(await linksSeen(call), [target.id, target.id, null, null, null, null]), "a link leads to its note by id, whatever it is called now, or by exact title, in a table too; one that leads nowhere doesn't pretend");
+    check(equal(await linksSeen(await connectAs(userId, EDITOR_CAPS, [folderId])), [target.id, null, null, null, null, null]), "a connection limited to a folder isn't told what titles exist outside it");
 
     console.log("\nTitles");
     const named = facts(await call("garden_save_editor", { id, ticket, title: "On Learning", baseTitle: "Learning Philosophy" }));

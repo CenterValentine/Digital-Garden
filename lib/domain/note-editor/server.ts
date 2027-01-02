@@ -26,12 +26,14 @@ import { syncImageReferences } from "@/lib/domain/content/image-refs";
 import { listNoteHistory, recordNoteHistory } from "@/lib/domain/content/note-history";
 import type { NoteHistoryEnvelope } from "@/lib/domain/content/note-history-envelope";
 import { syncPersonMentions } from "@/lib/domain/content/person-mention-sync";
+import { normalizeContentId } from "@/lib/domain/content/open-link";
 import { extractSearchTextFromTipTap } from "@/lib/domain/content/search-text";
 import { syncContentTags } from "@/lib/domain/content/tag-sync";
 import { syncWindowReferences } from "@/lib/domain/content/window-refs";
 import { internalApplyUrl } from "@/lib/domain/content/write-note-content";
 import type { EditorApplyRequest, EditorApplyResult } from "./apply";
 import type { BlockSplice } from "./merge";
+import { SEALED_INLINE } from "./schema";
 import { planEditorSave, sealNote, settleEditorSave, type Originals } from "./seal";
 
 /** Claude moves tool results past ~150,000 characters into a file the View never gets. */
@@ -93,6 +95,14 @@ export interface EditorPage {
   blocks: JSONContent[];
   /** Where the next page starts, or null when this is the last. */
   next: number | null;
+  /** For the note links on this page: reference → the item it opens. */
+  links?: Record<string, string>;
+}
+
+/** Whose garden, and how much of it the connection may reach. */
+export interface EditorReach {
+  userId: string;
+  rootIds: readonly string[];
 }
 
 function page(blocks: JSONContent[], revision: string, from: number): EditorPage {
@@ -107,10 +117,47 @@ function page(blocks: JSONContent[], revision: string, from: number): EditorPage
 }
 
 /** The stored note as the View sees it. Reads only the database: opening wakes nothing. */
-export async function loadEditorNote(noteId: string, from = 0): Promise<EditorPage> {
+export async function loadEditorNote(reach: EditorReach, noteId: string, from = 0): Promise<EditorPage> {
   const row = await prisma.notePayload.findUnique({ where: { contentId: noteId }, select: { tiptapJson: true } });
   const sealed = sealNote((row?.tiptapJson as JSONContent | undefined) ?? { type: "doc" }, noteKey(noteId));
-  return page(sealed.blocks, sealed.revision, from);
+  return withLinks(reach, page(sealed.blocks, sealed.revision, from), sealed.originals);
+}
+
+/**
+ * Where each note link leads, by the app's own rule (`wiki-link-resolve.ts`): its id
+ * while that item is there, then an exact title. A connection limited to some folders
+ * gets only ids the note itself holds: a title lookup would tell it about the rest.
+ */
+async function withLinks(reach: EditorReach, page: EditorPage, originals: Originals): Promise<EditorPage> {
+  const wanted = new Map<string, { id: string | null; title: string }>();
+  const walk = (nodes: readonly JSONContent[]) => {
+    for (const node of nodes) {
+      const ref = node.type === SEALED_INLINE && node.attrs?.kind === "wikiLink" ? String(node.attrs.ref) : null;
+      const attrs = ref ? originals[ref]?.nodes?.[0]?.attrs : undefined;
+      // Another kind of place (a scripture passage, a heading in this note) has no page to open.
+      if (ref && attrs && !(attrs.targetId && !normalizeContentId(attrs.targetId)) && !attrs.headingSlug) {
+        wanted.set(ref, { id: normalizeContentId(attrs.targetId), title: String(attrs.targetTitle ?? "").trim() });
+      }
+      if (node.content) walk(node.content);
+    }
+  };
+  walk(page.blocks);
+  if (wanted.size === 0) return page;
+
+  const ids = [...wanted.values()].flatMap(({ id }) => id ?? []);
+  const titles = reach.rootIds.length > 0 ? [] : [...wanted.values()].flatMap(({ title }) => title || []);
+  const items = await prisma.contentNode.findMany({
+    where: { ownerId: reach.userId, deletedAt: null, OR: [{ id: { in: ids } }, { title: { in: titles, mode: "insensitive" } }] },
+    orderBy: { updatedAt: "desc" },
+    select: { id: true, title: true },
+  });
+  const links: Record<string, string> = {};
+  for (const [ref, { id, title }] of wanted) {
+    const named = titles.length > 0 && title ? items.find((item) => item.title.toLowerCase() === title.toLowerCase()) : undefined;
+    const found = items.find((item) => item.id === id) ?? named;
+    if (found) links[ref] = found.id;
+  }
+  return { ...page, links };
 }
 
 export type EditorChange = BlockSplice & { base: string };
@@ -125,8 +172,9 @@ export interface EditorSaveResult {
   reason?: string;
 }
 
-export async function saveEditorNote(input: { userId: string; noteId: string; change: EditorChange }): Promise<EditorSaveResult> {
-  const { userId, noteId, change } = input;
+export async function saveEditorNote(input: { reach: EditorReach; noteId: string; change: EditorChange }): Promise<EditorSaveResult> {
+  const { reach, noteId, change } = input;
+  const { userId } = reach;
   const key = noteKey(noteId);
   let result = await saveWhereItLives(userId, noteId, { key, change });
   if (result.status === "unknown-ref" && result.unknownRefs?.length) {
@@ -153,7 +201,7 @@ export async function saveEditorNote(input: { userId: string; noteId: string; ch
     ...(result.corrected ? { corrected: result.corrected } : {}),
     ...(result.unknownRefs ? { unknownRefs: result.unknownRefs } : {}),
     ...(result.reason ? { reason: result.reason } : {}),
-    ...(whole && whole.next === null ? { now: whole } : {}),
+    ...(now && whole && whole.next === null ? { now: await withLinks(reach, whole, now.originals) } : {}),
   };
 }
 

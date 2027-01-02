@@ -1,6 +1,6 @@
 /**
  * What changed between two versions of a note, and how two sets of changes combine.
- * Block granularity, items inside one list included. Pure; runs in the View and the gate.
+ * Block granularity, looking inside one list, callout or table. Pure; runs in the View and the gate.
  *
  * Library: the diff from `node-diff3`, already used for Finder saves (lib/domain/sync/note-merge.ts).
  */
@@ -44,16 +44,35 @@ export interface MergeResult {
   conflicts: number;
 }
 
-const LISTS = new Set(["bulletList", "orderedList", "taskList"]);
+/** Blocks made of blocks: their parts are merged as a note's are. */
+const CONTAINERS = new Set(["bulletList", "orderedList", "taskList", "callout", "tableCell", "tableHeader"]);
+/** Their parts belong to a place, so they are merged place by place or not at all. */
+const GRIDS = new Set(["table", "tableRow"]);
 
-/** Two people editing different items of one list is not a collision. */
-function mergeOneList(base: JSONContent[], mine: JSONContent[], theirs: JSONContent[]): JSONContent | null {
-  if (base.length !== 1 || mine.length !== 1 || theirs.length !== 1) return null;
-  const [o, a, b] = [base[0], mine[0], theirs[0]];
-  if (!o.type || !LISTS.has(o.type) || a.type !== o.type || b.type !== o.type) return null;
+/** Rows or cells were moved, not only edited: the same place no longer means the same thing. */
+const shifted = (was: string[], now: string[]): boolean => now.some((part, i) => part !== was[i] && was.includes(part));
+
+/** Two people editing different parts of one block is not a collision. */
+function mergeInside(o: JSONContent, a: JSONContent, b: JSONContent, askAboutTwins: boolean): JSONContent | null {
+  if (!o.type || a.type !== o.type || b.type !== o.type) return null;
   const attrs = JSON.stringify(o.attrs);
   if (JSON.stringify(a.attrs) !== attrs || JSON.stringify(b.attrs) !== attrs) return null;
-  const inner = mergeBlocks(o.content ?? [], a.content ?? [], b.content ?? []);
+  const [was, mine, theirs] = [o.content ?? [], a.content ?? [], b.content ?? []];
+  if (GRIDS.has(o.type)) {
+    if (mine.length !== was.length || theirs.length !== was.length) return null;
+    const [xs, ys, zs] = [was.map(key), mine.map(key), theirs.map(key)];
+    if (shifted(xs, ys) || shifted(xs, zs)) return null;
+    const content: JSONContent[] = [];
+    for (let i = 0; i < was.length; i += 1) {
+      const [x, y, z] = [xs[i], ys[i], zs[i]];
+      const part = y === x ? theirs[i] : z === x || z === y ? mine[i] : mergeInside(was[i], mine[i], theirs[i], askAboutTwins);
+      if (!part) return null;
+      content.push(part);
+    }
+    return { ...o, content };
+  }
+  if (!CONTAINERS.has(o.type)) return null;
+  const inner = mergeBlocks(was, mine, theirs, askAboutTwins);
   const content = inner.parts.flatMap((part) => part.blocks ?? []);
   return inner.conflicts === 0 && content.length > 0 ? { ...o, content } : null;
 }
@@ -133,8 +152,8 @@ export function mergeBlocks(
     } else if (a.length === to - from && b.length === to - from) {
       for (let k = 0; k < a.length; k += 1) {
         const [was, x, y] = [o[from + k], key(a[k]), key(b[k])];
-        const list = x !== was && y !== was && x !== y ? mergeOneList([base[from + k]], [a[k]], [b[k]]) : null;
-        if (list) parts.push({ blocks: [list] });
+        const both = x !== was && y !== was && x !== y ? mergeInside(base[from + k], a[k], b[k], askAboutTwins) : null;
+        if (both) parts.push({ blocks: [both] });
         else if (x === y || y === was) parts.push({ blocks: [a[k]] });
         else if (x === was) parts.push({ blocks: [b[k]] });
         else conflict([a[k]], [b[k]]);

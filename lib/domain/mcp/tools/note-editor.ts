@@ -107,6 +107,8 @@ export async function openEditor(
 
 const NOT_AN_EDITOR = "Only the garden's note editor can call this. To read a note use garden_read; to write one use garden_write_note.";
 
+const reachOf = (principal: McpPrincipal) => ({ userId: principal.userId, rootIds: principal.token.rootIds });
+
 /** Renaming is the Organize grant everywhere else, so it is here too. */
 const mayRename = (principal: McpPrincipal) => hasCapability(principal, "garden:organize");
 
@@ -118,7 +120,7 @@ export async function loadEditor(
   try {
     const note = await noteInReach(principal.userId, principal.token.rootIds, input.id);
     if (!note) return forView("gone");
-    const page = await loadEditorNote(input.id, input.from ?? 0);
+    const page = await loadEditorNote(reachOf(principal), input.id, input.from ?? 0);
     const facts = { title: note.title, canRename: mayRename(principal) };
     if (input.known === page.revision) return forView("current", facts);
     if (input.from) return forView("loaded", { ...facts, ...page });
@@ -160,7 +162,7 @@ export async function saveEditor(
     }
     if (!Array.isArray(insert)) return forView("invalid", title);
     const { reason, ...saved } = await saveEditorNote({
-      userId: principal.userId,
+      reach: reachOf(principal),
       noteId: input.id,
       change: { base: input.base, start: input.start ?? 0, remove: input.remove ?? 0, insert: insert as JSONContent[] },
     });

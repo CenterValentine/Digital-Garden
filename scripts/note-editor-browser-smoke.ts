@@ -5,7 +5,7 @@
  *
  * Needs Playwright's Chromium and local Postgres, so it is not in the `build` chain.
  *
- *   pnpm note-editor:browser-smoke        # optional: SHOTS=/some/dir for screenshots
+ *   pnpm note-editor:browser-smoke        # optional: SHOTS=/some/dir for screenshots, ONLY=blocks for one scenario
  */
 import { chromium, type Browser, type Page } from "@playwright/test";
 import { prisma } from "@/lib/database/client";
@@ -177,15 +177,15 @@ const together: Run = async ({ browser, call, folderId, userId }) => {
   const id = String(opened.structuredContent?.id);
   const para = (text: string) => ({ type: "paragraph", content: [{ type: "text", text }] });
   const write = (...content: object[]) => prisma.notePayload.update({ where: { contentId: id }, data: { tiptapJson: { type: "doc", content } as unknown as Prisma.InputJsonValue, searchText: extractSearchTextFromTipTap({ type: "doc", content }) } });
-  await write(para("alpha"), para("beta"), { type: "callout", content: [para("boxed")] }, { type: "paragraph", content: [{ type: "text", text: "secret words", marks: [{ type: "privateText" }] }] });
+  await write(para("alpha"), para("beta"), { type: "cardPanel", content: [para("boxed")] }, { type: "paragraph", content: [{ type: "text", text: "secret words", marks: [{ type: "privateText" }] }] });
   const frame = await mount(page, opened);
-  check(((await frame.locator(".sealed-block").textContent()) ?? "").includes("Callout") && ((await frame.locator(".editor").textContent()) ?? "").includes("Private text"), "[together] blocks it can't edit are shown by name");
+  check(((await frame.locator(".sealed-block").textContent()) ?? "").includes("Card panel") && ((await frame.locator(".editor").textContent()) ?? "").includes("Private text"), "[together] blocks it can't edit are shown by name");
   check(!(await inHost(page, (w) => JSON.stringify(w.__log))).includes("secret") && !((await frame.locator(".editor").textContent()) ?? "").includes("secret"), "[together] private words never arrive");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/editor-sealed.png` });
   await frame.locator(".editor p", { hasText: "alpha" }).click();
   await page.keyboard.press("End");
   await page.keyboard.type(" mine");
-  await write(para("alpha"), para("beta theirs"), { type: "callout", content: [para("boxed")] }, para("their new end"));
+  await write(para("alpha"), para("beta theirs"), { type: "cardPanel", content: [para("boxed")] }, para("their new end"));
   check((await status(frame, "Saved")) && /alpha mine beta theirs .*boxed.* their new end/.test(await textOf(id)), "[together] changes in different places are combined");
   await page.keyboard.type("!");
   check((await status(frame, "Saved")) && (await textOf(id)).startsWith("alpha mine!"), "[together] and the cursor stayed where it was");
@@ -261,6 +261,123 @@ const shapes: Run = async ({ browser, call, folderId }) => {
   check((await status(frame, "Saved")) && perKey < 50, `[shapes] typing in it takes ${perKey.toFixed(1)} ms a key`);
   const sent = await inHost(page, (w) => JSON.stringify(w.__log.filter((m) => m.params?.name === "garden_save_editor").pop()?.params).length);
   check(sent < 1500, `[shapes] and a save sends the paragraph, not the note (${sent} characters)`);
+  await page.close();
+};
+
+/** Tables, callouts, note links and folded headings, as a person meets them. */
+const blocks: Run = async ({ browser, call, folderId, userId }) => {
+  const page = await newHost(browser, call);
+  page.setDefaultTimeout(8000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  type Json = { type?: string; attrs?: Record<string, unknown>; text?: string; content?: Json[] };
+  const stored = async (id: string) => JSON.parse(await jsonOf(id)) as Json;
+  const words = (n?: Json): string => n?.text ?? (n?.content ?? []).map(words).join("|");
+  const settled = async (frame: Awaited<ReturnType<typeof mount>>) => { await status(frame, "Editing", 1500); return status(frame, "Saved"); };
+  const fresh = async (title: string, content?: object[]) => {
+    const opened = await call("garden_open_editor", { title, parentId: folderId });
+    const id = String(opened.structuredContent?.id);
+    if (content) await prisma.notePayload.update({ where: { contentId: id }, data: { tiptapJson: { type: "doc", content } as unknown as Prisma.InputJsonValue } });
+    return { id, opened, frame: await mount(page, opened) };
+  };
+  const para = (text: string) => ({ type: "paragraph", content: [{ type: "text", text }] });
+  const head = (level: number, text: string, collapsed = false) => ({ type: "heading", attrs: { level, collapsed }, content: [{ type: "text", text }] });
+
+  const clickBelow = async (frame: Awaited<ReturnType<typeof mount>>) => {
+    const box = await frame.locator("#page").boundingBox();
+    await frame.locator("#page").click({ position: { x: 300, y: (box?.height ?? 0) - 6 } });
+  };
+
+  // Callouts.
+  const c = await fresh("Callout");
+  await c.frame.locator(".editor").click();
+  await page.keyboard.type("> [!tip] Start small", { delay: 3 });
+  await settled(c.frame);
+  let callout = (await stored(c.id)).content?.[0];
+  check(callout?.type === "callout" && callout.attrs?.type === "tip" && words(callout) === "Start small", `[blocks] typing > [!tip] makes a callout (${JSON.stringify(callout).slice(0, 160)})`);
+  await c.frame.locator('[aria-label="Callout title"]').click();
+  await page.keyboard.type("Remember", { delay: 3 });
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Really. ", { delay: 3 });
+  await c.frame.selectOption('[aria-label="Callout type"]', "warning");
+  await settled(c.frame);
+  callout = (await stored(c.id)).content?.[0];
+  check(callout?.attrs?.type === "warning" && callout.attrs.title === "Remember" && words(callout) === "Really. Start small", `[blocks] its title and type change, and Enter goes from the title to the text (${words(callout)})`);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/callout.png` });
+  await c.frame.locator(".callout p").click();
+  check((await c.frame.getAttribute('[aria-label="Callout"]', "aria-pressed")) === "true", "[blocks] the toolbar shows the cursor is in one");
+  await c.frame.locator('.tools [aria-label="Callout"]').click();
+  await settled(c.frame);
+  check(words(await stored(c.id)).startsWith("Remember|Really. Start small") && (await stored(c.id)).content?.[0].type === "paragraph", "[blocks] taking the callout off keeps its title and its words");
+
+  // Tables.
+  const t = await fresh("Table");
+  await t.frame.locator(".editor").click();
+  check(!(await t.frame.locator("#tablebar").isVisible()), "[blocks] the table actions stay out of the way");
+  await t.frame.locator('[aria-label="Table"]').first().click();
+  for (const word of ["Name", "Born", "Known for", "Ada", "1815", "Notes", "Alan", "1912", "Machines"]) {
+    await page.keyboard.type(word, { delay: 2 });
+    if (word !== "Machines") await page.keyboard.press("Tab");
+  }
+  await t.frame.locator("#tablebar button", { hasText: "Add row" }).click();
+  await t.frame.locator("#tablebar button", { hasText: "Add column" }).click();
+  await settled(t.frame);
+  let table = (await stored(t.id)).content?.find((n) => n.type === "table");
+  check(table?.content?.length === 4 && table.content.every((r) => r.content?.length === 4) && words(table.content[0]) === "Name|Born|Known for|" && words(table.content[2]).startsWith("Alan|1912|Machines"), `[blocks] a table is added, filled with Tab, and given a row and a column (${words(table)})`);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/table.png` });
+  await t.frame.locator(".editor td", { hasText: "Ada" }).click();
+  await t.frame.locator("#tablebar button", { hasText: "Delete row" }).click();
+  await settled(t.frame);
+  table = (await stored(t.id)).content?.find((n) => n.type === "table");
+  check(table?.content?.length === 3 && !words(table).includes("Ada") && words(table).includes("Alan"), "[blocks] Delete row takes that row");
+  await clickBelow(t.frame);
+  await page.keyboard.type("after it");
+  await settled(t.frame);
+  check(words((await stored(t.id)).content?.at(-1)) === "after it", "[blocks] and there is a line to write on below it");
+
+  // Note links, in a sentence and in a cell.
+  const target = await prisma.contentNode.create({ data: { ownerId: userId, title: "On Practice", slug: `on-practice-${Date.now()}`, contentType: "note" } });
+  const wiki = (targetId: string | null, targetTitle: string) => ({ type: "paragraph", content: [{ type: "text", text: "see " }, { type: "wikiLink", attrs: { targetId, targetTitle } }, { type: "text", text: " there" }] });
+  const l = await fresh("Links", [wiki(target.id, "On Practice"), { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", attrs: { colwidth: [180] }, content: [wiki(null, "on practice")] }] }] }, wiki(null, "Nowhere")]);
+  const opens = () => inHost(page, (w) => w.__log.filter((m) => m.method === "ui/open-link").map((m) => String(m.params?.url)));
+  check((await l.frame.locator(".note-link").count()) === 2, "[blocks] links to real notes look like links; one to nowhere doesn't");
+  await l.frame.locator(".note-link").first().click();
+  await l.frame.locator("td .note-link").click();
+  await page.waitForTimeout(150);
+  check((await opens()).join() === [1, 2].map(() => `https://garden.example/open/${target.id}`).join(), `[blocks] clicking one opens that note (${(await opens()).join()})`);
+  await page.waitForTimeout(1500);
+  check((await saves(page)) === 0, "[blocks] and following links changes nothing");
+
+  // Folded headings. Two are named like parts of this page.
+  const f = await fresh("Folds", [head(1, "Status"), para("one"), head(2, "Words"), para("two"), head(1, "Next"), para("three")]);
+  const visible = async () => (await f.frame.locator(".editor > *").evaluateAll((all) => all.filter((e) => e.getClientRects().length > 0).map((e) => e.textContent?.replace("▾", "")))).join("|");
+  const fold = (name: string) => f.frame.locator(".editor > :is(h1, h2)", { hasText: name }).locator(".dg-fold-gutter");
+  check((await f.frame.locator("#status").count()) === 1 && (await f.frame.locator("#words").count()) === 1, "[blocks] a heading called Status doesn't take the status line's place");
+  await fold("Status").click();
+  check((await visible()) === "Status|Next|three", `[blocks] the triangle hides everything under a heading, smaller headings too (${await visible()})`);
+  await settled(f.frame);
+  const folded = (await stored(f.id)).content ?? [];
+  check(folded[0].attrs?.collapsed === true && words({ content: folded }) === "Status|one|Words|two|Next|three", "[blocks] the garden remembers it is folded, and keeps every word");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/folded.png` });
+  const again = await mount(page, f.opened);
+  check((await again.locator(".editor .dg-fold-hidden").count()) === 3 && ((await again.locator("#status").textContent()) ?? "") === "Saved", "[blocks] opened again, it is still folded");
+  // Someone adds a line inside the folded part: it arrives, and nothing is opened or saved for it.
+  await prisma.notePayload.update({ where: { contentId: f.id }, data: { tiptapJson: { type: "doc", content: [head(1, "Status", true), para("one"), para("theirs"), head(2, "Words"), para("two"), head(1, "Next"), para("three")] } as unknown as Prisma.InputJsonValue } });
+  await again.locator(".editor p", { hasText: "three" }).click();
+  await page.keyboard.press("End");
+  await page.keyboard.type("!");
+  await settled(again);
+  const met = (await stored(f.id)).content ?? [];
+  check(words({ content: met }) === "Status|one|theirs|Words|two|Next|three!" && met[0].attrs?.collapsed === true, `[blocks] a change inside a folded part is kept and stays folded (${words({ content: met })})`);
+  await again.locator(".dg-fold-gutter").first().click();
+  check((await again.locator(".editor .dg-fold-hidden").count()) === 0, "[blocks] the triangle opens it again");
+  await again.locator(".editor > h1", { hasText: "Next" }).locator(".dg-fold-gutter").click();
+  await settled(again);
+  const before = words(await stored(f.id));
+  await clickBelow(again);
+  await page.waitForTimeout(1500);
+  check(words(await stored(f.id)) === before && (await again.locator(".editor .dg-fold-hidden").count()) === 1, "[blocks] clicking below a folded end adds nothing and opens nothing");
+  check(errors.length === 0, `[blocks] no errors on the page ${errors.slice(0, 2).join(" | ")}`);
   await page.close();
 };
 
@@ -369,7 +486,9 @@ async function main() {
     const call = await connectAs(userId);
     const browser = await chromium.launch();
     try {
-      const outcomes = await Promise.allSettled([writing, trouble, together, shapes, wearing].map((run) => run({ browser, call, folderId, userId })));
+      const all = { writing, trouble, together, shapes, blocks, wearing };
+      const chosen = Object.entries(all).flatMap(([name, run]) => (!process.env.ONLY || process.env.ONLY === name ? [run] : []));
+      const outcomes = await Promise.allSettled(chosen.map((run) => run({ browser, call, folderId, userId })));
       for (const outcome of outcomes) if (outcome.status === "rejected") check(false, `a scenario stopped: ${String(outcome.reason).slice(0, 400)}`);
     } finally {
       await browser.close();
