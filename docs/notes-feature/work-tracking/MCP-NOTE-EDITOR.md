@@ -2,13 +2,36 @@
 
 An editor for a real garden note that opens inside an AI conversation. The person types, it saves by itself, and the assistant isn't involved and isn't shown the text.
 
-**Status:** built, tested locally, frozen for comparative review. **It has not been run inside ChatGPT or Claude.** Nothing was pushed or deployed.
+**Status:** built, tested locally, frozen for comparative review at `db21f6dc`, then changed at the user's request ([what and why](#after-the-freeze)). **It has been opened in ChatGPT but not fully tested there, and not tried in Claude.** Nothing was pushed or deployed.
 
 Three things need a person before this could ship:
 
 1. **Try it in the real apps** ([steps](#real-host-test)). The open question is whether each autosave asks for approval. Neither vendor documents it.
 2. **Decide how the save tool is labelled** ([below](#open-decision-destructivehint)). It changes how often the apps ask.
 3. **Redeploy the collaboration server with the app.** Until then, notes that have been opened in Thinketh's own editor can't be saved from the chat. They say "Save failed", and nothing is written.
+
+## After the freeze
+
+**The frozen entry for comparison is commit `db21f6dc`.** The rest of this report describes that commit, except where this section corrects it. On 2027-01-01 the user tried it in ChatGPT through a temporary public address and asked for changes, which are in later commits.
+
+**Seen in ChatGPT on the web**
+
+- The editor draws inside the conversation. This is the first real-host result; Claude is still untried.
+- Asked to "open a blank note", ChatGPT chose `garden_write_note` twice. It used the editor when the tool was named. The server's instructions never mention the editor. Not fixed yet.
+- A 65-character note was stored during that session. Whether the editor or another tool wrote it wasn't recorded, and neither were approval prompts, so autosave in ChatGPT is still unproven.
+- When the test server went offline, a returning editor said only "The note couldn't be loaded", while the assistant said the note was open.
+- The editor asked for too little height (15 px short; 43 px for a message), which gave it a second scrollbar. Fixed.
+
+**Correction.** This report says neither vendor documents whether autosaves ask for approval. OpenAI [does say](https://developers.openai.com/api/docs/guides/custom-mcp-server) that write actions need confirmation by default, and that a choice can be remembered for the conversation. It doesn't say whether that covers calls made by a View.
+
+**Changed**
+
+- Checklist has a checkbox icon, and Quote has its own button. Typing `- [ ] ` now makes a checkbox, as `[ ] ` and `> ` already did. Thinketh's own rule for this wasn't reused: in a probe it left a plain bullet inside a checklist, which the schema refuses.
+- The header carries Thinketh's favicon, built in from `public/images/thinketh/mark.svg`.
+- The editor wears the palette chosen in Settings → Appearance. `garden_load_editor` sends its surface colors in `_meta`. The chat app still decides light or dark. The gate checks the contrast of each text color on its background, in every palette.
+- The View's address is now `note-editor.v2.html`. The `v1` address still answers, with the current View.
+
+**Second exposure.** The user's message asking for these changes included a screenshot that appears to show the top of the other implementation's editor: its name, a star icon, two header actions and its colors. The changes were made from the written request and Thinketh's own assets. The request itself may have been prompted by that design, so leave these commits out of a comparison of independent work.
 
 ## Baseline
 
