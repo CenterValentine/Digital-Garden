@@ -1,8 +1,8 @@
 /**
  * Window reference rows.
  *
- * A note that contains Note Window blocks surfaces each windowed target in
- * its Reference Drawer as a derived, view-only row. The tree API synthesizes
+ * A note that contains Note Window or chat blocks surfaces each windowed note
+ * or chat in its Reference Drawer as a derived, view-only row. The tree API synthesizes
  * these rows from `window-ref` ContentLink edges (maintained on save by
  * `syncWindowReferences`) and appends them to the host note's `references`
  * array, so the drawer's existing machinery — count chip, expansion replay,

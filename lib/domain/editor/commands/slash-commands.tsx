@@ -51,6 +51,7 @@ import {
   ListTree,
   Mail,
   Megaphone,
+  MessageSquare,
   MessageSquareQuote,
   Milestone,
   Minus,
@@ -80,7 +81,6 @@ import {
   User,
   Video,
   Volume2,
-  WandSparkles,
   Workflow,
   type LucideIcon,
 } from "lucide-react";
@@ -1001,16 +1001,17 @@ export function getSlashCommands(): SlashCommand[] {
       aliases: ["rating", "stars", "score", "review"],
     },
     {
-      title: "Prompt / AI Prompt",
-      description: "AI prompt or instruction block",
-      icon: WandSparkles,
+      title: "Chat",
+      description: "Start an AI chat in this note, or show an existing one",
+      icon: MessageSquare,
       command: ({ editor, range }) => {
         editor.chain().focus().deleteRange(range).insertContent({
           type: "promptInput",
-          attrs: {},
+          // The id keeps this block's unsent draft apart from its neighbours'.
+          attrs: { blockId: crypto.randomUUID() },
         }).run();
       },
-      aliases: ["prompt", "ai", "instruction", "template"],
+      aliases: ["prompt", "chat", "ai", "ask", "conversation", "assistant"],
     },
     {
       title: "Daily Summary",

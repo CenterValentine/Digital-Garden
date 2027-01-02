@@ -248,6 +248,11 @@ export interface MarkdownEditorProps {
   className?: string;
 }
 
+/** Inside a chat block (ChatWindowNodeView), whose events are the chat's own. */
+function isInChatBlock(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(".block-chat-window-mount") !== null;
+}
+
 export function MarkdownEditor({
   contentId,
   parentId,
@@ -1870,6 +1875,8 @@ export function MarkdownEditor({
           }
         }}
         onContextMenu={(e) => {
+          // A chat block is not note text: its menu is the browser's own.
+          if (isInChatBlock(e.target)) return;
           // In the browser-extension iframe, the custom context-menu portal
           // isn't mounted — bail out so the browser's native menu shows.
           if (isEmbedMode) return;
@@ -1890,6 +1897,8 @@ export function MarkdownEditor({
           );
         }}
         onDrop={(e) => {
+          // A file dropped on a chat block's composer is the chat's attachment.
+          if (isInChatBlock(e.target)) return;
           // Sprint 42: Handle AI image drop from chat
           const aiImageData = e.dataTransfer.getData("application/x-dg-ai-image");
           if (aiImageData && editor) {

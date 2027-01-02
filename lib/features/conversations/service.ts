@@ -26,6 +26,8 @@ import {
 import { Prisma } from "@/lib/database/generated/prisma";
 import { logger } from "@/lib/core/logger";
 import { generateUniqueSlug } from "@/lib/domain/content/slug";
+import { isUuid } from "@/lib/domain/content/uuid";
+import { WINDOW_REF_LINK_TYPE } from "@/lib/domain/content/window-refs";
 import { publishConversationEvent } from "./events";
 import type {
   AppendMessageInput,
@@ -758,6 +760,41 @@ export async function ensureConversationContentNode(
   });
 
   return node.id;
+}
+
+/**
+ * A chat block in `noteId` now shows this chat: give the chat a place and make
+ * the note refer to it. A chat with no content node yet is filed under the
+ * note; one that lives elsewhere stays there and the note's referenced content
+ * lists a shortcut. Returns the chat's content node id.
+ *
+ * Saving the note writes the same edge (`syncWindowReferences`), and removes
+ * it when the block stops showing the chat. Writing it here too means the file
+ * tree can show it now, not after the next save lands.
+ */
+export async function showConversationInNote(
+  userId: string,
+  conversationId: string,
+  noteId: string,
+): Promise<string> {
+  const note = isUuid(noteId)
+    ? await prisma.contentNode.findFirst({
+        where: { id: noteId, ownerId: userId, deletedAt: null },
+        select: { id: true },
+      })
+    : null;
+  if (!note) throw new ConversationInputError("The note showing this chat was not found");
+
+  const chatNodeId = await ensureConversationContentNode(userId, conversationId, {
+    ownerContentId: note.id,
+  });
+  if (chatNodeId !== note.id) {
+    await prisma.contentLink.createMany({
+      data: [{ sourceId: note.id, targetId: chatNodeId, linkType: WINDOW_REF_LINK_TYPE }],
+      skipDuplicates: true,
+    });
+  }
+  return chatNodeId;
 }
 
 /** Patch a conversation's mutable metadata (title only in Session 2). */

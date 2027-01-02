@@ -81,7 +81,7 @@
  * See: docs/notes-feature/TIPTAP-SCHEMA-EVOLUTION-GUIDE.md
  */
 
-export const TIPTAP_SCHEMA_VERSION = "1.22.0";
+export const TIPTAP_SCHEMA_VERSION = "1.23.0";
 
 export interface SchemaVersion {
   version: string;
@@ -109,6 +109,22 @@ export interface SchemaChange {
  * 4. Run tests: pnpm test lib/domain/export
  */
 export const SCHEMA_HISTORY: SchemaVersion[] = [
+  {
+    version: "1.23.0",
+    date: "2027-01-02",
+    changes: [
+      {
+        type: "modify",
+        target: "node",
+        name: "promptInput",
+        description:
+          "The prompt block is now a chat: a window onto an AI conversation. Adds optional attrs `conversationId`, `chatTitle` and `height`; drops `maxResponseLength`, `snippetCategoryId`, `snippetId`, `isLoading` and `showContainer`, none of which did anything. Node name, `label`, `prompt` and `response` are unchanged, so old blocks load as they are. ⚠ Hocuspocus redeploy required after merge — an old server drops the new attrs, which disconnects a block from its chat (the chat itself is safe).",
+        breaking: false,
+        migrationsAvailable: [],
+      },
+    ],
+    migrationsRequired: false,
+  },
   {
     version: "1.22.0",
     date: "2026-10-15",

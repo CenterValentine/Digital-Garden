@@ -32,6 +32,7 @@ import {
   toWindowReferenceRow,
   windowReferenceRowId,
 } from "@/lib/features/content/window-reference";
+import { extractChatBlockConversationIds } from "@/lib/domain/content/window-refs";
 import { findTreeNodeById } from "@/lib/domain/content/tree-drop-target";
 import type { TreeNode } from "@/lib/domain/content/types";
 
@@ -359,6 +360,24 @@ const EMPTY = new Set<string>();
     findTreeNodeById(data, "wref:host-note/target-note")?.windowRef?.targetId ===
       "target-note",
   );
+}
+
+{
+  // Chats shown by chat blocks become window rows too (window-refs.ts).
+  const A = "11111111-1111-4111-8111-111111111111";
+  const B = "22222222-2222-4222-8222-222222222222";
+  const chat = (conversationId: unknown) => ({ type: "promptInput", attrs: { conversationId } });
+  const ids = extractChatBlockConversationIds({
+    type: "doc",
+    content: [
+      chat(A),
+      chat(null),
+      chat("not-a-uuid"),
+      { type: "columns", content: [{ type: "column", content: [chat(B), chat(A)] }] },
+      { type: "noteWindow", attrs: { targetContentId: "note" } },
+    ] as never,
+  });
+  check("chat block: every shown chat once, nested ones too, never a bad id", ids.join() === `${A},${B}`, ids.join());
 }
 
 if (failures > 0) {

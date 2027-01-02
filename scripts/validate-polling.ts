@@ -237,18 +237,12 @@ const REGISTRY: Declared[] = [
       "Traced 2026-09-10.",
   },
   {
-    file: "lib/domain/ai/use-conversation-binding.ts",
-    policy: "pause-when-hidden",
-    note:
-      "Per-viewer EventSource on /api/conversations/events. Closed while hidden, reopened on return (D12 = close-and-refetch). " +
-      "Vercel bills provisioned memory for an SSE request's entire lifetime, so a held-open stream is ~1,460 GB-hrs/month per tab.",
-  },
-  {
     file: "state/conversation-cache-store.ts",
     policy: "pause-when-hidden",
     note:
-      "The SECOND EventSource on the same endpoint — refcounted and shared across surfaces. Closed whenever engagement " +
-      "leaves `active`; refetchAllCached reconciles on return. This file was missed by the first version of this gate " +
+      "The ONE EventSource on /api/conversations/events, refcounted and shared by every chat surface (each viewer used to " +
+      "open its own). Closed whenever engagement leaves `active`; refetchAllCached reconciles on return. Vercel bills " +
+      "provisioned memory for an SSE request's entire lifetime, so a held-open stream is ~1,460 GB-hrs/month per tab. This file was missed by the first version of this gate " +
       "because `state/` was not in SCAN_ROOTS.",
   },
   {

@@ -5,7 +5,7 @@
 
 Every registered block, the description a model sees when authoring it, and the **authoring mode** that governs how the AI may create it. The model-facing text is the block's `aiHint` when present (✎), otherwise its human tooltip `description`.
 
-**51** registered · **48** authorable · **3** deferred · **15** calibrated with an aiHint · 1 non-literal-type placeholder(s) skipped.
+**52** registered · **49** authorable · **3** deferred · **16** calibrated with an aiHint · 1 non-literal-type placeholder(s) skipped.
 
 **Authoring modes** — `full` (model writes all attrs) · `container` (full + nested child blocks, Phase 2) · `seed` (inserted empty; payload supplied later) · `reference` (points at existing content) · `computed` (config only; block derives content) · `⏸ deferred` (needs a bespoke tool; not yet authorable). Policy lives in [`lib/domain/blocks/ai-authoring.ts`](../../../../lib/domain/blocks/ai-authoring.ts).
 
@@ -21,6 +21,7 @@ Every registered block, the description a model sees when authoring it, and the 
 | `flashcardEmbed` | ⏸ deferred | Embed a flashcard deck or card subset; tap to flip, Play to review | `flashcard-embed.tsx` |
 | `habitTracker` | computed | Preset-driven habit tracking block with stats and period navigation | `habit-tracker.ts` |
 | `mermaidBlock` | ⏸ deferred | Embedded text-based diagram — collapses to a pill when not in use | `mermaid-block.ts` |
+| `noteWindow` | reference | ✎ Reference block: set targetContentId to an EXISTING ContentNode id | `note-window.tsx` |
 | `stopwatch` | computed | Persisted count-up stopwatch with laps and style variants | `stopwatch.ts` |
 | `timestamp` | computed | Frozen date stamp — captures today's date at insertion | `timestamp.ts` |
 | `weeklySummary` | computed | Files created or edited during one ISO week | `periodic-summary.ts` |
@@ -70,7 +71,7 @@ Every registered block, the description a model sees when authoring it, and the 
 | `checkboxInput` | full | Single checkbox or checkbox group | `checkbox-input.ts` |
 | `dateInput` | full | Date or datetime picker | `date-input.ts` |
 | `numberInput` | full | Numeric input with min, max, and step | `number-input.ts` |
-| `promptInput` | full | ✎ An interactive form control that runs an AI prompt with snippet context — a live widget, not narrative content. Only insert when the user explicitly wants an in-document AI prompt input. | `prompt-input.ts` |
+| `promptInput` | seed | ✎ A live AI chat embedded in the note. Only insert when the user explicitly | `prompt-input.ts` |
 | `ratingInput` | full | Star, heart, or number rating selector | `rating-input.ts` |
 | `selectInput` | full | Dropdown select with configurable options | `select-input.ts` |
 | `textInput` | full | Single or multi-line text input field | `text-input.ts` |

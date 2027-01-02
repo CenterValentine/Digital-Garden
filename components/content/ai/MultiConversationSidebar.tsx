@@ -25,7 +25,7 @@ import {
 import { ConversationPicker } from "./ConversationPicker";
 import { useSettingsStore } from "@/state/settings-store";
 import { useAIChatStore } from "@/state/ai-chat-store";
-import { useContentStore } from "@/state/content-store";
+import { renameConversation } from "@/lib/domain/ai/rename-conversation";
 import { useConversationCacheStore } from "@/state/conversation-cache-store";
 import { buildSurfaceBackground } from "@/lib/design/system/ai-providers";
 import { useResolvedTheme } from "@/lib/features/theme/useResolvedTheme";
@@ -324,42 +324,9 @@ export function MultiConversationSidebar({
   const handleRename = useCallback(
     async (conversationId: string, newTitle: string) => {
       try {
-        const res = await fetch(
-          `/api/conversations/${encodeURIComponent(conversationId)}`,
-          {
-            method: "PATCH",
-            credentials: "include",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ title: newTitle }),
-          },
-        );
-        if (!res.ok) throw new Error("Rename failed");
-        // The PATCH publishes `conversation.updated` → the cache store
-        // patches the title in place across surfaces. Force-refresh too
-        // for the acting surface's immediacy.
+        await renameConversation(conversationId, newTitle);
+        // Other surfaces hear it on the event stream; this one refreshes now.
         await reloadTabs();
-        // If this conversation is archive-linked to a chat ContentNode,
-        // the server also renamed that node. Notify the file tree +
-        // workspace tabs (both ContentNode-driven) via the shared
-        // `content-updated` event so they update without a refetch.
-        const body = await res.json().catch(() => null);
-        const archivedId: string | null =
-          body?.data?.archivedToContentNodeId ?? null;
-        if (archivedId) {
-          // Tree node title (LeftSidebarContent listens) — and the
-          // selected-tab title (MainPanelContent listens).
-          window.dispatchEvent(
-            new CustomEvent("content-updated", {
-              detail: { contentId: archivedId, updates: { title: newTitle } },
-            }),
-          );
-          // Also patch the workspace tab directly: the event handler only
-          // updates the tab when the renamed node is the *selected* one,
-          // but it may be an open-but-unselected tab.
-          useContentStore.getState().updateContentTab(archivedId, {
-            title: newTitle,
-          });
-        }
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "Rename failed");
       }

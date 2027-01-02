@@ -75,6 +75,9 @@ import { LedgerRow, ScribeEmptyState, ScribeWorking, useLedgerTimes } from "./sc
 import ledgerStyles from "./scribe/scribe.module.css";
 import { FOCUS_RING, HOVER_WASH } from "./scribe/scribe-classes";
 import { useScribeStore } from "@/state/scribe-store";
+import { useAIChatStore } from "@/state/ai-chat-store";
+import { useSettingsStore } from "@/state/settings-store";
+import { chatDraftKey } from "@/lib/domain/ai/chat-draft-key";
 import {
   useConversationEngine,
   type ClientEditOutcome,
@@ -139,8 +142,27 @@ interface ChatPanelProps {
    * hidden; `scribe` / `launchedFrom` / the gateway `connectionId` ride the
    * body. Messages, approvals, proposal cards and follow-ups are unchanged.
    */
-  surface?: "scribe";
+  surface?: "scribe" | "window";
+  /**
+   * `surface="window"`: the panel is the body of a chat block in a note. The
+   * block draws its own header, the model is this block's own, and its unsent
+   * draft is kept under `draftScope` (see the engine's param docs).
+   */
+  draftScope?: string;
+  /** Composer text for a chat that has no saved draft. */
+  initialInput?: string;
+  /** The bound chat's title, once known and whenever it changes. */
+  onConversationTitle?: (title: string | null) => void;
+  /** The bound chat was deleted, or belongs to someone else. */
+  onConversationMissing?: (conversationId: string) => void;
 }
+
+/**
+ * The panel the user last touched. Cards inside a transcript talk to the
+ * composer through window events; with several panels on screen (the sidebar,
+ * chat blocks in a note) only the one holding the card may answer.
+ */
+let lastTouchedPanel: string | null = null;
 
 /**
  * Browser side panel only: the last target folder the user picked there.
@@ -178,8 +200,47 @@ export function ChatPanel({
   onForked,
   onTransientPromoted,
   surface,
+  draftScope,
+  initialInput,
+  onConversationTitle,
+  onConversationMissing,
 }: ChatPanelProps) {
   const isScribe = surface === "scribe";
+  const isWindow = surface === "window";
+  const [panelId] = useState(() => crypto.randomUUID());
+  const touchPanel = useCallback(() => {
+    lastTouchedPanel = panelId;
+  }, [panelId]);
+  useEffect(
+    () => () => {
+      // A closed panel can't answer; let the ones still open do it.
+      if (lastTouchedPanel === panelId) lastTouchedPanel = null;
+    },
+    [panelId],
+  );
+  const ownsCardEvent = useCallback(
+    () => lastTouchedPanel === null || lastTouchedPanel === panelId,
+    [panelId],
+  );
+  // A chat block's own model: a new chat starts from the last explicit pick,
+  // like any blank chat; a loaded one from its last answer (onRestoreModel).
+  const [windowModel, setWindowModel] = useState<{
+    providerId: string;
+    modelId: string;
+  } | null>(() => {
+    if (!isWindow) return null;
+    const { lastExplicitProviderId, lastExplicitModelId } = useAIChatStore.getState();
+    if (lastExplicitProviderId && lastExplicitModelId) {
+      return { providerId: lastExplicitProviderId, modelId: lastExplicitModelId };
+    }
+    const ai = useSettingsStore.getState().ai;
+    return ai?.providerId && ai?.modelId
+      ? { providerId: ai.providerId, modelId: ai.modelId }
+      : null;
+  });
+  const restoreWindowModel = useCallback((nextProviderId: string, nextModelId: string) => {
+    setWindowModel({ providerId: nextProviderId, modelId: nextModelId });
+  }, []);
   // ─── Stage 2: transient auto-promote refs ───
   //
   // skipNextLoadRef tells the binding hook to skip its initial fetch
@@ -206,6 +267,8 @@ export function ChatPanel({
     ? conversationId
       ? `scribe:conv:${conversationId}`
       : "scribe"
+    : isWindow
+    ? `chat-window:${draftScope ?? panelId}:${conversationId ?? "new"}`
     : conversationId
     ? `sidebar-chat:conv:${conversationId}`
     : contentId
@@ -285,7 +348,7 @@ export function ChatPanel({
     regenerateMessage,
     providerId,
     modelId,
-    handleModelChange,
+    handleModelChange: handleSharedModelChange,
     modelPinned,
     setModelPinned,
     searchBackend,
@@ -327,6 +390,9 @@ export function ChatPanel({
     scribeModel: scribeSelection
       ? { providerId: scribeSelection.providerId, modelId: scribeSelection.modelId }
       : null,
+    localModel: windowModel,
+    draftScope,
+    initialInput,
     historyReady,
     editExecutorRef,
     onFinish: conversationId
@@ -357,6 +423,10 @@ export function ChatPanel({
   const {
     loadingInitial,
     savedTimes,
+    conversationTitle,
+    mirroring,
+    stopMirrored,
+    missing,
     initialActiveContextId,
     initialTargetFolder,
     initialTargetInherited,
@@ -372,6 +442,9 @@ export function ChatPanel({
     // Scribe: the rung fixes the model; never restore a session's gateway
     // stamp into the shared selection slot (see the binding's param doc).
     skipModelMemory: isScribe,
+    onRestoreModel: isWindow ? restoreWindowModel : undefined,
+    isActive,
+    stop,
     persistRef,
     truncateRef,
     marksRef,
@@ -380,6 +453,28 @@ export function ChatPanel({
     skipNextLoadRef,
     onHistoryReady: setHistoryReady,
   });
+
+  // Another view of this chat is answering: this one shows it and waits.
+  const busy = isActive || mirroring;
+
+  const handleModelChange = useCallback(
+    (nextProviderId: string, nextModelId: string) => {
+      if (!isWindow) {
+        handleSharedModelChange(nextProviderId, nextModelId);
+        return;
+      }
+      setWindowModel({ providerId: nextProviderId, modelId: nextModelId });
+      useAIChatStore.getState().rememberExplicitModel(nextProviderId, nextModelId);
+    },
+    [isWindow, handleSharedModelChange],
+  );
+
+  useEffect(() => {
+    if (conversationId && conversationTitle) onConversationTitle?.(conversationTitle);
+  }, [conversationId, conversationTitle, onConversationTitle]);
+  useEffect(() => {
+    if (conversationId && missing) onConversationMissing?.(conversationId);
+  }, [conversationId, missing, onConversationMissing]);
 
   // "What the model sees" (CONTEXT-WINDOW-EDITOR-PLAN §7): marks for the
   // transcript chips plus the compact ledger inside the control panel.
@@ -602,7 +697,8 @@ export function ChatPanel({
       !conversationId &&
       onTransientPromoted &&
       !promotingInFlightRef.current &&
-      input.trim().length > 0
+      // An attachment alone is a message too; sent unbound it was never saved.
+      (input.trim().length > 0 || attachments.some((a) => a.status === "ready"))
     ) {
       // Snapshot at submission time. Do not rely on `input` surviving the
       // transient → conversation draft-key transition.
@@ -653,11 +749,8 @@ export function ChatPanel({
                 queuedInput,
               );
             }
-            if (contentId) {
-              window.localStorage.removeItem(
-                `dg:chat-draft:content:${contentId}`,
-              );
-            }
+            const unsentKey = chatDraftKey({ draftScope, contentId });
+            if (unsentKey) window.localStorage.removeItem(unsentKey);
           } catch {
             // The in-memory snapshot below remains authoritative.
           }
@@ -694,7 +787,9 @@ export function ChatPanel({
     conversationId,
     onTransientPromoted,
     contentId,
+    draftScope,
     input,
+    attachments,
     handleSend,
     targetFolder,
     targetInherited,
@@ -1053,6 +1148,7 @@ export function ChatPanel({
   // flow that a card button feeds back into the model.
   useEffect(() => {
     function handleNextBatch(e: Event) {
+      if (!ownsCardEvent()) return;
       const detail = (e as CustomEvent).detail as
         | { deckPath?: string; batchLimit?: number }
         | undefined;
@@ -1068,7 +1164,7 @@ export function ChatPanel({
         "flashcard-request-next-batch",
         handleNextBatch,
       );
-  }, [setInput]);
+  }, [setInput, ownsCardEvent]);
 
   // Proposal cards' "Modify" button (2026-09-15). Same deliberate loop-back
   // as above: the card withdraws itself and we PRE-FILL the composer rather
@@ -1078,6 +1174,7 @@ export function ChatPanel({
   // coexist in the transcript.
   useEffect(() => {
     function handleRevise(e: Event) {
+      if (!ownsCardEvent()) return;
       const detail = (e as CustomEvent).detail as
         | { prompt?: string }
         | undefined;
@@ -1086,7 +1183,7 @@ export function ChatPanel({
     window.addEventListener(PROPOSAL_REVISE_EVENT, handleRevise);
     return () =>
       window.removeEventListener(PROPOSAL_REVISE_EVENT, handleRevise);
-  }, [setInput]);
+  }, [setInput, ownsCardEvent]);
 
   // Trash button semantics:
   //   - Transient mode (no conversationId): clear local messages
@@ -1288,14 +1385,21 @@ export function ChatPanel({
   // wrapper (so the tab strip and chat content share one painted
   // surface). This root paints transparent and inherits the wrapper's bg.
   return (
-    <div ref={panelRef} className={cn("flex h-full flex-col", isScribe && ledgerStyles.page)}>
+    <div
+      ref={panelRef}
+      // Capture, so a card's own click handler already finds this panel named.
+      // React events bubble through portals, so popovers count too.
+      onPointerDownCapture={touchPanel}
+      onKeyDownCapture={touchPanel}
+      className={cn("flex h-full flex-col", isScribe && ledgerStyles.page)}
+    >
       {/* Header — shows active provider/model. Save button removed:
           chats auto-save to the bound Conversation. Delete is protected
           by a two-step confirm. */}
       {/* flex-wrap: in a narrow sidechat the target chips overlapped the
           window controls into an unreadable pile (owner report,
           2026-08-28) — they now break onto a second row instead. */}
-      {!isScribe && (
+      {!isScribe && !isWindow && (
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-y-1 border-b border-hairline px-3 py-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2 gap-y-1">
             <HeaderTitle providerId={providerId} modelId={modelId} />
@@ -1386,7 +1490,7 @@ export function ChatPanel({
                   perceptionFolds={perceptionFolds}
                   duplicateFolds={duplicateFolds}
                   userMarks={markStates}
-                  markable={!isActive && liveFrom >= 0 && i < liveFrom}
+                  markable={!busy && liveFrom >= 0 && i < liveFrom}
                   vendorId={vendorOf(stamp.providerId, stamp.modelId)}
                   onTogglePartMark={markActions.togglePart}
                   onDropExchange={markActions.dropExchange}
@@ -1400,7 +1504,7 @@ export function ChatPanel({
                   providerId={stamp.providerId}
                   modelId={stamp.modelId}
                   isStreaming={
-                    isActive &&
+                    busy &&
                     i === messages.length - 1 &&
                     message.role === "assistant"
                   }
@@ -1408,7 +1512,7 @@ export function ChatPanel({
                   onEdit={(id, text) => void editMessage(id, text)}
                   onRegenerate={(id) => void regenerateMessage(id)}
                   onBranch={isScribe ? undefined : (id) => void handleBranch(id)}
-                  actionsDisabled={isActive}
+                  actionsDisabled={busy}
                   outputTarget={outputTarget}
                   conversationId={conversationId}
                   contentId={contentId}
@@ -1417,6 +1521,7 @@ export function ChatPanel({
                     void addToolApprovalResponse(opts)
                   }
                   approvalActionable={
+                    !mirroring &&
                     i === messages.length - 1 &&
                     message.role === "assistant"
                   }
@@ -1480,8 +1585,8 @@ export function ChatPanel({
         value={input}
         onChange={setInput}
         onSubmit={wrappedHandleSend}
-        onStop={stop}
-        status={status}
+        onStop={mirroring ? stopMirrored : stop}
+        status={mirroring ? "streaming" : status}
         disabled={loadingInitial}
         onMentionSearch={handleMentionSearch}
         onResolveMention={handleResolveMention}
@@ -1513,14 +1618,14 @@ export function ChatPanel({
                 connections={scribeConnections}
                 value={scribeRungId}
                 onChange={setScribeRung}
-                disabled={isActive}
+                disabled={busy}
               />
             ) : (
               <MakeAndModelPicker
                 providerId={providerId}
                 modelId={modelId}
                 onChange={handleModelChange}
-                disabled={isActive}
+                disabled={busy}
                 contributors={mixed.contributors as AIProviderId[]}
                 compact
               />
@@ -1562,8 +1667,8 @@ export function ChatPanel({
               onSearchBackendChange={setSearchBackend}
               activeContextId={activeContextId}
               onContextChange={handleContextChange}
-              busy={isActive}
-              surface={surface}
+              busy={busy}
+              surface={isScribe ? "scribe" : undefined}
               contextLedger={
                 messages.length > 0 ? (
                   <ContextLedger messages={messages} vendor={activeVendor} actions={markActions} compact />

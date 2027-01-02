@@ -749,6 +749,15 @@ export function createBlockNodeView(options: BlockNodeViewOptions) {
           target.closest(".block-wrap-btn") ||
           target.closest(".block-size-btn");
         if (interactive) return;
+        // Using a chat is not selecting its block: that would swap the right
+        // sidebar to block properties on every message. The block's own
+        // handle and menu, outside the chat, still select it.
+        if (
+          event.target instanceof Element &&
+          event.target.closest(".block-chat-window-mount")
+        ) {
+          return;
+        }
         syncBlockSelection();
       },
       true
@@ -788,7 +797,8 @@ export function createBlockNodeView(options: BlockNodeViewOptions) {
         if (
           target.closest(".block-excalidraw-mount") ||
           target.closest(".block-mermaid-mount") ||
-          target.closest(".block-note-window-mount")
+          target.closest(".block-note-window-mount") ||
+          target.closest(".block-chat-window-mount")
         ) {
           return true;
         }

@@ -61,6 +61,11 @@ export interface AIChatState {
     modelId: string,
     opts?: { explicit?: boolean },
   ) => void;
+  /**
+   * Remember an explicit pick made in a surface with its own model (a chat
+   * block): it seeds the next new chat, without switching the open ones.
+   */
+  rememberExplicitModel: (providerId: string, modelId: string) => void;
   reset: () => void;
 }
 
@@ -92,6 +97,8 @@ export const useAIChatStore = create<AIChatState>()(
               }
             : {}),
         }),
+      rememberExplicitModel: (providerId, modelId) =>
+        set({ lastExplicitProviderId: providerId, lastExplicitModelId: modelId }),
       reset: () =>
         set({
           activeContentId: null,

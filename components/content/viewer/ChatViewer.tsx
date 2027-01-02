@@ -322,6 +322,8 @@ function ChatViewerInner({
     initialTargetFolder,
     initialTargetInherited,
     initialTargetLocation,
+    mirroring,
+    stopMirrored,
   } = useConversationBinding({
       conversationId: conversationId ?? null,
       messages,
@@ -335,7 +337,11 @@ function ChatViewerInner({
       marksRef,
       pendingUserPartsRef,
       onHistoryReady: setHistoryReady,
+      isActive,
+      stop,
     });
+  // Another view of this chat is answering: this one shows it and waits.
+  const busy = isActive || mirroring;
 
   // "What the model sees" (CONTEXT-WINDOW-EDITOR-PLAN §7): marks + the
   // publication the right-sidebar Model tab reads.
@@ -943,7 +949,7 @@ function ChatViewerInner({
                     duplicateFolds={duplicateFolds}
                     bulkReadFolds={bulkReadFolds}
                     userMarks={markStates}
-                    markable={!isActive && liveFrom >= 0 && i < liveFrom}
+                    markable={!busy && liveFrom >= 0 && i < liveFrom}
                     vendorId={vendorOf(stamp.providerId, stamp.modelId)}
                     onTogglePartMark={markActions.togglePart}
                     onDropExchange={markActions.dropExchange}
@@ -954,7 +960,7 @@ function ChatViewerInner({
                     providerId={stamp.providerId}
                     modelId={stamp.modelId}
                     isStreaming={
-                      isActive &&
+                      busy &&
                       i === messages.length - 1 &&
                       message.role === "assistant"
                     }
@@ -964,6 +970,7 @@ function ChatViewerInner({
                       void addToolApprovalResponse(opts)
                     }
                     approvalActionable={
+                      !mirroring &&
                       i === messages.length - 1 &&
                       message.role === "assistant"
                     }
@@ -972,7 +979,7 @@ function ChatViewerInner({
                         ? (id) => void handleBranch(id)
                         : undefined
                     }
-                    actionsDisabled={isActive}
+                    actionsDisabled={busy}
                     midRunPaneOpen={midRunPaneOpen}
                     outputTarget={outputTarget}
                     conversationId={conversationId}
@@ -1010,8 +1017,8 @@ function ChatViewerInner({
         value={input}
         onChange={setInput}
         onSubmit={handleSend}
-        onStop={stop}
-        status={status}
+        onStop={mirroring ? stopMirrored : stop}
+        status={mirroring ? "streaming" : status}
         disabled={loadingInitial}
         placeholder="Continue the conversation..."
         onMentionSearch={handleMentionSearch}
@@ -1040,7 +1047,7 @@ function ChatViewerInner({
               providerId={providerId}
               modelId={modelId}
               onChange={handleModelChange}
-              disabled={isActive}
+              disabled={busy}
               contributors={mixed.contributors as AIProviderId[]}
               // Mobile nav engaged (same gate that mounts MobileNotesLayout):
               // fold the provider quick-icons into the single ⋯ menu — the
@@ -1066,7 +1073,7 @@ function ChatViewerInner({
               onSearchBackendChange={setSearchBackend}
               activeContextId={activeContextId}
               onContextChange={handleContextChange}
-              busy={isActive}
+              busy={busy}
             />
           </div>
         }
