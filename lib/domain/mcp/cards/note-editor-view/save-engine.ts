@@ -14,6 +14,7 @@
 
 import type { JSONContent } from "@tiptap/core";
 import { applySplice, mergeBlocks, resolveMerge, spliceBetween, type ConflictChoice } from "@/lib/domain/note-editor/merge";
+import type { Look } from "./watch";
 
 export type SaveState = "saved" | "editing" | "saving" | "waiting" | "offline" | "unsaved" | "paused" | "failed" | "conflict" | "gone";
 
@@ -44,13 +45,21 @@ export interface SaveReply {
   titleStatus?: string;
 }
 
+/** The note as the garden has it. */
+export interface NoteNow {
+  title: string;
+  revision: string;
+  /** Null when it is still the version that was asked about. */
+  blocks: JSONContent[] | null;
+}
+
 /** The chat app said no, as opposed to the network or the garden failing. */
 export class SaveDeclined extends Error {}
 
 export interface EnginePorts {
   save(args: SaveArgs): Promise<SaveReply>;
-  /** The whole note now, or null when it is gone. `known`: answer "same" if unchanged. */
-  load(known?: string): Promise<{ title: string; blocks: JSONContent[]; revision: string } | "same" | null>;
+  /** The whole note now, or null when it is gone. `known`: leave the text out if this is still the version. */
+  load(known?: string): Promise<NoteNow | null>;
   read(): { title: string; blocks: JSONContent[] };
   /** Show blocks that came from the garden. Must keep the person's cursor. */
   show(blocks: JSONContent[]): void;
@@ -171,23 +180,32 @@ export class SaveEngine {
     void this.flush();
   }
 
-  /** Has someone else changed the note? Asked when the person comes back to it. */
-  async refresh(): Promise<void> {
-    if (this.running || this.paused || this.state === "conflict" || this.state === "gone" || !this.ports.online()) return;
-    let failed = false;
+  /** Has someone else changed the note? `watch.ts` decides when to ask. */
+  async refresh(): Promise<Look> {
+    if (this.state === "gone") return "gone";
+    if (this.running || this.paused || this.state === "conflict" || !this.ports.online()) return "busy";
     const asOf = this.revision;
-    const now = await this.ports.load(asOf).catch(() => {
-      failed = true;
-      return "same" as const;
-    });
+    const titleAsOf = this.baseTitle;
+    let now: NoteNow | null;
+    try {
+      now = await this.ports.load(asOf);
+    } catch (error) {
+      return error instanceof SaveDeclined ? "refused" : "failed";
+    }
     // A save that began or finished meanwhile knows more than this answer does.
-    if (failed || now === "same" || this.running || this.revision !== asOf) return;
-    if (!now) return this.set("gone");
+    if (this.running || this.revision !== asOf || this.baseTitle !== titleAsOf) return "busy";
+    if (!now) {
+      this.set("gone");
+      return "gone";
+    }
+    const moved = now.blocks !== null && now.revision !== asOf;
+    if (!moved && now.title === titleAsOf) return "same";
     this.adoptTitle(now.title);
-    if (now.revision !== this.revision) this.combine(now.blocks, now.revision);
-    if (this.conflict) return;
+    if (moved) this.combine(now.blocks, now.revision);
+    if (this.conflict) return "changed";
     if (this.pending()) this.changed();
     else this.settle();
+    return "changed";
   }
 
   resolve(choice: ConflictChoice): void {
@@ -304,10 +322,14 @@ export class SaveEngine {
     }
     let theirs: { blocks: JSONContent[]; revision: string } | null = now ?? null;
     if (!theirs) {
-      const loaded = await this.ports.load().catch(() => "same" as const);
-      if (loaded === "same") return this.retryLater();
+      let loaded: NoteNow | null;
+      try {
+        loaded = await this.ports.load();
+      } catch {
+        return this.retryLater();
+      }
       if (!loaded) return this.set("gone");
-      theirs = loaded;
+      theirs = { blocks: loaded.blocks ?? [], revision: loaded.revision };
     }
     if (theirs.revision === this.revision) return this.retryLater();
     if (!this.combine(theirs.blocks, theirs.revision)) return;

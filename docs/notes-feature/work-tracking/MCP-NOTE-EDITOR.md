@@ -43,7 +43,14 @@ Three things need a person before this could ship:
 - Placeholder blocks have an "Edit in Thinketh ↗" link.
 - **Chats are links.** Opening a note here, or showing its card, records which chat it was, for the owner only. The breadcrumb chip leads with the chat that wrote or started the note, else the last that had it open, and Links lists them all. A note made here says "Started", never "Written by": the person writes it. Rules and decisions: `CHAT-PROVENANCE-PLAN.md`, D32 and D33. `pnpm chat-links:smoke` covers it end to end.
 - The View grew from 446 KB to 514 KB (158 KB compressed), most of it TipTap's table editing. No new dependency.
-- The View's address is now `note-editor.v4.html`. The earlier addresses still answer, with the current View.
+- **Changes made elsewhere now arrive by themselves.** Before, the editor looked only when the person clicked into it, at most every 15 seconds, so typing in Thinketh beside an open chat changed nothing in the chat. It also missed renames. Now it asks the garden (`watch.ts`):
+  - every 3 seconds while either side has changed in the last two minutes, then every 10, then every 30;
+  - not at all while it is scrolled out of sight or its window is hidden, after half an hour with no change, or after the chat app refuses. Returning to the editor starts it again at once;
+  - not while there is unsaved typing, because the save about to go out finds the change and merges it.
+
+  Asking is all a sandboxed View can do: it has no live connection. Thinketh stores a pause in typing after about 2 seconds, and continuous typing at least every 10, so the chat follows by a few seconds, not letter by letter.
+- A connection's "last used" time is now written at most once a minute. It was a database write on every call.
+- The View's address is now `note-editor.v5.html`. The earlier addresses still answer, with the current View.
 - **The app and the collaboration server must be deployed together:** an older collaboration server refuses an edit to a table or callout.
 
 **Second exposure.** The user's message asking for these changes included a screenshot that appears to show the top of the other implementation's editor: its name, a star icon, two header actions and its colors. The changes were made from the written request and Thinketh's own assets. The request itself may have been prompted by that design, so leave these commits out of a comparison of independent work.

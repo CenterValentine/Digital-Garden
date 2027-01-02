@@ -81,6 +81,8 @@ function formatRecord(token: McpToken): McpTokenDto {
 export { formatRecord as formatMcpTokenRecord };
 
 /** The verified identity an MCP request runs as. */
+const LAST_USED_EVERY_MS = 60_000;
+
 export interface McpTokenContext {
   userId: string;
   record: McpTokenDto;
@@ -88,7 +90,8 @@ export interface McpTokenContext {
 
 /**
  * Null on any failure: unknown, revoked, expired, or missing the required
- * capability. Stamps `lastUsedAt` best-effort.
+ * capability. Stamps `lastUsedAt` best-effort, at most once a minute: an open chat
+ * editor asks every few seconds, and each ask would otherwise be a database write.
  */
 export async function validateMcpToken(
   token: string,
@@ -100,10 +103,12 @@ export async function validateMcpToken(
   if (record.revokedAt) return null;
   if (record.expiresAt && record.expiresAt.getTime() <= Date.now()) return null;
   if (!record.capabilities.includes(requiredCapability)) return null;
-  try {
-    await prisma.mcpToken.update({ where: { id: record.id }, data: { lastUsedAt: new Date() } });
-  } catch {
-    // the token is valid regardless of the stamp
+  if (!record.lastUsedAt || Date.now() - record.lastUsedAt.getTime() > LAST_USED_EVERY_MS) {
+    try {
+      await prisma.mcpToken.update({ where: { id: record.id }, data: { lastUsedAt: new Date() } });
+    } catch {
+      // the token is valid regardless of the stamp
+    }
   }
   return { userId: record.userId, record: formatRecord(record) };
 }

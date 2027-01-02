@@ -7,7 +7,7 @@
  *
  *   pnpm note-editor:browser-smoke        # optional: SHOTS=/some/dir for screenshots, ONLY=blocks for one scenario
  */
-import { chromium, type Browser, type Page } from "@playwright/test";
+import { chromium, type Browser, type Page, type Frame } from "@playwright/test";
 import { prisma } from "@/lib/database/client";
 import type { Prisma } from "@/lib/database/generated/prisma";
 import { PALETTES } from "@/lib/design/palettes";
@@ -213,8 +213,9 @@ const together: Run = async ({ browser, call, folderId, userId }) => {
   await frame.locator("#choices button", { hasText: "Keep both" }).click();
   check((await status(frame, "Saved")) && (await textOf(id)).includes("alpha mine! mine typed while asking") && (await textOf(id)).includes("alpha THEIRS"), "[together] Keep both keeps both, with what was typed since");
 
-  await prisma.contentNode.update({ where: { id }, data: { title: "Renamed elsewhere" } });
+  // Typed first: otherwise the editor may have taken up the other title by now, and there is no question.
   await frame.fill("#title", "Renamed here");
+  await prisma.contentNode.update({ where: { id }, data: { title: "Renamed elsewhere" } });
   await frame.waitForSelector("#choices button:has-text('Keep my title')");
   await frame.locator("#choices button", { hasText: "Keep my title" }).click();
   await status(frame, "Saved");
@@ -225,6 +226,42 @@ const together: Run = async ({ browser, call, folderId, userId }) => {
   await frame.locator(".editor").click();
   await page.keyboard.type("x");
   check((await status(frame, "Not saved")) && ((await frame.locator("#why").textContent()) ?? "").includes("deleted"), "[together] a deleted note is never called saved");
+  await page.close();
+};
+
+/** The person works in Thinketh with the chat beside it, and never touches the editor here. */
+const live: Run = async ({ browser, call, folderId }) => {
+  const page = await newHost(browser, call);
+  const opened = await call("garden_open_editor", { title: "Live", parentId: folderId });
+  const id = String(opened.structuredContent?.id);
+  const para = (text: string) => ({ type: "paragraph", content: [{ type: "text", text }] });
+  const write = (...content: object[]) => prisma.notePayload.update({ where: { contentId: id }, data: { tiptapJson: { type: "doc", content } as unknown as Prisma.InputJsonValue } });
+  const shows = (frame: Frame, want: string, timeout = 5000) => frame.waitForFunction((t) => `${(document.getElementById("title") as HTMLInputElement).value}|${document.querySelector(".editor")?.textContent}`.includes(t), want, { timeout }).then(() => true, () => false);
+  const loads = () => inHost(page, (w) => w.__log.filter((m) => m.method === "tools/call" && m.params?.name === "garden_load_editor").length);
+  await write(para("first"), para("second"));
+  const frame = await mount(page, opened);
+
+  await write(para("first"), para("second, from Thinketh"));
+  check(await shows(frame, "second, from Thinketh"), "[live] a change made in Thinketh appears in an editor nobody touches");
+  await prisma.contentNode.update({ where: { id }, data: { title: "Live, renamed" } });
+  check(await shows(frame, "Live, renamed"), "[live] so does a new title");
+  check((await status(frame, "Saved")) && (await saves(page)) === 0, "[live] and showing them saves nothing");
+
+  await frame.locator(".editor p").first().click();
+  for (let i = 0; i < "first".length; i += 1) await page.keyboard.press("ArrowLeft");
+  await write(para("first"), para("second, from Thinketh"), para("third"));
+  await shows(frame, "third");
+  await page.keyboard.type("my ");
+  check((await status(frame, "Editing")) && (await status(frame, "Saved")) && (await textOf(id)) === "my first second, from Thinketh third", "[live] the cursor stays where it was when they arrive");
+
+  await page.evaluate(() => { const gap = document.createElement("div"); gap.style.height = "3000px"; document.body.prepend(gap); });
+  await page.waitForTimeout(600);
+  const before = await loads();
+  await write(para("my first"), para("changed while out of sight"));
+  await page.waitForTimeout(7000);
+  check((await loads()) === before, "[live] scrolled out of sight, it asks the garden nothing");
+  await page.evaluate(() => document.getElementById("view")?.scrollIntoView());
+  check(await shows(frame, "changed while out of sight", 2000), "[live] and it is up to date as soon as it is back in view");
   await page.close();
 };
 
@@ -566,7 +603,7 @@ async function main() {
     const call = await connectAs(userId);
     const browser = await chromium.launch();
     try {
-      const all = { writing, trouble, together, shapes, blocks, wearing };
+      const all = { writing, trouble, together, live, shapes, blocks, wearing };
       const chosen = Object.entries(all).flatMap(([name, run]) => (!process.env.ONLY || process.env.ONLY === name ? [run] : []));
       const outcomes = await Promise.allSettled(chosen.map((run) => run({ browser, call, folderId, userId })));
       for (const outcome of outcomes) if (outcome.status === "rejected") check(false, `a scenario stopped: ${String(outcome.reason).slice(0, 400)}`);

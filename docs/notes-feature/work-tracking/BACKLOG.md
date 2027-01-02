@@ -30,9 +30,11 @@
 - **Scrolling:** no MCP Apps, ChatGPT or Claude call for it was found in their docs. A probe in headless Chromium worked another way: the older copy messages the newer one, which calls `scrollIntoView()` on itself, and the page scrolls. It needs both copies to share an origin; without `allow-same-origin` nothing moved. Untried in a real chat app. Where no newer copy answers, show the line without the scroll action.
 - **Remembering the choice:** the View already keeps unsaved text with the host (`ui/set-view-state`). "Kept open here" can go beside it, where the host supports that.
 
-**To decide**
+**Decided (owner, 2027-01-02): the most recent copy is the preferred one, never the oldest.**
 
-- After "Bring it back here", does the newer copy fold to "Open further up ↑"? Recommended: yes, so one copy is live at a time.
+- The newest copy stays open. Older ones fold, and "Open further down ↓" always leads to the newest.
+- "Bring it back here" opens an older copy as an extra. It doesn't fold the newest or take its place. Both stay current, because an open editor now picks up changes made elsewhere.
+- **Possible later, only if someone asks:** a setting for which copy stays open (newest or first). Keep the rule in one function so it could be added. Don't build the setting now.
 
 **Done when**
 

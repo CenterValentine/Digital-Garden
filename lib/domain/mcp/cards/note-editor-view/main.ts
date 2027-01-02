@@ -20,13 +20,13 @@ import { CheckboxShortcut } from "./checkbox-shortcut";
 import { Host, type HostContext, type ToolResult } from "./host";
 import { NoteLinks, pickedIn, pickLink, takeLinks } from "./note-links";
 import { NoteMenu, type NoteChoice } from "./note-menu";
-import { SaveDeclined, SaveEngine, type NotePage, type SaveReply, type SaveState } from "./save-engine";
+import { SaveDeclined, SaveEngine, type NoteNow, type NotePage, type SaveReply, type SaveState } from "./save-engine";
 import { collectRefs, spellOut, spellOutSlice } from "./sealed";
 import { buildTableBar, buildToolbar } from "./toolbar";
+import { Watcher } from "./watch";
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const FROM_GARDEN = "fromGarden";
-const REFRESH_EVERY_MS = 15_000;
 const NO_ROOM_BELOW: ReadonlySet<string> = new Set([SEALED_BLOCK, "horizontalRule", "codeBlock", "table", "callout"]);
 
 let note: { id: string; ticket: string } | null = null;
@@ -34,7 +34,8 @@ let openUrl: string | null = null;
 let editor: Editor | null = null;
 let engine: SaveEngine | null = null;
 let canRename = false;
-let checkedAt = 0;
+/** False while the editor is scrolled out of sight. */
+let onScreen = true;
 let notice = "";
 /** True while the garden's version is being put on the page. */
 let arriving = false;
@@ -70,13 +71,13 @@ async function callGarden(tool: string, args: Record<string, unknown>): Promise<
   return facts as Record<string, unknown>;
 }
 
-async function loadNote(known?: string): Promise<{ title: string; blocks: JSONContent[]; revision: string } | "same" | null> {
+async function loadNote(known?: string): Promise<NoteNow | null> {
   // Restarted if the note changes between two pages of it.
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const first = await callGarden(EDITOR_LOAD_TOOL, known ? { known } : {});
     if (first.status === "gone") return null;
     canRename = first.canRename === true;
-    if (first.status === "current") return "same";
+    if (known && first.status === "current") return { title: String(first.title ?? ""), blocks: null, revision: known };
     for (const [name, value] of lookVariables(first.look)) document.documentElement.style.setProperty(name, value);
     const { revision } = first as unknown as NotePage;
     const blocks = [...(first.blocks as JSONContent[])];
@@ -238,6 +239,7 @@ function keepDraft(): void {
 let draftTimer = 0;
 function edited(): void {
   engine?.changed();
+  watcher.touched();
   window.clearTimeout(draftTimer);
   draftTimer = window.setTimeout(keepDraft, 400);
 }
@@ -415,7 +417,7 @@ function buildEditor(blocks: JSONContent[]): Editor {
 
 async function open(): Promise<void> {
   if (!note) return;
-  let loaded: Awaited<ReturnType<typeof loadNote>>;
+  let loaded: NoteNow | null;
   try {
     loaded = await loadNote();
   } catch (error) {
@@ -424,7 +426,7 @@ async function open(): Promise<void> {
       void open();
     });
   }
-  if (!loaded || loaded === "same") return message("This note was deleted, or this app can no longer reach it.");
+  if (!loaded?.blocks) return message("This note was deleted, or this app can no longer reach it.");
 
   const title = el<HTMLInputElement>("title");
   title.value = loaded.title;
@@ -451,8 +453,8 @@ async function open(): Promise<void> {
     setTimer: (fn, ms) => window.setTimeout(fn, ms),
     clearTimer: (id) => window.clearTimeout(id as number),
   });
-  engine.start(loaded);
-  checkedAt = Date.now();
+  engine.start({ title: loaded.title, blocks: loaded.blocks, revision: loaded.revision });
+  watcher.start();
   title.addEventListener("input", edited);
   title.addEventListener("blur", () => {
     if (!title.value.trim() && engine) title.value = engine.savedTitle;
@@ -470,10 +472,25 @@ async function open(): Promise<void> {
   render();
 }
 
+const inSight = () => !document.hidden && onScreen;
+
+const watcher = new Watcher({
+  async look() {
+    // Unsaved typing is about to be sent, and that save finds out by itself. Words
+    // still being composed (Japanese, accents) must not have the text change under them.
+    if (!engine || engine.pending() || editor?.view.composing) return "busy";
+    return engine.refresh();
+  },
+  visible: inSight,
+  now: () => Date.now(),
+  setTimer: (fn, ms) => window.setTimeout(fn, ms),
+  clearTimer: (id) => window.clearTimeout(id as number),
+});
+
 function comeBack(): void {
-  if (!engine || document.hidden || Date.now() - checkedAt < REFRESH_EVERY_MS) return;
-  checkedAt = Date.now();
-  void engine.refresh();
+  if (!engine) return;
+  if (inSight()) watcher.wake();
+  else watcher.sleep();
 }
 
 // ── the host ──────────────────────────────────────────────────────────────────
@@ -525,6 +542,7 @@ const host = new Host({
     // The app is waiting to remove this View, so not for long.
     await Promise.race([engine?.flush(), new Promise((done) => setTimeout(done, 3000))]);
     engine?.stop();
+    watcher.stop();
   },
 });
 
@@ -546,13 +564,21 @@ document.addEventListener("keydown", (event) => {
 });
 window.addEventListener("blur", () => void engine?.flush());
 window.addEventListener("focus", comeBack);
-window.addEventListener("online", () => engine?.reconnected());
+document.documentElement.addEventListener("pointerenter", comeBack);
+window.addEventListener("online", () => {
+  engine?.reconnected();
+  comeBack();
+});
 window.addEventListener("offline", () => engine?.changed());
 window.addEventListener("pagehide", () => void engine?.flush());
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) void engine?.flush();
-  else comeBack();
+  comeBack();
 });
+new IntersectionObserver((seen) => {
+  onScreen = seen[seen.length - 1].isIntersecting;
+  comeBack();
+}).observe(document.documentElement);
 new ResizeObserver(() => {
   const box = document.body.getBoundingClientRect();
   host.resized(Math.ceil(box.width), Math.ceil(box.height));

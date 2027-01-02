@@ -23,6 +23,7 @@ import { canonicalViewBlocks, chatEditorSchema, isEditableHref, isLinkableAddres
 import { MAX_BLOCK_CHARS, planEditorSave, sealNote, settleEditorSave, newNoteLink } from "@/lib/domain/note-editor/seal";
 import { applySplice, mergeBlocks, resolveMerge, spliceBetween } from "@/lib/domain/note-editor/merge";
 import { SaveDeclined, SaveEngine, TIMING, type SaveArgs, type SaveReply, type SaveState } from "@/lib/domain/mcp/cards/note-editor-view/save-engine";
+import { WATCH, Watcher, type Look } from "@/lib/domain/mcp/cards/note-editor-view/watch";
 import { NOTE_EDITOR_HTML } from "@/lib/domain/mcp/cards/note-editor.generated";
 import { NOTE_EDITOR_PAST_URIS, NOTE_EDITOR_RESOURCE_META, NOTE_EDITOR_URI } from "@/lib/domain/mcp/cards/note-editor";
 import { editorLook, lookVariables, type LookRoles } from "@/lib/domain/note-editor/look";
@@ -395,7 +396,7 @@ function world(start: JSONContent[]) {
   };
   w.engine = new SaveEngine({
     save,
-    load: async (known) => { await later(w.latency); const v = w.view(); return v.revision === known ? "same" : { title: w.title, ...v }; },
+    load: async (known) => { await later(w.latency); const v = w.view(); return { title: w.title, revision: v.revision, blocks: v.revision === known ? null : v.blocks }; },
     read: () => ({ title: w.myTitle, blocks: canonicalViewBlocks(w.mine) }),
     show: (blocks) => { w.mine = structuredClone(blocks); },
     showTitle: (value) => { w.myTitle = value; },
@@ -414,6 +415,90 @@ function world(start: JSONContent[]) {
   return w;
 }
 const typeInto = (blocks: JSONContent[], at: number, word: string) => { const c = (blocks[at].content ??= []); if (c[0]) c[0] = { ...c[0], text: `${c[0].text} ${word}` }; else c.push(t(word)); };
+
+/** The watcher on a fake clock. `answer` is what the garden says; "hang" never does. */
+function lookout(answer: Look | "hang" = "same") {
+  let now = 1_000_000;
+  let id = 1;
+  const timers = new Map<number, { at: number; fn: () => void }>();
+  const o = {
+    answer,
+    seen: true,
+    looks: 0,
+    watcher: null as unknown as Watcher,
+    async pass(ms: number) {
+      const before = o.looks;
+      const end = now + ms;
+      for (;;) {
+        for (let i = 0; i < 6; i += 1) await Promise.resolve();
+        const due = [...timers].filter(([, x]) => x.at <= end).sort((x, y) => x[1].at - y[1].at)[0];
+        if (!due) break;
+        timers.delete(due[0]);
+        now = due[1].at;
+        due[1].fn();
+      }
+      now = end;
+      return o.looks - before;
+    },
+    /** How many looks the person's return causes at once. */
+    async back(times = 1) {
+      const before = o.looks;
+      for (let i = 0; i < times; i += 1) o.watcher.wake();
+      await o.pass(0);
+      return o.looks - before;
+    },
+  };
+  o.watcher = new Watcher({
+    look: () => { o.looks += 1; return o.answer === "hang" ? new Promise(() => undefined) : Promise.resolve(o.answer); },
+    visible: () => o.seen,
+    now: () => now,
+    setTimer: (fn, ms) => { timers.set(id, { at: now + ms, fn }); return id++; },
+    clearTimer: (timer) => { timers.delete(timer as number); },
+  });
+  o.watcher.start();
+  return o;
+}
+
+async function watching(): Promise<void> {
+  const MINUTE = 60_000;
+  const calm = lookout();
+  const first = await calm.pass(MINUTE);
+  check(first === MINUTE / WATCH.close, `an open editor looks for changes by itself (${first} times in the first minute)`);
+  await calm.pass(WATCH.closeFor);
+  const later = await calm.pass(MINUTE);
+  check(later <= MINUTE / WATCH.near, `less often when nothing is happening (${later} a minute)`);
+  calm.answer = "changed";
+  await calm.pass(WATCH.near);
+  calm.answer = "same";
+  check((await calm.pass(MINUTE)) >= 19, "and closely again once something changes");
+  await calm.pass(WATCH.stopAfter);
+  check((await calm.pass(24 * 60 * MINUTE)) === 0, "a note left open stops asking after half an hour without a change");
+  check((await calm.back()) === 1 && (await calm.pass(MINUTE)) >= 19, "and starts again, at once, when the person returns");
+
+  calm.seen = false;
+  calm.watcher.sleep();
+  check((await calm.pass(60 * MINUTE)) === 0, "out of sight it asks nothing");
+  calm.watcher.touched();
+  check((await calm.pass(MINUTE)) === 0, "whatever else happens");
+  calm.seen = true;
+  check((await calm.back(2)) === 1, "back in sight it asks once, at once");
+
+  const down = lookout("failed");
+  const tries = await down.pass(10 * MINUTE);
+  check(tries >= 8 && tries <= 16, `a garden that doesn't answer is asked less and less (${tries} times in ten minutes)`);
+  const no = lookout("refused");
+  check((await no.pass(10 * MINUTE)) === 1, "a refusal by the chat app is not asked again");
+  check((await no.back()) === 1, "until the person returns");
+  const hung = lookout("hang");
+  check((await hung.pass(10 * MINUTE)) === 1, "one question at a time");
+  hung.answer = "same";
+  hung.watcher.wake();
+  check((await hung.pass(MINUTE)) >= 19, "and an answer that never came doesn't end it");
+  const gone = lookout("gone");
+  await gone.pass(MINUTE);
+  gone.watcher.wake();
+  check((await gone.pass(MINUTE)) === 0 && gone.looks === 1, "a deleted note is not asked about again");
+}
 
 async function autosave(): Promise<void> {
   const calm = world([p("one"), p("two")]);
@@ -484,6 +569,10 @@ async function autosave(): Promise<void> {
   await Promise.all([back.engine.refresh(), back.run(500)]);
   check(text(back.mine) === "one|two, theirs" && back.calls === 0, "coming back shows what changed elsewhere, and saves nothing");
 
+  back.title = "Renamed there";
+  await Promise.all([back.engine.refresh(), back.run(500)]);
+  check(back.myTitle === "Renamed there" && back.engine.state === "saved" && !back.engine.pending() && back.calls === 0, "a rename made elsewhere arrives too, though the text is the same");
+
   const title = world([p("one")]);
   title.title = "Theirs";
   title.myTitle = "Mine";
@@ -542,7 +631,7 @@ async function autosave(): Promise<void> {
       if (w.engine.conflict) { asked += 1; w.engine.resolve("both"); }
       void w.engine.flush(true);
       await w.run(20_000);
-      // Coming back to the editor: it doesn't poll, so this is when it looks.
+      // The watcher's next look.
       void w.engine.refresh();
       await w.run(1000);
     }
@@ -635,7 +724,7 @@ const drawn = nodes(readFileSync("app/icon.svg", "utf8"));
 check(drawn.length > 3 && same(nodes(/<svg class="mark"[\s\S]*?<\/svg>/.exec(NOTE_EDITOR_HTML)?.[0] ?? ""), drawn), "the mark in the header is the site's favicon");
 check(!(NOTE_EDITOR_PAST_URIS as readonly string[]).includes(NOTE_EDITOR_URI), "the View's address is not one of its past ones");
 
-autosave().then(() => {
+watching().then(autosave).then(() => {
 console.log(failures === 0 ? `✓ note-editor:check — ${passed} checks` : `✗ note-editor:check — ${failures} failed, ${passed} passed`);
 process.exit(failures === 0 ? 0 : 1);
 });

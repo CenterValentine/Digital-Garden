@@ -113,11 +113,23 @@ async function main(): Promise<void> {
       check((await prisma.collaborationDocument.count({ where: { contentId: id } })) === 1, "the note now has a live copy, which the chat must write through");
       if (process.env.SHOTS) await web.screenshot({ path: `${process.env.SHOTS}/app-web.png` });
 
+      const arrived = async (words: string) => {
+        const start = performance.now();
+        const shown = await text.filter({ hasText: words }).waitFor({ timeout: 15_000 }).then(() => true, () => false);
+        return { shown, took: ((performance.now() - start) / 1000).toFixed(1) };
+      };
+      const first = await arrived("Written in Thinketh.");
+      check(first.shown, "the chat editor shows it without being touched");
+      await web.keyboard.press("Enter");
+      await web.keyboard.type("And a second line.");
+      const second = await arrived("And a second line.");
+      check(second.shown, `and the next line too, ${second.took} s after the last key`);
+
       saves.length = 0;
       await text.locator("p").first().click();
       await chat.keyboard.press("End");
       await chat.keyboard.type(" Then back in the chat.");
-      check((await status(view, "Editing")) && (await status(view, "Saved", 20_000)), "the chat editor, now out of date, still saves");
+      check((await status(view, "Editing")) && (await status(view, "Saved", 20_000)), "typing in the chat again still saves");
       const all = ["Written in the chat.", "Then back in the chat.", "Written in Thinketh."];
       const has = async (read: () => Promise<string | null>) => {
         for (let i = 0; i < 40; i += 1) {
