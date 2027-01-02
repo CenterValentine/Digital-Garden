@@ -18,7 +18,7 @@ Three things need a person before this could ship:
 
 - The editor draws inside the conversation. This is the first real-host result; Claude is still untried.
 - Asked to "open a blank note", ChatGPT chose `garden_write_note` twice. It used the editor when the tool was named. The server's instructions never mention the editor. Not fixed yet.
-- A 65-character note was stored during that session. Whether the editor or another tool wrote it wasn't recorded, and neither were approval prompts, so autosave in ChatGPT is still unproven.
+- **Autosave works.** Five headings typed in the editor were in the garden within seconds, with a request about every four seconds while typing. That pace rules out an approval for every save. Whether there was one at the start wasn't recorded.
 - When the test server went offline, a returning editor said only "The note couldn't be loaded", while the assistant said the note was open.
 - The editor asked for too little height (15 px short; 43 px for a message), which gave it a second scrollbar. Fixed.
 
@@ -27,6 +27,7 @@ Three things need a person before this could ship:
 **Changed**
 
 - Checklist has a checkbox icon, and Quote has its own button. Typing `- [ ] ` now makes a checkbox, as `[ ] ` and `> ` already did. Thinketh's own rule for this wasn't reused: in a probe it left a plain bullet inside a checklist, which the schema refuses.
+- Each of the six heading levels has its own size, and the style menu names all six.
 - The header carries Thinketh's favicon, built in from `public/images/thinketh/mark.svg`.
 - The header's actions are plain text ("Expand", "Open in Thinketh ↗"). **The user chose this from a picture that appears to be the other implementation's header** and asked for it here. Only the picture was used.
 - The editor wears the palette chosen in Settings → Appearance. `garden_load_editor` sends its surface colors in `_meta`. The chat app still decides light or dark. The gate checks the contrast of each text color on its background, in every palette.

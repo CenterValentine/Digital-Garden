@@ -294,6 +294,24 @@ const wearing: Run = async ({ browser, call, folderId, userId }) => {
     check(saved && got === want, `[wearing] typing ${lines.join(" ⏎ ")} is saved as ${want}${got === want ? "" : `, not ${got}`}`);
   }
 
+  const levels = await call("garden_open_editor", { title: "Headings", parentId: folderId });
+  const heads = await mount(page, levels);
+  await heads.locator(".editor").click();
+  const named: string[] = [];
+  for (const level of [1, 2, 3, 4, 5, 6]) {
+    await page.keyboard.type(`${"#".repeat(level)} Header ${level}`, { delay: 3 });
+    named.push(await heads.locator("#style").evaluate((e) => (e as HTMLSelectElement).selectedOptions[0]?.text ?? ""));
+    if (level < 6) await page.keyboard.press("Enter");
+  }
+  const sizes = await heads.locator(".editor :is(h1, h2, h3, h4, h5, h6)").evaluateAll((all) => all.map((h) => parseFloat(getComputedStyle(h).fontSize)));
+  check(sizes.length === 6 && sizes.every((size, i) => i === 0 || sizes[i - 1] - size >= 1.5), `[wearing] six headings, six sizes (${sizes.join(", ")})`);
+  check(named.join() === [1, 2, 3, 4, 5, 6].map((n) => `Heading ${n}`).join(), "[wearing] and the style menu names each one");
+  await heads.selectOption("#style", "5");
+  await status(heads, "Editing", 1000);
+  const kept = (await status(heads, "Saved")) && (JSON.parse(await jsonOf(String(levels.structuredContent?.id))).content as Array<{ attrs?: { level?: number } }>).map((b) => b.attrs?.level).join();
+  check(kept === "1,2,3,4,5,5", `[wearing] and the garden keeps them (${kept})`);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/headings.png` });
+
   const opened = await call("garden_open_editor", { title: "Dressed", parentId: folderId });
   const id = String(opened.structuredContent?.id);
   // A bullet in the middle of a list, one level down: only its own line changes.

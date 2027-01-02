@@ -37,18 +37,18 @@ function tools(openLink: () => void): Array<Tool | null> {
   ];
 }
 
-const STYLES: Array<[string, string]> = [["p", "Text"], ["1", "Heading 1"], ["2", "Heading 2"], ["3", "Heading 3"], ["code", "Code block"]];
+const STYLES: Array<[string, string]> = [["p", "Text"], ["1", "Heading 1"], ["2", "Heading 2"], ["3", "Heading 3"], ["4", "Heading 4"], ["5", "Heading 5"], ["6", "Heading 6"], ["code", "Code block"]];
 
 function currentStyle(editor: Editor): string {
   if (editor.isActive("codeBlock")) return "code";
-  return editor.isActive("heading") ? String(Math.min(3, Number(editor.getAttributes("heading").level))) : "p";
+  return editor.isActive("heading") ? String(editor.getAttributes("heading").level) : "p";
 }
 
 function setStyle(editor: Editor, value: string): void {
   const chain = editor.chain().focus();
   if (value === "p") chain.setParagraph().run();
   else if (value === "code") chain.setCodeBlock().run();
-  else chain.setHeading({ level: Number(value) as 1 | 2 | 3 }).run();
+  else chain.setHeading({ level: Number(value) as 1 | 2 | 3 | 4 | 5 | 6 }).run();
 }
 
 /** Builds the toolbar and returns what keeps it in step with the cursor. */
