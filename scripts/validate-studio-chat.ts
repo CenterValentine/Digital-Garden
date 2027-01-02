@@ -197,10 +197,10 @@ async function main() {
   await check("ChatPanel flags a conversation left mid-turn and clears it on view (not Scribe)", () => {
     const at = panel.indexOf("turnRunningRef");
     assert.ok(at !== -1, "turn-running tracking missing");
-    const block = panel.slice(at, at + 900);
+    const block = panel.slice(at, at + 1100);
     assert.ok(block.includes("if (isScribe || !conversationId) return;"));
     assert.ok(block.includes("markRead(conversationId)"));
-    assert.ok(block.includes("if (turnRunningRef.current) markUnread(conversationId)"));
+    assert.ok(block.includes("if (turnRunningRef.current && viewCount(conversationId) === 0) markUnread(conversationId)"));
   });
   await check("the rail's Chat tab wears a dot, but not while it is the open rail", () => {
     const header = read("components/content/headers/RightSidebarHeader.tsx");

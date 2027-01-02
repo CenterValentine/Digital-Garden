@@ -24,6 +24,8 @@
 
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { useChat } from "@ai-sdk/react";
+import { chatDraftKey } from "@/lib/domain/ai/chat-draft-key";
+import { hasLiveTurn } from "@/lib/domain/ai/conversation-mirror";
 import {
   DefaultChatTransport,
   lastAssistantMessageIsCompleteWithApprovalResponses,
@@ -479,6 +481,20 @@ export interface UseConversationEngineParams {
    * through the direct-vendor ladder. Scribe-only.
    */
   scribeModel?: { providerId: string; modelId: string } | null;
+  /**
+   * A model this surface keeps to itself, instead of the shared session
+   * selection — a chat block in a note, which sits beside the sidebar chat
+   * and must not change its model (or follow it). Null = the shared one.
+   */
+  localModel?: { providerId: string; modelId: string } | null;
+  /**
+   * Names the unsent draft of a chat that does not exist yet. Defaults to the
+   * content; a chat block passes its own, or every new chat on a note would
+   * share one draft with the sidebar.
+   */
+  draftScope?: string | null;
+  /** Composer text when there is no saved draft. */
+  initialInput?: string;
   /**
    * Optional initial messages used to seed the chat (e.g. when a full-
    * page chat loads a previously-persisted conversation on mount).
@@ -1412,6 +1428,9 @@ export function useConversationEngine({
   scribeConnectionId = null,
   scribeRung = null,
   scribeModel = null,
+  localModel = null,
+  draftScope = null,
+  initialInput = "",
   defaultOutputTargetMode,
   initialMessages,
   historyReady = true,
@@ -1468,11 +1487,9 @@ export function useConversationEngine({
   //     before sending the first message survives a quick reload.
   // Cleared on send via the existing setInput("") — the persistence
   // effect deletes the storage key when input is empty.
-  const draftStorageKey = conversationId
-    ? `dg:chat-draft:conv:${conversationId}`
-    : contentId
-      ? `dg:chat-draft:content:${contentId}`
-      : null;
+  //   - draftScope, for a surface that is one of several unsent chats on
+  //     the same content (a chat block in a note).
+  const draftStorageKey = chatDraftKey({ conversationId, draftScope, contentId });
 
   /**
    * Hydrate from localStorage at useState init time — NOT in a
@@ -1488,11 +1505,11 @@ export function useConversationEngine({
    * persistence effect's first fire sees the correct value.
    */
   const [input, setInput] = useState<string>(() => {
-    if (typeof window === "undefined" || !draftStorageKey) return "";
+    if (typeof window === "undefined" || !draftStorageKey) return initialInput;
     try {
-      return window.localStorage.getItem(draftStorageKey) ?? "";
+      return window.localStorage.getItem(draftStorageKey) ?? initialInput;
     } catch {
-      return "";
+      return initialInput;
     }
   });
   // Initialize with the key we just hydrated from so the persistence
@@ -1546,8 +1563,8 @@ export function useConversationEngine({
   } = useModelSelection();
   // Scribe (P6): the rung's model outranks the shared pick and never
   // touches it — see the `scribeModel` param doc.
-  const providerId = scribeModel?.providerId ?? pickedProviderId;
-  const modelId = scribeModel?.modelId ?? pickedModelId;
+  const providerId = scribeModel?.providerId ?? localModel?.providerId ?? pickedProviderId;
+  const modelId = scribeModel?.modelId ?? localModel?.modelId ?? pickedModelId;
 
   // ── model pin (AI 3.4) ──
   // A pinned pick is the TOP rung of the server's routing ladder — it wins
@@ -3288,6 +3305,9 @@ export function useConversationEngine({
     // tool call. Flipping true re-runs this effect, which is the resume.
     if (!historyReady) return;
     if (status === "streaming" || status === "submitted") return;
+    // Another view in this tab is already on that stream; attaching a second
+    // reader would persist the reply twice (conversation-mirror.ts).
+    if (hasLiveTurn(conversationId)) return;
     if (resumeAttemptedForKeyRef.current === conversationKey) return;
     resumeAttemptedForKeyRef.current = conversationKey;
     streamStartedViaResumeRef.current = true;

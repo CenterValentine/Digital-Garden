@@ -238,17 +238,20 @@ const REGISTRY: Declared[] = [
   },
   {
     file: "lib/domain/ai/use-conversation-binding.ts",
-    policy: "pause-when-hidden",
+    policy: "ui-only",
+    networkUnrelated: true,
     note:
-      "Per-viewer EventSource on /api/conversations/events. Closed while hidden, reopened on return (D12 = close-and-refetch). " +
-      "Vercel bills provisioned memory for an SSE request's entire lifetime, so a held-open stream is ~1,460 GB-hrs/month per tab.",
+      "One timer: a chat view closed mid-reply passes the reply it is still receiving to the other views of that chat, " +
+      "every 250ms, from memory. Armed only while another view shows the chat; cleared once the turn is saved, stopped " +
+      "or fails. The file's fetches load on mount or settle, and save on finish — never from this timer. Traced 2027-01-02.",
   },
   {
     file: "state/conversation-cache-store.ts",
     policy: "pause-when-hidden",
     note:
-      "The SECOND EventSource on the same endpoint — refcounted and shared across surfaces. Closed whenever engagement " +
-      "leaves `active`; refetchAllCached reconciles on return. This file was missed by the first version of this gate " +
+      "The ONE EventSource on /api/conversations/events, refcounted and shared by every chat surface (each viewer used to " +
+      "open its own). Closed whenever engagement leaves `active`; refetchAllCached reconciles on return. Vercel bills " +
+      "provisioned memory for an SSE request's entire lifetime, so a held-open stream is ~1,460 GB-hrs/month per tab. This file was missed by the first version of this gate " +
       "because `state/` was not in SCAN_ROOTS.",
   },
   {

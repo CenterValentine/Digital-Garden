@@ -13,7 +13,7 @@
  *      differ, and nothing a request carries can add a directive.
  *   3. llms.txt AND THE SITEMAP LINK TO WHAT IS PUBLISHED, one line per page, XML-safe.
  *   4. THE MARKDOWN A READER GETS NEVER CONTAINS WHAT THE PAGE HIDES: private text and
- *      blocks, comment anchors, Note Window ids, and never a `dg-block` fence.
+ *      blocks, comment anchors, Note Window ids, chats, and never a `dg-block` fence.
  *   5. THE SEAM IS SHARED. The HTML render and the Markdown alternate both go through
  *      `publicSafeBody`; the routes serve published items of THIS host's site only.
  *   6. THE OWNER CAN CHANGE IT, WITH AN (i) ON EVERY CHOICE: schema, defaults, store,
@@ -40,6 +40,7 @@ import {
   withoutRoundTripFences,
   type CrawlerSignals,
 } from "@/lib/domain/publishing/agent-readable";
+import { publicSafeBody } from "@/lib/domain/content/public-safe-body";
 
 const ROOT = process.env.AGENT_READABLE_ROOT || process.cwd();
 const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8");
@@ -145,6 +146,8 @@ const body: JSONContent = {
     p(t("Public words. "), t("SECRET-INLINE", [{ type: "privateText" }]), t(" "), t("anchored", [{ type: "comment", attrs: { commentId: "c-1" } }])),
     { type: "privateBlock", content: [p(t("SECRET-BLOCK"))] },
     { type: "noteWindow", attrs: { targetTitle: "Public Title", targetId: "TARGET-ID-LEAK", blockId: "BLOCK-ID-LEAK" } },
+    { type: "promptInput", attrs: { conversationId: "CHAT-ID-LEAK", chatTitle: "CHAT-TITLE-LEAK", prompt: "UNSENT-DRAFT-LEAK", blockId: "CHAT-BLOCK-LEAK" } },
+    { type: "columns", content: [{ type: "column", content: [{ type: "promptInput", attrs: { conversationId: "CHAT-ID-LEAK", response: "A saved answer." } }] }] },
     { type: "excalidrawBlock", attrs: { data: "DRAWING-DATA" } },
     { type: "columns", content: [{ type: "column", content: [p(t("Inside a column."))] }] },
     p({ type: "wikiLink", attrs: { targetTitle: "Linked Note", alias: "the alias", targetId: "WIKI-ID-LEAK" } }, t(" end.")),
@@ -156,6 +159,9 @@ check(md.includes("Intro") && md.includes("Public words."), "public prose is kep
 check(!md.includes("SECRET-INLINE") && !md.includes("SECRET-BLOCK"), "private text and private blocks never reach the Markdown");
 check(!md.includes("c-1") && md.includes("anchored"), "comment anchors are stripped and the passage kept");
 check(!md.includes("TARGET-ID-LEAK") && !md.includes("BLOCK-ID-LEAK"), "a Note Window's ids never reach the Markdown");
+const safeBody = JSON.stringify(publicSafeBody(body));
+check(!/CHAT-ID-LEAK|CHAT-TITLE-LEAK|UNSENT-DRAFT-LEAK|CHAT-BLOCK-LEAK/.test(md + safeBody), "a chat block's conversation, title and unsent draft never leave the author, nested or not");
+check(safeBody.includes("A saved answer."), "a chat block's saved answer is still published");
 check(!md.includes("DRAWING-DATA") && !md.includes("excalidraw"), "a block with no text is dropped, not dumped");
 check(md.includes("Inside a column."), "a container block keeps its text");
 check(md.includes("the alias") && !md.includes("WIKI-ID-LEAK"), "a wiki link becomes its label, never its target id");

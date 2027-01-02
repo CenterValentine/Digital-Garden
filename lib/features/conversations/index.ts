@@ -38,6 +38,7 @@ export {
   getConversation,
   hideMessagesFrom,
   listConversations,
+  showConversationInNote,
   softDeleteConversation,
   updateConversation,
 } from "./service";

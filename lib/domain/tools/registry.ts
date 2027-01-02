@@ -181,7 +181,7 @@ const TOOL_REGISTRY: ToolDefinition[] = [
     // it). Google Docs' chord. Plan: COMMENTS-ANNOTATIONS-PLAN.md §5.1.
     id: "comment",
     label: "Comment",
-    iconName: "MessageSquarePlus",
+    iconName: "AddCommentIcon",
     surfaces: ["toolbelt"],
     contentTypes: ["note"],
     order: 55,
@@ -277,7 +277,7 @@ const TOOL_REGISTRY: ToolDefinition[] = [
   {
     id: "comments-tab",
     label: "Comments",
-    iconName: "MessageSquare",
+    iconName: "CommentIcon",
     surfaces: ["sidebar-tab"],
     contentTypes: ["note"],
     order: 25,

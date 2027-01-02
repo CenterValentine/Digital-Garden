@@ -71,7 +71,7 @@ Every registered block, the description a model sees when authoring it, and the 
 | `checkboxInput` | full | Single checkbox or checkbox group | `checkbox-input.ts` |
 | `dateInput` | full | Date or datetime picker | `date-input.ts` |
 | `numberInput` | full | Numeric input with min, max, and step | `number-input.ts` |
-| `promptInput` | full | ✎ An interactive form control that runs an AI prompt with snippet context — a live widget, not narrative content. Only insert when the user explicitly wants an in-document AI prompt input. | `prompt-input.ts` |
+| `promptInput` | seed | ✎ A live AI chat embedded in the note. Only insert when the user explicitly | `prompt-input.ts` |
 | `ratingInput` | full | Star, heart, or number rating selector | `rating-input.ts` |
 | `selectInput` | full | Dropdown select with configurable options | `select-input.ts` |
 | `textInput` | full | Single or multi-line text input field | `text-input.ts` |

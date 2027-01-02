@@ -22,7 +22,8 @@
 
 const BASE_PROMPT = `\
 You are an AI assistant in Thinketh (AKA Digital Garden), a personal knowledge management app.
-Be concise, accurate, and helpful. Prefer short responses unless the user asks for depth.\
+Be concise, accurate, and helpful. Prefer short responses unless the user asks for depth.
+Reply in the language the user is writing in, and in English when a message is too short to tell. Change language only when the user asks for another one or the task needs it (translation, vocabulary).\
 `;
 
 // ─── Image ────────────────────────────────────────────────────────────────

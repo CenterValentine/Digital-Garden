@@ -61,7 +61,7 @@ import { CheckboxInput } from "./extensions/blocks/checkbox-input";
 import { DateInput } from "./extensions/blocks/date-input";
 import { NumberInput } from "./extensions/blocks/number-input";
 import { RatingInput } from "./extensions/blocks/rating-input";
-import { PromptInput } from "./extensions/blocks/prompt-input";
+import { PromptInput } from "./extensions/blocks/prompt-input-client";
 import { Timestamp } from "./extensions/blocks/timestamp";
 import { DailySummary, WeeklySummary } from "./extensions/blocks/periodic-summary";
 import { ExcalidrawBlock } from "./extensions/blocks/excalidraw-block";
@@ -342,7 +342,7 @@ export function getEditorExtensions(options?: EditorExtensionsOptions): Extensio
     DateInput,
     NumberInput,
     RatingInput,
-    PromptInput,
+    PromptInput.configure({ getHostContentId: options?.getHostContentId ?? null }),
     Timestamp,
     DailySummary,
     WeeklySummary,

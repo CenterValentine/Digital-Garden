@@ -70,6 +70,7 @@ const AUTHORING_MODE: Record<string, BlockAuthoringMode> = {
   noteWindow: "reference", // targetContentId must be a real ContentNode id; never invented
 
   // --- Seed: inserted empty; media payload supplied later. ---
+  promptInput: "seed", // a chat: the user sends the first message, which creates it
   gallery: "seed",
 };
 

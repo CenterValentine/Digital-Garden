@@ -1,10 +1,16 @@
 /**
  * Note Window Reference Extraction + Sync
  *
- * Extracts `noteWindow` block targets from TipTap JSON and syncs ContentLink
- * records (linkType "window-ref") so windowed notes have a queryable edge
- * graph — consumed by the file tree to surface a note's windowed targets in
- * its Reference Drawer without walking every note body per request.
+ * Extracts what a note windows — notes in `noteWindow` blocks, chats in chat
+ * blocks (`promptInput`) — and syncs ContentLink records (linkType
+ * "window-ref") so they have a queryable edge graph, consumed by the file tree
+ * to surface a note's windowed targets in its Reference Drawer without walking
+ * every note body per request.
+ *
+ * A chat block names a conversation, not content; its edge goes to the chat's
+ * ContentNode. The edge is written even when that node is nested under this
+ * very note (a chat started in the block): the tree shows the real row then,
+ * and the shortcut only once the chat is moved somewhere else.
  *
  * Deliberately SIMPLER than image-refs.ts, not a variant of it:
  *  - No ref-count-gated cleanup and no soft-delete. A window's target is a
@@ -23,6 +29,8 @@
 // NOTE: client-reachable via transitive imports — see tag-sync.ts header.
 import type { JSONContent } from "@tiptap/core";
 import type { PrismaClient } from "@/lib/database/generated/prisma";
+import { onlyUuids } from "@/lib/domain/content/uuid";
+import { OWNER_CONVERSATION } from "@/lib/features/conversations/owner-scope";
 
 export const WINDOW_REF_LINK_TYPE = "window-ref";
 
@@ -53,6 +61,45 @@ export function extractNoteWindowTargetIds(
   return [...ids];
 }
 
+/** Distinct conversation ids shown by chat blocks anywhere in a document. */
+export function extractChatBlockConversationIds(doc: JSONContent): string[] {
+  const ids = new Set<string>();
+  function walk(node: JSONContent) {
+    if (node.type === "promptInput") {
+      const id = (node.attrs as { conversationId?: unknown } | undefined)?.conversationId;
+      if (typeof id === "string" && id) ids.add(id);
+    }
+    if (node.content) {
+      for (const child of node.content) walk(child);
+    }
+  }
+  walk(doc);
+  // A pasted attr can hold anything; a non-UUID in a @db.Uuid filter throws.
+  return onlyUuids([...ids]);
+}
+
+/** The ContentNodes of the chats a document shows. Chats without one are skipped. */
+async function chatTargetIds(
+  prisma: PrismaClient,
+  noteId: string,
+  doc: JSONContent,
+): Promise<string[]> {
+  const conversationIds = extractChatBlockConversationIds(doc);
+  if (conversationIds.length === 0) return [];
+  const rows = await prisma.conversation.findMany({
+    where: {
+      ...OWNER_CONVERSATION,
+      id: { in: conversationIds },
+      deletedAt: null,
+      archivedToContentNodeId: { not: null },
+    },
+    select: { archivedToContentNodeId: true },
+  });
+  return rows
+    .map((row) => row.archivedToContentNodeId)
+    .filter((id): id is string => id !== null && id !== noteId);
+}
+
 /**
  * Sync window-ref edges for a note after save: create edges for new window
  * targets, delete edges whose window was removed or retargeted. Never touches
@@ -71,8 +118,11 @@ export async function syncWindowReferences(
   tiptapJson: JSONContent,
 ): Promise<void> {
   try {
-    const currentIds = extractNoteWindowTargetIds(tiptapJson, noteId);
-    const currentIdSet = new Set(currentIds);
+    const currentIdSet = new Set([
+      ...extractNoteWindowTargetIds(tiptapJson, noteId),
+      ...(await chatTargetIds(prisma, noteId, tiptapJson)),
+    ]);
+    const currentIds = [...currentIdSet];
 
     const existingLinks = await prisma.contentLink.findMany({
       where: { sourceId: noteId, linkType: WINDOW_REF_LINK_TYPE },

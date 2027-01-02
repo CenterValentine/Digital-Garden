@@ -371,7 +371,7 @@ immediately, not a flag.
 
 ### 5.1 Toolbelt (`BubbleMenu.tsx`, `registry.ts`)
 
-- Registry: `{ id: "comment", label: "Comment", iconName: "MessageSquarePlus",
+- Registry: `{ id: "comment", label: "Comment", iconName: "AddCommentIcon",
   surfaces: ["toolbelt"], contentTypes: ["note"], order: 55, group: "link",
   shortcut: "Cmd+Alt+M", isToggle: true }`.
 - `SelectionFormattingState.comments: CommentSegment[]` (`threadId, from, to`),
@@ -409,7 +409,7 @@ by the toolbelt row, the popover and the tab.
 
 ### 5.4 Comments tab
 
-- Registry: `{ id: "comments-tab", label: "Comments", iconName: "MessageSquare",
+- Registry: `{ id: "comments-tab", label: "Comments", iconName: "CommentIcon",
   surfaces: ["sidebar-tab"], contentTypes: ["note"], order: 25, tabKey: "comments" }`.
 - `RightSidebarTab` union + `TAB_SVG_PATHS` + `TAB_TITLES` + the
   `RightSidebarContent` switch → `<CommentsTab contentId />`.

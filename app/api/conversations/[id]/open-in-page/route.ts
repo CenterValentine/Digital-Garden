@@ -7,6 +7,9 @@
  * one exists for the conversation (creating + archive-linking it if
  * needed) and returns its id for the client to navigate to. Idempotent.
  *
+ * Optional body `{ noteId }`: a chat block in that note shows the chat, so the
+ * note also gets a reference to it (showConversationInNote).
+ *
  * Response: { success: true, data: { contentNodeId: string } }
  */
 
@@ -16,6 +19,7 @@ import {
   ConversationInputError,
   ConversationNotFoundError,
   ensureConversationContentNode,
+  showConversationInNote,
 } from "@/lib/features/conversations";
 import { logger, withRouteTrace, withSpan } from "@/lib/core/logger";
 
@@ -35,10 +39,12 @@ export async function POST(request: NextRequest, context: RouteContext) {
       );
       const { id } = await context.params;
 
-      const contentNodeId = await ensureConversationContentNode(
-        session.user.id,
-        id,
-      );
+      const body = (await request.json().catch(() => null)) as { noteId?: unknown } | null;
+
+      const contentNodeId =
+        typeof body?.noteId === "string"
+          ? await showConversationInNote(session.user.id, id, body.noteId)
+          : await ensureConversationContentNode(session.user.id, id);
 
       return NextResponse.json({ success: true, data: { contentNodeId } });
     } catch (error) {

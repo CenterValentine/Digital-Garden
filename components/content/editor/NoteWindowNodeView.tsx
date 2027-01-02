@@ -61,7 +61,8 @@ import { LinkViewChooser } from "@/components/content/editor/LinkViewChooser";
 import { applyLinkView, type LinkView } from "@/lib/domain/editor/link-views";
 import { resolveWikiLinkTarget } from "@/lib/domain/editor/wiki-link-resolve";
 import { calculateMenuPosition } from "@/lib/core/menu-positioning";
-import { resolveOpenDestinationPane, useContentStore } from "@/state/content-store";
+import { GhostIconButton } from "@/components/content/editor/GhostIconButton";
+import { openContentBeside } from "@/lib/features/content/open-beside";
 import {
   noteWindowSubMapKey,
   type NoteWindowAttrs,
@@ -171,50 +172,6 @@ const EMPTY_DOC: JSONContent = {
   type: "doc",
   content: [{ type: "paragraph" }],
 };
-
-function GhostIconButton({
-  label,
-  onClick,
-  onMouseEnter,
-  onMouseLeave,
-  className,
-  buttonRef,
-  disabled,
-  children,
-}: {
-  label: string;
-  onClick?: () => void;
-  onMouseEnter?: () => void;
-  onMouseLeave?: () => void;
-  className?: string;
-  buttonRef?: React.Ref<HTMLButtonElement>;
-  disabled?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      ref={buttonRef}
-      type="button"
-      title={label}
-      aria-label={label}
-      disabled={disabled}
-      // preventDefault on mousedown keeps the host ProseMirror editor
-      // from stealing focus when a header control is clicked — the same
-      // rule every BubbleMenu button follows.
-      onMouseDown={(e) => e.preventDefault()}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
-      onClick={onClick}
-      className={`inline-flex h-6 w-6 items-center justify-center rounded text-gray-500 dark:text-gray-400 ${
-        disabled
-          ? "opacity-40 cursor-default"
-          : "hover:bg-black/5 dark:hover:bg-white/10"
-      } ${className ?? ""}`}
-    >
-      {children}
-    </button>
-  );
-}
 
 /**
  * Portal popover holding the shared display chooser, hanging off its header
@@ -838,26 +795,11 @@ export function NoteWindowNodeView({
   const displayTitle =
     optimisticTitle || readyTitle || targetTitle || "Untitled";
 
-  // Open the windowed note as a workspace TAB (not a browser tab): beside
-  // the host by the same rule the file tree uses — the opposite pane in a
-  // split, the user's `openDestination` preference honoured, the only pane
-  // when there is one. Pinned, so it is a real tab rather than a preview
-  // the next open would replace; focus stays on the host so the next open
-  // still computes "beside" from here.
   const openFullPage = useCallback(() => {
     if (!targetContentId) return;
-    const { layoutMode, activePaneId, panes, openContentInPane } = useContentStore.getState();
-    const destination = resolveOpenDestinationPane(
-      layoutMode,
-      activePaneId,
-      (paneId) => (panes[paneId]?.tabIds.length ?? 0) === 0,
-      useSettingsStore.getState().ui?.openDestination,
-    );
-    openContentInPane(targetContentId, destination, {
+    openContentBeside(targetContentId, {
       title: displayTitle,
       contentType: fetchState.phase === "ready" ? fetchState.target.contentType : "note",
-      pin: true,
-      focusPane: destination === activePaneId,
     });
   }, [targetContentId, displayTitle, fetchState]);
 

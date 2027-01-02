@@ -17,6 +17,7 @@ When something here contradicts the code, the code wins — then fix this doc.
 | Chat route (routing, tools, streamText, persistence) | `app/api/ai/chat/route.ts` (~2.5k lines — most invariants live here) |
 | Client chat engine (useChat wiring, client tools, budgets) | `lib/domain/ai/use-conversation-engine.ts` |
 | Client persistence binding (save turns, merge usage) | `lib/domain/ai/use-conversation-binding.ts` |
+| One chat on screen in several places (who owns a turn, how the others follow) | `lib/domain/ai/conversation-mirror.ts` |
 | System prompt assembly (pure string builder, no imports) | `lib/domain/ai/system-prompt.ts` → `buildSystemPrompt()` |
 | Provider factories (BYOK adapters, legacy resolver) | `lib/domain/ai/providers/registry.ts` |
 | Model catalog (**load-bearing**, see §4) | `lib/domain/ai/providers/catalog.ts` → `PROVIDER_CATALOG` |
@@ -78,6 +79,9 @@ explains half of the subtle machinery.
    Why: the 2026-08-08 DeepSeek failure was mis-diagnosed from metadata frozen at
    request #1 ("tool-calls", 659 tokens) while the terminal request died at the
    output cap ("length", 4096).
+   The sidebar, full page and chat blocks each run their own `useChat`, so only the
+   surface that sent a turn saves it; the rest show its live transcript and reload
+   when it settles (`conversation-mirror.ts`, gate `conversation:mirror:check`).
 9. **Anomaly chips** (`AnomalyChips.tsx`) render failure states from the persisted
    record — terminal `finishReason: "length"`, tool errors, captcha detection.
    Chips are a *view* over persisted parts/metadata; new anomaly kinds are derivation

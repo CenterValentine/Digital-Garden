@@ -854,8 +854,8 @@ export async function GET(request: NextRequest) {
       for (const target of shortcutTargets) sortChildren(target.children, target.folder?.treeSort ?? null);
       partitionReferences(shortcutTargets);
 
-      // Window reference rows: a note containing Note Window blocks surfaces
-      // each windowed target in its Reference Drawer. Rows are DERIVED per
+      // Window reference rows: a note containing Note Window or chat blocks
+      // surfaces each windowed note or chat in its Reference Drawer. Rows are DERIVED per
       // fetch from window-ref edges (maintained on save by
       // syncWindowReferences) and never stored, so a retargeted or removed
       // window cannot strand a stale row. Path-scoped `wref:` ids keep a

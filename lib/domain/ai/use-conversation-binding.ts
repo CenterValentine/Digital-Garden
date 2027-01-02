@@ -32,11 +32,16 @@ import { useSettingsStore } from "@/state/settings-store";
 import { normalizePersistedToolParts } from "@/lib/domain/ai/tool-state-persistence";
 import { stripRevertSnapshotFromParts } from "@/lib/domain/ai/compact-tool-outputs";
 import type { PersistMarks } from "@/lib/domain/ai/use-context-marks";
+import { subscribeConversationEvents } from "@/state/conversation-cache-store";
 import {
-  getEngagement,
-  subscribeEngagement,
-  type Engagement,
-} from "@/lib/core/engagement";
+  createChatSurfaceId,
+  liveTurnElsewhere,
+  ownLiveTurn,
+  publishLiveTurn,
+  settleConversation,
+  subscribeToMirror,
+  viewCount,
+} from "@/lib/domain/ai/conversation-mirror";
 // Usage, segments AND cost all fold in one place — turn-diagnostics owns
 // the per-request accumulator (it imports the client-safe pricing module
 // by direct path, never the Prisma-bearing ai-connections barrel).
@@ -44,6 +49,11 @@ import {
   mergeTurnUsageMetadata,
   type TurnUsageAccum,
 } from "@/lib/domain/ai/turn-diagnostics";
+
+/** How long a finished turn may go unsaved before other views stop waiting. */
+const MIRROR_SETTLE_BACKSTOP_MS = 8_000;
+/** How often a closed view passes on the reply it is still receiving. */
+const CLOSED_VIEW_PUBLISH_MS = 250;
 
 /**
  * Optional payload that flows through `persistRef.current(...)` to
@@ -141,6 +151,16 @@ interface UseConversationBindingParams {
    * stamp into the ONE shared slot would hand it to every other open chat.
    */
   skipModelMemory?: boolean;
+  /**
+   * Where a loaded chat's model goes. Omitted: the shared session selection
+   * (the sidebar and the full page). A chat block keeps its own model, so
+   * opening a note never changes the sidebar's. Must be stable.
+   */
+  onRestoreModel?: (providerId: string, modelId: string) => void;
+  /** The engine is sending or streaming — this surface owns the live turn. */
+  isActive?: boolean;
+  /** Stops the engine's stream, for a Stop pressed in another view. */
+  stop?: () => void;
   /** Stable ref the engine's onFinish closes over; we populate `.current`. */
   persistRef: RefObject<(payload?: PersistFinishPayload) => void>;
   /**
@@ -213,6 +233,15 @@ interface UseConversationBindingResult {
   initialTargetInherited: boolean;
   /** The chat node's parent folder (location) — null when placeless. */
   initialTargetLocation: { id: string; title: string | null } | null;
+  /**
+   * True while another view in this tab is answering in this chat, until this
+   * one has reloaded the saved result. Treat it as busy: don't send.
+   */
+  mirroring: boolean;
+  /** Stop the other view's answer. */
+  stopMirrored: () => void;
+  /** The chat was deleted, or isn't this user's. */
+  missing: boolean;
 }
 
 export function useConversationBinding({
@@ -224,6 +253,9 @@ export function useConversationBinding({
   providerId,
   modelId,
   skipModelMemory = false,
+  onRestoreModel,
+  isActive = false,
+  stop,
   persistRef,
   truncateRef,
   marksRef,
@@ -250,9 +282,11 @@ export function useConversationBinding({
   const [loadingInitial, setLoadingInitial] = useState<boolean>(
     Boolean(conversationId),
   );
-  const [conversationTitle, setConversationTitle] = useState<string | null>(
-    null,
-  );
+  // Held with its chat: a surface that switches chats must never report the
+  // previous one's title for the new one.
+  const [titleOf, setTitleOf] = useState<{ id: string; title: string | null } | null>(null);
+  const conversationTitle =
+    titleOf && titleOf.id === conversationId ? titleOf.title : null;
   const [savedTimes, setSavedTimes] = useState<Record<string, string>>({});
   const [initialActiveContextId, setInitialActiveContextId] = useState<
     string | null
@@ -267,19 +301,43 @@ export function useConversationBinding({
     title: string | null;
   } | null>(null);
   const triedAutoTitleRef = useRef<string | null>(null);
-  const setActiveModelSelection = useAIChatStore(
-    (s) => s.setActiveModelSelection,
-  );
+  const setSharedModel = useAIChatStore((s) => s.setActiveModelSelection);
+  const restoreModel = onRestoreModel ?? setSharedModel;
+  const [surfaceId] = useState(createChatSurfaceId);
+  const [mirroring, setMirroring] = useState(false);
+  const [missingId, setMissingId] = useState<string | null>(null);
+  // Bumped when another view saved into this chat; re-runs the load below.
+  const [reloadNonce, setReloadNonce] = useState(0);
+  const loadedRef = useRef<{ id: string; nonce: number; done: boolean } | null>(null);
+  // Live values for callbacks that outlive the render that made them.
+  const isActiveRef = useRef(isActive);
+  const stopRef = useRef(stop);
+  const closedRef = useRef(false);
+  useEffect(() => {
+    isActiveRef.current = isActive;
+    stopRef.current = stop;
+  });
 
   // ─── Initial load ───
   useEffect(() => {
+    // A reload of the chat already on screen: no loading state, and a model
+    // picked here since the first load stays picked.
+    const quiet =
+      conversationId !== null &&
+      loadedRef.current?.id === conversationId &&
+      loadedRef.current.nonce !== reloadNonce;
+    // A chat first seen mid-answer has shown messages but never loaded.
+    const restoresModel = !quiet || !loadedRef.current?.done;
+    const load = { id: conversationId ?? "", nonce: reloadNonce, done: false };
+    loadedRef.current = conversationId ? load : null;
+    if (!quiet) setMirroring(false);
     if (!conversationId) {
       savedIdsRef.current = new Set();
       dbIdByClientIdRef.current = new Map();
       savedPartsSigRef.current = new Map();
       usageAccumRef.current = new Map();
       setLoadingInitial(false);
-      setConversationTitle(null);
+      setTitleOf(null);
       setInitialActiveContextId(null);
       setInitialTargetFolder(null);
       setInitialTargetInherited(false);
@@ -309,7 +367,18 @@ export function useConversationBinding({
     dbIdByClientIdRef.current = new Map();
     savedPartsSigRef.current = new Map();
     usageAccumRef.current = new Map();
-    setLoadingInitial(true);
+    // Another view is answering in this chat right now: show that, and load
+    // the saved transcript when it settles (the mirror subscription below).
+    const live = liveTurnElsewhere(conversationId, surfaceId);
+    if (live) {
+      setMirroring(true);
+      setLoadingInitial(false);
+      onHistoryReady?.(false);
+      seedMessageStamps?.(live.stamps);
+      setMessages(live.messages);
+      return;
+    }
+    if (!quiet) setLoadingInitial(true);
     // A pending load means the chat's transcript is not yet authoritative;
     // anything gated on it (stream resume) must hold until the finally below.
     onHistoryReady?.(false);
@@ -331,6 +400,7 @@ export function useConversationBinding({
           return;
         }
         if (!res.ok) {
+          if (res.status === 404 && !cancelled) setMissingId(conversationId);
           clientLogger.warn({
             layer: "ui",
             event: "chat_load:non_ok",
@@ -353,6 +423,9 @@ export function useConversationBinding({
           return;
         }
         if (cancelled) return;
+        // A turn started elsewhere while this was loading; its transcript is
+        // newer, and its settle reloads.
+        if (liveTurnElsewhere(conversationId, surfaceId)) return;
         const data = (body as {
           data?: {
             messages?: unknown[];
@@ -364,7 +437,8 @@ export function useConversationBinding({
           };
         })?.data;
         const stored = data?.messages ?? [];
-        setConversationTitle(data?.title ?? null);
+        load.done = true;
+        setTitleOf({ id: conversationId, title: data?.title ?? null });
         setInitialActiveContextId(data?.activeContextId ?? null);
         setInitialTargetLocation(data?.inferredTargetFolder ?? null);
         if (data?.targetFolderId) {
@@ -449,12 +523,12 @@ export function useConversationBinding({
           modelId?: string | null;
         }>).filter((m) => m.providerId && m.modelId);
         const lastStamp = stamped[stamped.length - 1];
-        if (skipModelMemory) {
+        if (skipModelMemory || !restoresModel) {
           // Scribe: the rung fixes the model; the shared slot is not ours.
         } else if (lastStamp?.providerId && lastStamp?.modelId) {
           // Existing conversation: its own stamp wins (per-conversation
           // memory).
-          setActiveModelSelection(lastStamp.providerId, lastStamp.modelId);
+          restoreModel(lastStamp.providerId, lastStamp.modelId);
         } else {
           // No stamps (blank/new chat): the user's persisted last
           // EXPLICIT pick outranks the settings default (v3.1 R3 — this
@@ -462,19 +536,19 @@ export function useConversationBinding({
           const { lastExplicitProviderId, lastExplicitModelId } =
             useAIChatStore.getState();
           if (lastExplicitProviderId && lastExplicitModelId) {
-            setActiveModelSelection(
-              lastExplicitProviderId,
-              lastExplicitModelId,
-            );
+            restoreModel(lastExplicitProviderId, lastExplicitModelId);
           } else {
             const ai = useSettingsStore.getState().ai;
             if (ai?.providerId && ai?.modelId) {
-              setActiveModelSelection(ai.providerId, ai.modelId);
+              restoreModel(ai.providerId, ai.modelId);
             }
           }
         }
 
-        if (stored.length === 0) return;
+        if (stored.length === 0) {
+          if (quiet) setMessages([]);
+          return;
+        }
         const ui = (stored as Array<{
           id: string;
           role: string;
@@ -504,7 +578,8 @@ export function useConversationBinding({
           ),
         );
       } finally {
-        if (!cancelled) {
+        if (!cancelled && !liveTurnElsewhere(conversationId, surfaceId)) {
+          setMirroring(false);
           setLoadingInitial(false);
           // Single choke point for every outcome — seeded, empty, or failed.
           // A failed load still releases the gate: the resume then applies to
@@ -520,7 +595,9 @@ export function useConversationBinding({
   }, [
     conversationId,
     setMessages,
-    setActiveModelSelection,
+    restoreModel,
+    reloadNonce,
+    surfaceId,
     skipModelMemory,
     seedMessageStamps,
     skipNextLoadRef,
@@ -530,6 +607,9 @@ export function useConversationBinding({
   // ─── Persist-on-finish ───
   const persistTurns = useCallback(async (payload?: PersistFinishPayload) => {
     if (!conversationId || messages.length === 0) return;
+    // Two views can re-attach to the same reply after a page reload. Only the
+    // turn's owner saves it; this view reloads the saved copy on settle.
+    if (liveTurnElsewhere(conversationId, surfaceId)) return;
     for (const m of messages) {
       if (m.role !== "user" && m.role !== "assistant") continue;
       const freshAssistantMatches =
@@ -699,6 +779,12 @@ export function useConversationBinding({
       }
     }
 
+    // Saved: the other views of this chat can load it. Not while the next
+    // request of the same turn is already running (a tool result resumes the
+    // model at once) — that request's own save settles it.
+    // A closed view has no later render to notice the end, so it settles here.
+    if (!isActiveRef.current || closedRef.current) settleConversation(conversationId, surfaceId);
+
     // Auto-title after the first complete turn. Idempotent server-side.
     if (
       conversationId &&
@@ -715,8 +801,9 @@ export function useConversationBinding({
           if (r.ok) {
             const titleBody = await r.json();
             if (titleBody?.data?.title && titleBody?.data?.skipped === false) {
-              setConversationTitle(titleBody.data.title);
+              setTitleOf({ id: conversationId, title: titleBody.data.title });
               onTitleChanged?.(conversationId);
+              if (!isActiveRef.current || closedRef.current) settleConversation(conversationId, surfaceId);
             }
           }
         } catch {
@@ -724,7 +811,7 @@ export function useConversationBinding({
         }
       })();
     }
-  }, [conversationId, messages, getMessageStamp, providerId, modelId, onTitleChanged, pendingUserPartsRef, setMessages]);
+  }, [conversationId, messages, getMessageStamp, providerId, modelId, onTitleChanged, pendingUserPartsRef, setMessages, surfaceId]);
 
   // Only claim the engine's persist ref when actually bound to a
   // conversation. In transient/unbound mode the caller (e.g. ChatViewer
@@ -778,96 +865,113 @@ export function useConversationBinding({
             body: JSON.stringify(patch),
           },
         );
+        settleConversation(conversationId, surfaceId);
       } catch {
         /* best-effort — the mark already rides in message metadata; the next save carries it */
       }
     };
-  }, [conversationId, marksRef]);
+  }, [conversationId, marksRef, surfaceId]);
 
-  // Live title sync: subscribe to /api/conversations/events for
-  // `conversation.updated` matching THIS conversationId. Without this,
-  // renaming the underlying ContentNode (which now mirrors title to the
-  // Conversation server-side) wouldn't reach an already-open ChatViewer —
-  // it only refetches `/api/conversations/[id]` on mount. The cache store
-  // also subscribes to the same endpoint; the duplicate EventSource is
-  // acceptable here because (a) the work this effect does is tiny, (b) we
-  // need a focused subscription tied to ChatViewer's lifecycle, and (c)
-  // HTTP/2 multiplexes the two streams over one connection in dev/prod.
-  //
-  // NB: the server uses NAMED SSE events (`event: conversation\ndata: …`)
-  // not generic messages, so we must `addEventListener(EVENT_NAME)` —
-  // `es.onmessage` would silently drop every event (and produced the
-  // initial "title doesn't update in the header" report).
-  // The stream is CLOSED whenever the user is not actively engaged, and
-  // reopened on return.
-  //
-  // This is the single most expensive line in the app's infrastructure bill.
-  // Vercel bills Fluid Provisioned Memory for a request's entire lifetime,
-  // including time spent idle in I/O — and an SSE response never completes, so
-  // one held-open stream at the default 2 GB is ~1,460 GB-hrs/month. That was
-  // ~97% of the observed memory charge, from a single forgotten tab.
-  //
-  // Gated on ENGAGEMENT, not visibility. Visibility alone was not enough for two
-  // surfaces that matter: a note left open on a second monitor, and — far worse
-  // — the browser extension's side panel, which is registered globally and so
-  // stays `visible` across every tab switch for as long as it is open. A side
-  // panel is a surface people deliberately leave up for days, which made it the
-  // worst case for a visibility-only gate rather than an edge case.
-  //
-  // Closing is safe because state/conversation-cache-store.ts binds
-  // `refetchAllCached` to window focus, so anything missed while closed is
-  // reconciled on return rather than lost.
+  // Live title + deletion, off the cache store's shared event stream. Without
+  // it, renaming the underlying ContentNode (mirrored to the Conversation
+  // server-side) would not reach an already-open chat, which only fetches
+  // `/api/conversations/[id]` on mount. The stream is engagement-gated there.
   useEffect(() => {
     if (!conversationId) return;
-    if (typeof EventSource === "undefined") return;
-
-    let es: EventSource | null = null;
-
-    const handler = (e: MessageEvent) => {
-      try {
-        const event = JSON.parse(e.data) as
-          | { type: string; conversationId?: string; title?: string | null }
-          | null;
-        if (!event) return;
-        if (
-          event.type === "conversation.updated" &&
-          event.conversationId === conversationId
-        ) {
-          setConversationTitle(event.title ?? null);
-        }
-      } catch {
-        /* malformed event — ignore */
+    return subscribeConversationEvents((event) => {
+      if (event.type === "conversation.updated" && event.conversationId === conversationId) {
+        setTitleOf({ id: conversationId, title: event.title ?? null });
+      } else if (event.type === "conversation.deleted" && event.conversationId === conversationId) {
+        setMissingId(conversationId);
       }
-    };
-
-    const open = () => {
-      if (es) return;
-      es = new EventSource("/api/conversations/events", { withCredentials: true });
-      es.addEventListener("conversation", handler as EventListener);
-    };
-
-    const close = () => {
-      if (!es) return;
-      es.removeEventListener("conversation", handler as EventListener);
-      es.close();
-      es = null;
-    };
-
-    const sync = (state: Engagement) => {
-      if (state === "active") open();
-      else close();
-    };
-
-    sync(getEngagement());
-    // subscribeEngagement, not a visibilitychange listener: engagement owns both
-    // the hidden and the idle transitions, and a stream has no tick of its own
-    // to pull from — it has to be told when to close.
-    const unsubscribe = subscribeEngagement(sync);
-    return () => {
-      unsubscribe();
-      close();
-    };
+    });
   }, [conversationId]);
+
+  // ─── Mirror: this chat may be open in other places in this tab ───
+  // See conversation-mirror.ts. Owner side: publish while streaming.
+  useEffect(() => {
+    if (!conversationId || !isActive) return;
+    publishLiveTurn(conversationId, {
+      ownerId: surfaceId,
+      messages,
+      stamps: Object.fromEntries(
+        messages.map((m) => [m.id, getMessageStamp(m.id, { providerId, modelId })]),
+      ),
+      stop: () => stopRef.current?.(),
+    });
+  }, [conversationId, isActive, messages, surfaceId, getMessageStamp, providerId, modelId]);
+
+  // Backstop: a turn that ended without a save (an error, say) must not leave
+  // the other views waiting. persistTurns settles the normal case sooner.
+  useEffect(() => {
+    if (!conversationId || isActive) return;
+    const timer = setTimeout(() => {
+      if (ownLiveTurn(conversationId, surfaceId)) {
+        settleConversation(conversationId, surfaceId);
+      }
+    }, MIRROR_SETTLE_BACKSTOP_MS);
+    return () => clearTimeout(timer);
+  }, [conversationId, isActive, surfaceId]);
+
+  // Declared before the effect below: on unmount its cleanup runs first.
+  useEffect(() => {
+    closedRef.current = false;
+    return () => {
+      closedRef.current = true;
+    };
+  }, []);
+
+  // Leaving (unmount, or switching to another chat) gives up the turn, with
+  // one exception. A view closed mid-reply still receives the rest and saves
+  // it, so while another view shows this chat it keeps the turn and keeps
+  // passing the reply on. Giving up early made the others reload before the
+  // save, and the question and its answer vanished from them.
+  useEffect(() => {
+    if (!conversationId) return;
+    return () => {
+      if (!ownLiveTurn(conversationId, surfaceId)) return;
+      // This view is still counted: it stops listening in a later cleanup.
+      if (!closedRef.current || !isActiveRef.current || viewCount(conversationId) <= 1) {
+        settleConversation(conversationId, surfaceId);
+        return;
+      }
+      const timer = setInterval(() => {
+        const turn = ownLiveTurn(conversationId, surfaceId);
+        if (!turn) {
+          clearInterval(timer);
+          return;
+        }
+        // No render delivers messages any more; the updater form reads them.
+        (setMessages as (updater: (prev: unknown[]) => unknown[]) => void)((current) => {
+          publishLiveTurn(conversationId, { ...turn, messages: current });
+          return current;
+        });
+      }, CLOSED_VIEW_PUBLISH_MS);
+    };
+  }, [conversationId, surfaceId, setMessages]);
+
+  // Viewer side: show the owner's turn, then reload what it saved.
+  useEffect(() => {
+    if (!conversationId) return;
+    return subscribeToMirror(conversationId, surfaceId, (event) => {
+      if (event.type === "settled") {
+        // Keep `mirroring` up until the reload lands: until then these
+        // messages carry the owner's ids and cannot be extended from here.
+        if (!isActiveRef.current) setReloadNonce((n) => n + 1);
+        return;
+      }
+      setMirroring(true);
+      setLoadingInitial(false);
+      // Hold the resumable-stream reattach: the owner is already on it.
+      onHistoryReady?.(false);
+      seedMessageStamps?.(event.turn.stamps);
+      setMessages(event.turn.messages);
+    });
+  }, [conversationId, surfaceId, setMessages, seedMessageStamps, onHistoryReady]);
+
+  const stopMirrored = useCallback(() => {
+    if (conversationId) liveTurnElsewhere(conversationId, surfaceId)?.stop();
+  }, [conversationId, surfaceId]);
 
   return {
     loadingInitial,
@@ -877,5 +981,8 @@ export function useConversationBinding({
     initialTargetFolder,
     initialTargetInherited,
     initialTargetLocation,
+    mirroring,
+    stopMirrored,
+    missing: conversationId !== null && missingId === conversationId,
   };
 }

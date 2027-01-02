@@ -136,6 +136,8 @@ let refCount = 0;
 let focusHandlerBound = false;
 /** Engagement unsubscribe, held so disconnect() can detach it. */
 let unsubscribeEngagement: (() => void) | null = null;
+/** Surfaces reading raw events off the shared stream (see below). */
+const eventListeners = new Set<(event: ConversationEvent) => void>();
 
 /**
  * Attach the shared stream. Extracted so the visibility handler can reopen it
@@ -148,7 +150,9 @@ function openStream(applyEvent: (event: ConversationEvent) => void) {
   });
   eventSource.addEventListener("conversation", (e) => {
     try {
-      applyEvent(JSON.parse((e as MessageEvent).data) as ConversationEvent);
+      const event = JSON.parse((e as MessageEvent).data) as ConversationEvent;
+      applyEvent(event);
+      for (const listener of Array.from(eventListeners)) listener(event);
     } catch {
       /* malformed frame — ignore */
     }
@@ -305,6 +309,8 @@ export const useConversationCacheStore = create<ConversationCacheState>(
       if (typeof window === "undefined") return;
       refCount += 1;
       if (eventSource) return; // already connected — just bumped refcount
+      // Connected but closed for idleness: the engagement handler reopens it.
+      if (focusHandlerBound && getEngagement() !== "active") return;
 
       openStream((event) => get().applyEvent(event));
       // EventSource auto-reconnects on transport errors; no manual retry.
@@ -360,3 +366,22 @@ export const useConversationCacheStore = create<ConversationCacheState>(
     },
   }),
 );
+
+/**
+ * Read conversation events off the ONE shared stream. Every open chat used to
+ * hold its own EventSource on the same endpoint; a note with a few chat
+ * blocks would then hold one long-lived request each — billed for its whole
+ * lifetime, and enough to exhaust the browser's six connections per host on
+ * HTTP/1.1 (the dev server).
+ */
+export function subscribeConversationEvents(
+  listener: (event: ConversationEvent) => void,
+): () => void {
+  const { connect, disconnect } = useConversationCacheStore.getState();
+  eventListeners.add(listener);
+  connect();
+  return () => {
+    eventListeners.delete(listener);
+    disconnect();
+  };
+}

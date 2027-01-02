@@ -12,7 +12,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { MessageSquarePlus } from "lucide-react";
+import { AddCommentIcon } from "@/lib/domain/comments/comment-icons";
 import { toast } from "sonner";
 import { cn } from "@/lib/core/utils";
 import { useCommentsStore } from "@/state/comments-store";
@@ -167,7 +167,7 @@ export function CommentsTab({ contentId }: { contentId: string | null }) {
               composing ? "bg-black/[0.06] text-foreground dark:bg-white/10" : "text-muted-foreground hover:bg-black/5 hover:text-foreground dark:hover:bg-white/5",
             )}
           >
-            <MessageSquarePlus className="h-4 w-4" />
+            <AddCommentIcon className="h-4 w-4" />
           </button>
         </div>
       </div>
