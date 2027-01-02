@@ -325,9 +325,12 @@ const wearing: Run = async ({ browser, call, folderId, userId }) => {
   }
   check(true, `[wearing] it wears each of the ${PALETTES.length} palettes, light and dark`);
   check((await frame.locator("header svg.mark").boundingBox())?.width === 28, "[wearing] the favicon is in the header");
-  const [title, expand, open] = await Promise.all(["#title", "#expand", "#open"].map(async (id) => (await frame.locator(id).boundingBox()) ?? { y: 0, height: 999, width: 0 }));
-  const above = title.y >= Math.max(expand.y + expand.height, open.y + open.height) && title.width > 680;
-  check(above, "[wearing] the title has a line to itself, under the actions");
+  const row = async (...ids: string[]) => Promise.all(ids.map(async (id) => { const box = await frame.locator(id).boundingBox(); return box ? Math.round(box.y + box.height / 2) : -1; }));
+  const level = (middles: number[]) => middles[0] > 0 && middles.every((y) => Math.abs(y - middles[0]) <= 2);
+  check(level(await row("header svg.mark", "#title", "#expand", "#open")), "[wearing] the title sits beside the favicon, level with the actions");
+  await page.setViewportSize({ width: 340, height: 640 });
+  check(level(await row("header svg.mark", "#title")) && level(await row("#expand", "#open")) && (await row("#open"))[0] > (await row("#title"))[0] + 20, "[wearing] on a phone the actions move below them");
+  await page.setViewportSize({ width: 760, height: 640 });
 
   // At exactly the height it asks for, nothing is cut off and no second scrollbar appears.
   const fits = async () => {

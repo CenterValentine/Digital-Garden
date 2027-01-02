@@ -32,15 +32,13 @@
   #app { display: flex; flex-direction: column; background: var(--paper); }
   body.large #app { height: 100vh; height: 100dvh; }
   header, .tools, footer { background: var(--bar); color: var(--bar-ink); }
-  header { padding: 10px 14px 4px; }
-  .top { display: flex; align-items: center; gap: 6px; }
-  .top .mark { margin-right: auto; }
+  header { display: flex; align-items: center; gap: 6px; padding: 10px 14px 4px; }
   .act { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 0 8px; border: 0; border-radius: 6px; background: none; font-size: 13.5px; cursor: pointer; }
   .act:hover { background: var(--wash); }
   #open { margin-right: -8px; color: var(--g-bar-accent, var(--ring)); }
   .act svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .mark { flex: none; width: 28px; height: 28px; }
-  #title { display: block; width: 100%; margin-top: 4px; border: 0; padding: 4px 2px; background: none; color: var(--g-bar-heading, var(--ink)); font-family: var(--serif); font-size: 24px; font-weight: 600; text-overflow: ellipsis; border-radius: 4px; }
+  #title { flex: 1; min-width: 0; margin-left: 4px; border: 0; padding: 4px 2px; background: none; color: var(--g-bar-heading, var(--ink)); font-family: var(--serif); font-size: 24px; font-weight: 600; text-overflow: ellipsis; border-radius: 4px; }
   #title::placeholder { color: var(--bar-quiet); }
   button, select, .linkbar input { font: inherit; color: inherit; }
   .btn { flex: none; padding: 6px 10px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--paper); color: var(--ink); font-weight: 600; font-size: 13px; cursor: pointer; }
@@ -95,19 +93,17 @@
   /* No margins: the height told to the chat app is the body's own box. */
   #message { margin: 0; padding: 14px 16px; }
   .sr { position: absolute; top: 0; margin: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  @media (max-width: 420px) { header { padding-inline: 10px; } #title { font-size: 19px; } .btn { padding-inline: 8px; } .gap { display: none; } }
+  @media (max-width: 420px) { header { flex-wrap: wrap; padding-inline: 10px; } #title { flex-basis: calc(100% - 40px); } #expand { margin-left: -8px; } #title { font-size: 19px; } .btn { padding-inline: 8px; } .gap { display: none; } }
 </style>
 </head>
 <body>
 <p id="message">Opening your note…</p>
 <main id="app" hidden aria-label="Note editor">
   <header>
-    <div class="top">
-      <!--MARK-->
-      <button class="act" id="expand" type="button" hidden>Expand</button>
-      <button class="act" id="open" type="button" hidden>Open in Thinketh <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8.5 7H17v8.5"/></svg></button>
-    </div>
+    <!--MARK-->
     <input id="title" type="text" maxlength="255" placeholder="Untitled" aria-label="Title" autocomplete="off">
+    <button class="act" id="expand" type="button" hidden>Expand</button>
+    <button class="act" id="open" type="button" hidden>Open in Thinketh <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8.5 7H17v8.5"/></svg></button>
   </header>
   <div class="tools" id="tools" role="toolbar" aria-label="Formatting" aria-controls="page"></div>
   <form class="linkbar" id="linkbar" hidden>

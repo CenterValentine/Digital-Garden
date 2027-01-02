@@ -28,7 +28,7 @@ Three things need a person before this could ship:
 
 - Checklist has a checkbox icon, and Quote has its own button. Typing `- [ ] ` now makes a checkbox, as `[ ] ` and `> ` already did. Thinketh's own rule for this wasn't reused: in a probe it left a plain bullet inside a checklist, which the schema refuses.
 - The header carries Thinketh's favicon, built in from `public/images/thinketh/mark.svg`.
-- The title is on its own line, under plain text actions ("Expand", "Open in Thinketh ↗"). **The user chose this from a picture that appears to be the other implementation's header** and asked for it here. Only the picture was used.
+- The header's actions are plain text ("Expand", "Open in Thinketh ↗"). **The user chose this from a picture that appears to be the other implementation's header** and asked for it here. Only the picture was used.
 - The editor wears the palette chosen in Settings → Appearance. `garden_load_editor` sends its surface colors in `_meta`. The chat app still decides light or dark. The gate checks the contrast of each text color on its background, in every palette.
 - The View's address is now `note-editor.v2.html`. The `v1` address still answers, with the current View.
 
